@@ -121,12 +121,12 @@ The `Telemetry` row of the post-setup main menu SHALL edit `experimental.changeT
 
 ### Requirement: Section submenu contents
 
-`bin/project-settings-screen.js` SHALL provide the `Language settings`, `Backlog and PR settings`, and `Expert review` section submenus of the post-setup menu, under the prompt titles `Language settings:`, `Backlog and PR settings:`, and `Expert review:`. The `Language settings` submenu SHALL list exactly `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, in that order, and SHALL NOT list `explore.overviewLanguage`; the `Backlog and PR settings` submenu SHALL list exactly `backlog.provider`, `pr.provider`, and `publication.autoApprove`, in that order; the `Expert review` submenu SHALL list exactly `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, in that order. Each row SHALL read `<label>: <current value>`, where the label is the catalogue label, except that `backlog.provider` reads `Backlog provider` and `pr.provider` reads `Pull requests provider`. A submenu SHALL show no section header row and no `Done` row, except the two-line help header that opens the `Expert review` submenu. The current value SHALL be read from the settings files each time the submenu is drawn: the reader's normalized value, which for a stored expert review mode is that mode's behavior label (`No, never run it`, `Run it, then ask which corrections to keep`, or `Run it and apply corrections automatically`); the key's absence text (`ask`, `follow my language` for `explore.chatPublicLanguage`, `English` for `pr.language`, `off` for `publication.autoApprove`, and `Ask me before running (default)` for an unset expert review key) when the id is unset or, for a key whose catalogue entry declares no `askIsValue`, set to `ask`; or the stored value in JSON form followed by ` (invalid)` when the stored value is outside its allowed set. `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.repository`, `pr.organization`, `pr.project`, and `pr.publishAfterRun` SHALL NOT appear in any submenu. The value prompt title SHALL be `<row label>:`. The submenus SHALL read the settings files of the project path they were given, without the git top-level or main-worktree lookup.
+`bin/project-settings-screen.js` SHALL provide the `Language settings`, `Backlog and PR settings`, and `Expert review` section submenus of the post-setup menu, under the prompt titles `Language settings:`, `Backlog and PR settings:`, and `Expert review:`. The `Language settings` submenu SHALL list exactly `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, in that order, and SHALL NOT list `explore.overviewLanguage`; the `Backlog and PR settings` submenu SHALL list exactly `backlog.provider`, `pr.provider`, and `publication.autoApprove`, in that order; the `Expert review` submenu SHALL list exactly `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, in that order. Each row SHALL read `<label>: <current value>`, where the label is the catalogue label, except that `backlog.provider` reads `Backlog provider` and `pr.provider` reads `Pull requests provider`. A submenu SHALL show no section header row and no `Done` row. The current value SHALL be read from the settings files each time the submenu is drawn: the reader's normalized value, which for a stored expert review mode is that mode's behavior label (`No, never run it`, `Run it, then ask which corrections to keep`, or `Run it and apply corrections automatically`); the key's absence text (`ask`, `follow my language` for `explore.chatPublicLanguage`, `English` for `pr.language`, `off` for `publication.autoApprove`, and `Ask me before running (default)` for an unset expert review key) when the id is unset or, for a key whose catalogue entry declares no `askIsValue`, set to `ask`; or the stored value in JSON form followed by ` (invalid)` when the stored value is outside its allowed set. `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.repository`, `pr.organization`, `pr.project`, and `pr.publishAfterRun` SHALL NOT appear in any submenu. The value prompt title SHALL be `<row label>:`. The submenus SHALL read the settings files of the project path they were given, without the git top-level or main-worktree lookup.
 
 #### Scenario: Submenu rows show current values
 
 - **WHEN** a settings file sets only `backlog.provider` to `gitlab` and the user opens `Backlog and PR settings`, then `Language settings`, then `Expert review`
-- **THEN** the first submenu rows are `Backlog provider: gitlab`, `Pull requests provider: ask`, and `Auto-approve publication: off`, the second are `Ready to Propose language: ask`, `Chat language: follow my language`, and `PR/MR language: English`, and the third are `Explore: Ask me before running (default)`, `Plan: Ask me before running (default)`, and `Build: Ask me before running (default)`, with the two-line help header above the third submenu's rows and no `Done` row
+- **THEN** the first submenu rows are `Backlog provider: gitlab`, `Pull requests provider: ask`, and `Auto-approve publication: off`, the second are `Ready to Propose language: ask`, `Chat language: follow my language`, and `PR/MR language: English`, and the third are `Explore: Ask me before running (default)`, `Plan: Ask me before running (default)`, and `Build: Ask me before running (default)`
 
 ### Requirement: Immediate saving of each value choice
 
@@ -214,22 +214,3 @@ Each expert review row SHALL show the mode's behavior label for a stored value: 
 
 - **WHEN** the user chooses `Run it, then ask which corrections to keep` for `expertReview.explore` and later chooses `Ask me before running (default)` for the same row
 - **THEN** the first choice writes `ask` to the file that holds the key, and the second removes the key and restores the behavior of an absent key
-
-### Requirement: Expert review help header
-
-Opening the `Expert review` submenu SHALL show a two-line help header between the prompt title and the rows. The first line SHALL name the independent expert review that reads the product and proposes corrections. The second SHALL state that Explore asks per set, Plan and Build ask at start, Direct Build runs no review, and the Plan - Unattended route runs one only when Plan is `auto`. As decoration, the navigator MAY drop the header, and every row and choice SHALL stand on its own. No other submenu SHALL show one.
-
-#### Scenario: The header explains the reviewer and the unset behavior
-
-- **WHEN** the user opens the `Expert review` submenu
-- **THEN** the section shows a two-line help header that names the independent expert review and states that Explore asks per set, Plan and Build ask at start, Direct Build runs no review, and the Plan - Unattended route runs one only when Plan is `auto`
-
-#### Scenario: A terminal that cannot show the header keeps every row and choice
-
-- **WHEN** the terminal cannot show the two-line header
-- **THEN** the navigator drops it, and the three rows and their four choices still show their behavior labels
-
-#### Scenario: Other sections show no help header
-
-- **WHEN** the user opens `Language settings` or `Backlog and PR settings`
-- **THEN** no help header appears above its rows

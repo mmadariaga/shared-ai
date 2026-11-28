@@ -29,13 +29,6 @@ const EXPERT_REVIEW_LABELS = Object.freeze({
   auto: 'Run it and apply corrections automatically',
 });
 const EXPERT_REVIEW_ORDER = Object.freeze(['no', 'absent', 'ask', 'auto']);
-// The two-line help the Expert review section opens with: what the reviewer is, then the absent-key
-// behavior of the commands that offer it. Decoration only: the navigator drops it when the terminal
-// cannot show it, so every row and every choice stands on its own.
-const EXPERT_REVIEW_HELP = Object.freeze([
-  'An independent expert review reads the product and proposes corrections.',
-  'Unset: Explore asks per set, Plan and Build ask at start, and Direct Build runs no review. The Plan - Unattended route of Explore runs one only when Plan is auto.',
-]);
 // The two provider settings share the catalogue label `Provider`; their submenu rows name the topic.
 const ROW_LABELS = Object.freeze({ 'backlog.provider': 'Backlog provider', 'pr.provider': 'Pull requests provider' });
 const REGISTRIES = Object.freeze([
@@ -224,14 +217,11 @@ function createSettingsEditor({
     let state = load();
     if (state.unreadable) return reportUnreadable(state.unreadable);
     warn(state, ids);
-    // Only the Expert review section opens with the help lines; the main menu and the other sections
-    // show no header.
-    const header = ids.length === EXPERT_REVIEW_IDS.length && ids.every((id, index) => id === EXPERT_REVIEW_IDS[index]) ? EXPERT_REVIEW_HELP : undefined;
     let last;
     for (;;) {
       // Option values are the setting ids, which are unique; the visible text travels beside them, because
       // two rows may show the same value.
-      const action = await promptChoice(title, [...ids], undefined, undefined, { displayOptions: ids.map(id => rowText(id, state)), initial: last, header });
+      const action = await promptChoice(title, [...ids], undefined, undefined, { displayOptions: ids.map(id => rowText(id, state)), initial: last });
       if (action === null) return INTERRUPTED;
       if (action === BACK) return { status: 'back' };
       const id = ids.find(candidate => candidate === action);
@@ -247,4 +237,4 @@ function createSettingsEditor({
   return { rowText, editSetting, runSection };
 }
 
-module.exports = { SETTING_IDS, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_REVIEW_IDS, EXPERT_REVIEW_HELP, TELEMETRY_ID, OTHER_LANGUAGE, providerIdsFrom, prProviderIdsFrom, createSettingsEditor };
+module.exports = { SETTING_IDS, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_REVIEW_IDS, TELEMETRY_ID, OTHER_LANGUAGE, providerIdsFrom, prProviderIdsFrom, createSettingsEditor };
