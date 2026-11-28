@@ -146,6 +146,57 @@ test('E10: set-origin writes a copy of a stored document with the imported URL, 
   assert.equal(cli(['set-origin', '--document-file', own, '--harness', 'claude']).status, 2);
 });
 
+test('a completed single publication transports one document origin without a parent correspondence', t => {
+  const { put } = withDirectory(t);
+  const text = document('greeting-banner', { explore: EXPLORE });
+  const file = put('single.md', text);
+  // The transport verifies the exported reference before set-origin, which reads its file without a hash.
+  assert.equal(doc.verifyDocumentFile(file, doc.hashDocument(text)), text);
+  const inserted = JSON.parse(cli(['set-origin', '--document-file', file, '--origin', CHILD(5), '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(inserted.transfer_dir));
+  assert.equal(inserted.action, 'inserted');
+  const written = fs.readFileSync(inserted.document_file, 'utf8');
+  assert.equal(doc.hashDocument(written), inserted.hash);
+  assert.equal(written.replace(/^- Backlog origin:.*\n/m, ''), text, 'only the origin line is added');
+  assert.equal(doc.compareDocuments(text, written).amend_kind, 'metadata');
+  assert.equal(doc.checkDocument(written).change.backlog_origin, CHILD(5));
+
+  const same = JSON.parse(cli(['set-origin', '--document-file', inserted.document_file, '--origin', CHILD(5), '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(same.transfer_dir));
+  assert.equal(same.action, 'unchanged');
+  assert.equal(fs.readFileSync(same.document_file, 'utf8'), written);
+  assert.equal(same.hash, inserted.hash);
+
+  const other = JSON.parse(cli(['set-origin', '--document-file', inserted.document_file, '--origin', CHILD(9), '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(other.transfer_dir));
+  assert.equal(other.action, 'kept');
+  assert.equal(fs.readFileSync(other.document_file, 'utf8'), written);
+
+  const noUrl = cli(['set-origin', '--document-file', file, '--harness', 'claude']);
+  assert.equal(noUrl.status, 2);
+  assert.match(noUrl.stderr, /missing required flag: --origin/);
+});
+
+test('the origin transport covers a single publication and the route selector triggers it', () => {
+  const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
+  const policy = read('sai/policies/backlog-origin-transport.md');
+  assert.match(policy, /## Single publication/);
+  assert.match(policy, /`issue\.url`/);
+  assert.match(policy, /change-document\.js verify-file/);
+  assert.match(policy, /change-document\.js set-origin/);
+  assert.match(policy, /`inserted`/);
+  assert.match(policy, /`kept`/);
+  assert.match(policy, /`unchanged`/);
+  assert.match(policy, /stays\s+pending/);
+  assert.match(policy, /## Set publication/);
+  assert.match(policy, /attach-origin/);
+  const selector = read('sai/commands/explore/steps/route-selector.md');
+  assert.match(selector, /a completed single publication of exactly one stored change document transports its `issue\.url` into that document/);
+  assert.match(selector, /complete the single-document origin transport above before step 2/);
+  const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Slice branch chain'));
+  assert.match(close, /first completes the single-document origin transport/);
+});
+
 test('the command line splits a verified document and attaches the origins of a published set', t => {
   const { put } = withDirectory(t);
   const text = document('greeting-banner', { title: 'Show the greeting' });
