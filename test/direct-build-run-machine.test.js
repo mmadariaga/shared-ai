@@ -97,14 +97,14 @@ test('E1: a checkpoint is accepted only when the state its item needs is stored'
   assert.equal(entered.run.step, 'step-1');
 
   const noEvidence = machine.transition(entered.state, { kind: 'checkpoint', item: 'backfill' });
-  assert.deepEqual(noEvidence.missing, ['evidence', 'expert_review_checkpoint']);
+  assert.deepEqual(noEvidence.missing, ['evidence']);
   const backfill = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence,
-    { kind: 'expert_review_checkpoint', value: 'skipped' }, { kind: 'checkpoint', item: 'backfill' });
+    { kind: 'checkpoint', item: 'backfill' });
   assert.deepEqual(backfill.run.items, ['build-implement', 'backfill']);
   assert.equal(backfill.run.step, 'step-3');
 
   const noRoute = machine.transition(backfill.state, { kind: 'checkpoint', item: 'archive' });
-  assert.deepEqual(noRoute.missing, ['route', 'transfer_dirs']);
+  assert.deepEqual(noRoute.missing, ['route', 'transfer_dirs', 'expert_review_checkpoint']);
   const archive = atArchive();
   assert.deepEqual(archive.run.items, ['build-implement', 'backfill', 'archive']);
   assert.equal(archive.run.step, 'step-7');
@@ -422,10 +422,12 @@ test('E4: a session that never stored a run state rejects every rewind past the 
   }
 });
 
-test('step-2c sits after the suite gate and before Step 3, and the expert review fields are closed choices', () => {
-  assert.deepEqual(machine.STEPS.slice(0, 5), ['step-1', 'step-2', 'step-2b', 'step-2c', 'step-3']);
+test('step-6c sits after the backfill execution and before Step 7, and the expert review fields are closed choices', () => {
+  assert.deepEqual(machine.STEPS.slice(0, 6), ['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5']);
+  assert.deepEqual(machine.STEPS.slice(6), ['step-6', 'step-6c', 'step-7', 'step-8']);
+  assert.equal(machine.STEPS.indexOf('step-2c'), -1, 'the step-2c checkpoint is retired');
   const open = run(start).state;
-  assert.equal(machine.transition(open, { kind: 'step', step: 'step-2c' }).run.step, 'step-2c');
+  assert.equal(machine.transition(open, { kind: 'step', step: 'step-6c' }).run.step, 'step-6c');
   const set = (kind, value) => machine.transition(open, { kind, value });
   for (const value of ['no', 'auto', 'ask']) assert.equal(set('expert_review', value).run.expert_review, value, value);
   assert.equal(set('expert_review', 'yes').rejected, 'expert_review must be no or auto or ask');
@@ -435,13 +437,32 @@ test('step-2c sits after the suite gate and before Step 3, and the expert review
   assert.equal(machine.initialState.expert_review_checkpoint, '');
 });
 
-test('M1: the backfill checkpoint is refused until the expert review is handled', () => {
+test('M1: the backfill checkpoint needs no expert review, and the archive checkpoint needs the handled one', () => {
   const beforeReview = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence);
-  const refused = machine.transition(beforeReview.state, { kind: 'checkpoint', item: 'backfill' });
-  assert.equal(refused.rejected, 'run state incomplete');
-  assert.deepEqual(refused.missing, ['expert_review_checkpoint']);
-  const handled = machine.transition(beforeReview.state, { kind: 'expert_review_checkpoint', value: 'done' });
-  const accepted = machine.transition(handled.state, { kind: 'checkpoint', item: 'backfill' });
+  const accepted = machine.transition(beforeReview.state, { kind: 'checkpoint', item: 'backfill' });
   assert.equal(accepted.rejected, undefined);
   assert.equal(accepted.run.step, 'step-3');
+  const noReview = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence,
+    { kind: 'checkpoint', item: 'backfill' }, ...worker);
+  const refused = machine.transition(noReview.state, { kind: 'checkpoint', item: 'archive' });
+  assert.equal(refused.rejected, 'run state incomplete');
+  assert.deepEqual(refused.missing, ['expert_review_checkpoint']);
+  const handled = machine.transition(noReview.state, { kind: 'expert_review_checkpoint', value: 'done' });
+  const checkpointed = machine.transition(handled.state, { kind: 'checkpoint', item: 'archive' });
+  assert.equal(checkpointed.rejected, undefined);
+  assert.equal(checkpointed.run.step, 'step-7');
+});
+
+test('M2: a rewind to backfill or earlier clears the handled expert review, and a rewind to archive keeps it', () => {
+  const archived = atArchive();
+  const checkpointed = machine.transition(archived.state, { kind: 'expert_review_checkpoint', value: 'done' });
+  assert.equal(checkpointed.run.expert_review_checkpoint, 'done');
+  const toArchive = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'archive' });
+  assert.equal(toArchive.run.expert_review_checkpoint, 'done');
+  const toBackfill = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'backfill' });
+  assert.equal(toBackfill.run.expert_review_checkpoint, '');
+  assert.equal(toBackfill.run.step, 'step-3');
+  const toFirst = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'build-implement' });
+  assert.equal(toFirst.run.expert_review_checkpoint, '');
+  assert.equal(toFirst.run.status, 'idle', 'a rewind to the first item discards the run state');
 });

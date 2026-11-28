@@ -107,26 +107,36 @@ The checkpoint SHALL write no repository report file, and a command's own review
 
 ### Requirement: Direct Build checkpoint position and product
 
-The Direct Build checkpoint SHALL run at `step-2c`, after the Step 2b suite gate and before the Step 3 backfill preparation, inside the run's first no-commit guard window, and only when the resolved answer is `auto`. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production files of the run's first-seen changed-path union, excluding test files and every path of the dirty git state recorded before the implementer dispatch that the run did not change. A write outside the product SHALL be reverted and reported.
+The Direct Build checkpoint SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and decides each finding, and `ask` runs it and asks its one reconciliation question before keeping any correction. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production files of the run's first-seen changed-path union, excluding test files and every path of the dirty git state recorded before the implementer dispatch that the run did not change, plus the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Tests, main specs, and the archive SHALL stay outside the product; on the `no-specs` route the product SHALL be the code alone, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
 
 #### Scenario: Placement between suite gate and backfill
 
-- **WHEN** the Step 2b suite gate is green or skipped and the resolved expert review answer is `auto`
-- **THEN** the checkpoint runs at `step-2c`, before the Step 3 staging and backfill preparation.
+- **WHEN** the Step 6 backfill execution returns a clean result and the resolved expert review answer is `auto` or `ask`
+- **THEN** the checkpoint runs at `step-6c`, after the backfill execution and before the Step 7 archive preparation.
 
 #### Scenario: Test file excluded from the product
 
 - **WHEN** the reviewer changes a test file during the Direct Build checkpoint
 - **THEN** the change is reverted and reported, and the finding counts as discarded.
 
+#### Scenario: Change artifacts are part of the product
+
+- **WHEN** the reviewer corrects `proposal.md`, a spec delta, or `.openspec.yaml` under `openspec/changes/{name}/`
+- **THEN** the correction stays in the product and is kept or discarded with its finding as one block.
+
 ### Requirement: Direct Build checkpoint verification and commit rule
 
-After kept corrections, the Direct Build checkpoint SHALL run once the tests `test-select.js` selects for the corrected paths under `sai/policies/test-execution.md`, and only a new failure against the Step 2b classification SHALL count; a flaky or pre-existing failure SHALL NOT, and with no test suite found no test SHALL be rerun. The checkpoint SHALL create no commit, no guard window, and no commit grant, and its kept corrections SHALL stay in the working tree for the archive step's commit.
+After kept corrections, the Direct Build checkpoint SHALL run once the tests `test-select.js` selects for the corrected paths under `sai/policies/test-execution.md`, and only a new failure against the Step 2b classification SHALL count; a flaky or pre-existing failure SHALL NOT, and with no test suite found no test SHALL be rerun. When the review corrected an artifact, it SHALL also run `openspec validate <change-name>`, `check-delta-headers.js`, and the archive plan pre-check over the on-disk files. A correction that touches code and artifacts SHALL be one finding that lists all its paths and SHALL be kept or discarded as a block, and a correction that needs a new test SHALL be reported without a correction. The checkpoint SHALL create no commit and no commit grant, and its kept corrections SHALL stay in the working tree for the archive step's commit. The findings and the paths each kept correction created, edited, or deleted SHALL live only in the worker report and the closing report; the repository SHALL gain no findings artifact.
 
 #### Scenario: Kept correction fails a new test
 
 - **WHEN** a kept correction produces a test failure that the Step 2b classification did not record as flaky or pre-existing
 - **THEN** every worker change is reverted, one line reports the failing test, and the route continues as after `no`.
+
+#### Scenario: A failing artifact check reverts the review
+
+- **WHEN** `openspec validate`, `check-delta-headers.js`, or the archive plan pre-check fails after kept corrections
+- **THEN** every worker change is reverted, one line reports the failed check, and the route continues as after `no`.
 
 ### Requirement: Direct Build checkpoint answer recording
 

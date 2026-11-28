@@ -236,6 +236,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0238 — The slicing assessment is skipped only for a re-imported published change document](./0238-slicing-skip-published-change-document.md)
 - [0239 — Accept a verified sole-self-assignee no-op keep without an explicit approval](./0239-sole-self-assignee-no-op-keep.md)
 - [0246 — Direct Build runs the expert review at step-2c](./0246-direct-build-runs-the-expert-review-at-step-2c.md)
+- [0251 — Review the Direct Build change before archive](./0251-review-the-direct-build-change-before-archive.md) — Supersedes 0246
 
 ### `/sai-backfill`
 
@@ -774,3 +775,4 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0093 — Route spec through workers while Copilot remains inline](./archive/0093-route-spec-through-workers-while-copilot-remains-inline.md) — *Superseded by the retire-inline-harness-model change, which retired the Copilot inline harness*
 - [0173a — Dual-canonical instruction sources with no synchronization mechanism](./0173a-dual-canonical-instruction-sources-no-sync.md) — Refs 0172c — *Superseded by the retirement of `sai/commands/implement/instructions.md`*
 - [0224 — Publication consent comes only from the local settings file](./0224-publication-consent-comes-only-from-the-local-settings-file.md) — **Amends** 0222, **Amends** 0223 — *Superseded by [0227b](./0227b-publication-consent-comes-from-either-settings-file.md)*
+- [0246 — Direct Build runs the expert review at step-2c](./0246-direct-build-runs-the-expert-review-at-step-2c.md) — *Superseded by [0251](./0251-review-the-direct-build-change-before-archive.md)*
