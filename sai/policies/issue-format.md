@@ -359,10 +359,12 @@ changes nothing, and `compare --stored-file <path> --document-file <path>` repor
   the description, with nothing rewritten: `split --document-file <path>` prints that
   pair, and `to-backlog` takes a document by its verified file reference. Each child
   issue of a published slice set is its document plus the `sai-backlog-slices@1`
-  correspondence marker. After a completed set publication,
+  correspondence marker. After a completed publication,
   `@sai/policies/backlog-origin-transport.md` gives each stored document its actual
-  child URL as `Backlog origin:` (`attach-origin`), and `set-origin` does the same for
-  the imported URL of a single stored document. Both write a new private file and its
+  issue URL as `Backlog origin:`: `set-origin` for a completed single publication of
+  one stored document, and `attach-origin` with the verified child correspondence for
+  a published set. `set-origin` also does the same for the imported URL of a single
+  stored document. Both write a new private file and its
   hash, never amended text for a model to copy.
 
 An example of a dispatchable document:
