@@ -1,4 +1,4 @@
-# ADR 0252: Retire the clean-start line
+# ADR 0252b: Retire the clean-start line
 
 ## Status
 

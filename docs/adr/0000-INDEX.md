@@ -237,7 +237,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0239 — Accept a verified sole-self-assignee no-op keep without an explicit approval](./0239-sole-self-assignee-no-op-keep.md)
 - [0246 — Direct Build runs the expert review at step-2c](./0246-direct-build-runs-the-expert-review-at-step-2c.md)
 - [0251 — Review the Direct Build change before archive](./0251-review-the-direct-build-change-before-archive.md) — Supersedes 0246
-- [0252 — Single-publication backlog origin transport](./0252-single-publication-backlog-origin-transport.md)
+- [0252a — Single-publication backlog origin transport](./0252a-single-publication-backlog-origin-transport.md)
 
 ### `/sai-backfill`
 
@@ -398,7 +398,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
 - [0184 — Budget-explorer resolver lives behind canonical skills with per-harness bindings](./0184-budget-explorer-resolver-lives-behind-canonical-skills.md) — **Amends** 0001
 - [0188 — Subagents open with a ready handshake and live per role](./0188-subagents-open-with-a-ready-handshake-and-live-per-role.md) — Refs 0025, Refs 0076, Refs 0077
-- [0252 — Retire the clean-start line](./0252-retire-the-clean-start-line.md)
+- [0252b — Retire the clean-start line](./0252b-retire-the-clean-start-line.md)
 
 ---
 

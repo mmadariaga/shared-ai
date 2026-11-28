@@ -1,4 +1,4 @@
-# ADR 0252: Single-publication backlog origin transport
+# ADR 0252a: Single-publication backlog origin transport
 
 ## Status
 
