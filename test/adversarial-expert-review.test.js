@@ -285,13 +285,16 @@ test('the validator accepts the expert review report shape and rejects an unknow
   assert.equal(verdict({ status: 'failed', summary: 'x', changed_files: [] }).ok, true);
 });
 
-test('the project setting answers before each question, and Direct Build runs the checkpoint at step-2c', () => {
+test('the project setting answers before each question, and Direct Build runs the checkpoint at step-6c', () => {
   const policy = read(POLICY);
   assert.match(policy, /`expertReview\.plan` for `\/sai-plan`, `expertReview\.build` for `\/sai-build` and `\/sai-direct-build`/);
   assert.match(policy, /It reads `expertReview\.explore` before its per-set question/);
-  assert.match(policy, /only `auto` runs the checkpoint/);
+  assert.match(policy, /In the Plan - Unattended route, only `auto` runs the checkpoint/);
+  assert.match(policy, /Both Direct Build entries honor all three values/);
   assert.match(policy, /## Direct Build/);
-  assert.match(policy, /`step-2c`, after the suite gate of Step 2b and before the backfill of Step 3/);
+  assert.match(policy, /`step-6c`, after the backfill execution of Step 6 and before the archive preparation of Step 7/);
+  assert.match(policy, /plus the change artifacts already on disk under `openspec\/changes\/\{name\}\/`: `proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`/);
+  assert.match(policy, /When the review corrected an artifact, `openspec validate`, `check-delta-headers\.js`, and the archive plan pre-check run/);
 
   assert.match(read('sai/commands/plan/coordinator.md'), /the `expertReview\.plan` setting/);
   assert.match(read('sai/commands/build/coordinator.md'), /the `expertReview\.build` setting/);
@@ -303,15 +306,19 @@ test('the project setting answers before each question, and Direct Build runs th
   assert.match(pipeline, /`ask`, `no`, or an absent key it passes `--expert-review no`/);
 
   const direct = read('sai/commands/explore/direct-build-coordinator.md');
-  assert.match(direct, /2c\. \*\*Expert review\*\*/);
-  assert.match(direct, /only when the resolved answer is `auto`/);
+  assert.match(direct, /6c\. \*\*Expert review\*\*/);
+  assert.match(direct, /once the resolved answer is `no`, `auto`, or `ask`/);
   assert.match(direct, /`expert_review_checkpoint`/);
-  assert.match(direct, /verified after[\s\S]{0,260}Step 2c/);
-  assert.match(direct, /`backfill` after Step 2c is handled/);
+  assert.match(direct, /verified after Step 6c is handled, before the Step 7 plan/);
+  assert.match(direct, /`backfill` after the Step 2b suite gate and the changed-path evidence is recorded/);
+  assert.match(direct, /`archive` after Step 6c is handled/);
+  assert.match(direct, /the Step 6c review dispatch opens its own window/);
 
   const command = read('sai/commands/direct-build/coordinator.md');
   assert.match(command, /Cannot start \/sai-direct-build: --expert-review takes no, auto or ask\./);
   assert.match(command, /wins over the `expertReview\.build` setting/);
+  assert.match(command, /All three values count: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
   assert.match(read('docs/project-settings.md'), /### Expert review/);
   assert.match(read('docs/project-settings.md'), /Expert review\*\*: opens a submenu with `Explore`, `Plan`, and `Build`/);
+  assert.match(read('docs/project-settings.md'), /runs its checkpoint at `step-6c`/);
 });
