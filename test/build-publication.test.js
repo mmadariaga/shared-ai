@@ -130,7 +130,7 @@ test('the build publication is documented for the command, the setting, the skil
   assert.match(read('docs/project-settings.md'), /`\/sai-plan` and `\/sai-build` ask at the start of a run, the standalone `\/sai-plan` build hint/);
   assert.match(read('skills/universal/to-pr/SKILL.md'), /sai\/commands\/build\/publication\.md/);
   assert.match(read('README.md'), /--publish \[yes\|no\|draft\]/);
-  assert.match(read('AGENTS.md'), /sai\/commands\/build\/publication\.md/);
+  assert.match(read('sai/commands/build/coordinator.md'), /sai\/commands\/build\/publication\.md/);
 });
 
 test('the implement run state stays open across the build segments so the recorded answer survives a resumed build', () => {

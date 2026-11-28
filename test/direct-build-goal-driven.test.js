@@ -163,5 +163,5 @@ test('the format of the worker-route execute order has one definition, in the ba
 test('the route projection completes Backfill after the no-specs draft acceptance and the Step 6c review', () => {
   assert.match(read(PIPELINE), /on the no-specs route, which creates no backfill worker, when the coordinator accepts the generated drafts at Step 4/);
   assert.match(read(PIPELINE), /and the Step 6c expert review is handled, `Backfill` becomes `completed` and `Archive` becomes `in_progress`/);
-  assert.match(read('AGENTS.md'), /`\/sai-direct-build` follows the same card and gains the no-specs route/);
+  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /--no-specs/);
 });

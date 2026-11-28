@@ -7,7 +7,7 @@ Expose and install the conversation-preserving backlog workflow and its supporti
 
 ### Requirement: Conversation-preserving public invocation
 
-Both harnesses SHALL expose `/to-backlog` through minimal invocation wrappers loading the project-local skill first and the user-global skill as fallback. The wrappers SHALL retain the current conversation and SHALL NOT enter the clean-start SAI boot. The OpenCode wrapper SHALL use subtask false.
+Both harnesses SHALL expose `/to-backlog` through minimal invocation wrappers loading the project-local skill first and the user-global skill as fallback. The wrappers SHALL retain the current conversation. The OpenCode wrapper SHALL use subtask false.
 
 #### Scenario: Invocation on either harness
 

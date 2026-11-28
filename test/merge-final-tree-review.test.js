@@ -239,5 +239,5 @@ test('the final-correction step, the duplicates mechanics, and the transport tab
     assert.ok(mechanics.includes(text), `mechanics documents ${text}`);
   }
   assert.match(read('sai/policies/worker-report-transport.md'), /test-correction and final-correction name analysis and corrections/);
-  assert.match(read('AGENTS.md'), /`final-correction`/);
+  assert.match(read('sai/commands/merge/coordinator.md'), /final-correction/);
 });

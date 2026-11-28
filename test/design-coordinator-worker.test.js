@@ -465,6 +465,7 @@ test('Step 3 documentation names only routed Claude Code and opencode support', 
   const documentation = [
     'README.md',
     'AGENTS.md',
+    'docs/doctor.md',
   ].map(artifact).join('\n');
 
   assert.match(documentation, /Claude Code/);
@@ -595,15 +596,13 @@ test('Step 6: the policy renders no task list / todowrite call below the three-d
 
 // ─── Step 6: command-progress-plan-protocol (audit documentation) ───────────
 
-test('documentation records the audit orientation section, which retired the panel progress plan', () => {
+test('documentation records the audit routing, which retired the panel progress plan', () => {
   const agents = artifact('AGENTS.md');
 
-  assert.match(agents, /### Audit coordinators and workers/,
-    'AGENTS.md should record the audit coordinator/worker orientation section');
-  const section = agents.slice(agents.indexOf('### Audit coordinators and workers'), agents.indexOf('### Commit coordinator and worker'));
-  assert.match(section, /run outside the shared orchestration, in the shape of `\/sai-4-review`/);
-  assert.doesNotMatch(section, /Milestone Stamp|progress plan|todo-structure/,
-    'the audit orientation section states no panel plan: the audits render none');
+  assert.match(agents, /The audits run\s+outside the shared orchestration, in the shape of `\/sai-4-review`/,
+    'AGENTS.md should record the audit routing in one line');
+  assert.doesNotMatch(agents, /Milestone Stamp|progress plan|todo-structure/,
+    'the audit orientation states no panel plan: the audits render none');
 });
 
 // ─── Step 3: retired-party prose guard ──────────────────────────────────────

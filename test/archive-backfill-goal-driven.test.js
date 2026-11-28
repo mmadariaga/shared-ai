@@ -21,7 +21,6 @@ test('the archive and backfill wrappers fetch the skill and the coordinator card
         .split('<!-- User customizations below this line -->')[0].trimEnd() + '\n';
       assert.match(wrapper, new RegExp(`Fetch \`@sai/commands/${name}/coordinator\\.md\` and follow it exactly`));
       assert.doesNotMatch(wrapper, /@sai\/adapters\/|command-bootstrap\.md/);
-      assert.ok(wrapper.includes('This invocation starts clean'));
       assert.match(wrapper, new RegExp(`command_name: ${name}\\n  arguments_value: \\$ARGUMENTS\\n$`));
     }
     assert.match(read(`commands/opencode/sai-${name}.md`), /^subtask: false$/m);

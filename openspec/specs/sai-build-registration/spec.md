@@ -6,7 +6,7 @@ Register `/sai-build` consistently across both supported harnesses and shared in
 ## Requirements
 
 ### Requirement: Mirrored thin wrappers exist
-Claude Code and opencode SHALL each ship a thin `sai-build.md` wrapper loading the harness fetch skill, carrying the clean-start line and the capability-profile line, and fetching `sai/commands/build/coordinator.md` directly, with no boot adapter and no command bootstrap. Each envelope SHALL use `command_name: build` and forward `$ARGUMENTS`.
+Claude Code and opencode SHALL each ship a thin `sai-build.md` wrapper loading the harness fetch skill, carrying the capability-profile line, and fetching `sai/commands/build/coordinator.md` directly, with no boot adapter, no command bootstrap, and no clean-start line. Each envelope SHALL use `command_name: build` and forward `$ARGUMENTS`.
 
 #### Scenario: Wrappers are mirrored
 - **WHEN** both wrapper files are read

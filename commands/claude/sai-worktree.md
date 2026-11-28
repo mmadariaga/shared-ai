@@ -5,7 +5,6 @@ effort: medium
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
-This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
 Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/worktree/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 
