@@ -142,7 +142,7 @@ test('the no-specs route replaces the backfill worker with the compose tool and 
   assert.match(card, /On the worker route, the backfill window opens/);
   // Step 4 validates the generated drafts without scenario preservation and without a correction round.
   assert.match(card, /with no scenario-preservation check, no review round, and no correction request/);
-  assert.match(card, /the `Backfill` route item converges here/);
+  assert.match(card, /`Backfill` converges at Step 6c/);
   // Step 6 sends no order on the no-specs route and generates the worker order with the tool.
   assert.match(step(6), /on the no-specs route there is no backfill worker, so no order goes out and nothing is written here/);
   assert.match(step(6), /order --input-file <path>/);
@@ -160,7 +160,8 @@ test('the format of the worker-route execute order has one definition, in the ba
   assert.match(read('sai/commands/backfill/worker.md'), /generates the order with `validate-backfill-drafts\.js order`/);
 });
 
-test('the route projection completes Backfill at draft acceptance on the no-specs route', () => {
+test('the route projection completes Backfill after the no-specs draft acceptance and the Step 6c review', () => {
   assert.match(read(PIPELINE), /on the no-specs route, which creates no backfill worker, when the coordinator accepts the generated drafts at Step 4/);
+  assert.match(read(PIPELINE), /and the Step 6c expert review is handled, `Backfill` becomes `completed` and `Archive` becomes `in_progress`/);
   assert.match(read('AGENTS.md'), /`\/sai-direct-build` follows the same card and gains the no-specs route/);
 });

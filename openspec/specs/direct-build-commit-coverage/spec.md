@@ -16,7 +16,7 @@ The Direct Build route SHALL take one initial snapshot per slice under `sai/poli
 
 ### Requirement: An archive execute order is sent only when it covers the slice
 
-The Direct Build coordinator SHALL send the archive `--direct-build-execute` order only when `verify`, given the slice paths and the order's owned paths as the covering list, returns an empty `uncovered`. The slice paths SHALL be the implementer's unioned changed paths, the backfill-written draft paths, and the prepared plan's archive destination and synced main specs. The order SHALL carry the prepared plan's owned staging paths unchanged, which include the paths of the implementer path set sent at Step 7. While `uncovered` holds a path, the coordinator SHALL keep the order unchanged, SHALL NOT send it, and SHALL return to Step 7 with a corrected-result request that names the uncovered path and spends one `step-7` attempt, because the order is a bound copy of the prepared plan and adding a path to it directly would break the archive worker's plan-consistency rule.
+The Direct Build coordinator SHALL send the archive `--direct-build-execute` order only when `verify`, given the slice paths and the order's owned paths as the covering list, returns an empty `uncovered`. The slice paths SHALL be the implementer's and the Step 6c review's unioned changed paths, the backfill-written draft paths, and the prepared plan's archive destination and synced main specs. The order SHALL carry the prepared plan's owned staging paths unchanged, which include the paths of the implementer path set sent at Step 7. While `uncovered` holds a path, the coordinator SHALL keep the order unchanged, SHALL NOT send it, and SHALL return to Step 7 with a corrected-result request that names the uncovered path and spends one `step-7` attempt, because the order is a bound copy of the prepared plan and adding a path to it directly would break the archive worker's plan-consistency rule.
 
 #### Scenario: Incomplete commit order
 
@@ -90,12 +90,12 @@ After it reads the archive plan and before it sends any execute order, the Direc
 
 ### Requirement: Direct Build passes the implementer path set to the archive plan tool
 
-At Step 7 the Direct Build coordinator SHALL run `sai/tools/archive-plan.js` itself, with no archive worker, passing the implementer path set as `--implementer-paths-file <path>`, a file in the run directory with one repository-relative path per line. The implementer path set SHALL be the first-seen union of the implementer's returned `changed_files`, deletions included. On the no-specs route the call SHALL add `--drafts-dir <transfer directory>`. A refusal SHALL stop the route with no dispatch and no mutation; a tool failure (exit 2) SHALL be an obstacle of `step-7`. When the implementer path set is missing from run state at Step 7 or at Step 8, the coordinator SHALL stop the route before the tool runs or before the continuation and SHALL escalate under `sai/policies/obstacle-escalation.md`; it MUST NOT rebuild the set from the git index.
+At Step 7 the Direct Build coordinator SHALL run `sai/tools/archive-plan.js` itself, with no archive worker, passing the implementer path set as `--implementer-paths-file <path>`, a file in the run directory with one repository-relative path per line. The implementer path set SHALL be the first-seen union of the implementer's returned `changed_files` and the Step 6c review's kept created, edited, and deleted paths, deletions included. On the no-specs route the call SHALL add `--drafts-dir <transfer directory>`. A refusal SHALL stop the route with no dispatch and no mutation; a tool failure (exit 2) SHALL be an obstacle of `step-7`. When the implementer path set is missing from run state at Step 7 or at Step 8, the coordinator SHALL stop the route before the tool runs or before the continuation and SHALL escalate under `sai/policies/obstacle-escalation.md`; it MUST NOT rebuild the set from the git index.
 
 #### Scenario: The plan receives the implementer path set
 
 - **WHEN** the Direct Build coordinator reaches Step 7
-- **THEN** it runs the plan tool with the implementer path file, including paths the implementer deleted, and creates no archive worker
+- **THEN** it runs the plan tool with the implementer path file, including paths the implementer deleted and the Step 6c review's kept paths, and creates no archive worker
 
 #### Scenario: Implementer path set lost from run state
 

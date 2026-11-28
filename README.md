@@ -166,15 +166,16 @@ review:
   fixed, for a later `/sai-3-implement` run, and `review.md` stays as the review
   segment wrote it.
 - **Direct Build** (the `/sai-explore` route and `/sai-direct-build`) runs the
-  checkpoint at `step-2c`, after the suite gate and before backfill, when
-  `expertReview.build` resolves to `auto`; `/sai-direct-build` also accepts
-  `--expert-review [no|auto|ask]`. The reviewer reads the production files the run
-  changed, and its corrections stay in the working tree for the archive step's
-  commit. `ask` and `no` skip it without a question, because the route is
-  unattended.
+  checkpoint at `step-6c`, after the backfill execution and before the archive
+  preparation, when `expertReview.build` resolves to `no`, `auto`, or `ask`;
+  `/sai-direct-build` also accepts `--expert-review [no|auto|ask]`. The reviewer
+  reads the production files the run changed and the change artifacts already on
+  disk (`proposal.md`, `specs/`, `.openspec.yaml`), and its corrections stay in the
+  working tree for the archive step's commit. `ask` runs the review and asks once
+  before keeping the corrections, and no Start question is asked.
 
-In the unattended routes (Plan - Unattended and both Direct Build entries) only
-`auto` runs the checkpoint. The three settings are editable in the **Expert
+In the Plan - Unattended route only `auto` runs the checkpoint. The three settings
+are editable in the **Expert
 review** section of the post-setup menu; see [project settings](docs/project-settings.md#expert-review).
 
 In every case the worker corrects only what it is allowed to touch: a correction
