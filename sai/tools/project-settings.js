@@ -188,7 +188,7 @@ const CATALOGUE = {
     normalize: value => value.trim().toLowerCase(),
     askIsValue: true,
     label: expertReviewLabel(command),
-    absent: command === 'explore' ? 'ask each set' : 'ask at start',
+    absent: 'Ask me before running (default)',
     fallback: 'the command behaves as if the key were absent',
   }])),
   // An absent key reads as false.

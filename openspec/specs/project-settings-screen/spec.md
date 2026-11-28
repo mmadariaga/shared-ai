@@ -7,29 +7,35 @@ Lets a user see and edit the project settings that pre-answer command questions 
 
 ### Requirement: Value choices per setting
 
-Selecting a row SHALL offer that id's choices. `backlog.provider` SHALL offer `ask` followed by the union of the provider ids in `skills/universal/to-backlog/providers/registry.json` and `skills/universal/from-backlog/providers/registry.json`. `pr.provider` SHALL offer `ask` followed by the provider ids in `skills/universal/to-pr/providers/registry.json`. `explore.readyToProposeLanguage` SHALL offer `ask`, `English`, and `Other language...`. `explore.chatPublicLanguage` SHALL offer `follow my language`, `English`, and `Other language...`, where `follow my language` SHALL remove the key from the file that holds it, leaving the rest of that file intact. `pr.language` SHALL offer exactly `English` and `Other language...`, where `English` SHALL remove the key from the file that holds it, leaving the rest of that file intact, because an absent key reads as `English`. `expertReview.explore`, `expertReview.plan`, and `expertReview.build` SHALL offer the row's unset text first (`ask each set` for Explore, `ask at start` for Plan and Build, which removes the key), then `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`. `experimental.changeTelemetry` SHALL offer `On` and `Off`. `Other language...` SHALL ask for a free-text language name. Every chosen or typed value SHALL be validated through the reader's catalogue: a rejected free-text entry SHALL be reported and asked again, an empty free-text entry SHALL save nothing, and an accepted value SHALL be saved in the canonical form the catalogue returns. Back from a value prompt SHALL return to the submenu without saving a change. The provider registries SHALL be read when a picker needs them, so drawing a row never fails on them.
+Selecting a row SHALL offer that id's choices. `backlog.provider` SHALL offer `ask` followed by the union of the provider ids in `skills/universal/to-backlog/providers/registry.json` and `skills/universal/from-backlog/providers/registry.json`. `pr.provider` SHALL offer `ask` followed by the provider ids in `skills/universal/to-pr/providers/registry.json`. `explore.readyToProposeLanguage` SHALL offer `ask`, `English`, and `Other language...`. `explore.chatPublicLanguage` SHALL offer `follow my language`, `English`, and `Other language...`, where `follow my language` SHALL remove the key from the file that holds it, leaving the rest of that file intact. `pr.language` SHALL offer exactly `English` and `Other language...`, where `English` SHALL remove the key from the file that holds it, leaving the rest of that file intact, because an absent key reads as `English`. `expertReview.explore`, `expertReview.plan`, and `expertReview.build` SHALL offer exactly four choices, in this order: `No, never run it`, `Ask me before running (default)`, `Run it, then ask which corrections to keep`, and `Run it and apply corrections automatically`, where the default choice SHALL remove the key from the file that holds it. `experimental.changeTelemetry` SHALL offer `On` and `Off`. `Other language...` SHALL ask for a free-text language name. Every chosen or typed value SHALL be validated through the reader's catalogue: a rejected free-text entry SHALL be reported and asked again, an empty free-text entry SHALL save nothing, and an accepted value SHALL be saved in the canonical form the catalogue returns. Back from a value prompt SHALL return to the submenu without saving a change. The provider registries SHALL be read when a picker needs them, so drawing a row never fails on them.
 
 #### Scenario: Provider choices come from the registries
+
 - **WHEN** the user selects the `Backlog provider` row and the registries list `github`, `gitlab`, and `azuredevops`
 - **THEN** the choices are `ask`, `github`, `gitlab`, and `azuredevops`
 
 #### Scenario: Code-host choices come from the to-pr registry
+
 - **WHEN** the user selects the `Pull requests provider` row and the to-pr registry lists `github`, `gitlab`, and `azuredevops`
 - **THEN** the choices are `ask`, `github`, `gitlab`, and `azuredevops`
 
 #### Scenario: Rejected language is asked again
+
 - **WHEN** the user chooses `Other language...` for `explore.readyToProposeLanguage` and types `none`, then ` english `
 - **THEN** the first entry is reported as rejected and the setting is saved as `English`
 
 #### Scenario: Free-text language keeps its spelling
+
 - **WHEN** the user types ` Español ` for `explore.readyToProposeLanguage`
 - **THEN** the saved value is `Español`
 
 #### Scenario: Follow my language removes the chat language key
+
 - **WHEN** the stored `explore.chatPublicLanguage` is `Español` and the user chooses `follow my language`
 - **THEN** the saved file no longer holds `explore.chatPublicLanguage` and is otherwise unchanged
 
 #### Scenario: PR/MR language offers English and a typed language
+
 - **WHEN** the user selects the `PR/MR language` row, chooses `Other language...`, and types ` español `, and later selects the row again and chooses `English`
 - **THEN** the choices are `English` and `Other language...`, the first edit saves `pr.language` as `español`, and the second removes `pr.language` from the file
 
@@ -115,12 +121,12 @@ The `Telemetry` row of the post-setup main menu SHALL edit `experimental.changeT
 
 ### Requirement: Section submenu contents
 
-`bin/project-settings-screen.js` SHALL provide the `Language settings`, `Backlog and PR settings`, and `Expert review` section submenus of the post-setup menu, under the prompt titles `Language settings:`, `Backlog and PR settings:`, and `Expert review:`. The `Language settings` submenu SHALL list exactly `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, in that order, and SHALL NOT list `explore.overviewLanguage`; the `Backlog and PR settings` submenu SHALL list exactly `backlog.provider`, `pr.provider`, and `publication.autoApprove`, in that order; the `Expert review` submenu SHALL list exactly `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, in that order. Each row SHALL read `<label>: <current value>`, where the label is the catalogue label, except that `backlog.provider` reads `Backlog provider` and `pr.provider` reads `Pull requests provider`. A submenu SHALL show no section header row and no `Done` row. The current value SHALL be read from the settings files each time the submenu is drawn: the reader's normalized value, the key's absence text (`ask`, `follow my language` for `explore.chatPublicLanguage`, `English` for `pr.language`, `off` for `publication.autoApprove`, and `ask each set` or `ask at start` for the expert review keys) when the id is unset or set to `ask`, or the stored value in JSON form followed by ` (invalid)` when the stored value is outside its allowed set. `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.repository`, `pr.organization`, `pr.project`, and `pr.publishAfterRun` SHALL NOT appear in any submenu. The value prompt title SHALL be `<row label>:`. The submenus SHALL read the settings files of the project path they were given, without the git top-level or main-worktree lookup.
+`bin/project-settings-screen.js` SHALL provide the `Language settings`, `Backlog and PR settings`, and `Expert review` section submenus of the post-setup menu, under the prompt titles `Language settings:`, `Backlog and PR settings:`, and `Expert review:`. The `Language settings` submenu SHALL list exactly `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, in that order, and SHALL NOT list `explore.overviewLanguage`; the `Backlog and PR settings` submenu SHALL list exactly `backlog.provider`, `pr.provider`, and `publication.autoApprove`, in that order; the `Expert review` submenu SHALL list exactly `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, in that order. Each row SHALL read `<label>: <current value>`, where the label is the catalogue label, except that `backlog.provider` reads `Backlog provider` and `pr.provider` reads `Pull requests provider`. A submenu SHALL show no section header row and no `Done` row, except the two-line help header that opens the `Expert review` submenu. The current value SHALL be read from the settings files each time the submenu is drawn: the reader's normalized value, which for a stored expert review mode is that mode's behavior label (`No, never run it`, `Run it, then ask which corrections to keep`, or `Run it and apply corrections automatically`); the key's absence text (`ask`, `follow my language` for `explore.chatPublicLanguage`, `English` for `pr.language`, `off` for `publication.autoApprove`, and `Ask me before running (default)` for an unset expert review key) when the id is unset or, for a key whose catalogue entry declares no `askIsValue`, set to `ask`; or the stored value in JSON form followed by ` (invalid)` when the stored value is outside its allowed set. `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.repository`, `pr.organization`, `pr.project`, and `pr.publishAfterRun` SHALL NOT appear in any submenu. The value prompt title SHALL be `<row label>:`. The submenus SHALL read the settings files of the project path they were given, without the git top-level or main-worktree lookup.
 
 #### Scenario: Submenu rows show current values
 
 - **WHEN** a settings file sets only `backlog.provider` to `gitlab` and the user opens `Backlog and PR settings`, then `Language settings`, then `Expert review`
-- **THEN** the first submenu rows are `Backlog provider: gitlab`, `Pull requests provider: ask`, and `Auto-approve publication: off`, the second are `Ready to Propose language: ask`, `Chat language: follow my language`, and `PR/MR language: English`, and the third are `Explore: ask each set`, `Plan: ask at start`, and `Build: ask at start`, with no header row and no `Done` row
+- **THEN** the first submenu rows are `Backlog provider: gitlab`, `Pull requests provider: ask`, and `Auto-approve publication: off`, the second are `Ready to Propose language: ask`, `Chat language: follow my language`, and `PR/MR language: English`, and the third are `Explore: Ask me before running (default)`, `Plan: Ask me before running (default)`, and `Build: Ask me before running (default)`, with the two-line help header above the third submenu's rows and no `Done` row
 
 ### Requirement: Immediate saving of each value choice
 
@@ -187,14 +193,43 @@ The `Auto-approve publication` row of the `Backlog and PR settings` submenu SHAL
 
 ### Requirement: Expert review row values and saving
 
-Each expert review row SHALL show the stored mode, a local override, or its unset text: `ask each set` for `expertReview.explore`, and `ask at start` for `expertReview.plan` and `expertReview.build`. A stored invalid value SHALL show its JSON form followed by ` (invalid)` and SHALL be replaceable. Choosing the row's unset text SHALL remove the key from the file that holds it; choosing `No`, `Yes, decide the corrections`, or `Yes, ask me before keeping them` SHALL save `no`, `auto`, or `ask` at once, including `ask` as a real value.
+Each expert review row SHALL show the mode's behavior label for a stored value: `No, never run it` for `no`, `Run it, then ask which corrections to keep` for `ask`, and `Run it and apply corrections automatically` for `auto`. A row whose key is absent SHALL show `Ask me before running (default)`, and a key that `.sai/settings.local.jsonc` holds SHALL show the override with behavior labels on both sides. A stored invalid value SHALL show its JSON form followed by ` (invalid)` and SHALL be replaceable. Choosing the row's unset text SHALL remove the key from the file that holds it; choosing one of the three behavior labels SHALL save `no`, `ask`, or `auto` at once, including `ask` as a real value.
 
 #### Scenario: Unset and stored values render
 
-- **WHEN** no expert review key is set, another file sets `expertReview.explore` to `auto`, and a third sets `expertReview.build` to `maybe`
-- **THEN** the rows read `Explore: ask each set`, `Plan: ask at start`, `Explore: auto`, and `Build: "maybe" (invalid)`.
+- **WHEN** `.sai/settings.jsonc` sets `expertReview.explore` to `auto` and sets no other expert review key, and `.sai/settings.local.jsonc` does not exist
+- **THEN** the rows read `Explore: Run it and apply corrections automatically`, `Plan: Ask me before running (default)`, and `Build: Ask me before running (default)`
+
+#### Scenario: A local override and an invalid value render
+
+- **WHEN** `.sai/settings.jsonc` sets `expertReview.explore` to `auto`, `.sai/settings.local.jsonc` sets `expertReview.explore` to `ask` and `expertReview.build` to `maybe`, and the rows are drawn without styling
+- **THEN** the rows read `Explore: Run it and apply corrections automatically -> Run it, then ask which corrections to keep (local)`, `Plan: Ask me before running (default)`, and `Build: "maybe" (invalid)`
+
+#### Scenario: The picker offers the four choices in order
+
+- **WHEN** the user selects an expert review row
+- **THEN** the choices are `No, never run it`, `Ask me before running (default)`, `Run it, then ask which corrections to keep`, and `Run it and apply corrections automatically`, in that order
 
 #### Scenario: Choosing a mode saves at once and the unset text removes it
 
-- **WHEN** the user chooses `Yes, ask me before keeping them` for `expertReview.explore` and later chooses `ask each set` for the same row
-- **THEN** the first choice writes `ask` to the file that holds the key, and the second removes the key and restores the unset behavior.
+- **WHEN** the user chooses `Run it, then ask which corrections to keep` for `expertReview.explore` and later chooses `Ask me before running (default)` for the same row
+- **THEN** the first choice writes `ask` to the file that holds the key, and the second removes the key and restores the behavior of an absent key
+
+### Requirement: Expert review help header
+
+Opening the `Expert review` submenu SHALL show a two-line help header between the prompt title and the rows. The first line SHALL name the independent expert review that reads the product and proposes corrections. The second SHALL state that Explore asks per set, Plan and Build ask at start, Direct Build runs no review, and the Plan - Unattended route runs one only when Plan is `auto`. As decoration, the navigator MAY drop the header, and every row and choice SHALL stand on its own. No other submenu SHALL show one.
+
+#### Scenario: The header explains the reviewer and the unset behavior
+
+- **WHEN** the user opens the `Expert review` submenu
+- **THEN** the section shows a two-line help header that names the independent expert review and states that Explore asks per set, Plan and Build ask at start, Direct Build runs no review, and the Plan - Unattended route runs one only when Plan is `auto`
+
+#### Scenario: A terminal that cannot show the header keeps every row and choice
+
+- **WHEN** the terminal cannot show the two-line header
+- **THEN** the navigator drops it, and the three rows and their four choices still show their behavior labels
+
+#### Scenario: Other sections show no help header
+
+- **WHEN** the user opens `Language settings` or `Backlog and PR settings`
+- **THEN** no help header appears above its rows

@@ -1389,7 +1389,7 @@ async function promptSelect(question, options, input, footer = DEFAULT_SINGLE_SE
   const outcome = await runNavigator({
     mode: 'single', question, options, defaultSelected: [], input, footer,
     groupHeaders: navigatorOptions?.groupHeaders, displayOptions: navigatorOptions?.displayOptions,
-    initial: navigatorOptions?.initial,
+    header: navigatorOptions?.header, initial: navigatorOptions?.initial,
   });
   if (outcome.status === 'back') return BACK;
   if (outcome.status === 'input-closed') return distinguishClosedInput ? INPUT_CLOSED : null;
