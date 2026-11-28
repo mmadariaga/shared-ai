@@ -1215,7 +1215,7 @@ const USAGE = {
     },
     'set-origin': {
       usage: [`${CD} set-origin --document-file <path> --origin <issue-url> [--harness <claude|opencode>]`],
-      notes: ['Writes a copy of a stored document whose Backlog origin is the imported URL; a different existing value is kept and reported.'],
+      notes: ['Writes a copy of a stored document whose Backlog origin is the given issue URL, from a completed single publication or an imported issue; a different existing value is kept and reported.'],
       examples: [`${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --harness claude`],
       flags: { '--document-file': true, '--origin': true, '--harness': HARNESSES, '--json': false },
       required: ['--document-file', '--origin'],
