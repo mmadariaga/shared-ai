@@ -61,7 +61,7 @@ The shared engine SHALL accept an injectable input source (a DI'd stdin/keypress
 
 The shared navigator engine SHALL accept an optional header supplied as a string or an array of strings and render its visible lines inside the frame between the question and the option rows. When the complete frame fits the available height budget, all supplied header lines SHALL be rendered. In an oversized frame, header visibility SHALL follow the selected-option priority rule, allowing trailing header lines to be omitted and later restored as space changes.
 
-Header lines SHALL be pure decoration: the cursor and selection index SHALL continue to address only options, so header lines MUST NOT consume arrow-key movement, space toggles, or Enter confirmation. Rendered header lines SHALL be included in physical-row accounting for height budgeting and redraw. promptChecklist SHALL forward a header supplied through its navigator options into the shared frame. When the input source is not interactive, the engine SHALL resolve non-interactive before painting anything, including the header.
+Header lines SHALL be pure decoration: the cursor and selection index SHALL continue to address only options, so header lines MUST NOT consume arrow-key movement, space toggles, or Enter confirmation. Rendered header lines SHALL be included in physical-row accounting for height budgeting and redraw. promptChecklist and promptSelect SHALL forward a header supplied through their navigator options into the shared frame. When the input source is not interactive, the engine SHALL resolve non-interactive before painting anything, including the header.
 
 #### Scenario: Header renders above the options without affecting selection
 
@@ -71,6 +71,11 @@ Header lines SHALL be pure decoration: the cursor and selection index SHALL cont
 #### Scenario: Checklist forwards the caller-supplied header
 
 - **WHEN** promptChecklist is invoked with a header in its navigator options and the complete frame fits
+- **THEN** the rendered frame SHALL contain those header lines between the question and option rows
+
+#### Scenario: PromptSelect forwards the caller-supplied header
+
+- **WHEN** promptSelect is invoked with a header in its navigator options and the complete frame fits
 - **THEN** the rendered frame SHALL contain those header lines between the question and option rows
 
 #### Scenario: Short window temporarily omits header decoration
