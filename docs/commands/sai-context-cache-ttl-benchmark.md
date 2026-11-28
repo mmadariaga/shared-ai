@@ -2,8 +2,7 @@
 
 Explicitly measure observed context-cache reuse, preserving the invoking
 conversation and model. Available as a same-named command and skill in Claude
-Code and opencode. This is independent of the OpenSpec pipeline and does not
-start in isolation mode.
+Code and opencode. This is independent of the OpenSpec pipeline.
 
 ```text
 /sai-context-cache-ttl-benchmark --mode main --repeats 1 --cap 20

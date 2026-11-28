@@ -8,7 +8,7 @@ Define the thin `sai-*` wrappers for Claude Code and opencode: what each one loa
 
 ### Requirement: ai-* commands wrap opsx skills additively
 
-Each sai-* command that maps to an opsx skill SHALL load the skill content via `Fetch` and prepend shared-AI behaviors (isolation mode, model routing, relevant instructions) from installed `sai/` paths. The skill SKILL.md files SHALL NOT be modified.
+Each sai-* command that maps to an opsx skill SHALL load the skill content via `Fetch` and prepend shared-AI behaviors (model routing, relevant instructions) from installed `sai/` paths. The skill SKILL.md files SHALL NOT be modified.
 
 #### Scenario: sai-1-spec executes with full enrichment but stops before design
 
