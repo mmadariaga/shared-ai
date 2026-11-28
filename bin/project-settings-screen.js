@@ -1,7 +1,7 @@
 'use strict';
 
-// The project setting screens of the post-setup menu: the `Language settings` and `Backlog and PR settings`
-// submenus and the `Telemetry` row of the main menu. Every value choice is saved at once through the settings
+// The project setting screens of the post-setup menu: the `Language settings`, `Backlog and PR settings`, and
+// `Expert review` submenus and the `Telemetry` row of the main menu. Every value choice is saved at once through the settings
 // writer, so no edit is pending and leaving a screen saves or discards nothing. A key that the hand-created
 // local settings file holds shows as an override and saves to that file. Both files are read again each time a
 // screen is drawn. Prompts are injected so tests drive it.
@@ -19,11 +19,22 @@ const TELEMETRY_ID = 'experimental.changeTelemetry';
 const SETTING_IDS = Object.freeze([...LANGUAGE_IDS, ...BACKLOG_PR_IDS, ...EXPERT_REVIEW_IDS, TELEMETRY_ID]);
 // Keys that the menu edits as a boolean: the choices are `On` and `Off`.
 const BOOLEAN_IDS = Object.freeze([TELEMETRY_ID, 'publication.autoApprove']);
-// The expert review choices: the label the picker shows and the value it saves.
-const EXPERT_REVIEW_CHOICES = Object.freeze([
-  Object.freeze({ label: 'No', value: 'no' }),
-  Object.freeze({ label: 'Yes, decide the corrections', value: 'auto' }),
-  Object.freeze({ label: 'Yes, ask me before keeping them', value: 'ask' }),
+// The expert review modes: the behavior label the rows and the picker show for each stored value,
+// and the order the picker offers its choices in, from never running the review to applying its
+// corrections automatically. The absent-key choice sits between `no` and `ask`, and its text comes
+// from the catalogue.
+const EXPERT_REVIEW_LABELS = Object.freeze({
+  no: 'No, never run it',
+  ask: 'Run it, then ask which corrections to keep',
+  auto: 'Run it and apply corrections automatically',
+});
+const EXPERT_REVIEW_ORDER = Object.freeze(['no', 'absent', 'ask', 'auto']);
+// The two-line help the Expert review section opens with: what the reviewer is, then the absent-key
+// behavior of the commands that offer it. Decoration only: the navigator drops it when the terminal
+// cannot show it, so every row and every choice stands on its own.
+const EXPERT_REVIEW_HELP = Object.freeze([
+  'An independent expert review reads the product and proposes corrections.',
+  'Unset: Explore asks per set, Plan and Build ask at start, and Direct Build runs no review. The Plan - Unattended route of Explore runs one only when Plan is auto.',
 ]);
 // The two provider settings share the catalogue label `Provider`; their submenu rows name the topic.
 const ROW_LABELS = Object.freeze({ 'backlog.provider': 'Backlog provider', 'pr.provider': 'Pull requests provider' });
@@ -58,10 +69,15 @@ function prProviderIdsFrom(packageRoot) {
 const absentText = id => CATALOGUE[id].absent ?? ASK;
 const showValue = value => (typeof value === 'boolean' ? (value ? 'on' : 'off') : value);
 const labelOf = id => ROW_LABELS[id] ?? CATALOGUE[id].label;
+// The visible text of a stored value: an expert review row names the mode's behavior, and every
+// other row keeps its current value text.
+const displayValue = (id, value) => (EXPERT_REVIEW_IDS.includes(id) ? EXPERT_REVIEW_LABELS[value] ?? showValue(value) : showValue(value));
+// The stored value of a chosen expert review label; the absent-key choice removes the key instead.
+const expertReviewChoiceValue = choice => EXPERT_REVIEW_ORDER.find(mode => mode !== 'absent' && EXPERT_REVIEW_LABELS[mode] === choice);
 
 function valueChoices(id, providerIds, prProviderIds) {
   if (BOOLEAN_IDS.includes(id)) return [ON, OFF];
-  if (EXPERT_REVIEW_IDS.includes(id)) return [absentText(id), ...EXPERT_REVIEW_CHOICES.map(choice => choice.label)];
+  if (EXPERT_REVIEW_IDS.includes(id)) return EXPERT_REVIEW_ORDER.map(mode => (mode === 'absent' ? absentText(id) : EXPERT_REVIEW_LABELS[mode]));
   if (id === 'backlog.provider') return [ASK, ...providerIds];
   if (id === 'pr.provider') return [ASK, ...prProviderIds];
   // `pr.language` reads `English` when absent, so its first choice and `English` are one.
@@ -129,7 +145,7 @@ function createSettingsEditor({
   const shownIn = (state, root, values, id) => {
     const raw = storedValue(root, id);
     if (raw === undefined) return absentText(id);
-    if (Object.hasOwn(values, id)) return showValue(values[id]);
+    if (Object.hasOwn(values, id)) return displayValue(id, values[id]);
     return checkValue(id, raw, state.providerIds, state.prProviderIds).ok ? absentText(id) : `${JSON.stringify(raw)} (invalid)`;
   };
 
@@ -171,7 +187,7 @@ function createSettingsEditor({
       // `On` saves true; `Off` removes the key, except in the local file, where it saves false so a shared true cannot apply.
       // An expert review choice saves its mode, and the row's unset text removes the key.
       const chosen = EXPERT_REVIEW_IDS.includes(id)
-        ? (choice === absentText(id) ? undefined : EXPERT_REVIEW_CHOICES.find(item => item.label === choice)?.value)
+        ? (choice === absentText(id) ? undefined : expertReviewChoiceValue(choice))
         : BOOLEAN_IDS.includes(id) ? (choice === ON ? true : isLocal ? false : undefined) : choice;
       if (chosen === undefined || (CATALOGUE[id].absent && chosen === CATALOGUE[id].absent)) {
         value = undefined;
@@ -208,11 +224,14 @@ function createSettingsEditor({
     let state = load();
     if (state.unreadable) return reportUnreadable(state.unreadable);
     warn(state, ids);
+    // Only the Expert review section opens with the help lines; the main menu and the other sections
+    // show no header.
+    const header = ids.length === EXPERT_REVIEW_IDS.length && ids.every((id, index) => id === EXPERT_REVIEW_IDS[index]) ? EXPERT_REVIEW_HELP : undefined;
     let last;
     for (;;) {
       // Option values are the setting ids, which are unique; the visible text travels beside them, because
       // two rows may show the same value.
-      const action = await promptChoice(title, [...ids], undefined, undefined, { displayOptions: ids.map(id => rowText(id, state)), initial: last });
+      const action = await promptChoice(title, [...ids], undefined, undefined, { displayOptions: ids.map(id => rowText(id, state)), initial: last, header });
       if (action === null) return INTERRUPTED;
       if (action === BACK) return { status: 'back' };
       const id = ids.find(candidate => candidate === action);
@@ -228,4 +247,4 @@ function createSettingsEditor({
   return { rowText, editSetting, runSection };
 }
 
-module.exports = { SETTING_IDS, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_REVIEW_IDS, EXPERT_REVIEW_CHOICES, TELEMETRY_ID, OTHER_LANGUAGE, providerIdsFrom, prProviderIdsFrom, createSettingsEditor };
+module.exports = { SETTING_IDS, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_REVIEW_IDS, EXPERT_REVIEW_HELP, TELEMETRY_ID, OTHER_LANGUAGE, providerIdsFrom, prProviderIdsFrom, createSettingsEditor };
