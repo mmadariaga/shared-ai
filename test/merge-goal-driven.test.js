@@ -114,27 +114,25 @@ test('E7: the run directory exists before provenance.json is saved, and a resume
   assert.match(start, /follow Resuming and skip the rest of Start: the method comes from the store and nothing is asked/);
 });
 
-test('E9: the docs, both wrappers, and AGENTS.md describe the command as asking only at start and on escalation', () => {
+test('E9: the docs, both wrappers, the card, and the on-demand reference describe the command as asking only at start and on escalation', () => {
   const texts = {
     docs: read('docs/commands/sai-merge.md'),
     claude: read('commands/claude/sai-merge.md'),
     opencode: read('commands/opencode/sai-merge.md'),
     onDemand: read('docs/on-demand-commands.md').split('\n').filter(line => line.includes('`/sai-merge`')).join('\n'),
-    agents: section(read('AGENTS.md'), '### Merge coordinator and worker', '### Merge efficiency'),
     card: section(coordinator(), '## Goal', '**Terms.**'),
   };
   for (const [name, text] of Object.entries(texts)) {
     assert.doesNotMatch(text, /no human in the loop/, `${name} must not claim no human interaction`);
     assert.match(text, /autostash/i, `${name} names the autostash question`);
   }
-  for (const name of ['docs', 'onDemand', 'agents', 'card']) {
+  for (const name of ['docs', 'onDemand', 'card']) {
     assert.match(texts[name], /only at the start/, `${name} says the command asks only at the start`);
     assert.match(texts[name], /on escalation/, `${name} says the command asks on escalation`);
   }
   for (const wrapper of ['claude', 'opencode']) {
     assert.match(texts[wrapper], /asks only at start \(branch, method, autostash\) and on escalation/);
   }
-  assert.doesNotMatch(texts.agents, /the method, language, dirty-tree, and strategy questions/);
 });
 
 test('E1: a launch with no conflict creates no worker and goes straight to verification and the collision check', () => {
@@ -381,9 +379,8 @@ test('the docs and the ADR record that merge leaves the shared orchestration and
   assert.match(page, /\/sai-merge \[<branch>\] \[--rebase\|--squash\]/);
   assert.match(page, /Merge done\./);
   assert.doesNotMatch(page, /apply, revise, or decline|which language to use/i);
-  const agents = read('AGENTS.md');
-  assert.match(agents, /### Merge coordinator and worker\n`\/sai-merge` runs outside the shared orchestration/);
-  assert.match(agents, /### Merge efficiency\n\nMerge efficiency removes relay sessions and instruction volume/);
-  assert.doesNotMatch(agents, /coordinator-stages\.md` \+|presentation\.md` are section libraries|`merge\.js enter --stage <stage>` is the coordinator's composite/);
+  const coordinator = read('sai/commands/merge/coordinator.md');
+  assert.match(coordinator, /`merge-run@1`/);
+  assert.doesNotMatch(coordinator, /coordinator-stages\.md` \+|presentation\.md` are section libraries|`merge\.js enter --stage <stage>` is the coordinator's composite/);
   assert.match(read('docs/on-demand-commands.md'), /\/sai-merge \[<branch>\] \[--rebase\\\|--squash\]/);
 });

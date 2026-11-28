@@ -370,18 +370,6 @@ test('E3 a main-session begin without a harness session id fails naming the vari
   assert.match(begin().chain, /^[0-9a-f]{16}$/, 'a subagent begin needs no session id');
 });
 
-test('E4 the two context-preserving wrappers carry no preamble on either harness, and AGENTS.md states the exemption', () => {
-  const root = path.resolve(__dirname, '..');
-  const clean = 'This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.';
-  for (const harness of ['claude', 'opencode']) {
-    for (const file of ['sai-cache-warmer.md', 'sai-context-cache-ttl-benchmark.md']) {
-      assert.ok(!fs.readFileSync(path.join(root, 'commands', harness, file), 'utf8').split(/\r?\n/).includes(clean), `${harness}/${file}`);
-    }
-  }
-  const agents = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
-  assert.match(agents, /### Isolation Mode[\s\S]*\*\*Exemption\.\*\* `sai-cache-warmer` and `sai-context-cache-ttl-benchmark` keep their wrappers without the preamble on both harnesses/);
-});
-
 test('I3 begin with a fixed deadline stores it in the record, needs the user\'s timings, and a plain begin drops it', t => {
   const { begin, saiRoot, clock } = chainFixture(t, 'off');
   const main = { role: 'agent', provider: 'anthropic', harness: 'claude', session: 'chat' };

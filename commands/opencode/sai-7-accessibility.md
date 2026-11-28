@@ -3,7 +3,6 @@ description: Audit a change's UI against WCAG 2.2 AA — static review of the di
 model: opencode-go/deepseek-v4.1-flash#high
 ---
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
 Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/audit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 

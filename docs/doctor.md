@@ -15,7 +15,10 @@ The user-global directory is the one the installer uses: on Claude Code `CLAUDE_
 It also prints a `[Project health]` section (openspec binary, `openspec/` dir, `schema: sai-workflow`) and an `[OpenSpec skills]` section (`generatedBy` vs the local CLI). It never changes anything — it only recommends fixes (re-run the installer, `openspec init`).
 
 Managed commands and existing project-local command/agent overrides are checked
-against the current package too. Model/reasoning settings and text after
+against the current package too. The routed workers and the three Generic Agents
+(`budget-explorer.md`, `budget-executor.md`, `budget-subagent.md`) are managed
+agent files: doctor checks their body and non-tunable frontmatter.
+Model/reasoning settings and text after
 `<!-- User customizations below this line -->` are user-owned and do not count as
 drift. A stale managed body is an error; reinstall from that project or run
 `setup <project-path>` to refresh its local copies.
@@ -33,6 +36,15 @@ presence or version, and uninstall does not remove it. Missing provider CLIs or
 credentials for backlog and PR workflows are reported by those workflows, not
 provisioned by doctor. After reinstalling managed definitions, restart Claude
 Code or opencode; refresh project schema templates with `setup` when needed.
+
+The opencode configuration merge is permission-only: no agent key is ever inserted into `opencode.json`/`opencode.jsonc`,
+and that configuration is excluded from uninstall. The configured agent file
+governs runtime dispatch: its declared model, variant, mode, and permissions
+decide behavior, not any config block.
+
+**Upgrading from GitHub Copilot.** Existing GitHub Copilot users must run the current uninstall command before upgrading.
+Skipping uninstall may leave orphaned Copilot files; the supported installer and
+uninstaller intentionally do not clean them up.
 
 ## Interrupted implementation runs
 
@@ -63,5 +75,6 @@ project can also block a worker; resolve that permission before continuing throu
 the command's recovery options.
 
 For store identifiers, report transport, and temporary-root safety checks, see
-[implementation internals](../AGENTS.md#implement-review-build-and-deep-review-commands)
-and the [temp-root tool](../sai/tools/temp-root.js).
+[`sai/policies/worker-report-transport.md`](../sai/policies/worker-report-transport.md),
+[`sai/policies/stage-machine.md`](../sai/policies/stage-machine.md), and the
+[temp-root tool](../sai/tools/temp-root.js).

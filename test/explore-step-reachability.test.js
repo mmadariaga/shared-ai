@@ -130,10 +130,9 @@ test('loaded sibling instructions and orientation cannot bypass optional pre-rou
     assert.doesNotMatch(source, /picker is the immediate action after the printed blocks/i,
       `${file} must not skip the optional actions`);
   }
-  const orientation = fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf8');
-  assert.match(orientation, /Claude Code and opencode share the post-crystallization sequence/);
-  assert.match(orientation, /under the selector's\s+completion gate, then present the native implementation route picker/);
-  assert.match(orientation, /optional actions can require multiple human turns/);
+  const selector = fs.readFileSync(path.join(explorerStepsDir, 'route-selector.md'), 'utf8');
+  assert.match(selector, /start the optional actions after the printed documents in that same assistant turn/);
+  assert.match(selector, /Present the native three-option picker \(round 3\) only after rounds 1 and 2 have finished or been skipped; the user's route answer arrives in a later turn/);
 });
 
 test('next.follow delivers optional actions and the route picker together, never at startup', () => {

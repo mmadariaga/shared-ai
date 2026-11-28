@@ -5,6 +5,7 @@
 Defines the `## Ready to Archive` hand-off block that closes `/sai-backfill` and keeps archiving a separate, user-started command.
 
 ## Requirements
+
 ### Requirement: Completion MUST emit a Ready to Archive block
 
 `/sai-backfill` MUST end its completion by printing a `## Ready to Archive` block that names the change and prints the next command. The block MUST replace the current "To archive the change, run `/sai-archive {name}`" line. The block MUST be the LAST output of the command, after any decision summary, summary statistics, or final status line, and MUST be a paste-ready handoff into a fresh chat — not an in-context auto-execution of `/sai-archive`.
@@ -33,7 +34,7 @@ The block is a minimal handoff, NOT a recap of the proposal. The `## Ready to Pr
 
 ### Requirement: Block is a handoff, not an auto-execution
 
-The `## Ready to Archive` block is paste-ready text for the user to carry into a new chat. The agent MUST NOT invoke `/sai-archive` itself, MUST NOT run any archive step, and MUST NOT prefetch any `sai/commands/archive/` card as part of backfill's completion. Isolation Mode discipline requires the next-phase command to start with no inherited context.
+The `## Ready to Archive` block is paste-ready text for the user to carry into a new chat. The agent MUST NOT invoke `/sai-archive` itself, MUST NOT run any archive step, and MUST NOT prefetch any `sai/commands/archive/` card as part of backfill's completion. The handoff relies on the change artifacts the next command reads; no isolation discipline or clean-session mechanism is assumed.
 
 #### Scenario: No archive card prefetched
 

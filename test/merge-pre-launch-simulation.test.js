@@ -245,7 +245,7 @@ test('the mechanics, the docs, and AGENTS.md describe the simulation, and the au
   assert.match(mechanics, /## Simulation/);
   assert.match(mechanics, /after a predicted stop the next step starts from the merged tree with the current tip's version \(`ours`, the upstream side\) of each conflicted file/i);
   assert.match(read('docs/commands/sai-merge.md'), /\*\*Prediction\.\*\*/);
-  assert.match(read('AGENTS.md'), /`merge\.js simulate`/);
+  assert.match(read('sai/commands/merge/coordinator.md'), /`merge\.js simulate`/);
   const authority = section(read('sai/commands/merge/coordinator.md'), '**Authority.**', '## Start');
   assert.doesNotMatch(authority, /simulat/);
   assert.match(authority, /Never push, amend, force/);
