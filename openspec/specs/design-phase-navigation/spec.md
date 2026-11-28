@@ -40,7 +40,7 @@ Two levels of isolation SHALL be distinguished. **Enforceable:** no design-phase
 - **WHEN** `/sai-2-design` stops
 - **THEN** it SHALL NOT persist or forward its changed-file union, continuation reference, opaque input history, pending feedback, fast-track banner flag, or feedback iteration counter to any later phase
 
-#### Scenario: same-chat invocation relies on the clean-session preamble
+#### Scenario: same-chat invocation relies on the command's own card
 
 - **WHEN** the user invokes `/sai-3-implement {name}` in the same chat rather than a new one
 - **THEN** the command SHALL still run, no wrapper line discards prior conversational context, and the command's own card SHALL supply everything the run needs
