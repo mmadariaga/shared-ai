@@ -848,52 +848,73 @@ test('E8: a telemetry edit and a nested warming save both persist', async () => 
   assert.equal(root.other.x, 1);
 });
 
-// The expert review section: one row per offering command, its unset text, and the three modes.
+// The expert review section: one row per offering command, its behavior labels, and the four choices.
 const EXPLORE_REVIEW = 'expertReview.explore';
 const BUILD_REVIEW = 'expertReview.build';
+const NO_REVIEW = 'No, never run it';
+const DEFAULT_REVIEW = 'Ask me before running (default)';
+const ASK_REVIEW = 'Run it, then ask which corrections to keep';
+const AUTO_REVIEW = 'Run it and apply corrections automatically';
 
-test('E1/E12: the expert review rows show the unset text, a stored value, a local override, or (invalid)', () => {
+test('E1/E12: the expert review rows show the unset text, a behavior label, a local override, or (invalid)', () => {
   const unset = project('{}');
-  assert.equal(editor(unset, []).rowText(EXPLORE_REVIEW), 'Explore: ask each set');
-  assert.equal(editor(unset, []).rowText('expertReview.plan'), 'Plan: ask at start');
-  assert.equal(editor(unset, []).rowText(BUILD_REVIEW), 'Build: ask at start');
+  assert.equal(editor(unset, []).rowText(EXPLORE_REVIEW), `Explore: ${DEFAULT_REVIEW}`);
+  assert.equal(editor(unset, []).rowText('expertReview.plan'), `Plan: ${DEFAULT_REVIEW}`);
+  assert.equal(editor(unset, []).rowText(BUILD_REVIEW), `Build: ${DEFAULT_REVIEW}`);
   const stored = project('{"expertReview":{"explore":"ask","plan":"auto","build":"no"}}');
-  assert.equal(editor(stored, []).rowText(EXPLORE_REVIEW), 'Explore: ask');
-  assert.equal(editor(stored, []).rowText('expertReview.plan'), 'Plan: auto');
-  assert.equal(editor(stored, []).rowText(BUILD_REVIEW), 'Build: no');
+  assert.equal(editor(stored, []).rowText(EXPLORE_REVIEW), `Explore: ${ASK_REVIEW}`);
+  assert.equal(editor(stored, []).rowText('expertReview.plan'), `Plan: ${AUTO_REVIEW}`);
+  assert.equal(editor(stored, []).rowText(BUILD_REVIEW), `Build: ${NO_REVIEW}`);
   const local = projectWithLocal('{"expertReview":{"explore":"auto"}}', '{"expertReview":{"explore":"ask"}}');
-  assert.equal(editor(local, []).rowText(EXPLORE_REVIEW), 'Explore: auto -> ask (local)');
+  assert.equal(editor(local, []).rowText(EXPLORE_REVIEW), `Explore: ${AUTO_REVIEW} -> ${ASK_REVIEW} (local)`);
   assert.equal(editor(project('{"expertReview":{"build":"maybe"}}'), []).rowText(BUILD_REVIEW), 'Build: "maybe" (invalid)');
 });
 
-test('E12: the expert review picker offers the unset text first and the three modes, and saves the chosen mode at once', async () => {
+test('E3/E12: the expert review picker offers the four choices in order and saves the chosen mode at once', async () => {
   const directory = project('{"expertReview":{"explore":"auto"}}');
   const seen = [];
-  await editor(directory, [pick(EXPLORE_REVIEW), 'Yes, ask me before keeping them', BACK, BACK], [], { seen }).runSection(EXPERT_REVIEW);
+  await editor(directory, [pick(EXPLORE_REVIEW), ASK_REVIEW, BACK, BACK], [], { seen }).runSection(EXPERT_REVIEW);
   assert.equal(seen[1].question, 'Explore:');
-  assert.deepEqual(seen[1].options, ['ask each set', 'No', 'Yes, decide the corrections', 'Yes, ask me before keeping them']);
+  assert.deepEqual(seen[1].options, [NO_REVIEW, DEFAULT_REVIEW, ASK_REVIEW, AUTO_REVIEW]);
   assert.equal(writer.parseText(read(directory)).root.expertReview.explore, 'ask');
-  assert.equal(texts(seen[2]).at(0), 'Explore: ask');
+  assert.equal(texts(seen[2]).at(0), `Explore: ${ASK_REVIEW}`);
 });
 
-test('E12: choosing the stored value writes nothing, and the unset text removes the key and restores the absent behavior', async () => {
+test('E2/E12: choosing the stored label writes nothing, and the default choice removes the key', async () => {
   const stored = project('{"expertReview":{"explore":"ask"}}');
-  assert.equal((await editor(stored, [pick(EXPLORE_REVIEW), 'Yes, ask me before keeping them', BACK]).runSection(EXPERT_REVIEW)).status, 'back');
+  assert.equal((await editor(stored, [pick(EXPLORE_REVIEW), ASK_REVIEW, BACK]).runSection(EXPERT_REVIEW)).status, 'back');
   assert.equal(read(stored), '{"expertReview":{"explore":"ask"}}');
-  assert.equal((await editor(stored, [pick(EXPLORE_REVIEW), 'ask each set', BACK]).runSection(EXPERT_REVIEW)).status, 'back');
+  assert.equal((await editor(stored, [pick(EXPLORE_REVIEW), DEFAULT_REVIEW, BACK]).runSection(EXPERT_REVIEW)).status, 'back');
   assert.equal(Object.hasOwn(writer.parseText(read(stored)).root.expertReview ?? {}, 'explore'), false);
 
   const fresh = project('{"expertReview":{"build":"no"}}');
-  assert.equal((await editor(fresh, [pick(BUILD_REVIEW), 'ask at start', BACK]).runSection({ title: 'Expert review:', ids: screen.EXPERT_REVIEW_IDS })).status, 'back');
+  assert.equal((await editor(fresh, [pick(BUILD_REVIEW), DEFAULT_REVIEW, BACK]).runSection({ title: 'Expert review:', ids: screen.EXPERT_REVIEW_IDS })).status, 'back');
   assert.equal(Object.hasOwn(writer.parseText(read(fresh)).root.expertReview ?? {}, 'build'), false);
 });
 
-test('E1: a local expert review value saves to the local file and overrides the base key', async () => {
+test('E4/E9: the Expert review section opens with the two-line help header, and the other sections show none', async () => {
+  const seen = [];
+  await runMenu(project(), ['Expert review', BACK, 'Language settings', BACK, 'Exit'], seen);
+  assert.deepEqual(seen[1].navigator.header, [...screen.EXPERT_REVIEW_HELP]);
+  assert.equal(screen.EXPERT_REVIEW_HELP.length, 2);
+  const help = screen.EXPERT_REVIEW_HELP.join(' ');
+  assert.match(help, /independent expert review/);
+  assert.match(help, /Direct Build runs no review/);
+  assert.match(help, /Plan - Unattended route of Explore runs one only when Plan is auto/);
+  assert.equal(seen[0].navigator.header, undefined, 'the main menu shows no header');
+  assert.equal(seen[3].navigator.header, undefined, 'the other sections show no header');
+});
+
+test('E1/E2: a local expert review value saves to the local file and overrides the base key, and the default choice removes it there', async () => {
   const directory = projectWithLocal('{"expertReview":{"explore":"auto"}}', '{"expertReview":{"explore":"auto"}}');
-  assert.equal((await editor(directory, [pick(EXPLORE_REVIEW), 'No', BACK]).runSection(EXPERT_REVIEW)).status, 'back');
+  assert.equal((await editor(directory, [pick(EXPLORE_REVIEW), NO_REVIEW, BACK]).runSection(EXPERT_REVIEW)).status, 'back');
   assert.equal(writer.parseText(readLocal(directory)).root.expertReview.explore, 'no');
   assert.equal(read(directory), '{"expertReview":{"explore":"auto"}}');
-  assert.equal(editor(directory, []).rowText(EXPLORE_REVIEW), 'Explore: auto -> no (local)');
+  assert.equal(editor(directory, []).rowText(EXPLORE_REVIEW), `Explore: ${AUTO_REVIEW} -> ${NO_REVIEW} (local)`);
+  assert.equal((await editor(directory, [pick(EXPLORE_REVIEW), DEFAULT_REVIEW, BACK]).runSection(EXPERT_REVIEW)).status, 'back');
+  assert.equal(Object.hasOwn(writer.parseText(readLocal(directory)).root.expertReview ?? {}, 'explore'), false);
+  assert.equal(read(directory), '{"expertReview":{"explore":"auto"}}', 'the shared value stays untouched');
+  assert.equal(editor(directory, []).rowText(EXPLORE_REVIEW), `Explore: ${AUTO_REVIEW}`);
 });
 
 test('E9: an invalid expert review value warns, and any choice replaces it', async () => {
@@ -901,7 +922,7 @@ test('E9: an invalid expert review value warns, and any choice replaces it', asy
   const messages = [];
   assert.equal(editor(project(text), []).rowText('expertReview.plan'), 'Plan: "sometimes" (invalid)');
   const directory = project(text);
-  assert.equal((await editor(directory, ['Yes, decide the corrections'], [], { log: message => messages.push(message) }).editSetting('expertReview.plan')).status, 'saved');
+  assert.equal((await editor(directory, [AUTO_REVIEW], [], { log: message => messages.push(message) }).editSetting('expertReview.plan')).status, 'saved');
   assert.match(messages[0], /Setting expertReview\.plan in \.sai\/settings\.jsonc must be no, auto, or ask; the command behaves as if the key were absent/);
   assert.equal(writer.parseText(read(directory)).root.expertReview.plan, 'auto');
 });
@@ -919,7 +940,7 @@ test('E12: the Expert review section sits between Backlog and PR settings and Te
   const seen = [];
   await runMenu(project('{"expertReview":{"explore":"auto"}}'), ['Expert review', BACK, 'Exit'], seen);
   assert.deepEqual(seen.map(call => call.question), [MAIN_QUESTION, 'Expert review:', MAIN_QUESTION]);
-  assert.deepEqual(texts(seen[1]), ['Explore: auto', 'Plan: ask at start', 'Build: ask at start']);
+  assert.deepEqual(texts(seen[1]), [`Explore: ${AUTO_REVIEW}`, `Plan: ${DEFAULT_REVIEW}`, `Build: ${DEFAULT_REVIEW}`]);
   assert.equal(seen[2].navigator.initial, 'Expert review', 'the cursor returns to the Expert review section');
   const entry = seen[0].options.indexOf('Expert review');
   assert.equal(entry, seen[0].options.indexOf('Backlog and PR settings') + 1);
