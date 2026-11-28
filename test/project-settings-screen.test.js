@@ -892,15 +892,10 @@ test('E2/E12: choosing the stored label writes nothing, and the default choice r
   assert.equal(Object.hasOwn(writer.parseText(read(fresh)).root.expertReview ?? {}, 'build'), false);
 });
 
-test('E4/E9: the Expert review section opens with the two-line help header, and the other sections show none', async () => {
+test('E4/E9: no settings section opens with a help header', async () => {
   const seen = [];
   await runMenu(project(), ['Expert review', BACK, 'Language settings', BACK, 'Exit'], seen);
-  assert.deepEqual(seen[1].navigator.header, [...screen.EXPERT_REVIEW_HELP]);
-  assert.equal(screen.EXPERT_REVIEW_HELP.length, 2);
-  const help = screen.EXPERT_REVIEW_HELP.join(' ');
-  assert.match(help, /independent expert review/);
-  assert.match(help, /Direct Build runs no review/);
-  assert.match(help, /Plan - Unattended route of Explore runs one only when Plan is auto/);
+  assert.equal(seen[1].navigator.header, undefined, 'the Expert review section shows no header');
   assert.equal(seen[0].navigator.header, undefined, 'the main menu shows no header');
   assert.equal(seen[3].navigator.header, undefined, 'the other sections show no header');
 });
