@@ -3,7 +3,6 @@ description: Find ADRs, DDRs, and the specs that retire with them that may be ob
 model: opencode-go/deepseek-v4.1-flash#max
 ---
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
 Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/retire-docs/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 

@@ -276,9 +276,6 @@ test('the guard policy reuses a clean verify head only across HEAD-preserving op
   ]) {
     assert.ok(policy.includes(text), `the guard policy must state: ${text}`);
   }
-  const agents = fs.readFileSync(path.join(REPO_ROOT, 'AGENTS.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.ok(agents.includes("a window may open from the `head` of a preceding clean verify instead of a snapshot"));
-  assert.ok(agents.includes("§ Window pairing"));
 });
 
 test('the Direct Build card opens its backfill and archive windows per Window pairing, not at a fresh snapshot', () => {

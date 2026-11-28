@@ -8,18 +8,18 @@ Fix the body shape of every `sai-*` command wrapper so each stays a thin entry p
 
 ### Requirement: three-directive-wrapper-body
 
-The body of every in-scope `commands/claude/sai-*.md` and `commands/opencode/sai-*.md` wrapper SHALL consist of exactly three directives, in order: (1) the harness fetch-skill load, (2) the `Required capability profile: {{capabilityProfile}}.` line, and (3) one card fetch, `Fetch @sai/commands/{name}/coordinator.md` for a goal-driven command, `Fetch @sai/commands/audit/coordinator.md` for an audit command, or `Fetch @sai/commands/{name}/body.md` for a utility command, each followed by `and follow it exactly, forwarding the InvocationEnvelope block below.` The clean-start line "This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise." SHALL stand between the fetch-skill load and the capability-profile line; it is a preamble line, not a directive. A standalone two-key invocation envelope block SHALL follow the card fetch, and no other content. No wrapper SHALL fetch a boot adapter or a `command-bootstrap.md`. The legacy `## Sai <Phase>` heading SHALL remain absent. `sai-explore` remains the sole load-set exception, and it is also the sole wrapper whose body carries one `Receipt:` context-pointer line, placed first after the frontmatter, pointing to `@sai/commands/explore/body.md § Load receipt`; that line is a pointer only and restates no rule. All other wrapper content, isolation blocks, prerequisite checks, and behavior sections remain forbidden. Frontmatter is outside this requirement. This requirement remains the single normative owner of wrapper body shape.
+The body of every in-scope `commands/claude/sai-*.md` and `commands/opencode/sai-*.md` wrapper SHALL consist of exactly three directives, in order: (1) the harness fetch-skill load, (2) the `Required capability profile: {{capabilityProfile}}.` line, and (3) one card fetch, `Fetch @sai/commands/{name}/coordinator.md` for a goal-driven command, `Fetch @sai/commands/audit/coordinator.md` for an audit command, or `Fetch @sai/commands/{name}/body.md` for a utility command, each followed by `and follow it exactly, forwarding the InvocationEnvelope block below.` The retired clean-start preamble SHALL be absent: no wrapper SHALL carry a clean-session sentence or any substitute preamble line. A standalone two-key invocation envelope block SHALL follow the card fetch, and no other content. No wrapper SHALL fetch a boot adapter or a `command-bootstrap.md`. The legacy `## Sai <Phase>` heading SHALL remain absent. `sai-explore` remains the sole load-set exception, and it is also the sole wrapper whose body carries one `Receipt:` context-pointer line, placed first after the frontmatter, pointing to `@sai/commands/explore/body.md § Load receipt`; that line is a pointer only and restates no rule. All other wrapper content, isolation blocks, prerequisite checks, and behavior sections remain forbidden. Frontmatter is outside this requirement. This requirement remains the single normative owner of wrapper body shape.
 
 #### Scenario: Claude Code wrapper body shape
 
 - **WHEN** any `commands/claude/sai-*.md` wrapper other than `sai-explore.md` is read
-- **THEN** its directive set is exactly the harness fetch-skill, the capability-profile line, the card fetch, and the two-key envelope, with the clean-start line after the fetch-skill load
+- **THEN** its directive set is exactly the harness fetch-skill, the capability-profile line, the card fetch, and the two-key envelope, with no clean-start preamble
 - **AND** `sai-explore.md`'s directive set is governed by "Explore wrapper carries its harness-specific load"
 
 #### Scenario: opencode wrapper body shape
 
 - **WHEN** any `commands/opencode/sai-*.md` wrapper other than `sai-explore.md` is read
-- **THEN** its directive set is exactly the opencode fetch-skill, the capability-profile line, the card fetch, and the two-key envelope, with the clean-start line after the fetch-skill load
+- **THEN** its directive set is exactly the opencode fetch-skill, the capability-profile line, the card fetch, and the two-key envelope, with no clean-start preamble
 - **AND** `sai-explore.md`'s directive set is governed by "Explore wrapper carries its harness-specific load"
 
 #### Scenario: behaviour loads absent from the wrapper
@@ -36,7 +36,7 @@ The body of every in-scope `commands/claude/sai-*.md` and `commands/opencode/sai
 #### Scenario: maximum body shape with a label-free envelope
 
 - **WHEN** `commands/opencode/sai-status.md` — an opencode change-consuming wrapper — is read
-- **THEN** its body is the fetch-skill line, the clean-start line, the capability-profile line, the `Fetch @sai/commands/status/body.md` card fetch, the standalone `InvocationEnvelope:` block with exactly `command_name` followed by `arguments_value`, and nothing else
+- **THEN** its body is the fetch-skill line, the capability-profile line, the `Fetch @sai/commands/status/body.md` card fetch, the standalone `InvocationEnvelope:` block with exactly `command_name` followed by `arguments_value`, and nothing else
 
 #### Scenario: only sai-explore carries the receipt pointer
 

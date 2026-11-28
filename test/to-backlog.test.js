@@ -537,7 +537,7 @@ test('common instructions retain conversation, confirmation and cancellation bou
   for (const harness of ['claude', 'opencode']) {
     const wrapper = fs.readFileSync(path.join(root, `commands/${harness}/to-backlog.md`), 'utf8');
     assert.match(wrapper, /current conversation/);
-    assert.doesNotMatch(wrapper, /boot\.md|starts clean|subtask: true/);
+    assert.doesNotMatch(wrapper, /boot\.md|subtask: true/);
   }
 });
 

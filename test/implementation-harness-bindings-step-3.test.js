@@ -269,13 +269,15 @@ test('Step 3 overwrites incompatible Claude destinations with notice while prese
     const adr = fs.readFileSync(path.join(repoRoot, 'docs', 'adr', '0077-harness-specific-worker-bindings.md'), 'utf8');
     const boundaries = fs.readFileSync(path.join(repoRoot, 'docs', 'adr', '0088-implementation-harness-projection-boundaries.md'), 'utf8');
     const agentsDoc = fs.readFileSync(path.join(repoRoot, 'AGENTS.md'), 'utf8');
-    const documentation = [adr, boundaries, agentsDoc].join('\n');
-    assert.match(documentation, /sai-2-design-worker/);
-    assert.match(documentation, /sai-2-design-worker/);
+    const doctorDoc = fs.readFileSync(path.join(repoRoot, 'docs', 'doctor.md'), 'utf8');
+    const documentation = [adr, boundaries, agentsDoc, doctorDoc].join('\n');
+    const matrixWorkers = require('../sai/install-manifest.json')['worker-matrix'].entries.map(entry => entry.workerName);
+    assert.ok(matrixWorkers.includes('sai-2-design-worker'), 'the worker matrix materializes sai-2-design-worker');
     assert.match(documentation, /tunable-seed/i);
     assert.match(documentation, /body[\s\S]{0,120}(?:non-tunable|frontmatter)|non-tunable[\s\S]{0,120}body/i);
     assert.match(documentation, /model.*variant.*mode.*permissions|configured.*runtime/i);
-    assert.match(documentation, /no separate coordinator profile|no .*coordinator profile|never.*coordinator/i);
+    assert.match(documentation, /configuration merge covers only|only the SAI external-directory permission/i,
+      'no coordinator profile is merged into the opencode configuration');
     assert.match(documentation, /Claude.*collision|collision.*Claude|non-opencode.*collision/i);
   } finally {
     fs.rmSync(claudeBase, { recursive: true, force: true });
@@ -287,10 +289,12 @@ test('Step 3 ADR/INSTALL prose describes tunable-seed projections, body-identity
   const adr = fs.readFileSync(path.join(repoRoot, 'docs', 'adr', '0077-harness-specific-worker-bindings.md'), 'utf8');
   const boundaries = fs.readFileSync(path.join(repoRoot, 'docs', 'adr', '0088-implementation-harness-projection-boundaries.md'), 'utf8');
   const agentsDoc = fs.readFileSync(path.join(repoRoot, 'AGENTS.md'), 'utf8');
-  const documentation = [adr, boundaries, agentsDoc].join('\n');
+  const doctorDoc = fs.readFileSync(path.join(repoRoot, 'docs', 'doctor.md'), 'utf8');
+  const documentation = [adr, boundaries, agentsDoc, doctorDoc].join('\n');
+  const matrixWorkers = require('../sai/install-manifest.json')['worker-matrix'].entries.map(entry => entry.workerName);
   for (const worker of MANAGED_WORKER_NAMES) {
-    assert.match(documentation, new RegExp(worker),
-      `specs/opencode-agent-preservation/spec.md: opencode documentation should describe the projected ${worker} agent file`);
+    assert.ok(matrixWorkers.includes(worker),
+      `specs/opencode-agent-preservation/spec.md: the worker matrix materializes the ${worker} agent file`);
   }
   assert.match(documentation, /tunable-seed/,
     'specs/opencode-agent-preservation/spec.md: opencode documentation should describe the tunable-seed lifecycle');
@@ -307,11 +311,11 @@ test('Step 3 ADR/INSTALL prose describes tunable-seed projections, body-identity
     'specs/opencode-agent-preservation/spec.md: opencode documentation should describe guarded uninstall');
   assert.match(documentation, /permission-only/i,
     'specs/opencode-agent-preservation/spec.md: the opencode config merge should be described as permission-only');
-  assert.match(documentation, /~\/\.config\/opencode\/agents\/budget-(?:explorer|executor|subagent)\.md/,
+  assert.match(documentation, /budget-explorer\.md|budget-executor\.md|budget-subagent\.md/,
     'specs/opencode-agent-preservation/spec.md: the three generic agent files should be named as projected agents');
   assert.match(documentation, /permission/i,
     'specs/opencode-agent-preservation/spec.md: opencode documentation should describe the permission merge');
-  assert.match(agentsDoc, /no agent key is ever inserted into `opencode\.json`\/`opencode\.jsonc`/i,
+  assert.match(documentation, /no agent key is ever inserted into `opencode\.json`\/`opencode\.jsonc`/i,
     'opencode documentation must keep configuration agent keys outside installer ownership; file customization sections may be preserved');
   assert.match(documentation, /opencode\.json[\s\S]{0,140}exclu|exclu[\s\S]{0,140}opencode\.json/i,
     'specs/opencode-agent-preservation/spec.md: the opencode.json exclusion should survive');

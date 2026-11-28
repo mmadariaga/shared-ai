@@ -22,11 +22,10 @@ Nothing is required beyond staged changes. Optional flags in `$ARGUMENTS`:
 - `--no-body` — subject only;
 - `--amend` — a message for `git commit --amend`.
 - `--allow-attribution` — the user's explicit request for an AI credit, per
-  `commit-rules.md` § Attribution; human credits need no flag. The invocation
-  starts clean, so the request counts only when the user makes it in this
-  invocation: by typing this flag in the arguments, or by asking for AI credit
-  in a reply during the run. A request made before the command was invoked does
-  not reach it.
+  `commit-rules.md` § Attribution; human credits need no flag. The request
+  counts only when the user makes it during this invocation: by typing this
+  flag in the arguments, or by asking for AI credit in a reply during the run.
+  A request made before the command was invoked does not authorize it.
 
 ---
 

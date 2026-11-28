@@ -7,7 +7,7 @@ TBD - created by archiving change sai-build-new-walking-skeleton. Update Purpose
 
 ### Requirement: Implement-new family wrappers on both harnesses
 
-Claude Code and opencode SHALL each ship `sai-3-implement.md` and `sai-build.md` command wrappers. Each wrapper SHALL fetch only the harness fetch skill and its coordinator card (`sai/commands/implement/coordinator.md` or `sai/commands/build/coordinator.md`), SHALL carry the clean-start preamble, SHALL forward an InvocationEnvelope with `command_name` `implement` or `build`, and SHALL NOT fetch a boot adapter or a command bootstrap. Both wrappers SHALL appear in `fixtures/thin-command-wrappers-baseline.json` with their fetch lines.
+Claude Code and opencode SHALL each ship `sai-3-implement.md` and `sai-build.md` command wrappers. Each wrapper SHALL fetch only the harness fetch skill and its coordinator card (`sai/commands/implement/coordinator.md` or `sai/commands/build/coordinator.md`), SHALL forward an InvocationEnvelope with `command_name` `implement` or `build`, SHALL carry no clean-start preamble, and SHALL NOT fetch a boot adapter or a command bootstrap. Both wrappers SHALL appear in `fixtures/thin-command-wrappers-baseline.json` with their fetch lines.
 
 #### Scenario: Wrapper fetch lines
 
