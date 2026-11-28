@@ -17,7 +17,6 @@ test('the commit wrappers fetch the skill and the coordinator card directly', ()
     const wrapper = read(`commands/${harness}/sai-commit.md`);
     assert.match(wrapper, /Fetch `@sai\/commands\/commit\/coordinator\.md` and follow it exactly/);
     assert.doesNotMatch(wrapper, /@sai\/adapters\/|command-bootstrap\.md/);
-    assert.ok(wrapper.includes('This invocation starts clean'));
   }
   assert.equal(fs.existsSync(path.join(repoRoot, 'sai/commands/commit/command-bootstrap.md')), false);
 });

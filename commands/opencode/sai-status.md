@@ -3,7 +3,6 @@ description: Read-only progress panel for one OpenSpec change — the 8 sai-work
 model: opencode-go/deepseek-v4.1-flash#high
 ---
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
 Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/status/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 

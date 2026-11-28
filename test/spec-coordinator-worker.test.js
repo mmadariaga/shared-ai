@@ -20,26 +20,25 @@ test('documentation records the routed spec architecture and proposal-only scope
   for (const harness of ['Claude Code', 'opencode']) {
     assert.match(agents, new RegExp(harness.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   }
-  assert.match(agents, /Claude Code.*rout|rout.*Claude Code/i);
-  assert.match(agents, /opencode.*rout|rout.*opencode/i);
-  assert.match(agents, /spec.*core|core.*spec/i);
-  assert.match(agents, /spec.*worker|worker.*spec/i);
-  assert.match(agents, /proposal.*spec|spec.*proposal/i);
+  assert.match(agents, /routed worker bindings/i);
+  assert.match(agents, /sai\/commands\//);
+  assert.match(artifact('sai/commands/spec/coordinator.md'), /proposal\.md/);
+  assert.match(artifact('sai/commands/spec/worker.md'), /proposal\.md/);
+  assert.match(artifact('sai/commands/plan/coordinator.md'), /spec/);
   assert.match(readme, /docs\/sequential-pipeline\.md/);
   assert.match(guide, /AGENTS\.md/);
   assert.match(guide, /\/sai-1-spec/);
 });
 
-test('AGENTS documents the routed architecture, ownership, and artifact scope', () => {
+test('the routed architecture and its ownership stay documented', () => {
   const agents = artifact('AGENTS.md');
   for (const harness of ['Claude Code', 'opencode']) {
     assert.match(agents, new RegExp(harness.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   }
-  assert.match(agents, /Claude Code.*rout|rout.*Claude Code/i);
-  assert.match(agents, /opencode.*rout|rout.*opencode/i);
-  assert.match(agents, /spec.*core|core.*spec/i);
-  assert.match(agents, /spec.*worker|worker.*spec/i);
-  assert.match(agents, /proposal.*spec|spec.*proposal/i);
+  assert.match(agents, /routed worker bindings/i);
+  assert.match(agents, /coordinator\.md/);
+  assert.match(agents, /sai\/commands\//);
+  assert.match(artifact('sai/commands/spec/worker.md'), /proposal\.md/);
 });
 
 test('Duplication collapse: spec step files contain no normative block in two files at once', () => {

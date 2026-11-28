@@ -217,7 +217,7 @@ test('E4–E8 instruction contract covers trust, capacity, conversation and no p
   for (const harness of ['claude', 'opencode']) {
     const wrapper = fs.readFileSync(path.join(root, `commands/${harness}/from-backlog.md`), 'utf8');
     assert.match(wrapper, /current conversation/);
-    assert.doesNotMatch(wrapper, /boot\.md|starts clean|subtask: true/);
+    assert.doesNotMatch(wrapper, /boot\.md|subtask: true/);
   }
 });
 

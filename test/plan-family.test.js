@@ -485,8 +485,7 @@ test('the spec and design workers keep their names and render from the standalon
   }
 });
 
-test('the three wrappers fetch the harness skill and their coordinator directly with the session-clean preamble', () => {
-  const START = 'This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.';
+test('the three wrappers fetch the harness skill and their coordinator directly', () => {
   const skill = { claude: 'Fetch `@skills/fetch/SKILL.md`', opencode: 'Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.' };
   for (const harness of ['claude', 'opencode']) {
     for (const [file, folder] of [['sai-1-spec', 'spec'], ['sai-2-design', 'design'], ['sai-plan', 'plan']]) {
@@ -495,7 +494,6 @@ test('the three wrappers fetch the harness skill and their coordinator directly 
         skill[harness],
         `Fetch \`@sai/commands/${folder}/coordinator.md\` and follow it exactly, forwarding the InvocationEnvelope block below.`,
       ], `${harness}/${file}`);
-      assert.ok(source.split(/\r?\n/).includes(START), `${harness}/${file} carries the session-clean preamble`);
       assert.doesNotMatch(source, /@sai\/adapters\/|command-bootstrap\.md/);
       assert.match(source, new RegExp(`command_name: ${folder}\\n  arguments_value: \\$ARGUMENTS`));
     }
@@ -575,9 +573,8 @@ test('the usage page, references, ADR, and AGENTS sections describe the plan fam
   assert.match(adr, /ADR 0194/);
   assert.match(read('docs/adr/0000-INDEX.md'), /0199-spec-and-design-leave-the-shared-orchestration\.md/);
 
+  assert.match(read('sai/commands/plan/cycle.md'), /`plan-run@1`/);
   const agents = read('AGENTS.md');
-  assert.match(agents, /### Plan, spec, and design commands/);
-  assert.match(agents, /`plan-run@1`/);
   assert.doesNotMatch(agents, /### Spec coordinator and worker|### Design coordinator and worker/);
   assert.doesNotMatch(agents, /`sai-2-design` — auto-approves the specs approval gate/);
 });

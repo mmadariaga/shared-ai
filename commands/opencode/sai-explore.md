@@ -4,7 +4,6 @@ model: opencode-go/deepseek-v4.1-flash#max
 ---
 Receipt: check the load receipt at the start of every explore turn and finish the load first when it is missing; the rule lives in `@sai/commands/explore/body.md` § Load receipt.
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
 Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/adapters/opencode/idea-list-render.md` and use it.
 Fetch `@sai/commands/explore/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.

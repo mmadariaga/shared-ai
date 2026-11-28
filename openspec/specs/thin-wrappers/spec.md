@@ -8,7 +8,7 @@ This capability keeps Claude Code and opencode command wrappers thin by constrai
 
 ### Requirement: wrapper-shape
 
-`commands/claude/sai-*.md` and `commands/opencode/sai-*.md` wrappers MUST be thin. The normative wrapper body shape — the three directives, the clean-start line, the two-key invocation envelope placement, forbidden sections, and the `sai-explore` load-set exception — is owned by `command-wrapper-body`; this requirement SHALL NOT restate those rules. Within that envelope, a trimmed, non-empty `arguments_value` is authoritative. No wrapper-echo forwarding data is permitted.
+`commands/claude/sai-*.md` and `commands/opencode/sai-*.md` wrappers MUST be thin. The normative wrapper body shape — the three directives, the two-key invocation envelope placement, forbidden sections, and the `sai-explore` load-set exception — is owned by `command-wrapper-body`; this requirement SHALL NOT restate those rules. Within that envelope, a trimmed, non-empty `arguments_value` is authoritative. No wrapper-echo forwarding data is permitted.
 
 #### Scenario: fetch-skill is allowed in wrappers
 
@@ -31,7 +31,7 @@ The per-harness wrapper file list SHALL contain exactly twenty-one `sai-*.md` fi
 
 ### Requirement: wrapper-template
 
-The wrapper template SHALL be the same for every in-scope wrapper in each harness, with exactly these permitted per-file variances: the card named in the card-fetch line, the envelope's `command_name` value, `sai-explore`'s additional harness-specific load, and `sai-explore`'s one `Receipt:` context-pointer line placed first after the frontmatter. `arguments_value` is the sole argument substitution and no wrapper-echo field is a permitted variance. Every wrapper SHALL remain label-free and SHALL not use a legacy command path. Every wrapper SHALL carry the clean-start line and SHALL fetch its card directly, with no boot-adapter line and no command bootstrap.
+The wrapper template SHALL be the same for every in-scope wrapper in each harness, with exactly these permitted per-file variances: the card named in the card-fetch line, the envelope's `command_name` value, `sai-explore`'s additional harness-specific load, and `sai-explore`'s one `Receipt:` context-pointer line placed first after the frontmatter. `arguments_value` is the sole argument substitution and no wrapper-echo field is a permitted variance. Every wrapper SHALL remain label-free and SHALL not use a legacy command path. Every wrapper SHALL fetch its card directly, with no boot-adapter line and no command bootstrap, and no wrapper SHALL carry a clean-start line.
 
 #### Scenario: sai-build follows the shared template
 
@@ -45,7 +45,6 @@ The wrapper template SHALL be the same for every in-scope wrapper in each harnes
 - **THEN** its frontmatter is followed by a body that reads:
 
     Fetch @skills/fetch/SKILL.md
-    This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
     Required capability profile: {{capabilityProfile}}.
     Fetch @sai/commands/archive/coordinator.md and follow it exactly, forwarding the InvocationEnvelope block below.
 
@@ -63,7 +62,7 @@ The wrapper template SHALL be the same for every in-scope wrapper in each harnes
 #### Scenario: opencode example mirrors the shape
 
 - **WHEN** `commands/opencode/sai-status.md` is read in its canonical form
-- **THEN** it contains the opencode fetch-skill line, the clean-start line, the capability-profile line, the card fetch `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the standalone `InvocationEnvelope:` block with exactly `command_name` and `arguments_value` — and no other content
+- **THEN** it contains the opencode fetch-skill line, the capability-profile line, the card fetch `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the standalone `InvocationEnvelope:` block with exactly `command_name` and `arguments_value` — and no other content
 
 #### Scenario: sai-explore receipt pointer is a permitted variance
 

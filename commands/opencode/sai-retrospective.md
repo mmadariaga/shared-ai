@@ -3,7 +3,6 @@ description: Read-only retrospective on historical SAI command executions — co
 model: opencode-go/deepseek-v4.1-flash#max
 ---
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.
 Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/retrospective/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 

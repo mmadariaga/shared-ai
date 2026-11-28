@@ -263,7 +263,6 @@ const DIRECT_COORDINATOR_COORDINATOR = {
   'sai-6-performance.md': 'Fetch `@sai/commands/audit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-7-accessibility.md': 'Fetch `@sai/commands/audit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
 };
-const CLEAN_START = 'This invocation starts clean: disregard prior conversational context except where a fetched contract explicitly directs otherwise.';
 
 test('the direct-coordinator wrappers fetch the harness skill and their coordinator directly, with no boot adapter or bootstrap', () => {
   for (const harness of ['claude', 'opencode']) {
@@ -274,7 +273,6 @@ test('the direct-coordinator wrappers fetch the harness skill and their coordina
       const baseline = JSON.parse(read('fixtures/thin-command-wrappers-baseline.json'));
       assert.deepEqual(baseline.wrappers[harness][file], fetchLines(source),
         `${harness}/${file} should match its baseline entry`);
-      assert.ok(source.split(/\r?\n/).includes(CLEAN_START), `${harness}/${file} should carry the session-clean preamble`);
       assert.doesNotMatch(source, /@sai\/adapters\/|command-bootstrap\.md/, `${harness}/${file} must not load a boot adapter or bootstrap`);
       assert.equal(fs.existsSync(path.join(repoRoot, 'sai', 'commands', folder, 'command-bootstrap.md')), false,
         `${folder} has no command bootstrap`);
@@ -310,7 +308,6 @@ test('the utility wrappers fetch the harness skill and their body card directly,
       expected.push(`Fetch \`@sai/commands/${folder}/body.md\` and follow it exactly, forwarding the InvocationEnvelope block below.`);
       assert.deepEqual(fetchLines(source), expected, `${harness}/${file} should fetch only the harness skill, its renderer, and its body card`);
       assert.deepEqual(fixture.wrappers[harness][file], fetchLines(source), `${harness}/${file} should match its baseline entry`);
-      assert.ok(source.split(/\r?\n/).includes(CLEAN_START), `${harness}/${file} should carry the session-clean preamble`);
       assert.match(source, /^Required capability profile: \{\{capabilityProfile\}\}\.$/m, `${harness}/${file} should declare its capability profile`);
       assert.doesNotMatch(source, /@sai\/adapters\/(?:claude|opencode)\/boot\.md|command-bootstrap\.md/, `${harness}/${file} must not load a boot adapter or bootstrap`);
       assert.equal(fs.existsSync(path.join(repoRoot, 'sai', 'commands', folder, 'body.md')), true, `${folder} has its body card`);
