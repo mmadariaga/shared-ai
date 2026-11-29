@@ -6,36 +6,6 @@ Define the canonical spec progress plan: its three ordered steps, their one-to-o
 
 ## Requirements
 
-### Requirement: spec-adapter-declares-progress-plan
-
-The spec phase adapter SHALL declare the existing six ordered progress steps and the worker contract SHALL enumerate the same ids and labels. The plan SHALL be fully known at dispatch and immutable for the invocation. A worker dispatch SHALL pass only `arguments_value`; the plan SHALL remain coordinator state.
-
-    prereqs-and-change: "Resolve change"
-    research: "Research the change request"
-    proposal: "Write proposal.md"
-    specs: "Write specs/**"
-    validation: "Validate artifacts and derive the decision summary"
-    review: "Review artifacts"
-
-The indented block above is illustrative of the ids and labels only; it is not the rendering the instruction files use. The declaration as written in `sai/commands/spec/coordinator.md` and in the spec-proposal worker contract (`sai/commands/spec/worker.md`) SHALL use those files' existing list rendering, and the two rendered lists SHALL compare equal by ordered id/label content after per-line indentation normalization — not by comparing either file with this delta's block. The worker contract SHALL enumerate the same step ids with the same labels in the same order. The adapter SHALL NOT omit, reorder, or rename these steps, and SHALL NOT add steps. The plan SHALL be fully known at dispatch and immutable for the invocation, per `progress-plan-declaration`.
-
-#### Scenario: spec plan is declared
-
-- **WHEN** `/sai-1-spec` starts in Claude Code or opencode through the routed coordinator
-- **THEN** the spec adapter SHALL declare the six canonical progress steps in order and SHALL render them as a live task list before the first worker result, per the neutral policy `sai/policies/todo-structure.md`
-- **AND** the first step SHALL be labeled `Resolve change`
-
-#### Scenario: spec worker contract mirrors the ids
-
-- **WHEN** the spec-proposal worker contract is read
-- **THEN** it SHALL enumerate exactly `prereqs-and-change`, `research`, `proposal`, `specs`, `validation`, and `review`, in that order, with the same labels the adapter declares
-- **AND** its declaration block SHALL compare equal to the coordinator file's declaration block by ordered id/label content after per-line indentation normalization, both rendered in those files' existing list form
-
-#### Scenario: envelope stays closed
-
-- **WHEN** the spec adapter dispatches its worker with a declared plan
-- **THEN** the dispatch SHALL pass only `arguments_value`, and SHALL NOT carry the plan
-
 ### Requirement: spec-plan-steps-match-phase-sequence
 
 The spec plan steps SHALL correspond one-to-one to the spec-proposal phase sequence: `prereqs-and-change` covers prerequisite checks and change resolution; `research` covers the worker's structured research of the change request, including codebase context, relevant internal documentation, applicable design patterns, and any required external dependency investigation, and closes at the existing approximately 80% research-confidence threshold defined by `spec-research-consumption` for every resolved request, with or without a Ready to Propose handoff; `proposal` covers writing `proposal.md`; `specs` covers writing the change's `specs/**/*.md` together with any permitted root `GLOSSARY.md` update and any consistency-driven re-edit of `proposal.md` made while writing the specs; `validation` covers the pre-completion artifact verification, self-consistency and source-grounding checks, and decision-summary derivation; `review` covers the worker-owned automated artifact review defined by `planning-artifact-review-loop`. The plan SHALL NOT include a `specs-approval` step: the specs approval gate belongs to the design phase.
@@ -68,3 +38,33 @@ Every step label SHALL be imperative (an instruction naming the act, e.g. `Write
 
 - **WHEN** the declared labels are read
 - **THEN** each SHALL be phrased as an imperative act rather than a noun phrase
+
+### Requirement: spec-phase-declares-progress-plan
+
+The spec phase SHALL declare the existing six ordered progress steps and the worker contract SHALL enumerate the same ids and labels. The plan SHALL be fully known at dispatch and immutable for the invocation. A worker dispatch SHALL pass only `arguments_value`; the plan SHALL remain coordinator state.
+
+    prereqs-and-change: "Resolve change"
+    research: "Research the change request"
+    proposal: "Write proposal.md"
+    specs: "Write specs/**"
+    validation: "Validate artifacts and derive the decision summary"
+    review: "Review artifacts"
+
+The indented block above is illustrative of the ids and labels only; it is not the rendering the instruction files use. The declaration as written in `sai/commands/spec/coordinator.md` and in the spec-proposal worker contract (`sai/commands/spec/worker.md`) SHALL use those files' existing list rendering, and the two rendered lists SHALL compare equal by ordered id/label content after per-line indentation normalization — not by comparing either file with this delta's block. The worker contract SHALL enumerate the same step ids with the same labels in the same order. The phase SHALL NOT omit, reorder, or rename these steps, and SHALL NOT add steps. The plan SHALL be fully known at dispatch and immutable for the invocation, per `progress-plan-declaration`.
+
+#### Scenario: spec plan is declared
+
+- **WHEN** `/sai-1-spec` starts in Claude Code or opencode through the routed coordinator
+- **THEN** the spec phase SHALL declare the six canonical progress steps in order and SHALL render them as a live task list before the first worker result, per the neutral policy `sai/policies/todo-structure.md`
+- **AND** the first step SHALL be labeled `Resolve change`
+
+#### Scenario: spec worker contract mirrors the ids
+
+- **WHEN** the spec-proposal worker contract is read
+- **THEN** it SHALL enumerate exactly `prereqs-and-change`, `research`, `proposal`, `specs`, `validation`, and `review`, in that order, with the same labels the phase declares
+- **AND** its declaration block SHALL compare equal to the coordinator file's declaration block by ordered id/label content after per-line indentation normalization, both rendered in those files' existing list form
+
+#### Scenario: envelope stays closed
+
+- **WHEN** the spec phase dispatches its worker with a declared plan
+- **THEN** the dispatch SHALL pass only `arguments_value`, and SHALL NOT carry the plan
