@@ -49,7 +49,7 @@ Newly completed declared ids SHALL be added in canonical STEPS order with marks 
 
 ### Requirement: Terminal done maps to completion pointer
 
-The terminal done state SHALL map to the exact literal `Active step: none — complete remaining work and return your terminal result.`
+The terminal done state SHALL be the machine's `next.follow: none`, whose hint states that all steps are complete; that pointer is the only closing signal and no pointer line names a step file.
 
 #### Scenario: All steps marked transitions to done
 

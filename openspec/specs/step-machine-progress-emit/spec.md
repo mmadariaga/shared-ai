@@ -78,13 +78,16 @@ A terminal or `needs_input` payload, or a retired `notice` or `conflict_detected
 - **THEN** the output and exit code carry no `validation` field and match the pre-change contract
 
 ### Requirement: Step-machine coordinators route progress through the progress emit
-When the active adapter declares a `step_machine`, the coordinator SHALL pipe the worker progress payload, as received, into the progress emit instead of running a separate `validate --kind progress` call and then hand-composing event JSON. An invalid `validation` block SHALL take the existing malformed-payload route. The Milestone Stamp SHALL read the response top-level `received_at` with no conversion. The same invocation SHALL apply on Claude Code and opencode, with no `allowed-tools` entry added or removed and no opencode permission field added. Questions, feedback, `continue_after_recovery`, and replacement-worker reconstruction SHALL invoke no emit. Adapters without a `step_machine` SHALL keep the separate `validate --kind progress` call.
+
+When the coordinator drives a step machine, it SHALL pipe the worker progress payload, as received, into the progress emit instead of running a separate `validate --kind progress` call and then hand-composing event JSON. An invalid `validation` block SHALL take the existing malformed-payload route. The Milestone Stamp SHALL read the response top-level `received_at` with no conversion. The same invocation SHALL apply on Claude Code and opencode, with no `allowed-tools` entry added or removed and no opencode permission field added. Questions, feedback, `continue_after_recovery`, and replacement-worker reconstruction SHALL invoke no emit. A phase that drives no step machine SHALL keep the separate `validate --kind progress` call.
 
 #### Scenario: One call validates and routes a progress event
+
 - **WHEN** a step-machine coordinator receives a worker progress event
 - **THEN** it runs one progress emit and builds the two-line pointer continuation from that call `next.follow`
 
 #### Scenario: Stamp comes from the validation block
+
 - **WHEN** a step-machine progress emit marks a step completed
 - **THEN** the step Milestone Stamp is the `HH:mm` of the response top-level `received_at` with no wall-clock call
 

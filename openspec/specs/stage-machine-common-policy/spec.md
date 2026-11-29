@@ -2,7 +2,9 @@
 
 ## Purpose
 Post-hoc record of the implemented centralization of `sai-state` stage-machine operations into one common policy with per-command inclusion and `AGENTS.md` cleanup.
+
 ## Requirements
+
 ### Requirement: Common operational policy source
 
 The common policy at `sai/policies/stage-machine.md` SHALL own the canonical stage-machine operational contract: the local per-chat CLI store model, the `spawn`, `emit`, `reset`, and `close` verbs, `machineId` handling, closed errors, Windows PowerShell quoting, `next.follow` loading, degraded-mode handling, and shared step machine consumption rules. The canonical verb spelling and machine consumption patterns SHALL live only in that policy.
@@ -38,15 +40,14 @@ The common policy SHALL cover operations and shared step machine consumption rul
 
 ### Requirement: Step machine consumption rules
 
-When a coordinator declares the optional `step_machine: <name>@<version>` adapter field, the common policy SHALL define: session initialization (spawn plus immediate per-machine reset), progress-event emission with reported step ids, pointer delivery in the coordinator's two-line continuation format, machine state parking on non-progress-event continuations (questions, feedback, recovery), replacement worker re-resolution from surviving session state, run-close cleanup (per-machine reset), and store-failure handling (stop, report, wait with no degraded fallback or static-map bypass).
+When a coordinator drives a step machine from its own card, the common policy SHALL define: session initialization (spawn plus immediate per-machine reset), progress-event emission with reported step ids, pointer delivery in the coordinator's two-line continuation format, machine state parking on non-progress-event continuations (questions, feedback, recovery), replacement worker re-resolution from surviving session state, run-close cleanup (per-machine reset), and store-failure handling (stop, report, wait with no degraded fallback or static-map bypass).
 
 #### Scenario: Coordinator consults step machine per progress event
 
-- **WHEN** a coordinator declaring `step_machine` emits a progress event with reported step ids
+- **WHEN** a coordinator driving its step machine emits a progress event with reported step ids
 - **THEN** the common policy defines the emit invocation, pointer wrapping, and state parking behavior for that emission
 
 #### Scenario: Store failure stops step machine coordinator
 
 - **WHEN** the sai-state store fails (unreachable, corrupt file, version mismatch, unknown machine)
 - **THEN** the common policy directs the coordinator to stop, surface the error, and wait; no degraded continuation or static fallback occurs
-

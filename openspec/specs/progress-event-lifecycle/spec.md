@@ -8,7 +8,7 @@ Define the nonterminal progress event: its shape, its additive non-terminal role
 
 ### Requirement: progress-event-shape
 
-A routed worker for a phase whose adapter declares a progress plan SHALL return an additive non-terminal progress event with the following shape whenever one or more newly completed plan steps are available:
+A routed worker for a phase that declares a progress plan SHALL return an additive non-terminal progress event with the following shape whenever one or more newly completed plan steps are available:
 
     event: "progress"
     step_ids: string[]
@@ -60,7 +60,7 @@ The coordinator SHALL mark the reported steps and resume the same worker with th
 
 ### Requirement: planning-worker-scope
 
-In this change, the design, spec-proposal, implementation-planning, review, security, performance, and accessibility workers SHALL emit progress events after prerequisite checks pass, their required change or scope resolution completes, and one or more newly completed declared plan steps are available. Progress events remain optional for a worker whose phase adapter declares no progress plan; that worker SHALL retain its existing payload validation and lifecycle behavior.
+In this change, the design, spec-proposal, implementation-planning, review, security, performance, and accessibility workers SHALL emit progress events after prerequisite checks pass, their required change or scope resolution completes, and one or more newly completed declared plan steps are available. Progress events remain optional for a worker whose phase declares no progress plan; that worker SHALL retain its existing payload validation and lifecycle behavior.
 
 #### Scenario: planning workers emit progress
 

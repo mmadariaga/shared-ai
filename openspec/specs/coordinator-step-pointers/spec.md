@@ -16,18 +16,18 @@ The spec coordinator card SHALL drive the `spec-steps@1` step machine and declar
 
 ### Requirement: Progress continuations carry exactly one pointer line
 
-While the declared step machine is in force, every progress-event continuation payload the coordinator sends SHALL be exactly two lines: the protocol continuation line first, then one pointer line `Active step: <id> — follow <path>` whose id and path come from that machine's `STAGE_FILES` mapping under the shared command runner's deterministic derivation. With every declared step marked, the second line SHALL read exactly `Active step: none — complete remaining work and return your terminal result.`
+While the declared step machine is in force, every progress-event continuation payload the coordinator sends SHALL be exactly two lines: the protocol continuation line first, then one pointer line `Active step: <id> — follow <path>` whose id and path come from that machine's `STAGE_FILES` mapping through the machine's own deterministic derivation. With every declared step marked, the machine reports `next.follow: none` with its hint that all steps are complete, and that pointer is the only closing signal: no pointer line names a step file.
 
 #### Scenario: validation completion hands over review
 
 - **WHEN** the worker's progress event marks `validation` as complete, leaving every declared spec step marked
-- **THEN** the continuation payload carries the protocol continuation line followed by exactly `Active step: none — complete remaining work and return your terminal result.`
+- **THEN** the machine reports `next.follow: none` with its hint that all steps are complete, and the continuation carries no pointer to a step file
 - **AND** no pointer line names `review` or `sai/commands/spec/steps/review.md`
 
 #### Scenario: fully marked plan yields the exact none-line
 
 - **WHEN** a progress event marks the last previously unmarked declared step, leaving every declared step marked
-- **THEN** the continuation's second line reads exactly `Active step: none — complete remaining work and return your terminal result.`
+- **THEN** the machine reports `next.follow: none` with its hint that all steps are complete, and no pointer line names a step file
 
 ### Requirement: Pointer-less continuations leave the active step unchanged
 
@@ -48,16 +48,16 @@ Artifact-feedback continuations, `continue_after_recovery` continuations, and pi
 - **WHEN** the review coordinator forwards a selected option value to the same worker after a `needs_input` pause
 - **THEN** the continuation carries no `Active step:` line and the worker continues under the step file already active in its session
 
-### Requirement: The step-pointer convention covers every routed phase
+### Requirement: The step-pointer convention covers every routed phase's step machine
 
-The spec and design coordinators SHALL declare no `step_pointer_map`, and their step ids SHALL be routed by the `spec-steps@1` and `design-steps@1` machines, whose segment-start `reset` pointer opens the task message. The implement and review coordinators SHALL deliver the same two-line continuation through their step machines per `@sai/policies/stage-machine.md` § Step machines. The security, performance, and accessibility audits SHALL be served by the shared audit coordinator `sai/commands/audit/coordinator.md`, which declares no `step_machine` adapter field, resets `{audit}-steps@1`, opens the task message with the first pointer line from that `reset`, and sends `Active step: <stage> — follow <next.follow>` after each `step-done`. Adapters without a step machine SHALL send a progress continuation of exactly `continue_after_progress`.
+The spec and design coordinators SHALL declare no `step_pointer_map`, and their step ids SHALL be routed by the `spec-steps@1` and `design-steps@1` machines, whose segment-start `reset` pointer opens the task message. The implement and review coordinators SHALL deliver the same two-line continuation through their step machines per `@sai/policies/stage-machine.md` § Step machines. The security, performance, and accessibility audits SHALL be served by the shared audit coordinator `sai/commands/audit/coordinator.md`, which declares no `step_machine` adapter field, resets `{audit}-steps@1`, opens the task message with the first pointer line from that `reset`, and sends `Active step: <stage> — follow <next.follow>` after each `step-done`. A routed phase that drives no step machine SHALL send a progress continuation of exactly `continue_after_progress`.
 
 #### Scenario: undeclared phases remain byte-for-byte unchanged
 
-- **WHEN** a routed phase's adapter declares no `step_machine`
+- **WHEN** a routed phase drives no step machine
 - **THEN** its continuations carry no pointer lines and its observable continuation behavior is unchanged
 
-#### Scenario: the audit coordinators declare their step machines
+#### Scenario: the audit coordinator drives its step machine from its card
 
 - **WHEN** the shared audit coordinator activates for accessibility
 - **THEN** it declares no `step_pointer_map` and no `step_machine` field, and its step ids are routed by `accessibility-steps@1`, which it resets in the session `accessibility-{name}`

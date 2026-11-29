@@ -8,12 +8,12 @@ Define the coordinator's ownership of the invocation-scoped progress plan: plan 
 
 ### Requirement: plan-held-invocation-scoped
 
-The coordinator SHALL hold the authoritative progress plan in invocation-scoped state, initialized at invocation start from the phase adapter's declaration, and SHALL keep the marked set (the step ids reported by progress events) alongside it.
+The coordinator SHALL hold the authoritative progress plan in invocation-scoped state, initialized at invocation start from the phase's declaration, and SHALL keep the marked set (the step ids reported by progress events) alongside it.
 
 #### Scenario: plan initialized at dispatch
 
 - **WHEN** a routed invocation begins with a declared plan
-- **THEN** the coordinator SHALL initialize its invocation-scoped plan state from the adapter declaration before dispatch
+- **THEN** the coordinator SHALL initialize its invocation-scoped plan state from the phase declaration before dispatch
 
 #### Scenario: marks accumulate
 

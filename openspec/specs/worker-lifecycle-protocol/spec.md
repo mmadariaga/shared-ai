@@ -131,9 +131,10 @@ Every terminal status, design notice, and progress event SHALL carry no time fie
 
 ### Requirement: Audit workers share the progress extension
 
-Review, security, performance, and accessibility workers SHALL use the same progress-event lifecycle as planning workers when their adapters declare a progress plan. The extension SHALL remain additive and SHALL not change terminal status semantics.
+Review, security, performance, and accessibility workers SHALL use the same progress-event lifecycle as planning workers when their phases declare a progress plan. The extension SHALL remain additive and SHALL not change terminal status semantics.
 
 #### Scenario: An audit worker reports progress
+
 - **WHEN** an audit worker completes one or more declared plan steps
 - **THEN** it returns `event: "progress"` with `step_ids` and `changed_files` before continuing the same worker.
 

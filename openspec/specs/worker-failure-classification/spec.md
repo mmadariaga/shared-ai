@@ -16,7 +16,7 @@ The worker-authored classification and evidence SHALL be returned only in the cl
 
 ### Requirement: Failed outcomes carry a closed classification channel
 
-After change resolution, the protocol's closed worker failure-class vocabulary SHALL be `blocking-contradiction`, `validation-failed`, `generation-error`, `dispatch-failed`, `envelope-contract-violation`, and `unclassified-worker-fault`. A valid worker-authored `status: failed` outcome SHALL add exactly two machine-readable fields to the existing closed shape: `failure_class` and `unrecoverable`, with `failure_class` restricted to those six worker-authored values. The coordinator-authored `outer-envelope-violation` classification SHALL remain reserved for a pre-resolution outer-envelope failure or a worker result rejected by coordinator payload validation; it SHALL not become a worker class. Like every worker payload, a failed outcome carries no time field. The existing `summary`, ordered `changed_files`, and `resolved_change_name` fields remain required. A `completed`, `needs_input`, or `cancelled` outcome SHALL not carry these failure-only fields. The shared runner's three routing diagnoses and `Cause Locus` SHALL be coordinator routing metadata, not additional worker payload fields or new failure classes.
+After change resolution, the protocol's closed worker failure-class vocabulary SHALL be `blocking-contradiction`, `validation-failed`, `generation-error`, `dispatch-failed`, `envelope-contract-violation`, and `unclassified-worker-fault`. A valid worker-authored `status: failed` outcome SHALL add exactly two machine-readable fields to the existing closed shape: `failure_class` and `unrecoverable`, with `failure_class` restricted to those six worker-authored values. The coordinator-authored `outer-envelope-violation` classification SHALL remain reserved for a pre-resolution outer-envelope failure or a worker result rejected by coordinator payload validation; it SHALL not become a worker class. Like every worker payload, a failed outcome carries no time field. The existing `summary`, ordered `changed_files`, and `resolved_change_name` fields remain required. A `completed`, `needs_input`, or `cancelled` outcome SHALL not carry these failure-only fields. The three routing diagnoses and `Cause Locus` SHALL be coordinator routing metadata, not additional worker payload fields or new failure classes.
 
 #### Scenario: A failed result is classified
 
@@ -111,7 +111,7 @@ When the design worker receives a valid five-field overview-generator result, it
 
 ### Requirement: Repair verification belongs to the worker
 
-The worker SHALL own verification of a worker-side recovery repair and SHALL return `completed` only after the relevant artifact or lifecycle state satisfies the phase contract. The coordinator SHALL forward the worker's classification and summary verbatim for navigation and SHALL not pretend that a worker result is coordinator verification. A phase coordinator that owns independent verification — including Apply's Step Verification Checklist, baseline, allowed-file, and report comparison — SHALL perform that verification itself after the worker result or continuation and SHALL use its evidence to classify clean versus non-clean closure. The shared runner SHALL route the result and preserve both authorities without reading artifacts or inventing technical evidence itself.
+The worker SHALL own verification of a worker-side recovery repair and SHALL return `completed` only after the relevant artifact or lifecycle state satisfies the phase contract. The coordinator SHALL forward the worker's classification and summary verbatim for navigation and SHALL not pretend that a worker result is coordinator verification. A phase coordinator that owns independent verification — including Apply's Step Verification Checklist, baseline, allowed-file, and report comparison — SHALL perform that verification itself after the worker result or continuation and SHALL use its evidence to classify clean versus non-clean closure. Routing the result SHALL preserve both authorities without reading artifacts or inventing technical evidence.
 
 #### Scenario: Valid nested-envelope failure is repaired in place
 
@@ -123,7 +123,7 @@ The worker SHALL own verification of a worker-side recovery repair and SHALL ret
 
 - **WHEN** an apply recovery result is returned
 - **THEN** the apply coordinator SHALL independently rerun its Verification Checklist and path comparison before marking a Step or committing
-- **AND** the shared runner SHALL not re-derive the coordinator's evidence or changed files
+- **AND** routing SHALL not re-derive the coordinator's evidence or changed files
 
 #### Scenario: Coordinator remains artifact-blind
 

@@ -7,17 +7,20 @@ TBD: Define the purpose of the harness panel-render binding capability.
 
 ### Requirement: Routed progress updates and continuation share an assistant turn
 
-Claude Code and opencode panel bindings SHALL make routed progress-event continuation the sole exception to their render-first ordering. After the shared runner validates and registers the event, opencode SHALL issue `todowrite` and the same-worker `subagent` continuation as parallel calls in one assistant turn. Claude Code SHALL issue the necessary independent task-panel updates (`TaskUpdate`, and `TaskCreate` if needed) plus the `SendMessage` continuation in the assistant turn that registers the event, resolving panel ids required for those updates beforehand. Both calls SHALL use the registered progress result independently; neither SHALL depend on the other's return value. Emission SHALL remain coordinator-owned, with step-level granularity and validator-sourced milestone stamps. Initial dispatch, other continuations, and non-routed surfaces SHALL retain render-first ordering. The existing one-time unavailable-panel degradation SHALL remain unchanged, and all other panel errors SHALL remain failures without retries.
+Claude Code and opencode panel bindings SHALL make routed progress-event continuation the sole exception to their render-first ordering. After the coordinator validates and registers the event, opencode SHALL issue `todowrite` and the same-worker `subagent` continuation as parallel calls in one assistant turn. Claude Code SHALL issue the necessary independent task-panel updates (`TaskUpdate`, and `TaskCreate` if needed) plus the `SendMessage` continuation in the assistant turn that registers the event, resolving panel ids required for those updates beforehand. Both calls SHALL use the registered progress result independently; neither SHALL depend on the other's return value. Emission SHALL remain coordinator-owned, with step-level granularity and validator-sourced milestone stamps. Initial dispatch, other continuations, and non-routed surfaces SHALL retain render-first ordering. The existing one-time unavailable-panel degradation SHALL remain unchanged, and all other panel errors SHALL remain failures without retries.
 
 #### Scenario: Opencode progress batching
+
 - **WHEN** a validated progress event marks a new declared step in an opencode routed plan
 - **THEN** the coordinator registers progress and issues the full `todowrite` update plus the same-worker `subagent` continuation in the same assistant turn without waiting for either return value to issue the other
 
 #### Scenario: Claude Code progress batching
+
 - **WHEN** a validated progress event marks a new declared step in a Claude Code routed plan
 - **THEN** the coordinator registers progress and issues the necessary independent task updates plus the `SendMessage` continuation in that same turn, without requiring panel completion first and without waiting for the worker's `completed` task notification
 
 #### Scenario: Panel calls already disabled
+
 - **WHEN** progress is registered after the invocation's panel tooling has degraded
 - **THEN** the coordinator continues the same worker without a panel call while retaining logical step state
 

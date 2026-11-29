@@ -15,8 +15,9 @@ The `/sai-build` command SHALL use one ordinary routed coordinator card and the 
 - **THEN** its segments are `/sai-3-implement`, `/sai-4-review`, and `/sai-3-implement` again, and none of them is an apply segment
 
 #### Scenario: Build card declares implement, review, then fix
+
 - **WHEN** `/sai-build` starts
-- **THEN** the shared runner executes implementation, then review, then the findings fix segment
+- **THEN** the build coordinator executes implementation, then review, then the findings fix segment
 
 ### Requirement: Change resolution and envelopes are shared
 
