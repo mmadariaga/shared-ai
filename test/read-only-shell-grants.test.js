@@ -132,7 +132,7 @@ test('the research profile (the explorer) writes only inside the SAI temp root a
   assert.equal(edits.length, 1);
   assert.notEqual(edits[0].resource, '*', 'the opencode write grant is scoped');
   assert.ok(edits[0].resource.endsWith('/sai/*'));
-  assert.deepEqual(registry.profiles.research.shell.filter(rule => /transfer\.js/.test(rule)), ['node {sai}/tools/transfer.js put *'], 'the explorer may only put');
+  assert.deepEqual(registry.profiles.research.shell.filter(rule => /transfer\.js/.test(rule)), ['node {sai}/tools/transfer.js put *', 'node {sai}/tools/transfer.js live *'], 'the explorer may only put and run the liveness guard');
   assert.ok(allowed.some(entry => /transfer\.js\b.*put/.test(entry)), 'the put rule reaches the Claude Code projection');
 });
 

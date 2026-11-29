@@ -26,7 +26,9 @@
  * `status` `ok`, `failed`, or `busy`. `sessionID` is the one of the first output event (the handle for later turns), `text` the
  * text of the turn's last message, and `tokens` the sum of its steps. A turn is `failed` on a non-zero exit, an `error`
  * event, or (for `start`) no `sessionID`. Exit 0 for `ok`, 1 for `failed`, 2 for a usage error, 3 for `busy`.
- * The message reaches opencode exactly as the file holds it: the tool adds nothing to it.
+ * The message reaches opencode exactly as the file holds it: the tool adds nothing to it. A message above 100 KiB of
+ * UTF-8 (30000 characters on Windows) cannot travel as one argument: the turn is `failed` with nothing sent, and so is a
+ * spawn the system refuses.
  *
  * A `continue` holds a turn lock while its turn runs: the file `<SAI temp root>/opencode-turns/<sessionID>.lock` of the
  * Claude Code SAI temp root, which holds the PID of the tool process and is removed when the turn ends (a signal that
@@ -53,6 +55,8 @@ const usageKit = require('./usage');
 const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const SESSION = /^[A-Za-z0-9_-]+$/;
 const OD = 'node sai/tools/opencode-dispatch.js';
+const MAX_MESSAGE_BYTES = 100 * 1024;
+const MAX_MESSAGE_CHARS_WIN32 = 30000;
 
 const USAGE = {
   subcommands: {
@@ -169,6 +173,23 @@ function route({ agent, cwd }, { root = claudeRoot, probe = defaultProbe } = {})
   return { route: 'opencode', cause: 'harness-opencode', agent };
 }
 
+/**
+ * Why `message` cannot travel as one argument, or `null` when it can. Linux caps one argument at 128 KiB and Windows a
+ * whole command line at 32767 characters, so the tool refuses a message above MAX_MESSAGE_BYTES of UTF-8 (above
+ * MAX_MESSAGE_CHARS_WIN32 characters on Windows) before spawning, and the turn fails with nothing sent.
+ */
+function messageTooLarge(message, platform = process.platform) {
+  if (platform === 'win32') {
+    return message.length > MAX_MESSAGE_CHARS_WIN32
+      ? `the message has ${message.length} characters, above the ${MAX_MESSAGE_CHARS_WIN32} one opencode run argument carries on Windows; nothing was sent`
+      : null;
+  }
+  const bytes = Buffer.byteLength(message, 'utf8');
+  return bytes > MAX_MESSAGE_BYTES
+    ? `the message has ${bytes} bytes, above the ${MAX_MESSAGE_BYTES} one opencode run argument carries; nothing was sent`
+    : null;
+}
+
 /** The `opencode run` arguments of one turn; the message is the single argument after `--`. */
 function runArguments({ agent, session }, message) {
   const args = ['run', '--format', 'json'];
@@ -215,7 +236,14 @@ function defaultRun(args, cwd) {
       resolve({ status: null, stdout: '', error: `${FALLBACK_CAUSES[launched.cause]}${detail}` });
       return;
     }
-    const child = spawn(launched.command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let child;
+    try {
+      child = spawn(launched.command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (error) {
+      // An argument list the system refuses (E2BIG) throws here, before any process exists.
+      resolve({ status: null, stdout: '', error: `opencode run could not start: ${error.code ?? error.message}` });
+      return;
+    }
     const chunks = [];
     let failure = null;
     let settled = false;
@@ -236,7 +264,11 @@ function defaultRun(args, cwd) {
  * Run one turn: `start` creates the session of `agent`, `continue` sends `message` to `session` (and to `agent` when it is
  * given). `{ status, sessionID, text, tokens, cost, exit_code, error }`.
  */
-async function turn({ agent, session, message, cwd }, run = defaultRun) {
+async function turn({ agent, session, message, cwd }, run = defaultRun, { platform = process.platform } = {}) {
+  const oversize = messageTooLarge(message, platform);
+  if (oversize !== null) {
+    return { status: 'failed', sessionID: session ?? null, text: '', tokens: emptyTokens(), cost: 0, exit_code: null, error: oversize };
+  }
   const outcome = await run(runArguments({ agent, session }, message), cwd);
   const events = readEvents(outcome.stdout ?? '');
   const sessionID = events.sessionID ?? session ?? null;
@@ -328,4 +360,4 @@ if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code; });
 }
 
-module.exports = { route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, acquireTurnLock, busyResult, BUSY_EXIT, readEvents, runArguments, harnessOf, parseArguments, UsageError, USAGE };
+module.exports = { defaultRun, messageTooLarge, MAX_MESSAGE_BYTES, MAX_MESSAGE_CHARS_WIN32, route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, acquireTurnLock, busyResult, BUSY_EXIT, readEvents, runArguments, harnessOf, parseArguments, UsageError, USAGE };

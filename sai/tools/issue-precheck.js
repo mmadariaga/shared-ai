@@ -217,22 +217,9 @@ function usage() {
 function main(argv) {
   const guarded = usageKit.handle(USAGE, argv);
   if (guarded !== null) return guarded;
-  let inputFile = null;
-  let cwd = null;
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--json') continue;
-    if (arg === '--input-file' || arg === '--cwd') {
-      const value = argv[++i];
-      if (value === undefined || value.startsWith('--')) {
-        process.stderr.write(`${arg} requires a value\n${usage()}\n`);
-        return 2;
-      }
-      if (arg === '--input-file') inputFile = value;
-      else cwd = value;
-      continue;
-    }
-  }
+  const { options } = usageKit.parse(USAGE, argv);
+  const inputFile = typeof options['input-file'] === 'string' ? options['input-file'] : null;
+  const cwd = typeof options.cwd === 'string' ? options.cwd : null;
   if (inputFile === null || cwd === null) {
     process.stderr.write(`check requires --input-file and --cwd\n${usage()}\n`);
     return 2;

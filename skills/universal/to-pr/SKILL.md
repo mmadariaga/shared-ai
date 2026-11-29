@@ -1,6 +1,6 @@
 ---
 name: to-pr
-description: Use when the user requests PR/MR publication, or when a SAI coordinator holds a recorded yes answer to its publication question (unattended mode). Prepare, create or update a registered provider's request from committed Git changes, with explicit approval before remote operations.
+description: Use when the user requests PR/MR publication, or when a SAI coordinator holds a recorded yes answer to its publication question, or draft for /sai-build (unattended mode). Prepare, create or update a registered provider's request from committed Git changes, with explicit approval before remote operations.
 ---
 
 # Publish a PR/MR
@@ -227,23 +227,25 @@ clarify uncertain or divergent state instead of retrying a comment creation.
 
 ## 5. Unattended publication
 
-Only a SAI coordinator that holds a recorded publication answer of `yes` may use this
-mode: today `/sai-plan`, through `sai/commands/plan/publication.md`, and `/sai-build`, through
-`sai/commands/build/publication.md`, after the start-of-run question, the `--publish yes`
-argument, or the `pr.publishAfterRun` setting recorded the answer. That answer is the held
+Only a SAI coordinator that holds a recorded publication answer of `yes`, or for `/sai-build`
+`draft`, may use this mode: today `/sai-plan`, through `sai/commands/plan/publication.md`, and
+`/sai-build` and the Direct Build slice of `/sai-explore`, through
+`sai/commands/build/publication.md`, after the start-of-run question, the `--publish` argument,
+the `pr.publishAfterRun` setting, or the set's publication answer recorded it. That answer is the held
 confirmation of `safe-operations` for exactly the operations of that command: for `/sai-plan`
 the local plan commit, the non-force push of the current branch, and the creation or update of
 its request as a draft; for `/sai-build` and for a Direct Build slice of `/sai-explore`, the
 non-force push of the current branch and the creation or update of its request, in the state their
 `publish_pr_as_draft` value sets.
-A user's `/to-pr` invocation, a general grant, and any coordinator without a recorded `yes`
+A user's `/to-pr` invocation, a general grant, and any coordinator without such a recorded answer
 stay on sections 1 to 4: they get no unattended mode.
 
 Run sections 1 and 2 as written, with these changes: ask nothing (an ambiguous remote or
 target branch, an unresolved provider, or a missing plan skips the publication and names the
 fact), and send `publish_pr_as_draft` in `query` and `publish`: `true` for `/sai-plan`, and the value
 that `sai/commands/build/publication.md` receives from its caller for the build and the Direct Build
-slice (`false` for `/sai-build`).
+slice: for `/sai-build`, `false` for `yes` and `true` for `draft`; for the Direct Build slice, the
+value the slice computes.
 
 The build and Direct Build publications also send two optional closing fields in `query` and
 `publish`: `closing_change`, the change name whose `backlog_origin` supplies the closing reference

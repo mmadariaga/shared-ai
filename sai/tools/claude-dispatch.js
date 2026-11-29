@@ -14,7 +14,7 @@
  * on Windows is the `.exe` behind npm's `.cmd` shim.
  *
  *   node claude-dispatch.js route --agent <name> [--cwd <project-root>]
- *   node claude-dispatch.js start --agent <name> --input-file <path> [--cwd <project-root>]
+ *   node claude-dispatch.js start --agent <name> --input-file <path> [--session <uuid>] [--cwd <project-root>]
  *   node claude-dispatch.js continue --session <sessionID> --agent <name> --input-file <path> [--cwd <project-root>]
  *   node claude-dispatch.js stop --session <sessionID> [--cwd <project-root>]
  *
@@ -26,8 +26,9 @@
  * piece adds a `notice` that names the agent and the cause. Exit 0.
  *
  * `start`, `continue`, and `stop` print `{ status, sessionID, text, tokens, cost, exit_code, error }`, with `status`
- * `ok`, `failed`, or `busy` for a turn and `stopped` or `none` for a stop. `start` creates the session with a UUID of
- * its own; `sessionID` is the handle for later turns; `text` is the turn's result text; `tokens` and `cost` are read
+ * `ok`, `failed`, or `busy` for a turn and `stopped` or `none` for a stop. `start` creates the session under the UUID
+ * of `--session` when given, else one of its own, so a caller that names it can stop the turn while it still runs;
+ * `sessionID` is the handle for later turns; `text` is the turn's result text; `tokens` and `cost` are read
  * from the turn's `usage` and `total_cost_usd`. A turn is `failed` on a non-zero exit, an error result, or (for
  * `start`) no `session_id`. Exit 0 for `ok` and for a stop, 1 for `failed`, 2 for a usage error, 3 for `busy`.
  *
@@ -38,7 +39,9 @@
  * creates; `stop` is the only other reader of it.
  *
  * `stop` ends the running turn: it kills the process tree of the PID the turn lock holds, releases the lock, and prints
- * `stopped`; a session with no live turn answers `none`, and so does a lock whose PID now belongs to another program. `stop` is the opencode stop call of a Claude-routed worker.
+ * `stopped`. When that tool is gone (a dead PID, or one that now belongs to another program) but the child marker
+ * `<sessionID>.child` names a live process group led by a `claude` process, the stop ends that orphaned group and also
+ * prints `stopped`; a session with no live turn answers `none`. A turn that replaces a stale lock ends such a group first. `stop` is the opencode stop call of a Claude-routed worker.
  *
  * The child's environment drops `OPENCODE_SESSION_ID`, so no turn reads the coordinator's session as its own.
  */
@@ -55,6 +58,7 @@ const usageKit = require('./usage');
 
 const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const SESSION = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CD = 'node sai/tools/claude-dispatch.js';
 
 const USAGE = {
@@ -66,11 +70,23 @@ const USAGE = {
       flags: { '--agent': { once: true }, '--cwd': { once: true } },
       required: ['--agent'],
     },
+    session: {
+      usage: [`${CD} session`],
+      notes: ['Prints a new session UUID on stdout, for the caller to pass to `start --session` so it can stop the turn while it runs.'],
+      examples: [`${CD} session`],
+      flags: {},
+    },
     start: {
-      usage: [`${CD} start --agent <name> --input-file <path> [--cwd <project-root>]`],
-      notes: ['Runs one `claude -p` turn that creates the session of the agent under a UUID of the tool; the message is the input file, sent on stdin.'],
-      examples: [`${CD} start --agent sai-3-green-worker --input-file message.txt --cwd /path/to/project`],
-      flags: { '--agent': { once: true }, '--input-file': { once: true }, '--cwd': { once: true } },
+      usage: [`${CD} start --agent <name> --input-file <path> [--session <uuid>] [--cwd <project-root>]`],
+      notes: [
+        'Runs one `claude -p` turn that creates the session of the agent; the message is the input file, sent on stdin.',
+        '`--session` names the new session with a UUID the caller chose, so it can stop the turn while it runs; without it the tool picks one.',
+      ],
+      examples: [
+        `${CD} start --agent sai-3-green-worker --input-file message.txt --cwd /path/to/project`,
+        `${CD} start --agent sai-3-green-worker --input-file message.txt --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11 --cwd /path/to/project`,
+      ],
+      flags: { '--agent': { once: true }, '--input-file': { once: true }, '--session': { once: true }, '--cwd': { once: true } },
       required: ['--agent', '--input-file'],
     },
     continue: {
@@ -380,13 +396,15 @@ function turnLockDirectory() {
 }
 
 /** Run one turn under the turn lock of its session, which `start` chooses and `continue` receives. */
-async function guardedTurn(params, { run = defaultRun, lockDirectory = turnLockDirectory, alive = processAlive } = {}) {
+async function guardedTurn(params, { run = defaultRun, lockDirectory = turnLockDirectory, alive = processAlive, reap = reapOrphanChild } = {}) {
   const directory = lockDirectory();
   if (directory === null) return turn(params, run);
-  const lock = acquireTurnLock(directory, params.session, { alive });
+  const childFile = path.join(directory, `${params.session}.child`);
+  // A stale lock may leave the `claude -p` group of its dead tool running; it ends before this turn takes the session.
+  const lock = acquireTurnLock(directory, params.session, { alive, onStale: () => { reap(childFile); try { fs.unlinkSync(childFile); } catch { /* no marker */ } } });
   if (!lock.acquired) return busyResult(params.session, lock.pid);
   process.once('exit', lock.release);
-  const track = { childFile: path.join(directory, `${params.session}.child`) };
+  const track = { childFile };
   try {
     return await turn({ ...params, track }, run);
   } finally {
@@ -437,7 +455,7 @@ function terminateTree(pid, {
  * given to an unrelated process, which a stop must never signal. Linux reads `/proc`, other POSIX systems ask `ps`;
  * Windows has no cheap reader, so the live PID counts as the tool there.
  */
-function ownsTurn(pid, { platform = process.platform, readFile = fs.readFileSync, run = spawnSync } = {}) {
+function ownsTurn(pid, { platform = process.platform, readFile = fs.readFileSync, run = spawnSync, marker = 'claude-dispatch' } = {}) {
   if (platform === 'win32') return true;
   let command = null;
   if (platform === 'linux') {
@@ -448,11 +466,45 @@ function ownsTurn(pid, { platform = process.platform, readFile = fs.readFileSync
     if (listed.error || listed.status !== 0) return false;
     command = listed.stdout;
   }
-  return command.includes('claude-dispatch');
+  return command.includes(marker);
+}
+
+/**
+ * Whether `pid` is still the `claude` process a turn of `session` spawned: its command line names `claude` and the
+ * session (every turn passes `--session-id <session>` or `--resume <session>`), so a reused PID that now belongs to
+ * another `claude` process is never signalled. Windows never reaches it, since a child there leads no group of its own.
+ */
+function ownsChild(pid, session, options = {}) {
+  if (typeof session !== 'string' || session === '') return false;
+  return ownsTurn(pid, { ...options, marker: 'claude' }) && ownsTurn(pid, { ...options, marker: session });
+}
+
+/**
+ * End the process group a turn's child marker names when the tool that ran the turn is gone: a tool killed without its
+ * signal handler leaves its detached `claude -p` group running. The group is signalled only while it is alive and its
+ * leader is still the `claude` process of that session, SIGTERM first and SIGKILL after the grace. Whether a group was ended.
+ */
+function reapOrphanChild(childFile, {
+  platform = process.platform,
+  owns = ownsChild,
+  kill = process.kill,
+  sleep = sleepSync,
+  now = Date.now,
+  graceMs = STOP_GRACE_MS,
+} = {}) {
+  if (platform === 'win32') return false;
+  const group = lockHolder(childFile);
+  const session = path.basename(childFile, '.child');
+  if (group === null || !groupAlive(group, kill) || !owns(group, session)) return false;
+  try { kill(-group, 'SIGTERM'); } catch { /* the group is already gone */ }
+  const deadline = now() + graceMs;
+  while (now() < deadline && groupAlive(group, kill)) sleep(50);
+  if (groupAlive(group, kill)) { try { kill(-group, 'SIGKILL'); } catch { /* the group is already gone */ } }
+  return true;
 }
 
 /** Stop the running turn of `session`: `{ status: 'stopped' | 'none', ... }` in the shape of a turn result. */
-function stopSession(session, { lockDirectory = turnLockDirectory, alive = processAlive, owns = ownsTurn, terminate = terminateTree } = {}) {
+function stopSession(session, { lockDirectory = turnLockDirectory, alive = processAlive, owns = ownsTurn, terminate = terminateTree, reap = reapOrphanChild } = {}) {
   const base = { sessionID: session, text: '', tokens: emptyTokens(), cost: 0, exit_code: null, error: null };
   const directory = lockDirectory();
   if (directory === null) return { status: 'none', ...base };
@@ -465,8 +517,9 @@ function stopSession(session, { lockDirectory = turnLockDirectory, alive = proce
   };
   const pid = lockHolder(lockFile);
   if (pid === null || !alive(pid) || !owns(pid)) {
+    const reaped = reap(childFile);
     removeMarkers();
-    return { status: 'none', ...base };
+    return { status: reaped ? 'stopped' : 'none', ...base };
   }
   terminate(pid, { childPid: lockHolder(childFile) });
   removeMarkers();
@@ -477,7 +530,11 @@ function stopSession(session, { lockDirectory = turnLockDirectory, alive = proce
 function parseArguments(argv) {
   const { argv: rest, inputFile } = extractInputFile(argv);
   const [command, ...flags] = rest;
-  if (!['route', 'start', 'continue', 'stop'].includes(command)) throw new UsageError('The command is route, start, continue, or stop');
+  if (!['session', 'route', 'start', 'continue', 'stop'].includes(command)) throw new UsageError('The command is session, route, start, continue, or stop');
+  if (command === 'session') {
+    if (flags.length > 0 || inputFile !== null) throw new UsageError('session takes no option');
+    return { command, agent: undefined, session: undefined, inputFile: null, cwd: process.cwd() };
+  }
   const options = { command, agent: undefined, session: undefined, inputFile, cwd: undefined };
   const names = { '--agent': 'agent', '--session': 'session', '--cwd': 'cwd' };
   for (let i = 0; i < flags.length; i += 2) {
@@ -488,10 +545,10 @@ function parseArguments(argv) {
     options[key] = flags[i + 1];
   }
   if (command === 'route') {
-    if (options.session !== undefined) throw new UsageError('--session belongs to continue and stop');
+    if (options.session !== undefined) throw new UsageError('--session belongs to start, continue, and stop');
     if (inputFile !== null) throw new UsageError('route takes no --input-file');
   }
-  if (command === 'start' && options.session !== undefined) throw new UsageError('--session belongs to continue and stop');
+  if (command === 'start' && options.session !== undefined && !UUID.test(options.session)) throw new UsageError('--session of start must be a UUID');
   if (command === 'stop' && inputFile !== null) throw new UsageError('stop takes no --input-file');
   if (command === 'route' || command === 'start') {
     if (!AGENT.test(options.agent ?? '')) throw new UsageError('--agent must be the name of the agent');
@@ -517,6 +574,10 @@ async function main(argv) {
     process.stderr.write(`${usageKit.error(USAGE, usageKit.recognized(USAGE, argv), error.message)}\n`);
     return 2;
   }
+  if (options.command === 'session') {
+    process.stdout.write(`${crypto.randomUUID()}\n`);
+    return 0;
+  }
   if (options.command === 'route') {
     process.stdout.write(`${JSON.stringify(route(options))}\n`);
     return 0;
@@ -527,7 +588,7 @@ async function main(argv) {
   }
   const result = await guardedTurn({
     agent: options.agent,
-    session: options.command === 'start' ? crypto.randomUUID() : options.session,
+    session: options.command === 'start' ? options.session ?? crypto.randomUUID() : options.session,
     message,
     cwd: options.cwd,
     create: options.command === 'start',
@@ -541,6 +602,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, stopSession, terminateTree, ownsTurn, readResult, runArguments,
+  route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, stopSession, terminateTree, ownsTurn, ownsChild, reapOrphanChild, readResult, runArguments,
   agentSettings, childEnvironment, harnessOf, parseArguments, UsageError, USAGE, BUSY_EXIT,
 };

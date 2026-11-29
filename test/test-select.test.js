@@ -633,6 +633,29 @@ test('E8 I4: swap puts the base version of the change in the working tree and re
   assert.equal(f.git('status', '--porcelain'), '');
 });
 
+test('swap and restore treat recorded paths literally, so a glob-like name never touches other files', (t) => {
+  const r = repo(t);
+  write(r.root, 'src/[id].tsx', 'base page\n');
+  write(r.root, 'src/i.tsx', 'base i\n');
+  r.commit('base');
+  r.git('checkout', '-q', '-b', 'feature');
+  write(r.root, 'src/[id].tsx', 'change page\n');
+  r.commit('change');
+  write(r.root, 'src/i.tsx', 'user edit\n');
+  const run = scratch(t, 'sai-test-select-run-');
+  const record = path.join(run, 'swap.json');
+  const baseline = write(run, 'baseline-dirty.txt', 'src/i.tsx\n');
+  const call = (...args) => spawnSync(process.execPath, [tool, ...args, '--cwd', r.root], { encoding: 'utf8' });
+  const swapped = call('swap', '--record', record, '--dirty-baseline', baseline, '--parent-branch', 'main');
+  assert.equal(swapped.status, 0, swapped.stderr);
+  assert.equal(JSON.parse(swapped.stdout).verdict, 'swapped');
+  assert.equal(fs.readFileSync(path.join(r.root, 'src/[id].tsx'), 'utf8'), 'base page\n');
+  assert.equal(fs.readFileSync(path.join(r.root, 'src/i.tsx'), 'utf8'), 'user edit\n', 'the swap leaves the user file alone');
+  assert.equal(call('restore', '--record', record).status, 0);
+  assert.equal(fs.readFileSync(path.join(r.root, 'src/[id].tsx'), 'utf8'), 'change page\n');
+  assert.equal(fs.readFileSync(path.join(r.root, 'src/i.tsx'), 'utf8'), 'user edit\n', 'the restore leaves the user file alone');
+});
+
 test('E11: restore is idempotent and heals a swap that stopped half way', (t) => {
   const f = swapFixture(t);
   f.swap();

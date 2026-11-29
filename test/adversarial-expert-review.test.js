@@ -299,7 +299,7 @@ test('both Direct Build entries ask the Start question only when no source answe
   assert.match(answer, /its Step 6c reads only that held answer/);
   assert.match(answer, /Neither entry reads the setting again, so a setting changed mid-run does not change the run/);
   assert.match(policy, /Both Direct Build entries honor all three values: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
-  assert.match(policy, /Their one Start question is asked for them by the caller that presents it/);
+  assert.match(policy, /Each entry asks its one Start question itself/);
   assert.match(policy, /A cancelled or dismissed question is `no`/);
   assert.match(policy, /`\/sai-direct-build` checks for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — in the live tool catalog before it asks/);
   assert.match(policy, /Cannot start \/sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview\.build\./);

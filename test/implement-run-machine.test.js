@@ -255,6 +255,11 @@ test('implement-run@1 carries the publication answer of /sai-build: recorded, re
   assert.equal(withWorker.run.publication, 'yes', 'the other events leave the answer alone');
   const closed = machine.transition(yes.state, { kind: 'close', outcome: 'completed' });
   assert.equal(closed.run.publication, 'yes');
+  const checkpoint = machine.transition(closed.state, { kind: 'expert_review_checkpoint', value: 'done' });
+  assert.equal(checkpoint.rejected, undefined, '/sai-build records its checkpoint after the segment closed its run');
+  assert.equal(checkpoint.run.expert_review_checkpoint, 'done');
+  const stopped = machine.transition(yes.state, { kind: 'close', outcome: 'stopped' });
+  assert.equal(machine.transition(stopped.state, { kind: 'expert_review_checkpoint', value: 'done' }).rejected, 'run is not running', 'a stopped run takes no choice');
   const carried = machine.transition(closed.state, { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-2c3d' });
   assert.equal(carried.run.status, 'running');
   assert.equal(carried.run.publication, '', 'a completed run starts fresh, so /sai-build records the answer again in segment 3');

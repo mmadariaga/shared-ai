@@ -285,3 +285,17 @@ test('E9: a directory that is not a git repository is a tool error', (t) => {
   const result = spawnSync(process.execPath, [tool, 'step', '--input-file', input, '--cwd', root], { encoding: 'utf8', env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(root) } });
   assert.equal(result.status, 2);
 });
+
+test('change mode reads nested area/cap delta specs and maps them to the nested main spec', (t) => {
+  const f = repo(t);
+  f.write('openspec/specs/area/cap/spec.md', requirement('Existing', [['Kept scenario']]));
+  f.write('openspec/changes/c/specs/area/cap/spec.md', [
+    delta('ADDED', 'Fresh', [['Nested new scenario']]),
+    delta('MODIFIED', 'Existing', [['Kept scenario']]),
+  ].join('\n'));
+  const result = f.run('change', 'c');
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.report.missing.map((entry) => [entry.capability, entry.section, entry.title]), [
+    ['area/cap', 'ADDED', 'Nested new scenario'],
+  ]);
+});

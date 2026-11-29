@@ -1,6 +1,6 @@
 ---
-description: Think through an idea, problem, or requirement with a read-only partner until it settles into a change document, then plan it, build it unattended, or hand it off manually. Pass a change name to explore an existing change.
-argument-hint: "[optional: change-name or topic]"
+description: Think through an idea, problem, or requirement with a read-only partner until it settles into a change document, then plan it, build it unattended, or hand it off manually. Pass a change name to explore an existing change, or an issue URL to start from that issue.
+argument-hint: "[optional: change-name, topic, or issue URL]"
 model: opus
 effort: medium
 allowed-tools: {{capabilityAllowedTools}}

@@ -80,7 +80,7 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.doesNotMatch(fs.readFileSync('AGENTS.md', 'utf8'), /Plan route asks\s+the same start question inside the route/);
   for (const phase of ['spec', 'design']) assert.doesNotMatch(fs.readFileSync(`sai/commands/${phase}/coordinator.md`, 'utf8'), /Publish a draft PR\/MR|publication answer/);
   const claude = fs.readFileSync('commands/claude/sai-plan.md', 'utf8');
-  assert.match(claude, /^argument-hint: .*\[--publish \[yes\|no\|draft\]\] \[--build-publish <yes\|no\|draft>\]"$/m);
+  assert.match(claude, /^argument-hint: .*\[--publish \[yes\|no\|draft\]\] \[--build-publish <yes\|no\|draft>\] \[--expert-review \[no\|auto\|ask\]\]"$/m);
   assert.doesNotMatch(fs.readFileSync('commands/opencode/sai-plan.md', 'utf8'), /^argument-hint:/m);
 });
 

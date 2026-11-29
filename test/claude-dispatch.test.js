@@ -311,10 +311,110 @@ test('M2 stop passes the turn child PID from its marker file and removes both ma
     assert.deepEqual(seen, [[4242, 5150]]);
     assert.deepEqual(fs.readdirSync(dir), [], 'the lock and the child marker are gone');
     fs.writeFileSync(path.join(dir, 'u-1.child'), '5150');
-    assert.equal(stopSession('u-1', { lockDirectory: () => dir }).status, 'none');
+    assert.equal(stopSession('u-1', { lockDirectory: () => dir, reap: () => false }).status, 'none');
     assert.deepEqual(fs.readdirSync(dir), [], 'a stale child marker is removed with no live turn');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stop ends the orphaned claude group of a dead tool and answers stopped', () => {
+  const dir = scratch('stop-orphan');
+  try {
+    fs.writeFileSync(path.join(dir, 'u-1.lock'), '4242');
+    fs.writeFileSync(path.join(dir, 'u-1.child'), '5150');
+    const reaped = [];
+    const result = stopSession('u-1', { lockDirectory: () => dir, alive: () => false, reap: file => { reaped.push(fs.readFileSync(file, 'utf8')); return true; } });
+    assert.equal(result.status, 'stopped');
+    assert.deepEqual(reaped, ['5150'], 'the child marker is read before the markers are removed');
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('reapOrphanChild signals only a live group led by claude, SIGTERM then SIGKILL', () => {
+  const dir = scratch('reap');
+  try {
+    const marker = path.join(dir, 'u-1.child');
+    fs.writeFileSync(marker, '5150');
+    const gone = () => { const error = new Error('gone'); error.code = 'ESRCH'; throw error; };
+    const spared = [];
+    assert.equal(dispatch.reapOrphanChild(marker, { platform: 'linux', owns: () => false, kill: (t, s) => { spared.push([t, s]); return true; } }), false);
+    assert.deepEqual(spared, [[-5150, 0]], 'a group led by another program is never signalled');
+    assert.equal(dispatch.reapOrphanChild(marker, { platform: 'linux', owns: () => true, kill: gone }), false, 'a dead group is left alone');
+    const calls = [];
+    let clock = 0;
+    assert.equal(dispatch.reapOrphanChild(marker, {
+      platform: 'linux', owns: () => true, graceMs: 100, now: () => clock, sleep: () => { clock += 50; },
+      kill: (t, s) => { calls.push([t, s]); return true; },
+    }), true);
+    assert.deepEqual(calls.filter(([, s]) => s !== 0), [[-5150, 'SIGTERM'], [-5150, 'SIGKILL']]);
+    assert.equal(dispatch.ownsChild(1, 'u-1', { platform: 'linux', readFile: () => '/home/u/.local/bin/claude\0-p\0--resume\0u-1\0' }), true);
+    assert.equal(dispatch.ownsChild(1, 'u-1', { platform: 'linux', readFile: () => 'bash\0' }), false);
+    assert.equal(dispatch.ownsChild(1, 'u-1', { platform: 'linux', readFile: () => '/home/u/.local/bin/claude\0-p\0--resume\0u-2\0' }), false, 'a reused PID of another claude session is never owned');
+    assert.equal(dispatch.ownsChild(1, '', { platform: 'linux', readFile: () => 'claude\0' }), false);
+    const seenSessions = [];
+    dispatch.reapOrphanChild(marker, { platform: 'linux', owns: (pid, session) => { seenSessions.push(session); return false; }, kill: () => true });
+    assert.deepEqual(seenSessions, [path.basename(marker, '.child')], 'the reap checks the session the marker names');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('session prints a fresh UUID and takes no option', () => {
+  const { spawnSync } = require('node:child_process');
+  const tool = path.join(__dirname, '..', 'sai', 'tools', 'claude-dispatch.js');
+  const first = spawnSync(process.execPath, [tool, 'session'], { encoding: 'utf8' });
+  const second = spawnSync(process.execPath, [tool, 'session'], { encoding: 'utf8' });
+  assert.equal(first.status, 0);
+  assert.match(first.stdout.trim(), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.notEqual(first.stdout, second.stdout);
+  assert.equal(spawnSync(process.execPath, [tool, 'session', '--agent', 'w'], { encoding: 'utf8' }).status, 2);
+});
+
+test('a stop with a dead tool kills the live detached claude group it left', { skip: process.platform === 'win32' }, async () => {
+  const dir = scratch('orphan-real');
+  const bin = scratch('orphan-real-bin');
+  const { spawn } = require('node:child_process');
+  try {
+    const fake = path.join(bin, 'claude');
+    fs.writeFileSync(fake, '#!/bin/sh\nsleep 30 &\nwait\n', { mode: 0o755 });
+    const child = spawn(fake, ['-p', '--resume', 'u-1'], { detached: true, stdio: 'ignore' });
+    const closed = new Promise(resolve => child.on('exit', resolve));
+    await new Promise(resolve => setTimeout(resolve, 200));
+    fs.writeFileSync(path.join(dir, 'u-1.lock'), '4242');
+    fs.writeFileSync(path.join(dir, 'u-1.child'), String(child.pid));
+    // The test process is the group leader's parent, so the leader lingers as a zombie until the loop reaps it: a short grace.
+    const result = stopSession('u-1', { lockDirectory: () => dir, alive: () => false, reap: file => dispatch.reapOrphanChild(file, { graceMs: 300 }) });
+    assert.equal(result.status, 'stopped');
+    await closed;
+    assert.throws(() => process.kill(-child.pid, 0), 'the whole group is gone');
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    for (const directory of [dir, bin]) fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('a turn that replaces a stale lock first ends the claude group its dead tool left', async () => {
+  const dir = scratch('lock-stale-orphan');
+  const project = scratch('lock-stale-orphan-project');
+  try {
+    agentFile(path.join(project, '.claude'), 'w', ['model: opus']);
+    fs.writeFileSync(path.join(dir, 'u-1.lock'), '999999');
+    fs.writeFileSync(path.join(dir, 'u-1.child'), '5150');
+    const order = [];
+    const result = await guardedTurn({ agent: 'w', session: 'u-1', message: 'again', cwd: project }, {
+      lockDirectory: () => dir, alive: () => false,
+      reap: file => { order.push(`reap ${fs.readFileSync(file, 'utf8')}`); return true; },
+      run: async () => { order.push('run'); return okRun(); },
+    });
+    assert.equal(result.status, 'ok');
+    assert.deepEqual(order, ['reap 5150', 'run']);
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(project, { recursive: true, force: true });
   }
 });
 
@@ -375,6 +475,14 @@ test('E12 only opencode worker rows are eligible for the Claude Code route', () 
   assert.equal(isPassthroughEligible({ family: 'agent', name: 'budget-explorer' }, 'opencode'), false);
   assert.equal(isPassthroughEligible({ family: 'command', name: 'sai-1-spec' }, 'opencode'), false);
   assert.equal(isPassthroughEligible({ family: 'agent', name: 'budget-explorer' }, 'claude'), true);
+});
+
+test('start accepts a caller-chosen session UUID so the coordinator can stop a running ready turn', () => {
+  const uuid = '4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11';
+  assert.equal(dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m', '--session', uuid]).session, uuid);
+  assert.equal(dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m']).session, undefined);
+  assert.throws(() => dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m', '--session', 'ses_1']), /must be a UUID/);
+  assert.ok(dispatch.USAGE.subcommands.start.flags['--session']);
 });
 
 test('I12 ownsTurn recognises the dispatch tool by its command line', () => {

@@ -12,7 +12,7 @@
 //   means the change follows the worker route; any other `ok: false` is an error.
 const fs = require('node:fs');
 const path = require('node:path');
-const { verifyDocumentFile, checkDocument, parseIssueSections, sectionMap } = require('./change-document');
+const { verifyDocumentFile, checkDocument, parseIssueSections, sectionMap, visibleLines, listItems } = require('./change-document');
 const { exploreOriginHarness } = require('./openspec-yaml');
 const transfer = require('./transfer');
 const usageKit = require('./usage');
@@ -34,14 +34,30 @@ function parseSections(text) {
   return sections;
 }
 
-/** The list items of a section body, each with its continuation lines, verbatim; `- None` is no item. */
-function items(body = '') {
-  const out = [];
-  for (const line of body.split('\n')) {
-    if (line.startsWith('- ')) out.push(line.trimEnd());
-    else if (out.length && line.trim() !== '') out[out.length - 1] += `\n${line.trimEnd()}`;
-  }
-  return out.filter(item => !/^- (?:none|n\/a)\.?$/i.test(item));
+/**
+ * The list items of a section, as checkDocument reads them (change-document.js `listItems`: any bullet
+ * marker or a column-0 paragraph line starts an item), each rendered as a `- ` bullet with its
+ * continuation lines kept verbatim; `None` / `N/A` is no item.
+ */
+function items(section) {
+  if (!section) return [];
+  const found = listItems(section);
+  // A fenced block inside an item is continuation and stays whole, blank lines included.
+  const visible = visibleLines(section).filter(entry => entry.fenced || entry.text.trim() !== '');
+  return found.flatMap((item, index) => {
+    if (/^(?:none|n\/a)\.?$/i.test(item.text)) return [];
+    const end = index + 1 < found.length ? found[index + 1].line : Infinity;
+    const rest = visible.filter(entry => entry.line > item.line && entry.line < end).map(entry => entry.text.trimEnd());
+    const first = visible.find(entry => entry.line === item.line).text.trim().replace(/^(?:[-*+]|\d+[.)])[ \t]+/, '');
+    return [[`- ${first}`, ...rest].join('\n')];
+  });
+}
+
+/** The first section of each lowercase heading, as the parsed section objects `listItems` reads. */
+function sectionObjects(text) {
+  const map = new Map();
+  for (const section of parseIssueSections(text).sections) if (!map.has(section.key)) map.set(section.key, section);
+  return map;
 }
 
 /** The repository path of a Research leads entry: its first token, without backticks or a `:line` suffix. */
@@ -90,9 +106,9 @@ function metadata({ created, backlog, explore }) {
   ].join('\n');
 }
 
-function proposal(sections) {
+function proposal(sections, objects) {
   const body = key => sections.get(key) ?? '';
-  const list = key => items(body(key));
+  const list = key => items(objects.get(key));
   const oneLine = key => body(key).split('\n').map(line => line.trim()).filter(Boolean).join(' ');
   const whatChanges = [`- ${oneLine('goal')}`, ...list('implementation notes').map(item => `- ${item.slice(2)}`)];
   const section = (title, entries) => entries.length ? [title, ...entries, ''] : [];
@@ -165,7 +181,7 @@ function compose(options) {
   const warnings = [];
   const drafts = [
     ['.openspec.yaml', metadata({ created, ...origins(check.change, options, warnings) })],
-    ['proposal.md', proposal(parseSections(text))],
+    ['proposal.md', proposal(parseSections(text), sectionObjects(text))],
   ];
   const draft_references = drafts.map(([relative, content]) => ({
     ...transfer.put(dir, relative, Buffer.from(content, 'utf8')),
@@ -192,13 +208,7 @@ const USAGE = {
 };
 
 function main(argv) {
-  const [command, ...args] = argv;
-  const options = {};
-  for (let i = 0; i < args.length; i += 2) {
-    const flag = args[i];
-    if (!['--document-file', '--document-hash', '--change-name', '--transfer-dir', '--backlog-origin', '--explore-origin', '--created', '--cwd'].includes(flag) || !args[i + 1]) throw new Error('Expected compose --document-file <path> --document-hash <sha256> --change-name <name> --transfer-dir <dir> [--backlog-origin <url>] [--explore-origin <value>] [--created YYYY-MM-DD] [--cwd root]');
-    options[flag.slice(2)] = args[i + 1];
-  }
+  const { subcommand: command, options } = usageKit.parse(USAGE, argv);
   if (command !== 'compose') throw new Error('Expected the compose sub-command');
   return compose(options);
 }

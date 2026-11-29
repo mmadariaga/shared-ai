@@ -820,4 +820,4 @@ function main(argv, stdout = process.stdout) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { computePlan, parseMetadata, parseDelta, emptiesCapability, closingLineOf, closingFooterStatus, main, USAGE };
+module.exports = { computePlan, discoverCapabilities, parseMetadata, parseDelta, emptiesCapability, closingLineOf, closingFooterStatus, main, USAGE };

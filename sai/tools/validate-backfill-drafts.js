@@ -161,12 +161,7 @@ const USAGE = {
 };
 
 function main(argv) {
-  const [command, ...args] = argv;
-  const options = {};
-  for (let i = 0; i < args.length; i += 2) {
-    if (!['--cwd', '--harness', '--fingerprint', '--input-file', '--target'].includes(args[i]) || !args[i + 1] || args[i + 1].startsWith('--')) throw new Error('Expected validate|check|order [--cwd root] [--harness claude|opencode] [--fingerprint hash] [--input-file path] [--target backfill|archive]');
-    options[args[i].slice(2)] = args[i + 1];
-  }
+  const { subcommand: command, options } = usageKit.parse(USAGE, argv);
   const input = JSON.parse(readInput(options['input-file']));
   if (command === 'validate') return validate(input, options);
   if (command === 'order') return { ok: true, order: order(input, options.target) };

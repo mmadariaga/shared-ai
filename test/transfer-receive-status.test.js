@@ -78,15 +78,17 @@ test('E2 an invalid report is recorded and returns the validator errors, so the 
   });
 });
 
-test('E2 a hash mismatch records the bytes on disk and the claimed hash, and a reference outside the directory records nothing', () => {
+test('E2 a hash mismatch records only the claimed hash, and a reference outside the directory records nothing', () => {
   withDir(dir => {
     const saved = transfer.put(dir, 'completed-1.yaml', Buffer.from(GOOD), { exclusive: true });
     const wrong = { path: saved.path, sha256: sha('something else') };
     const mismatch = transfer.receive(dir, wrong, terminal);
     assert.deepEqual([mismatch.ok, mismatch.recorded, mismatch.outcome], [false, true, 'delivery-failed']);
     assert.match(mismatch.validation.errors[0], /sha256 differs/);
-    assert.equal(transfer.accept(dir, saved, { check: true }).already, true, 'the watch would offer the bytes on disk, so they are recorded');
+    assert.equal(transfer.accept(dir, saved, { check: true }).already, false, 'the bytes on disk stay unrecorded');
     assert.equal(transfer.receive(dir, wrong, terminal).already, true);
+    const correct = transfer.receive(dir, saved, terminal);
+    assert.deepEqual([correct.ok, correct.already, correct.outcome], [true, false, 'accepted'], 'the later correct reference is validated, never a duplicate');
 
     const outside = transfer.receive(dir, { path: path.join(os.tmpdir(), 'elsewhere.yaml'), sha256: sha('x') }, terminal);
     assert.deepEqual([outside.ok, outside.recorded, outside.outcome], [false, false, 'delivery-failed']);
@@ -94,6 +96,18 @@ test('E2 a hash mismatch records the bytes on disk and the claimed hash, and a r
     assert.deepEqual([missing.ok, missing.recorded], [false, false]);
     assert.equal(transfer.receive(dir, { path: path.join(dir, 'not-yet.yaml'), sha256: sha('x') }, terminal).already, false, 'a report that does not exist yet is not a duplicate later');
     assert.equal(ledgerLines(dir).length, 2);
+  });
+});
+
+test('a reference read while the report was partial does not block the worker reference to the complete bytes', () => {
+  withDir(dir => {
+    const target = path.join(dir, 'completed-1.yaml');
+    fs.writeFileSync(target, GOOD.slice(0, 10), { mode: 0o600 });
+    const early = { path: target, sha256: sha(GOOD.slice(0, 10)) };
+    fs.appendFileSync(target, GOOD.slice(10));
+    assert.equal(transfer.receive(dir, early, terminal).outcome, 'delivery-failed');
+    const late = transfer.receive(dir, { path: target, sha256: sha(GOOD) }, terminal);
+    assert.deepEqual([late.ok, late.outcome], [true, 'accepted']);
   });
 });
 

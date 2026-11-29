@@ -103,10 +103,11 @@ function takeClaim(claim) {
 
 /**
  * Take the turn lock of `session` in `directory`. The PID is written to a private file that is hard-linked to the lock
- * name, so the lock never exists empty and two processes never both create it. `{ acquired: true, release }`, or
- * `{ acquired: false, pid }` with the PID of the live holder.
+ * name, so the lock never exists empty and two processes never both create it. `onStale(holder)`, when given, runs
+ * under the replacement claim just before a stale lock is removed, so a route can end what the dead holder left running.
+ * `{ acquired: true, release }`, or `{ acquired: false, pid }` with the PID of the live holder.
  */
-function acquireTurnLock(directory, session, { pid = process.pid, alive = processAlive } = {}) {
+function acquireTurnLock(directory, session, { pid = process.pid, alive = processAlive, onStale = null } = {}) {
   const file = path.join(directory, `${session}.lock`);
   const claim = `${file}.claim`;
   const draft = path.join(directory, `${session}.${pid}.${Date.now()}.tmp`);
@@ -126,7 +127,10 @@ function acquireTurnLock(directory, session, { pid = process.pid, alive = proces
         continue;
       }
       try {
-        if (lockHolder(file) === holder) fs.unlinkSync(file);
+        if (lockHolder(file) === holder) {
+          if (onStale !== null) onStale(holder);
+          fs.unlinkSync(file);
+        }
       } catch { /* the lock is already gone */ } finally {
         try { fs.unlinkSync(claim); } catch { /* the claim is gone */ }
       }

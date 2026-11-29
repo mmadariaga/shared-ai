@@ -715,3 +715,30 @@ test('the plan RED report carries per-step plan_tests and modified_tests, typed 
   const needs = verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [], plan_tests: plan }, 'implement');
   assert.ok(needs.errors.includes('plan_tests is allowed only on a completed report'));
 });
+
+test('a report with a UTF-8 byte order mark validates from stdin, an input file, and a report file; errors name the source', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const transfer = require('../sai/tools/transfer.js');
+  const yaml = 'status: completed\nsummary: done\nchanged_files: []\n';
+  const bom = `﻿${yaml}`;
+  assert.equal(validator.validateText(bom, 'terminal', { command: 'commit' }).ok, true);
+  assertValidSidecar(tool(bom, ['validate', '--kind', 'terminal', '--command', 'commit', '--json']), 'terminal');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'validator-bom-'));
+  const { dir } = transfer.open('claude');
+  try {
+    const file = path.join(scratch, 'report.yaml');
+    fs.writeFileSync(file, bom);
+    assertValidSidecar(tool('', ['validate', '--kind', 'terminal', '--command', 'commit', '--json', '--input-file', file]), 'terminal');
+    fs.writeFileSync(file, 'status: completed\nsummary: ok\n  changed_files: [\n');
+    const bad = tool('', ['validate', '--kind', 'terminal', '--command', 'commit', '--json', '--input-file', file]);
+    assert.match(bad.payload.errors[0], /^invalid YAML on the input file: line \d+:/);
+    const saved = transfer.put(dir, 'bom.yaml', Buffer.from(bom, 'utf8'), { exclusive: true });
+    const verdict = validator.validateFile(dir, saved, 'terminal', { command: 'commit' });
+    assert.equal(verdict.outcome, 'accepted', verdict.errors.join('; '));
+    assert.equal(verdict.payload.summary, 'done');
+  } finally {
+    transfer.close(dir);
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});

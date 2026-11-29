@@ -250,3 +250,14 @@ test('the order command line prints the raw order text, or a JSON error with exi
   assert.equal(bad.status, 1);
   assert.equal(JSON.parse(bad.stdout).ok, false);
 });
+test('the command line reads --flag=value and flags placed before the sub-command, as its usage guard accepts', t => {
+  const f = fixture(t);
+  const file = f.write('order-input.json', JSON.stringify(orderInput(f)));
+  const expected = `${order(orderInput(f))}\n`;
+  for (const args of [['order', `--target=backfill`, `--input-file=${file}`], ['--target', 'backfill', 'order', '--input-file', file]]) {
+    const result = spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout, expected);
+  }
+  assert.equal(spawnSync(process.execPath, [tool, 'order', '--target=nope', `--input-file=${file}`], { encoding: 'utf8' }).status, 2);
+});

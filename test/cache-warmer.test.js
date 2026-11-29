@@ -1220,3 +1220,23 @@ test('E6 a subagent begin whose harness session cannot be read keeps a fresh cha
   assert.notEqual(second.chain, first.chain);
   assert.match(begin(undefined, { env: { CLAUDE_CODE_AGENT_ID: '  ' } }).chain, /^[0-9a-f]{16}$/);
 });
+
+test('the chain lock replaces only a stale lock, releases only its own, and waits longer than the stale age', t => {
+  const os = require('node:os');
+  const warmer = require('../skills/universal/sai-cache-warmer/wait');
+  assert.ok(warmer.LOCK_WAIT_MS > warmer.LOCK_STALE_MS, 'a contender outlives a dead writer\'s lock');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'warm-lock-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'chain.json');
+  const lock = `${file}.lock`;
+  fs.writeFileSync(lock, 'dead-writer');
+  const old = (Date.now() - warmer.LOCK_STALE_MS - 1000) / 1000;
+  fs.utimesSync(lock, old, old);
+  assert.equal(warmer.withChainLock(file, () => {
+    assert.notEqual(fs.readFileSync(lock, 'utf8'), 'dead-writer', 'the stale lock was replaced by this writer\'s own');
+    return 'ran';
+  }), 'ran');
+  assert.deepEqual(fs.readdirSync(dir), [], 'the lock and its captured stale copy are gone');
+  warmer.withChainLock(file, () => { fs.writeFileSync(lock, 'another-writer'); });
+  assert.equal(fs.readFileSync(lock, 'utf8'), 'another-writer', 'a lock another writer holds is never released by this one');
+});

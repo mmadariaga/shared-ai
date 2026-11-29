@@ -75,22 +75,26 @@ In the configured project, start with `/sai-explore`:
 ## How to use it
 
 Start with an idea in `/sai-explore`, or import existing work using the
-[backlog integration](#backlog-integration) skills before exploring it.
+[backlog integration](#backlog-integration) skills before exploring it. You can also
+pass an issue URL (GitHub issue, GitLab issue or work item, Azure DevOps work item):
+`/sai-explore <issue-URL>` imports it and explores only the sections it leaves open.
 
 ```text
 /sai-explore                       # clarify the change and choose a route
 # Choose Plan - Unattended, review the plan, then:
 /sai-build <change-name>            # write tests, implement, review, and fix
 /sai-deep-review <change-name>      # deeper review, audits, and the fixes it judges justified
-/sai-archive <change-name>          # sync specs and archive when ready
+/sai-archive <change-name> [--push yes|no]  # sync specs, archive, optionally push
 ```
 
 `/sai-build` authorizes local commits as it works: it runs
 [`/sai-3-implement`](docs/commands/sai-3-implement.md), one
 [`/sai-4-review`](docs/commands/sai-4-review.md) pass, and a second implement run
-for the findings it judges justified. It asks one start question, answered in
-advance with `--publish [yes|no|draft]` or the `pr.publishAfterRun` setting, about publishing
-a PR/MR ready for review or as a draft when the run ends. Run those two commands on their own for
+for the findings it judges justified. It asks up to two start questions: whether to publish
+a PR/MR ready for review or as a draft when the run ends (answered in advance with
+`--publish [yes|no|draft]` or the `pr.publishAfterRun` setting), and whether an
+[adversarial expert review](#adversarial-expert-review) checks the built code (answered with
+`--expert-review [no|auto|ask]` or the `expertReview.build` setting). Run those two commands on their own for
 step-by-step control.
 
 Need broader specialized audits? Add `--full` or `--path <dir>` to `/sai-deep-review`.
@@ -119,12 +123,12 @@ Once the idea is clear, `/sai-explore` displays the crystallized proposal, optio
 | Option | Choose it when | What happens |
 |--------|----------------|--------------|
 | **Plan - Unattended** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Runs [`/sai-plan`](docs/commands/sai-plan.md): prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
-| **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one local commit, plus a second one for the change's telemetry when [change telemetry](#change-telemetry-experimental) is on. No push. |
+| **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one local commit, plus a second one for the change's telemetry when [change telemetry](#change-telemetry-experimental) is on. No push unless you answered yes to the publication question. |
 | **Manual** | You want to review and control each phase separately. More interaction. | Gives you the change document for `/sai-1-spec` in a new chat. Follow the [numbered pipeline](docs/sequential-pipeline.md). |
 
 For sliced work, you choose again for each slice. Ambiguous decisions still come back to you on unattended routes.
 
-A change with no spec-level behavior, such as a pure refactor, tooling, or documentation change, can skip specs. When `/sai-explore` judges a change to be such a case, it asks whether the block declares `**Specs**: none — <reason>`. You can also ask for the line yourself. Then `/sai-1-spec` writes only `proposal.md` and sets `skip_specs: true` in `.openspec.yaml`, `/sai-2-design` and `/sai-3-implement` work from the proposal, `/sai-status` shows the specs as `skipped`, and `/sai-archive` syncs no delta.
+A change with no spec-level behavior, such as a pure refactor, tooling, or documentation change, can skip specs. When `/sai-explore` judges a change to be such a case, it asks whether the change document declares `Specs: none — <reason>` in its `## Change` section. You can also ask for the line yourself. Then `/sai-1-spec` writes only `proposal.md` and sets `skip_specs: true` in `.openspec.yaml`, `/sai-2-design` and `/sai-3-implement` work from the proposal, `/sai-status` shows the specs as `skipped`, and `/sai-archive` syncs no delta.
 
 Choose the planned route when you need tests-first implementation. Direct Build
 does not use the same RED → GREEN process; check its results before publishing.
@@ -269,6 +273,11 @@ for an existing `.codegraph/` index, because an index built by an older version
 survives the upgrade. Declining never blocks setup, and `doctor` reports an
 outdated version as a warning.
 
+With a CodeGraph index, `/sai-3-implement` and `/sai-build` run each step's own
+tests plus the tests affected by its changed files; a run whose selection cannot
+be trusted (no index, a stale index, a codegraph error) runs the full suite and
+says why.
+
 ### Explore Sub-Agent
 Research and documentation lookup can run on lower-cost agents that return concise findings instead of filling the main conversation with raw material. This keeps the focus on decisions while reducing cost.
 
@@ -412,7 +421,8 @@ is lexical and does not compare real paths.
 
 To pre-answer the language, backlog provider, and PR provider questions, run `setup` and use
 the entries of the post-setup menu: **Language settings** and **Backlog and PR settings**
-open their own submenus (the second one also holds the **Auto-approve publication** row), the **Telemetry** row turns on
+open their own submenus (the second one also holds the **Auto-approve publication** row), **Expert review** sets the
+[adversarial expert review](#adversarial-expert-review) mode of each checkpoint, the **Telemetry** row turns on
 [change telemetry](#change-telemetry-experimental), and **Cache warming** opens the screen
 that sets the warming timings of each harness (Claude Code and opencode)
 separately. Each value you choose is saved at once. See [project settings](docs/project-settings.md).
@@ -425,7 +435,7 @@ the [agent migration instructions](docs/skills.md#migrating-existing-opencode-ag
 especially project-local overrides and external dispatch references.
 
 The default mix uses DeepSeek V4.1 Flash for coordination, implementation, and
-the light helpers, and GPT Luna for code review. It aims for reliable results at moderate cost. See the
+the light helpers, and GPT Luna for code review and the adversarial expert review. It aims for reliable results at moderate cost. See the
 [full model table](docs/models.md) or replace the mix through `setup`.
 
 ### Example presets
@@ -436,9 +446,9 @@ presets but keeps personal presets and does not change your project's selections
 
 | Preset | Choose it for |
 |--------|---------------|
-| `[sai-default]-oGo-Deepseek.json` | OpenCode Go models throughout: DeepSeek V4.1 Flash for every role. |
-| `[sai-default]-claude+oGo-Opus+Deepseek.json` | opencode with a Claude subscription: Claude Opus for the main coordinators (explore, plan, build, direct build, implement, review), DeepSeek V4.1 Flash for workers and helpers. |
-| `[sai-default]-oAI-LUNA.json` | OpenAI Luna for every role, with GPT-5.6 Luna for demanding work. |
+| `[sai-default]-oGo-Deepseek.json` | OpenCode Go models throughout: DeepSeek V4.1 Flash for every role except the adversarial expert review worker, which uses GLM 5.3. |
+| `[sai-default]-claude+oGo-Opus+Deepseek.json` | opencode with a Claude subscription: Claude Opus for the main coordinators (explore, plan, build, direct build, implement, review) and the adversarial expert review worker, DeepSeek V4.1 Flash for the other workers and helpers. |
+| `[sai-default]-oAI-LUNA.json` | OpenAI Luna for every role, with GPT-5.6 Luna for demanding work, except the adversarial expert review worker, which uses GPT-6.1 Sol. |
 | `[sai-default]-oAI-SOL.json` | OpenAI Sol for the more demanding planning/build work, Luna for lighter tasks. |
 | `[sai-default]-OPUS.json` | Claude Code: Opus for demanding work, Sonnet and Haiku for lighter tasks. |
 

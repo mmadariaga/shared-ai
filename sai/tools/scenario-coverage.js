@@ -53,6 +53,7 @@ const { InputFileError, extractInputFile, readInputFile } = require('./input-rea
 const { collectScenarios, readSpec } = require('./spec-scenarios.js');
 const { UsageError, git, resolveChangeBase } = require('./change-base.js');
 const usageKit = require('./usage');
+const { discoverCapabilities } = require('./archive-plan');
 
 const SKIP_SPECS_RE = /^skip_specs:[ \t]*true[ \t]*$/m;
 const DELTA_SECTIONS = new Set(['ADDED', 'MODIFIED', 'RENAMED']);
@@ -166,16 +167,18 @@ function changedScenarios(root, name) {
   const deltaDir = path.join(changeDir, 'specs');
   let capabilities;
   try {
-    capabilities = fs.readdirSync(deltaDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    fs.readdirSync(deltaDir);
+    // Nested `area/cap/spec.md` layouts count, as the archive reads them.
+    capabilities = discoverCapabilities(deltaDir);
   } catch (error) {
     throw new UsageError(`delta specs directory not found: ${deltaDir}`);
   }
   const scenarios = [];
   for (const capability of capabilities) {
-    const deltaFile = path.join(deltaDir, capability, 'spec.md');
+    const deltaFile = path.join(deltaDir, ...capability.split('/'), 'spec.md');
     const deltaContent = readIfPresent(deltaFile);
     if (deltaContent === null) continue;
-    const mainContent = readIfPresent(path.join(root, 'openspec', 'specs', capability, 'spec.md'));
+    const mainContent = readIfPresent(path.join(root, 'openspec', 'specs', ...capability.split('/'), 'spec.md'));
     try {
       const main = mainContent === null ? [] : collectScenarios(mainContent, { delta: false });
       for (const scenario of collectScenarios(deltaContent, { delta: true })) {

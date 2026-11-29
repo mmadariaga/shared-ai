@@ -236,7 +236,7 @@ function readCliVersion(exec) {
   try {
     const r = exec(['--version']);
     if (!r || r.error || r.status !== 0) return { present: false, version: null };
-    return { present: true, version: readVersion(r.stdout) };
+    return { present: true, version: readVersion(`${r.stdout || ''}\n${r.stderr || ''}`) };
   } catch { return { present: false, version: null }; }
 }
 

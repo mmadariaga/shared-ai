@@ -227,6 +227,10 @@ test('restore refuses a path outside the repository or a directory entry, and th
     const refused = restore(withDir.tree, ['dir'], root);
     assert.equal(refused.verdict, 'refused');
     assert.match(refused.reason, /directory/);
+    const gitDir = restore(withDir.tree, ['.git/HEAD'], root);
+    assert.equal(gitDir.verdict, 'refused', 'a path inside .git is never written or removed');
+    assert.match(gitDir.reason, /git directory/);
+    assert.ok(fs.existsSync(path.join(root, '.git', 'HEAD')));
 
     const cli = tool(['restore', withDir.tree, '--cwd', root, 'dir'], root);
     assert.equal(cli.status, 1);

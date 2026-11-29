@@ -226,7 +226,12 @@ segment, one local commit per segment (plus one for `telemetry.md` when
 A worker question that nothing in the change document, the artifacts, or the repository settles
 still escalates. `Direct Build - Unattended` authorizes
 implementation, review/fix, retroactive specs, archive, and two local commits
-(the archived change and its change telemetry); it never pushes. For slices, the selector repeats per slice.
+(the archived change and its change telemetry); it pushes and publishes a request only when
+the set's publication answer is yes. It resolves the expert review answer once at Start (the
+`expertReview.build` setting, else a question with `No`, `Yes, decide the corrections`, and
+`Yes, ask me before keeping them`) and runs that review after the specs backfill and before the
+archive. `Plan - Unattended` runs the plan expert review only when `expertReview.plan` is `auto`,
+because Explore already offered its own review of the document. For slices, the selector repeats per slice.
 
 When a `Plan - Unattended` slice closes, or a sliced `Manual` hand-off is printed,
 and at least one other slice is still pending, you go to another chat and come back

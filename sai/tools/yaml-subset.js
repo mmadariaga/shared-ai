@@ -11,6 +11,34 @@ function yamlError(lineNo, message) {
   return new Error(`line ${lineNo}: ${message}`);
 }
 
+const SIMPLE_ESCAPES = {
+  0: '\0', a: '\x07', b: '\b', t: '\t', '\t': '\t', n: '\n', v: '\v', f: '\f', r: '\r', e: '\x1b', ' ': ' ',
+  '"': '"', '/': '/', '\\': '\\', N: '\u0085', _: '\u00a0', L: '\u2028', P: '\u2029',
+};
+const HEX_ESCAPES = { x: 2, u: 4, U: 8 };
+
+/** The value of a YAML double-quoted scalar body (the text between the quotes), with every YAML escape decoded. */
+function decodeDoubleQuoted(body, lineNo) {
+  let out = '';
+  for (let i = 0; i < body.length; i += 1) {
+    const c = body[i];
+    if (c !== '\\') { out += c; continue; }
+    const e = body[i + 1];
+    if (e !== undefined && Object.hasOwn(SIMPLE_ESCAPES, e)) { out += SIMPLE_ESCAPES[e]; i += 1; continue; }
+    if (e !== undefined && Object.hasOwn(HEX_ESCAPES, e)) {
+      const digits = body.slice(i + 2, i + 2 + HEX_ESCAPES[e]);
+      if (digits.length !== HEX_ESCAPES[e] || !/^[0-9A-Fa-f]+$/.test(digits)) throw yamlError(lineNo, `invalid \\${e} escape in a double-quoted string`);
+      const code = parseInt(digits, 16);
+      if (code > 0x10ffff) throw yamlError(lineNo, `invalid \\${e} escape in a double-quoted string`);
+      out += String.fromCodePoint(code);
+      i += 1 + HEX_ESCAPES[e];
+      continue;
+    }
+    throw yamlError(lineNo, `unsupported escape \\${e ?? ''} in a double-quoted string`);
+  }
+  return out;
+}
+
 function parseFlow(src, lineNo) {
   let i = 0;
   const ws = () => { while (i < src.length && /\s/.test(src[i])) i += 1; };
@@ -28,7 +56,7 @@ function parseFlow(src, lineNo) {
       if (c === q) {
         if (q === "'" && src[i + 1] === "'") { out += "'"; i += 2; continue; }
         i += 1;
-        return q === '"' ? JSON.parse(`"${out}"`) : out;
+        return q === '"' ? decodeDoubleQuoted(out, lineNo) : out;
       }
       out += c;
       i += 1;
@@ -116,7 +144,7 @@ function parseScalarText(text, lineNo) {
 }
 
 function parseYaml(text) {
-  const raw = text.replace(/\r\n?/g, '\n').split('\n');
+  const raw = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).replace(/\r\n?/g, '\n').split('\n');
   const lines = raw.map((s, idx) => ({ s, n: idx + 1 }));
   let pos = 0;
 
