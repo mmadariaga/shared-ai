@@ -212,7 +212,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0167c — Named Explore Auto cancellation exception in Bounded Recovery](./0167c-explore-auto-cancellation-exception-in-bounded-recovery.md) — **Amends** 0158b, Refs 0159a
 - [0168b — Explore item-10 diagnosis uses Review Engine and same-worker continue_after_recovery](./0168b-explore-item-10-diagnosis-review-engine-same-worker.md) — Refs 0140a, Refs 0158c, Refs 0167c
 - [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — Refs 0116, Refs 0137b, Refs 0168b
-- [0171a — Item-10 diagnosis entry is shared non-clean set plus Explore cancellation exception](./0171a-item-10-diagnosis-entry-shared-non-clean-plus-cancelled.md) — **Amends** 0168b, Refs 0167c, Refs 0158b
 - [0172d — Sibling worker dispatch for the fast lane](./0172d-sibling-worker-dispatch-for-the-fast-lane.md) — Refs ddr:0157, Refs ddr:0145b
 - [0175b — The auto-fast implementer's writable surface is a closed exclusion list, not a defined "production code" term](./0175b-autofast-closed-exclusion-write-scope.md) — Refs 0172d
 - [0185 — Remove hang rationale from sibling dispatch, keep recovery isolation](./0185-remove-hang-rationale-from-sibling-dispatch.md) — **Amends** 0172d
@@ -235,7 +234,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0237 — The issue precheck informs and never decides](./0237-issue-precheck-informs-never-decides.md)
 - [0238 — The slicing assessment is skipped only for a re-imported published change document](./0238-slicing-skip-published-change-document.md)
 - [0239 — Accept a verified sole-self-assignee no-op keep without an explicit approval](./0239-sole-self-assignee-no-op-keep.md)
-- [0246 — Direct Build runs the expert review at step-2c](./0246-direct-build-runs-the-expert-review-at-step-2c.md)
 - [0251 — Review the Direct Build change before archive](./0251-review-the-direct-build-change-before-archive.md) — Supersedes 0246
 - [0253 — Direct Build asks the expert review Start question instead of defaulting to no](./0253-direct-build-asks-the-expert-review-start-question.md) — **Amends** 0251
 - [0252a — Single-publication backlog origin transport](./0252a-single-publication-backlog-origin-transport.md)
@@ -270,7 +268,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0163 — Build inherits shared recovery only through the apply phase adapter](./0163-build-inherits-recovery-via-apply-adapter.md) — Refs 0154b
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
 - [0173b — Build composition inherits pointer delivery with no opt-out special case](./0173b-build-composition-inherits-pointer-delivery.md) — Refs 0172c, Refs 0163, Refs 0156
-- [0174 — Relax the artifact-content-inference prohibition in chained composition successor activation](./0174-relax-composition-successor-inference-prohibition.md) — Refs 0147a, Refs 0151, Refs 0152b, Refs 0173b
 - [0187 — Composition rules live in their own orchestration file](./0187-composition-rules-live-in-their-own-orchestration-file.md) — Supersedes 0147a, Refs 0083, Refs 0152b — Superseded by 0200
 - [0244 — The build expert reviewer writes production files only](./0244-build-expert-reviewer-writes-production-files-only.md)
 
@@ -287,7 +284,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0209b — Publish complete plans on the change branch](./0209b-publish-complete-plans-on-the-change-branch.md) — Refs 0199, Refs 0040, Refs 0044, Refs 0045, Refs 0146b
 - [0222 — `/sai-plan` asks its publication answer at the start of the run](./0222-sai-plan-asks-the-publication-answer-at-run-start.md) — Supersedes 0209b (decision 4)
 - [0223 — Publication auto-approve is a standing publication grant](./0223-publication-auto-approve-is-a-standing-publication-grant.md) — **Amends** 0209b (decision 4), **Amends** 0222
-- [0224 — Publication consent comes only from the local settings file](./0224-publication-consent-comes-only-from-the-local-settings-file.md) — **Amends** 0222, **Amends** 0223
 - [0227b — Publication consent comes from either settings file](./0227b-publication-consent-comes-from-either-settings-file.md) — Supersedes 0224, Refs 0222, Refs 0223
 - [0235 — Optional publication flags and one build hint](./0235-optional-publication-flags-and-one-build-hint.md) — **Amends** 0222
 
@@ -303,11 +299,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ### `sai-state`
 
-- [0176 — Per-session sidecar ownership with single writer](./0176-per-session-sidecar-ownership-single-writer.md)
-- [0177 — Loopback ephemeral token file, no TLS](./0177-loopback-ephemeral-token-file-no-tls.md)
 - [0178 — Uniform envelope, code registry, pinned, idempotent](./0178-uniform-envelope-code-registry-pinned-idempotent.md)
 - [0179 — Pointer-only next, caller-side resolution](./0179-pointer-only-next-caller-side-resolution.md)
-- [0180 — Liveness, pipe EOF, parent poll, tombstone, no TTL](./0180-liveness-pipe-eof-parent-poll-tombstone-no-ttl.md) — Superseded by 0182
 - [0181 — Explore-stage, first hosted machine scope](./0181-explore-stage-first-hosted-machine-scope.md)
 - [0182 — CLI-based state machine with single-writer invariant](./0182-cli-state-machine-single-writer-invariant.md) — Supersedes 0176, 0177, 0180
 - [0189 — The first step pointer travels with the task disclosure](./0189-first-step-pointer-travels-with-the-task.md) — **Amends** 0172c, Refs 0188
@@ -373,7 +366,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0132 — Reconcile the executor capability at the canonical Fetch boundary](./0132-reconcile-executor-capability-at-fetch-boundary.md)
 - [0133 — Keep harness-native worker templates over shared dispatch syntax](./0133-harness-native-worker-templates-over-shared-dispatch-syntax.md)
 - [0134 — Materialize Worker Matrix projections from the manifest and retire by hash](./0134-materialize-worker-projections-from-the-manifest-and-retire-by-hash.md)
-- [0135 — One harness boot seam per supported harness](./0135-one-harness-boot-seam-per-supported-harness.md)
 - [0136 — Opaque boot request and card-selection contract](./0136-opaque-boot-request-and-card-selection-contract.md)
 - [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116
 - [0137c — Change Overview preserves the generation lifecycle and write boundary](./0137c-change-overview-preserves-generation-lifecycle-and-write-boundary.md)
@@ -437,15 +429,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0167c — Named Explore Auto cancellation exception in Bounded Recovery](./0167c-explore-auto-cancellation-exception-in-bounded-recovery.md) — **Amends** 0158b, Refs 0159a
 - [0168b — Explore item-10 diagnosis uses Review Engine and same-worker continue_after_recovery](./0168b-explore-item-10-diagnosis-review-engine-same-worker.md) — Refs 0140a, Refs 0158b, Refs 0167c
 - [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — Refs 0116, Refs 0137b, Refs 0168b
-- [0171a — Item-10 diagnosis entry is shared non-clean set plus Explore cancellation exception](./0171a-item-10-diagnosis-entry-shared-non-clean-plus-cancelled.md) — **Amends** 0168b, Refs 0167c, Refs 0158b
 - [0171b — Routed runner owns the terminal documentation lifecycle](./0171b-routed-runner-owns-terminal-documentation-lifecycle.md)
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
 - [0175a — Merge renders user-facing output through a coordinator-owned presentation seam](./0175a-merge-renders-through-a-coordinator-owned-presentation-seam.md) — Refs 0075, Refs 0083, Refs 0086 — Superseded by 0201
-- [0176 — Per-session sidecar ownership with single writer](./0176-per-session-sidecar-ownership-single-writer.md)
-- [0177 — Loopback ephemeral token file, no TLS](./0177-loopback-ephemeral-token-file-no-tls.md)
 - [0178 — Uniform envelope, code registry, pinned, idempotent](./0178-uniform-envelope-code-registry-pinned-idempotent.md)
 - [0179 — Pointer-only next, caller-side resolution](./0179-pointer-only-next-caller-side-resolution.md)
-- [0180 — Liveness, pipe EOF, parent poll, tombstone, no TTL](./0180-liveness-pipe-eof-parent-poll-tombstone-no-ttl.md) — Superseded by 0182
 - [0181 — Explore-stage, first hosted machine scope](./0181-explore-stage-first-hosted-machine-scope.md)
 - [0182 — CLI-based state machine with single-writer invariant](./0182-cli-state-machine-single-writer-invariant.md) — Supersedes 0176, 0177, 0180
 
@@ -709,7 +697,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0159c](./0159c-path-specific-next-step-after-manual-selector.md) | amends | [0158a](./0158a-single-shared-crystallization-turn-close.md) |
 | [0166b](./0166b-per-cause-surface-dual-channel-exclusivity.md) | amends | [0165](./0165-dual-coordinator-inspection-channels.md) |
 | [0167c](./0167c-explore-auto-cancellation-exception-in-bounded-recovery.md) | amends | [0158b](./0158b-shared-non-clean-closure-diagnosis-in-command-runner.md) |
-| [0171a](./0171a-item-10-diagnosis-entry-shared-non-clean-plus-cancelled.md) | amends | [0168b](./0168b-explore-item-10-diagnosis-review-engine-same-worker.md) |
+| [0171a](./archive/0171a-item-10-diagnosis-entry-shared-non-clean-plus-cancelled.md) | amends | [0168b](./0168b-explore-item-10-diagnosis-review-engine-same-worker.md) |
 | [0171c](./0171c-single-string-invocation-envelope.md) | supersedes | [0166](./archive/0166-envelope-only-change-name-resolution.md) |
 | [0171c](./0171c-single-string-invocation-envelope.md) | reframes | [0159b](./0159b-marker-grammar-stays-on-two-string-envelope.md) |
 | [0184](./0184-budget-explorer-resolver-lives-behind-canonical-skills.md) | amends | [0001](./0001-sai-separate-harness-files.md) |
@@ -743,7 +731,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0166](./archive/0166-envelope-only-change-name-resolution.md) | supersedes | [0034](./archive/0034-resolution-precedence-wrapper-echo-first.md) |
 | [0166](./archive/0166-envelope-only-change-name-resolution.md) | supersedes | [0035](./archive/0035-harness-specific-adapter-carve-out.md) |
 | [0166](./archive/0166-envelope-only-change-name-resolution.md) | supersedes | [0049](./archive/0049-fast-track-flag-strip-before-change-picker.md) |
-| [0227b](./0227b-publication-consent-comes-from-either-settings-file.md) | supersedes | [0224](./0224-publication-consent-comes-only-from-the-local-settings-file.md) |
+| [0227b](./0227b-publication-consent-comes-from-either-settings-file.md) | supersedes | [0224](./archive/0224-publication-consent-comes-only-from-the-local-settings-file.md) |
 
 ## Superseded ADRs (historical)
 
@@ -777,5 +765,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0090 — Centralize Copilot inline planning lifecycle in one adapter](./archive/0090-centralize-copilot-inline-planning-lifecycle.md) — *Superseded by the retire-inline-harness-model change, which removed the Copilot inline adapter*
 - [0093 — Route spec through workers while Copilot remains inline](./archive/0093-route-spec-through-workers-while-copilot-remains-inline.md) — *Superseded by the retire-inline-harness-model change, which retired the Copilot inline harness*
 - [0173a — Dual-canonical instruction sources with no synchronization mechanism](./0173a-dual-canonical-instruction-sources-no-sync.md) — Refs 0172c — *Superseded by the retirement of `sai/commands/implement/instructions.md`*
-- [0224 — Publication consent comes only from the local settings file](./0224-publication-consent-comes-only-from-the-local-settings-file.md) — **Amends** 0222, **Amends** 0223 — *Superseded by [0227b](./0227b-publication-consent-comes-from-either-settings-file.md)*
-- [0246 — Direct Build runs the expert review at step-2c](./0246-direct-build-runs-the-expert-review-at-step-2c.md) — *Superseded by [0251](./0251-review-the-direct-build-change-before-archive.md)*
+- [0224 — Publication consent comes only from the local settings file](./archive/0224-publication-consent-comes-only-from-the-local-settings-file.md) — *ARCHIVED to ./archive/ — superseded by [0227b](./0227b-publication-consent-comes-from-either-settings-file.md)*
+- [0246 — Direct Build runs the expert review at step-2c](./archive/0246-direct-build-runs-the-expert-review-at-step-2c.md) — *ARCHIVED to ./archive/ — superseded by [0251](./0251-review-the-direct-build-change-before-archive.md)*
+- [0135 — One harness boot seam per supported harness](./archive/0135-one-harness-boot-seam-per-supported-harness.md) — *ARCHIVED to ./archive/ — premise missing: the adapter boot files were deleted by the legacy orchestration retirement, and no adapter boot file may exist*
+- [0171a — Item-10 diagnosis entry is shared non-clean set plus Explore cancellation exception](./archive/0171a-item-10-diagnosis-entry-shared-non-clean-plus-cancelled.md) — *ARCHIVED to ./archive/ — premise missing: the shared Bounded Recovery in `command-runner.md` it builds on was deleted by the legacy orchestration retirement*
+- [0174 — Relax the artifact-content-inference prohibition in chained composition successor activation](./archive/0174-relax-composition-successor-inference-prohibition.md) — *ARCHIVED to ./archive/ — premise missing: the chained composition rules it relaxes no longer exist ([0200](./0200-audits-and-deep-review-leave-the-shared-orchestration.md)); `command-runner.md` was deleted*
+- [0176 — Per-session sidecar ownership with single writer](./archive/0176-per-session-sidecar-ownership-single-writer.md) — *ARCHIVED to ./archive/ — superseded by [0182](./0182-cli-state-machine-single-writer-invariant.md), which replaces its mechanism and keeps its single-writer invariant*
+- [0177 — Loopback ephemeral token file, no TLS](./archive/0177-loopback-ephemeral-token-file-no-tls.md) — *ARCHIVED to ./archive/ — superseded by [0182](./0182-cli-state-machine-single-writer-invariant.md)*
+- [0180 — Liveness, pipe EOF, parent poll, tombstone, no TTL](./archive/0180-liveness-pipe-eof-parent-poll-tombstone-no-ttl.md) — *ARCHIVED to ./archive/ — superseded by [0182](./0182-cli-state-machine-single-writer-invariant.md)*
