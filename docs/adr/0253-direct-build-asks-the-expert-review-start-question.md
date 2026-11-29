@@ -20,7 +20,7 @@ Each entry resolves the answer once at Start, skipping a source it does not have
 
 Step 6c reads only the answer resolved at Start — the recorded value on the explore route, the held answer in `/sai-direct-build`'s conversation — and never reads the setting again, so a setting changed mid-run does not change the run and a resumed run asks nothing. `no` skips the checkpoint and records `expert_review_checkpoint: skipped`, creating no worker and no report directory; `auto` and `ask` run it and record `done`. A dismissed question is `no`. A question `/sai-direct-build` cannot present ends the run before any write, without its closing literal, with `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`; on the explore route an unpresentable question is force majeure under the card's Obstacles, never a hidden `no`.
 
-The setting shape is unchanged: the three keys, the `Ask me before running (default)` absent label, the picker order, and the stored values stay, and the Expert review help header now states that Direct Build asks at Start. The POC `--no-specs` profile asks nothing and emits no `expert_review`, because it never reaches the checkpoint; a `Specs: none` change resolves the answer like any other run and reviews the code alone. The outcome benchmark passes `--expert-review no` for its `direct-build` route, so the benchmark never depends on delivering the question.
+The setting shape is unchanged: the three keys, the `Ask me before running (default)` absent label, the picker order, and the stored values stay. The POC `--no-specs` profile asks nothing and emits no `expert_review`, because it never reaches the checkpoint; a `Specs: none` change resolves the answer like any other run and reviews the code alone. The outcome benchmark passes `--expert-review no` for its `direct-build` route, so the benchmark never depends on delivering the question.
 
 ## Alternatives Considered
 
@@ -36,7 +36,7 @@ The setting shape is unchanged: the three keys, the `Ask me before running (defa
 - Two independent keys can ask two questions in one explore session, one per checkpoint.
 - `direct-build-run@1` gains no field or event: `expert_review` is already a choice field accepted while the run is running, and `expert_review_checkpoint` keeps `done|skipped`; the archive checkpoint still requires the handled checkpoint.
 - Step 6c has no setting read of its own, so the answer is resolved at one point and read at another without a second source of truth.
-- The project setting, its absent label, and its warnings keep their meaning; only the Direct Build behavior and the Expert review help text change.
+- The project setting, its absent label, and its warnings keep their meaning; only the Direct Build behavior changes.
 
 ## Provenance
 
