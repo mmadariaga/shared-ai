@@ -16,7 +16,7 @@ A coordinator or supervising surface that declares a `step_machine` SHALL retain
 
 ### Requirement: Task disclosure opens with the first filed step pointer
 
-Every coordinator whose adapter declares a `step_machine` (spec, design, implement, review, security, performance, and accessibility) SHALL send the post-ready task-disclosure continuation with the pointer line `Active step: <stage> — follow <next.follow>` for the first filed step as its first line, followed by the task exactly as the adapter defines it. The first filed step SHALL be `research` for spec and design, `collapse-implemented-steps` for implement, `establish-diff-scope` for review, `discover-module-map` for security, `map-stack-hot-paths` for performance, and `map-ui-framework` for accessibility. The two-phase handshake SHALL stay unchanged: the initial dispatch carries no task content and no pointer.
+Every coordinator that drives a step machine (spec, design, implement, review, security, performance, and accessibility) SHALL send the post-ready task-disclosure continuation with the pointer line `Active step: <stage> — follow <next.follow>` for the first filed step as its first line, followed by the task exactly as its card defines it. The first filed step SHALL be `research` for spec and design, `collapse-implemented-steps` for implement, `establish-diff-scope` for review, `discover-module-map` for security, `map-stack-hot-paths` for performance, and `map-ui-framework` for accessibility. The two-phase handshake SHALL stay unchanged: the initial dispatch carries no task content and no pointer.
 
 #### Scenario: review disclosure carries the establish-diff-scope pointer
 

@@ -8,9 +8,9 @@ TBD - created by archiving change implement-step-gated-instructions. Update Purp
 
 ### Requirement: Progress-event continuations are exactly two lines
 
-Progress-event continuation payloads the coordinator sends SHALL be exactly two lines: the protocol continuation line, then one pointer line `Active step: <id> — follow <path>` derived from the step machine's project output. With every declared step marked, the second line SHALL read exactly `Active step: none — complete remaining work and return your terminal result.`
+Progress-event continuation payloads the coordinator sends SHALL carry the protocol continuation line first. While the machine's `next.follow` names a step file, the payload SHALL be exactly two lines: the protocol continuation line, then one pointer line `Active step: <id> — follow <path>` derived from the step machine's project output. At `next.follow: none` the continuation SHALL carry only the protocol continuation line, and that pointer with its hint that all steps are complete is the only closing signal: no pointer line names a step file.
 
-The pointer line format and derivation are specified in `@sai/policies/stage-machine.md` § Step machines; the coordinator reads the projected pointer from the machine and includes it in the two-line payload.
+The pointer line format and derivation are specified in `@sai/policies/stage-machine.md` § Step machines; the coordinator reads the projected pointer from the machine and includes it in the continuation only while `next.follow` names a step file.
 
 #### Scenario: Unmarked step yields a pointer line
 
@@ -20,7 +20,7 @@ The pointer line format and derivation are specified in `@sai/policies/stage-mac
 #### Scenario: Terminal none row after the last step
 
 - **WHEN** a progress-event continuation is sent and every declared step is marked
-- **THEN** the second line reads exactly `Active step: none — complete remaining work and return your terminal result.`
+- **THEN** the continuation carries only the protocol continuation line, and the machine's `next.follow: none` with its hint that all steps are complete is the only closing signal
 
 ### Requirement: Non-progress continuations carry no pointer line
 

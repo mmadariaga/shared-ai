@@ -49,7 +49,7 @@ Boot adapters SHALL use `command_name` only for card selection and SHALL forward
 
 #### Scenario: progress state is not transported
 
-- **WHEN** a phase adapter declares a progress plan
+- **WHEN** a phase declares a progress plan
 - **THEN** the plan remains coordinator-owned invocation state
 - **AND** the worker request remains limited to `arguments_value`
 

@@ -6,46 +6,6 @@ Define the step plans of the review and audit commands (`sai-4-review`, `sai-5-s
 
 ## Requirements
 
-### Requirement: audit-adapters-declare-five-step-plans
-
-Security, performance, and accessibility SHALL each keep an immutable five-step plan of stable ids, delivered by pointer through `security-steps@1`, `performance-steps@1`, and `accessibility-steps@1`, and each worker card SHALL enumerate its plan's ids in order. The standalone audit commands SHALL declare no panel `progress_plan` and render no task list. OpenSpec preflight belongs only to `/sai-explore`; the shared audit coordinator owns change selection and the proposal gate, and the worker's scope step owns the scope rules.
-
-| Command | Ordered step ids and completion conditions |
-| --- | --- |
-| `sai-5-security` | `resolve-security-scope` - brief read, scope and parent branch resolved; `discover-module-map` - modules, entry points, trust boundaries, SCA gate decision, and not-applicable decision complete; `resolve-sast-analysis` - taint analysis, direct CWE mapping, and evidence-backed classification complete; `resolve-sca` - every manifest the SCA gate admitted is audited, or the step is reported with the SAST batch when the gate admits no manifest; `close-security-outcome` - report written and verified |
-| `sai-6-performance` | `resolve-performance-scope` - brief read, scope, tier filter, runtime flag, and parent branch resolved; `map-stack-hot-paths` - detection, baseline, mapping, and 500-LOC cutover complete; `audit-performance-tiers` - applicable backend, frontend, database, queue, and cross-cutting checks complete; `resolve-diagnostics` - every diagnostic that firms up a finding has run or is recorded as unavailable, or the step is reported with the tier batch without `--runtime`; `close-performance-outcome` - report written and verified |
-| `sai-7-accessibility` | `resolve-accessibility-scope` - brief read, scope, runtime mode, dev-server URL, and parent branch resolved; `map-ui-framework` - UI filtering, detection, component mapping, and delegation choice complete; `resolve-static-audit` - semantics, ARIA, keyboard/focus, forms, visual, media, and dynamic checks complete; `resolve-runtime-audit` - every applicable scanner has run or is recorded as unavailable, or the step is reported with the static batch without `--runtime`; `close-accessibility-outcome` - report written and verified |
-
-Plans SHALL NOT add passes, tools, severities, or delegation units as steps. The Idea Progress List remains separate.
-
-#### Scenario: review declares its canonical plan
-- **WHEN** `/sai-4-review` dispatches its worker
-- **THEN** its command declares no `progress_plan`: its steps are routed by the `review-steps@1` machine, which creates no task list, and the worker enumerates no progress ids
-
-#### Scenario: security declares its canonical plan
-- **WHEN** `sai-5-security` creates its worker
-- **THEN** the coordinator resets `security-steps@1`, whose steps are the five security ids in the specified order
-- **AND** the worker card enumerates the same five ids
-
-#### Scenario: performance declares its canonical plan
-- **WHEN** `sai-6-performance` creates its worker
-- **THEN** the coordinator resets `performance-steps@1`, whose steps are the five performance ids in the specified order
-- **AND** the worker card enumerates the same five ids
-
-#### Scenario: accessibility declares its canonical plan
-- **WHEN** `sai-7-accessibility` creates its worker
-- **THEN** the coordinator resets `accessibility-steps@1`, whose steps are the five accessibility ids in the specified order
-- **AND** the worker card enumerates the same five ids
-
-#### Scenario: audit plans receive payload-derived milestone stamps
-- **WHEN** a standalone audit runs on Claude Code or opencode
-- **THEN** no panel task list is rendered and no milestone stamp is written
-- **AND** step state lives only in the cycle's `sai-state` session
-
-#### Scenario: security SCA step label
-- **WHEN** the security worker card names the `resolve-sca` step
-- **THEN** the step keeps its id `resolve-sca`
-
 ### Requirement: audit-workers-report-completed-milestones
 
 Each worker SHALL save a progress report after its steps complete, as a new file named with the `progress-` prefix in the report directory, carrying `event: progress`, every newly completed id in plan order as `step_ids`, and empty `changed_files`, and SHALL return only its `{path, sha256}` reference. The first pointer SHALL arrive with the task message, and the first progress report SHALL report the fileless scope step with the first filed step. A step the worker skips because it does not apply SHALL be reported in the progress report of the step that decided the skip. When security discovery decides the audit does not apply (an empty diff is this case), the first progress report SHALL also carry `resolve-sast-analysis` and `resolve-sca`; when performance mapping decides it does not apply, the first progress report SHALL also carry `audit-performance-tiers` and `resolve-diagnostics`; when accessibility mapping finds no UI file, the first progress report SHALL also carry `resolve-static-audit` and `resolve-runtime-audit`; each then writes the Not Applicable report and saves a `completed` report. Steps SHALL remain distinct and delivered just-in-time; workers SHALL NOT prefetch or own machine state.
@@ -106,3 +66,49 @@ The audit coordinator SHALL close the cycle's `sai-state` session in every outco
 - **WHEN** security or performance reaches an empty diff or accessibility reaches no UI
 - **THEN** the worker writes the Not Applicable report and returns `completed`, and the coordinator verifies and commits it
 - **AND** no findings report is forced and no finding is invented
+
+### Requirement: audit-commands-declare-five-step-plans
+
+Security, performance, and accessibility SHALL each keep an immutable five-step plan of stable ids, delivered by pointer through `security-steps@1`, `performance-steps@1`, and `accessibility-steps@1`, and each worker card SHALL enumerate its plan's ids in order. The standalone audit commands SHALL declare no panel `progress_plan` and render no task list. OpenSpec preflight belongs only to `/sai-explore`; the shared audit coordinator owns change selection and the proposal gate, and the worker's scope step owns the scope rules.
+
+| Command | Ordered step ids and completion conditions |
+| --- | --- |
+| `sai-5-security` | `resolve-security-scope` - brief read, scope and parent branch resolved; `discover-module-map` - modules, entry points, trust boundaries, SCA gate decision, and not-applicable decision complete; `resolve-sast-analysis` - taint analysis, direct CWE mapping, and evidence-backed classification complete; `resolve-sca` - every manifest the SCA gate admitted is audited, or the step is reported with the SAST batch when the gate admits no manifest; `close-security-outcome` - report written and verified |
+| `sai-6-performance` | `resolve-performance-scope` - brief read, scope, tier filter, runtime flag, and parent branch resolved; `map-stack-hot-paths` - detection, baseline, mapping, and 500-LOC cutover complete; `audit-performance-tiers` - applicable backend, frontend, database, queue, and cross-cutting checks complete; `resolve-diagnostics` - every diagnostic that firms up a finding has run or is recorded as unavailable, or the step is reported with the tier batch without `--runtime`; `close-performance-outcome` - report written and verified |
+| `sai-7-accessibility` | `resolve-accessibility-scope` - brief read, scope, runtime mode, dev-server URL, and parent branch resolved; `map-ui-framework` - UI filtering, detection, component mapping, and delegation choice complete; `resolve-static-audit` - semantics, ARIA, keyboard/focus, forms, visual, media, and dynamic checks complete; `resolve-runtime-audit` - every applicable scanner has run or is recorded as unavailable, or the step is reported with the static batch without `--runtime`; `close-accessibility-outcome` - report written and verified |
+
+Plans SHALL NOT add passes, tools, severities, or delegation units as steps. The Idea Progress List remains separate.
+
+#### Scenario: review declares its canonical plan
+
+- **WHEN** `/sai-4-review` dispatches its worker
+- **THEN** its command declares no `progress_plan`: its steps are routed by the `review-steps@1` machine, which creates no task list, and the worker enumerates no progress ids
+
+#### Scenario: security declares its canonical plan
+
+- **WHEN** `sai-5-security` creates its worker
+- **THEN** the coordinator resets `security-steps@1`, whose steps are the five security ids in the specified order
+- **AND** the worker card enumerates the same five ids
+
+#### Scenario: performance declares its canonical plan
+
+- **WHEN** `sai-6-performance` creates its worker
+- **THEN** the coordinator resets `performance-steps@1`, whose steps are the five performance ids in the specified order
+- **AND** the worker card enumerates the same five ids
+
+#### Scenario: accessibility declares its canonical plan
+
+- **WHEN** `sai-7-accessibility` creates its worker
+- **THEN** the coordinator resets `accessibility-steps@1`, whose steps are the five accessibility ids in the specified order
+- **AND** the worker card enumerates the same five ids
+
+#### Scenario: audit plans receive payload-derived milestone stamps
+
+- **WHEN** a standalone audit runs on Claude Code or opencode
+- **THEN** no panel task list is rendered and no milestone stamp is written
+- **AND** step state lives only in the cycle's `sai-state` session
+
+#### Scenario: security SCA step label
+
+- **WHEN** the security worker card names the `resolve-sca` step
+- **THEN** the step keeps its id `resolve-sca`

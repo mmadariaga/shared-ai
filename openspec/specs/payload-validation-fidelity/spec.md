@@ -7,12 +7,12 @@ TBD - created by archiving change generalize-unattended-recovery. Update Purpose
 
 ### Requirement: Worker payloads are validated exactly as received
 
-The command runner SHALL pass every worker payload to the validator exactly as received and SHALL NOT rewrite, re-serialize, or repair it first.
+The coordinator SHALL pass every worker payload to the validator exactly as received and SHALL NOT rewrite, re-serialize, or repair it first.
 
 #### Scenario: A YAML payload is validated unchanged
 
 - **WHEN** a worker returns a YAML payload
-- **THEN** the runner passes that text to the validator without converting it to another format
+- **THEN** the coordinator passes that text to the validator without converting it to another format
 
 ### Requirement: A malformed payload is a failure under the resilience rule
 
