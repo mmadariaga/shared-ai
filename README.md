@@ -138,8 +138,7 @@ on a model you choose in `setup` for the `sai-adversarial-expert-review-worker`
 role. Each one resolves its answer from the `--expert-review [no|auto|ask]` flag
 where it has one, the answer a resumed run recorded, and its project setting
 (`expertReview.explore`, `expertReview.plan`, or `expertReview.build`), then asks
-when none answered, except in Direct Build, which asks nothing and runs no
-review:
+its own question when none answered:
 
 - **`/sai-explore`** asks right after it prints the crystallized change documents,
   before the backlog, branch, route, and publication questions, unless
@@ -165,14 +164,16 @@ review:
   in its own commit. A finding about a missing or weak test is reported, not
   fixed, for a later `/sai-3-implement` run, and `review.md` stays as the review
   segment wrote it.
-- **Direct Build** (the `/sai-explore` route and `/sai-direct-build`) runs the
-  checkpoint at `step-6c`, after the backfill execution and before the archive
-  preparation, when `expertReview.build` resolves to `no`, `auto`, or `ask`;
-  `/sai-direct-build` also accepts `--expert-review [no|auto|ask]`. The reviewer
-  reads the production files the run changed and the change artifacts already on
-  disk (`proposal.md`, `specs/`, `.openspec.yaml`), and its corrections stay in the
-  working tree for the archive step's commit. `ask` runs the review and asks once
-  before keeping the corrections, and no Start question is asked.
+- **Direct Build** (the `/sai-explore` route and `/sai-direct-build`) resolves
+  its answer once at Start — `--expert-review [no|auto|ask]` on
+  `/sai-direct-build`, then `expertReview.build`, then the Start question — and
+  runs the checkpoint at `step-6c`, after the backfill execution and before the
+  archive preparation. The reviewer reads the production files the run changed
+  and the change artifacts already on disk (`proposal.md`, `specs/`,
+  `.openspec.yaml`), and its corrections stay in the working tree for the archive
+  step's commit. `ask` runs the review and asks once before keeping the
+  corrections; a headless `/sai-direct-build` that cannot present the Start
+  question ends without `Direct build done.`
 
 In the Plan - Unattended route only `auto` runs the checkpoint. The three settings
 are editable in the **Expert

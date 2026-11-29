@@ -28,6 +28,25 @@ test('the Direct Build card is a goal-driven card on the shared obstacle policy'
   assert.doesNotMatch(card, /Bounded Recovery|Cause Locus|diagnosis_rounds|replacement_reconstruction_fields/);
 });
 
+test('the explore route resolves the expert review answer before the implementer, and Step 6c reads only the record', () => {
+  const card = read(CARD);
+  const start = card.slice(card.indexOf('## Start'), card.indexOf('## Run state'));
+  const checkpoint = card.slice(card.indexOf('6c. **Expert review**'), card.indexOf('7. **Archive preparation**'));
+  assert.match(start, /3b\. Resolve the expert review answer once for this slice, after the `start` record and before the implementer worker is created/);
+  assert.match(start, /reuse an `expert_review` the run state already holds, else read `expertReview\.build`/);
+  assert.match(start, /Fetch\? `@sai\/policies\/adversarial-expert-review\.md` and ask its § The Start question through the native picker/);
+  assert.match(start, /An absent key, an invalid value, and a tool that cannot run reach the question and never resolve to `no`/);
+  assert.match(start, /a dismissed question is `no`, and a question the picker cannot present is force majeure under Obstacles/);
+  assert.match(start, /Emit the answer with `--set kind=expert_review --set value=<no\|auto\|ask>`, and let Step 6c read only that recorded value/);
+  assert.ok(start.indexOf('3b. Resolve the expert review answer') < start.indexOf('4. Fetch `@sai/orchestration/workers/bindings/direct-build-worker.md`'),
+    'the answer is settled before the implementer worker is created');
+  assert.match(card, /`expert_review` \(`value`, `no\|auto\|ask`\) at Start step 3b, whatever source answered/);
+  assert.match(checkpoint, /Read only the answer resolved at Start step 3b/);
+  assert.match(checkpoint, /Never read the setting here, so a setting changed mid-run does not change the run; a resumed run reuses the recorded answer/);
+  assert.match(checkpoint, /`no` runs nothing and records `skipped`/);
+  assert.doesNotMatch(start, /`Yes, decide the corrections`/, 'the route names the question source instead of copying its options');
+});
+
 test('E8: the card keeps the user-visible Direct Build contract', () => {
   const card = read(CARD);
   assert.match(card, /pre-authorized exactly two local commits/);

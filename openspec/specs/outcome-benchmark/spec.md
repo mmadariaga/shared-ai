@@ -68,7 +68,7 @@ The default execution backend SHALL build the run image once per benchmark from 
 
 ### Requirement: Route launch commands
 
-A plan-route run SHALL launch `/sai-3-implement <change>`, and a Direct Build-route run SHALL launch `/sai-direct-build --block-file <path> --block-hash <sha256>`, where `<path>` is the path that `transfer.js put` printed when the container was prepared and `<sha256>` is the host-side hash of the brief's block, the value `verify-file` compares against. The Direct Build route's command SHALL be the shipped `/sai-direct-build` command, and the closing literal the runner reads for that route SHALL be the `Direct build done.` line that command prints on completion. On Claude Code the launch SHALL use `claude -p` with `--output-format stream-json --verbose`; on opencode it SHALL use `opencode run --format json`.
+A plan-route run SHALL launch `/sai-3-implement <change>`, and a Direct Build-route run SHALL launch `/sai-direct-build --document-file <path> --document-hash <sha256> --expert-review no`, where `<path>` and `<sha256>` are the change document file and its host-side hash that the container prepared, the pair `verify-file` compares against. The explicit `no` SHALL keep a headless run from waiting on the expert review Start question, which it cannot present. The Direct Build route's command SHALL be the shipped `/sai-direct-build` command, and the closing literal the runner reads for that route SHALL be the `Direct build done.` line that command prints on completion. On Claude Code the launch SHALL use `claude -p` with `--output-format stream-json --verbose`; on opencode it SHALL use `opencode run --format json`.
 
 #### Scenario: Plan route on opencode
 
@@ -82,8 +82,8 @@ A plan-route run SHALL launch `/sai-3-implement <change>`, and a Direct Build-ro
 
 #### Scenario: Direct Build launch names the stored block
 
-- **WHEN** a Direct Build-route run launches after `transfer.js put` printed the path `<dir>/block.md`
-- **THEN** the prompt is `/sai-direct-build --block-file <dir>/block.md --block-hash <sha256>` with the host-side hash of the brief's `block.md`
+- **WHEN** a Direct Build-route run launches after the container prepared the change document
+- **THEN** the prompt is `/sai-direct-build --document-file <path> --document-hash <sha256> --expert-review no`, with the hash `verify-file` compares against
 
 ### Requirement: Hidden suite after the run
 
