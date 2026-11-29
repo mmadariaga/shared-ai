@@ -59,7 +59,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0148b — Mode-qualify every user-facing gate surface; leave standalone fetch sites untouched](./0148b-mode-qualify-every-user-facing-gate-surface.md) — Refs ddr:0150, Refs 0028, Refs 0147b
 - [0150b — Supervised visible reports stay post-proceed (fetching-body order)](./0150b-supervised-visible-reports-stay-post-proceed.md) — Refs 0147b, Refs ddr:0150
 - [0152a — Overview generation contract is transported by Fetch on dispatch](./0152a-overview-generation-contract-is-transported-by-fetch-on-dispatch.md) — Refs 0146b
-- [0153a — Overview dispatch names the budget-subagent binding per harness](./0153a-overview-dispatch-names-the-budget-subagent-binding-per-harness.md)
 - [0154a — Contract-load failure is parent-authored generation-error](./0154a-contract-load-failure-is-parent-authored-generation-error.md)
 - [0155a — Schema change-overview instruction is an informative reference only](./0155a-schema-change-overview-instruction-is-an-informative-reference-only.md) — Refs 0146b
 - [0158c — Delete the worker-owned planning-artifact review loop](./0158c-delete-worker-owned-planning-artifact-review-loop.md) — Supersedes 0139a, Refs ddr:0133b, Refs ddr:0134a
@@ -74,7 +73,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0168c — Architecture Snapshot uses nested boundary blocks](./0168c-architecture-snapshot-uses-nested-boundary-blocks.md)
 - [0169a — Mutually exclusive Continue routes by flag presence](./0169a-mutually-exclusive-design-continue-routes.md)
 - [0169c — Architecture Snapshot shared vs block-specific emptiness](./0169c-architecture-snapshot-shared-vs-block-specific-emptiness.md)
-- [0170a — Unopted source edits may leave overview stale; never fake current](./0170a-unopted-source-edits-may-leave-overview-stale.md)
 - [0170b — Overview nested boundary headings are English structural anchors](./0170b-overview-nested-boundary-headings-are-english-structural-anchors.md) — Refs ddr:0124b
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
 
@@ -496,7 +494,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0142 — Add near-empty launchers as extension points](./0142-add-near-empty-launchers-as-extension-points.md)
 - [0143 — Load the boot adapter before the launcher](./0143-load-the-boot-adapter-before-the-launcher.md)
 - [0144 — The three planning-phase coordinators drop the scoped `Bash(date:*)` entry](./0144-planning-coordinators-drop-the-scoped-date-shell-entry.md) — Supersedes 0117a, Refs 0118a, Refs ddr:0141
-- [0153a — Overview dispatch names the budget-subagent binding per harness](./0153a-overview-dispatch-names-the-budget-subagent-binding-per-harness.md)
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
 - [0184 — Budget-explorer resolver lives behind canonical skills with per-harness bindings](./0184-budget-explorer-resolver-lives-behind-canonical-skills.md) — **Amends** 0001
 
@@ -735,6 +732,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ## Superseded ADRs (historical)
 
+- [0153a — Overview dispatch names the budget-subagent binding per harness](./archive/0153a-overview-dispatch-names-the-budget-subagent-binding-per-harness.md) — *Premise retired: the change overview was removed by [0227a](./0227a-design-leaves-the-test-oracle-in-code.md)*
+- [0170a — Unopted source edits may leave overview stale; never fake current](./archive/0170a-unopted-source-edits-may-leave-overview-stale.md) — *Premise retired: the change overview and `overview.state` were removed by [0227a](./0227a-design-leaves-the-test-oracle-in-code.md)*
 - [0012 — Mutation Analysis (pass 11) as a dedicated protocol section in review.md](./0012-mutation-analysis-as-dedicated-protocol-section.md) — *Superseded by [0190](./0190-review-keeps-analysis-without-mutation-execution.md)*
 - [0002 — Both harness resolver files live under ~/.claude/instructions/sai/](./0002-sai-harness-files-under-claude-instructions.md) — *Superseded by [0004](./0004-source-layout-and-install-path-restructure.md)*
 - [0003 — Fetch Path Convention for Shared Command Bodies](./0003-fetch-path-convention-commands-sai.md) — *Superseded by [0004](./0004-source-layout-and-install-path-restructure.md), root-exception rule superseded by [0146b](./0146b-command-owned-files-live-in-their-consuming-command-directory.md)*
