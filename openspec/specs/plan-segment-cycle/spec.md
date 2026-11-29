@@ -158,7 +158,7 @@ The segment cycle SHALL open the report directory of a fresh run with `transfer.
 
 ### Requirement: Spec and design reports use the unified status schema
 
-The spec and design workers SHALL report with a `status` of `completed`, `needs_input`, `failed`, or `cancelled`, and SHALL keep `step_ids`, `warnings`, and `notes` as role fields; the spec worker SHALL also carry `research_files`, a list of `{path, sha256}` references, required on `completed`, and the design worker SHALL carry no such field. A `needs_input` report SHALL add `question` and `options`. `done` and `blocked` SHALL be invalid statuses. A step that cannot finish, a spec defect the design worker cannot patch, a failed artifact write or verification, and a failed overview generation SHALL report `failed` with the reason. The coordinator SHALL advance the segment's step machine only from the `step_ids` of an accepted report.
+The spec and design workers SHALL report with a `status` of `completed`, `needs_input`, `failed`, or `cancelled`, and SHALL keep `step_ids`, `warnings`, and `notes` as role fields; the spec worker SHALL also carry `research_files`, a list of `{path, sha256}` references, required on `completed`, and the design worker SHALL carry no such field. A `needs_input` report SHALL add `question` and `options`. `done` and `blocked` SHALL be invalid statuses. A step that cannot finish, a spec defect the design worker cannot patch, and a failed artifact write or verification SHALL report `failed` with the reason. The coordinator SHALL advance the segment's step machine only from the `step_ids` of an accepted report.
 
 #### Scenario: a done status is invalid
 

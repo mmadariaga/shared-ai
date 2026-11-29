@@ -5,7 +5,7 @@ This capability keeps maintained documentation, ADRs, and literal-path tests ali
 ## Requirements
 
 ### Requirement: agents-md-structure-table
-`AGENTS.md` structure table SHALL list `sai/commands/` (command cards carrying command-local `instructions.md` and co-located `.template.md` files), the command-owned shared files `sai/commands/design/change-overview.md`, `sai/commands/implement/adr-index.template.md`, and `sai/commands/implement/ddr-index.template.md`, `commands/claude/`, `commands/opencode/`, and `configs/` as the canonical source-layout names. The structure table SHALL NOT list a maintained `sai/instructions/` tree. All previous path references (`commands/sai/`, `instructions/sai/`, `claude/commands/`, `opencode/commands/`, `opencode/opencode.jsonc`) SHALL be replaced with their new equivalents.
+`AGENTS.md` structure table SHALL list `sai/commands/` (command cards carrying command-local `instructions.md` and co-located `.template.md` files), the command-owned shared files `sai/commands/implement/adr-index.template.md` and `sai/commands/implement/ddr-index.template.md`, `commands/claude/`, `commands/opencode/`, and `configs/` as the canonical source-layout names. The structure table SHALL NOT list a maintained `sai/instructions/` tree. All previous path references (`commands/sai/`, `instructions/sai/`, `claude/commands/`, `opencode/commands/`, `opencode/opencode.jsonc`) SHALL be replaced with their new equivalents.
 
 #### Scenario: structure table reflects the folded layout
 - **WHEN** `AGENTS.md` is read
@@ -13,7 +13,7 @@ This capability keeps maintained documentation, ADRs, and literal-path tests ali
 
 #### Scenario: folded paths present in table
 - **WHEN** `AGENTS.md` is read
-- **THEN** the structure table SHALL contain entries for `sai/commands/`, the command-local instruction/template pattern, the three command-owned shared files (`sai/commands/design/change-overview.md`, `sai/commands/implement/adr-index.template.md`, `sai/commands/implement/ddr-index.template.md`), `commands/claude/`, `commands/opencode/`, and `configs/`
+- **THEN** the structure table SHALL contain entries for `sai/commands/`, the command-local instruction/template pattern, the command-owned shared files (`sai/commands/implement/adr-index.template.md` and `sai/commands/implement/ddr-index.template.md`), `commands/claude/`, `commands/opencode/`, and `configs/`
 
 ### Requirement: agents-md-fetch-convention-section
 
@@ -31,7 +31,7 @@ The maintained fetch-convention documentation in `AGENTS.md`, `README.md`, insta
 
 ### Requirement: adr-0003-amended
 
-`docs/adr/0003-fetch-path-convention-commands-sai.md` SHALL be amended to state that `@sai/commands/<name>.md` remains the canonical command-card fetch path and that command-owned instructions/templates now use the folded `@sai/commands/<name>/...` paths, while `@sai/change-overview.md` and the root index template paths document the shared/canonical exceptions. The original decision history SHALL remain traceable in an amendment section.
+`docs/adr/0003-fetch-path-convention-commands-sai.md` SHALL state that `@sai/commands/<name>.md` remains the canonical command-card fetch path and that command-owned instructions/templates now use the folded `@sai/commands/<name>/...` paths, while the root index template paths document the shared/canonical exceptions. The original decision history SHALL remain traceable in an amendment section.
 
 #### Scenario: ADR 0003 records the folded decision
 

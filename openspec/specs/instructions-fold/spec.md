@@ -39,20 +39,6 @@ Every command-owned template currently under `sai/instructions/_templates/` SHAL
 - **WHEN** review, security, performance, accessibility, or PR instructions load a template
 - **THEN** each resolves only its own `@sai/commands/{name}/{artifact}.template.md` neighbor and does not substitute another command's template
 
-### Requirement: shared-and-canonical-files-have-command-ownership
-
-The shared `change-overview.md` instruction SHALL live at `sai/commands/design/change-overview.md`, owned by the design command, its only consumer, and the canonical project-agnostic index templates SHALL live at `sai/commands/implement/adr-index.template.md` and `sai/commands/implement/ddr-index.template.md`, owned by the implement command. These files SHALL NOT be kept at the `sai/` root or recreated under `sai/instructions/`.
-
-#### Scenario: shared overview instruction remains uniquely addressable
-
-- **WHEN** a maintained caller loads the change-overview generation contract
-- **THEN** it resolves `@sai/commands/design/change-overview.md`, with no active `@sai/change-overview.md` or `@sai/instructions/change-overview.md` reference
-
-#### Scenario: index templates remain canonical
-
-- **WHEN** the decision-record creation policy builds a missing ADR or DDR index
-- **THEN** it resolves `@sai/commands/implement/adr-index.template.md` or `@sai/commands/implement/ddr-index.template.md` respectively, and the templates preserve their project-agnostic skeletons and ADR/DDR parity
-
 ### Requirement: folded-fetch-contract-is-atomic
 
 All maintained fetch directives, installer projections, documentation, ADR/spec references, and literal-string tests SHALL be updated in the same change as the file moves. After the migration, no active maintained source, test, or specification SHALL contain a dangling `@sai/instructions/` fetch reference for a moved file. Claude Code and opencode projections SHALL expose equivalent folded content through their existing harness-specific roots.
@@ -80,3 +66,17 @@ The fold SHALL preserve the byte content and effective loading order of moved in
 
 - **WHEN** literal-string, report-template, index-template, fetch-resolution, and installation projection tests run after the fold
 - **THEN** they validate the folded paths and pass without relying on the removed top-level instruction tree
+
+### Requirement: Canonical index templates keep command ownership
+
+The canonical project-agnostic index templates SHALL live at `sai/commands/implement/adr-index.template.md` and `sai/commands/implement/ddr-index.template.md`, owned by the implement command. These files SHALL NOT be kept at the `sai/` root or recreated under `sai/instructions/`.
+
+#### Scenario: no retired generation contract path is resolved
+
+- **WHEN** a maintained caller or card is audited for an overview-generation contract
+- **THEN** it resolves no such contract path, because the instruction and its `sai/commands/design/` destination are retired
+
+#### Scenario: index templates remain canonical
+
+- **WHEN** the decision-record creation policy builds a missing ADR or DDR index
+- **THEN** it resolves `@sai/commands/implement/adr-index.template.md` or `@sai/commands/implement/ddr-index.template.md` respectively, and the templates preserve their project-agnostic skeletons and ADR/DDR parity

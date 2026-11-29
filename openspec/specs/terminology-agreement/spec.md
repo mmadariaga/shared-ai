@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change explore-own-maturation. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Ambiguous terms SHALL be fixed in conversation before edge-case review
 
 Before the edge-case review, explore SHALL fix ambiguous terms in conversation.
@@ -29,7 +31,7 @@ Explore SHALL perform no file writes for terminology work and SHALL never write 
 
 ### Requirement: Block structure SHALL place Terms after Key constraints and before Edge Cases
 
-The block SHALL place Terms immediately after Key constraints and immediately before Edge Cases, rendering agreed terms in order or exactly one None bullet, with Implementation Details after Edge Cases and Overview language last.
+The block SHALL place Terms immediately after Key constraints and immediately before Edge Cases, rendering agreed terms in order or exactly one None bullet, with Implementation Details after Edge Cases.
 
 #### Scenario: Terms ordering preserved
 - **WHEN** the block is emitted with agreed terms and edge cases
@@ -42,4 +44,3 @@ The crystallization language gate SHALL keep the Terms bold field label in Engli
 #### Scenario: Terms label stays English
 - **WHEN** the block is rendered in a non-English crystallization language
 - **THEN** the Terms label remains in English while free-text prose follows the chosen language
-

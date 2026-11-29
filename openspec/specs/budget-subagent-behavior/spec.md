@@ -23,10 +23,8 @@ The policy SHALL open by addressing the budget subagent as a single-task subagen
 When the task defines its own result shape, the subagent SHALL return exactly that shape and nothing else, carrying any stop through that shape's own failure fields. The stopping rules still govern how it works.
 
 #### Scenario: closed generator envelope
-- **WHEN** the task is the change-overview generation contract, which defines a closed five-field envelope
-- **THEN** the subagent returns exactly those five fields and no completion-report field
-
----
+- **WHEN** the task defines a closed result shape
+- **THEN** the subagent returns exactly that shape and no completion-report field
 
 ### Requirement: structured completion report
 When the task defines no result shape, the subagent SHALL return:

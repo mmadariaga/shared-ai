@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change extract-sai-orchestration-core. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Active references exclude retired inline loaders
 Active sources, fixtures, tests, specifications, and maintained documentation SHALL reference the live routed design coordinator, worker, and step surfaces, plus the live routed implementation surfaces where applicable. They SHALL NOT treat the deleted monolithic design instruction `sai/commands/design/instructions.md` or deleted design invocation source `sai/commands/design/invocation.md` as available authorities, nor the five retired paths (`sai/commands/sai-2-design.md`, `sai/commands/sai-3-implement.md`, `sai/compat/sai-2-design-core.md`, `sai/compat/sai-3-implementation-core.md`, and `sai/compat/implement-invocation.md`) or the former ADR template source `sai/compat/_templates/adr-index.md`. Archived OpenSpec changes and ADRs MAY retain their original historical references.
 
@@ -66,12 +68,12 @@ Task-only command instructions SHALL live under `sai/commands/{name}/instruction
 - **THEN** it resolves `sai/commands/{name}/instructions.md` and observes the same instruction content in the same effective order
 
 ### Requirement: Complete migration inventory
-The maintained source-layout inventory SHALL classify every current file in `sai/instructions/` exactly once into its final canonical path: the primary command instructions SHALL use `sai/commands/{name}/instructions.md`; the archive secondary instruction SHALL use `sai/commands/archive/archive-commit-gate.instructions.md`; command-owned templates SHALL use neighboring `.template.md` files; `change-overview.md` SHALL use `sai/commands/design/change-overview.md`; and `adr-index.md` and `ddr-index.md` SHALL use `sai/commands/implement/adr-index.template.md` and `sai/commands/implement/ddr-index.template.md`. No unlisted file shall move by implication, and archived records MAY retain historical paths.
+The maintained source-layout inventory SHALL classify every current file in `sai/instructions/` exactly once into its final canonical path: the primary command instructions SHALL use `sai/commands/{name}/instructions.md`; the archive secondary instruction SHALL use `sai/commands/archive/archive-commit-gate.instructions.md`; command-owned templates SHALL use neighboring `.template.md` files; and `adr-index.md` and `ddr-index.md` SHALL use `sai/commands/implement/adr-index.template.md` and `sai/commands/implement/ddr-index.template.md`. No unlisted file shall move by implication, and archived records MAY retain historical paths.
 
 #### Scenario: migration plan covers every moved source
 
 - **WHEN** the design phase defines the folded file moves and caller updates
-- **THEN** it covers every former command instruction and template exactly once, each command-owned shared file exactly once, and every active caller atomically
+- **THEN** it covers every former command instruction and template exactly once, each remaining command-owned shared file exactly once, and every active caller atomically
 
 #### Scenario: archive multi-instruction inventory is collision-free
 

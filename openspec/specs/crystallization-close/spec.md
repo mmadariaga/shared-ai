@@ -57,12 +57,12 @@ The crystallization close SHALL invoke no route selector when no complete change
 
 ### Requirement: Language-gate continuation resumes at block emission
 
-The crystallization close SHALL resume at Ready to Propose block emission after a language-gate answer and SHALL not jump directly to route interpretation. It SHALL ask no overview-language question at emission, reserving that decision for supervised Plan activation, and SHALL auto-select no route. A `--fast-track` token passed to `/sai-explore` SHALL skip neither the language question nor any other step.
+The crystallization close SHALL resume at Ready to Propose block emission after a language-gate answer and SHALL not jump directly to route interpretation. It SHALL auto-select no route. A `--fast-track` token passed to `/sai-explore` SHALL skip neither the language question nor any other step.
 
 #### Scenario: Gate answer leads to block emission
 
 - **WHEN** the user answers the crystallization language gate
-- **THEN** the flow emits the Ready to Propose block next, records its inventory, presents no route intent before a later picker answer, and preserves the Plan-only overview-language gate
+- **THEN** the flow emits the Ready to Propose block next, records its inventory, and presents no route intent before a later picker answer
 
 ### Requirement: Premature selector discard with single-selector correction
 

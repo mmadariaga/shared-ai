@@ -52,7 +52,7 @@ The user-facing contract (input/output) of the `/sai-status` command SHALL remai
 
 #### Scenario: User experience is unchanged
 - **WHEN** a user invokes `/sai-status` with a change name
-- **THEN** they receive the same panel format as before (one change, all 11 artifacts, specs cell, overview, implementation progress, Next hint)
+- **THEN** they receive the same panel format as before (one change, the eight artifacts, specs cell, implementation progress, Next hint)
 
 #### Scenario: Bulk mode remains user-accessible
 - **WHEN** a user invokes the status command with the "See all" option from status-picker

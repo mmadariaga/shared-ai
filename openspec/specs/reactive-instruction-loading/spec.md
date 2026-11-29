@@ -56,10 +56,10 @@ Every standalone run SHALL open a fresh sidecar session and SHALL never reuse pr
 - **THEN** the state and pointer stay unchanged with no rejection
 
 ### Requirement: Design per-state follow targets
-The machine SHALL map `prereqs-resolution` to follow none with a no-fetch hint, each of `research`, `design`, `tasks`, `interfaces`, and `overview` to its step file under `sai/commands/design/steps/`, and `done` to follow none with the all-complete hint. Next SHALL stay pointer-only with no state or snapshot fields, and the hint SHALL carry loaded-set skip wording so an already-loaded follow path is not re-fetched.
+The machine SHALL map `prereqs-resolution` to follow none with a no-fetch hint, each of `research`, `design`, `tasks`, and `interfaces` to its step file under `sai/commands/design/steps/`, and `done` to follow none with the all-complete hint. Next SHALL stay pointer-only with no state or snapshot fields, and the hint SHALL carry loaded-set skip wording so an already-loaded follow path is not re-fetched.
 
 #### Scenario: Research pointer carries skip hint
-- **WHEN** the caller completes prereqs-resolution on an opted-in run
+- **WHEN** the caller completes prereqs-resolution on a design run
 - **THEN** the next follow names the research step file with skip-if-already-loaded wording
 
 ### Requirement: Design standalone consult with parked continuations

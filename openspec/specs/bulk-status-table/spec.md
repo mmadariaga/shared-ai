@@ -8,7 +8,7 @@ The bulk-status-table capability defines the compact all-changes table that `/sa
 
 ### Requirement: See all renders a compact all-changes table
 
-When "See all" is selected in `status-picker.md`, `sai-status` SHALL render a single compact table with one row per active change returned by `openspec list --json`. The table SHALL have one column per sai-workflow artifact in the canonical order — `proposal`, `specs`, `design`, `tasks`, `interfaces`, `change-overview`, `review`, `security`, `performance`, `accessibility` — plus an implementation-progress column and a `Next:` hint column. The `pr` artifact SHALL NOT get a column. The table SHALL replace, not accompany, any single-change panel. Bulk rendering is now handled by the deterministic tool, which parallelizes per-change `openspec status` calls for improved performance.
+When "See all" is selected in `status-picker.md`, `sai-status` SHALL render a single compact table with one row per active change returned by `openspec list --json`. The table SHALL have one column per sai-workflow artifact in the canonical order — `proposal`, `specs`, `design`, `tasks`, `review`, `security`, `performance`, `accessibility` — plus an implementation-progress column and a `Next:` hint column. The `pr` artifact SHALL NOT get a column. The table SHALL replace, not accompany, any single-change panel. Bulk rendering is now handled by the deterministic tool, which parallelizes per-change `openspec status` calls for improved performance.
 
 #### Scenario: one row per active change
 - **WHEN** "See all" is selected and `openspec list --json` returns N active changes
@@ -16,7 +16,7 @@ When "See all" is selected in `status-picker.md`, `sai-status` SHALL render a si
 
 #### Scenario: one column per artifact plus progress and Next
 - **WHEN** the bulk table is rendered
-- **THEN** it has one column for each of the 10 sai-workflow artifacts in canonical order, one implementation-progress column, and one `Next:` hint column, and no `pr` column
+- **THEN** it has one column for each of the eight sai-workflow artifacts in canonical order, one implementation-progress column, and one `Next:` hint column, and no `pr` column
 
 #### Scenario: per-change status calls happen in parallel
 - **WHEN** the bulk table renders N active changes
