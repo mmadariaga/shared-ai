@@ -17,7 +17,7 @@ The post-crystallization review loop SHALL remain a separate user-triggered path
 
 ### Requirement: manual-path-ownership-and-scope
 
-The navigation shell of the post-crystallization review loop — the entry paths, the chat-scoped iteration, the five-option picker, `Skip`, `Exit review loop`, the picker re-entry invariant, and the print-for-paste handoff — SHALL stay outside the review engine and SHALL remain owned by the manual path. The shell SHALL apply only within `sai-explore`; no other `sai-*` command's behavior SHALL change. The shell's behavior SHALL be documented in `sai/commands/explore/instructions.md` only; no other instruction file, wrapper, or policy SHALL define or restate it.
+The navigation shell of the post-crystallization review loop — the entry paths, the chat-scoped iteration, the four-option picker, `Skip`, `Exit review loop`, the picker re-entry invariant, and the print-for-paste handoff — SHALL stay outside the review engine and SHALL remain owned by the manual path. The shell SHALL apply only within `sai-explore`; no other `sai-*` command's behavior SHALL change. The shell's behavior SHALL be documented in `sai/commands/explore/instructions.md` only; no other instruction file, wrapper, or policy SHALL define or restate it.
 
 The manual review-loop SHALL behave exactly as defined by this capability together with the review engine: the shell and the engine together fully determine the loop's behavior, and no other surface SHALL add to or alter it.
 
@@ -156,52 +156,9 @@ The loop SHALL iterate only the set of change names that the current `sai-explor
 - **WHEN** the per-change loop iterates the tracked set
 - **THEN** it does not run `openspec list --json` and does not otherwise enumerate non-archived changes on disk
 
-### Requirement: five-option-picker
-
-For each change in the tracked set, the loop SHALL present a five-option picker parameterized by the current change, in this fixed order: `Review sai-1's artifacts`, `Review sai-2's artifacts`, `Review change-overview`, `Skip`, and `Exit review loop`. The option labels SHALL be fixed English literals and SHALL NOT be localized.
-
-The picker SHALL be presented through the harness native option-picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` when the harness's declared picker capacity can present all five options, and otherwise as plain text preserving the fixed labels and their fixed order. The per-harness picker capacity SHALL be declared in the Closed-choice prompts mapping of `sai/policies/remember.md` — per the established declared-not-runtime-detected pattern — and SHALL NOT be inferred at run time from tool behavior. The option semantics SHALL be identical either way: the fixed labels, their order, and every selection behavior of `Skip` and `Exit review loop` do not change with the presentation surface. This capacity fallback is distinct from the deliberate plain-text exception granted to the global review invitation: that exception applies ONLY to the global question and SHALL NOT be extended to this per-change picker's option semantics.
-
-#### Scenario: per-change menu presents five options in fixed order
-
-- **WHEN** the per-change loop iterates a change
-- **THEN** the picker presents `Review sai-1's artifacts`, `Review sai-2's artifacts`, `Review change-overview`, `Skip`, and `Exit review loop` in that fixed order
-
-#### Scenario: the five labels are fixed English literals
-
-- **WHEN** the per-change picker is presented in any conversation language
-- **THEN** the five option labels appear as the fixed English literals and are not localized
-
-#### Scenario: per-change menu uses the native picker when capacity permits
-
-- **WHEN** the harness's declared picker capacity can present all five options
-- **THEN** the per-change picker is presented through the harness native option-picker
-
-#### Scenario: capacity fallback preserves the labels and their order
-
-- **WHEN** the harness's declared picker capacity is below five options (for example, four)
-- **THEN** the per-change picker is presented as plain text preserving the five fixed labels in their fixed order
-- **AND** every selection behavior of `Skip` and `Exit review loop` is unchanged
-
-#### Scenario: capacity is declared, never runtime-detected
-
-- **WHEN** the loop decides how to present the per-change picker
-- **THEN** it reads the declared per-harness picker capacity from the Closed-choice prompts mapping in `sai/policies/remember.md`
-- **AND** it does not infer capacity from runtime tool behavior
-
-#### Scenario: the invitation's plain-text exception does not extend to the per-change picker
-
-- **WHEN** the global review invitation is presented as plain text
-- **THEN** the per-change picker is unaffected by that exception and continues to honor the native-picker-or-capacity-fallback rule
-
-#### Scenario: fast-track never suppresses the controls
-
-- **WHEN** the `--fast-track` signal is active during the loop
-- **THEN** the global Yes/No question and the per-change picker are still presented every time in the ambient language
-
 ### Requirement: transaction-invocation
 
-Every `Review sai-1's artifacts`, `Review sai-2's artifacts`, or `Review change-overview` selection SHALL be treated as a new review transaction, including a repeated selection for the same change and artifact set, and SHALL invoke the review engine (`review-engine-extraction`) for that transaction. The navigation SHALL perform no review work itself: it SHALL NOT resolve change directories, check artifact existence, reread artifacts from disk, or form findings on its own.
+Every `Review sai-1's artifacts` or `Review sai-2's artifacts` selection SHALL be treated as a new review transaction, including a repeated selection for the same change and artifact set, and SHALL invoke the review engine (`review-engine-extraction`) for that transaction. The navigation SHALL perform no review work itself: it SHALL NOT resolve change directories, check artifact existence, reread artifacts from disk, or form findings on its own.
 
 #### Scenario: repeated selection is a new transaction
 
@@ -211,7 +168,7 @@ Every `Review sai-1's artifacts`, `Review sai-2's artifacts`, or `Review change-
 
 #### Scenario: every review selection invokes the engine
 
-- **WHEN** the user selects `Review sai-1's artifacts`, `Review sai-2's artifacts`, or `Review change-overview` for a change
+- **WHEN** the user selects `Review sai-1's artifacts` or `Review sai-2's artifacts` for a change
 - **THEN** the selection invokes the engine with the current change name and the corresponding artifact-set designator
 - **AND** the navigation performs no review work itself
 
@@ -223,19 +180,19 @@ Every `Review sai-1's artifacts`, `Review sai-2's artifacts`, or `Review change-
 
 ### Requirement: picker-re-entry-invariant
 
-Every loop turn over a change SHALL end by re-presenting that same change's five-option picker, except a turn closed by `Skip` or `Exit review loop`. This SHALL include every completed review and every non-completing transaction — a missing change directory, a missing artifact set, a review blocked by missing specs, or an availability/integrity report. For every non-closing turn, re-presenting the picker SHALL be the only closing action: the turn SHALL NOT end silently, SHALL NOT propose a new command prompt, and SHALL NOT advance to another change. `Skip` SHALL advance to the next tracked change. `Exit review loop` SHALL terminate the loop immediately, leaving remaining tracked changes unprocessed. The loop SHALL terminate when the tracked set is exhausted through `Skip` or when `Exit review loop` is selected.
+Every loop turn over a change SHALL end by re-presenting that same change's four-option picker, except a turn closed by `Skip` or `Exit review loop`. This SHALL include every completed review and every non-completing transaction — a missing change directory, a missing artifact set, a review blocked by missing specs, or an availability/integrity report. For every non-closing turn, re-presenting the picker SHALL be the only closing action: the turn SHALL NOT end silently, SHALL NOT propose a new command prompt, and SHALL NOT advance to another change. `Skip` SHALL advance to the next tracked change. `Exit review loop` SHALL terminate the loop immediately, leaving remaining tracked changes unprocessed. The loop SHALL terminate when the tracked set is exhausted through `Skip` or when `Exit review loop` is selected.
 
 Re-presenting the picker SHALL be loop navigation only: it SHALL NOT filter, pre-select, or confirm any finding, SHALL NOT be an additional encoding of the findings, and SHALL NOT be an acceptance step.
 
 #### Scenario: review re-shows the picker for the same change
 
 - **WHEN** the user selects `Review sai-1's artifacts` or `Review sai-2's artifacts` for a change
-- **THEN** after the review the same change's five-option picker is re-presented
+- **THEN** after the review the same change's four-option picker is re-presented
 
 #### Scenario: non-completing transactions re-show the picker
 
 - **WHEN** a transaction ends without a completed review — a missing change directory, a missing artifact set, a review blocked by missing specs, or an availability/integrity report
-- **THEN** the same change's five-option picker is re-presented as the only closing action
+- **THEN** the same change's four-option picker is re-presented as the only closing action
 
 #### Scenario: Skip advances to the next change
 
@@ -265,7 +222,7 @@ When a review transaction surfaces findings, the loop SHALL print exactly one fi
 
 Handed-off corrections SHALL be applied by a worker that can consume the current change, with ownership following the source artifact's writer: findings on `design.md`, `tasks.md`, or `interfaces.md` are owned by the design worker and applied only through a writable design-worker transaction (a re-invoked `/sai-2-design` or the supervised design phase's feedback channel); findings on `proposal.md` or `specs/**` are owned by the design worker's consent-gated spec-amendment path, applied only with explicit user consent through the closed choice **apply in place** vs **do not apply / leave open** — routing to `/sai-1-spec` SHALL NOT be offered for review-loop findings, because `/sai-1-spec` creates a new change and cannot amend the current one.
 
-Regeneration after handed-off corrections SHALL be conditioned on the change's persisted `overview.state` per the `change-overview-synchronization` capability: exactly one regeneration follows the design-worker edits only when the overview is already materialized (`overview.state` is `current` or `stale`); before first materialization — `unmaterialized` or `failed` — handed-off corrections update only their authoritative source artifacts and SHALL NOT regenerate or generate an overview. The loop SHALL NOT apply, forward, or regenerate on behalf of the user: it SHALL only print the findings block and hand the payload to the user for the owning-worker path.
+Handed-off corrections update only their authoritative source artifacts. The loop SHALL NOT apply, forward, or generate any derived artifact on behalf of the user: it SHALL only print the findings block and hand the payload to the user for the owning-worker path.
 
 #### Scenario: review output is a single findings block in deterministic order
 
@@ -277,7 +234,7 @@ Regeneration after handed-off corrections SHALL be conditioned on the change's p
 
 - **WHEN** a review transaction completes over available artifacts with no findings
 - **THEN** the loop closes the review with the contract's base-form summary tally as the findings block's only content
-- **AND** the same change's five-option picker is then re-presented per the re-entry invariant
+- **AND** the same change's four-option picker is then re-presented per the re-entry invariant
 
 #### Scenario: every finding is handed off without acceptance
 
@@ -289,20 +246,20 @@ Regeneration after handed-off corrections SHALL be conditioned on the change's p
 
 - **WHEN** the user pastes the findings block at the feedback gate of a re-invoked `/sai-2-design`, including findings on `design.md`, `tasks.md`, or `interfaces.md`
 - **THEN** the design worker applies those corrections directly through the writable design-worker transaction, never by the loop
-- **AND** exactly one regeneration follows after the design-worker edits complete, only if the overview is already materialized (`current` or `stale`)
+- **AND** the loop generates no derived artifact after the design-worker edits
 
 #### Scenario: proposal or specs corrections route through the design worker's consent-gated amendment path
 
 - **WHEN** the user pastes the findings block at the feedback gate of a re-invoked `/sai-2-design`, including findings on `proposal.md` or `specs/**`, and explicitly consents to the amendment
 - **THEN** a design worker applies the amendment through the design phase's consent-gated spec-amendment path with the closed choice **apply in place** vs **do not apply / leave open**
-- **AND** exactly one regeneration follows after the edits complete, only if the overview is already materialized
+- **AND** the loop generates no derived artifact after the edits complete
 - **AND** no spec-worker continuation is used, because none is live at review time, and routing to `/sai-1-spec` is not offered
 
 #### Scenario: handed-off corrections before first materialization update sources only
 
-- **WHEN** handed-off corrections are applied to source artifacts of a change whose overview is not yet materialized (`overview.state` is `unmaterialized` or `failed`)
+- **WHEN** handed-off corrections are applied to source artifacts
 - **THEN** the corrections update only their authoritative source artifacts
-- **AND** no overview is generated or regenerated by them — the overview is generated exactly once later at the successful sai-2 `Continue` processing
+- **AND** no derived artifact is generated or regenerated by them or by the loop
 
 #### Scenario: proposal or specs corrections without consent are not applied
 
@@ -328,7 +285,7 @@ While the loop processes a change, the navigation SHALL set and resolve the slic
 
 ### Requirement: loop-read-only
 
-The navigation shell SHALL be strictly read-only: it SHALL NOT create, modify, or delete `proposal.md`, `specs/**/*.md`, `design.md`, `tasks.md`, `interfaces.md`, `change-overview.md`, or any other file under any change directory, and SHALL NOT write `overview.state` in any `.openspec.yaml`. The loop SHALL NOT alter the already-emitted `Ready to Propose` block — neither its content nor its language.
+The navigation shell SHALL be strictly read-only: it SHALL NOT create, modify, or delete `proposal.md`, `specs/**/*.md`, `design.md`, `tasks.md`, `interfaces.md`, or any other file under any change directory, and SHALL NOT write `.openspec.yaml` in any change. The loop SHALL NOT alter the already-emitted `Ready to Propose` block — neither its content nor its language.
 
 #### Scenario: the loop writes nothing
 
@@ -400,3 +357,46 @@ Before producing any review content for a `Review sai-1's artifacts` or `Review 
 - **WHEN** `/sai-explore` was invoked with `--fast-track` and a non-English review turn reaches the language gate
 - **THEN** the agent asks the language-gate question as it does without the token
 - **AND** the agent still asks the global Yes/No question and the per-change picker
+
+### Requirement: four-option-picker
+
+For each change in the tracked set, the loop SHALL present a four-option picker parameterized by the current change, in this fixed order: `Review sai-1's artifacts`, `Review sai-2's artifacts`, `Skip`, and `Exit review loop`. The option labels SHALL be fixed English literals and SHALL NOT be localized.
+
+The picker SHALL be presented through the harness native option-picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` when the harness's declared picker capacity can present all four options, and otherwise as plain text preserving the fixed labels and their fixed order. The per-harness picker capacity SHALL be declared in the Closed-choice prompts mapping of `sai/policies/remember.md` — per the established declared-not-runtime-detected pattern — and SHALL NOT be inferred at run time from tool behavior. The option semantics SHALL be identical either way: the fixed labels, their order, and every selection behavior of `Skip` and `Exit review loop` do not change with the presentation surface. This capacity fallback is distinct from the deliberate plain-text exception granted to the global review invitation: that exception applies ONLY to the global question and SHALL NOT be extended to this per-change picker's option semantics.
+
+#### Scenario: per-change menu presents four options in fixed order
+
+- **WHEN** the per-change loop iterates a change
+- **THEN** the picker presents `Review sai-1's artifacts`, `Review sai-2's artifacts`, `Skip`, and `Exit review loop` in that fixed order
+
+#### Scenario: the four labels are fixed English literals
+
+- **WHEN** the per-change picker is presented in any conversation language
+- **THEN** the four option labels appear as the fixed English literals and are not localized
+
+#### Scenario: per-change menu uses the native picker when capacity permits
+
+- **WHEN** the harness's declared picker capacity can present all four options
+- **THEN** the per-change picker is presented through the harness native option-picker
+
+#### Scenario: capacity fallback preserves the labels and their order
+
+- **WHEN** the harness's declared picker capacity is below the option count
+- **THEN** the per-change picker is presented as plain text preserving the four fixed labels in their fixed order
+- **AND** every selection behavior of `Skip` and `Exit review loop` is unchanged
+
+#### Scenario: capacity is declared, never runtime-detected
+
+- **WHEN** the loop decides how to present the per-change picker
+- **THEN** it reads the declared per-harness picker capacity from the Closed-choice prompts mapping in `sai/policies/remember.md`
+- **AND** it does not infer capacity from runtime tool behavior
+
+#### Scenario: the invitation's plain-text exception does not extend to the per-change picker
+
+- **WHEN** the global review invitation is presented as plain text
+- **THEN** the per-change picker is unaffected by that exception and continues to honor the native-picker-or-capacity-fallback rule
+
+#### Scenario: fast-track never suppresses the controls
+
+- **WHEN** the `--fast-track` signal is active during the loop
+- **THEN** the global Yes/No question and the per-change picker are still presented every time in the ambient language

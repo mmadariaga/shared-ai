@@ -15,34 +15,6 @@ The supervised pipeline SHALL use `Plan - Unattended` and route identity `plan-u
 - **WHEN** a delegated route is selected
 - **THEN** the existing supervision lifecycle uses the applicable renamed route identity without changing worker order or state behavior.
 
-### Requirement: Reuse supervised lifecycle
-
-The supervised pipeline SHALL use the overview language that round 3 of the route round resolved immediately after the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds for a dispatchable route, and before `active_change` is set or the first spec worker is dispatched. Only when round 3 left the overview language unresolved, because the overview answer was missing or cancelled, SHALL the supervised pipeline ask gate 9 on its own exactly once at that point, with the same options and rules as the round-3 question. The displayed label SHALL map to route identity `plan-unattended`, which SHALL remain limited to `sai-1` and `sai-2`.
-
-A resolved overview language SHALL remain available for a retry over the same crystallized idea or slice set, and SHALL reset for a materially new idea without being persisted.
-
-On Claude Code and opencode, `sai-explore` SHALL act only as the lifecycle coordinator after the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds; the route SHALL select only the first pending change from the latest crystallized set in crystallization order. The existing worker scopes, isolated block envelope, supervised marker, review lifecycle, design retry, and terminal behavior SHALL remain unchanged.
-
-#### Scenario: routed harness starts a tracked change whose spec phase has not converged
-
-- **WHEN** the native picker returns exactly `Plan - Unattended`, route-choice activation succeeds, and the first pending latest-turn change has not converged at spec in a Claude Code or opencode explore chat
-- **THEN** Explore dispatches the existing sai-1 spec-proposal worker for that change with the emitted crystallized block and supervised envelope
-
-#### Scenario: design-phase retry resumes at design without re-running sai-1
-
-- **WHEN** the first pending change whose spec phase already converged or ended by cap exhaustion and whose supervised spec gate auto-proceeded had its chained design worker return `failed` or `cancelled`, and the native picker returns exactly `Plan - Unattended` with successful route-choice activation
-- **THEN** Explore re-dispatches the design worker over the existing reviewed spec artifacts, does not re-dispatch sai-1 or regenerate proposal/specs, and preserves the supervised design retry behavior
-
-#### Scenario: cap-exhausted spec phase continues into design
-
-- **WHEN** the spec phase ends by cap exhaustion with the worker returning `completed`
-- **THEN** the run continues to the chained design phase rather than stopping at the spec phase, and the chained design envelope carries `--supervised`
-
-#### Scenario: missing round-3 overview answer asks before the spec worker
-
-- **WHEN** the native picker returns exactly `Plan - Unattended` for a dispatchable change and the round-3 overview answer was missing or cancelled
-- **THEN** gate 9 asks on its own exactly once before `active_change` is set and before the first spec worker is dispatched
-
 ### Requirement: Supervision preserves worker terminal behavior
 
 Explore SHALL handle `completed`, `failed`, and `cancelled` worker results using the shared coordinator and worker lifecycle contracts. A diagnosis-entry result — structurally valid `failed`, coordinator-disproved `completed`, STOP-bearing `completed`, or Explore-route `cancelled` — from a supervised spec-proposal or design worker SHALL enter the bounded item-10 diagnosis route when its phase diagnosis counter is unused, as defined by `Item-10 diagnosis feedback is bounded and read-only`; after that one diagnosis/re-dispatch opportunity is unavailable or ends, Explore SHALL stop the active attempt with concise phase guidance while leaving the selected change uncompleted and eligible for a later user-initiated Plan - Unattended selection. Explore SHALL NOT repair artifacts directly, silently replace a terminal result with success, or dispatch a replacement worker from diagnosis. If a diagnosis-entry result occurs during machine-feedback processing, the current review cycle SHALL end with that worker result, the diagnosis round SHALL reread the current state only after the worker result closes, and no ordinary review round SHALL be launched over the half-finished state. The current artifacts and already-applied fixes SHALL be preserved. Clean `completed`, `needs_input`, progress, notice, and pre-resolution results SHALL retain their existing handling and SHALL NOT start diagnosis.
@@ -589,3 +561,29 @@ The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for
 
 - **WHEN** either explore wrapper or `sai/commands/explore/body.md` is read
 - **THEN** it fetches no worker binding
+
+### Requirement: Reuse the supervised route lifecycle
+
+The supervised pipeline SHALL use the route that round 3 of the route round resolved immediately after the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds for a dispatchable route, and before `active_change` is set or the first spec worker is dispatched. The displayed label SHALL map to route identity `plan-unattended`, which SHALL remain limited to `sai-1` and `sai-2`.
+
+On Claude Code and opencode, `sai-explore` SHALL act only as the lifecycle coordinator after the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds; the route SHALL select only the first pending change from the latest crystallized set in crystallization order. The existing worker scopes, isolated block envelope, supervised marker, review lifecycle, design retry, and terminal behavior SHALL remain unchanged.
+
+#### Scenario: routed harness starts a tracked change whose spec phase has not converged
+
+- **WHEN** the native picker returns exactly `Plan - Unattended`, route-choice activation succeeds, and the first pending latest-turn change has not converged at spec in a Claude Code or opencode explore chat
+- **THEN** Explore dispatches the existing sai-1 spec-proposal worker for that change with the emitted crystallized block and supervised envelope
+
+#### Scenario: design-phase retry resumes at design without re-running sai-1
+
+- **WHEN** the first pending change whose spec phase already converged or ended by cap exhaustion and whose supervised spec gate auto-proceeded had its chained design worker return `failed` or `cancelled`, and the native picker returns exactly `Plan - Unattended` with successful route-choice activation
+- **THEN** Explore re-dispatches the design worker over the existing reviewed spec artifacts, does not re-dispatch sai-1 or regenerate proposal/specs, and preserves the supervised design retry behavior
+
+#### Scenario: cap-exhausted spec phase continues into design
+
+- **WHEN** the spec phase ends by cap exhaustion with the worker returning `completed`
+- **THEN** the run continues to the chained design phase rather than stopping at the spec phase, and the chained design envelope carries `--supervised`
+
+#### Scenario: the route is recorded before the spec worker
+
+- **WHEN** the native picker returns exactly `Plan - Unattended` for a dispatchable change
+- **THEN** the route is recorded after route-choice activation and before `active_change` is set and before the first spec worker is dispatched

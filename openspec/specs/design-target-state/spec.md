@@ -14,8 +14,6 @@ Target State SHALL present one concrete finished artifact rather than a Step wal
 
 After that artifact, Target State SHALL contain exactly one subsection, `### File Manifest`. The design step SHALL NOT emit an `### Architecture Snapshot` subsection, and the `design.md` template SHALL NOT scaffold one. When the File Manifest is absent, `sai/tools/file-manifest.js fold` SHALL create it at the end of `## Target State`; in a `design.md` written earlier that still carries `### Architecture Snapshot`, it SHALL place the manifest after that subsection.
 
-The overview SHALL NOT validate the manifest fold. It SHALL exclude the File Manifest subtree, and, for a design written earlier, the Architecture Snapshot subtree at any heading depth, retain any remaining selected Target State content, and omit the Target State heading if empty after exclusions.
-
 #### Scenario: Target State is the first section of design.md
 - **WHEN** the design phase completes
 - **THEN** design starts with Target State, other design sections follow, and Interfaces contains no Target State section

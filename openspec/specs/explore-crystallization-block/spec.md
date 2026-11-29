@@ -189,22 +189,6 @@ The `file:line` provenance citations permitted in the **Why** and **Decisions & 
 - **THEN** the surrounding free-text prose is rendered in the user's language while every path and line-range literal is reproduced verbatim
 - **AND** the **Research Leads** heading remains the dedicated English section label defined by the handoff format
 
-### Requirement: Record only knowable overview language in emitted blocks
-
-Every emitted `Ready to Propose` block (single-change and per-slice alike) SHALL render `**Overview language**: <value>` after `**Implementation Details**`, where `<value>` is the explicit `--overview-lang` value or `None`. A value selected later by gate 9 MUST NOT be retroactively inserted into an already emitted block. Neither the label nor the `None` marker is localized, and the line SHALL NOT alter the block's other sections, language-gate rules, selector close, or two-string handoff envelope.
-
-#### Scenario: block prints without an explicit option
-- **WHEN** a Ready to Propose block prints on a crystallize turn where no explicit `--overview-lang` option was supplied
-- **THEN** the block renders exactly `**Overview language**: None`
-
-#### Scenario: explicit option renders in every block
-- **WHEN** the invocation carried `--overview-lang spanish` and a crystallize turn emits its blocks
-- **THEN** every emitted block contains `**Overview language**: spanish`
-
-#### Scenario: no retro-edit after gate resolution
-- **WHEN** gate 9 later resolves a language at a supervised Auto activation
-- **THEN** previously printed blocks remain unchanged
-
 ### Requirement: Capabilities in scope excludes OpenSpec bookkeeping artifacts
 
 The single-change `Ready to Propose` block emitted by `sai-explore` SHALL include a `**Capabilities in scope**` section that lists the agreed distinct capabilities whose requirements the change addresses or modifies. OpenSpec bookkeeping artifacts (`openspec/changes/{name}/**`, `openspec/specs/**`) are excluded from `**Capabilities in scope**` because they are consequences owned by backfill and archive, not by the implementer's design decisions. The authoring-scope exclusion applies only to `**Capabilities in scope**` and to the `**Implementation Details**` `I` items (per explore-implementation-details). The fields **Why**, **Decisions & Rationale**, and **Research Leads** are exempt from this exclusion and MAY carry inline references to `openspec/changes/{name}/**` or `openspec/specs/**` when they serve as evidence for intent or non-authoritative leads.

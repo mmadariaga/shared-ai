@@ -30,7 +30,7 @@ All maintained `sai-*` wrapper files at `commands/claude/` and `commands/opencod
 
 ### Requirement: command-body-instruction-fetch-paths
 
-All maintained SAI command cards that load command-owned instructions SHALL use `Fetch @sai/commands/<name>/instructions.md`, and cards that load command-owned templates SHALL use the matching neighboring `Fetch @sai/commands/<name>/<artifact>.template.md` path. The shared overview instruction and the index templates SHALL be loaded from their owning command folders: `@sai/commands/design/change-overview.md`, `@sai/commands/implement/adr-index.template.md`, or `@sai/commands/implement/ddr-index.template.md` as applicable. The obsolete `@sai/instructions/` namespace SHALL NOT appear in active command cards, invocation cores, or maintained instruction/template fetch directives.
+All maintained SAI command cards that load command-owned instructions SHALL use `Fetch @sai/commands/<name>/instructions.md`, and cards that load command-owned templates SHALL use the matching neighboring `Fetch @sai/commands/<name>/<artifact>.template.md` path. The index templates SHALL be loaded from their owning command folder: `@sai/commands/implement/adr-index.template.md` or `@sai/commands/implement/ddr-index.template.md` as applicable. The obsolete `@sai/instructions/` namespace SHALL NOT appear in active command cards, invocation cores, or maintained instruction/template fetch directives.
 When a command has additional instruction files, each additional file SHALL use its own distinct neighboring `@sai/commands/<name>/<secondary>.instructions.md` path; the archive secondary instruction SHALL use `@sai/commands/archive/archive-commit-gate.instructions.md` and SHALL be fetched after the primary archive instruction.
 
 #### Scenario: archive invocation preserves ordered multi-instruction fetches
@@ -45,8 +45,8 @@ When a command has additional instruction files, each additional file SHALL use 
 
 #### Scenario: shared files use their owning command paths
 
-- **WHEN** a maintained caller loads `change-overview.md`, an ADR index template, or a DDR index template
-- **THEN** it uses the owning command's path (`@sai/commands/design/` or `@sai/commands/implement/`) and neither a `@sai/` root path nor a `@sai/instructions/` alias
+- **WHEN** a maintained caller loads an ADR index template or a DDR index template
+- **THEN** it uses the owning command's path under `@sai/commands/implement/` and neither a `@sai/` root path nor a `@sai/instructions/` alias
 
 ### Requirement: non-sai-wrapper-fetch-paths-unchanged
 Wrapper files that do not fetch SAI command cards SHALL remain unchanged by this capability; the folded instruction-path update SHALL apply only to active SAI command cards and their maintained callers.

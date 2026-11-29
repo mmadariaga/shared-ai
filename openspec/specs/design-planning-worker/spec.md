@@ -213,74 +213,9 @@ The same worker session SHALL evaluate feedback item by item, edit only the name
 - **WHEN** the binding cannot continue the worker that generated the artifacts
 - **THEN** a fresh design worker SHALL reconstruct state from the current durable artifacts, coordinator-forwarded opaque input history, and any exact `pending_feedback`, then independently and idempotently evaluate pending feedback against current artifacts without repeating accepted questions
 
-### Requirement: design-worker-progress-emission
-
-The design worker SHALL emit progress events, after change resolution completes, whenever it completes one or more steps of the progress plan whose ids are canonical in the phase contracts. The design worker contract SHALL enumerate exactly the step ids `prereqs-resolution`, `research`, `design`, `tasks`, `interfaces`, and `overview`, with labels `Resolve change`, `Research and resolve open questions`, `Write design.md`, `Write tasks.md`, `Write interfaces.md`, and `Generate change-overview.md` respectively, and every event SHALL carry only ids from that enumeration, in plan order, plus the files changed since the preceding result. The worker SHALL NOT author, extend, or reorder the plan, and SHALL NOT emit a progress event before resolution or in place of a terminal payload.
-
-The worker SHALL report one batch per completed act, except that the startup act and research share the first batch. The startup act (fast-track parsing, change resolution, and the specs approval gate) completes `prereqs-resolution`. Codebase research and Open Question resolution, run from the `research` pointer disclosed with the task, complete `research`. Both SHALL be reported together in the first progress event per `sai/policies/stage-machine.md` § Step machines and `sai/commands/design/steps/common.md` § Step delivery meta-rule. Writing `design.md` carries `design`; writing `tasks.md` carries `tasks`; writing and verifying `interfaces.md` carries `interfaces`; a successful `change-overview.md` materialization or regeneration carries `overview`.
-
-When `--fast-track` is active the specs approval gate is skipped and folds into the startup batch with no separate `skipped` field and no separate batch.
-
-A feedback turn SHALL NOT emit a progress event. The `overview` event belongs to the post-gate generation continuation, not to a feedback turn.
-
-#### Scenario: startup batch carries the folded approval gate
-
-- **WHEN** the design worker completes fast-track parsing, change resolution, the specs approval gate, and the research named by the disclosed pointer
-- **THEN** it SHALL emit one progress event carrying `prereqs-resolution` and `research`
-
-#### Scenario: fast-track startup batch
-
-- **WHEN** `--fast-track` is active and the specs approval gate is skipped
-- **THEN** the startup act SHALL still report in the one first batch carrying `prereqs-resolution` and `research`, with no separate batch and no `skipped` field
-
-#### Scenario: one batch per artifact write
-
-- **WHEN** the design worker writes `design.md`, then `tasks.md`, then `interfaces.md`
-- **THEN** it SHALL emit one progress event per artifact, carrying `design`, `tasks`, and `interfaces` respectively, each with `changed_files` listing every path written since the preceding result
-
-#### Scenario: overview batch
-
-- **WHEN** the worker-owned overview generation commits `overview.state: current` after a successful generator result
-- **THEN** the worker SHALL emit one progress event carrying `overview`, with `changed_files` listing `change-overview.md` and `.openspec.yaml`
-
-#### Scenario: failed overview generation marks nothing
-
-- **WHEN** overview generation fails in any of its defined failure modes
-- **THEN** the worker SHALL NOT emit a progress event carrying `overview`
-- **AND** it SHALL report the failure with its `failure_kind` and non-empty `failure_details` exactly as the existing failure boundary requires
-
-#### Scenario: ordinary feedback turns emit no progress
-
-- **WHEN** the design worker processes coordinator-forwarded artifact feedback
-- **THEN** it SHALL NOT emit a progress event, because no plan step completes during that turn
-
-#### Scenario: progress never closes the run
-
-- **WHEN** the design worker finishes the phase
-- **THEN** it SHALL still return exactly one terminal lifecycle status and SHALL NOT close with a progress event
-
-### Requirement: Main design failures use the closed classification
-
-The design-planning worker SHALL apply the shared `failure_class` rule to failures on the main design path (`design.md`, `tasks.md`, and `interfaces.md`) as well as its existing overview-generation path. Every post-resolution failed design result SHALL carry `failure_class` and boolean `unrecoverable`; a completed, needs-input, or cancelled result SHALL not carry failure-only fields. The worker's authorized main-path artifact surface SHALL remain `design.md`, `tasks.md`, and `interfaces.md`; proposal/spec inputs are read-only prerequisites and are outside that repair boundary.
-
-#### Scenario: Main design validation failure is classified
-- **WHEN** verification of `design.md`, `tasks.md`, or `interfaces.md` fails after resolution
-- **THEN** the worker SHALL return `validation-failed` with concrete non-raw evidence
-- **AND** SHALL include `unrecoverable` without adding coordinator routing fields
-
-#### Scenario: Contradictory specs are outside the design repair surface
-- **WHEN** design research establishes that contradictory `proposal.md` or `specs/**` prevents a correct design
-- **THEN** the worker SHALL report `blocking-contradiction` with evidence naming the dependency
-- **AND** the coordinator SHALL be able to classify the cause as out-of-scope without authorizing a spec edit
-
-#### Scenario: Overview classification remains compatible
-- **WHEN** the overview generator returns a valid failure kind or the parent detects a malformed nested envelope
-- **THEN** the existing overview mapping to `failure_class` SHALL remain authoritative
-- **AND** the new main-path rule SHALL not collapse an envelope-contract violation into `generation-error`
-
 ### Requirement: Design recovery continuation verifies only worker-owned artifacts
 
-On `continue_after_recovery`, the same design worker SHALL use the ordered coordinator diagnosis, repair only its authorized main design artifacts or the existing overview surface as applicable, and re-run the phase's artifact verification before returning `completed`. The worker SHALL not edit `proposal.md`, `specs/**`, or `.openspec.yaml` for a diagnosis repair except for the existing overview lifecycle state transitions. Classification, Cause Locus, diagnosis keys, and attempt counts SHALL remain non-durable.
+On `continue_after_recovery`, the same design worker SHALL use the ordered coordinator diagnosis, repair only its authorized main design artifacts, and re-run the phase's artifact verification before returning `completed`. The worker SHALL not edit `proposal.md`, `specs/**`, or `.openspec.yaml` for a diagnosis repair. Classification, Cause Locus, diagnosis keys, and attempt counts SHALL remain non-durable.
 
 #### Scenario: In-scope main-path correction completes
 - **WHEN** coordinator evidence identifies a safe correction in `design.md`, `tasks.md`, or `interfaces.md`
@@ -291,20 +226,6 @@ On `continue_after_recovery`, the same design worker SHALL use the ordered coord
 - **WHEN** the coordinator identifies `proposal.md` or `specs/**` as the cause of a design failure
 - **THEN** the design worker SHALL not edit that artifact during recovery
 - **AND** the phase SHALL stop with the cause named and zero recovery attempts
-
-### Requirement: Main-path recovery preserves the design workflow
-
-The classification rule SHALL preserve the design progress plan, specs-approval behavior, feedback gate, architecture-snapshot summary, overview-generation lifecycle, and ordinary replacement fallback outside the bounded recovery path. A recovery failure SHALL suppress the success completion sentence exactly as the existing design failure boundary requires.
-
-#### Scenario: Clean design path is unchanged
-- **WHEN** the worker completes the main design path and later overview lifecycle without a non-clean closure
-- **THEN** the existing progress, feedback, overview, and terminal behavior SHALL remain unchanged
-- **AND** no main-path diagnosis inspection SHALL occur
-
-#### Scenario: Recovery failure leaves overview incomplete
-- **WHEN** a non-clean main design recovery does not return a verified completion
-- **THEN** the coordinator SHALL leave the design phase incomplete
-- **AND** it SHALL not emit the existing design completion sentence
 
 ### Requirement: The design worker loads steps/common.md at dispatch and executes only the active step file
 
@@ -370,3 +291,82 @@ The design worker SHALL claim completion only after it verified on disk that `de
 
 - **WHEN** `tasks.md` is missing or empty after planning
 - **THEN** the worker returns `failed` with a blocking summary
+
+### Requirement: The design worker emits one progress event per completed plan step
+
+The design worker SHALL emit progress events, after change resolution completes, whenever it completes one or more steps of the progress plan whose ids are canonical in the phase contracts. The design worker contract SHALL enumerate exactly the step ids `prereqs-resolution`, `research`, `design`, `tasks`, and `interfaces`, with labels `Resolve change`, `Research and resolve open questions`, `Write design.md`, `Write tasks.md`, and `Write interfaces.md` respectively, and every event SHALL carry only ids from that enumeration, in plan order, plus the files changed since the preceding result. The worker SHALL NOT author, extend, or reorder the plan, and SHALL NOT emit a progress event before resolution or in place of a terminal payload.
+
+The worker SHALL report one batch per completed act, except that the startup act and research share the first batch. The startup act (fast-track parsing, change resolution, and the specs approval gate) completes `prereqs-resolution`. Codebase research and Open Question resolution, run from the `research` pointer disclosed with the task, complete `research`. Both SHALL be reported together in the first progress event per `sai/policies/stage-machine.md` § Step machines and `sai/commands/design/steps/common.md` § Step delivery meta-rule. Writing `design.md` carries `design`; writing `tasks.md` carries `tasks`; writing and verifying `interfaces.md` carries `interfaces`.
+
+When `--fast-track` is active the specs approval gate is skipped and folds into the startup batch with no separate `skipped` field and no separate batch.
+
+A feedback turn SHALL NOT emit a progress event.
+
+#### Scenario: startup batch carries the folded approval gate
+
+- **WHEN** the design worker completes fast-track parsing, change resolution, the specs approval gate, and the research named by the disclosed pointer
+- **THEN** it SHALL emit one progress event carrying `prereqs-resolution` and `research`
+
+#### Scenario: fast-track startup batch
+
+- **WHEN** `--fast-track` is active and the specs approval gate is skipped
+- **THEN** the startup act SHALL still report in the one first batch carrying `prereqs-resolution` and `research`, with no separate batch and no `skipped` field
+
+#### Scenario: one batch per artifact write
+
+- **WHEN** the design worker writes `design.md`, then `tasks.md`, then `interfaces.md`
+- **THEN** it SHALL emit one progress event per artifact, carrying `design`, `tasks`, and `interfaces` respectively, each with `changed_files` listing every path written since the preceding result
+
+#### Scenario: Last step batch
+
+- **WHEN** the worker completes the last declared plan step
+- **THEN** the worker SHALL emit one progress event carrying that step's id, with `changed_files` listing every path written since the preceding result
+
+#### Scenario: A failed step marks nothing
+
+- **WHEN** a plan step fails before its artifact is verified
+- **THEN** the worker SHALL NOT emit a progress event for that incomplete step
+- **AND** it SHALL report the failure with its `failure_class` and non-empty evidence
+
+#### Scenario: ordinary feedback turns emit no progress
+
+- **WHEN** the design worker processes coordinator-forwarded artifact feedback
+- **THEN** it SHALL NOT emit a progress event, because no plan step completes during that turn
+
+#### Scenario: progress never closes the run
+
+- **WHEN** the design worker finishes the phase
+- **THEN** it SHALL still return exactly one terminal lifecycle status and SHALL NOT close with a progress event
+
+### Requirement: Main design failures keep the closed failure-class mapping
+
+The design-planning worker SHALL apply the shared `failure_class` rule to failures on the main design path (`design.md`, `tasks.md`, and `interfaces.md`). Every post-resolution failed design result SHALL carry `failure_class` and boolean `unrecoverable`; a completed, needs-input, or cancelled result SHALL not carry failure-only fields. The worker's authorized main-path artifact surface SHALL remain `design.md`, `tasks.md`, and `interfaces.md`; proposal/spec inputs are read-only prerequisites and are outside that repair boundary.
+
+#### Scenario: Main design validation failure is classified
+- **WHEN** verification of `design.md`, `tasks.md`, or `interfaces.md` fails after resolution
+- **THEN** the worker SHALL return `validation-failed` with concrete non-raw evidence
+- **AND** SHALL include `unrecoverable` without adding coordinator routing fields
+
+#### Scenario: Contradictory specs are outside the design repair surface
+- **WHEN** design research establishes that contradictory `proposal.md` or `specs/**` prevents a correct design
+- **THEN** the worker SHALL report `blocking-contradiction` with evidence naming the dependency
+- **AND** the coordinator SHALL be able to classify the cause as out-of-scope without authorizing a spec edit
+
+#### Scenario: Failure-kind mapping remains compatible
+- **WHEN** a design failure carries a `failure_kind` from a nested step result or a malformed nested envelope
+- **THEN** the shared mapping of that kind to `failure_class` SHALL remain authoritative
+- **AND** the main-path rule SHALL not collapse an envelope-contract violation into `generation-error`
+
+### Requirement: Main-path recovery leaves the design workflow intact
+
+The classification rule SHALL preserve the design progress plan, specs-approval behavior, feedback gate, architecture-snapshot summary, and ordinary replacement fallback outside the bounded recovery path. A recovery failure SHALL suppress the success completion sentence exactly as the existing design failure boundary requires.
+
+#### Scenario: Clean design path is unchanged
+- **WHEN** the worker completes the main design path without a non-clean closure
+- **THEN** the existing progress, feedback, and terminal behavior SHALL remain unchanged
+- **AND** no main-path diagnosis inspection SHALL occur
+
+#### Scenario: Recovery failure leaves the design incomplete
+- **WHEN** a non-clean main design recovery does not return a verified completion
+- **THEN** the coordinator SHALL leave the design phase incomplete
+- **AND** it SHALL not emit the existing design completion sentence

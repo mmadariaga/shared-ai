@@ -130,7 +130,7 @@ The `--fast-track` behavior SHALL be identical under Claude Code and opencode, a
 
 ### Requirement: sai-explore strips --fast-track silently
 
-`/sai-explore` SHALL remove a `--fast-track` token from `arguments_value` and trim the surrounding whitespace silently, before the overview-language validation, and treat the remainder as the request: it SHALL print no `> FAST-TRACK MODE ACTIVE` banner, keep no fast-track state, and change no behavior, so runs with and without the token behave identically. Every explore question and gate SHALL stay as it is without the token, including the artifact-review and crystallization language gates, the overview-language question, the open-decision reconfirmation, the POC lane's three stops, and the route picker. The Claude Code `/sai-explore` wrapper SHALL NOT advertise `--fast-track` in its `argument-hint`.
+`/sai-explore` SHALL remove a `--fast-track` token from `arguments_value` and trim the surrounding whitespace silently, before the cleaned remainder is inspected for a retired option, and treat the remainder as the request: it SHALL print no `> FAST-TRACK MODE ACTIVE` banner, keep no fast-track state, and change no behavior, so runs with and without the token behave identically. Every explore question and gate SHALL stay as it is without the token, including the artifact-review and crystallization language gates, the open-decision reconfirmation, the POC lane's three stops, and the route picker. The Claude Code `/sai-explore` wrapper SHALL NOT advertise `--fast-track` in its `argument-hint`.
 
 #### Scenario: The token is stripped with no effect
 
@@ -145,7 +145,7 @@ The `--fast-track` behavior SHALL be identical under Claude Code and opencode, a
 #### Scenario: The argument hint omits the token
 
 - **WHEN** `commands/claude/sai-explore.md` is read
-- **THEN** its `argument-hint` names the optional change name or topic and `--overview-lang <language>`, and no `--fast-track`
+- **THEN** its `argument-hint` names the optional change name or topic, and neither `--overview-lang` nor `--fast-track` is advertised
 
 ### Requirement: Fast-track parse membership is archive and backfill
 
@@ -171,4 +171,4 @@ On every surface that also validates other options, the fast-track presence-plus
 
 #### Scenario: Explore strips the token before validating other options
 - **WHEN** `sai-explore` receives `{name} --overview-lang fr --fast-track`
-- **THEN** the fast-track token is stripped silently, with no banner and no `fast_track_active` state, before the overview-language validation examines the cleaned remainder
+- **THEN** the fast-track token is stripped silently, with no banner and no `fast_track_active` state, before the cleaned remainder is inspected and the retired `--overview-lang` option is rejected as unknown

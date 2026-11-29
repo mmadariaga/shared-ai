@@ -6,75 +6,6 @@ Define archive-time artifact classification, soft warnings, and gating behavior 
 
 ## Requirements
 
-### Requirement: Artifact classification into CORE, AUDIT, and EXEMPT
-
-The `sai-archive` command SHALL classify the ten artifacts defined by the `sai-workflow` schema into three groups:
-
-- **CORE** (blocking): `proposal`, `specs`, `design`, `tasks`.
-- **AUDIT** (informational only): `review`, `security`, `performance`, `accessibility`, `change-overview`.
-- **EXEMPT** (non-blocking, silent when present or absent): `interfaces`.
-
-The classification SHALL be computed by the archive plan tool `sai/tools/archive-plan.js`, which reports it in the plan's `report_lines`, and `sai/commands/archive/instructions.md` SHALL describe that plan (no CLI flags, no environment variables, no schema changes). The tool SHALL classify ten artifacts in total, and neither the tool nor the instruction file SHALL refer to "eleven" artifacts.
-
-The `sai-archive` Classification Check SHALL evaluate `interfaces` independently of the CORE not-`done` collection and the AUDIT missing collection. The `interfaces` artifact id SHALL NOT appear in either the "Missing CORE artifact(s)" halt message or the "informational: missing AUDIT artifact(s)" message under any input condition. EXEMPT is strictly weaker than AUDIT: it produces no log line, no warning, and no prompt.
-
-`change-overview` SHALL be classified as AUDIT for ordinary designed changes: a missing `change-overview.md` or an `overview.state` of `stale`, `failed`, or `materializing` (per the persisted state defined by the `change-overview-synchronization` capability) SHALL produce the informational missing-AUDIT warning naming `change-overview` and SHALL NOT block the archive flow. The file's presence and the state key are evaluated together: a missing or not-`done` `change-overview.md` SHALL produce the warning even when `overview.state` reads `current`, because current metadata with a missing file is an inconsistency (the metadata claims a review surface the file does not provide); a file present with any non-`current` state SHALL also produce the warning, because the file is not committed as the change's review surface. The backfill skip treatment (defined in `Backfilled changes explicitly skip interfaces and change-overview` below) SHALL override the AUDIT classification for backfilled changes, for which the artifact is silently skipped. An `overview.state` of `unmaterialized` (or an absent key) on a non-backfilled change at archive time SHALL also produce the informational warning, because a designed change reaching archive is expected to have materialized its overview.
-
-#### Scenario: All eleven artifacts are present and complete
-
-- **WHEN** the `sai-archive` Classification Check is read
-- **THEN** it names ten artifacts in the CORE, AUDIT, and EXEMPT groups and contains no reference to eleven artifacts
-
-#### Scenario: All ten artifacts are present and complete
-
-- **WHEN** the `sai-archive` command runs for a change whose ten `sai-workflow` artifacts all exist and have status `done` in `openspec status --change "<name>" --json` and whose `overview.state` is `current`
-- **THEN** the command MUST proceed with the archive flow without emitting a CORE-missing, AUDIT-missing, or EXEMPT diagnostic
-- **AND** the command MUST NOT log any reference to `interfaces` in the diagnostic output
-
-#### Scenario: Only AUDIT artifacts are missing
-
-- **WHEN** the `sai-archive` command runs for a change where all four CORE artifacts exist with status `done` and one or more of `review`, `security`, `performance`, `accessibility`, `change-overview` are missing
-- **THEN** the command MUST emit one informational message listing the missing AUDIT artifact names, including `change-overview` when it is missing
-- **AND** the command MUST proceed with the archive flow without invoking any confirmation prompt for the missing AUDIT artifacts
-
-#### Scenario: One or more CORE artifacts are missing
-
-- **WHEN** the `sai-archive` command runs for a change where any of `proposal`, `specs`, `design`, `tasks` is missing or has status other than `done`
-- **THEN** the command MUST halt immediately and print a single error message that lists every missing CORE artifact by name
-- **AND** the command MUST NOT perform the archive move and MUST NOT emit any AUDIT soft warning
-
-#### Scenario: Only the EXEMPT artifact is missing
-
-- **WHEN** the `sai-archive` command runs for a change where all four CORE and all five AUDIT artifacts are present with status `done` and `interfaces` is the only artifact without status `done` (whether absent or present-but-not-`done`)
-- **THEN** the command MUST proceed with the archive flow without halting, prompting, or emitting any diagnostic mentioning `interfaces`
-- **AND** the command MUST NOT include `interfaces` in any CORE-missing or AUDIT-missing diagnostic
-
-#### Scenario: change-overview is stale, failed, or interrupted at archive time
-
-- **WHEN** the `sai-archive` command runs for a non-backfilled change where all four CORE artifacts are `done` and `.openspec.yaml` records `overview.state: stale`, `overview.state: failed`, or `overview.state: materializing` (or `change-overview` is missing with no `current` state)
-- **THEN** the command MUST emit exactly one informational line listing `change-overview` among the missing AUDIT artifact names
-- **AND** the archive flow MUST proceed
-
-#### Scenario: current metadata with missing file warns at archive time
-
-- **WHEN** the `sai-archive` command runs for a non-backfilled change where all four CORE artifacts are `done`, `.openspec.yaml` records `overview.state: current`, but `change-overview.md` is missing or not `done` (for example deleted out-of-band)
-- **THEN** the command MUST emit exactly one informational line listing `change-overview` among the missing AUDIT artifact names, because current metadata with a missing file is an inconsistency
-- **AND** the archive flow MUST proceed
-
-#### Scenario: interfaces is missing alongside a CORE gap
-
-- **WHEN** the `sai-archive` command runs for a change where `interfaces` is missing or not `done` and at least one CORE artifact is also missing or not `done`
-- **THEN** the command MUST halt with the existing single "Missing CORE artifact(s): <id1>, <id2>" error
-- **AND** the listed CORE ids MUST NOT include `interfaces`
-- **AND** the command MUST NOT emit any AUDIT soft warning
-
-#### Scenario: interfaces is missing alongside an AUDIT gap
-
-- **WHEN** the `sai-archive` command runs for a change where all four CORE artifacts are `done`, `interfaces` is missing or not `done`, and one or more AUDIT artifacts are also missing
-- **THEN** the command MUST emit exactly one informational line listing the missing AUDIT artifact names
-- **AND** the listed AUDIT ids MUST NOT include `interfaces`
-- **AND** the archive flow MUST proceed
-
 ### Requirement: CLI archive runs only when CORE is complete
 
 The `sai-archive` command SHALL run its classification check before archive mutation. When all required CORE artifacts are complete, AUDIT-only gaps SHALL remain informational and the coordinator SHALL then run exactly `openspec archive <name> --yes --json`. No OpenSpec skill is loaded and no manual synchronization or move is performed.
@@ -140,25 +71,6 @@ When an AUDIT artifact file exists and its content includes a "Not Applicable" h
 - **THEN** the command MUST emit the AUDIT soft warning listing only `accessibility`
 - **THEN** the archive flow MUST proceed
 
-### Requirement: Backfilled changes explicitly skip interfaces and change-overview
-
-When the `backfilled` field in `openspec/changes/<name>/.openspec.yaml` resolves to `true` (per the existing resolution rules in `sai/commands/archive/instructions.md`), the `sai-archive` Classification Check MUST treat `interfaces` and `change-overview` as if they were `done` for the purposes of the CORE and AUDIT checks, in addition to `design` and `tasks`. This is a robustness rule: `interfaces` has `requires: [tasks]` per ADR 0022 and `change-overview` has `requires: [interfaces]`, so a backfilled change cannot produce either; the explicit treatment prevents the backfill path from depending on a transitive absence.
-
-The requirement is at the behavior level, not the implementation level. The implementation MAY satisfy it by extending the backfill skip list to include `interfaces` and `change-overview`, OR by structuring the CORE/AUDIT checks so that both are excluded under the backfilled condition. Both implementations are conformant.
-
-#### Scenario: Backfilled change with proposal and specs only
-
-- **WHEN** the `sai-archive` command runs for a change where `backfilled === true` and only `proposal` and `specs` exist with status `done` (no `interfaces.md`, no `change-overview.md`, no `design.md`, no `tasks.md`, no `implementation.md`)
-- **THEN** the command MUST NOT halt with a CORE-missing diagnostic
-- **AND** the command MUST NOT emit any diagnostic mentioning `interfaces` or `change-overview`
-- **AND** the archive flow MUST proceed exactly as before this change (proposal + specs → archive)
-
-#### Scenario: Backfilled change where EXEMPT artifacts are incidentally present
-
-- **WHEN** the `sai-archive` command runs for a backfilled change and `interfaces.md` and/or `change-overview.md` exist on disk (manually authored, stale, or otherwise incidentally present)
-- **THEN** the command MUST treat `interfaces` and `change-overview` as skipped regardless of their on-disk status
-- **AND** the archive flow MUST proceed without halting on either artifact
-
 ### Requirement: Read-only delta comparison supplies informational CLI context
 
 The archive plan tool `sai/tools/archive-plan.js` SHALL compare delta specs with their matching main specs and report additions or differences as informational context. The comparison SHALL not expose a synchronization choice or perform writes; the coordinator or validated Direct Build execute continuation SHALL rely on the CLI archive command to synchronize and move the change.
@@ -167,3 +79,87 @@ The archive plan tool `sai/tools/archive-plan.js` SHALL compare delta specs with
 
 - **WHEN** a delta capability has no matching `openspec/specs/<capability>/spec.md`
 - **THEN** the plan reports `[ADD] <capability>` as informational context and the later CLI archive invocation remains responsible for creating the main spec and moving the change
+
+### Requirement: Artifact classification into CORE and AUDIT
+
+The `sai-archive` command SHALL classify the eight artifacts defined by the `sai-workflow` schema into two groups:
+
+- **CORE** (blocking): `proposal`, `specs`, `design`, `tasks`.
+- **AUDIT** (informational only): `review`, `security`, `performance`, `accessibility`.
+
+The classification SHALL be computed by the archive plan tool `sai/tools/archive-plan.js`, which reports it in the plan's `report_lines`, and `sai/commands/archive/instructions.md` SHALL describe that plan (no CLI flags, no environment variables, no schema changes). The tool SHALL classify eight artifacts in total, and neither the tool nor the instruction file SHALL refer to "ten", "eleven", `interfaces`, or `change-overview`.
+
+The `sai-archive` Classification Check SHALL evaluate the four CORE artifacts and the four AUDIT artifacts only. No artifact id outside those two groups SHALL appear in the "Missing CORE artifact(s)" halt message or the "informational: missing AUDIT artifact(s)" message under any input condition, and no third classification group exists.
+
+#### Scenario: The classification names eight artifacts
+
+- **WHEN** the `sai-archive` Classification Check is read
+- **THEN** it names eight artifacts in the CORE and AUDIT groups and contains no reference to eleven, ten, or nine artifacts
+
+#### Scenario: All eight artifacts are present and complete
+
+- **WHEN** the `sai-archive` command runs for a change whose eight `sai-workflow` artifacts all exist and have status `done` in `openspec status --change "<name>" --json`
+- **THEN** the command MUST proceed with the archive flow without emitting a CORE-missing or AUDIT-missing diagnostic
+- **AND** the command MUST NOT log any reference to a retired artifact id in the diagnostic output
+
+#### Scenario: Only AUDIT artifacts are missing
+
+- **WHEN** the `sai-archive` command runs for a change where all four CORE artifacts exist with status `done` and one or more of `review`, `security`, `performance`, `accessibility` are missing
+- **THEN** the command MUST emit one informational message listing the missing AUDIT artifact names
+- **AND** the command MUST proceed with the archive flow without invoking any confirmation prompt for the missing AUDIT artifacts
+
+#### Scenario: One or more CORE artifacts are missing
+
+- **WHEN** the `sai-archive` command runs for a change where any of `proposal`, `specs`, `design`, `tasks` is missing or has status other than `done`
+- **THEN** the command MUST halt immediately and print a single error message that lists every missing CORE artifact by name
+- **AND** the command MUST NOT perform the archive move and MUST NOT emit any AUDIT soft warning
+
+#### Scenario: No third classification group exists
+
+- **WHEN** the `sai-archive` command runs for a change where all four CORE and all four AUDIT artifacts are present with status `done`
+- **THEN** the command MUST proceed with the archive flow without halting, prompting, or emitting any diagnostic
+
+#### Scenario: A retired state key is ignored at archive time
+
+- **WHEN** the `sai-archive` command runs for a change whose `.openspec.yaml` still carries a retired `overview.state` key
+- **THEN** the command MUST ignore that key and emit no diagnostic for it
+- **AND** the archive flow MUST proceed
+
+#### Scenario: A retired artifact file emits no AUDIT line
+
+- **WHEN** the `sai-archive` command runs for a change that holds no `change-overview.md` file
+- **THEN** the command MUST emit no AUDIT line for it, because it is not a `sai-workflow` artifact
+- **AND** the archive flow MUST proceed
+
+#### Scenario: A retired artifact on disk does not join a CORE gap
+
+- **WHEN** the `sai-archive` command runs for a change where a retired artifact id is present on disk and at least one CORE artifact is also missing or not `done`
+- **THEN** the command MUST halt with the existing single "Missing CORE artifact(s): <id1>, <id2>" error
+- **AND** the listed CORE ids MUST NOT include the retired id
+- **AND** the command MUST NOT emit any AUDIT soft warning
+
+#### Scenario: A retired artifact on disk does not join an AUDIT gap
+
+- **WHEN** the `sai-archive` command runs for a change where all four CORE artifacts are `done`, a retired artifact id is present on disk, and one or more AUDIT artifacts are also missing
+- **THEN** the command MUST emit exactly one informational line listing the missing AUDIT artifact names
+- **AND** the listed AUDIT ids MUST NOT include the retired id
+- **AND** the archive flow MUST proceed
+
+### Requirement: Backfilled changes explicitly skip the design CORE artifacts
+
+When the `backfilled` field in `openspec/changes/<name>/.openspec.yaml` resolves to `true` (per the existing resolution rules in `sai/commands/archive/instructions.md`), the `sai-archive` Classification Check MUST treat `design` and `tasks` as if they were `done` for the purposes of the CORE check. This is a robustness rule: a backfilled change is reconstructed from a change document and produces no design phase, so the explicit treatment prevents the backfill path from depending on a transitive absence.
+
+The requirement is at the behavior level, not the implementation level. The implementation MAY satisfy it by naming `design` and `tasks` in the backfill skip list, OR by structuring the CORE check so that both are excluded under the backfilled condition. Both implementations are conformant.
+
+#### Scenario: Backfilled change with proposal and specs only
+
+- **WHEN** the `sai-archive` command runs for a change where `backfilled === true` and only `proposal` and `specs` exist with status `done` (no `design.md`, no `tasks.md`)
+- **THEN** the command MUST NOT halt with a CORE-missing diagnostic
+- **AND** the command MUST NOT emit any diagnostic naming `design` or `tasks`
+- **AND** the archive flow MUST proceed exactly as before this change (proposal + specs → archive)
+
+#### Scenario: Backfilled change where the design artifacts are incidentally present
+
+- **WHEN** the `sai-archive` command runs for a backfilled change and `design.md` or `tasks.md` exists on disk (manually authored, stale, or otherwise incidentally present)
+- **THEN** the command MUST treat `design` and `tasks` as skipped regardless of their on-disk status
+- **AND** the archive flow MUST proceed without halting on either artifact

@@ -102,47 +102,6 @@ The `Review edge cases` stage SHALL run the existing edge-case review when the u
 - **WHEN** `--fast-track` is active and the user advances into `Review edge cases`
 - **THEN** the mandatory review still runs and blocks crystallization until agreement
 
-### Requirement: Crystallize stage defers overview-language resolution
-
-The `Crystallize` stage SHALL run the size-based slicing assessment and the integration-point friction assessment — two orthogonal judgments — before emitting any `Ready to Propose` block. It SHALL NOT run a technical-uncertainty assessment and SHALL NOT run an uncertainty pause at this stage: that axis is evaluated at the close of the `Explore change` stage and, when taken, runs as the conditional POC stage before `Review edge cases`. The language gate SHALL run only after those two checks complete. It MUST NOT run overview-language gate 9 at stage entry; gate 9 is asked only as a conditional question in round 3 of the post-crystallization route round, beside the route question, and applies only when the route answer is `Plan - Unattended`.
-
-Entering the `Crystallize` stage SHALL be the only start of the crystallization sequence. The slicing assessment and language-gate sequence SHALL start only after the crystallization step file named by `next.follow` is fetched. Deterministic empty-set advancement into this stage SHALL have the same effect. From `Implementation details`, `next-step`, semantic list confirmation, and deterministic empty-set advancement SHALL be the equivalent ways to enter this stage; a `crystallize` token or a natural-language crystallization request SHALL NOT be a defined way to enter it.
-
-A POC is not a crystallized feature slice and does not clear or replace the stage TODO. The stage TODO is cleared only when feature crystallization begins emitting its first feature slice and the idea progress list takes the panel.
-
-#### Scenario: crystallization runs slicing then the crystallization gate
-
-- **WHEN** the progression enters the `Crystallize` stage
-- **THEN** the size and friction assessments run first and then gate 8 before a `Ready to Propose` block prints, with no uncertainty assessment and no uncertainty pause at this stage
-- **AND** overview-language gate 9 is not run during crystallization emission
-
-#### Scenario: natural-language entry into the stage crystallizes
-
-- **WHEN** the user names the `Crystallize` stage in natural language from the `Implementation details` stage without the `next-step` token or a list confirmation
-- **THEN** the request carries no prescribed advancement response, and when the progression does enter `Crystallize` both required assessments run before a block prints with overview-language gate 9 still deferred
-
-#### Scenario: an empty-list chain reaches crystallization in the same turn
-
-- **WHEN** the in-scope edge-case list and implementation-details list are both empty and the user advances the progression
-- **THEN** deterministic empty-set rules advance through both stages and the `Crystallize` entry runs the size and friction assessments before block emission
-- **AND** a POC taken earlier in the progression does not become a feature slice or clear the stage TODO
-
-#### Scenario: premature crystallize enters the review before slicing
-
-- **WHEN** the user asks to crystallize before the edge-case review has reached agreement
-- **THEN** no pending crystallization request is recorded, no `Ready to Propose` block prints, and the size and friction assessments run only after `next-step` reaches `Crystallize`
-
-#### Scenario: fast-track preserves stage and gate boundaries
-
-- **WHEN** `--fast-track` is active during crystallization and the later round 3 of the route round
-- **THEN** language questions resolve by their separate rules without weakening or skipping any stage, and without auto-approving or skipping any of the POC lane's stops when the lane is the current stage
-- **AND** mandatory edge-case review and staged progression remain neither skipped nor weakened
-
-#### Scenario: Crystallize fetches the follow-named step before assessments
-
-- **WHEN** explore enters the `Crystallize` stage and `/emit` returns `next.follow` naming the crystallization protocol
-- **THEN** that step file is fetched before the slicing assessment and language-gate sequence starts
-
 ### Requirement: A materially changed idea resets the stage progression
 
 When the idea under exploration materially changes into a new stable idea, `sai-explore` SHALL close the current sidecar session and spawn a fresh one, resetting the stage progression to the `Explore change` stage: the stage TODO re-renders with `Explore change` as the `in_progress` stage and the remaining stages `pending`, completed stages are no longer rendered as completed, and previously agreed lists are discarded for the new idea's progression. The reset SHALL NOT re-run the edge-case review by itself: a fresh review is entered only when the new idea advances into the `Review edge cases` stage. The reset SHALL NOT change the Closure State handling of the new idea (a new `active-uncrystallized` lifecycle).
@@ -350,3 +309,43 @@ Approach comparison SHALL remain conversation-only discovery within Explore chan
 #### Scenario: Comparison adds no execution authority
 - **WHEN** approaches are compared or the user selects an approach
 - **THEN** comparison neither replaces technical experiments nor authorizes implementation or a route and introduces no additional stage, persistent state, event, panel entry, or instruction file
+
+### Requirement: Crystallize stage runs the slicing assessment and the crystallization language gate
+
+The `Crystallize` stage SHALL run the size-based slicing assessment and the integration-point friction assessment — two orthogonal judgments — before emitting any `Ready to Propose` block. It SHALL NOT run a technical-uncertainty assessment and SHALL NOT run an uncertainty pause at this stage: that axis is evaluated at the close of the `Explore change` stage and, when taken, runs as the conditional POC stage before `Review edge cases`. The language gate SHALL run only after those two checks complete.
+
+Entering the `Crystallize` stage SHALL be the only start of the crystallization sequence. The slicing assessment and language-gate sequence SHALL start only after the crystallization step file named by `next.follow` is fetched. Deterministic empty-set advancement into this stage SHALL have the same effect. From `Implementation details`, `next-step`, semantic list confirmation, and deterministic empty-set advancement SHALL be the equivalent ways to enter this stage; a `crystallize` token or a natural-language crystallization request SHALL NOT be a defined way to enter it.
+
+A POC is not a crystallized feature slice and does not clear or replace the stage TODO. The stage TODO is cleared only when feature crystallization begins emitting its first feature slice and the idea progress list takes the panel.
+
+#### Scenario: crystallization runs slicing then the crystallization gate
+
+- **WHEN** the progression enters the `Crystallize` stage
+- **THEN** the size and friction assessments run first and then gate 8 before a `Ready to Propose` block prints, with no uncertainty assessment and no uncertainty pause at this stage
+
+#### Scenario: natural-language entry into the stage crystallizes
+
+- **WHEN** the user names the `Crystallize` stage in natural language from the `Implementation details` stage without the `next-step` token or a list confirmation
+- **THEN** the request carries no prescribed advancement response, and when the progression does enter `Crystallize` both required assessments run before a block prints
+
+#### Scenario: an empty-list chain reaches crystallization in the same turn
+
+- **WHEN** the in-scope edge-case list and implementation-details list are both empty and the user advances the progression
+- **THEN** deterministic empty-set rules advance through both stages and the `Crystallize` entry runs the size and friction assessments before block emission
+- **AND** a POC taken earlier in the progression does not become a feature slice or clear the stage TODO
+
+#### Scenario: premature crystallize enters the review before slicing
+
+- **WHEN** the user asks to crystallize before the edge-case review has reached agreement
+- **THEN** no pending crystallization request is recorded, no `Ready to Propose` block prints, and the size and friction assessments run only after `next-step` reaches `Crystallize`
+
+#### Scenario: fast-track preserves stage and gate boundaries
+
+- **WHEN** `--fast-track` is active during crystallization and the later round 3 of the route round
+- **THEN** language questions resolve by their separate rules without weakening or skipping any stage, and without auto-approving or skipping any of the POC lane's stops when the lane is the current stage
+- **AND** mandatory edge-case review and staged progression remain neither skipped nor weakened
+
+#### Scenario: Crystallize fetches the follow-named step before assessments
+
+- **WHEN** explore enters the `Crystallize` stage and `/emit` returns `next.follow` naming the crystallization protocol
+- **THEN** that step file is fetched before the slicing assessment and language-gate sequence starts
