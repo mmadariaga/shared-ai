@@ -48,27 +48,19 @@ function removeTempDir(dir) {
 }
 
 // ─── Step 3: spec-design-review-progress-step — interface stubs ────────────
-// The Step 3 interface stubs expose the required contract symbols (the
-// opted-in six-step and unopted five-step design progress plans and the
-// retired step ids) as pure data with no
+// The Step 3 interface stubs expose the required contract symbols (the live
+// design progress step ids and the retired step ids) as pure data with no
 // production logic. The assertions below compare the production instruction
 // surface against these stubs, so a RED run fails until the GREEN body lands
 // the contract.
 
-const OPTED_IN_DESIGN_PROGRESS_PLAN = [
-  ['prereqs-resolution', 'Resolve change'],
-  ['research', 'Research and resolve open questions'],
-  ['design', 'Write design.md'],
-  ['tasks', 'Write tasks.md'],
-  ['interfaces', 'Write interfaces.md'],
-  ['overview', 'Generate change-overview.md'],
+const DESIGN_PROGRESS_PLAN_IDS = [
+  'prereqs-resolution',
+  'research',
+  'design',
+  'tasks',
+  'interfaces',
 ];
-const UNOPTED_DESIGN_PROGRESS_PLAN = OPTED_IN_DESIGN_PROGRESS_PLAN.slice(0, -1);
-const OPTED_IN_DESIGN_PROGRESS_PLAN_LINES = OPTED_IN_DESIGN_PROGRESS_PLAN
-  .map(([id, label]) => `${id}: "${label}"`);
-const UNOPTED_DESIGN_PROGRESS_PLAN_LINES = UNOPTED_DESIGN_PROGRESS_PLAN
-  .map(([id, label]) => `${id}: "${label}"`);
-const DESIGN_PROGRESS_PLAN_IDS = OPTED_IN_DESIGN_PROGRESS_PLAN.map(([id]) => id);
 const RETIRED_DESIGN_PLAN_IDS = ['specs-approval', 'artifacts', 'review'];
 
 function declaredStepLines(source) {
@@ -98,26 +90,6 @@ function declaredStepLines(source) {
     lines.push(`${id}: "${label}"`);
   }
   return lines;
-}
-
-function countPlanOccurrences(lines, plan) {
-  let count = 0;
-  for (let start = 0; start <= lines.length - plan.length; start += 1) {
-    if (plan.every((line, index) => lines[start + index] === line)) count += 1;
-  }
-  return count;
-}
-
-function assertPlanVariants(source, owner) {
-  const lines = declaredStepLines(source);
-  assert.ok(
-    countPlanOccurrences(lines, OPTED_IN_DESIGN_PROGRESS_PLAN_LINES) >= 1,
-    `${owner} should declare the opted-in six-step plan`,
-  );
-  assert.ok(
-    countPlanOccurrences(lines, UNOPTED_DESIGN_PROGRESS_PLAN_LINES) >= 2,
-    `${owner} should declare the unopted five-step plan separately from the opted-in prefix`,
-  );
 }
 
 function writeFixture(root, relativePath, content) {

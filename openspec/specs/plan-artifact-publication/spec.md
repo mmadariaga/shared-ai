@@ -7,10 +7,10 @@ Publish the complete plan of the current change for review through exact authori
 
 ### Requirement: Inspect complete current-change plan before inclusion
 
-The publication action SHALL run without questions under the run's recorded `yes` publication answer. It SHALL resolve the destination without asking and SHALL run `plan-query`, which enumerates current-change proposal, design, tasks, interfaces, control metadata, specifications and optional overview, including pending content, tracked deletions, ignored paths and the source branch. The request description SHALL NOT claim a documents-only request, because other committed changes on the branch also enter it. A detached HEAD, a missing plan, an unresolved provider, an ambiguous remote or target branch, or an unavailable destination SHALL skip only publication and SHALL name the missing fact.
+The publication action SHALL run without questions under the run's recorded `yes` publication answer. It SHALL resolve the destination without asking and SHALL run `plan-query`, which enumerates current-change proposal, design, tasks, interfaces, control metadata, and specifications, including pending content, tracked deletions, ignored paths and the source branch. The request description SHALL NOT claim a documents-only request, because other committed changes on the branch also enter it. A detached HEAD, a missing plan, an unresolved provider, an ambiguous remote or target branch, or an unavailable destination SHALL skip only publication and SHALL name the missing fact.
 
 #### Scenario: Ignored plan documents are present
-- **WHEN** the completed plan includes ignored metadata, specifications or overview
+- **WHEN** the completed plan includes ignored metadata or specifications
 - **THEN** `plan-query` lists those files, and the inclusion commit force-adds only those listed ignored paths.
 
 #### Scenario: Branch contains other committed changes

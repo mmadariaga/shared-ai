@@ -5,27 +5,26 @@ TBD: define the canonical layout for command-owned instruction files.
 
 ## Requirements
 
-### Requirement: Command-owned instruction files SHALL live beside the command that consumes them
+### Requirement: Decision-record index templates live beside the command that consumes them
 
-The canonical source layout MUST place the design overview generation instruction under `sai/commands/design/` and the ADR/DDR index templates under `sai/commands/implement/`, retaining their established filenames.
+The canonical source layout MUST place the ADR/DDR index templates under `sai/commands/implement/`, retaining their established filenames.
 
-Runtime consumers that name the overview generation instruction — including the design-worker overview-generation dispatch Fetch target and any path named inside the workflow schema's `change-overview` embedded `instruction:` text — SHALL resolve `sai/commands/design/change-overview.md`. They SHALL NOT resolve or project the retired root path `sai/change-overview.md` as the live contract location.
+Runtime consumers that name an index template SHALL resolve `sai/commands/implement/adr-index.template.md` or `sai/commands/implement/ddr-index.template.md`. They SHALL NOT resolve or project the retired root paths `sai/adr-index.template.md` or `sai/ddr-index.template.md` as the live template locations.
 
-The workflow schema has no separate artifact `path` field for the generation contract source; the live contract location appears only inside the embedded `instruction:` prose (and in design-worker dispatch Fetch targets). That embedded `instruction:` text SHALL name `sai/commands/design/change-overview.md` as the generation contract and SHALL NOT name the retired `sai/change-overview.md` destination as the live contract location.
+The workflow schema has no separate artifact `path` field for the index templates; their live location appears only where a card names it. No schema artifact or embedded `instruction:` names a retired root path as a live location.
 
 #### Scenario: Resolve the command-owned source files
 
-- **WHEN** the source inventory resolves the overview instruction or either decision-record index template
-- **THEN** it SHALL resolve `sai/commands/design/change-overview.md`, `sai/commands/implement/adr-index.template.md`, or `sai/commands/implement/ddr-index.template.md` respectively, and SHALL not resolve the former `sai/` root paths
+- **WHEN** the source inventory resolves either decision-record index template
+- **THEN** it SHALL resolve `sai/commands/implement/adr-index.template.md` or `sai/commands/implement/ddr-index.template.md` respectively, and SHALL not resolve the former `sai/` root paths
 
-#### Scenario: overview-generation dispatch Fetch targets the command-owned path
+#### Scenario: index template Fetch targets the command-owned path
 
-- **WHEN** the design worker transports the shared overview-generation contract to the generation subagent
-- **THEN** the Fetch target is `@sai/commands/design/change-overview.md`
-- **AND** the dispatch does not Fetch `@sai/change-overview.md` or any other retired root path as the live contract
+- **WHEN** a card loads an index template
+- **THEN** its Fetch target is `@sai/commands/implement/adr-index.template.md` or `@sai/commands/implement/ddr-index.template.md`
+- **AND** it does not Fetch a retired root path as the live template
 
-#### Scenario: workflow schema instruction names the command-owned overview path
+#### Scenario: the workflow schema names no retired template location
 
-- **WHEN** the workflow schema's `change-overview` embedded `instruction:` text names the generation contract source
-- **THEN** that text names `sai/commands/design/change-overview.md`
-- **AND** it does not name the retired `sai/change-overview.md` destination as the live contract location
+- **WHEN** the workflow schema is read
+- **THEN** it declares no `change-overview` artifact and no `interfaces` artifact, and names no retired root path as a live location

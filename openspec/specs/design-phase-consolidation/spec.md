@@ -6,16 +6,16 @@ Define the consolidated design phase: `sai/commands/design/phase-contract.md` as
 ## Requirements
 
 ### Requirement: coordinator-and-worker-plan-parity
-The coordinator and the worker SHALL resolve to the same progress-plan variant for a given invocation, selected from raw `--overview-lang` token presence: a present token selects the opted-in six-step plan, an absent token selects the unopted five-step plan. Neither plan contains a `review` step. Because both read the same canonical declaration, parity holds by construction rather than by duplicated enumeration.
+The coordinator and the worker SHALL resolve to the same design progress plan for a given invocation. The plan contains no `review` step and no `overview` step. Because both read the same canonical declaration, parity holds by construction rather than by duplicated enumeration.
 
 #### Scenario: Present token selects the seven-step plan
-- **WHEN** an invocation envelope contains an `--overview-lang` token in any form
-- **THEN** both surfaces resolve the six-step plan whose ordered step ids are `prereqs-resolution`, `research`, `design`, `tasks`, `interfaces`, `overview`
+- **WHEN** an invocation envelope carries an option token
+- **THEN** both surfaces resolve the same single design progress plan, whose ordered step ids are `prereqs-resolution`, `research`, `design`, `tasks`, `interfaces`
 
 #### Scenario: Absent token selects the six-step plan
-- **WHEN** an invocation envelope contains no `--overview-lang` token
-- **THEN** both surfaces resolve the five-step plan whose ordered step ids are `prereqs-resolution`, `research`, `design`, `tasks`, `interfaces`
-- **AND** the `overview` step is omitted with no replacement step in its position
+- **WHEN** an invocation envelope carries no option token
+- **THEN** both surfaces resolve the same single design progress plan, whose ordered step ids are `prereqs-resolution`, `research`, `design`, `tasks`, `interfaces`
+- **AND** no `overview` step exists in that plan
 
 ### Requirement: file-manifest-algorithm-lives-with-its-input
 

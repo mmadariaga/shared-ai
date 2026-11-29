@@ -84,24 +84,24 @@ A design worker `needs_input` question raised during the chained design phase SH
 - **WHEN** a design worker question could seemingly be answered from the explore conversation but is not determined by the crystallized block, the spec artifacts, or the design artifacts
 - **THEN** explore treats the answer as ungrounded and escalates the question
 
-### Requirement: Chained design phase ends with supervised completion and chains no later phase
+### Requirement: The chained design phase ends with supervised completion and chains no later phase
 
-When the chained design phase reaches convergence or cap exhaustion, explore SHALL apply the shared artifact feedback gate with `mode = supervised`. If the invocation explicitly supplied `--overview-lang <language>`, the gate SHALL execute the Continue next-action (overview generation) exactly once, as a same-worker generation-trigger continuation that explicitly names `@sai/commands/design/steps/overview.md` and that is the sole overview generation of the invocation, because the supervised adapter seeds the unopted machine variant and delivers no `overview` pointer earlier; if the flag is absent, it SHALL execute the no-generation design terminal exactly once. These routes are mutually exclusive and exactly one SHALL execute per invocation, selected solely by the active design envelope's flag presence. Explore SHALL then emit design-phase supervised completion at most once, emit the design completion sentence at most once, suppress the standalone `/sai-2-design` navigation sentence for this supervised run, emit exactly one `Next step: run /sai-build {name}.` handoff, emit no `sai-3 was not run.` text, and dispatch no later phase. A failed or cancelled design worker SHALL end the supervised run under its lifecycle result without auto-proceeding either route, leave the change retryable, and keep the existing autonomy reporting behavior.
+When the chained design phase reaches convergence or cap exhaustion, explore SHALL apply the shared artifact feedback gate with `mode = supervised` and close the design phase through its single design terminal. The design phase has no flag-selected route. Explore SHALL emit design-phase supervised completion at most once, emit the design completion sentence at most once, suppress the standalone `/sai-2-design` navigation sentence for this supervised run, emit exactly one `Next step: run /sai-build {name}.` handoff, emit no `sai-3 was not run.` text, and dispatch no later phase. A failed or cancelled design worker SHALL end the supervised run under its lifecycle result, leave the change retryable, and keep the existing autonomy reporting behavior.
 
-#### Scenario: Chained opted-in design converges
+#### Scenario: Chained design converges after review
 
-- **WHEN** an opted-in chained design phase converges after its review rounds and feedback handling
-- **THEN** overview generation runs once with the explicit language through a generation-trigger continuation naming `@sai/commands/design/steps/overview.md`, explore emits design-phase supervised completion, does not relay the standalone `/sai-2-design` navigation sentence, emits exactly one `Next step: run /sai-build {name}.` handoff, and does not emit `sai-3 was not run.`
+- **WHEN** a chained design phase converges after its review rounds and feedback handling
+- **THEN** the phase closes through its single design terminal, explore emits design-phase supervised completion, does not relay the standalone `/sai-2-design` navigation sentence, emits exactly one `Next step: run /sai-build {name}.` handoff, and does not emit `sai-3 was not run.`
 
-#### Scenario: Chained unopted-in design converges
+#### Scenario: Chained design converges through the build handoff
 
-- **WHEN** a chained design phase converges without `--overview-lang`
-- **THEN** no overview generator is dispatched and no new overview lifecycle state is written, explore emits design-phase supervised completion and the build handoff, and dispatches no later-phase worker
+- **WHEN** a chained design phase converges
+- **THEN** explore emits design-phase supervised completion and the build handoff, and dispatches no later-phase worker
 
-#### Scenario: Chained unopted-in design exhausts the cap
+#### Scenario: Chained design exhausts the cap through the build handoff
 
-- **WHEN** an unopted-in chained design phase exhausts its three-round cap
-- **THEN** cap exhaustion remains a non-failure outcome, the build handoff is emitted, and the no-generation design terminal closes the phase without an overview progress step or later-phase dispatch
+- **WHEN** a chained design phase exhausts its three-round cap
+- **THEN** cap exhaustion remains a non-failure outcome, the build handoff is emitted, and the design terminal closes the phase without a later-phase dispatch
 
 #### Scenario: Chained design converges
 

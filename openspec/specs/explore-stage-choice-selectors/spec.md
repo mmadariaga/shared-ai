@@ -115,9 +115,9 @@ When the explored idea materially changes into a new stable idea, `sai-explore` 
 - **THEN** no edge-case question or later selector is shown solely because of the reset
 - **AND** the new idea waits for an explicit `next-step`
 
-### Requirement: Selector localization does not opt into overview generation
+### Requirement: Selector localization follows the conversation language
 
-The selector question, option labels, and selector-adjacent prose SHALL follow the conversation language. The literal `next-step` token SHALL remain unchanged wherever the existing contract names that token. Selector interaction SHALL not select or infer an overview language. Unless a separately supported explicit overview-language opt-in is supplied outside this selector flow, the overview language carried by a resulting `Ready to Propose` block SHALL be the literal `None`, and the selector SHALL not authorize overview generation.
+The selector question, option labels, and selector-adjacent prose SHALL follow the conversation language. The literal `next-step` token SHALL remain unchanged wherever the existing contract names that token. Selector interaction SHALL select or infer no language or generation decision beyond its own stage choice.
 
 #### Scenario: selector prose is localized without translating the token
 
@@ -125,8 +125,8 @@ The selector question, option labels, and selector-adjacent prose SHALL follow t
 - **THEN** its question, labels, and surrounding prose use the conversation language
 - **AND** any explicit reference to the advancement token remains the literal `next-step`
 
-#### Scenario: selector flow defaults overview language to None
+#### Scenario: selector flow carries no language decision
 
-- **WHEN** the selector flow eventually emits a `Ready to Propose` block without a separate explicit overview-language opt-in
-- **THEN** the block carries `**Overview language**: None`
-- **AND** no overview-generation authorization is inferred from either selector
+- **WHEN** the selector flow eventually emits a `Ready to Propose` block
+- **THEN** the block carries no language decision taken from either selector
+- **AND** no generation authorization is inferred from either selector

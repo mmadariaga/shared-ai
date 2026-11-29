@@ -7,7 +7,7 @@ TBD - created by archiving change bounded-worker-recovery. Update Purpose after 
 
 ### Requirement: Planning failure evidence remains lifecycle-only
 
-The worker-authored classification and evidence SHALL be returned only in the closed lifecycle result. The worker SHALL not persist `failure_class`, `unrecoverable`, routing diagnosis, Cause Locus, diagnosis keys, attempt counts, or repair history in proposal, spec, design, task, interface, overview, glossary, or `.openspec.yaml` artifacts.
+The worker-authored classification and evidence SHALL be returned only in the closed lifecycle result. The worker SHALL not persist `failure_class`, `unrecoverable`, routing diagnosis, Cause Locus, diagnosis keys, attempt counts, or repair history in proposal, spec, design, task, interface, glossary, or `.openspec.yaml` artifacts.
 
 #### Scenario: A failed planning result has no durable recovery trace
 - **WHEN** a standalone planning worker returns a classified failure
@@ -86,36 +86,13 @@ Workers SHALL classify failures by the worker-authored closed failure class that
 - **THEN** the coordinator SHALL use its own Verification Checklist and path evidence to determine clean versus non-clean closure and cause locus
 - **AND** the worker's class and summary SHALL not replace coordinator verification
 
-### Requirement: Overview generator failures propagate without collapsing envelope violations
-
-When the design worker receives a valid five-field overview-generator result, it SHALL copy that result's `failure_kind` into the outer failed worker's `failure_class` without translating `blocking-contradiction`, `validation-failed`, `generation-error`, or `dispatch-failed`. When the parent detects that the dispatched generator result is malformed, empty, or otherwise violates the generator envelope contract, the design worker SHALL use `failure_class: envelope-contract-violation` rather than collapsing the route into `generation-error`. The existing durable overview state and diagnostic keys SHALL continue to use their current mapping rules for unrecovered failures; a recovery continuation that returns `completed` SHALL instead commit `overview.state: current` and clear both diagnostic keys. The shared non-clean-closure route SHALL not change this design-specific classification or require a direct edit to the design worker surface.
-
-#### Scenario: Generator failure kind reaches the worker result
-
-- **WHEN** the overview generator returns a valid failed envelope with `failure_kind: validation-failed`
-- **THEN** the design worker's failed lifecycle outcome SHALL carry `failure_class: validation-failed`
-- **AND** SHALL preserve the generator's non-empty diagnostic in the worker-authored summary and existing durable carrier
-
-#### Scenario: Malformed generator envelope gets its own class
-
-- **WHEN** a dispatched generator emits an unknown field, missing field, empty result, or invalid five-field value
-- **THEN** the design worker SHALL return `failure_class: envelope-contract-violation`
-- **AND** SHALL not classify the outer worker failure as `generation-error`
-- **AND** SHALL preserve the potentially affected overview path and current durable diagnostic behavior
-
-#### Scenario: Dispatch failure keeps its generator class
-
-- **WHEN** the parent cannot acknowledge the nested overview-generation dispatch
-- **THEN** the parent-authored generator envelope SHALL retain `failure_kind: dispatch-failed`
-- **AND** the outer failed worker outcome SHALL carry `failure_class: dispatch-failed`
-
 ### Requirement: Repair verification belongs to the worker
 
 The worker SHALL own verification of a worker-side recovery repair and SHALL return `completed` only after the relevant artifact or lifecycle state satisfies the phase contract. The coordinator SHALL forward the worker's classification and summary verbatim for navigation and SHALL not pretend that a worker result is coordinator verification. A phase coordinator that owns independent verification — including Apply's Step Verification Checklist, baseline, allowed-file, and report comparison — SHALL perform that verification itself after the worker result or continuation and SHALL use its evidence to classify clean versus non-clean closure. Routing the result SHALL preserve both authorities without reading artifacts or inventing technical evidence.
 
 #### Scenario: Valid nested-envelope failure is repaired in place
 
-- **WHEN** an overview file is valid and the only failure is a nested generator envelope-contract violation
+- **WHEN** an artifact is valid and the only failure is a nested result envelope-contract violation
 - **THEN** the same worker MAY repair the reporting boundary and verify the existing artifact
 - **AND** it SHALL return `completed` only after that verification
 

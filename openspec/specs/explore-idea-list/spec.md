@@ -291,9 +291,34 @@ The idea progress list SHALL preserve a completed slice's progress states while 
 - **WHEN** the idea panel renders before or after emission
 - **THEN** the idea-list step rules govern ownership with boot carrying only the marker
 
-### Requirement: idea-list-review-loop-in-progress-state
+### Requirement: Idea-list panel ownership
 
-When the post-crystallization review loop (`sai/commands/explore/steps/review-loop.md`) begins processing a change, the active review check SHALL be selected once as the first review item of that slice in fixed order — reviewed-sai-1 if not marked completed, otherwise reviewed-sai-2 — that is not marked completed; when both review items are marked completed, no item of the slice SHALL render `in_progress`. While the loop processes the change, the selected active review check SHALL render `in_progress`. The active SHALL be a sticky reference: it SHALL NOT be recomputed from any later mark or clear of a review item, and it SHALL move only forward, and only when it is itself marked completed. The active item SHALL persist across review transactions and per-change picker re-shows while the loop processes the change, until it is marked completed. When the active item is marked completed by a tally reporting `High=0` — from a `Review sai-1's artifacts`, `Review sai-2's artifacts`, or `Review change-overview` transaction — the active SHALL advance to the slice's next review item not marked completed, and when none remains no item of the slice SHALL render `in_progress`. A completed review over the active item that reports at least one High finding SHALL leave the item not marked completed, SHALL keep it the active item, and SHALL keep it rendering `in_progress`; marking-clear wording applies only to previously marked items. A review that clears a review item other than the active one SHALL NOT move the active. Selecting `Skip` for the change, selecting `Exit review loop`, or closing the loop, SHALL resolve the change's in-progress item to render `pending`. The state is render-only: setting, advancing, or resolving it SHALL NOT mark or clear any item, and the evidence-based marking hooks (`explore-review-evidence-marking` requirements `review-item-no-high-pass-marks`, `review-item-per-slice-targeting`, and `review-item-evidence-only-marking`) SHALL remain unchanged. The research item and slice-crystallization items SHALL never render `in_progress`.
+While a `sai-explore` chat is active and the idea progress list has rendered — from its first render at the first slice identification onward — the harness's native task panel's declared owner SHALL be the session's idea progress list, exclusive in that the list never coexists with entries from any other surface and every one of its renders leaves the panel holding exactly the full idea list with no foreign entries, realized through the render outcome of `idea-list-panel-lifecycle`. Before the idea list's first render, the panel's declared owner SHALL be the pre-crystallization stage TODO (`explore-pre-crystallization-stages`), which renders during active exploration and is cleared at crystallization when the idea list takes the panel. A future surface that needs the panel during an active explore chat SHALL renegotiate the ownership rule rather than write alongside the idea progress list. The ownership rule SHALL be stated in `sai/commands/explore/instructions.md` and SHALL NOT be written into any routed worker binding file or idea-list adapter file under `sai/adapters/{claude,opencode}/`. No plan-based list SHALL render on the panel during a supervised run, and standalone `/sai-1-spec` and `/sai-2-design` progress rendering SHALL remain governed by their own cards.
+
+#### Scenario: ownership excludes other emitters
+
+- **WHEN** a supervised run is active and the idea progress list holds panel ownership
+- **THEN** no other producer emits to the panel: no routed phase plan or other list appears alongside the idea progress list
+
+#### Scenario: pre-crystallization ownership belongs to the stage TODO
+
+- **WHEN** a `sai-explore` chat is actively exploring and no slice has been identified yet
+- **THEN** the panel holds the pre-crystallization stage TODO and no idea-list entry renders
+
+#### Scenario: exclusivity holds outside supervised runs
+
+- **WHEN** a `sai-explore` chat is active outside a supervised run and the idea progress list renders
+- **THEN** no other surface's entries appear alongside the idea progress list: the render displaces whatever the panel holds, and the list never coexists with foreign entries
+
+#### Scenario: the rule lives in explore's contract
+
+- **WHEN** the ownership rule's location is inspected
+- **THEN** it is stated in `sai/commands/explore/instructions.md`
+- **AND** it is absent from every routed worker binding and idea-list adapter file
+
+### Requirement: The review loop tracks one active review check in progress
+
+When the post-crystallization review loop (`sai/commands/explore/steps/review-loop.md`) begins processing a change, the active review check SHALL be selected once as the first review item of that slice in fixed order — reviewed-sai-1 if not marked completed, otherwise reviewed-sai-2 — that is not marked completed; when both review items are marked completed, no item of the slice SHALL render `in_progress`. While the loop processes the change, the selected active review check SHALL render `in_progress`. The active SHALL be a sticky reference: it SHALL NOT be recomputed from any later mark or clear of a review item, and it SHALL move only forward, and only when it is itself marked completed. The active item SHALL persist across review transactions and per-change picker re-shows while the loop processes the change, until it is marked completed. When the active item is marked completed by a tally reporting `High=0` — from a `Review sai-1's artifacts` or `Review sai-2's artifacts` transaction — the active SHALL advance to the slice's next review item not marked completed, and when none remains no item of the slice SHALL render `in_progress`. A completed review over the active item that reports at least one High finding SHALL leave the item not marked completed, SHALL keep it the active item, and SHALL keep it rendering `in_progress`; marking-clear wording applies only to previously marked items. A review that clears a review item other than the active one SHALL NOT move the active. Selecting `Skip` for the change, selecting `Exit review loop`, or closing the loop, SHALL resolve the change's in-progress item to render `pending`. The state is render-only: setting, advancing, or resolving it SHALL NOT mark or clear any item, and the evidence-based marking hooks (`explore-review-evidence-marking` requirements `review-item-marking-follows-completed-reviews`, `review-item-per-slice-targeting`, and `review-item-evidence-only-marking`) SHALL remain unchanged. The research item and slice-crystallization items SHALL never render `in_progress`.
 
 The Plan - Unattended route SHALL set no review item `in_progress`: it renders only its route entries `sai-1`, `sai-2`, and `Implement`, because its review rounds belong to the `/sai-plan` coordinator.
 
@@ -332,9 +357,9 @@ The Plan - Unattended route SHALL set no review item `in_progress`: it renders o
 - **WHEN** a `Review sai-1's artifacts` transaction closes with `High=0`, marking the active reviewed-sai-1 item completed and advancing the active to reviewed-sai-2
 - **THEN** the list renders exactly once, after both the mark and the advance have been applied, showing reviewed-sai-1 `completed` and reviewed-sai-2 `in_progress`
 
-#### Scenario: a change-overview pass can complete the active sai-2 item
+#### Scenario: a sai-2 pass can complete the active sai-2 item
 
-- **WHEN** the active reviewed-sai-2 item is marked completed by a completed `Review change-overview` transaction closing with `High=0`
+- **WHEN** the active reviewed-sai-2 item is marked completed by a `Review sai-2's artifacts` transaction closing with `High=0`
 - **THEN** no item of the slice renders `in_progress`, because reviewed-sai-1 is already marked completed and no uncompleted review check remains
 
 #### Scenario: a High-finding review keeps the active item in progress
@@ -366,28 +391,3 @@ The Plan - Unattended route SHALL set no review item `in_progress`: it renders o
 
 - **WHEN** the Plan - Unattended route follows `/sai-plan` for a slice
 - **THEN** `sai-1` renders `in_progress` while the spec segment runs and no reviewed-sai-1 or reviewed-sai-2 item is set `in_progress` by the route
-
-### Requirement: Idea-list panel ownership
-
-While a `sai-explore` chat is active and the idea progress list has rendered — from its first render at the first slice identification onward — the harness's native task panel's declared owner SHALL be the session's idea progress list, exclusive in that the list never coexists with entries from any other surface and every one of its renders leaves the panel holding exactly the full idea list with no foreign entries, realized through the render outcome of `idea-list-panel-lifecycle`. Before the idea list's first render, the panel's declared owner SHALL be the pre-crystallization stage TODO (`explore-pre-crystallization-stages`), which renders during active exploration and is cleared at crystallization when the idea list takes the panel. A future surface that needs the panel during an active explore chat SHALL renegotiate the ownership rule rather than write alongside the idea progress list. The ownership rule SHALL be stated in `sai/commands/explore/instructions.md` and SHALL NOT be written into any routed worker binding file or idea-list adapter file under `sai/adapters/{claude,opencode}/`. No plan-based list SHALL render on the panel during a supervised run, and standalone `/sai-1-spec` and `/sai-2-design` progress rendering SHALL remain governed by their own cards.
-
-#### Scenario: ownership excludes other emitters
-
-- **WHEN** a supervised run is active and the idea progress list holds panel ownership
-- **THEN** no other producer emits to the panel: no routed phase plan or other list appears alongside the idea progress list
-
-#### Scenario: pre-crystallization ownership belongs to the stage TODO
-
-- **WHEN** a `sai-explore` chat is actively exploring and no slice has been identified yet
-- **THEN** the panel holds the pre-crystallization stage TODO and no idea-list entry renders
-
-#### Scenario: exclusivity holds outside supervised runs
-
-- **WHEN** a `sai-explore` chat is active outside a supervised run and the idea progress list renders
-- **THEN** no other surface's entries appear alongside the idea progress list: the render displaces whatever the panel holds, and the list never coexists with foreign entries
-
-#### Scenario: the rule lives in explore's contract
-
-- **WHEN** the ownership rule's location is inspected
-- **THEN** it is stated in `sai/commands/explore/instructions.md`
-- **AND** it is absent from every routed worker binding and idea-list adapter file

@@ -9,7 +9,7 @@ Make the native question tools explicit at each applicable Explore question defi
 
 Applicable closed-choice question definitions under `sai/commands/explore/steps/` SHALL locally reference the "Closed-choice prompts" rule in `sai/policies/remember.md` and name `AskUserQuestion` on Claude Code and `question` on opencode. A general instruction or an instruction at a neighboring question SHALL NOT replace this local instruction.
 
-This applies to issue work, drift and shortcut questions; open decisions; artifact-review, crystallization and overview language questions; maturity and later-stage selectors; backlog, branch, assignment, publication and base questions; retry-or-skip and existing-branch questions; route and continuation questions; pending Direct Build intervention; spec and design closed-choice escalations; per-change review selection; uncertainty go/no-go; and POC candidate-winner selection. Existing complete definitions remain covered without unnecessary rewriting.
+This applies to issue work, drift and shortcut questions; open decisions; artifact-review and crystallization language questions; maturity and later-stage selectors; backlog, branch, assignment, publication and base questions; retry-or-skip and existing-branch questions; route and continuation questions; pending Direct Build intervention; spec and design closed-choice escalations; per-change review selection; uncertainty go/no-go; and POC candidate-winner selection. Existing complete definitions remain covered without unnecessary rewriting.
 
 #### Scenario: Several questions share one step file
 - **WHEN** a step file defines several applicable closed-choice questions

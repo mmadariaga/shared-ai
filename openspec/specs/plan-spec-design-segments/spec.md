@@ -51,20 +51,6 @@ The coordinators `sai/commands/spec/coordinator.md` and `sai/commands/design/coo
 - **WHEN** `/sai-2-design {name}` runs on a change without `proposal.md` or specs
 - **THEN** it prints the design startup literal naming the absent items and `/sai-1-spec`, and dispatches no worker
 
-### Requirement: The overview is a separate continuation sent only with --overview-lang
-
-`/sai-2-design` SHALL accept `--overview-lang <language>` with exactly one non-empty language token; an option without a value, a value starting with `--`, or a second occurrence SHALL print `Cannot start /sai-2-design: --overview-lang takes exactly one language, as in --overview-lang Spanish.` and end. After the review ends and the checks pass, and only when the option carried a language, the coordinator SHALL send the design worker one continuation whose first line is `Follow @sai/commands/design/steps/overview.md`, to generate `change-overview.md` with no source regeneration. Without the option, no overview SHALL be generated. The overview SHALL NOT be a step of the design step machine.
-
-#### Scenario: no option means no overview
-
-- **WHEN** `/sai-2-design {name}` runs without `--overview-lang`
-- **THEN** no overview continuation is sent and no `change-overview.md` is generated
-
-#### Scenario: the option sends one overview continuation
-
-- **WHEN** `/sai-2-design {name} --overview-lang Spanish` completes its review and checks
-- **THEN** the coordinator sends one continuation naming `@sai/commands/design/steps/overview.md` with `overview_language` Spanish
-
 ### Requirement: Spec and design steps are delivered by spec-steps@1 and design-steps@1
 
 The spec steps SHALL be delivered by pointer through the linear machine `spec-steps@1` with the steps `spec-intake` (inline, no file), `research`, `proposal`, `specs`, and `validation`, each filed at `sai/commands/spec/steps/{step}.md`. The design steps SHALL be delivered through `design-steps@1` with the steps `design-intake` (inline, no file), `research`, `design`, `tasks`, and `interfaces`, each filed at `sai/commands/design/steps/{step}.md`. The coordinator SHALL `reset` the machine at segment start, open the task message with the returned `Active step:` pointer, emit each report's `step_ids`, and send the next pointer, falling back to the static step order when the store fails. `spec-standalone@1`, `design-standalone@1`, and the `--with-overview` option SHALL NOT exist.

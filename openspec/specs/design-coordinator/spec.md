@@ -51,20 +51,6 @@ The routed design coordinator SHALL declare the design worker's main artifact ow
 - **THEN** the coordinator SHALL send the ordered diagnosis to the same design worker (in-scope) or to the owner worker (owner-in-run)
 - **AND** SHALL not edit `design.md`, `tasks.md`, `interfaces.md`, `proposal.md`, `specs/**`, or `.openspec.yaml`
 
-### Requirement: Design non-clean diagnosis preserves overview and gate boundaries
-
-Main-path artifact diagnosis SHALL be distinct from the existing post-gate overview-generation lifecycle. It SHALL not change the artifact-feedback gate, overview language transport, overview state machine, architecture-snapshot presentation, progress-plan reconciliation, or the existing design completion sentence boundary. A failed diagnosis or recovery SHALL leave the design phase incomplete.
-
-#### Scenario: Main-path recovery does not generate an overview early
-- **WHEN** a main design artifact diagnosis is selected before the feedback gate proceeds
-- **THEN** the coordinator SHALL continue only the design worker's main planning route
-- **AND** SHALL not dispatch overview generation or emit the design completion sentence
-
-#### Scenario: Overview recovery remains separate
-- **WHEN** the feedback gate has proceeded and overview generation fails
-- **THEN** the existing overview-generation recovery route SHALL remain authoritative
-- **AND** the new main-path artifact inspection rule SHALL not create a second overview loop
-
 ### Requirement: Current design harness entrypoints
 Claude Code and opencode SHALL invoke the routed design coordinator and their respective design-worker bindings, with active source references pointing to the step-owned contract rather than the deleted invocation body.
 
@@ -122,7 +108,7 @@ The design planning worker SHALL delegate source discovery only to its permitted
 
 ### Requirement: The design coordinator is a conversational control plane
 
-For routed `/sai-2-design` invocations, the coordinator SHALL preserve slash-command invocation and interactive navigation while performing no OpenSpec command execution, change resolution, prerequisite checking, codebase inspection, artifact reading, artifact writing, or technical design reasoning on the clean route. It SHALL delegate technical workflow to the design worker through the harness binding. The coordinator MAY perform the narrow presence check needed to choose the active static progress-plan variant from the original `arguments_value` request before dispatch; it SHALL not consume a language value, validate option syntax, default a language, or reinterpret the request. The request SHALL remain `arguments_value` only. It SHALL print worker notices exactly as authored and resume the same worker, while progress state remains coordinator-owned.
+For routed `/sai-2-design` invocations, the coordinator SHALL preserve slash-command invocation and interactive navigation while performing no OpenSpec command execution, change resolution, prerequisite checking, codebase inspection, artifact reading, artifact writing, or technical design reasoning on the clean route. It SHALL delegate technical workflow to the design worker through the harness binding. The coordinator SHALL declare one design progress plan and SHALL forward the request unchanged: it SHALL not consume an option value, validate option syntax beyond the card's unknown-option rejection, default a value, or reinterpret the request. The request SHALL remain `arguments_value` only. It SHALL print worker notices exactly as authored and resume the same worker, while progress state remains coordinator-owned.
 
 #### Scenario: Routed design invocation begins
 
@@ -132,9 +118,9 @@ For routed `/sai-2-design` invocations, the coordinator SHALL preserve slash-com
 
 #### Scenario: Presence selection does not replace worker validation
 
-- **WHEN** the raw envelope contains an invalid, missing-value, or duplicate `--overview-lang` form
-- **THEN** the coordinator still only selects the presence-based plan
-- **AND** the worker owns validation and returns the pre-resolution failure without overview dispatch
+- **WHEN** the raw envelope contains an unknown option token such as `--overview-lang`
+- **THEN** the card prints its unknown-option literal before dispatch and writes nothing
+- **AND** the worker receives only the options the card accepts
 
 #### Scenario: Technical work is required
 
@@ -227,57 +213,41 @@ The routed design worker SHALL use the phase-specific identifier `sai-2-design-w
 - **THEN** `/sai-2-design` SHALL dispatch only `sai-2-design-worker`
 - **AND** it SHALL NOT dispatch `sai-3-implementation-worker`
 
-### Requirement: design-reconciles-only-at-the-post-gate-terminal
+### Requirement: design-reconciles-at-the-design-terminal
 
-For an invocation with explicit `--overview-lang`, the design coordinator's reconciliation trigger SHALL be the successful overview-generation terminal that follows the feedback gate's `Continue`; the worker's pre-gate `completed` SHALL leave the `overview` step unmarked. For an invocation without the flag, the selected plan SHALL contain no `overview` step, `Continue` SHALL use the no-generation terminal route, and that successful terminal SHALL reconcile every unmarked step. Exactly one of the generation route or no-generation route SHALL execute per invocation, selected solely by flag presence, and the design completion sentence SHALL be emitted at most once. A failed or cancelled route SHALL leave the selected list exactly as last rendered. The coordinator SHALL never infer the route from worker summary text or artifact contents.
+The design coordinator's reconciliation trigger SHALL be the successful design terminal that follows the feedback gate's `Continue`; the worker's pre-gate `completed` SHALL leave the task list exactly as last rendered. The phase SHALL declare exactly one design terminal, and the design completion sentence SHALL be emitted at most once. A failed or cancelled continuation SHALL leave the selected list exactly as last rendered. The coordinator SHALL never infer the terminal from worker summary text or artifact contents.
 
-#### Scenario: The opted-in pre-gate result leaves overview pending
+#### Scenario: Pre-gate result leaves the last step pending
 
-- **WHEN** an opted-in design worker returns `completed` and the coordinator presents the artifact feedback gate
-- **THEN** the coordinator leaves the task list exactly as last rendered with `overview` still unmarked
+- **WHEN** a design worker returns `completed` and the coordinator presents the artifact feedback gate
+- **THEN** the coordinator leaves the task list exactly as last rendered with its last step unmarked
 
 #### Scenario: the pre-gate completed leaves the list alone
-- **WHEN** the design worker returns `completed` and the coordinator presents the artifact feedback gate
-- **THEN** the coordinator leaves the task list exactly as last rendered with `overview` still unmarked
 
-#### Scenario: reconciliation happens at the generation terminal
-- **WHEN** the gate proceeds through `Continue` and the overview-generation continuation returns `status: completed`
+- **WHEN** the design worker returns `completed` and the coordinator presents the artifact feedback gate
+- **THEN** the coordinator leaves the task list exactly as last rendered with its last step unmarked
+
+#### Scenario: reconciliation happens at the design terminal
+- **WHEN** the gate proceeds through `Continue` and the design continuation returns `status: completed`
 - **THEN** that terminal is the reconciliation trigger and the coordinator reconciles the list there
 
-#### Scenario: a failed generation terminal freezes the list
-- **WHEN** the overview-generation continuation returns `status: failed`, or the continuation is lost before a state transition
+#### Scenario: a failed continuation freezes the list
+- **WHEN** the design continuation returns `status: failed`, or the continuation is lost before a state transition
 - **THEN** the coordinator leaves the list exactly as last rendered and reports the failure
 
-#### Scenario: Opted-in generation reconciles at success
+#### Scenario: A successful terminal reconciles every unmarked step
 
-- **WHEN** the gate proceeds through `Continue` and the opted-in overview-generation continuation returns `status: completed`
+- **WHEN** the gate proceeds through `Continue` and the design continuation returns `status: completed`
 - **THEN** that terminal reconciles every unmarked step to `completed`
 
-#### Scenario: Unopted-in Continue closes without overview
+#### Scenario: Continue closes at the design terminal
 
-- **WHEN** the gate proceeds through `Continue` for an invocation without `--overview-lang`
-- **THEN** no overview-generation continuation is dispatched
-- **AND** the five-step plan is reconciled at the no-generation completion terminal, rendering every unmarked step `completed`
-- **AND** no `overview` progress event is emitted
+- **WHEN** the gate proceeds through `Continue`
+- **THEN** the design continuation closes through the single design terminal
+- **AND** the plan is reconciled at that terminal, rendering every unmarked step `completed`
+- **AND** no second progress event is emitted
 
-#### Scenario: Failed opted-in generation freezes the list
+#### Scenario: A failed terminal freezes the list
 
-- **WHEN** an opted-in overview-generation continuation returns `status: failed`, or the continuation is lost before a state transition
+- **WHEN** the design continuation returns `status: failed`, or the continuation is lost before a state transition
 - **THEN** the coordinator leaves the list exactly as last rendered and reports the worker-authored failure route
-
-### Requirement: Continue uses a conditional design terminal route
-
-After design artifacts and the feedback gate are complete, an opted-in invocation SHALL trigger the existing same-worker overview-generation route with the explicitly selected language and existing generator contract. The generation-trigger continuation SHALL explicitly name `@sai/commands/design/steps/overview.md` as the step file to load, because it carries no `Active step:` pointer. An unopted-in invocation SHALL close through the existing design completion sentence after source-artifact verification without dispatching the generator, writing overview lifecycle metadata, or offering a new navigation choice. Exactly one of these mutually exclusive routes SHALL execute per invocation, selected solely by the presence of `--overview-lang`, and the design completion sentence SHALL be emitted at most once. Both routes SHALL stop after design and SHALL not dispatch implementation planning.
-
-#### Scenario: Opted-in Continue carries generation scope
-
-- **WHEN** `Continue` is selected for a design invocation with `--overview-lang spanish`
-- **THEN** the same worker receives the existing generation-trigger continuation with the resolved change name, generation scope, and `spanish`
-- **AND** the continuation names `@sai/commands/design/steps/overview.md` as the step file to load
-- **AND** the existing overview terminal behavior is preserved
-
-#### Scenario: Unopted-in Continue is terminal without generation
-
-- **WHEN** `Continue` is selected for a design invocation without `--overview-lang`
-- **THEN** the coordinator emits the existing design completion sentence at the no-generation terminal
-- **AND** it does not dispatch a generator, write a new overview state, or dispatch `/sai-3-implement`

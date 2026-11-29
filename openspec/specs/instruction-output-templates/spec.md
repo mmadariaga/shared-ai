@@ -80,12 +80,12 @@ The fold SHALL verify that each command-local template contains the complete for
 
 ### Requirement: Existing installation projections remain consistent
 
-The manifest SHALL project command-local instructions and templates and the root shared/canonical exceptions for Claude Code and opencode through explicit or recursive rules that produce no active `sai/instructions/` destinations. The former recursive instruction projection SHALL be replaced or retargeted without a compatibility duplicate.
+The manifest SHALL project command-local instructions and templates and the root canonical exceptions for Claude Code and opencode through explicit or recursive rules that produce no active `sai/instructions/` destinations. The former recursive instruction projection SHALL be replaced or retargeted without a compatibility duplicate.
 
 #### Scenario: folded files are projected to both harnesses
 
 - **WHEN** the manifest-driven installer expands the active inventory
-- **THEN** each harness receives every command instruction, command-local template, shared overview instruction, and root ADR/DDR template at its folded `sai/` destination
+- **THEN** each harness receives every command instruction, command-local template, and root ADR/DDR template at its folded `sai/` destination
 
 ### Requirement: Maintained installer and documentation references stay aligned
 

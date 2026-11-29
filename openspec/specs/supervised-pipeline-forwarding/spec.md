@@ -17,7 +17,7 @@ Plan - Unattended SHALL preserve the one-string supervised worker envelope and e
 
 ### Requirement: Forward supervised marker on Auto dispatches
 
-Explore-supervised Plan requests SHALL carry `--supervised` within the sole `arguments_value` field. The spec request SHALL begin with `--supervised`, then `--block-file <absolute path>` and `--block-hash <sha256>` from a fresh stored export, without inline block text. After verification the file SHALL supply the complete request. Chained design and design-only retry requests SHALL keep `{name} --fast-track --supervised` or the equivalent inverse flag order and repeat `--overview-lang <language>` when selected. Manual SHALL dispatch nothing and inject no supervised, fast-track, or language flags. No wrapper-echo or third envelope field SHALL be introduced.
+Explore-supervised Plan requests SHALL carry `--supervised` within the sole `arguments_value` field. The spec request SHALL begin with `--supervised`, then `--block-file <absolute path>` and `--block-hash <sha256>` from a fresh stored export, without inline block text. After verification the file SHALL supply the complete request. Chained design and design-only retry requests SHALL keep `{name} --fast-track --supervised` or the equivalent inverse flag order. Manual SHALL dispatch nothing and inject no supervised or fast-track flags. No wrapper-echo or third envelope field SHALL be introduced.
 
 #### Scenario: Auto spec dispatch carries the marker
 
@@ -28,7 +28,7 @@ Explore-supervised Plan requests SHALL carry `--supervised` within the sole `arg
 #### Scenario: Auto chained design dispatch carries the marker
 
 - **WHEN** Auto chains design after a non-`failed`/`cancelled` spec ending
-- **THEN** `arguments_value` is of the shape `{name} --fast-track --supervised` or `{name} --supervised --fast-track` (plus `--overview-lang {overview_language}` when selected)
+- **THEN** `arguments_value` is of the shape `{name} --fast-track --supervised` or `{name} --supervised --fast-track`
 - **AND** `--supervised` need not be the first token
 
 #### Scenario: design-phase retry carries the marker
@@ -49,72 +49,72 @@ Explore-supervised Plan requests SHALL carry `--supervised` within the sole `arg
 - **THEN** the request consists only of `arguments_value`
 - **AND** `--supervised` appears only as flag content inside that string
 
-### Requirement: Preserve chained forwarding
+### Requirement: Preserve chained marker forwarding
 
-When `sai-explore` runs selector-dispatched `Auto` supervision with an explicit `--overview-lang <language>` or with gate 9 selecting a language, it SHALL retain the value only in invocation-scoped supervised state and SHALL include the same flag and value in the chained `sai-2-design` worker request. When gate 9 resolves do not create, the chain SHALL omit the language flag and remain unopted-in. `Manual` SHALL forward nothing. The existing chained fast-track behavior SHALL remain active. The supervised marker forwarding defined by `Forward supervised marker on Auto dispatches` SHALL compose with this requirement: a language-bearing chained design request SHALL carry `--fast-track`, `--supervised`, and `--overview-lang <language>` together; a do-not-create chained design request SHALL carry `--fast-track` and `--supervised` without a language flag and SHALL not dispatch overview generation.
+When `sai-explore` runs selector-dispatched `Auto` supervision, the chained `sai-2-design` worker request SHALL carry the existing `--fast-track` and `--supervised` markers in the same `arguments_value` field. `Manual` SHALL forward nothing. The supervised marker forwarding defined by `Forward supervised marker on Auto dispatches` SHALL compose with this requirement: every chained design request SHALL carry `--fast-track` and `--supervised` together.
 
-#### Scenario: Selected language reaches chained design
+#### Scenario: The markers reach chained design
 
-- **WHEN** Auto starts a supervised run with `--overview-lang spanish`
-- **THEN** the chained design request includes `--overview-lang spanish` alongside its existing `--fast-track` behavior and the `--supervised` marker
-- **AND** the design worker generates the overview in `spanish`
+- **WHEN** Auto starts a supervised run
+- **THEN** the chained design request includes `--fast-track` and `--supervised`
+- **AND** the design worker runs the single design route
 
-#### Scenario: Do-not-create selection omits the overview flag
+#### Scenario: A marker-only dispatch carries no further option
 
-- **WHEN** gate 9 resolves do not create before Auto starts a supervised run
-- **THEN** the chained design request contains no language flag or language value and retains `--fast-track` and `--supervised`
-- **AND** the design worker does not dispatch the overview generator or create a new overview lifecycle transition solely for the omission
+- **WHEN** Auto starts a supervised run
+- **THEN** the chained design request contains no option beyond `--fast-track` and `--supervised`
+- **AND** the design worker dispatches no generator and writes no additional lifecycle state
 
-#### Scenario: Gate-selected language reaches chained design
+#### Scenario: Round 3 answers do not add a language
 
-- **WHEN** gate 9 selects `spanish` and Auto starts a supervised run
-- **THEN** the chained design request includes `--overview-lang spanish` alongside `--fast-track` and `--supervised`
-- **AND** the design worker generates the overview in `spanish`
+- **WHEN** Auto starts a supervised run after the round 3 answers
+- **THEN** the chained design request includes `--fast-track` and `--supervised`
+- **AND** the design worker runs the single design route
 
 #### Scenario: Manual remains unforwarded
 
 - **WHEN** the user selects Manual on the crystallization-close pipeline selector
-- **THEN** explore dispatches no phase worker and forwards no overview-language state to a later isolated invocation
+- **THEN** explore dispatches no phase worker and forwards no invocation-scoped state to a later isolated invocation
 
-#### Scenario: Unselected language preserves the existing chain
-- **WHEN** Auto runs without an overview-language selection
+#### Scenario: No selection leaves the existing chain unchanged
+- **WHEN** Auto runs
 - **THEN** the existing chained design request remains otherwise unchanged
 
-### Requirement: Do not persist language across isolated chats
+### Requirement: Do not persist invocation options across isolated chats
 
-The normal non-supervised explore flow SHALL not persist or inject an overview language into a later isolated `sai-2-design` invocation. Users SHALL provide the flag again when starting a separate design invocation. A later design invocation without the flag SHALL skip overview generation rather than defaulting to English or reusing an earlier language; a language selected by gate 9 is forwarded only through the active Auto chain.
+The normal non-supervised explore flow SHALL not persist or inject supervised or fast-track state into a later isolated `sai-2-design` invocation. A later design invocation without the marker SHALL run its ordinary route rather than reuse an earlier invocation's state; the marker selected for an `Auto` route is forwarded only through the active chain.
 
-#### Scenario: Normal explore transition does not carry language
+#### Scenario: Normal explore transition does not carry invocation state
 
-- **WHEN** an explore invocation uses `--overview-lang spanish` without an `Auto` selection and the user later starts `sai-2-design` in a new isolated chat without the flag
-- **THEN** the later design invocation has no Spanish language state
-- **AND** it does not generate or regenerate an overview
+- **WHEN** an explore invocation runs without an `Auto` selection and the user later starts `sai-2-design` in a new isolated chat
+- **THEN** the later design invocation has no supervised state
+- **AND** it runs its ordinary design route
 
-#### Scenario: No persisted language field is created
+#### Scenario: No persisted invocation field is created
 
-- **WHEN** a supervised or isolated explore invocation uses `--overview-lang spanish`
-- **THEN** no `overview.language` or equivalent language preference is written to `.openspec.yaml` or any other change artifact
+- **WHEN** a supervised or isolated explore invocation runs
+- **THEN** no supervised option state or equivalent invocation preference is written to `.openspec.yaml` or any other change artifact
 
-#### Scenario: Failed or cancelled design retry requires the flag again
+#### Scenario: Failed or cancelled design retry requires the marker again
 
 - **WHEN** a supervised design phase fails or is cancelled and a later invocation retries the pipeline
-- **THEN** the later invocation does not reuse the earlier language
-- **AND** it must supply `--overview-lang <language>` again to request localization and overview generation
+- **THEN** the later invocation does not reuse the earlier supervised state
+- **AND** it must receive `--supervised` again through the active chain
 
-### Requirement: Forward only the supervised Auto language
+### Requirement: Forward only the supervised Auto markers
 
-The supervised chain SHALL forward a non-`None` language only from explicit `--overview-lang` input or gate 9 resolved by displayed `Plan - Unattended`. `Manual` SHALL forward nothing, and `Direct Build - Unattended` SHALL not generate an overview.
+The supervised chain SHALL forward `--supervised` only from a displayed `Plan - Unattended` route. `Manual` SHALL forward nothing, and `Direct Build - Unattended` SHALL dispatch no supervised design chain.
 
-#### Scenario: Language forwarding follows route selection
+#### Scenario: Marker forwarding follows route selection
 
-- **WHEN** displayed supervised Auto selects or receives a non-`None` language
-- **THEN** the chained design envelope includes `--fast-track --supervised --overview-lang <language>` and other routes receive no overview dispatch
+- **WHEN** displayed supervised Auto is selected
+- **THEN** the chained design envelope includes `--fast-track --supervised` and other routes receive no supervised marker
 
-### Requirement: Preserve no-language retry behavior
+### Requirement: Preserve the marker-only retry envelope
 
-When the language resolves to `None`, the chained design envelope SHALL omit `--overview-lang` while retaining its existing supervised and fast-track markers.
+The chained design envelope SHALL retain its existing supervised and fast-track markers and SHALL carry no further invocation-scoped option.
 
-#### Scenario: None remains omitted from the design envelope
+#### Scenario: No further option joins the design envelope
 
-- **WHEN** supervised Auto resolves the overview decision to `None`
-- **THEN** the design envelope contains `--fast-track --supervised` without an overview-language option
+- **WHEN** supervised Auto resolves its round 3 answers
+- **THEN** the design envelope contains `--fast-track --supervised` without a further option
