@@ -62,7 +62,6 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 
 ### `/sai-3-implement`
 
-- [0016 — Accept double branch-selection prompt with the sibling spec](./0016-accept-double-prompt-with-sibling-spec.md)
 - [0021 — Preserve the no-dedup re-run contract when adding audit-finding judgment](./0021-preserve-rerun-no-dedup-contract.md)
 - [0106 — The ordered routing test resolves a qualifying decision's record family, DDR first, with no tie](./0106-ordered-routing-test-family-resolution.md)
 - [0107 — Cross-family relationships are family-prefixed and family-isolated; supersedes never crosses families](./0107-cross-family-relationship-encoding.md)
@@ -75,7 +74,6 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 
 ### `/sai-4-apply`
 
-- [0016 — Accept double branch-selection prompt with the sibling spec](./0016-accept-double-prompt-with-sibling-spec.md)
 - [0026 — Stable 8-field report shape with per-dispatch n/a for the unowned field](./0026-stable-eight-field-report.md)
 - [0027 — A failing GREEN is a human decision, reached via bounded iteration](./0027-failing-green-human-decision.md)
 - [0041 — Uniform three-option commit gate across apply.md and commit.md](./0041-uniform-three-option-gate.md)
@@ -180,7 +178,6 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0143b — Out-of-root budget-explorer access is concrete and purpose-bound](./0143b-budget-explorer-out-of-root-access-is-purpose-bound.md)
 - [0144b — Self-discovered external needs use structured escalation records](./0144b-budget-explorer-self-discovered-needs-use-structured-escalation.md)
 - [0145b — The budget-explorer tool-call ceiling resets for each execution segment](./0145b-budget-explorer-tool-call-ceiling-resets-per-segment.md)
-- [0149 — The Orchestration Core contracts live under `sai/orchestration/`](./0149-orchestration-core-contracts-live-under-orchestration.md) — Supersedes 0128
 
 ---
 
@@ -207,7 +204,6 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0141 — The milestone stamp is closure-only and derived from `validated_at`, never from a coordinator clock](./0141-milestone-stamp-is-closure-only-and-derived-from-emitted-on.md) — Refs 0140, Refs 0112, Refs adr:0144
 - [0146 — Stable planning progress ids remain compatibility keys while labels become user-facing](./0146-stable-planning-progress-ids-preserve-compatibility.md)
 - [0147 — Structured spec research closes at the shared confidence boundary before proposal generation](./0147-spec-research-closes-at-confidence-boundary.md)
-- [0149 — The Orchestration Core contracts live under `sai/orchestration/`](./0149-orchestration-core-contracts-live-under-orchestration.md) — Supersedes 0128
 - [0151b — Three mutually exclusive routing diagnoses, separate from worker failure classes](./0151b-three-mutually-exclusive-routing-diagnoses.md) — Refs 0152
 - [0152 — Cause Locus gates eligibility; unresolved is not out-of-scope](./0152-cause-locus-gates-eligibility.md) — Refs 0151b
 - [0155 — Terminal documentation set is explicit and root-aware](./0155-terminal-documentation-set-is-explicit-and-root-aware.md)
@@ -310,7 +306,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 | [0162](./0162-received-at-is-the-cli-response-clock.md) | amends | [0140](./0140-closed-worker-payloads-carry-result-emission-time.md) |
 | [0162](./0162-received-at-is-the-cli-response-clock.md) | amends | [0141](./0141-milestone-stamp-is-closure-only-and-derived-from-emitted-on.md) |
 | [0163](./0163-learnings-file-is-coordinator-owned-and-promoted-at-every-closing-report.md) | amends | [0155](./0155-terminal-documentation-set-is-explicit-and-root-aware.md) |
-| [0149](./0149-orchestration-core-contracts-live-under-orchestration.md) | supersedes | [0128](./0128-neutral-root-protocols-and-command-cards.md) |
+| [0149](./archive/0149-orchestration-core-contracts-live-under-orchestration.md) | supersedes | [0128](./0128-neutral-root-protocols-and-command-cards.md) |
 | [0150](./0150-mode-parameterized-at-fetch-site-not-detected.md) | amends | [0028](../adr/0028-gate-parameters-inline-at-fetch-site.md) |
 | [0151c](./0151c-external-findings-block-is-only-review-evidence.md) | amends | [0133b](./0133b-review-progress-is-evidence-only.md) |
 | [0164](./0164-project-settings-answer-the-overview-language-gate-read-only.md) | amends | [0123c](./0123c-invocation-scoped-overview-language-selection.md) |
@@ -323,4 +319,6 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0156a — Critical prohibitions are deliberately duplicated across the spec worker contract and its step files](./archive/0156a-critical-prohibitions-duplicated-across-spec-steps.md) — Pair with adr:0172c — *ARCHIVED to ./archive/ — the duplication invariant is retired by [adr:0191](../adr/0191-spec-restatements-need-a-record-or-an-observed-failure.md); its external-findings rules no longer exist in the spec worker*
 - [0109a — The delegation envelope's status is reserved for dispatch outcomes; check verdicts travel only in the output payload](./0109a-delegation-envelope-status-reserved-for-dispatch-outcomes.md) — *Superseded: the explore prerequisite check runs inline, with no delegated report*
 - [0116 — The apply phase carries no progress events because it has no coordinator-worker boundary](./0116-apply-phase-carries-no-progress-events.md) — Refs 0110 — *Superseded by [0137b](./0137b-apply-routed-boundary-carries-progress-events.md)*
-- [0128 — Neutral root protocols and command cards](./0128-neutral-root-protocols-and-command-cards.md) — *Superseded by [0149](./0149-orchestration-core-contracts-live-under-orchestration.md)* — placement rule only; its harness-neutral, phase-agnostic protocol decision remains in force
+- [0128 — Neutral root protocols and command cards](./0128-neutral-root-protocols-and-command-cards.md) — *Superseded by [0149](./archive/0149-orchestration-core-contracts-live-under-orchestration.md)* — placement rule only; its harness-neutral, phase-agnostic protocol decision remains in force
+- [0149 — The Orchestration Core contracts live under `sai/orchestration/`](./archive/0149-orchestration-core-contracts-live-under-orchestration.md) — *ARCHIVED to ./archive/ — premise missing: `command-runner.md` and `worker-core.md` were deleted by the legacy orchestration retirement*
+- [0016 — Accept double branch-selection prompt with the sibling spec](./archive/0016-accept-double-prompt-with-sibling-spec.md) — *ARCHIVED to ./archive/ — premise missing: the double prompt no longer exists and the `sai-implement-branch-prompt` capability spec is gone*
