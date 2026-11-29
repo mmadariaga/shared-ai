@@ -245,3 +245,23 @@ test('a quoted diff header path is read as the real path', { skip: process.platf
   const evidence = compute({ parent: 'main' }, cwd).signals.filter(item => item.signal === 'user-input');
   assert.deepEqual(evidence.map(item => [item.path, item.line]), [['src/we"ird.js', 1]]);
 });
+
+test('the command line reads --flag=value and flags placed before the sub-command, as its usage guard accepts', (t) => {
+  const cwd = repository(t);
+  const written = [];
+  const original = process.stdout.write;
+  process.stdout.write = chunk => { written.push(String(chunk)); return true; };
+  let codes;
+  try {
+    codes = [
+      main(['compute', '--parent=main', `--cwd=${cwd}`]),
+      main(['--parent', 'main', 'compute', '--cwd', cwd]),
+      main(['--parent', 'main', '--cwd', cwd]),
+    ];
+  } finally { process.stdout.write = original; }
+  assert.deepEqual(codes, [0, 0, 2]);
+  const [first, second, third] = written.map(line => JSON.parse(line));
+  assert.equal(first.merge_base, compute({ parent: 'main' }, cwd).merge_base);
+  assert.deepEqual(second, first);
+  assert.equal(third.status, 'blocked');
+});

@@ -102,7 +102,7 @@ test('the six budget skills carry the dispatcher rule, and only the Claude Code 
 test('the executor writes natively only inside the SAI temp root; the explorer keeps its put; the subagent is unchanged', () => {
   assert.equal(registry.profiles.executor.write, 'temp');
   assert.equal(registry.profiles['task'].write, true);
-  assert.deepEqual(registry.profiles.research.shell.filter(rule => /transfer\.js/.test(rule)), ['node {sai}/tools/transfer.js put *']);
+  assert.deepEqual(registry.profiles.research.shell.filter(rule => /transfer\.js/.test(rule)), ['node {sai}/tools/transfer.js put *', 'node {sai}/tools/transfer.js live *']);
   const claude = translate(registry, 'executor', 'claude');
   const tools = claude.tools.split(', ');
   const allowed = claude.allowedTools.split(', ');

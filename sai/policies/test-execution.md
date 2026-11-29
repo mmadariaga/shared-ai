@@ -1,6 +1,6 @@
 # Test execution
 
-The single source for how an SAI command chooses, runs, and classifies project tests. `/sai-3-implement` (and through it `/sai-build` and `/sai-deep-review`), Direct Build (the explore route and `/sai-direct-build`), and `/sai-merge` load it and keep only their own scope and their fix loop. The goal is a verified change at the lowest cost: a run executes the tests the work indicates and the tests related to the files it changed, and the routine full-suite run belongs to CI.
+The single source for how an SAI command chooses, runs, and classifies project tests. `/sai-3-implement` (and through it `/sai-build` and `/sai-deep-review`), the `/sai-build` expert review checkpoint, Direct Build (the explore route and `/sai-direct-build`), and `/sai-merge` load it and keep only their own scope and their fix loop. The goal is a verified change at the lowest cost: a run executes the tests the work indicates and the tests related to the files it changed, and the routine full-suite run belongs to CI.
 
 Fetch `@sai/policies/tool-resolution.md`
 

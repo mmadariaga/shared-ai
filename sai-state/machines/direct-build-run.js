@@ -16,10 +16,11 @@
 //   step         {step}                     the pending step: step-1, step-2, step-2b, step-3 … step-6,
 //                                           step-6c, step-7, step-8
 //   field        {field, value}             field: base_sha | slice_snapshot | route (no-specs | worker) |
-//                                           fix_rounds | gate_rounds | expert_review | expert_review_checkpoint
-//                                           (`expert_review` is no | auto | ask, '' until answered;
-//                                           `expert_review_checkpoint` is done | skipped, '' until handled,
-//                                           and a rewind to `backfill` or earlier clears it)
+//                                           fix_rounds | gate_rounds
+//   expert_review {value}                   closed choice: no | auto | ask ('' until answered); an explicit
+//                                           later value replaces the recorded one
+//   expert_review_checkpoint {value}        closed choice: done | skipped ('' until handled); a rewind to
+//                                           `backfill` or earlier clears it
 //   checkpoint   {item}                     the state a route item needs on entry is stored; item:
 //                                           build-implement | backfill | archive. Later items lose their
 //                                           checkpoint, because their state is recomputed from here
@@ -39,7 +40,7 @@
 //                                           which a resumed run reads to bring the run's files back)
 //   record       {ref: worker, role, handle, reason}
 //                                           registers the handle of the worker of a role (implementer,
-//                                           backfill, archive); reason: create | replace | resume
+//                                           expert-review, backfill, archive); reason: create | replace | resume
 //   close        {outcome}                  outcome: completed | escalated | stopped
 //   status       {}                         changes nothing; returns the run state
 //

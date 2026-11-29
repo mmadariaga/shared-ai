@@ -1408,6 +1408,8 @@ module.exports = {
   AMEND_METADATA_KEYS,
   parseIssueSections,
   sectionMap,
+  visibleLines,
+  listItems,
   checkDocument,
   checkSet,
   resolveJudgment,

@@ -20,7 +20,8 @@
  *       the absolute path. Writing the same path again replaces the file, unless
  *       `--exclusive` is given: then the file is created with an exclusive-create open,
  *       an existing name fails (exit 1) and leaves the existing file and its sha256
- *       unchanged. Every worker report is saved with `--exclusive`; block export and
+ *       unchanged. The bytes are written to a `*.draft.put-*` name first and appear under
+ *       the final name complete. Every worker report is saved with `--exclusive`; block export and
  *       backfill drafts keep the replacing default.
  *   verify --dir <dir> --path <absolute> --sha256 <hex>
  *       Confirm the path lies inside `<dir>`, is a regular file reached
@@ -193,8 +194,9 @@ function relativeSegments(value) {
 
 /**
  * Write bytes to a relative path inside the transfer directory. With `exclusive`
- * the file is created by one exclusive-create open, so an existing name (a file, a
- * symbolic link, anything) fails atomically and nothing is replaced.
+ * the bytes are written to a private `*.draft.put-*` name beside the target and then
+ * hard-linked to it, so a scan never reads a partial report and an existing name (a
+ * file, a symbolic link, anything) fails atomically and nothing is replaced.
  */
 function put(dir, relative, bytes, { io = fs, exclusive = false, session = null } = {}) {
   const root = checkTransferDir(dir, { io });
@@ -211,25 +213,40 @@ function put(dir, relative, bytes, { io = fs, exclusive = false, session = null 
   const existing = lstatOrNull(target, io);
   if (existing && (!existing.isFile() || existing.isSymbolicLink())) throw new CheckError('Target inside the transfer directory is not a regular file');
   if (exclusive) {
-    let fd;
+    if (existing) throw new CheckError('Target already exists: put --exclusive never replaces a file');
+    // The bytes go to a private draft name (which no scan reads) and appear under the final name complete, in one link.
+    const draft = path.join(current, `${segments[segments.length - 1]}.draft.put-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+    const fd = io.openSync(draft, 'wx', 0o600);
     try {
-      fd = io.openSync(target, 'wx', 0o600);
-    } catch (error) {
-      if (error.code === 'EEXIST') throw new CheckError('Target already exists: put --exclusive never replaces a file');
-      throw error;
+      try {
+        io.writeFileSync(fd, bytes);
+      } finally {
+        io.closeSync(fd);
+      }
+      publishExclusive(draft, target, io);
+    } finally {
+      try { io.unlinkSync(draft); } catch (unlinkError) { /* already gone: renamed into place */ }
     }
-    try {
-      io.writeFileSync(fd, bytes);
-    } catch (error) {
-      try { io.closeSync(fd); } catch (closeError) { /* the write error is the one reported */ }
-      try { io.unlinkSync(target); } catch (unlinkError) { /* best effort: the file this call created */ }
-      throw error;
-    }
-    io.closeSync(fd);
   } else {
     io.writeFileSync(target, bytes, { mode: 0o600 });
   }
   return { path: target, sha256: sha256Of(bytes) };
+}
+
+/**
+ * Give the complete `draft` the name `target` only when no file holds that name: a hard link fails atomically with
+ * EEXIST. A file system without hard links falls back to a rename after an existence check.
+ */
+function publishExclusive(draft, target, io) {
+  try {
+    io.linkSync(draft, target);
+    return;
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new CheckError('Target already exists: put --exclusive never replaces a file');
+    if (!['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV'].includes(error.code)) throw error;
+  }
+  if (lstatOrNull(target, io)) throw new CheckError('Target already exists: put --exclusive never replaces a file');
+  io.renameSync(draft, target);
 }
 
 /**
@@ -324,7 +341,7 @@ function recordReference(root, target, sha256, { io = fs } = {}) {
 /**
  * The sha256 of the file a reference names when it is a readable regular file inside the directory reached through
  * no symbolic link and not a reserved name, else `null`. It serves a report whose claimed hash differs from its bytes:
- * the ledger then records the bytes the watch would offer, so a returned report is never offered a second time.
+ * only a reference to a file that exists is recorded, under its claimed hash.
  */
 function storedHash(root, target, { io = fs } = {}) {
   const resolved = path.resolve(target);
@@ -355,7 +372,8 @@ function watchCommand(root, { pathsFile = null, cwd = null } = {}) {
  * verified and validated once (`worker-report-validator.js` `validateFile`, the closed shape of `command`), and a progress
  * report is verified and recorded without validation, because `sai-state emit --progress` validates it. The record comes
  * before the caller acts on the report, for every verdict that reached the file: an accepted report, an invalid one
- * (returned to its author, so the watch never offers it again), and a report whose claimed hash differs from its bytes.
+ * (returned to its author, so the watch never offers it again), and a report whose claimed hash differs from its bytes,
+ * recorded under the claimed hash only, so a later reference to the bytes on disk is still validated.
  * A reference that names no file inside the directory records nothing, since a later correct delivery must not read as a
  * duplicate. The answer carries `ok` (false when the report is not usable), `outcome` (`duplicate`, `accepted`, `recorded`
  * for a progress report, `report-invalid`, or `delivery-failed`), the validator's `validation` verdict with the parsed
@@ -393,11 +411,8 @@ function receive(dir, reference, { kind, command, pathsFile = null, cwd = null, 
   }
   let recorded = false;
   if (verdict.outcome === 'delivery-failed') {
-    const actual = storedHash(root, resolved, { io });
-    if (actual !== null) {
-      recorded = recordReference(root, resolved, actual, { io });
-      recorded = recordReference(root, resolved, sha256, { io }) || recorded;
-    }
+    // Only the claimed hash: the bytes on disk stay unrecorded, so a later reference to them is validated, never a duplicate.
+    if (storedHash(root, resolved, { io }) !== null) recorded = recordReference(root, resolved, sha256, { io });
   } else {
     recorded = recordReference(root, resolved, sha256, { io });
   }

@@ -33,7 +33,7 @@ test('the explore route resolves the expert review answer before the implementer
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## Run state'));
   const checkpoint = card.slice(card.indexOf('6c. **Expert review**'), card.indexOf('7. **Archive preparation**'));
   assert.match(start, /3b\. Resolve the expert review answer once for this slice, after the `start` record and before the implementer worker is created/);
-  assert.match(start, /reuse an `expert_review` the run state already holds, else read `expertReview\.build`/);
+  assert.match(start, /reuse an `expert_review` the run state already holds, else, on a slice started by `auto_continue`, the answer the first slice of the chain resolved[^]*?else read `expertReview\.build`/);
   assert.match(start, /Fetch\? `@sai\/policies\/adversarial-expert-review\.md` and ask its § The Start question through the native picker/);
   assert.match(start, /An absent key, an invalid value, and a tool that cannot run reach the question and never resolve to `no`/);
   assert.match(start, /a dismissed question is `no`, and a question the picker cannot present is force majeure under Obstacles/);

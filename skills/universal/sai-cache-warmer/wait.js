@@ -17,7 +17,7 @@ const CHAIN_STALE_MS = 24 * 3600000;
 const TICK_MS = 3000;
 const LEASE_STALE_MS = 3 * TICK_MS;
 const LOCK_STALE_MS = 10000;
-const LOCK_WAIT_MS = 5000;
+const LOCK_WAIT_MS = 15000;
 const LOCK_POLL_MS = 5;
 const CHAIN_ID = /^[0-9a-f]{16}$/;
 const HARNESSES = ['claude', 'opencode'];
@@ -228,25 +228,49 @@ function pause(ms) {
 
 /**
  * Run `fn` while holding the record's lock file, created exclusively (`wx`), and remove the lock before returning. A
- * lock older than `LOCK_STALE_MS` belongs to a writer that died and is removed, so a crash never blocks the chain.
+ * lock older than `LOCK_STALE_MS` belongs to a writer that died and is removed, so a crash never blocks the chain; a
+ * contender waits `LOCK_WAIT_MS`, longer than that, so it outlives a dead writer's lock before it gives up.
  */
 function withChainLock(file, fn) {
   const lock = `${file}.lock`;
+  const token = `${process.pid}-${crypto.randomBytes(8).toString('hex')}`;
   const giveUp = Date.now() + LOCK_WAIT_MS;
   for (;;) {
     try {
-      fs.closeSync(fs.openSync(lock, 'wx', 0o600));
+      const fd = fs.openSync(lock, 'wx', 0o600);
+      try { fs.writeSync(fd, token); } finally { fs.closeSync(fd); }
       break;
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       let stale = false;
       try { stale = Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS; } catch { continue; }
-      if (stale) { fs.rmSync(lock, { force: true }); continue; }
+      if (stale) { removeStaleLock(lock, token); continue; }
       if (Date.now() > giveUp) throw new Error(`The warming chain record ${file} stayed locked`);
       pause(LOCK_POLL_MS);
     }
   }
-  try { return fn(); } finally { fs.rmSync(lock, { force: true }); }
+  try {
+    return fn();
+  } finally {
+    // Only this writer's own lock: one a contender took over as stale stays with that contender.
+    try { if (fs.readFileSync(lock, 'utf8') === token) fs.rmSync(lock, { force: true }); } catch { /* already gone */ }
+  }
+}
+
+/**
+ * Remove a stale chain lock without ever deleting a fresh one: the lock is first renamed to a name of this writer, so
+ * only one contender captures it, and the captured file is deleted only while its own mtime is still stale. A fresh
+ * lock captured by the race (another contender replaced the stale one in between) is linked back to the lock name.
+ */
+function removeStaleLock(lock, token) {
+  const captured = `${lock}.stale-${token}`;
+  try { fs.renameSync(lock, captured); } catch { return; }
+  try {
+    if (Date.now() - fs.statSync(captured).mtimeMs <= LOCK_STALE_MS) {
+      try { fs.linkSync(captured, lock); } catch { /* a newer lock holds the name */ }
+    }
+  } catch { /* the captured file is gone */ }
+  fs.rmSync(captured, { force: true });
 }
 
 /** The record's owner lease, or `null` when no wait owns the chain. */
@@ -730,6 +754,6 @@ if (require.main === module) {
 
 module.exports = {
   UsageError, inputFromArgv, beginInputFromArgv, armInputFromArgv, stateToken, CUTOFF_FILE, CHAIN_STALE_MS, TICK_MS,
-  LEASE_STALE_MS, newChainId, sessionChainId, intervalMilliseconds, splitArguments, prepare, waitOnce, warmState,
+  LEASE_STALE_MS, LOCK_STALE_MS, LOCK_WAIT_MS, withChainLock, newChainId, sessionChainId, intervalMilliseconds, splitArguments, prepare, waitOnce, warmState,
   beginOnce, armCheck, warmOnce, closeChain, retireChain, decodeStateToken, frontmatterModel, agentIdentity,
 };

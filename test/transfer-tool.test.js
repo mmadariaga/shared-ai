@@ -336,6 +336,27 @@ test('put --exclusive uses one exclusive-create open and leaves no partial file 
     };
     assert.throws(() => transfer.put(dir, 'b.json', Buffer.from('b'), { io: failing, exclusive: true }), /disk full/);
     assert.equal(fs.existsSync(path.join(dir, 'b.json')), false, 'a failed exclusive write leaves no partial file');
+    assert.deepEqual(fs.readdirSync(dir).filter(name => name.includes('.draft.put-')), [], 'no draft is left behind');
+
+    // The final name appears only once the bytes are complete, and a scan ignores the draft meanwhile.
+    const watching = Object.create(fs);
+    let seenDuringWrite = null;
+    watching.writeFileSync = (target, ...rest) => {
+      if (typeof target === 'number') seenDuringWrite = fs.existsSync(path.join(dir, 'c.json'));
+      return fs.writeFileSync(target, ...rest);
+    };
+    transfer.put(dir, 'c.json', Buffer.from('c'), { io: watching, exclusive: true });
+    assert.equal(seenDuringWrite, false, 'the target does not exist while its bytes are written');
+    assert.equal(fs.readFileSync(path.join(dir, 'c.json'), 'utf8'), 'c');
+    assert.deepEqual(fs.readdirSync(dir).filter(name => name.includes('.draft.put-')), []);
+
+    // Without hard links, a rename after an existence check keeps the name exclusive.
+    const noLinks = Object.create(fs);
+    noLinks.linkSync = () => { throw Object.assign(new Error('no links'), { code: 'EPERM' }); };
+    assert.equal(transfer.put(dir, 'd.json', Buffer.from('d'), { io: noLinks, exclusive: true }).sha256, sha('d'));
+    assert.throws(() => transfer.put(dir, 'd.json', Buffer.from('e'), { io: noLinks, exclusive: true }), /already exists/);
+    assert.equal(fs.readFileSync(path.join(dir, 'd.json'), 'utf8'), 'd');
+    assert.deepEqual(fs.readdirSync(dir).filter(name => name.includes('.draft.put-')), []);
     assert.equal(transfer.put(dir, 'b.json', Buffer.from('b'), { exclusive: true }).sha256, sha('b'));
   } finally {
     transfer.close(dir);

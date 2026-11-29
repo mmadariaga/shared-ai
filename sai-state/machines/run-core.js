@@ -175,10 +175,13 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
     const reject = (reason, more) => outcome(current, Object.assign({ rejected: reason }, more || {}));
     const running = current.stage === 'running';
 
-    // A declared closed-choice field: its event name is the field name.
+    // A declared closed-choice field: its event name is the field name. A
+    // completed run still takes one, so a composing command (such as /sai-build,
+    // whose expert review checkpoint runs after its implement segment closed)
+    // can record a decision it makes after the segment's close.
     if (Object.prototype.hasOwnProperty.call(choiceFields, sig.kind)) {
       const values = choiceFields[sig.kind];
-      if (!running) return reject('run is not running');
+      if (!running && current.stage !== 'completed') return reject('run is not running');
       if (values.indexOf(sig.value) === -1) return reject(sig.kind + ' must be ' + values.join(' or '));
       current[sig.kind] = sig.value;
       return outcome(current);

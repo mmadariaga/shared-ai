@@ -243,3 +243,24 @@ test('a repeated reference is checked once and listed once per section', () => {
     fs.rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('the CLI reads --flag=value and flags placed before the sub-command, as its usage guard accepts', () => {
+  const cwd = makeRepository();
+  const directory = temporaryDirectory('issue-precheck-equals-');
+  try {
+    const issueFile = path.join(directory, 'issue.md');
+    fs.writeFileSync(issueFile, ISSUE);
+    const run = (args) => spawnSync(process.execPath, [toolPath, ...args], { encoding: 'utf8' });
+    const expected = run(['check', '--input-file', issueFile, '--cwd', cwd]);
+    assert.equal(expected.status, 0, expected.stderr);
+    for (const args of [['check', `--input-file=${issueFile}`, `--cwd=${cwd}`], ['--input-file', issueFile, 'check', '--cwd', cwd]]) {
+      const result = run(args);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, expected.stdout);
+    }
+    assert.equal(run(['check', `--input-file=${issueFile}`]).status, 2);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});

@@ -242,8 +242,8 @@ function main(argv) {
   if (guarded !== null) return guarded;
   const options = {};
   try {
-    const [operation, ...rest] = argv;
-    for (let index = 0; index < rest.length; index += 2) options[rest[index].slice(2)] = rest[index + 1];
+    const { subcommand: operation, options: parsed } = usageKit.parse(USAGE, argv);
+    Object.assign(options, parsed);
     const cwd = options.cwd || process.cwd();
     let result;
     if (operation === 'compute') result = compute({ parent: options.parent }, cwd);

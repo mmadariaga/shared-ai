@@ -581,7 +581,8 @@ function removeFile(cwd, file) {
 /** Put `files` into the working tree as `source` holds them; the index is never touched. */
 function restoreFiles(cwd, source, files) {
   if (files.length === 0) return;
-  gitOk(['restore', `--source=${source}`, '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], cwd, files.map((file) => `${file}\0`).join(''));
+  // Literal pathspecs: a recorded path such as `src/[id].tsx` must never match other files as a glob.
+  gitOk(['--literal-pathspecs', 'restore', `--source=${source}`, '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], cwd, files.map((file) => `${file}\0`).join(''));
 }
 
 /** A commit the classification base names, or a usage error. */

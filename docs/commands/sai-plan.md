@@ -14,7 +14,7 @@ Plans a change in one invocation. It chains [`/sai-1-spec`](sai-1-spec.md), then
 
 ## In detail
 
-The command asks one question at its start: whether to publish a **draft PR/MR** of the plan
+The command asks up to two questions at its start. The first is whether to publish a **draft PR/MR** of the plan
 on GitHub, GitLab or Azure DevOps when the run ends, through [`/to-pr`](to-pr.md). It asks
 after its input checks pass (the document and its hash, the change name) and before the first
 worker starts, and it names the current branch, its remote, and the request state: a new

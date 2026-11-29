@@ -41,7 +41,7 @@
  *   empty     delta: nothing differs.
  *   restored  restore: every named path holds its snapshot content again.
  *   refused   restore: no write happened: a named path lies outside the
- *             repository, or the tree holds a directory or a submodule
+ *             repository or inside its `.git` directory, or the tree holds a directory or a submodule
  *             there. Every path is checked before the first write.
  *   failed    restore: a git or file-system operation failed; `paths` lists
  *             the paths already restored.
@@ -54,7 +54,8 @@
  *   node sai/tools/review-delta.js restore <tree> [--cwd <dir>] <path ...>
  *
  * Output is JSON on stdout. Exit codes: 0 = a verdict was reported (including
- * `n/a`); 2 = usage error or an unexpected git failure.
+ * `n/a`), except that a `refused` or `failed` restore exits 1; 2 = usage error
+ * or an unexpected git failure.
  */
 
 const path = require('path');
@@ -161,7 +162,7 @@ function snapshot(cwd, ignoredPaths = []) {
     if (state.hasHead) mustRun(['read-tree', 'HEAD'], state.root, env, 'git read-tree');
     mustRun(['add', '-A'], state.root, env, 'git add -A');
     const forced = existingRelativePaths(state.root, cwd, ignoredPaths);
-    if (forced.length > 0) mustRun(['add', '-f', '--', ...forced], state.root, env, 'git add -f');
+    if (forced.length > 0) mustRun(['--literal-pathspecs', 'add', '-f', '--', ...forced], state.root, env, 'git add -f');
     const tree = mustRun(['write-tree'], state.root, env, 'git write-tree').stdout.trim();
     return { action: 'snapshot', verdict: 'clean', tree, reason: null };
   } finally {
@@ -279,6 +280,9 @@ function restore(tree, names, cwd) {
     if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
       return { action: 'restore', verdict: 'refused', tree: null, paths: [], reason: `path outside the repository: ${candidate}` };
     }
+    if (relative.split(path.sep)[0].toLowerCase() === '.git') {
+      return { action: 'restore', verdict: 'refused', tree: null, paths: [], reason: `path inside the git directory: ${candidate}` };
+    }
     targets.push(relative.split(path.sep).join('/'));
   }
   const resolved = resolveTree(tree, root);
@@ -355,6 +359,7 @@ const USAGE = {
       notes: [
         'Writes each named working-tree path back to its content in the tree, and removes the named paths the tree does not hold.',
         'The index, the staging, and every other working-tree file stay untouched. Verdict restored, refused, failed, or n/a.',
+        'A path inside the .git directory is refused. A refused or failed verdict exits 1.',
       ],
       examples: [`${RD} restore 4b825dc642cb6eb9a060e54bf8d69288fbee4904 --cwd /path/to/project src/app.js src/new.js`],
       flags: { '--cwd': true },

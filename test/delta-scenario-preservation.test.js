@@ -188,3 +188,18 @@ test('shared contracts enforce separate author, receiver, and archive checks on 
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /Fetch\? `@sai\/policies\/scenario-preservation\.md`/);
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /cannot be accepted through review-round cap exhaustion/);
 });
+
+test('a nested area/cap delta spec is checked against the nested main spec', t => {
+  const f = fixture(t, requirement('Placeholder', ['One']).replace('### Requirement', '## ADDED Requirements\n### Requirement'), null);
+  fs.rmSync(path.join(f.root, 'temporary-drafts/specs/cap'), { recursive: true });
+  f.write('openspec/specs/area/cap/spec.md', requirement('Existing', ['One', 'Two']));
+  f.write('temporary-drafts/specs/area/cap/spec.md', modified(['One']));
+  const result = f.run();
+  assert.equal(result.status, 1);
+  assert.equal(result.report.violations[0].capability, 'area/cap');
+  assert.equal(result.report.violations[0].problem, 'MODIFIED_SCENARIO_MISSING');
+  f.write('temporary-drafts/specs/area/cap/spec.md', modified(['One', 'Two']));
+  const clean = f.run();
+  assert.equal(clean.status, 0);
+  assert.equal(clean.report.capabilities, 1);
+});

@@ -12,7 +12,7 @@ are in the [backlog command reference](backlog-commands.md).
 | [`/sai-plan`](commands/sai-plan.md) | Prepare, check, and review specs and design in one run, with a local commit per segment and an optional draft PR/MR published unattended after a start-of-run answer. |
 | [`/sai-build`](commands/sai-build.md) | Implement, review, and apply the fixes it selects, with local commits authorized by invocation. |
 | [`/sai-deep-review`](commands/sai-deep-review.md) | Review, run relevant audits, and automatically apply the fixes it judges justified, with local commits. |
-| [`/sai-direct-build`](commands/sai-direct-build.md) | Implement, review, backfill, archive, and commit one local change from a change document file: `/sai-direct-build --document-file <path> --document-hash <sha256>`. Unattended; never pushes. |
+| [`/sai-direct-build`](commands/sai-direct-build.md) | Implement, review, backfill, archive, and commit one local change from a change document file: `/sai-direct-build --document-file <path> --document-hash <sha256> [--expert-review [no\|auto\|ask]]`. Unattended once started (it asks the expert review question only when neither the flag nor `expertReview.build` answers it and, with `ask`, one reconciliation question); never pushes. |
 | [`/sai-commit`](commands/sai-commit.md) | Draft a message for staged changes and commit after your approval. |
 | [`/sai-merge`](commands/sai-merge.md) | Integrate a branch locally: `/sai-merge [<branch>] [--rebase\|--squash]`. Asks only at the start (branch, method, autostash) and on escalation; never pushes. |
 | [`/sai-archive`](commands/sai-archive.md) | Sync specs, archive a completed change, and offer a local commit. `/sai-archive [change-name] [--fast-track] [--push yes\|no]` can also push the branch at the end, after a question or `--push`, without force. |
@@ -30,7 +30,7 @@ See also [Sequential pipeline](sequential-pipeline.md#fast-track-mode---fast-tra
 
 | Command | What `--fast-track` skips |
 |---------|---------------------------|
-| `/sai-backfill` | Skips the generated reconciliation questions, auto-proceeds the spec-conflict gate after reporting it verbatim, and accepts a crystallized `**Change name**` without confirming. |
+| `/sai-backfill` | Skips the generated reconciliation questions, auto-proceeds the spec-conflict gate after reporting it verbatim, and accepts the `Change name:` line of a change document's `## Change` section without confirming. |
 | `/sai-archive` | Skips the commit selector after the archive and creates the local commit directly. Other safety confirmations remain, the push question included. |
 
 Everything else stays intact. Fast-track never suppresses a safe-operations confirmation, and never skips an input question (a missing diff-source token still asks).

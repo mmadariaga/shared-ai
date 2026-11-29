@@ -40,6 +40,7 @@
 const fs = require('fs');
 const path = require('path');
 const usageKit = require('./usage');
+const { discoverCapabilities } = require('./archive-plan');
 const {
   SECTION_RE,
   ANY_H2_RE,
@@ -155,9 +156,12 @@ function main(argv) {
     ? path.resolve(opts.specsDir)
     : path.join(root, 'openspec', 'specs');
 
-  let entries;
+  // Capability ids as the archive reads them: every `spec.md` below the delta directory, nested
+  // `area/cap/spec.md` layouts included, each id mapping to `<specsDir>/<id>/spec.md`.
+  let capabilityIds;
   try {
-    entries = fs.readdirSync(deltaDir, { withFileTypes: true });
+    fs.readdirSync(deltaDir);
+    capabilityIds = discoverCapabilities(deltaDir);
   } catch (err) {
     process.stderr.write(`delta specs directory not found: ${deltaDir}\n`);
     return 2;
@@ -179,10 +183,8 @@ function main(argv) {
   let checkedRequirements = 0;
   let capabilities = 0;
 
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const deltaFile = path.join(deltaDir, entry.name, 'spec.md');
-    if (!fs.existsSync(deltaFile)) continue;
+  for (const capability of capabilityIds) {
+    const deltaFile = path.join(deltaDir, ...capability.split('/'), 'spec.md');
     capabilities += 1;
 
     let requirements;
@@ -197,7 +199,7 @@ function main(argv) {
     }
     checkedRequirements += requirements.length;
 
-    const mainFile = path.join(specsDir, entry.name, 'spec.md');
+    const mainFile = path.join(specsDir, ...capability.split('/'), 'spec.md');
     let mainHeaders = null;
     let mainRequirements = null;
     if (specsDirPresent) {
@@ -238,7 +240,7 @@ function main(argv) {
       }
       if (problem) {
         violations.push({
-          capability: entry.name,
+          capability,
           file: path.relative(root, deltaFile),
           line: req.line,
           section: req.section,
@@ -252,12 +254,12 @@ function main(argv) {
         const draft = deltaRequirements.get(req.name);
         if (!original || !draft || original.invalid || draft.invalid ||
             original.scenarios.size === 0 || draft.scenarios.size === 0) {
-          process.stderr.write(`scenario comparison could not complete: ${entry.name} / ${req.name}: ambiguous or malformed requirement/scenario headings, or no scenarios\n`);
+          process.stderr.write(`scenario comparison could not complete: ${capability} / ${req.name}: ambiguous or malformed requirement/scenario headings, or no scenarios\n`);
           return 2;
         }
         for (const originalName of original.scenarios) {
           if (draft.scenarios.has(originalName)) continue;
-          violations.push({ capability: entry.name, file: path.relative(root, deltaFile),
+          violations.push({ capability, file: path.relative(root, deltaFile),
             line: req.line, section: req.section, name: req.name,
             mainSpec: path.relative(root, mainFile), problem: 'MODIFIED_SCENARIO_MISSING',
             scenario: originalName,

@@ -484,9 +484,11 @@ function readStdin() {
   });
 }
 
-function parsePayloadText(text) {
+/** Parse a report payload as JSON or YAML. A leading UTF-8 byte order mark is dropped; `source` names the input in errors. */
+function parsePayloadText(raw, source = 'stdin') {
+  const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
   const trimmed = text.trim();
-  if (trimmed === '') return { error: 'empty payload on stdin' };
+  if (trimmed === '') return { error: `empty payload on ${source}` };
   if (trimmed[0] === '{' || trimmed[0] === '[' || trimmed[0] === '"') {
     try {
       return { payload: JSON.parse(trimmed) };
@@ -494,14 +496,14 @@ function parsePayloadText(text) {
       try {
         return { payload: parseYaml(text) };
       } catch (yamlErr) {
-        return { error: `invalid payload on stdin (not JSON: ${jsonErr.message}; not YAML: ${yamlErr.message})` };
+        return { error: `invalid payload on ${source} (not JSON: ${jsonErr.message}; not YAML: ${yamlErr.message})` };
       }
     }
   }
   try {
     return { payload: parseYaml(text) };
   } catch (err) {
-    return { error: `invalid YAML on stdin: ${err.message}` };
+    return { error: `invalid YAML on ${source}: ${err.message}` };
   }
 }
 
@@ -510,8 +512,8 @@ function parsePayloadText(text) {
  * validation verdict (JSON or YAML parse, validatePayload). It is pure and carries no
  * time; the `validate` CLI and `sai-state emit --progress` both consume it.
  */
-function validateText(text, kind, options = {}) {
-  const parsed = parsePayloadText(text);
+function validateText(text, kind, { source = 'stdin', ...options } = {}) {
+  const parsed = parsePayloadText(text, source);
   if (parsed.error) {
     return {
       ok: false,
@@ -541,7 +543,7 @@ function validateText(text, kind, options = {}) {
 
 async function commandValidate(kind, inputFile, options = {}) {
   const text = inputFile ? inputReader.readInputFile(inputFile) : await readStdin();
-  return validateText(text, kind, options);
+  return validateText(text, kind, { ...options, source: inputFile ? 'the input file' : 'stdin' });
 }
 
 /** Verify once and validate that exact buffer; never read the report again. A relative `path` resolves against `dir`. */
@@ -564,7 +566,7 @@ function validateFile(dir, reference, kind, options = {}) {
   } catch (error) {
     return { ok: false, action: 'validate', kind, outcome: 'report-invalid', errors: [error.message] };
   }
-  const verdict = validateText(text, kind, { command });
+  const verdict = validateText(text, kind, { command, source: 'the report file' });
   return { ...verdict, outcome: verdict.ok ? 'accepted' : 'report-invalid',
     ...(verdict.ok ? { payload: parsePayloadText(text).payload } : {}) };
 }

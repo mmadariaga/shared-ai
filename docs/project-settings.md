@@ -41,7 +41,7 @@ All three `explore.*` ids and `pr.language` accept any non-empty string as the l
 
 `explore.overviewLanguage` has no effect: the change overview and its language question retired, and no command reads the setting.
 
-`explore.chatPublicLanguage` is the language that `/sai-explore` uses with you. It is the same as writing "let's talk in <language>" right after the command loads, before any idea or change is discussed. It always wins over the language you write in, so the chat stays in that language until you ask for another one; without the setting, `/sai-explore` follows the language you write in. Only explanatory chat text changes: reasoning stays English, fixed literals such as STOP notices, halt messages, and picker labels stay as written, and the `Ready to Propose` block, the change overview, and every artifact keep the languages that their own settings and gates choose.
+`explore.chatPublicLanguage` is the language that `/sai-explore` uses with you. It is the same as writing "let's talk in <language>" right after the command loads, before any idea or change is discussed. It always wins over the language you write in, so the chat stays in that language until you ask for another one; without the setting, `/sai-explore` follows the language you write in. Only explanatory chat text changes: reasoning stays English, fixed literals such as STOP notices, halt messages, and picker labels stay as written, and the change document and every artifact keep the languages that their own settings and gates choose.
 
 `pr.language` is the language of the PR/MR title subject and of the description that SAI drafts; see [PR/MR language](#prmr-language).
 
@@ -203,7 +203,7 @@ An explicit `--expert-review` argument wins over the setting, and so does the an
 - Machine-read content stays verbatim: closing keywords such as `Closes #473`, and the stored inherent-risk ratings block with its markers.
 - On update, `/to-pr` drafts only its own content in the language; text it preserves stays as written.
 - `pr.language` is not a destination field of `/to-pr`, so it never changes how the destination is resolved. `to-pr.js collect` returns the resolved value as `language`, with `English` for an absent or invalid key, and carries the settings `warnings`, which the skill and the unattended closing reports print, so an invalid value never falls back to English silently. A value that fails validation (empty, not a string, or `none`) is refused when you write it with the menu, and counts as absent when read. The value `English` behaves like an absent key.
-- The setting does not change the language of commit messages, OpenSpec artifacts, or the `Ready to Propose` block, and `explore.readyToProposeLanguage` has no effect on the PR/MR.
+- The setting does not change the language of commit messages, OpenSpec artifacts, or the change document, and `explore.readyToProposeLanguage` has no effect on the PR/MR.
 - After a squash merge, the commit subject that the provider takes from the request title is in this language.
 
 ## Location

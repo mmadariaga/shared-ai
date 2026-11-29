@@ -196,6 +196,43 @@ function recognized(decl, argv) {
 }
 
 /**
+ * The parsed tokens of a call that `handle` or `preflight` accepted: `{ subcommand, options, positionals }`,
+ * `options` keyed by flag name without the leading dashes (a boolean flag maps to true, the last occurrence wins).
+ * It reads `--flag value` and `--flag=value` alike and finds the subcommand wherever the guard found it, so a tool's
+ * parser cannot disagree with its guard. It validates nothing.
+ */
+function parse(decl, argv) {
+  const { index, name } = locateSubcommand(decl, argv);
+  const entry = entryOf(decl, decl.subcommands ? name : null) || {};
+  const flags = entry.flags || {};
+  const options = {};
+  const positionals = [];
+  const tokens = argv.filter((_, position) => position !== index);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token === '--') {
+      positionals.push(...tokens.slice(i + 1));
+      break;
+    }
+    if (!isFlag(token)) {
+      positionals.push(token);
+      continue;
+    }
+    const equals = token.startsWith('--') ? token.indexOf('=') : -1;
+    const key = equals > 0 ? token.slice(0, equals) : token;
+    const takesValue = Object.hasOwn(flags, key) && flagSpec(flags[key]).value;
+    let value = true;
+    if (equals > 0) value = token.slice(equals + 1);
+    else if (takesValue) {
+      value = tokens[i + 1];
+      i += 1;
+    }
+    options[key.replace(/^-+/, '')] = value;
+  }
+  return { subcommand: decl.subcommands ? name : null, options, positionals };
+}
+
+/**
  * The outcome of the guard for a call: `{ help, cause, subcommand, usage, examples }` when the call is
  * `--help` (`help` true, no cause) or a wrong invocation, and null when it is well formed. Nothing is
  * written: a tool that answers through a return value (not through stdout) uses this directly.
@@ -275,4 +312,4 @@ function lint(decl) {
   return problems;
 }
 
-module.exports = { helpRequested, check, preflight, render, fields, handle, error, recognized, lint, exampleArguments };
+module.exports = { helpRequested, check, preflight, render, fields, handle, error, recognized, parse, lint, exampleArguments };

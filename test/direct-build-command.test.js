@@ -27,7 +27,7 @@ test('the wrappers fetch the harness skill and the direct-build coordinator, mir
     ], harness);
     assert.match(source, /command_name: direct-build\n {2}arguments_value: \$ARGUMENTS/);
   }
-  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "--document-file <path> --document-hash <sha256>"$/m);
+  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "--document-file <path> --document-hash <sha256> \[--expert-review \[no\|auto\|ask\]\]"$/m);
   assert.doesNotMatch(read('commands/opencode/sai-direct-build.md'), /^argument-hint:/m);
 });
 

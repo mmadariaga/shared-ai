@@ -247,6 +247,35 @@ test('the CLI exits 1 with a failed object when the turn fails, and 2 on a usage
   }
 });
 
+test('an oversize message fails as JSON with nothing sent, and a refused spawn never throws', { skip: process.platform === 'win32' }, async () => {
+  const dir = scratch('cli-oversize');
+  const originalPath = process.env.PATH;
+  try {
+    const bin = fakeOpencode(dir);
+    const log = path.join(dir, 'log.jsonl');
+    const message = path.join(dir, 'message.txt');
+    fs.writeFileSync(message, 'a'.repeat(140000));
+    const env = { PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log };
+    const refused = cli(['start', '--agent', 'worker', '--input-file', message, '--cwd', dir], env, dir);
+    assert.equal(refused.status, 1, refused.stderr);
+    const result = JSON.parse(refused.stdout);
+    assert.equal(result.status, 'failed');
+    assert.match(result.error, /140000 bytes, above the 102400 .*nothing was sent/);
+    assert.equal(fs.existsSync(log), false, 'opencode never ran');
+
+    const dispatch = require('../sai/tools/opencode-dispatch');
+    assert.match(dispatch.messageTooLarge('a'.repeat(30001), 'win32'), /30001 characters/);
+    assert.equal(dispatch.messageTooLarge('a'.repeat(30000), 'win32'), null);
+    process.env.PATH = env.PATH;
+    const outcome = await dispatch.defaultRun(['run', '--', 'a'.repeat(300000)], dir);
+    assert.equal(outcome.status, null);
+    assert.match(outcome.error, /could not start: E2BIG/);
+  } finally {
+    process.env.PATH = originalPath;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('E10 parallel starts run one opencode process per worker, each result carries its own sessionID', { skip: process.platform === 'win32' }, async () => {
   const dir = scratch('cli-parallel');
   try {

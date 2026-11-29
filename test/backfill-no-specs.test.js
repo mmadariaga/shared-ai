@@ -191,6 +191,40 @@ test('the command line prints one JSON object and exits 0 for a composed set and
   assert.equal(spawnSync(process.execPath, [tool, 'unknown'], { encoding: 'utf8' }).status, 2, 'an unknown sub-command is a usage error, which exits 2');
 });
 
+test('the command line reads --flag=value and flags placed before the sub-command, as its usage guard accepts', t => {
+  const f = fixture(t);
+  const equals = Object.entries(f.args).map(([key, value]) => `--${key}=${value}`);
+  const before = Object.entries(f.args).flatMap(([key, value]) => [`--${key}`, value]);
+  for (const args of [['compose', ...equals], [...before.slice(0, 2), 'compose', ...before.slice(2)]]) {
+    const result = spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(JSON.parse(result.stdout).draft_references.length, 2);
+  }
+});
+
+test('the proposal keeps every list item checkDocument accepts: any bullet marker and plain paragraph lines', t => {
+  const text = documentText()
+    .replace('- Only one route changes.\n- The POC lane is unaffected.', '* Only one route changes.\nThe POC lane is unaffected.')
+    .replace('- No second route is touched.', '+ No second route is touched.')
+    .replace('- E1. The document declares no specs.\n- E2. A populated specs directory changes the route.', '1. E1. The document declares no specs.\n2) E2. A populated specs directory changes the route.')
+    .replace('- I1. Add the tool under sai/tools.\n- I2. Test the tool.', '* I1. Add the tool under sai/tools.\n+ I2. Test the tool.')
+    .replace('- A tool drafts the files because', '1. A tool drafts the files because');
+  assert.equal(require('../sai/tools/change-document').checkDocument(text).ok, true);
+  const f = fixture(t);
+  const document = transfer.put(f.dir, 'document-markers.md', Buffer.from(text));
+  const proposal = content(byName(compose({ ...f.args, 'document-file': document.path, 'document-hash': hashDocument(text) }), 'proposal.md'));
+  assert.equal(proposal, content(byName(compose(f.args), 'proposal.md')));
+});
+
+test('a fenced block inside an item stays in the proposal whole, blank lines included', t => {
+  const text = documentText().replace('- I2. Test the tool.', '- I2. Test the tool.\n  ```js\n  run();\n\n  done();\n  ```');
+  assert.equal(require('../sai/tools/change-document').checkDocument(text).ok, true);
+  const f = fixture(t);
+  const document = transfer.put(f.dir, 'document-fence.md', Buffer.from(text));
+  const proposal = content(byName(compose({ ...f.args, 'document-file': document.path, 'document-hash': hashDocument(text) }), 'proposal.md'));
+  assert.match(proposal, /- I2\. Test the tool\.\n  ```js\n  run\(\);\n\n  done\(\);\n  ```/);
+});
+
 const cli = spawnSync('openspec', ['--version'], { encoding: 'utf8', shell: process.platform === 'win32' });
 test('E4: the real CLI accepts the generated draft set', { skip: cli.error || cli.status !== 0 ? 'OpenSpec CLI unavailable' : false }, t => {
   const f = fixture(t);

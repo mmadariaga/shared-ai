@@ -71,6 +71,18 @@ test('E3: content outside the YAML subset is rejected with the line it sits on',
   assert.throws(() => readRequest('- a\n- b\n'), /mapping/);
 });
 
+test('double-quoted scalars decode YAML escapes and literal tabs, and a bad escape names its line', () => {
+  assert.deepEqual(parseYaml('title: "a\tb"'), { title: 'a\tb' });
+  assert.deepEqual(
+    parseYaml('a: "\\x41\\e\\N\\_\\ \\0\\a\\v\\L\\P\\/\\u00e9\\U0001F600\\"\\\\"'),
+    { a: 'A\x1b\u0085\u00a0 \0\x07\v\u2028\u2029/\u00e9\u{1F600}"\\' },
+  );
+  assert.deepEqual(parseYaml('a: ["x\\ty", {k: "\\x42"}]'), { a: ['x\ty', { k: 'B' }] });
+  assert.throws(() => parseYaml('ok: 1\ntitle: "it\\\'s"'), /^Error: line 2: unsupported escape/);
+  assert.throws(() => parseYaml('title: "\\xZ1"'), /^Error: line 1: invalid \\x escape/);
+  assert.deepEqual(parseYaml('\uFEFFa: 1'), { a: 1 }, 'a leading byte order mark is dropped');
+});
+
 test('E4: Markdown in a block scalar reaches the request unchanged', () => {
   const request = normalizeRequestText(readRequest(yamlRequest('"feat: x"', MARKDOWN)));
   assert.equal(request.description, MARKDOWN);

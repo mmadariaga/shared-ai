@@ -5,7 +5,7 @@ to change individual models, or **Load preset** to start from a subscription-spe
 mix. Both Claude Code
 and opencode support project-local overrides. See
 [model selection and presets](../README.md#post-install) for the quick guide.
-Language, backlog, pull request, telemetry, and cache warming settings, which are not
+Language, backlog, pull request, expert review, telemetry, and cache warming settings, which are not
 models, have their own entries in the same menu; see [project settings](project-settings.md).
 
 OpenCode model and variant discovery works without opening its interface first.
@@ -39,49 +39,49 @@ rather than treating model families and effort levels as one ordered scale.
 ```text
       TYPE          TARGET                       CONTEXT  DIFFICULTY  SETTING
       ────────────  ───────────────────────────  ───────  ──────────  ─────────────────────────────────────────────────
-      AGENT         budget-subagent              Medium   ↑           opencode/muse-spark-1.3-contributor-free (xhigh)
-      AGENT         budget-executor              Small    ↑           opencode/muse-spark-1.3-contributor-free (xhigh)
-      AGENT         budget-explorer              Medium   ↑           opencode/muse-spark-1.3-contributor-free (xhigh)
+      AGENT         budget-subagent              Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
+      AGENT         budget-executor              Small    ↑           opencode-go/deepseek-v4.1-flash (high)
+      AGENT         budget-explorer              Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
 
-      ORCHESTRATOR  sai-explore                  Large    ↑↑↑         opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-explore                  Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-direct-build-worker      Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-1-spec                   Medium   ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-1-spec                   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-1-spec-proposal-worker   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-2-design                 Medium   ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-2-design                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-design-worker          Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-red-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-plan                     Large    ↑↑↑         opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-plan                     Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
 
-      ORCHESTRATOR  sai-build                    Large    ↑↑↑         opencode-go/muse-spark-1.3-contributor (xhigh)
-      ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/muse-spark-1.3-contributor (xhigh)
-      ORCHESTRATOR  sai-3-implement              Large    ↑↑↑         opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-build                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      ORCHESTRATOR  sai-3-implement              Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-red-worker             Medium   ↑           opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-green-worker           Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-4-review                 Medium   ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-4-review                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/gpt-5.6-luna (max)
-      WORKER        sai-adversarial-expert-review-worker  Medium  ↑↑↑  opencode-go/glm-5.3 (max)
+      WORKER        sai-adversarial-expert-review-worker  Medium  ↑↑↑  opencode-go/gpt-5.6-luna (max)
 
-      ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
-      ORCHESTRATOR  sai-5-security               Medium   ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/deepseek-v4.1-flash (high)
+      ORCHESTRATOR  sai-5-security               Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-5-security-worker        Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-6-performance            Medium   ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-6-performance            Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-6-performance-worker     Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-7-accessibility          Medium   ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-7-accessibility          Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-7-accessibility-worker   Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
 
-      ORCHESTRATOR  sai-backfill                 Medium   ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-backfill                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-backfill-worker          Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-archive                  Medium   ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
-      WORKER        sai-archive-worker           Medium   ↑           opencode-go/muse-spark-1.3-contributor (high)
-      ORCHESTRATOR  sai-merge                    Large    ↑↑↑         opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-archive                  Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
+      WORKER        sai-archive-worker           Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
+      ORCHESTRATOR  sai-merge                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-merge-worker             Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-commit                   Small    ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
-      WORKER        sai-commit-worker            Small    ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
+      ORCHESTRATOR  sai-commit                   Small    ↑           opencode-go/deepseek-v4.1-flash (high)
+      WORKER        sai-commit-worker            Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 
-      UTILITY       sai-retire-docs              Large    ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
-      UTILITY       sai-retrospective            Large    ↑↑          opencode-go/muse-spark-1.3-contributor (xhigh)
-      UTILITY       sai-status                   Small    ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
-      UTILITY       sai-worktree                 Small    ↑           opencode-go/muse-spark-1.3-contributor (xhigh)
+      UTILITY       sai-retire-docs              Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      UTILITY       sai-retrospective            Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      UTILITY       sai-status                   Small    ↑           opencode-go/deepseek-v4.1-flash (high)
+      UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
 Claude Code's shipped defaults match the OPUS preset: Sonnet for spec and design
