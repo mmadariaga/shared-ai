@@ -285,6 +285,28 @@ test('the validator accepts the expert review report shape and rejects an unknow
   assert.equal(verdict({ status: 'failed', summary: 'x', changed_files: [] }).ok, true);
 });
 
+test('both Direct Build entries ask the Start question only when no source answers, and Step 6c reads the answer once', () => {
+  const policy = read(POLICY);
+  const answer = policy.slice(policy.indexOf('## The answer'), policy.indexOf('## Direct Build'));
+  assert.match(answer, /`\/sai-plan`, `\/sai-build`, `\/sai-direct-build`, and the \*\*Direct Build - Unattended\*\* route of `\/sai-explore` hold one answer/);
+  assert.match(answer, /The first source that yields a value wins, and nothing after it is asked/);
+  assert.match(answer, /A resumed run reuses it, and asks nothing/);
+  assert.match(answer, /The Start question below, for `\/sai-plan`, `\/sai-build`, and both Direct Build entries/);
+  assert.match(answer, /Each entry skips a source it does not have: `\/sai-direct-build` has the argument and no recorded answer, and the explore route has the recorded answer and no argument/);
+  assert.match(answer, /An explicit argument replaces the recorded answer \(E9\)/);
+  assert.match(answer, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`/);
+  assert.match(answer, /Step 6c reads only the recorded value/);
+  assert.match(answer, /its Step 6c reads only that held answer/);
+  assert.match(answer, /Neither entry reads the setting again, so a setting changed mid-run does not change the run/);
+  assert.match(policy, /Both Direct Build entries honor all three values: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
+  assert.match(policy, /Their one Start question is asked for them by the caller that presents it/);
+  assert.match(policy, /A cancelled or dismissed question is `no`/);
+  assert.match(policy, /`\/sai-direct-build` checks for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — in the live tool catalog before it asks/);
+  assert.match(policy, /Cannot start \/sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview\.build\./);
+  assert.match(policy, /on the explore route an unpresentable Start question is force majeure under the card's Obstacles, never a hidden `no`/);
+  assert.match(policy, /Step 6c reads the answer resolved at Start — the recorded `expert_review` on the explore route, the held answer in `\/sai-direct-build`'s conversation — and never the setting again/);
+});
+
 test('the project setting answers before each question, and Direct Build runs the checkpoint at step-6c', () => {
   const policy = read(POLICY);
   assert.match(policy, /`expertReview\.plan` for `\/sai-plan`, `expertReview\.build` for `\/sai-build` and `\/sai-direct-build`/);

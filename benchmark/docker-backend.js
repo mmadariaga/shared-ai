@@ -61,7 +61,9 @@ function launchCommand({ harness, prompt }) {
 
 function launchPrompt({ route, brief, documentHash, documentPath }) {
   const command = ROUTES[route].command;
-  return route === 'plan' ? `${command} ${brief.changeName}` : `${command} --document-file ${documentPath} --document-hash ${documentHash}`;
+  return route === 'plan'
+    ? `${command} ${brief.changeName}`
+    : `${command} --document-file ${documentPath} --document-hash ${documentHash} --expert-review no`;
 }
 
 function parseSuiteResult(stdout) {

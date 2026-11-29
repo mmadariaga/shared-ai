@@ -8,7 +8,7 @@ Define the adversarial expert review answer of `/sai-plan` and `/sai-build`, the
 
 ### Requirement: Answer sources and precedence
 
-`/sai-plan`, `/sai-build`, and `/sai-direct-build` SHALL hold one expert review answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the `--expert-review [no|auto|ask]` argument, where a bare flag is `auto`, then from the `expert_review` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`, then from the project setting (`expertReview.plan` for `/sai-plan`, `expertReview.build` for `/sai-build` and `/sai-direct-build`), read with its warnings printed verbatim and with one line naming the setting id and its value when it answers, then, for `/sai-plan` and `/sai-build` only, from one native question; both Direct Build entries ask no Start question, an unresolved answer is `no`, and an `ask` answer runs the checkpoint and asks only its reconciliation question. `/sai-explore` SHALL read `expertReview.explore` before its per-set question and record no answer.
+`/sai-plan`, `/sai-build`, `/sai-direct-build`, and the Direct Build route of `/sai-explore` SHALL hold one expert review answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the first source that yields a value, skipping every source the entry does not have: the `--expert-review [no|auto|ask]` argument, where a bare flag is `auto` and only `/sai-direct-build` holds it; the `expert_review` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`; the project setting (`expertReview.plan` for `/sai-plan`, `expertReview.build` for `/sai-build`, `/sai-direct-build`, and the explore Direct Build route), read with its warnings printed verbatim and with one line naming the setting id and its value when it answers; then one native Start question. Both Direct Build entries SHALL resolve the answer after the change document verifies and before the implementer worker is created: the explore route after the run's `start` record, and `/sai-direct-build` after its document hash and `Change name:` checks and before any write or dispatch. An absent, invalid, or unreadable setting SHALL reach the Start question and SHALL never resolve to `no`. The explore route SHALL emit the answer to `direct-build-run@1` as `expert_review` in the same Start step, whatever source answered; `/sai-direct-build` SHALL keep it in the conversation. Step 6c SHALL read only the recorded or held answer and SHALL never read the setting again, so a setting changed mid-run does not change the run. An `ask` answer runs the checkpoint and asks only its reconciliation question. The document checkpoint of `/sai-explore` SHALL read `expertReview.explore` before its per-set question and SHALL record no answer.
 
 #### Scenario: Recorded answer after resumption
 
@@ -35,12 +35,17 @@ An `--expert-review` value other than `no`, `auto`, or `ask`, or a second `--exp
 
 ### Requirement: Start question
 
-The Start question SHALL be presented through the harness's native picker with the options `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`, in that order, with the stable values `no`, `auto`, and `ask`, and a cancelled question SHALL count as `no`.
+The Start question SHALL be presented through the harness's native picker with the options `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`, in that order, with the stable values `no`, `auto`, and `ask`, and a cancelled or dismissed question SHALL count as `no`. It SHALL be asked for `/sai-plan`, `/sai-build`, and both Direct Build entries only when no earlier source yields a value, once per run and without a retry. `/sai-direct-build` SHALL check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — before it asks, and without that tool it SHALL end before any write with `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`; on the explore route a question the picker cannot present SHALL be force majeure under the card's Obstacles, never a hidden `no`.
 
 #### Scenario: Start question cancelled
 
 - **WHEN** the user cancels the Start question
 - **THEN** the answer SHALL be `no` and the run SHALL create no worker, no report directory, and no write.
+
+#### Scenario: Unpresentable Start question on the standalone command
+
+- **WHEN** `/sai-direct-build` reaches the Start question and the live tool catalog holds no harness question tool
+- **THEN** it prints `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`, writes nothing, and dispatches nothing.
 
 ### Requirement: Reconciliation modes
 
@@ -71,7 +76,7 @@ A dismissed reconciliation question SHALL keep no correction: mutations mode SHA
 
 ### Requirement: Exempt callers
 
-`/sai-explore` SHALL keep no recorded answer, SHALL read `expertReview.explore` before its per-set yes/no question, and SHALL ask that question when the key is absent or invalid; the Plan - Unattended route SHALL pass `--expert-review auto` only when `expertReview.plan` is `auto` and `--expert-review no` otherwise, because the documents already passed explore's checkpoint and a segment never asks the question; and `/sai-3-implement` SHALL strip and ignore the argument.
+The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL read `expertReview.explore` before its per-set yes/no question, and SHALL ask that question when the key is absent or invalid; the Plan - Unattended route SHALL pass `--expert-review auto` only when `expertReview.plan` is `auto` and `--expert-review no` otherwise, because the documents already passed explore's checkpoint and a segment never asks the question; and `/sai-3-implement` SHALL strip and ignore the argument.
 
 #### Scenario: Plan route disables the plan checkpoint
 

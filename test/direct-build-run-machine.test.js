@@ -437,6 +437,21 @@ test('step-6c sits after the backfill execution and before Step 7, and the exper
   assert.equal(machine.initialState.expert_review_checkpoint, '');
 });
 
+test('the expert review answer is recorded at Start, survives a resume, and resets with a fresh run', () => {
+  const open = run(start).state;
+  for (const value of ['no', 'auto', 'ask']) {
+    assert.equal(machine.transition(open, { kind: 'expert_review', value }).run.expert_review, value, `${value} resolves at Start`);
+  }
+  const chosen = machine.transition(open, { kind: 'expert_review', value: 'ask' }).state;
+  const parked = machine.transition(chosen, { kind: 'close', outcome: 'stopped' });
+  const resumed = machine.transition(parked.state, { kind: 'resume', change: 'demo' });
+  assert.equal(resumed.state.stage, 'running');
+  assert.equal(resumed.run.expert_review, 'ask', 'a resumed run reuses the recorded answer and asks nothing');
+  const fresh = machine.transition(parked.state, start);
+  assert.equal(fresh.state.stage, 'running');
+  assert.equal(fresh.run.expert_review, '', 'a fresh run resolves the answer again');
+});
+
 test('M1: the backfill checkpoint needs no expert review, and the archive checkpoint needs the handled one', () => {
   const beforeReview = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence);
   const accepted = machine.transition(beforeReview.state, { kind: 'checkpoint', item: 'backfill' });

@@ -53,6 +53,24 @@ test('the card follows the explore Direct Build card as its run and keeps its si
   assert.doesNotMatch(card, /command-bootstrap|boot adapter/);
 });
 
+test('the standalone card resolves the expert review answer at Start and asks only when nothing else answers', () => {
+  const card = read(CARD);
+  const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
+  assert.match(start, /The argument wins over the `expertReview\.build` setting; Start step 5 resolves the answer/);
+  assert.match(start, /take the `--expert-review` value kept in step 1 when there is one, else read `expertReview\.build`/);
+  assert.match(start, /check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode/);
+  assert.match(start, /Fetch\? `@sai\/policies\/adversarial-expert-review\.md` to ask its § The Start question once/);
+  assert.match(start, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`; a dismissed question is `no`/);
+  assert.match(start, /the question is asked once and is not retried/);
+  assert.match(start, /Cannot start \/sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview\.build\./);
+  assert.match(start, /Keep the answer in the conversation, because this command has no store/);
+  assert.ok(start.indexOf('Read the change name') < start.indexOf('Resolve the expert review answer'),
+    'the answer is resolved after the document hash and Change name checks');
+  assert.match(card, /Step 6c reads only that held answer and never the setting/);
+  assert.match(card, /All three values count: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
+  assert.doesNotMatch(start, /`Yes, decide the corrections`/, 'the card names the question source instead of copying its options');
+});
+
 test('the explore card keeps exporting the document from the store and its two-commit grant', () => {
   const explore = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(explore, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);

@@ -95,3 +95,36 @@ After the archive worker's clean `completed` result and before its closing repor
 
 - **WHEN** the amendment of the archive commit's message fails
 - **THEN** the report names the affected commit and `Direct build done.` does not print
+
+### Requirement: Expert review answer resolved at Start
+
+`/sai-direct-build` SHALL resolve its expert review answer once at Start, after the document hash and `Change name:` checks and before any write or worker dispatch, from the `--expert-review` value it kept, then the `expertReview.build` setting, then the Start question. It SHALL keep the answer in the conversation because the command has no store, and Step 6c SHALL read only that held answer and SHALL never read the setting again.
+
+#### Scenario: Answer resolved before the first write
+
+- **WHEN** the invocation carries no `--expert-review` and `expertReview.build` is absent, invalid, or unreadable
+- **THEN** the command asks the Start question after the document hash and `Change name:` checks and before any write or worker dispatch, and keeps the answer in the conversation.
+
+#### Scenario: Argument answers without a question
+
+- **WHEN** the invocation carries `--expert-review no`
+- **THEN** no Start question is asked, the held answer is `no`, and Step 6c records `expert_review_checkpoint: skipped`.
+
+#### Scenario: A setting edited mid-run never changes the answer
+
+- **WHEN** the setting is edited after Start resolved the answer
+- **THEN** Step 6c uses the answer held from Start and the run is unchanged.
+
+### Requirement: Undeliverable expert review question stops the command
+
+An absent, invalid, or unreadable `expertReview.build` SHALL reach the Start question and SHALL never resolve to `no`, and a dismissed question SHALL be `no`. Without the harness question tool (`AskUserQuestion` on Claude Code, `question` on opencode) in the live tool catalog, the command SHALL print `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.` and end the run, writing nothing and dispatching nothing.
+
+#### Scenario: Unpresentable question stops before any write
+
+- **WHEN** the live tool catalog holds no harness question tool and neither the argument nor the setting answers
+- **THEN** the command prints `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`, writes nothing, and dispatches nothing.
+
+#### Scenario: Dismissed question is no
+
+- **WHEN** the user dismisses the Start question
+- **THEN** the held answer is `no` and the run continues without the checkpoint.
