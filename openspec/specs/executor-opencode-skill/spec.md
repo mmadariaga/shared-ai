@@ -64,12 +64,12 @@ The skill file frontmatter MUST include:
 
 ### Requirement: Canonical executor behavior consumed through Fetch
 
-The OpenCode executor skill SHALL consume the canonical executor behavior policy through exactly one `Fetch @sai/policies/executor-agent.md` directive. It SHALL NOT inline a `## Universal Behavior` section or duplicate the rules supplied by that policy, including the structured failure report and the raw-output boundary. It SHALL retain `## OpenCode Binding`, `## Spawn prompt`, `## Dispatch mode`, `## Model resolution`, and `## Cost model` as skill-local sections, including the lowercase `executor` binding, synchronous dispatch, agent-file model resolution, and no tool-call cap.
+The OpenCode executor skill SHALL leave the canonical executor behavior policy to the `budget-executor` agent file, which SHALL be its only loader. It SHALL NOT carry a `Fetch @sai/policies/executor-agent.md` directive, inline a `## Universal Behavior` section, or duplicate the rules supplied by that policy, including the structured failure report and the raw-output boundary. It SHALL retain `## OpenCode Binding`, `## Spawn prompt`, `## Dispatch mode`, `## Model resolution`, and `## Cost model` as skill-local sections, including the lowercase `executor` binding, synchronous dispatch, agent-file model resolution, and no tool-call cap.
 
 #### Scenario: Executor skill uses the canonical behavior boundary
 
 - **WHEN** an agent reads `skills/opencode/budget-executor/SKILL.md`
-- **THEN** it finds exactly one `Fetch @sai/policies/executor-agent.md` directive
+- **THEN** it finds no `Fetch @sai/policies/executor-agent.md` directive
 - **AND** it finds no `## Universal Behavior` section and no copy of the failure-report or raw-output rules
 - **AND** it finds the OpenCode-specific binding, caller spawn-prompt, dispatch, model-resolution, cost, and no-cap guidance
 

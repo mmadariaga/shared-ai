@@ -46,12 +46,12 @@ Each deferred explore step SHALL be fetched only after the complete sentence or 
 
 ### Requirement: Preserve startup and deferred byte figures
 
-The startup delivery SHALL total 31,410 bytes, consisting of the 6,891-byte nucleus `sai/commands/explore/instructions.md` and the 24,519-byte `steps/common.md`; the remaining 235,494 bytes of `sai/commands/explore/steps/` SHALL remain deferred.
+The startup delivery SHALL total 41,033 bytes, consisting of the 12,814-byte nucleus `sai/commands/explore/instructions.md` and the 28,219-byte `steps/common.md`; the remaining 217,277 bytes of `sai/commands/explore/steps/` SHALL remain deferred.
 
 #### Scenario: byte figures match the implemented split
 
 - **WHEN** the split instruction files are measured
-- **THEN** startup delivery measures 31,410 bytes and deferred delivery measures 235,494 bytes
+- **THEN** startup delivery measures 41,033 bytes and deferred delivery measures 217,277 bytes
 
 ### Requirement: Boot keeps minimal guard with deferred exception detail
 
@@ -87,7 +87,7 @@ The explore instruction SHALL state that the command MUST NOT create, modify, or
 - **THEN** Explore invokes the existing scoped `to-backlog` workflow without treating acceptance as its publication confirmation
 
 ### Requirement: Generalize boot preload to instruction pack plus stage machine with generic follow loading
-The explore boot SHALL preload only the explore instruction pack and sai/policies/stage-machine.md and SHALL load every other step file only when a returned next.follow names that exact file.
+The explore boot SHALL preload only the explore instruction pack and sai/policies/stage-machine.md and SHALL load every other step file only when a returned next.follow names that exact file, except a step file the card fetches through a marked conditional directive at its trigger point, as `sai/commands/explore/body.md` fetches `sai/commands/explore/steps/explorer-dispatch.md` before the first pre-crystallization budget-explorer dispatch.
 
 #### Scenario: deferred step loads only on follow pointer
 - **WHEN** an emit returns a next.follow naming a step file not in the boot pack

@@ -41,6 +41,9 @@ test('E8 E9 E10 explore disposes its explorers at the route start and not when e
   const after = selector.slice(selector.indexOf('\n## After a valid answer\n'));
   assert.match(after, /Right after that emit is accepted and before you follow the returned pointer, run the dispose of `## Route start`/);
   const body = read('sai/commands/explore/body.md');
+  const dispatch = read('sai/commands/explore/steps/explorer-dispatch.md');
   assert.doesNotMatch(body, /and when a route ends/);
-  assert.match(body, /when a route starts/);
+  assert.doesNotMatch(dispatch, /and when a route ends/);
+  assert.match(dispatch, /when a route starts/);
+  assert.match(body, /Before the first pre-crystallization budget-explorer dispatch, Fetch\? `@sai\/commands\/explore\/steps\/explorer-dispatch\.md` and follow it exactly/);
 });

@@ -911,9 +911,9 @@ test('helper contracts and budget skills send the switch only to agents their co
     assert.match(explorer, /whatever its `warming` diagnostic/, `${harness} explorer disposes whatever the diagnostic`);
     const subagent = read(`skills/${harness}/budget-subagent/SKILL.md`);
     assert.match(subagent, /A one-shot task message carries no warming switch/, `${harness} subagent one-shot`);
-    assert.match(subagent, /Fetch `@sai\/policies\/worker-lifecycle\.md`/, `${harness} subagent fetches the lifecycle policy`);
+    assert.match(subagent, /Fetch\? `@sai\/policies\/worker-lifecycle\.md`/, `${harness} subagent fetches the lifecycle policy before a dispatch`);
     for (const helper of [explorer, subagent]) {
-      assert.match(helper, /Fetch `@sai\/policies\/worker-lifecycle\.md`/);
+      assert.match(helper, /Fetch\? `@sai\/policies\/worker-lifecycle\.md`/);
       assert.doesNotMatch(helper, /`warm-up`/);
     }
     assert.match(read(`skills/${harness}/budget-executor/SKILL.md`), /never arms[\s\S]*never sent the warming switch[\s\S]*still disposes it after its report/);

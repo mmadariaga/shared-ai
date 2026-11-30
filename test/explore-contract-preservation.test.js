@@ -105,9 +105,9 @@ test('contract preservation: all reachable step files exist and are mentioned', 
     .filter(file => file.endsWith('.md'))
     .sort();
 
-  // E3: All seventeen files should exist, including the follow-loaded stage, slice, POC lane, route selector, and issue intake steps
-  assert.equal(stepsFiles.length, 17,
-    `Expected 17 step files, found ${stepsFiles.length}: ${stepsFiles.join(', ')}`);
+  // E3: All eighteen files should exist, including the follow-loaded stage, slice, POC lane, route selector, issue intake, and explorer dispatch steps
+  assert.equal(stepsFiles.length, 18,
+    `Expected 18 step files, found ${stepsFiles.length}: ${stepsFiles.join(', ')}`);
 
   // Verify the specific expected files exist
   const expectedFiles = [
@@ -115,6 +115,7 @@ test('contract preservation: all reachable step files exist and are mentioned', 
     'common.md',
     'crystallization-language-gates.md',
     'crystallization-protocol.md',
+    'explorer-dispatch.md',
     'handoff-warming.md',
     'implementation-details.md',
     'issue-intake.md',

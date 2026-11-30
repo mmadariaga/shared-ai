@@ -7,6 +7,7 @@ const path = require('path');
 
 const explorerStepsDir = path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps');
 const nucleusFile = path.join(__dirname, '..', 'sai', 'commands', 'explore', 'instructions.md');
+const cardFile = path.join(__dirname, '..', 'sai', 'commands', 'explore', 'body.md');
 
 function findFetchDirectives(filePath) {
   try {
@@ -40,9 +41,9 @@ function getReachableStepFiles() {
   const toProcess = new Set();
   const filesBeingProcessed = new Set();
 
-  // Start with the nucleus
-  const nucleusFetches = findFetchDirectives(nucleusFile);
-  nucleusFetches.forEach(file => {
+  // Start with the nucleus and the card that dispatches explorers
+  const bootFetches = [...findFetchDirectives(nucleusFile), ...findFetchDirectives(cardFile)];
+  bootFetches.forEach(file => {
     if (file.startsWith('..')) {
       // This is a relative path like ../../ which shouldn't happen for steps
       return;
