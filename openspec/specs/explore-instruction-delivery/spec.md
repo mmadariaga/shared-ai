@@ -46,12 +46,12 @@ Each deferred explore step SHALL be fetched only after the complete sentence or 
 
 ### Requirement: Preserve startup and deferred byte figures
 
-The startup delivery SHALL total 41,033 bytes, consisting of the 12,814-byte nucleus `sai/commands/explore/instructions.md` and the 28,219-byte `steps/common.md`; the remaining 217,277 bytes of `sai/commands/explore/steps/` SHALL remain deferred.
+The startup delivery SHALL total 42,407 bytes, consisting of the 14,188-byte nucleus `sai/commands/explore/instructions.md` and the 28,219-byte `steps/common.md`; the remaining 217,277 bytes of `sai/commands/explore/steps/` SHALL remain deferred.
 
 #### Scenario: byte figures match the implemented split
 
 - **WHEN** the split instruction files are measured
-- **THEN** startup delivery measures 41,033 bytes and deferred delivery measures 217,277 bytes
+- **THEN** startup delivery measures 42,407 bytes and deferred delivery measures 217,277 bytes
 
 ### Requirement: Boot keeps minimal guard with deferred exception detail
 

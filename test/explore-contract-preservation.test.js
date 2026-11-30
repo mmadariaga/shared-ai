@@ -221,6 +221,19 @@ test('load receipt: sai-state spawn is the final load step and stage events emit
   assert.doesNotMatch(instructions, /spawn-then-emit/);
 });
 
+test('explore owns its stance and loads no OpenSpec skill (I4, I5)', () => {
+  const body = source('sai/commands/explore/body.md');
+  assert.ok(!body.includes('@skills/openspec-explore/SKILL.md'), 'body.md loads no OpenSpec skill');
+  const instructions = source('sai/commands/explore/instructions.md');
+  const start = instructions.indexOf('## Discussion stance');
+  assert.ok(start > 0, 'explore instructions carry the stance');
+  const stance = instructions.slice(start, instructions.indexOf('## Step loading', start));
+  assert.ok(stance.length <= 2000, `the stance stays about 2k characters, found ${stance.length}`);
+  assert.match(stance, /stance, not a workflow/);
+  assert.match(stance, /Curious, not prescriptive/);
+  assert.match(stance, /plain ASCII/);
+});
+
 test('question conditioning: the untouched questions keep their text, order, and stable values', () => {
   const selector = source('sai/commands/explore/steps/route-selector.md');
   for (const literal of [

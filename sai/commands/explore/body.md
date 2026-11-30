@@ -16,7 +16,7 @@
 
   ## Prerequisite checks
   Fetch `@sai/policies/prereqs-paths.md` and retain the OpenSpec path table in this conversation — local artifact reads use the direct paths from it.
-  Fetch `@sai/policies/prereqs-check.md` and run its `sai/tools/prereqs.js` check inline in the main session, right after the capability-profile check and before every remaining step, on every invocation — including sessions that never touch `openspec/`; never delegate or defer it. Pass `--require-openspec-skills claude` on Claude Code and `--require-openspec-skills opencode` on opencode. Continue only on exit 0 (`verdict: pass`); on a halt print the policy's literal for the reported `failed_check`, and treat an incomplete check exactly as the policy says — never as `verdict: pass`.
+  Fetch `@sai/policies/prereqs-check.md` and run its `sai/tools/prereqs.js` check inline in the main session, right after the capability-profile check and before every remaining step, on every invocation — including sessions that never touch `openspec/`; never delegate or defer it. Continue only on exit 0 (`verdict: pass`); on a halt print the policy's literal for the reported `failed_check`, and treat an incomplete check exactly as the policy says — never as `verdict: pass`.
 
   ## Behaviors
   Fetch `@skills/safe-operations/SKILL.md` and use it
@@ -33,7 +33,6 @@
 
   ## Load instructions (in order)
   Fetch `@sai/commands/explore/instructions.md`
-  Fetch `@skills/openspec-explore/SKILL.md` and follow those instructions exactly.
   Fetch `@sai/policies/remember.md`
   Fetch `@sai/policies/question-context.md`
   **Load mechanics.** Read each path a tree resolved from the node path it printed, and never request that subpath from the fetch tool again within this load, even when a later tree lists it. The parallel read covers only the unconditional nodes: a conditional node is read when the condition its parent states holds. The tool paths the load's unconditional steps need are resolved in one path-mode call, each subpath named twice, and no tool file's content is read; a tool that only a conditional branch needs is resolved when that branch runs. A partial read is repeated until it is complete and is never replaced by another fetch call, and a `[skill]` node is loaded with the skill tool, never read or requested as a file.
