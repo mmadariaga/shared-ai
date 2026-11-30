@@ -75,7 +75,7 @@ A continuation SHALL be rejected when the subagent's reply repeats its previous 
 
 ### Requirement: Claude Code continuation timing has a single source
 
-The Claude Code continuation timing (the optimistic send, the rejection signal, the single resend after the matching `completed` notification, the second-rejection obstacle, and the opencode exception) SHALL be stated once, in the `## Continuation timing` section of `sai/policies/worker-lifecycle.md`. The `## Continue` section of `sai/orchestration/workers/bindings/claude/standalone-worker-template.md`, the `## Dispatch mode` section of `skills/claude/budget-explorer/SKILL.md`, `skills/claude/budget-executor/SKILL.md`, and `skills/claude/budget-subagent/SKILL.md`, the Claude Code continuation of the explorer two-phase startup in `sai/commands/explore/body.md`, and the Claude Code continuation of `sai/commands/implement/coordinator.md`, `sai/commands/review/coordinator.md`, `sai/commands/audit/coordinator.md`, and `sai/commands/plan/cycle.md` SHALL point to that section and SHALL NOT restate a completed-notification gate. A test SHALL check this single sourcing.
+The Claude Code continuation timing (the optimistic send, the rejection signal, the single resend after the matching `completed` notification, the second-rejection obstacle, the continuation handle check, and the opencode exception) SHALL be stated once, in the `## Continuation timing` section of `sai/policies/worker-lifecycle.md`. The `## Continue` section of `sai/orchestration/workers/bindings/claude/standalone-worker-template.md`, the `## Dispatch mode` section of `skills/claude/budget-explorer/SKILL.md`, `skills/claude/budget-executor/SKILL.md`, and `skills/claude/budget-subagent/SKILL.md`, the Claude Code continuation of the explorer two-phase startup in `sai/commands/explore/body.md`, and the Claude Code continuation of `sai/commands/implement/coordinator.md`, `sai/commands/review/coordinator.md`, `sai/commands/audit/coordinator.md`, and `sai/commands/plan/cycle.md` SHALL point to that section and SHALL NOT restate a completed-notification gate. The Claude Code and opencode standalone worker binding templates, the `budget-*` skills of both harnesses, and `sai/commands/explore/body.md` SHALL NOT restate the continuation handle check. A test SHALL check this single sourcing, including a no-restatement assertion for each of those handle-check sites.
 
 #### Scenario: Claude Code site points to the section
 - **WHEN** one of the listed Claude Code dispatch sites is read
@@ -84,3 +84,67 @@ The Claude Code continuation timing (the optimistic send, the rejection signal, 
 #### Scenario: Coordinators keep the opencode wait
 - **WHEN** the implement, review, or audit coordinator, or the plan cycle, describes how it continues a worker
 - **THEN** it points to § Continuation timing for Claude Code and keeps "after the worker's completion notification has arrived" for opencode only
+
+#### Scenario: Dispatch sites do not restate the handle check
+- **WHEN** a standalone worker binding template, a `budget-*` skill of either harness, or `sai/commands/explore/body.md` is read
+- **THEN** it carries no rule comparing a continuation's returned identifier with the captured handle
+
+### Requirement: Every native continuation checks the returned identifier
+
+Every harness-native continuation to a worker, a helper, or the `/sai-explore` explorer SHALL compare the identifier the call returns with the handle the dispatcher captured at creation, on Claude Code and opencode alike. A call meant as `SendMessage` or as the `subagent` call with `sessionID` SHALL be a continuation whatever form it takes, an `Agent` call in place of `SendMessage` or a `subagent` call without `sessionID` included. A call result that names no identifier SHALL count as a match, and a match SHALL change nothing. With several subagents running at once, each continuation SHALL be compared only with the handle of its own subagent.
+
+#### Scenario: Continuation returns the captured handle
+- **WHEN** a continuation returns the identifier the dispatcher captured at creation
+- **THEN** nothing changes
+
+#### Scenario: Malformed continuation call
+- **WHEN** a dispatcher continues a subagent with an `Agent` call in place of `SendMessage`, or with a `subagent` call without `sessionID`
+- **THEN** the call is a continuation and its returned identifier is compared with the captured handle
+
+#### Scenario: Call result names no identifier
+- **WHEN** a continuation call returns a result that names no identifier
+- **THEN** it counts as a match and changes nothing
+
+#### Scenario: Parallel subagents
+- **WHEN** several subagents run at once
+- **THEN** each continuation is compared only with the handle of its own subagent
+
+### Requirement: A stray session is stopped in the response that detects it
+
+On a mismatch the returned session is a stray session. The dispatcher SHALL stop it in the same response that reads the call result, before any other action, with the call of `sai/policies/worker-lifecycle.md` § Stop call and, when a report directory exists, its `retire-handle` record in the same batch, both naming the stray session's identifier in place of the captured handle. On opencode, the `warming:` value that § Stop call reads for the stray session SHALL be the one of the reply that call returned. The captured handle SHALL be neither stopped nor retired, and no message or report of the stray session SHALL be processed as a result.
+
+#### Scenario: Continuation lands in a new session
+- **WHEN** a continuation returns an identifier other than the captured handle
+- **THEN** the dispatcher stops the returned session in the same response, through the call of § Stop call and a `retire-handle` record in the same batch
+
+#### Scenario: Captured handle stays untouched
+- **WHEN** the dispatcher stops a stray session
+- **THEN** the captured handle is neither stopped nor retired
+
+#### Scenario: Report of a stray session
+- **WHEN** a report arrives from a stray session
+- **THEN** no message or report of that session is processed as a result
+
+### Requirement: A stray continuation is resent once before it becomes an obstacle
+
+In the response after that stop batch has its results, the same message SHALL be resent once to the captured handle; the resend SHALL spend no step attempt and SHALL NOT be a rejected continuation. When the resend also returns an identifier other than the captured handle, that second stray session SHALL be stopped the same way, and the case SHALL become an obstacle of the current step under `sai/policies/obstacle-escalation.md`, with its existing budget.
+
+#### Scenario: Message resent after the stop batch
+- **WHEN** the stop batch of a stray session returns its results
+- **THEN** the same message is resent once to the captured handle, spending no step attempt
+
+#### Scenario: Resend lands in a second new session
+- **WHEN** the resend also returns an identifier other than the captured handle
+- **THEN** that second session is stopped the same way and the case becomes an obstacle of the current step
+
+### Requirement: Creation and explicit-session continuations keep their behavior
+
+Subagent creation — the first dispatch, the ready handshake, and a replacement — SHALL stay outside the handle check, because the identifier it returns is the new handle. A continuation that passes the session explicitly to `claude-dispatch.js continue --session` or `opencode-dispatch.js continue --session` SHALL be unchanged, because the tool already requires the session.
+
+#### Scenario: A replacement is created
+- **WHEN** a dispatcher creates a replacement subagent
+- **THEN** the identifier it returns is the new handle and no handle check applies
+
+#### Scenario: An explicit-session continuation
+- **WHEN** a dispatcher continues a subagent through `claude-dispatch.js continue --session` or `opencode-dispatch.js continue --session`
+- **THEN** the handle check does not apply
