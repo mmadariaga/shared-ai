@@ -875,7 +875,6 @@ const DESIGN_TOP_LEVEL_SKELETON = [
 ];
 
 const TASKS_SKELETON_MARKERS = [
-  '**Routing**',
   '**Scenarios**',
   '**Files Affected**',
   '**What Changes**',
@@ -923,9 +922,15 @@ test('RED skeleton oracle pins the single-source design artifact contracts', () 
     'design.md must contain a **Record family**: marker with an optional inline placeholder');
 
   assertSkeletonOrder(tasks, TASKS_SKELETON_MARKERS, 'tasks.md');
+  assert.equal(tasks.includes('**Routing**'), false,
+    'the tasks template must not scaffold a Routing line');
 
   // The tasks instruction records only what the plan RED's code does not express (ADR 0227a).
   const designTasksInstruction = artifact('sai/commands/design/steps/tasks.md');
+  assert.equal(designTasksInstruction.includes('**Routing**'), false,
+    'the tasks instruction must not define a Routing line');
+  assert.match(designTasksInstruction, /`\*\*Verified\*\*` is the one field build writes/,
+    'tasks.md instruction must declare the build-written Verified field');
   for (const retired of ['**What Will Be Done**', '**Existing Tests Broken**']) {
     assert.equal(tasks.includes(retired), false, `the tasks template must not carry ${retired}`);
   }

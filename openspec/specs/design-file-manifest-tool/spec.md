@@ -150,7 +150,7 @@ Generated declarations SHALL retain their expected count in the derivative manif
 
 ### Requirement: The format sub-command answers the tasks.md format
 
-The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool-path> format <change-name> --json --cwd <project-root>`, SHALL read only the change's `tasks.md`, write nothing, and answer `current` with exit 0 or `earlier` with exit 1. It SHALL answer `earlier`, listing each signal it found, when `tasks.md` has a `## Required Documentation` section, a step that carries `**What Will Be Done**`, a step that carries `**Existing Tests Broken**`, or a step with tests (one that lists `**Scenarios**` or `**Tests**` and carries no `**Closure criterion**`) that carries `**Files Affected**`.
+The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool-path> format <change-name> --json --cwd <project-root>`, SHALL read only the change's `tasks.md`, write nothing, and answer `current` with exit 0 or `earlier` with exit 1. It SHALL answer `earlier`, listing each signal it found, when `tasks.md` has a `## Required Documentation` section, a step that carries `**What Will Be Done**`, a step that carries `**Existing Tests Broken**`, or a step with tests (one that lists `**Scenarios**` or `**Tests**` and carries no `**Closure criterion**`) that carries `**Files Affected**`. A `**Routing**` line and the build-written `**Verified**` field SHALL be no format signal: a plan that carries either or both SHALL answer `current` like a plan that carries neither.
 
 #### Scenario: a plan with Required Documentation is in the earlier format
 
@@ -164,8 +164,18 @@ The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool
 
 #### Scenario: a plan in the current format
 
-- **WHEN** every step with tests carries only its checkbox, `**Routing**`, `**Scenarios**`, `**Tests**`, and `**Test Command**`, every step without tests carries `**Files Affected**`, `**What Changes**`, and `**Closure criterion**`, and no `## Required Documentation` section exists
+- **WHEN** every step with tests carries only its checkbox, `**Scenarios**`, `**Tests**`, and `**Test Command**`, every step without tests carries `**Files Affected**`, `**What Changes**`, and `**Closure criterion**`, and no `## Required Documentation` section exists
 - **THEN** `format` answers `current` and exits 0
+
+#### Scenario: a plan that still carries a Routing line is current
+
+- **WHEN** a step of `tasks.md` carries a `**Routing**` line written before the line was removed from the plan, and every other step field is in the current format
+- **THEN** `format` answers `current`, exits 0, and names no signal for the line
+
+#### Scenario: a plan carrying the build-written Verified field is current
+
+- **WHEN** a closed step of `tasks.md` carries `**Verified**` after its `**Closure criterion**`, and every other step field is in the current format
+- **THEN** `format` answers `current`, exits 0, and names no signal for the field
 
 ### Requirement: The writeback sub-command records the plan RED's test facts in tasks.md
 

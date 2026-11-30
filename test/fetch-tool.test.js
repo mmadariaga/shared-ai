@@ -577,7 +577,7 @@ const REQUIRED_DIRECTIVES = {
 
 const CONDITIONAL_DIRECTIVES = {
   'sai/commands/archive/coordinator.md': ['sai/orchestration/workers/bindings/backfill-worker.md'],
-  'sai/commands/build/coordinator.md': ['sai/policies/adversarial-expert-review.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md'],
+  'sai/commands/build/coordinator.md': ['sai/policies/adversarial-expert-review.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md', 'sai/commands/review/coordinator.md', 'sai/policies/change-telemetry.md'],
   'sai/commands/design/steps/research.md': ['sai/policies/sai-learnings-format.md', 'sai/policies/explore-agent.md'],
   'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/policies/worker-lifecycle.md', 'skills/from-backlog/SKILL.md'],
   'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/test-execution.md', 'sai/policies/implementation-closing-report.md', 'sai/policies/adversarial-expert-review.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/scenario-preservation.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md'],
@@ -605,7 +605,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 35, 'the required classification pins 35 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 45, 'the conditional classification pins 45 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 47, 'the conditional classification pins 47 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

@@ -100,8 +100,11 @@ test('the build publication card is unattended, skips the plan-commit step, and 
 
 test('a direct /sai-3-implement run and /sai-deep-review ask, record, and publish nothing', () => {
   for (const file of ['sai/commands/implement/coordinator.md', 'sai/commands/deep-review/coordinator.md', 'sai/commands/review/coordinator.md']) {
-    // The implement card only names the recorded answer to say that /sai-build keeps its session open.
-    const text = read(file).replace(/the session of key `implement-\{name\}` holds the build's recorded publication answer/, '');
+    // The implement card only names the recorded answer to say that /sai-build keeps its session open,
+    // and the run-state table lists the /sai-build-only events it never emits.
+    const text = read(file)
+      .replace(/the session of key `implement-\{name\}` holds the build's recorded publication answer/, '')
+      .replace(/^\| `(?:publication|expert_review|expert_review_checkpoint)` \|.*$/gm, '');
     assert.doesNotMatch(text, /publication|publishAfterRun|--publish/i, `${file} carries no publication step`);
   }
 });

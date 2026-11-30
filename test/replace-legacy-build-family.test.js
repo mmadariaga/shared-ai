@@ -198,7 +198,7 @@ test('tasks.md is the progress tracker: design writes a checkbox per step and st
   assert.doesNotMatch(card, /Do NOT use checkbox markers|not a progress tracker/);
   assert.match(card, /`tasks\.md` is the progress tracker of the change/);
   assert.match(card, /exactly one unchecked checkbox line, `- \[ \] Step N: <title>`/);
-  assert.match(card, /## Step N: <title>\n\n    - \[ \] Step N: <title>\n\n    \*\*Routing\*\*/);
+  assert.match(card, /## Step N: <title>\n\n    - \[ \] Step N: <title>\n\n    \*\*Scenarios\*\*/);
   const template = read('openspec/schemas/sai-workflow/templates/tasks.md');
   assert.match(template, /^## Step 1: <!-- Title -->\n\n- \[ \] Step 1: <!-- Title -->\n/);
 
@@ -206,7 +206,7 @@ test('tasks.md is the progress tracker: design writes a checkbox per step and st
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sai-tasks-'));
   try {
     const file = path.join(dir, 'tasks.md');
-    const body = box => `## Step 1: First\n\n- [${box}] Step 1: First\n\n**Routing**: category=backend\n\n`
+    const body = box => `## Step 1: First\n\n- [${box}] Step 1: First\n\n`
       + `**Files Affected**:\n- A src/a.js\n\n## Step 2: Second\n\n- [${box}] Step 2: Second\n\n**Files Affected**:\n- A src/b.js\n`;
     fs.writeFileSync(file, body(' '));
     assert.equal(countTaskProgress(file), '0/2');

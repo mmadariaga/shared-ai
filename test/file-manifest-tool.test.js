@@ -13,7 +13,7 @@ const { fold, extractEntries } = require(TOOL);
 
 function foldText(entriesBySteps) {
   const tasks = Object.entries(entriesBySteps)
-    .map(([n, files]) => `## Step ${n}: t\n\n**Routing**: layer=x\n\n**Files Affected**:\n${files.join('\n')}\n\n**What Will Be Done**: x\n`)
+    .map(([n, files]) => `## Step ${n}: t\n\n**Files Affected**:\n${files.join('\n')}\n\n**What Will Be Done**: x\n`)
     .join('\n');
   const { entries, errors } = extractEntries(tasks);
   assert.deepEqual(errors, []);
@@ -283,11 +283,11 @@ test('fold reads the canonical case-sensitive None declaration', () => {
 // ─── ADR 0227a decision 4: the manifest folds steps without tests; write-back and format check ───
 
 const NEW_TASKS = [
-  '## Step 1: Alpha', '', '- [ ] Step 1: Alpha', '', '**Routing**: category=backend · context=small · difficulty=low', '',
+  '## Step 1: Alpha', '', '- [ ] Step 1: Alpha', '',
   '**Scenarios**:', '- Alpha works', '- Alpha edge', '',
-  '## Step 2: Docs', '', '- [ ] Step 2: Docs', '', '**Routing**: category=docs · context=small · difficulty=low', '',
+  '## Step 2: Docs', '', '- [ ] Step 2: Docs', '',
   '**Files Affected**:', '- M docs/a.md', '', '**What Changes**: edit it', '', '**Closure criterion**: the file holds x.', '',
-  '## Step 3: Beta', '', '- [ ] Step 3: Beta', '', '**Routing**: category=backend · context=small · difficulty=low', '',
+  '## Step 3: Beta', '', '- [ ] Step 3: Beta', '',
   '**Scenarios**:', '- Beta works', '',
   '## Implementation Context', '', '**Test Command**:', 'node --test', '',
 ].join('\n');
@@ -347,6 +347,10 @@ test('a change whose steps all lack tests folds every step', () => {
 test('format answers current for the new format and earlier for each earlier-format signal', () => {
   const cases = [
     [NEW_TASKS, 'current'],
+    // A plan written before Routing was removed keeps entering: the line is ignored, not rejected.
+    [NEW_TASKS.replace('**Scenarios**:', '**Routing**: category=backend · context=small · difficulty=low\n\n**Scenarios**:'), 'current'],
+    // The build-written Verified field is outside the format signals.
+    [NEW_TASKS.replace('**Closure criterion**: the file holds x.', '**Closure criterion**: the file holds x.\n\n**Verified**: the file holds x.'), 'current'],
     [NEW_TASKS + '\n## Required Documentation\n\n### Spec files\n\nNone\n', 'earlier'],
     [NEW_TASKS.replace('**Closure criterion**', '**What Will Be Done**: x\n\n**Closure criterion**'), 'earlier'],
     [NEW_TASKS.replace('**Scenarios**:\n- Beta works', '**Scenarios**:\n- Beta works\n\n**Existing Tests Broken**:\nNone'), 'earlier'],

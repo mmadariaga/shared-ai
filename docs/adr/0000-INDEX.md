@@ -234,6 +234,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0239 — Accept a verified sole-self-assignee no-op keep without an explicit approval](./0239-sole-self-assignee-no-op-keep.md)
 - [0251 — Review the Direct Build change before archive](./0251-review-the-direct-build-change-before-archive.md) — Supersedes 0246
 - [0253 — Direct Build asks the expert review Start question instead of defaulting to no](./0253-direct-build-asks-the-expert-review-start-question.md) — **Amends** 0251
+- [0254 — Keep closure-criterion evidence in tasks.md as a build-written Verified field](./0254-closure-criterion-evidence-as-verified-in-tasks-md.md)
 - [0252a — Single-publication backlog origin transport](./0252a-single-publication-backlog-origin-transport.md)
 
 ### `/sai-backfill`
