@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD — purpose to be documented.
+
 ## Requirements
+
 ### Requirement: Verdict-only surface in the main conversation
 The main session SHALL relay the tool verdict directly with no completion-report envelope: exit 0 (`verdict: pass`) continues exploration, exit 1 (`verdict: halt`) prints the matching remediation literal from `sai/policies/prereqs-check.md` for the tool's `failed_check` unchanged with no prefix, suffix, summary, or rephrasing and stops without writing any file, and exit 2, unlocatable tool, or unparseable payload is reported as-is with no remediation literal and the run does not continue as passed, never as `verdict: pass` and never as a halt with an invented literal.
 
@@ -47,7 +49,7 @@ The delegation SHALL NOT move the post-crystallization review-loop's artifact re
 - **AND** no budget subagent is spawned for review-loop artifact reads
 
 ### Requirement: Inline prerequisite check in the shared explore body
-The `## Prerequisite checks` section of `sai/commands/explore/body.md` SHALL run the OpenSpec prerequisite preflight inline in the main session with no subagent and no deferral condition on every invocation, including sessions that never touch `openspec/`. It SHALL use the first existing tool-location candidate in `sai/policies/prereqs-check.md` order, project-local relative path first then verbatim global, and SHALL NOT compose a tool path by joining a root string to a suffix. The invocation SHALL be the byte-identical-per-harness literal `node <tool-path> check --json --cwd <project-root> --require-openspec-skills <harness>`; omitting the flag or passing any other value is a usage error (exit 2), never a halt. It SHALL NOT re-derive, second-guess, or repair a check in prose and SHALL NOT self-correct a non-zero tool failure.
+The `## Prerequisite checks` section of `sai/commands/explore/body.md` SHALL run the OpenSpec prerequisite preflight inline in the main session with no subagent and no deferral condition on every invocation, including sessions that never touch `openspec/`. It SHALL use the first existing tool-location candidate in `sai/policies/prereqs-check.md` order, project-local relative path first then verbatim global, and SHALL NOT compose a tool path by joining a root string to a suffix. The invocation SHALL be the byte-identical literal `node <tool-path> check --json --cwd <project-root>`, and a card that still passes the retired `--require-openspec-skills` flag SHALL run the same check because the flag is accepted and ignored. It SHALL NOT re-derive, second-guess, or repair a check in prose and SHALL NOT self-correct a non-zero tool failure.
 
 #### Scenario: inline check runs in the main agent, not a subagent
 - **WHEN** `sai/commands/explore/body.md` prerequisite checks run after the change
@@ -60,4 +62,3 @@ The `## Prerequisite checks` section of `sai/commands/explore/body.md` SHALL run
 #### Scenario: exactly one unconditional inline run per invocation
 - **WHEN** `sai/commands/explore/body.md` is read after the change
 - **THEN** its `## Prerequisite checks` section runs exactly one inline check on every invocation with no deferral condition
-

@@ -354,7 +354,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
   const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/commands/explore/steps/common.md'], { cwd, home });
   assert.equal(result.code, 0);
   const expected = [
-    summary(2, 16, 6, 4, 0, chars),
+    summary(2, 16, 6, 3, 0, chars),
     LEGEND,
     `${slashes(bodyFile)}  (${k(bodyText)}) (project)`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/verified-precondition-handback.md'))}`,
@@ -365,7 +365,6 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
     '  [skill] safe-operations',
     '  [skill] budget',
     `  ${node(path.join(cwd, '.opencode/sai/commands/explore/instructions.md'))}`,
-    '  [skill] openspec-explore',
     `  ${node(path.join(cwd, '.opencode/sai/policies/remember.md'))}`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/question-context.md'))}`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/tool-resolution.md'))}`,

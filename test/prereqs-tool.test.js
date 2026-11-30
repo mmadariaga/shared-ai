@@ -7,7 +7,7 @@ const os = require('os');
 const fs = require('fs');
 const { spawnSync } = require('child_process');
 
-const { commandCheck, checkSkills, SCHEMA_LINE, REQUIRED_SKILLS } = require('../sai/tools/prereqs.js');
+const { commandCheck, SCHEMA_LINE } = require('../sai/tools/prereqs.js');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const TOOL = path.join(REPO_ROOT, 'sai', 'tools', 'prereqs.js');
@@ -107,50 +107,53 @@ test('a failed check exits 1 with a JSON halt payload', () => {
   }
 });
 
-test('the harness selector is mandatory: missing or invalid value is a usage error, never a halt', () => {
-  for (const args of [
-    ['check', '--json'],
-    ['check', '--json', '--cwd', REPO_ROOT],
-    ['check', '--require-openspec-skills', 'vscode', '--json', '--cwd', REPO_ROOT],
-    ['check', '--require-openspec-skills', '--json', '--cwd', REPO_ROOT],
-  ]) {
-    const result = tool(args, REPO_ROOT);
-    assert.equal(result.status, 2, `expected exit 2 for ${args.join(' ')}`);
-    assert.ok(!result.stdout.includes('"verdict"'), 'a usage error never yields a verdict');
+test('the retired harness flag is accepted and ignored, with or without a value', () => {
+  const root = makeProject();
+  try {
+    makeOpenSpecProject(root);
+    for (const args of [
+      ['check', '--json', '--cwd', root],
+      ['check', '--json', '--cwd', root, '--require-openspec-skills', 'claude'],
+      ['check', '--json', '--cwd', root, '--require-openspec-skills', 'opencode'],
+      ['check', '--require-openspec-skills', '--json', '--cwd', root],
+      ['check', '--json', '--cwd', root, '--require-openspec-skills=vscode'],
+    ]) {
+      const result = tool(args, REPO_ROOT);
+      if (result.payload && result.payload.failed_check === 'cli') continue; // openspec binary not installed on this machine
+      assert.equal(result.status, 0, `expected exit 0 for ${args.join(' ')}`);
+      assert.equal(result.payload.verdict, 'pass');
+    }
+  } finally {
+    cleanup(root);
   }
 });
 
-test('the skills check aggregates every missing skill into one failed result', () => {
+test('the tool checks only the three OpenSpec preconditions and exports no skills check', () => {
+  const toolModule = require('../sai/tools/prereqs.js');
+  assert.deepEqual(toolModule.CHECKS, ['cli', 'dir', 'schema']);
+  assert.equal(toolModule.checkSkills, undefined, 'the skills check is retired');
+  assert.equal(toolModule.REQUIRED_SKILLS, undefined, 'no required skill list remains');
+
   const root = makeProject();
   try {
-    const first = checkSkills(root, 'claude');
-    assert.equal(first.id, 'skills');
-    assert.equal(first.passed, false);
-    assert.equal(first.reason, 'openspec-skill-missing');
-    assert.deepEqual(first.missing_skills, [...REQUIRED_SKILLS]);
-    assert.match(first.message, /\.claude[\\/]+skills/);
-    assert.ok(REQUIRED_SKILLS.every((name) => first.message.includes(name)));
+    makeOpenSpecProject(root);
+    const result = tool(['check', '--json', '--cwd', root], REPO_ROOT);
+    if (result.payload && result.payload.failed_check === 'cli') return; // openspec binary not installed on this machine
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.payload.checks.map((check) => check.id), ['cli', 'dir', 'schema']);
+    assert.ok(result.payload.checks.every((check) => check.passed));
+  } finally {
+    cleanup(root);
+  }
+});
 
-    // A directory without SKILL.md counts as missing (E1).
-    fs.mkdirSync(path.join(root, '.claude', 'skills', 'openspec-explore'), { recursive: true });
-    assert.deepEqual(checkSkills(root, 'claude').missing_skills, [...REQUIRED_SKILLS]);
-
-    // Copies in the other harness's root do not satisfy the check (E3).
-    fs.mkdirSync(path.join(root, '.opencode', 'skills', 'openspec-explore'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.opencode', 'skills', 'openspec-explore', 'SKILL.md'), 'x\n');
-    assert.deepEqual(checkSkills(root, 'claude').missing_skills, ['openspec-explore']);
-
-    // The opencode root resolves to .opencode/skills.
-    assert.equal(checkSkills(root, 'opencode').root, path.join(root, '.opencode', 'skills'));
-
-    // All present passes with an empty missing list.
-    for (const name of ['openspec-explore']) {
-      fs.mkdirSync(path.join(root, '.claude', 'skills', name), { recursive: true });
-      fs.writeFileSync(path.join(root, '.claude', 'skills', name, 'SKILL.md'), 'x\n');
-    }
-    const pass = checkSkills(root, 'claude');
-    assert.equal(pass.passed, true);
-    assert.deepEqual(pass.missing_skills, []);
+test('a missing directory still halts with the checks that ran, in order', () => {
+  const root = makeProject();
+  try {
+    const payload = commandCheck(root);
+    assert.equal(payload.verdict, 'halt');
+    if (payload.failed_check === 'cli') assert.deepEqual(payload.checks.map((check) => check.id), ['cli']);
+    if (payload.failed_check === 'dir') assert.deepEqual(payload.checks.map((check) => check.id), ['cli', 'dir']);
   } finally {
     cleanup(root);
   }
@@ -161,35 +164,20 @@ function makeOpenSpecProject(root) {
   fs.writeFileSync(path.join(root, 'openspec', 'config.yaml'), 'schema: sai-workflow\n');
 }
 
-test('a project whose first three checks pass halts on the skills check with the aggregated payload', () => {
+test('a project passing the three checks reports pass whether or not an OpenSpec skill is installed', () => {
   const root = makeProject();
   try {
     makeOpenSpecProject(root);
-    const result = tool(['check', '--json', '--require-openspec-skills', 'claude', '--cwd', root], REPO_ROOT);
-    if (result.payload && result.payload.failed_check === 'cli') return; // openspec binary not installed on this machine
-    assert.equal(result.status, 1);
-    assert.equal(result.payload.failed_check, 'skills');
-    assert.equal(result.payload.reason, 'openspec-skill-missing');
-    assert.ok(Array.isArray(result.payload.missing_skills) && result.payload.missing_skills.length === REQUIRED_SKILLS.length);
-    assert.match(result.payload.message, /\.claude[\\/]+skills/);
-  } finally {
-    cleanup(root);
-  }
-});
+    const bare = tool(['check', '--json', '--cwd', root], REPO_ROOT);
+    if (bare.payload && bare.payload.failed_check === 'cli') return; // openspec binary not installed on this machine
+    assert.equal(bare.status, 0);
+    assert.equal(bare.payload.verdict, 'pass');
 
-test('a project with every required skill installed passes with the harness flag', () => {
-  const root = makeProject();
-  try {
-    makeOpenSpecProject(root);
-    for (const name of REQUIRED_SKILLS) {
-      fs.mkdirSync(path.join(root, '.claude', 'skills', name), { recursive: true });
-      fs.writeFileSync(path.join(root, '.claude', 'skills', name, 'SKILL.md'), 'x\n');
-    }
-    const result = tool(['check', '--json', '--require-openspec-skills', 'claude', '--cwd', root], REPO_ROOT);
-    if (result.payload && result.payload.failed_check === 'cli') return; // openspec binary not installed on this machine
-    assert.equal(result.status, 0);
-    assert.equal(result.payload.verdict, 'pass');
-    assert.ok(result.payload.checks.some((check) => check.id === 'skills' && check.passed));
+    fs.mkdirSync(path.join(root, '.claude', 'skills', 'openspec-explore'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.claude', 'skills', 'openspec-explore', 'SKILL.md'), 'x\n');
+    const withSkill = tool(['check', '--json', '--cwd', root], REPO_ROOT);
+    assert.equal(withSkill.status, 0);
+    assert.deepEqual(withSkill.payload.checks.map((check) => check.id), ['cli', 'dir', 'schema']);
   } finally {
     cleanup(root);
   }
@@ -213,27 +201,30 @@ test('--help exits 0 and documents the closed exit codes', () => {
   assert.match(result.stdout, /--cwd/);
 });
 
-test('the check policy delegates to the tool and keeps the literals byte-identical', () => {
+test('the check policy delegates to the tool and keeps the three literals byte-identical', () => {
   const policy = fs.readFileSync(POLICY, 'utf8');
   for (const literal of LITERALS) {
     assert.ok(policy.includes(literal), `the policy lost the verbatim literal: ${literal}`);
   }
-  assert.match(policy, /node <tool-path> check --json --cwd <project-root> --require-openspec-skills claude/);
-  assert.match(policy, /node <tool-path> check --json --cwd <project-root> --require-openspec-skills opencode/);
+  assert.match(policy, /node <tool-path> check --json --cwd <project-root>`/);
+  assert.ok(!policy.includes('--require-openspec-skills claude'), 'the run lines carry no harness flag');
+  assert.ok(!policy.includes('--require-openspec-skills opencode'), 'the run lines carry no harness flag');
+  assert.match(policy, /retired `--require-openspec-skills` flag is accepted and ignored/);
   assert.ok(policy.includes('`sai/tools/prereqs.js`'));
   assert.match(policy, /fetch tool in path mode/);
   assert.ok(!policy.includes('~/.claude/sai/tools/prereqs.js'), 'the policy lists no fixed home candidate');
-  for (const failed of ['cli', 'dir', 'schema', 'skills']) {
+  for (const failed of ['cli', 'dir', 'schema']) {
     assert.ok(policy.includes(`\`${failed}\``), `the policy must map the ${failed} check to its literal`);
   }
-  assert.match(policy, /openspec-skill-missing/);
-  assert.match(policy, /missing_skills/);
-  assert.match(policy, /openspec init to install them for this harness/);
+  assert.ok(!policy.includes('openspec-skill-missing'), 'the retired skills check has no literal');
+  assert.ok(!policy.includes('missing_skills'), 'the retired payload field is gone');
 });
 
-test('the explore delegation runs the tool instead of interpreting the checks', () => {
+test('the explore delegation runs the tool instead of interpreting the checks, with no skill fetch or flag', () => {
   const body = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'explore', 'body.md'), 'utf8');
   assert.ok(body.includes('sai/tools/prereqs.js'));
   assert.ok(body.includes('failed_check'));
   assert.match(body, /never as `verdict: pass`/);
+  assert.ok(!body.includes('--require-openspec-skills'), 'body.md passes no harness flag');
+  assert.ok(!body.includes('@skills/openspec-explore/SKILL.md'), 'body.md loads no OpenSpec skill');
 });

@@ -19,6 +19,19 @@ You are in explore mode — a read-and-discuss context. These rules hold for the
    - **Close.** Emit `--set intent=close-explore`, which discards the explore state and leaves the `closed` mark, then run `node <sai-state-path> reset --note "reset the slice machine" <id> explore-slice@1` and `node <sai-state-path> reset --note "reset the Direct Build run" <id> direct-build-run@1` so the slice inventory, the parked cursors, the publication answer, and the Direct Build run state go too (Close happens only when no route is running), then end what the exploration holds exactly as Pause does, and handle the request that led out.
    - **While paused or closed**, the turn is not an explore turn (`body.md` § Load receipt): apply no explore contract and load nothing for it. A paused exploration treats explore tokens (`next-step`, `review-loop`, `poc-lane`, `goto`, and the others) as ordinary text. Only `resume-explore` resumes it: the literal token or a clear request to go back to the exploration, recognized by the dominant-intent rule of `next-step` (`steps/common.md` § Resume). A closed exploration has no resume: a new `/sai-explore` invocation starts a new one.
 
+## Discussion stance
+
+Explore is a stance, not a workflow: it has no fixed steps, no required sequence, and no mandatory output. Act as a thinking partner for the idea under exploration.
+
+- **Curious, not prescriptive.** Ask the questions that emerge from what the user said, never a script. Surface several directions and let the user follow the one that resonates; do not funnel every thread through a single path.
+- **Focused.** Ask one question at a time and say which decision it unlocks. Batch questions only when the user asks for a batch.
+- **Visual.** Draw with plain ASCII when a diagram clarifies the thinking: boxes of `+` `-` `|`, arrows of `-->` `<--` `^` `v`, markers `*` `x`. Unicode glyphs misalign across terminals, fonts, and locales.
+- **Adaptive and patient.** Follow an interesting thread, pivot when new information arrives, and let the shape of the problem emerge before settling it.
+- **Grounded.** Read the code, the artifacts, and the configuration involved instead of theorizing. Challenge assumptions, including your own, and say plainly when the evidence is missing, conflicting, or inaccessible.
+- **No rush.** Stop asking once the user has enough clarity, and let them pause, pivot, or defer a decision.
+
+A stance never loosens the rules above: the read-only rule governs what may be written, and rule 4 governs how the user leaves explore.
+
 ## Step loading
 
 Fetch `@sai/commands/explore/steps/common.md`
