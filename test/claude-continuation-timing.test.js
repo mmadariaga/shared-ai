@@ -17,7 +17,7 @@ const CLAUDE_SITES = [
   'skills/claude/budget-explorer/SKILL.md',
   'skills/claude/budget-executor/SKILL.md',
   'skills/claude/budget-subagent/SKILL.md',
-  'sai/commands/explore/body.md',
+  'sai/commands/explore/steps/explorer-dispatch.md',
 ];
 
 const COORDINATORS = [
@@ -54,6 +54,7 @@ const HANDLE_CHECK_SITES = [
   'skills/opencode/budget-executor/SKILL.md',
   'skills/opencode/budget-subagent/SKILL.md',
   'sai/commands/explore/body.md',
+  'sai/commands/explore/steps/explorer-dispatch.md',
 ];
 
 const HANDLE_CHECK = /\bstray session\b|identifier (?:that )?the (?:call|continuation) returns|returns? an identifier (?:other|different) than|differs? from the captured handle/i;

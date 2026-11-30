@@ -90,7 +90,7 @@ test('the six budget skills carry the dispatcher rule, and only the Claude Code 
       const label = `${harness}/${agent}`;
       assert.match(skill, /Every spawn prompt opens with the line `--report-dir <dir>`/, label);
       assert.match(skill, /there is no text reply/, label);
-      assert.match(skill, /Fetch `@sai\/policies\/worker-report-transport\.md`/, label);
+      assert.match(skill, /Fetch\? `@sai\/policies\/worker-report-transport\.md`/, label);
       assert.match(skill, /§ Budget agents, dispatcher side/, label);
       assert.equal(/`--harness claude` as the second line/.test(skill), harness === 'claude', label);
     }

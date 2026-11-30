@@ -16,7 +16,7 @@ metadata:
 
 ## Opencode routing
 
-Fetch `@sai/policies/opencode-dispatch.md`
+Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/opencode-dispatch.md` when the policy is not already in context.
 
 Before every creation of this agent, run the route query of that policy (§ Route). The query reads the agent file, so never decide the route yourself. It answers `claude`, and the `Agent` call above creates the agent, or `opencode`, and the policy creates, continues, and disposes the agent instead of that call.
 
@@ -36,17 +36,14 @@ Give one task per spawn: what to do, the files or area it covers, and, when you 
 
 Every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `transfer.js open`; the agent saves its report there and replies with its `{path, sha256}` reference only, and there is no text reply. A Claude Code dispatcher that dispatches this agent routed to opencode (`harness: opencode`, `@sai/policies/opencode-dispatch.md`) adds `--harness claude` as the second line. Creating the directory, accepting the reference before reading the report, recovering an undelivered report, and closing the directory follow `@sai/policies/worker-report-transport.md` § Budget agents, dispatcher side.
 
-Fetch `@sai/policies/worker-report-transport.md`
+Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/worker-report-transport.md` when the policy is not already in context.
 
 ## Warming and dispose
 
-Fetch `@sai/policies/cache-warming.md`
-Fetch `@sai/policies/worker-lifecycle.md`
+Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` and Fetch? `@sai/policies/worker-lifecycle.md`, each when the policy is not already in context.
 
 A one-shot task message carries no warming switch, because the coordinator disposes the helper after its result, as `@sai/policies/worker-lifecycle.md` says, whatever its `warming` diagnostic. When the card you follow continues the subagent with further messages, end each message with the warming switch of `@sai/policies/cache-warming.md` only when you dispose the subagent (a coordinator or the `/sai-explore` main session), per § The switch of that policy.
 
 ## Task contract
 
 The agent fetches `@sai/policies/budget-agent.md`, which owns single-task scope, the result shape (the task's own when it defines one, else the structured completion report), bounded output, permission-block aborts, the completion criterion (result achieved or call cap reached, reporting what was tried), and the approximately 30-call soft limit.
-
-Fetch `@sai/policies/budget-agent.md`

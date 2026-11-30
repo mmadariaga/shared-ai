@@ -410,8 +410,8 @@ test('OpenCode budget skills match their generic-agent policy targets and local 
     const skillTargets = extractSkillFetchTargets(skill);
     const agentTargets = extractSkillFetchTargets(agent);
 
-    assert.deepEqual(skillTargets, [`Fetch \`${contract.fetchTarget}\``],
-      `${contract.skillName} must contain exactly one matching canonical Fetch target`);
+    assert.deepEqual(skillTargets, [],
+      `${contract.skillName} must not load the agent policy; the agent file is its only loader`);
     assert.deepEqual(agentTargets, [`Fetch \`${contract.fetchTarget}\``],
       `${contract.agentName} must contain exactly one matching canonical Fetch target`);
     assert.doesNotMatch(skill,
@@ -481,8 +481,8 @@ test('Claude budget skills route dispatch through their agent basenames with no 
       `${contract.skillName} must not retain a retired explorer escalation tier`);
 
     const skillTargets = extractSkillFetchTargets(skill);
-    assert.deepEqual(skillTargets, [`Fetch \`${contract.fetchTarget}\``],
-      `${contract.skillName} must contain exactly one matching canonical Fetch target`);
+    assert.deepEqual(skillTargets, [],
+      `${contract.skillName} must not load the agent policy; the agent file is its only loader`);
 
     for (const marker of contract.markers) {
       assert.match(skill, marker,
