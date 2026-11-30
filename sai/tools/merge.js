@@ -1123,32 +1123,57 @@ function startFailure(cwd, run, line, shell) {
   return run.status === 9009 || run.status === 1 && !resolvable(cwd, line) ? 'command not found on PATH' : null;
 }
 
-// `explicit` is the exact command line the coordinator built from the shared resolver (`test-select.js command`) and
-// the selection (`test-select.js select`): this tool never discovers a test command itself.
+// `explicit` is one exact command line, or several, each built by the coordinator from the shared resolver
+// (`test-select.js command`) and the selection (`test-select.js select`): this tool never discovers a test command
+// itself. Every line runs, in order, and the verification fails when any line fails.
 function verify(cwd, explicit) {
-  if (!explicit) throw new Error('verify requires --command <test-command-line>');
+  const commands = Array.isArray(explicit) ? explicit : [explicit];
+  if (commands.length === 0 || commands.some((line) => !line)) throw new Error('verify requires --command <test-command-line>');
   const dependencies = ['head', 'index', 'operations', 'tree'];
-  const before = state(cwd, dependencies);
   const unavailable = (reason, current, data) => ({ version: 1, action: 'verify', outcome: 'not-applicable', dependencies,
     state: current, data: { verification_result: 'unavailable', unavailable_reason: reason, command: null, exit_code: null, test_ms: 0, ...data } });
-  const chosen = explicit;
-  const start = performance.now();
   const options = { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, NODE_TEST_CONTEXT: undefined } };
-  // The command is a shell line the coordinator built from the resolver and the selection, never from script content.
-  const line = explicit;
-  const run = spawnSync(line, { ...options, shell: true, windowsHide: true });
-  const elapsed = performance.now() - start;
-  const after = state(cwd, dependencies);
-  const evidence = { command: chosen, exit_code: run.status, signal: run.signal,
-    error: run.error?.message || null, test_ms: elapsed, stdout: run.stdout || '', stderr: run.stderr || '' };
-  const notStarted = startFailure(cwd, run, line, true);
-  if (notStarted) return unavailable('not-runnable', after, { ...evidence, detail: notStarted });
-  const changed = JSON.stringify(before) !== JSON.stringify(after);
-  const passed = run.status === 0 && !run.error && !changed;
+  const runs = [];
+  let changed = false;
+  let notStarted = null;
+  let elapsed = 0;
+  let after = null;
+  for (const line of commands) {
+    const before = state(cwd, dependencies);
+    const start = performance.now();
+    // The command is a shell line the coordinator built from the resolver and the selection, never from script content.
+    const run = spawnSync(line, { ...options, shell: true, windowsHide: true });
+    const testMs = performance.now() - start;
+    elapsed += testMs;
+    after = state(cwd, dependencies);
+    const lineChanged = JSON.stringify(before) !== JSON.stringify(after);
+    changed = changed || lineChanged;
+    const evidence = { command: line, exit_code: run.status, signal: run.signal,
+      error: run.error?.message || null, test_ms: testMs, stdout: run.stdout || '', stderr: run.stderr || '' };
+    runs.push({ ...evidence, state_changed_during_run: lineChanged, failing: run.status === 0 && !run.error ? [] : failingTests(evidence) });
+    notStarted = notStarted || startFailure(cwd, run, line, true);
+  }
+  const single = commands.length === 1 ? runs[0] : null;
+  const failing = [...new Set(runs.flatMap((run) => run.failing))].sort(compare);
+  const exitCode = single ? single.exit_code : runs.find((run) => run.exit_code !== 0)?.exit_code ?? 0;
+  const data = {
+    command: single ? single.command : null,
+    ...(single ? {} : { commands: [...commands] }),
+    exit_code: exitCode,
+    test_ms: elapsed,
+    state_changed_during_run: changed,
+    failing,
+    ...(single
+      ? { signal: single.signal, error: single.error, stdout: single.stdout, stderr: single.stderr }
+      : { stdout: runs.map((run) => run.stdout).join(''), stderr: runs.map((run) => run.stderr).join(''),
+        runs: runs.map(({ command: line, exit_code: code, signal, error, test_ms, state_changed_during_run, failing: names, stdout, stderr }) =>
+          ({ command: line, exit_code: code, signal, error, test_ms, state_changed_during_run, failing: names, stdout, stderr })) }),
+  };
+  if (notStarted) return unavailable('not-runnable', after, { ...data, detail: notStarted });
+  const passed = runs.every((run) => run.exit_code === 0 && !run.error) && !changed;
   return { version: 1, action: 'verify', outcome: passed ? 'success' : 'failure', dependencies,
-    state: after, data: { verification_result: passed ? 'passed' : 'failed', ...evidence, state_changed_during_run: changed,
-      failing: passed ? [] : failingTests(evidence) } };
+    state: after, data: { verification_result: passed ? 'passed' : 'failed', ...data } };
 }
 
 // Failing tests named in a suite's output, for the formats the common runners
@@ -1319,12 +1344,13 @@ const USAGE = {
       required: ['--record', '--record-hash', '--source', '--confirmed'],
     },
     verify: {
-      usage: [`${MG} verify --command <test-command-line> --cwd <root> [--record <external-new-file>]`],
+      usage: [`${MG} verify --command <test-command-line> [--command <test-command-line> ...] --cwd <root> [--record <external-new-file>]`],
       notes: [
-        'Runs once the exact command line the coordinator built from `test-select.js command` and `select`; this tool never discovers a suite.',
-        'Failing tests are named in `failing` when the output allows it.',
+        'Runs every exact command line the coordinator built from `test-select.js command` and `select`, one per workspace package group; this tool never discovers a suite.',
+        'The verification fails when any line fails; failing tests are named in `failing` when the output allows it.',
       ],
-      examples: [`${MG} verify --command "npm test" --cwd /path/to/project`],
+      examples: [`${MG} verify --command "npm test" --cwd /path/to/project`,
+        `${MG} verify --command "npm test -- src/a.test.js" --command "npm test -- src/b.test.js" --cwd /path/to/project`],
       flags: { ...COMMON, '--command': true, '--record': true },
       required: ['--command'],
       messages: { required: { '--command': 'verify requires --command' } },
@@ -1369,7 +1395,10 @@ function main(argv) {
     if (arg.startsWith('--')) {
       const name = arg.slice(2);
       if (!flags.includes(name) || !argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(`invalid flag: ${arg}`);
-      opts[name] = argv[++i];
+      const value = argv[++i];
+      // `verify` takes one command line per workspace package group: a repeated --command keeps them in order.
+      if (name === 'command' && Object.hasOwn(opts, 'command')) opts.command = [].concat(opts.command, value);
+      else opts[name] = value;
     } else if (action) throw new Error(`unexpected argument: ${arg}`);
     else action = arg;
   }

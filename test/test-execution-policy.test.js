@@ -39,12 +39,24 @@ test('E13: each command reports every test run with its selection result and tha
 
 test('I7, E1: the commands hand the executor exact command lines and keep their own scope', () => {
   const direct = read('sai/commands/explore/direct-build-coordinator.md');
-  assert.match(direct, /the exact command line built from the resolver's command, its scoping idiom, and the test set[^.]*never a generic goal/);
+  assert.match(direct, /the exact command lines built from each group's command, its scoping idiom, and the group's tests[^.]*never a generic goal/);
   assert.match(direct, /the diff since `base_sha`/);
   assert.match(direct, /untracked and unstaged files included/);
   assert.doesNotMatch(direct, /run the project's full test suite|temporary detached `git worktree`/);
   assert.match(read('sai/commands/implement/coordinator.md'), /every plan test of the change \(the `\*\*Tests\*\*` of every step, regression guards included\) plus the tests related to the whole change diff/);
   assert.match(read('sai/commands/merge/coordinator.md'), /the tests related to the files that differ between the pre-launch `HEAD` and the final tree/);
+});
+
+test('I1 I3 I6 I7 E1 E3 E5 E7: the policy groups the selection per package, runs one line per group, and bypasses a cache only at Close', () => {
+  const policy = read('sai/policies/test-execution.md');
+  assert.match(policy, /It prints `verdict`, `tests`, `groups`, and `reason`/);
+  assert.match(policy, /`cache_bypass` names the option that skips a runner cache/);
+  assert.match(policy, /Build one exact command line per group of the selection from that group's `command`, `scoping_idiom`, and `tests`, and run it from the group's `dir`/);
+  assert.match(policy, /a group whose `scoping_idiom` is `null` runs its `command` once with the reason `no scoping idiom`/);
+  assert.match(policy, /At the `\/sai-3-implement` Close run only, every line for a group whose `cache_bypass` is set carries that option/);
+  assert.match(policy, /after `--` when the command is an npm script \(`npm test -- --force`\)/);
+  assert.match(read('sai/commands/implement/coordinator.md'), /built into one exact command line per group of the selection from that group's command and scoping idiom/);
+  assert.match(read('sai/commands/merge/coordinator.md'), /repeating `--command` once per group: it runs every line and fails when any line fails/);
 });
 
 test('I6: Direct Build records the dirty git state when it dispatches the implementer', () => {
