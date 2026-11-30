@@ -44,6 +44,41 @@ test('worker-lifecycle holds the single Continuation timing section', () => {
   assert.match(section, /opencode as the main harness, and an agent routed through `@sai\/policies\/opencode-dispatch\.md`, continue a subagent only after its turn has ended/);
 });
 
+const HANDLE_CHECK_SITES = [
+  'sai/orchestration/workers/bindings/claude/standalone-worker-template.md',
+  'sai/orchestration/workers/bindings/opencode/standalone-worker-template.md',
+  'skills/claude/budget-explorer/SKILL.md',
+  'skills/claude/budget-executor/SKILL.md',
+  'skills/claude/budget-subagent/SKILL.md',
+  'skills/opencode/budget-explorer/SKILL.md',
+  'skills/opencode/budget-executor/SKILL.md',
+  'skills/opencode/budget-subagent/SKILL.md',
+  'sai/commands/explore/body.md',
+];
+
+const HANDLE_CHECK = /\bstray session\b|identifier (?:that )?the (?:call|continuation) returns|returns? an identifier (?:other|different) than|differs? from the captured handle/i;
+
+test('Continuation timing holds the continuation handle check', () => {
+  const text = read('sai/policies/worker-lifecycle.md');
+  const section = text.split('## Continuation timing')[1].split(/^## /m)[0].replace(/\s+/g, ' ');
+  assert.match(section, /compares the identifier the call returns with the \*\*Handle\*\* the dispatcher captured at creation/);
+  assert.match(section, /a call result that names no identifier counts as a match, and a match changes nothing/);
+  assert.match(section, /same response that reads the call result, before any other action, with the call of § Stop call/);
+  assert.match(section, /`retire-handle` record in the same batch, both naming the stray session's identifier in place of the captured handle/);
+  assert.match(section, /the captured handle is neither stopped nor retired/);
+  assert.match(section, /resend the same message once to the captured handle/);
+  assert.match(section, /the resend spends no step attempt and is not a rejected continuation/);
+  assert.match(section, /returns an identifier other than the captured handle[\s\S]{0,160}obstacle of the current step under `@sai\/policies\/obstacle-escalation\.md`/);
+  assert.match(section, /each continuation is compared only with the handle of its own subagent/);
+  assert.match(section, /continuation that passes the session explicitly to `claude-dispatch\.js continue` or `opencode-dispatch\.js continue` is unchanged/);
+});
+
+for (const site of HANDLE_CHECK_SITES) {
+  test(`${site} leaves the continuation handle check to Continuation timing`, () => {
+    assert.doesNotMatch(flat(site), HANDLE_CHECK);
+  });
+}
+
 for (const site of CLAUDE_SITES) {
   test(`${site} points to Continuation timing without restating the gate`, () => {
     const text = flat(site);
