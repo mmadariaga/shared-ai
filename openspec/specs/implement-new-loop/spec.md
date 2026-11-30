@@ -148,7 +148,7 @@ After the last step, the coordinator SHALL run the Close tests through the execu
 
 ### Requirement: Audit findings applied after the tasks with Questions left open
 
-The `/sai-3-implement` coordinator SHALL read the audit reports that exist in the change directory (`review.md`, `security.md`, `performance.md`, `accessibility.md`) at start, or only the reports `/sai-deep-review` hands over as its Composition reports, and SHALL apply their open fixable findings only after every task in `tasks.md` is checked. Open, fixed, fixable, Question, the fixed mark, and the excluded mark SHALL mean what `sai/policies/finding-state.md` defines. A finding whose heading carries the excluded mark, written by `/sai-build`, `/sai-deep-review`, or the user, SHALL be skipped standalone and inside `/sai-build` and `/sai-deep-review`: it SHALL NOT be applied, marked, reported as a pending finding, or treated as an obstacle, and wherever this command acts on open fixable findings it SHALL leave excluded findings out. A finding whose excluded mark the user removed SHALL be open again and SHALL go through the step cycle like any other. Every open fixable finding SHALL go through the step cycle, one finding per step or a few that share a location and a fix, with a brief that carries each finding's identifier, report, location, problem, and suggested fix in place of tasks, and the corrected behavior in place of spec scenarios. The coordinator SHALL decide per finding whether it needs RED: a finding about behavior that a test can pin and that no test pins yet SHALL go through RED first, with a test that fails by assertion on the current code; a finding that an existing test already exposes, or that no test can usefully pin, SHALL go to GREEN directly. Either path SHALL be the plan for that finding, not a deviation. The step's commit SHALL carry the fix together with the fixed mark the coordinator appends to each fixed finding's heading line. A fixed finding SHALL never be done again. A Question SHALL stay open and go to the closing report, including inside `/sai-deep-review`, whose hand-over carries no answers to Questions. A finding the coordinator judges mistaken, or whose fix contradicts the plan, SHALL stay open with a deviation that says why, and a fix that would change the What or Why of `proposal.md` SHALL be force majeure.
+The `/sai-3-implement` coordinator SHALL read the audit reports that exist in the change directory (`review.md`, `security.md`, `performance.md`, `accessibility.md`) at start, or only the reports `/sai-deep-review` hands over as its Composition reports, and SHALL apply their open fixable findings only after every task in `tasks.md` is checked. Open, fixed, fixable, Question, the fixed mark, and the excluded mark SHALL mean what `sai/policies/finding-state.md` defines. A finding whose heading carries the excluded mark, written by `/sai-build`, `/sai-deep-review`, or the user, SHALL be skipped standalone and inside `/sai-build` and `/sai-deep-review`: it SHALL NOT be applied, marked, reported as a pending finding, or treated as an obstacle, and wherever this command acts on open fixable findings it SHALL leave excluded findings out. A finding whose excluded mark the user removed SHALL be open again and SHALL go through the step cycle like any other. Every open fixable finding SHALL go through the step cycle, one finding per step or a few that share a location and a fix, with a brief that carries each finding's identifier, report, location, problem, and suggested fix in place of tasks, and the corrected behavior in place of spec scenarios. The coordinator SHALL decide per finding whether it needs RED: a finding about behavior that a test can pin and that no test pins yet SHALL go through RED first, with a test that fails by assertion on the current code; a finding that an existing test already exposes, or that no test can usefully pin, SHALL go to GREEN directly. Either path SHALL be the plan for that finding, not a deviation. A finding whose fix touches only plan artifacts (`proposal.md`, `specs/`, `design.md`, or `tasks.md`) SHALL be applied by the coordinator itself in the finding's step, with no GREEN dispatch: the step keeps its review and its commit, and the commit carries the fix with the finding's fixed mark; GREEN and the fix RED SHALL be created when the first step needs production code or a test. The step's commit SHALL carry the fix together with the fixed mark the coordinator appends to each fixed finding's heading line. A fixed finding SHALL never be done again. A Question SHALL stay open and go to the closing report, including inside `/sai-deep-review`, whose hand-over carries no answers to Questions. A finding the coordinator judges mistaken, or whose fix contradicts the plan, SHALL stay open with a deviation that says why, and a fix that would change the What or Why of `proposal.md` SHALL be force majeure.
 
 #### Scenario: An open finding is fixed in its own step
 
@@ -159,6 +159,11 @@ The `/sai-3-implement` coordinator SHALL read the audit reports that exist in th
 
 - **WHEN** an open fixable finding concerns wording or documentation
 - **THEN** the step goes to GREEN directly and records no deviation for skipping RED
+
+#### Scenario: A finding whose fix touches only plan artifacts
+
+- **WHEN** an open fixable finding's fix touches only `proposal.md`, `specs/`, `design.md`, or `tasks.md`
+- **THEN** the coordinator applies it in the finding's step with no GREEN dispatch, and the commit holds the fix and the finding's ` (FIXED)` mark
 
 #### Scenario: A fixed finding is skipped
 
@@ -296,3 +301,22 @@ For a step with tests, the coordinator SHALL run the step's own `**Test Command*
 
 - **WHEN** `restore` runs on a record whose paths already match `HEAD`
 - **THEN** it prints `verdict: clean`
+
+### Requirement: A step with a closure criterion closes with a Verified field
+
+The `/sai-3-implement` coordinator SHALL write a `**Verified**` field directly after the `**Closure criterion**` of every step it closes with that criterion, holding the observed result, or `not checked — <reason>` when the environment cannot check it, and SHALL carry the field in the step's commit so the reviewer reads it in `tasks.md`.
+
+#### Scenario: The observed result is recorded
+
+- **WHEN** the coordinator closes a step and its criterion holds
+- **THEN** `tasks.md` holds `**Verified**` right after `**Closure criterion**` with the observed result, and the step's commit carries it
+
+#### Scenario: The environment cannot check the criterion
+
+- **WHEN** a criterion cannot be checked in the environment, for example because no browser or running application is available
+- **THEN** the coordinator closes the step with `**Verified**: not checked — <reason>`, the closing report lists it as pending, and the reviewer sees it in `tasks.md`
+
+#### Scenario: A resumed run keeps an earlier Verified field
+
+- **WHEN** a run resumes and a step already committed carries `**Verified**`
+- **THEN** the coordinator does not verify that step again and leaves the field as it is

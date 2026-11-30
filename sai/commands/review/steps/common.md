@@ -13,6 +13,7 @@ Read under `openspec/changes/{change-name}/`:
 
 - `proposal.md` — the feature goal and the accepted and discarded decisions.
 - `design.md` — architecture decisions and trade-offs; a backfilled change may lack it, and the review proceeds without it.
+- `tasks.md` — the step plan and its progress: each step's `**Scenarios**`, `**Tests**`, `**Closure criterion**`, and the build-written `**Verified**` field. A backfilled change may lack it, and the review proceeds without it.
 - `specs/**/*.md` — per-capability acceptance criteria. List the directory first: it holds zero or more files.
 
 Together they anchor every finding to the agreed goals and decisions.

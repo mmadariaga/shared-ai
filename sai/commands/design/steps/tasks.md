@@ -25,8 +25,8 @@ Write to `openspec/changes/{resolved_change_name}/tasks.md`.
 
 ### Two kinds of step
 
-- **A step with tests** changes behavior that a test can pin. It carries its title, its task checkbox, its `**Routing**` line, and `**Scenarios**`: one bullet per spec scenario the step covers (the scenario's title, as words), plus one bullet per edge behavior the step must prove, named as a short title of its own. For a change whose `.openspec.yaml` sets `skip_specs: true`, the bullets are short titles of the statements of the proposal's What Changes that the step covers. It carries no `**Files Affected**`, no description of what to build, no `**Tests**`, no `**Test Command**`, and no `**Existing Tests Broken**`: the plan RED reports its tests, and the tool `file-manifest.js writeback` adds `**Tests**` (each entry `- <test path> :: <test name>`, with ` [regression guard]` on a test that passes before and after) and `**Test Command**` right after your `**Scenarios**`, once the coordinator accepts the plan tests.
-- **A step without tests** changes files that no test can usefully pin (documentation, prompts, declarative configuration, glue code). It carries its title, its task checkbox, its `**Routing**` line, `**Files Affected**`, `**What Changes**`, and `**Closure criterion**`, in that order, and no test field.
+- **A step with tests** changes behavior that a test can pin. It carries its title, its task checkbox, and `**Scenarios**`: one bullet per spec scenario the step covers (the scenario's title, as words), plus one bullet per edge behavior the step must prove, named as a short title of its own. For a change whose `.openspec.yaml` sets `skip_specs: true`, the bullets are short titles of the statements of the proposal's What Changes that the step covers. It carries no `**Files Affected**`, no description of what to build, no `**Tests**`, no `**Test Command**`, and no `**Existing Tests Broken**`: the plan RED reports its tests, and the tool `file-manifest.js writeback` adds `**Tests**` (each entry `- <test path> :: <test name>`, with ` [regression guard]` on a test that passes before and after) and `**Test Command**` right after your `**Scenarios**`, once the coordinator accepts the plan tests.
+- **A step without tests** changes files that no test can usefully pin (documentation, prompts, declarative configuration, glue code). It carries its title, its task checkbox, `**Files Affected**`, `**What Changes**`, and `**Closure criterion**`, in that order, and no test field.
 
 A step that changes tested code and also untested files is split: the untested files go to a step without tests, so they reach the File Manifest and `check-cited-paths.js`. A change whose steps all carry a `**Closure criterion**` produces no plan tests.
 
@@ -50,8 +50,6 @@ A step with tests:
 
     - [ ] Step N: <title>
 
-    **Routing**: category=<category> · context=<context> · difficulty=<difficulty>
-
     **Scenarios**:
     - <title of a spec scenario the step covers>
     - <short title of an edge behavior the step must prove>
@@ -61,8 +59,6 @@ A step without tests:
     ## Step N: <title>
 
     - [ ] Step N: <title>
-
-    **Routing**: category=<category> · context=<context> · difficulty=<difficulty>
 
     **Files Affected**:
     - <token> <path>
@@ -75,7 +71,7 @@ A step without tests:
 
 `**Closure criterion**` is one checkable sentence that states when the step is done: the command whose output proves it, the path and the content it must hold, or the condition a reviewer can confirm by reading, never "it works". `/sai-3-implement`'s review checks that it holds. A step without tests carries no `**Test Command**`.
 
-The fields after `**Routing**` are a closed set per kind: `**Scenarios**` for a step with tests (then `**Tests**` and `**Test Command**`, which only the tool writes), and `**Files Affected**`, `**What Changes**`, and `**Closure criterion**` for a step without tests. Do not invent another, and do not write `**What Will Be Done**`, `**Existing Tests Broken**`, or a `## Required Documentation` section: the plan RED bounds its edits to existing tests itself (its card names the bound), and the implement brief reads the project files it needs from the signatures and the specs.
+The fields after the task checkbox line are a closed set per kind: `**Scenarios**` for a step with tests (then `**Tests**` and `**Test Command**`, which only the tool writes), and `**Files Affected**`, `**What Changes**`, and `**Closure criterion**` for a step without tests. `**Verified**` is the one field build writes: `/sai-3-implement` adds it right after `**Closure criterion**` when it closes the step, holding the observed result or `not checked — <reason>`. Do not invent another, and do not write `**What Will Be Done**`, `**Existing Tests Broken**`, or a `## Required Documentation` section: the plan RED bounds its edits to existing tests itself (its card names the bound), and the implement brief reads the project files it needs from the signatures and the specs.
 
 Order steps by dependency. Steps should be small enough for `/sai-3-implement` to complete as one GREEN, review, and commit cycle.
 When a Step changes mandatory fields, constraints, or results of an existing contract, review its current consumers and shared fixtures, including runtime assertions, not only compilation references, and decide whether a consumer needs its own step: a consumer that is production code tested by the same scenarios stays in the step, a consumer that no test can pin goes to a step without tests. This criterion is agent-owned semantic analysis; deterministic preflight cannot prove its completeness.
@@ -84,19 +80,7 @@ Generated outputs extend **Files Affected** of a step without tests: use `A <dir
 
 Every verify-first marker in `design.md`'s `## Risks / Trade-offs` is an ordering constraint on this sequence: the work that resolves or disproves the marked risk MUST be sequenced before the step the marker names, placed inside an earlier step or as its own earlier step, and NOT satisfied by prose alone in the gated step. Verify-first ordering composes with the dependency ordering above; where the two conflict, surface the conflict to the user rather than silently dropping either constraint.
 
-Reference specs for what to build, design for how to build it.
-
-### Routing line
-
-Every `## Step N` MUST include a `**Routing**` line immediately after its checkbox: `**Routing**: category=<category> · context=<context> · difficulty=<difficulty>`. Judge each value by its goal; no path pattern decides it.
-
-The implementer is the agent that implements the Step in `/sai-3-implement`: no more capable than you, and usually less.
-
-- `difficulty=low|medium|high`: how hard the Step is for the implementer to finish from its plan, its tests, and the signatures of `design.md` `## Target State`. It is reserved for routing GREEN workers by difficulty later: no command consumes it today, so judge it for that future reader. When unsure, choose the higher value. A Step with a closure criterion (docs or config) still carries `difficulty`, judged on what the implementer will have: the plan and the criterion, with no tests to guide it.
-- `category=frontend-ui|frontend-code|backend|data|infra|docs|other`: the kind of work the Step performs, judged by its purpose. A Step mixing kinds of work takes the category that best fits its main purpose. Use `other` only when the work fits no category at all, and add a parenthetical note naming the kind of work.
-- `context=small|medium|large`: how much the implementer must load: instructions, files to read or touch, and prior information.
-
-An optional one-line parenthetical `(...)` MAY follow the three key=value pairs for audit; the parser ignores everything from the first `(`. Every Step of one `tasks.md` uses this format. Step numbering is final within this file: `/sai-3-implement` sizes its own steps from these Steps and records any regrouping as a deviation.
+Reference specs for what to build, design for how to build it. Step numbering is final within this file: `/sai-3-implement` sizes its own steps from these Steps and records any regrouping as a deviation.
 
 ### Commit atomicity
 

@@ -198,7 +198,7 @@ The SAI additions block of the `specs` artifact instruction in `openspec/schemas
 
 ### Requirement: sai-workflow templates scaffold the reduced design and tasks
 
-`openspec/schemas/sai-workflow/templates/` SHALL hold one template per declared artifact and SHALL hold no `interfaces.md` and no `change-overview.md` template. The `design.md` template SHALL retain the headings Target State, File Manifest, Decisions, and Risks / Trade-offs with a write-time-authority pointer to `sai/commands/design/steps/design.md`; its Target State comment SHALL ask for one `- <path> :: <signature>` bullet per new or changed public symbol with no function body, and its File Manifest comment SHALL name the fold of the Files Affected of the steps without tests and both sentinels, `None — no files affected` and `None — every file passes through the plan RED`. The `tasks.md` template SHALL scaffold a step with tests (the progress checkbox, Routing, and Scenarios, with a comment saying that the write-back adds Tests and Test Command) and a step without tests (the progress checkbox, Routing, Files Affected, What Changes, and Closure criterion), followed by `## Implementation Context`, with a write-time-authority pointer to `sai/commands/design/steps/tasks.md`. The `tasks.md` template SHALL carry no What Will Be Done, Existing Tests Broken, or Required Documentation scaffold. Neither template SHALL carry normative generation rules.
+`openspec/schemas/sai-workflow/templates/` SHALL hold one template per declared artifact and SHALL hold no `interfaces.md` and no `change-overview.md` template. The `design.md` template SHALL retain the headings Target State, File Manifest, Decisions, and Risks / Trade-offs with a write-time-authority pointer to `sai/commands/design/steps/design.md`; its Target State comment SHALL ask for one `- <path> :: <signature>` bullet per new or changed public symbol with no function body, and its File Manifest comment SHALL name the fold of the Files Affected of the steps without tests and both sentinels, `None — no files affected` and `None — every file passes through the plan RED`. The `tasks.md` template SHALL scaffold a step with tests (the progress checkbox and Scenarios, with a comment saying that the write-back adds Tests and Test Command) and a step without tests (the progress checkbox, Files Affected, What Changes, and Closure criterion), followed by `## Implementation Context`, with a write-time-authority pointer to `sai/commands/design/steps/tasks.md`. Neither scaffolded step SHALL carry a `**Routing**` line. The `tasks.md` template SHALL carry no What Will Be Done, Existing Tests Broken, or Required Documentation scaffold. Neither template SHALL carry normative generation rules.
 
 #### Scenario: Templates directory
 
@@ -208,7 +208,7 @@ The SAI additions block of the `specs` artifact instruction in `openspec/schemas
 #### Scenario: tasks template step skeleton
 
 - **WHEN** the `tasks.md` template is read
-- **THEN** it shows a step with `**Scenarios**` and a step with `**Files Affected**`, `**What Changes**`, and `**Closure criterion**`, and no `**Testing Strategy**`, `**What Will Be Done**`, `**Existing Tests Broken**`, or `## Required Documentation`
+- **THEN** it shows a step with `**Scenarios**` and a step with `**Files Affected**`, `**What Changes**`, and `**Closure criterion**`, neither carrying a `**Routing**` line, and no `**Testing Strategy**`, `**What Will Be Done**`, `**Existing Tests Broken**`, or `## Required Documentation`
 
 #### Scenario: design template Target State comment
 

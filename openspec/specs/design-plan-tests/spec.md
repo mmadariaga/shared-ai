@@ -40,7 +40,7 @@ After each plan RED report, the design coordinator SHALL run the plan tests thro
 
 ### Requirement: An unwritable plan test becomes a closure criterion
 
-When the plan RED reports `needs_input` because a test for a scenario that `tasks.md` lists cannot be written as a meaningful assertion, and the specs and the code agree with it, the design coordinator SHALL answer `closure` and SHALL have `sai-2-design-worker` turn that step into a step without tests: its `**Scenarios**`, `**Tests**`, and `**Test Command**` are replaced with `**Files Affected**` (the paths its GREEN work will write, each with its `A`/`M`/`D`/`R` token), `**What Changes**`, and a `**Closure criterion**`, keeping its title, checkbox, and `**Routing**` line, and the manifest is folded again. The coordinator SHALL record the change as an assumption with its source in the closing report.
+When the plan RED reports `needs_input` because a test for a scenario that `tasks.md` lists cannot be written as a meaningful assertion, and the specs and the code agree with it, the design coordinator SHALL answer `closure` and SHALL have `sai-2-design-worker` turn that step into a step without tests: its `**Scenarios**`, `**Tests**`, and `**Test Command**` are replaced with `**Files Affected**` (the paths its GREEN work will write, each with its `A`/`M`/`D`/`R` token), `**What Changes**`, and a `**Closure criterion**`, keeping its title and checkbox, and the manifest is folded again. The coordinator SHALL record the change as an assumption with its source in the closing report.
 
 #### Scenario: A named test has no observable behavior
 
@@ -90,7 +90,7 @@ Running `/sai-2-design` again on a change that already has `design.md` SHALL upd
 
 ### Requirement: Each tasks.md step names its plan tests or its closure criterion
 
-Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step with tests or a step without tests. A step with tests SHALL carry, in order, the progress checkbox, `**Routing**`, and `**Scenarios**` (one bullet per spec scenario title it covers, plus one short title per edge behavior it must prove), and, after the write-back, `**Tests**` (each entry `- <repository-relative test path> :: <test name>`, with ` [regression guard]` appended to a test whose behavior already works) and `**Test Command**` (the command that runs only the step's tests). A step without tests SHALL carry, in order, the progress checkbox, `**Routing**`, `**Files Affected**` (with change-type tokens), `**What Changes**`, and `**Closure criterion**` (one checkable sentence), and no test field. No step SHALL carry `**What Will Be Done**` or `**Existing Tests Broken**`, and `tasks.md` SHALL carry no `## Required Documentation` section.
+Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step with tests or a step without tests. A step with tests SHALL carry, in order, the progress checkbox and `**Scenarios**` (one bullet per spec scenario title it covers, plus one short title per edge behavior it must prove), and, after the write-back, `**Tests**` (each entry `- <repository-relative test path> :: <test name>`, with ` [regression guard]` appended to a test whose behavior already works) and `**Test Command**` (the command that runs only the step's tests). A step without tests SHALL carry, in order, the progress checkbox, `**Files Affected**` (with change-type tokens), `**What Changes**`, and `**Closure criterion**` (one checkable sentence), and no test field. No step SHALL carry `**Routing**`, `**What Will Be Done**`, or `**Existing Tests Broken**`, and `tasks.md` SHALL carry no `## Required Documentation` section. A step without tests MAY later carry the build-written `**Verified**` field directly after its `**Closure criterion**`; `/sai-2-design` SHALL NOT write that field.
 
 #### Scenario: A testable step
 
@@ -101,6 +101,11 @@ Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step wit
 
 - **WHEN** a step changes only documentation or prompts
 - **THEN** it carries `**Files Affected**`, `**What Changes**`, and a `**Closure criterion**`, and no `**Scenarios**` or `**Tests**`
+
+#### Scenario: The build-written Verified field follows the closure criterion
+
+- **WHEN** `/sai-3-implement` closes a step without tests
+- **THEN** `**Verified**` follows that step's `**Closure criterion**` with the observed result or `not checked — <reason>`, and the design worker did not write the field
 
 ### Requirement: The coordinator accepts modified existing tests only within the bound
 

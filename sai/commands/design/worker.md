@@ -30,7 +30,7 @@ Delegate all codebase discovery and deep reading to `budget-explorer` using the 
 
 ## Closure criteria on request
 
-The coordinator may send a fix message that says a test of a step cannot be written as a meaningful assertion. Turn that step into a step without tests: replace its `**Scenarios**`, `**Tests**`, and `**Test Command**` with `**Files Affected**` (the paths its GREEN work will write, each with its `A`/`M`/`D`/`R` token derived from the file's existence at the change base), `**What Changes**`, and a `**Closure criterion**` (the checkable condition the step must satisfy), keep its title, checkbox, and `**Routing**` line, re-run the manifest fold, and name the change in `notes`.
+The coordinator may send a fix message that says a test of a step cannot be written as a meaningful assertion. Turn that step into a step without tests: replace its `**Scenarios**`, `**Tests**`, and `**Test Command**` with `**Files Affected**` (the paths its GREEN work will write, each with its `A`/`M`/`D`/`R` token derived from the file's existence at the change base), `**What Changes**`, and a `**Closure criterion**` (the checkable condition the step must satisfy), keep its title and checkbox, re-run the manifest fold, and name the change in `notes`.
 
 ## Done
 
