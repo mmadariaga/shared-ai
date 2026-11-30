@@ -49,7 +49,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Command Card**: "The self-contained source folder for one `/sai-*` command, shaped as a routed card or a utility card and extending shared root protocols without duplicating them."
 *Avoid*: command bundle, command package, command body tree
 
-**Closure Reminder**: "The concise, stage-aware actionable closure line that a successful `sai-explore` turn appends while the current idea's **Closure State** is `active-uncrystallized` and no genuine unresolved question remains — naming the token that advances from the user's current stage of the **Pre-Crystallization Stage TODO** (`next-step` at stages 1–2, `next-step` and `crystallize` at stage 3) and never emitted at the `Crystallize` stage, whose entry is the crystallization itself."
+**Closure Reminder**: "The concise, stage-aware actionable closure line that a successful `sai-explore` turn appends while the current idea's **Closure State** is `active-uncrystallized` and no genuine unresolved question remains — naming the token that advances the staged pre-crystallization progression from the user's current stage (`next-step` at stages 1–2, `next-step` and `crystallize` at stage 3) and never emitted at the `Crystallize` stage, whose entry is the crystallization itself."
 *Avoid*: fallback reminder, crystallize reminder, closing line, closure message
 
 **Command Bootstrap**: "Retired: the per-command card at `sai/commands/{name}/command-bootstrap.md` that once held the behaviour-skill loads and worker binding, loaded after a **Harness Boot Adapter**. No command folder has one; each `coordinator.md` or `body.md` loads for itself what the bootstrap used to load."
@@ -123,11 +123,8 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Handshake**: "The worker's trivial first nonterminal ready return before expensive work that gives the coordinator a resumable handle over the live worker."
 *Avoid*: progress event, acknowledgement, status update
 
-**Harness Boot Adapter**: "Retired: the per-harness entry file (`sai/adapters/{harness}/boot.md`) that once selected a command card. Every wrapper now fetches the harness fetch skill and its card directly; `sai/adapters/{harness}/` keeps only explore render glue."
+**Harness Boot Adapter**: "Retired: the per-harness entry file (`sai/adapters/{harness}/boot.md`) that once selected a command card. Every wrapper now fetches the harness fetch skill and its card directly; `sai/adapters/{harness}/` no longer exists."
 *Avoid*: harness loader, phase adapter, command wrapper
-
-**Idea Progress List**: "The chat-scoped, in-session list in a `sai-explore` session that tracks the explored idea rather than the command's own steps, with research, slice-crystallization, and reviewed sai-1 / sai-2 items grown and marked only from in-session evidence; it renders on the harness's **Native Task Panel** where one exists and as plain in-conversation checkbox text elsewhere."
-*Avoid*: task list, todo list, progress list, idea tracker
 
 **Intent Reconciliation**: "The comparison of a **Backfilled Change**'s verified diff evidence with an optional user statement of capabilities and constraints, classified as matched, stated-but-unevidenced, or evidenced-but-unstated."
 *Avoid*: intent merge, intent diff, blind backfill
@@ -141,14 +138,8 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Manual Verification**: "The closing section of `design.md` listing the checks that are cheap by hand and expensive to automate — generated-artifact drift and end-to-end smoke — naming the middle tier between automated tests and `/sai-4-review`."
 *Avoid*: QA checklist, manual QA, smoke test section, verification steps
 
-**Milestone Stamp**: "The single HH:mm annotation the coordinator attaches to a **Progress Step** of a routed phase progress task list at the moment it renders `completed`, taken from the **Received At** of the response that marked it — a progress emit response, or the terminal `completed` validate response at run-closing reconciliation."
-*Avoid*: timestamp, time mark, clock note, HH:mm label, step time, start stamp, closure stamp
-
 **Model Variant**: "An OpenCode model-specific settings modifier (such as `low`, `high`, or `max`) exposed by a model record's `variants` object in the opencode CLI model catalog and selectable per model through the post-setup model customizer; materialized as the separate optional `variant` frontmatter line on opencode agents (opencode commands keep the single-line `model` frontmatter with `#variant` suffix), it is the model-specific successor of the retired shared `effort` UI concept."
 *Avoid*: effort, model effort, global effort list
-
-**Native Task Panel**: "The harness-owned UI surface that renders a live task list during a session — Claude Code's task panel via its task-list tool and opencode's task panel via `todowrite` — a single-slot resource with exactly one declared owner at a time; a harness without one falls back to plain in-conversation text."
-*Avoid*: task panel, harness panel, todo panel, progress panel
 
 **Next Pointer**: "The pointer-only transition output (`{follow, hint}`) naming the step file the caller must fetch next, under a fixed minimal template with path interpolation."
 *Avoid*: active step line, instruction block, rendered step
@@ -174,20 +165,11 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Prerequisite Verdict**: "The single `pass` / `halt` outcome that the delegated prerequisite-check budget subagent returns to the `sai-explore` main agent, carrying the verbatim remediation literal from `sai/policies/prereqs-check.md` on halt."
 *Avoid*: check result, prereq status, subagent report, pass/fail result, halt message
 
-**Pre-Crystallization Stage TODO**: "The chat-scoped, in-session four-item TODO list in a `sai-explore` session that renders the staged pre-crystallization progression — `Explore change` → `Review edge cases` → `Implementation details` → `Crystallize` — advanced only on explicit user intent (the literal `next-step` token or clear natural-language intent) and cleared at crystallization when the **Idea Progress List** takes the panel."
-*Avoid*: stage list, phase list, stage tracker, exploration checklist
-
-**Progress Event**: "An additive, non-terminal lifecycle event a routed planning worker returns to report completed plan steps, carrying exactly `step_ids: string[]` and `changed_files`, with no time field, structurally modelled on the design notice."
+**Progress Event**: "An additive, non-terminal lifecycle event a routed planning worker returns to report completed step ids, carrying exactly `step_ids: string[]` and `changed_files`, with no time field, structurally modelled on the design notice."
 *Avoid*: progress payload, status update, tick, notice variant
 
 **Received At**: "The ISO-8601 instant `received_at` — local wall-clock time with its numeric UTC offset, read once per invocation — emitted as the first key of every JSON response of `sai-state` and `worker-report-validator.js validate`, recording when the CLI received the invocation."
-*Avoid*: timestamp, emitted time, event time, milestone stamp
-
-**Progress Plan**: "The static, ordered step plan declared by a **Phase Adapter** for the active adapter segment (identical to the whole invocation when only one adapter runs), held in coordinator state — never carried in the dispatch envelope — rendered by the coordinator as a live task list, marked only from worker progress events, and rebound when a multi-adapter composition activates the next adapter. No current command declares one since the **Phase Adapter** retired."
-*Avoid*: task list, todo list, step list, bare "plan"
-
-**Progress Step**: "A single named entry in a **Progress Plan**, carrying a stable id and a user-facing label; a worker reports its completion by id in a **Progress Event**."
-*Avoid*: task, todo item, checklist item, plan entry
+*Avoid*: timestamp, emitted time, event time
 
 **Question Context Contract**: "The mandatory five-element anatomy of every user-facing decision prompt — what is being decided, why it matters, plain-language options, essential state context, and plain wording — single-sourced in `sai/policies/question-context.md` and required of worker `needs_input` questions, design notice messages, and the fixed instruction gates."
 *Avoid*: decision prompt, question anatomy, prompt context, context contract, question template
@@ -256,7 +238,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Session File**: "The client-side discovery copy (`$TMPDIR/sai-state/<chatId>.json`) carrying a stage machine's port and token, never the server's authoritative store."
 *Avoid*: state file, server store, snapshot store, state database
 
-**Stage Machine**: "The deterministic per-session Node service (`sai-state`) that owns session-scoped state for SAI flows behind a uniform envelope, hosting `explore-idea@1` (pre-crystallize) and `explore-slice@1` (post-crystallize inventory plus Direct Build TODO)."
+**Stage Machine**: "The deterministic per-session Node service (`sai-state`) that owns session-scoped state for SAI flows behind a uniform envelope, hosting `explore-idea@1` (pre-crystallize) and `explore-slice@1` (post-crystallize inventory plus the Plan / Direct Build route)."
 *Avoid*: sidecar dotfile, owner-hash file, shared daemon, ephemeral app
 
 **Target State**: "The single leading review section of `design.md` presenting the change's finished shape as one concrete artifact, readable without any `## Step N` section; authored and persisted by the design phase."
@@ -265,7 +247,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Test Command**: "The mandatory `## Implementation Context` field carrying the directly executable command that runs this project's tests plus its parameterised scoping idiom, derived by `/sai-2-design` from codebase research and read by the `/sai-3-implement` coordinator, which finds the project's suites and the scoping idiom for the step tests there."
 *Avoid*: run command, test runner, test script, testing command, suite command
 
-**Tool Fence**: "The Claude Code `allowed-tools` frontmatter list on a routed coordinator entrypoint that grants the coordinator's declared lifecycle and panel tools while excluding capabilities outside that entrypoint's contract; the seven routed progress coordinators include `TaskCreate`, `TaskUpdate`, `TaskGet`, and `TaskList`, while opencode carries no equivalent and keeps the prose contract."
+**Tool Fence**: "The Claude Code `allowed-tools` frontmatter list on a routed coordinator entrypoint that grants the coordinator's declared lifecycle tools while excluding capabilities outside that entrypoint's contract; opencode carries no equivalent and keeps the prose contract."
 *Avoid*: allowed-tools list, tool scoping, tool restriction, bare "fence", opencode fence
 
 **Tracked Crystallized Set**: "The chat-scoped, in-conversation-only list of every `**Change name**` value that this `sai-explore` chat's crystallization turns emitted, held in first-emission order and never derived from repository state."
@@ -311,19 +293,8 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - A **Backfilled Change** is archived via `/sai-archive` (the same command that archives non-backfilled changes).
 - A **Backfilled Change** is produced only by `/sai-backfill`; no other `sai-*` command writes `backfilled: true`.
 - A **GREEN Conflict** is raised by a **GREEN Worker** and is resolved only by a human via the coordinator, never by the worker editing the test or interface.
-- A **Progress Plan** belongs to one routed command invocation and is declared by that phase's adapter, never by the worker.
-- A **Progress Step** belongs to one **Progress Plan** and is marked completed via exactly one **Progress Event**.
-- A **Progress Event** reports completed **Progress Step** ids from a worker to the coordinator, which marks them in the **Progress Plan**, whose render threshold is single-sourced in the neutral task-list policy.
-- A **Milestone Stamp** belongs to one **Progress Step** of a routed phase progress task list and is attached by the coordinator as a decorative rendering action, never by a worker.
-- A **Progress Step** of a routed phase progress task list carries exactly one **Milestone Stamp** once it renders `completed`, and none before; the stamp's value is the **Received At** of the response that marked it.
+- A **Progress Event** reports completed step ids from a worker to the coordinator.
 - An **Artifact Review** is performed only by the manual `sai-explore` post-crystallization **Review Engine** or the incremental review rounds of the plan coordinators; workers consume its external findings and never form a second review surface.
-- An **Idea Progress List** belongs to one `sai-explore` chat and is grown and marked only from in-session evidence; the session never writes it to a file, and it is never derived from repository state.
-- A **Native Task Panel** is a single-slot resource with exactly one declared owner at a time.
-- While a `sai-explore` chat is active, the panel's declared owner is that session's **Idea Progress List** — a Direct Build or Plan run is the illustrative case, during which no plan-based list renders on the panel.
-- An **Idea Progress List** is distinct from a **Progress Plan**: the plan is declared by a phase adapter, is static, and is marked only from worker progress events, while the idea list tracks the explored idea and is marked only from in-session explore evidence.
-- An **Idea Progress List** gains per-slice items when the slicing assessment identifies each slice, and its reviewed sai-1 / sai-2 items are marked or cleared per the most recent completed **Artifact Review**'s High-finding outcome.
-- A **Pre-Crystallization Stage TODO** belongs to one `sai-explore` chat and is cleared at crystallization, when the session's **Idea Progress List** takes the **Native Task Panel**.
-- A **Pre-Crystallization Stage TODO** is distinct from an **Idea Progress List** and a **Progress Plan**: the stage TODO renders the user-paced pre-crystallization progression, the idea list tracks post-crystallization idea evidence, and the plan is adapter-declared and marked from worker progress events.
 - A **Pipeline Selector** closes every crystallization turn and, after a clean Direct Build (unattended) slice completion while pending slices remain, is re-presented for the next per-slice authorization; `Plan (unattended)` follows the **Plan Command**, `Direct Build (unattended)` starts the direct implementation lane, and `Manual` starts none and leaves later execution to an explicit request.
 - A **Test Command** belongs to one change's `## Implementation Context`, the only field of that section, and is read by the `/sai-3-implement` coordinator.
 - An **Intent Reconciliation** compares a **Backfilled Change**'s verified diff with its optional intent statement and never treats the two sources as interchangeable evidence.
@@ -347,7 +318,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - A **Question Context Contract** governs every user-facing decision prompt: worker `needs_input` questions, design notice messages, and the fixed instruction gates.
 - A **Question Context Contract** is satisfied at the prompt's authoring surface — the worker or the instruction — and the coordinator forwards the question verbatim without rephrasing or adding context.
 - A **Question Context Contract** prompt carries its own essential state context, which is one of the permitted grounding sources for an **Auto-Answer**.
-- A **Tool Fence** belongs to a routed coordinator entrypoint (`commands/claude/sai-{1,2,3,5,6,7,8}-*.md`) and converts the coordinator's prose prohibition plus declared panel capability into a harness-enforced restriction; it is Claude Code frontmatter only.
+- A **Tool Fence** belongs to a routed coordinator entrypoint (`commands/claude/sai-{1,2,3,5,6,7,8}-*.md`) and converts the coordinator's prose prohibition into a harness-enforced restriction; it is Claude Code frontmatter only.
 - A **Prerequisite Verdict** is returned by the delegated prerequisite-check budget subagent to the `sai-explore` main agent; on `halt` it carries the verbatim remediation literal.
 - An **Auto-Answer** is given only when confidence is clearly above the **Confidence Threshold**; unclear or below-threshold confidence escalates the worker question to the user instead of auto-answering.
 - An **Autonomy Audit Log** is presented in conversation in the **Direct Build - Unattended** terminal report and is never written to any file, artifact, or configuration.
@@ -360,7 +331,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - A **Customization Target** belongs to exactly one customization family (`Workers` or `Commands`) and is identified within a harness by that family plus its bare name; a worker and a command sharing a name are distinct targets.
 - A **Worker Matrix** preserves one shared worker lifecycle contract while carrying harness, phase, dispatch, continuation, model, and exceptional-option parameters for its materialized workers.
 - A **Generic Agent** is a **Customization Target** of the `Workers` family and is distinct from a **Managed Worker**: a managed worker is a routed phase worker of the pipeline, while a generic agent serves one of the three budget delegation roles (`explore`, `executor`, or `budget`).
-- A **Closure Reminder** belongs to one **Closure State** and is emitted only while the state is `active-uncrystallized`, naming the token that advances the **Pre-Crystallization Stage TODO** from the user's current stage.
+- A **Closure Reminder** belongs to one **Closure State** and is emitted only while the state is `active-uncrystallized`, naming the token that advances the staged pre-crystallization progression from the user's current stage.
 - A **Readiness Statement** is folded into a **Closure Reminder** at most once per stable idea and is never emitted as a separate closing line.
 - A **Stage Machine** hosts one session's machines through its **Machine Registry** and reports each transition's **Next Pointer**; its **Session File** carries only discovery coordinates, never authoritative state.
 - A **Next Pointer** generalizes the coordinator-delivered `Active step:` pointer for stage-machine-hosted machines; the stage machine never renders the named file.
@@ -378,8 +349,5 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - **Schema template vs instruction output template** — both families are "the template" for the same report artifact: `openspec/schemas/sai-workflow/templates/{artifact}.md` is the CLI scaffold served by `openspec instructions`, while `sai/commands/{phase}/{artifact}-report.template.md` is the write-time contract fetched by the phase instruction. **Resolution:** schema scaffolds are descriptive under **Schema Template Authority** and point at the command-owned contract via a Write-time authority comment — they are not a second write-time contract and are not pinned to content parity.
 - **"ADR/DDR" as an undecided pair vs a resolved family** — the criteria surfaces (`design.md`'s `## Decisions`, `spec.propose.md`'s ADR/DDR Proposal Check, the schema's design instruction) use "ADR/DDR" as one phrase without resolving a family, and a bare "family" is ambiguous between the record families and the report template families. **Resolution:** "ADR/DDR" names the two-family evaluation surface only; the ordered routing test resolves the family, recorded in `design.md` as `**Record family**: adr|ddr`; **Decision Record Family** names the `adr`/`ddr` families and the qualified term is always used.
 - **Worktree vs worktree name triple** — bare "worktree" names the git object (a linked checkout), while the convention's naming scheme is the triple of directory suffix, branch, and counter slot. **Resolution:** "worktree" alone always means the git worktree; **Worktree Name Triple** is used when referring to the naming convention.
-- **Idea Progress List vs Progress Plan vs Pre-Crystallization Stage TODO** — all three render as a live checkbox task list, so a bare "task list" or "progress list" is ambiguous about which species is meant: the **Progress Plan** on a routed coordinator's **Native Task Panel**, the **Pre-Crystallization Stage TODO** on the panel during `sai-explore`'s pre-crystallization exploration, and the **Idea Progress List** on the panel where one exists (and as plain in-conversation text elsewhere) after crystallization. **Resolution:** **Progress Plan** names the static, adapter-declared plan of one routed command invocation, marked only from worker progress events; **Pre-Crystallization Stage TODO** names the `sai-explore` chat-scoped four-item pre-crystallization progression, advanced only on explicit user intent and cleared at crystallization; **Idea Progress List** names the `sai-explore` chat-scoped list tracking the explored idea's post-crystallization evidence, grown and marked only from in-session evidence; the qualified terms are always used.
-- **"Timestamp" vs "Milestone Stamp"** — a bare "timestamp" is a general programming concept (excluded from glossary scope) and also names ISO-8601 metadata such as `approval.specs.approved_at`, so it must not name the progress-list annotation. **Resolution:** **Milestone Stamp** is the qualified term for the HH:mm progress-list annotation on routed phase progress task lists; bare "timestamp" is never used for it.
-- **Milestone Stamp vs Received At** — both name the same instant on a stamped run, so a bare "time" is ambiguous between the response value and its rendering. **Resolution:** **Received At** is the offset-bearing ISO-8601 `received_at` first key of a CLI response; **Milestone Stamp** is that value's own HH:MM field, rendered on a `completed` step of a progress task list. The stamp is read straight off the observation time and from nothing else — the coordinator issues no wall-clock call and resolves no timezone — so the two are never independent readings that could disagree.
 - **"Effort" vs "Model Variant"** — the retired combined-frame customizer treated `effort` as a shared UI concept mapped to opencode's `variant` key, while the real opencode CLI exposes model-specific variants; a bare "effort" is ambiguous between Claude Code's tunable key and opencode's per-model variant. **Resolution:** **Model Variant** names the opencode model-specific settings modifier selected per model through the dependent provider → model → variant flow; `effort` remains Claude Code's tunable key; the shared UI concept is retired and the two harnesses use separate selector sequences.
 - **Readiness Signal vs Readiness Statement** — the old wording "readiness signal" described the once-per-stable-idea one-liner naming the crystallize action; the stage-aware reframing folds the maturity judgment into the **Closure Reminder** and stops treating it as navigation. **Resolution:** **Readiness Statement** names the folded maturity judgment carried inside the reminder line; "readiness signal" survives only in test-pinned source sentences that must keep the old noun, and new writing uses the qualified term.

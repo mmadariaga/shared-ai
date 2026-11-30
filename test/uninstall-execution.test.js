@@ -310,12 +310,9 @@ test('matrix retirement: the active worker inventory stays exactly fifteen bindi
       .map(projection => path.basename(projection.destinationPath));
     assert.equal(allBindingNames.length, 15,
       `${harness} should keep only the fifteen routed worker bindings in the matrix destination`);
-    const ideaList = active.find(projection =>
-      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') ===
-      `sai/adapters/${harness}/idea-list-render.md`);
-    assert.ok(ideaList, `${harness} should project the adapter idea-list render source outside the matrix`);
-    assert.equal(path.relative(destinationRoot.sai, ideaList.destinationPath).split(path.sep).join('/'),
-      `adapters/${harness}/idea-list-render.md`);
+    assert.equal(active.some(projection =>
+      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+      `${harness} should project no adapter source`);
     const agentNames = active
       .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents) &&
         workers.includes(path.basename(projection.destinationPath, '.md')))

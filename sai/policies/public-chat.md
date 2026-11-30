@@ -4,7 +4,7 @@
 
 ## Scope
 
-Explanatory text a user reads in the conversation: coordinator and utility-command text, and the `question`, `message`, and `summary` fields a worker returns for a coordinator to present. The author of the text applies this policy, including when authoring worker fields; the presenting coordinator forwards those fields unchanged. Reasoning, worker session text, payloads, code, paths, panel labels, and persistent artifacts are outside it.
+Explanatory text a user reads in the conversation: coordinator and utility-command text, and the `question`, `message`, and `summary` fields a worker returns for a coordinator to present. The author of the text applies this policy, including when authoring worker fields; the presenting coordinator forwards those fields unchanged. Reasoning, worker session text, payloads, code, paths, and persistent artifacts are outside it.
 
 ## Message prefix
 
@@ -42,7 +42,7 @@ This policy adapts explanatory prose only. Keep byte-for-byte:
 
 - fixed messages and literals, STOP messages, required notices, and text the user asked to keep verbatim;
 - technical formats, machine-readable content, lifecycle statuses, payload fields, identifiers, and tokens;
-- picker options, option values and their order, panel labels, and other harness-owned labels;
+- picker options, option values and their order, and other harness-owned labels;
 - code, paths, technical payloads, and persistent artifacts.
 
 When a message mixes prose with a required fragment, adapt only the prose around it. Where exact protocol wording and this policy conflict, the protocol wording wins.

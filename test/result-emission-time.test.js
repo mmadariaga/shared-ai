@@ -25,13 +25,12 @@ test('the three planning wrappers carry no shell grant now that stamps need no c
     const line = wrapper.match(/^allowed-tools:\s*(.+)$/m);
     assert.ok(line, `${relativePath} should declare allowed-tools`);
     assert.equal(line[1].trim(), require('./helpers/capability-source').commandTools(path.basename(relativePath, '.md')),
-      `${relativePath} should carry the routed coordinator list with panel tools plus the closed scoped grant (validator plus guard plus store, both roots, plus the mixed reset)`);
+      `${relativePath} should carry the routed coordinator list plus the closed scoped grant (validator plus guard plus store, both roots, plus the mixed reset)`);
   }
 });
 
 test('no production surface asks a coordinator to acquire a wall-clock time', () => {
   for (const relativePath of [
-    'sai/policies/todo-structure.md',
     'sai/commands/spec/coordinator.md',
     'sai/commands/design/coordinator.md',
     'sai/commands/implement/coordinator.md'
@@ -98,15 +97,15 @@ test('every routed surface restating the progress shape is timeless with no time
 
 // ─── glossary ───────────────────────────────────────────────────────────────
 
-test('the glossary names Received At and separates it from the Milestone Stamp', () => {
+test('the glossary names Received At and keeps the Progress Event timeless', () => {
   const glossary = artifact('GLOSSARY.md');
 
   assert.match(glossary, /\*\*Received At\*\*/,
     'the glossary should define Received At');
   assert.match(glossary, /\*\*Progress Event\*\*[\s\S]{0,320}no time field/,
     'the Progress Event definition should be timeless');
-  assert.match(glossary, /Milestone Stamp vs Received At/,
-    'the glossary should carry the disambiguation between the two time surfaces');
+  assert.doesNotMatch(glossary, /\*\*Milestone Stamp\*\*/,
+    'the retired rendering stamp should have no glossary definition');
 });
 
 // ─── decision record ────────────────────────────────────────────────────────

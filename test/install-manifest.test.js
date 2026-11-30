@@ -911,15 +911,9 @@ test('STEP1_RETIRE_INLINE: manifest and installer expose only routed harnesses',
        .map(projection => path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/'))
        .filter(source => source.startsWith(`sai/orchestration/workers/bindings/${harness}/`));
      assert.equal(routedBindings.length, 0, `${harness} should retain no retired per-harness worker binding sources`);
-     const adapterSource = `sai/adapters/${harness}/idea-list-render.md`;
-     const adapterProjection = active.find(projection =>
-       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') === adapterSource);
-     assert.ok(adapterProjection, `${harness} should retain the adapter idea-list-render source`);
-     assert.equal(
-       path.relative(destinationRoot.sai, adapterProjection.destinationPath).split(path.sep).join('/'),
-       `adapters/${harness}/idea-list-render.md`,
-       `${harness} should project the idea-list-render adapter destination`
-     );
+     assert.equal(active.some(projection =>
+       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+       `${harness} should project no adapter source`);
 
     const retirements = expandRetirementManifest(manifest, {
       harness,
@@ -1257,8 +1251,56 @@ test('canonical manifest validates all historical retirements and excludes them 
          '74516e0219b92fc12be50b19d411af5031861ced9616e794630f32b1386a7dbf',
        ],
      },
+    {
+      id: 'retired-remove-task-panel-support-adapters-claude-panel-render-md',
+      destination: { class: 'sai', path: 'adapters/claude/panel-render.md' },
+      harnesses: ['claude'],
+      managedHashes: ['0a32cecd41053f9afdd50ad5cafdd73a7154f4371ca42fa80d09b8d43afc90b7', '280bc86bfb6638027a6eec6dfbd11cab433029c4a89c34b0ce9abb0c0d6e1f37', '3449ed5aafc1f34f089cf0a481abf5eb9c57ccd24ddea1eb98fbd3c9774c3311', '3fca3a901fcc3c32f064e1fee7aca1a9941775a5a45f8bb1c35bfc17f3dda0ce', '689b43421fe52932f374b95d9263b0534811ca7b59daa73069a1ba15d89a2897', '81c84a6b3bbc3ef024d55623f1d194d0a8b0a2fbd6d05065cb533e849b14d0b2', '82cece15f01010fdc027298fb2843ac188859308cadef025ea0ed11412191bc1', 'f245b11c912bd3b236aa2afc17f5df20049e1d18f4ccba9585f229098feb3f44', 'f8b848f08d4a205d036eb808060cedbc42ca6a92c10062b658462b7ad3adee21'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-adapters-claude-idea-list-render-md',
+      destination: { class: 'sai', path: 'adapters/claude/idea-list-render.md' },
+      harnesses: ['claude'],
+      managedHashes: ['0c1d7023e6b84a341510a8af48b88ee749b401d2232f8a55cf5a582619bb1f1e', '238b0fd7ef14b3f155e4bee008be9883948ad9b17e8a9477e79f0d013e878f23', '295abf7fbcbc876f39f07745c1ea0ca65f23c8e45997e68fbf3d405845f17e97', '525cdd968a61c9baa0a9d0f6b02b4e7a2c8d4d2e8c75bbbe5c28a9d94da48035', '6d5fbd80262b52ba077cbde718ddd5c6ed3f3aebfb98141a0d6f7d11b3a51807', '99d5abb666037c2d20444eb9bbcf4a27fd0b9f4842be900833b925e040467315', 'c0a39e4fdd973b6f13c773517520ae4bd59b45ab5e35d7744b5f3e28f446cc17'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-adapters-opencode-panel-render-md',
+      destination: { class: 'sai', path: 'adapters/opencode/panel-render.md' },
+      harnesses: ['opencode'],
+      managedHashes: ['0d23b718a2c9be3b0c5e4818d396b00f88cf1829e9b7f06c39707316586744c3', '288432f4638b3fd0ecd2ebd5fae4292a7c242d9ef4d4947490e3ebcc32f7b327', '3bad7475dc5135cb757595d9bb1dc64fa1137f9299ec777250f6b334341b45fd', '7ea63b60b791b081472e1ef5ddc4f127e4f32a17d0c3c44330d2e4949cc5c63e', '8a2f02915a8863644c051ab031bd779e416861fcbdd674a83265cf4a17b32c6c', '9b76041838df7f221fc0c95155542c687fcd5842694e3e7294491824119e397f', '9d9f1ab4d8fb791d8869179ef02c6828a36777f4c659e7e125b387f9ff8b046b', 'f0427a67c49f694e3b569b9b2638b26ea270c7456ecfe09ab5b4d7a663c21602', 'f92b089c7f2e6acf54bc6b31c319898fa1dfbf5d627ac7950bca5d00547c99be'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-adapters-opencode-idea-list-render-md',
+      destination: { class: 'sai', path: 'adapters/opencode/idea-list-render.md' },
+      harnesses: ['opencode'],
+      managedHashes: ['394b58979ba53f86ac9d322f6ce9196d3e9b4242ed1deb30c09a4e2405a734f8', '47620c08e8461508bf6684e5f96c849954004faeda1d3c79aa2c8b84695c2c91', '4bb06e681abac6dd7767aece3ee7e87dfc5b2fb43b7bd7ee1be61c51609043e9', '8aeec8031533bf708148260b17a352582b1d29fdb7417795cb537f583e6d8044', 'af9f1b8915db80210f9595c1adf7568c695401ba059f03e408c99e6273856347', 'bc4a4d33aec0874a9a31eca4909e85a2e0a1d8df7f4fb7620daee24a9b1a8fff', 'c3fc0fc6768108cb1919c067727964260960bc13a54313395cae43e95a0f289f'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-policies-todo-structure-md-claude',
+      destination: { class: 'sai', path: 'policies/todo-structure.md' },
+      harnesses: ['claude'],
+      managedHashes: ['04c176cd6b87fd0e73a0e9d261d07bfc91f497fce17f4b417bec5f883a9cdcfa', '396f9947fc0f593d1634bdf40aa4472df4d72cb581a5919a860104ac903f686b', '3b53614b62d257f1290b1eccafcb7cbd0a98992199bf136b129d0f4a115d6d8a', '3ca34cf5494c51dff4f367f4ef133a5bad22c8c23ef338aaa6e3a5eb38be8290', '42c170f77342b6234fc077bbfd3b74662e5787d9853a5464ff26c17a2d82c5b6', '4771297e5478b43a06386e80593236716c8b236e895f70d2aaa134a81b9fa911', '4d13ad8389438e9f982dce701a30ad0aef1820f3076226bc7eb796106b52a337', '4e0d8853a05bcd0dcdd53b2caaa5e7b1f61ccaac02d66df9e7085773f5b181a2', '50805064f895ab2df1d2d0630b5ecfcae10ae45c9efae8a489488e74cb92fa0e', '5987234bf2e2d7f9cd895db57eb9903079d847bcd68314d4bb388e56c9b4918d', '59f794f807dd0776ed0f8e667d873f74c8d6ec864fb11a39c7eecf81c9c93176', '5e9062f0452ad836094ac2bc672cf0ba6a3fedaf4c10d44981d8aec6bd6b488e', '642d0d3d992afadd931232a2e0afff1536f23d5a423621f0ef5d81db3ab79871', '66a449891842805e41979b8fccf4629f1f93066b68ebb3a6669e0715f9e29ffb', '73d1ab8be7f50c60568723f0c60cddf88eb961867a0cd8ab5d68c9c995ee54f3', '772c503e9a9d852aeed89c07a75980a61ce35a111ee9a42976f2d5a46ea0304d', '82eb50009c162e857e5bd25a1f67ea0594b7808f98264cf715cf6ab8fbbbde2f', '8630c3f6bbcb7229e282151cc7072a8e7871903c13e882f1b3524a22cbac2bb5', '8a4a034957d8537ecbae5829f5cf8c68d18d10d1b75f5b18757a988c0e2b8bb5', '92f743b792c34672ecfe22a085adb7bd9b0f06ce550b777b2770468c4ebe1dbb', '96f1ec19cb9332058c3c6a6f81f7fa9da962d5b90b7c46d9fc4dd1974ed0dc38', '9b613ffecbc2da8a98aa516f166081a42f9d7e13fbeb54ee9bd6eebf0fe4db4b', 'afea12721ad6e291d9e093e172c760f3568d41899f11e7dad79360fac642cd14', 'b0199cef1b79fac085d2f3dbaaee3ccf804ffb2180cc25f2b10a9082472f7374', 'd0d1cb47cfc6f8e7904184ebaf47b195da8940dcbe03ad1c2f9b710f221b5240', 'df15e65ca13ed5597e81c3560bc0ac32d74aab93afe4bac74a0b7dee85dfb2fd', 'e5e693a030e27f8e1536865f2fcaeb2f9f2a32b5b658160a5867a679107c08cd', 'e85004286f531ff175fb70b9f7fb2a9423e770f6f6aa2c063ae001edc4416159', 'ef3e84c610c5897b8bc8f04103106c54f7f4b7c4e7d44a858a4823a53483e7df', 'f320bb0b664ee01801b53a5fbc463e33138c2001e38a8028c87b9cc29f412a20', 'fc234f91620c04b3fb79827cac1024613eaf4e274e4629f889f920f1d39f4f19'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-policies-todo-structure-md-opencode',
+      destination: { class: 'sai', path: 'policies/todo-structure.md' },
+      harnesses: ['opencode'],
+      managedHashes: ['04c176cd6b87fd0e73a0e9d261d07bfc91f497fce17f4b417bec5f883a9cdcfa', '396f9947fc0f593d1634bdf40aa4472df4d72cb581a5919a860104ac903f686b', '3b53614b62d257f1290b1eccafcb7cbd0a98992199bf136b129d0f4a115d6d8a', '3ca34cf5494c51dff4f367f4ef133a5bad22c8c23ef338aaa6e3a5eb38be8290', '42c170f77342b6234fc077bbfd3b74662e5787d9853a5464ff26c17a2d82c5b6', '4771297e5478b43a06386e80593236716c8b236e895f70d2aaa134a81b9fa911', '4d13ad8389438e9f982dce701a30ad0aef1820f3076226bc7eb796106b52a337', '4e0d8853a05bcd0dcdd53b2caaa5e7b1f61ccaac02d66df9e7085773f5b181a2', '50805064f895ab2df1d2d0630b5ecfcae10ae45c9efae8a489488e74cb92fa0e', '5987234bf2e2d7f9cd895db57eb9903079d847bcd68314d4bb388e56c9b4918d', '59f794f807dd0776ed0f8e667d873f74c8d6ec864fb11a39c7eecf81c9c93176', '5e9062f0452ad836094ac2bc672cf0ba6a3fedaf4c10d44981d8aec6bd6b488e', '642d0d3d992afadd931232a2e0afff1536f23d5a423621f0ef5d81db3ab79871', '66a449891842805e41979b8fccf4629f1f93066b68ebb3a6669e0715f9e29ffb', '73d1ab8be7f50c60568723f0c60cddf88eb961867a0cd8ab5d68c9c995ee54f3', '772c503e9a9d852aeed89c07a75980a61ce35a111ee9a42976f2d5a46ea0304d', '82eb50009c162e857e5bd25a1f67ea0594b7808f98264cf715cf6ab8fbbbde2f', '8630c3f6bbcb7229e282151cc7072a8e7871903c13e882f1b3524a22cbac2bb5', '8a4a034957d8537ecbae5829f5cf8c68d18d10d1b75f5b18757a988c0e2b8bb5', '92f743b792c34672ecfe22a085adb7bd9b0f06ce550b777b2770468c4ebe1dbb', '96f1ec19cb9332058c3c6a6f81f7fa9da962d5b90b7c46d9fc4dd1974ed0dc38', '9b613ffecbc2da8a98aa516f166081a42f9d7e13fbeb54ee9bd6eebf0fe4db4b', 'afea12721ad6e291d9e093e172c760f3568d41899f11e7dad79360fac642cd14', 'b0199cef1b79fac085d2f3dbaaee3ccf804ffb2180cc25f2b10a9082472f7374', 'd0d1cb47cfc6f8e7904184ebaf47b195da8940dcbe03ad1c2f9b710f221b5240', 'df15e65ca13ed5597e81c3560bc0ac32d74aab93afe4bac74a0b7dee85dfb2fd', 'e5e693a030e27f8e1536865f2fcaeb2f9f2a32b5b658160a5867a679107c08cd', 'e85004286f531ff175fb70b9f7fb2a9423e770f6f6aa2c063ae001edc4416159', 'ef3e84c610c5897b8bc8f04103106c54f7f4b7c4e7d44a858a4823a53483e7df', 'f320bb0b664ee01801b53a5fbc463e33138c2001e38a8028c87b9cc29f412a20', 'fc234f91620c04b3fb79827cac1024613eaf4e274e4629f889f920f1d39f4f19'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-commands-explore-steps-idea-list-md-claude',
+      destination: { class: 'sai', path: 'commands/explore/steps/idea-list.md' },
+      harnesses: ['claude'],
+      managedHashes: ['35ea46e9289d6d3c5b0ff29d4464e118a491a79ef4ff6a622a24ca6cabae2c4c', '3be53254b01d73c29b590d53ccfd5530d55048ed8088aab69d9a58a0fc04fb0c', '4431cd239d5fb4eba56c2c0d45389d1da2c4159e8b0fccf54184d5c800a11449', '53689bfea4de0b0647f996a9cfc226b4250cad95685e69f1befdd4597fbeff97', '58d94e6bf96c9f78ba6dd81dc3f3f506f3db5d5082ebf1a9466ac217870fd585', '7cb2dfc3427b8a5324c4d6b2f89966564731faffde768ed526a4fab50f186455', 'b344057780de6cf99bccf3b29b721050e299445bbdf0c0200ed40f292b435ebe', 'cef7cb1c4cac10251e70d84bf6dfbe3647ea637edcf96e355ccb0526eed6b60a', 'f577f93580817d41ea3ed3e7b5731d9f712cca209093bdd71ccd4767b8dd11a2', 'f9e391edd3b0e7c7edba95d9c2e1304bb9c2db9c2a65c4e331be2419385b98c8', 'ff917d8b6daf34cdeb610071034ca64be78340a5607c6db876e52cb0e08b5ee7'],
+    },
+    {
+      id: 'retired-remove-task-panel-support-commands-explore-steps-idea-list-md-opencode',
+      destination: { class: 'sai', path: 'commands/explore/steps/idea-list.md' },
+      harnesses: ['opencode'],
+      managedHashes: ['35ea46e9289d6d3c5b0ff29d4464e118a491a79ef4ff6a622a24ca6cabae2c4c', '3be53254b01d73c29b590d53ccfd5530d55048ed8088aab69d9a58a0fc04fb0c', '4431cd239d5fb4eba56c2c0d45389d1da2c4159e8b0fccf54184d5c800a11449', '53689bfea4de0b0647f996a9cfc226b4250cad95685e69f1befdd4597fbeff97', '58d94e6bf96c9f78ba6dd81dc3f3f506f3db5d5082ebf1a9466ac217870fd585', '7cb2dfc3427b8a5324c4d6b2f89966564731faffde768ed526a4fab50f186455', 'b344057780de6cf99bccf3b29b721050e299445bbdf0c0200ed40f292b435ebe', 'cef7cb1c4cac10251e70d84bf6dfbe3647ea637edcf96e355ccb0526eed6b60a', 'f577f93580817d41ea3ed3e7b5731d9f712cca209093bdd71ccd4767b8dd11a2', 'f9e391edd3b0e7c7edba95d9c2e1304bb9c2db9c2a65c4e331be2419385b98c8', 'ff917d8b6daf34cdeb610071034ca64be78340a5607c6db876e52cb0e08b5ee7'],
+    },
    ]);
-  assert.equal(manifest.retirements.flatMap(retirement => retirement.managedHashes).length, 91);
+  assert.equal(manifest.retirements.flatMap(retirement => retirement.managedHashes).length, 207);
   assert.ok(manifest.retirements.flatMap(retirement => retirement.managedHashes).every(hash => /^[0-9a-f]{64}$/.test(hash)));
 
   const destinationRoot = {

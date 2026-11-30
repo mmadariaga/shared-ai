@@ -17,7 +17,7 @@ const afterRound2 = actions.slice(actions.indexOf('**After round 2'), actions.in
 const creation = selector.slice(selector.indexOf('\n## Branch creation point'), selector.indexOf('\n## Publish and stop close'));
 const baseQuestion = selector.slice(selector.indexOf('\n## Branch base question'), selector.indexOf('\n## Publication question'));
 const picker = selector.slice(selector.indexOf('\n## Native route picker'), selector.indexOf('\n## After a valid answer'));
-const continuation = selector.slice(selector.indexOf('\n## Direct Build continuation'), selector.indexOf('\n## Selection, panel, and route state'));
+const continuation = selector.slice(selector.indexOf('\n## Direct Build continuation'), selector.indexOf('\n## Selection and route state'));
 
 test('the normal flow is three conditional rounds in a fixed question order', () => {
   assert.match(actions, /three conditional question rounds/);
@@ -155,7 +155,7 @@ test('the overview question retired from round 3', () => {
 });
 
 test('round 3 carries the publication question once per set and records it in explore-slice@1', () => {
-  const publication = selector.slice(selector.indexOf('\n## Publication question'), selector.indexOf('\n## Selection, panel, and route state'));
+  const publication = selector.slice(selector.indexOf('\n## Publication question'), selector.indexOf('\n## Selection and route state'));
   const afterAnswer = selector.slice(selector.indexOf('\n## After a valid answer'), selector.indexOf('\n## Direct Build continuation'));
 
   assert.match(publication, /Round 3 carries its question as a conditional question beside the route question/);
@@ -241,7 +241,7 @@ test('one creation point serves single, shared, and per-slice branches', () => {
 });
 
 test('the publication question names the pending branch and its remote', () => {
-  const publication = selector.slice(selector.indexOf('\n## Publication question'), selector.indexOf('\n## Selection, panel, and route state'));
+  const publication = selector.slice(selector.indexOf('\n## Publication question'), selector.indexOf('\n## Selection and route state'));
   assert.match(publication, /With a pending branch \(`## Branch base question`\), name the pending branch by its exact name and its remote[\s\S]*the branch does not exist yet[\s\S]*authorizes the push of that branch only/);
   assert.match(publication, /With no pending branch, name the current branch \(`git symbolic-ref --quiet --short HEAD`\)/);
   assert.match(publication, /A detached HEAD with no pending branch has no branch to name/);

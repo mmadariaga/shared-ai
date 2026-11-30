@@ -507,7 +507,7 @@ test('Target State contract lives in the design instruction and design template'
   assert.equal(fs.existsSync(path.join(__dirname, '..', 'openspec/schemas/sai-workflow/templates/change-overview.md')), false, 'the change-overview template retired');
 });
 
-test('Claude implement declares its execution capabilities and panel tools explicitly', () => {
+test('Claude implement declares its execution capabilities explicitly', () => {
   const source = artifact('commands/claude/sai-3-implement.md');
   assert.equal(source.match(/^allowed-tools: (.+)$/m)[1], commandTools('sai-3-implement'));
   assert.doesNotMatch(source, /^allowed-tools:[^\n]*\bTask\b/m);
@@ -551,30 +551,17 @@ test('Step 3: no standalone specs-approval or artifacts step id remains declared
 
 // ─── Step 5: command-progress-plan-protocol (sai-2-design-worker.md) ────────
 
-// ─── Step 6: command-progress-plan-protocol (design-worker bindings) ─────────
-
-test('Step 6: the policy renders no task list / todowrite call below the three-declared-step threshold (claude-renders-below-threshold-plans / opencode-renders-below-threshold-plans)', () => {
-  const policy = artifact('sai/policies/todo-structure.md');
-
-  assert.match(policy, /three/i,
-    'the policy should state the declared-step threshold');
-  assert.match(policy, /(?:below|fewer than|less than)[\s\S]{0,120}three|three[\s\S]{0,120}(?:below|fewer than|less than)/i,
-    'the threshold should be below three declared steps');
-  assert.match(policy, /(?:no|without|never)[\s\S]{0,160}(?:task list|todowrite)/i,
-    'no task list / todowrite call should be emitted below the threshold');
-});
-
 // ─── Step 2: todo-list-step-timestamps (design coordinator) ─────────────────
 
 // ─── Step 6: command-progress-plan-protocol (audit documentation) ───────────
 
-test('documentation records the audit routing, which retired the panel progress plan', () => {
+test('documentation records the audit routing outside the shared orchestration', () => {
   const agents = artifact('AGENTS.md');
 
   assert.match(agents, /The audits run\s+outside the shared orchestration, in the shape of `\/sai-4-review`/,
     'AGENTS.md should record the audit routing in one line');
   assert.doesNotMatch(agents, /Milestone Stamp|progress plan|todo-structure/,
-    'the audit orientation states no panel plan: the audits render none');
+    'the audit orientation states no routed progress plan: the audits render none');
 });
 
 // ─── Step 3: retired-party prose guard ──────────────────────────────────────

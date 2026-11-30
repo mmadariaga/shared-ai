@@ -52,11 +52,6 @@ for (const site of CLAUDE_SITES) {
   });
 }
 
-test('the Claude panel adapter sends the progress continuation in the panel-update turn', () => {
-  const text = flat('sai/adapters/claude/panel-render.md');
-  assert.match(text, /`TaskCreate` if needed\) plus `SendMessage` in the same assistant turn/);
-  assert.doesNotMatch(text, GATE);
-});
 
 for (const coordinator of COORDINATORS) {
   test(`${coordinator} keeps the completion-notification wait for opencode only`, () => {

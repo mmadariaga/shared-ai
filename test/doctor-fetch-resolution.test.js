@@ -206,14 +206,7 @@ describe('doctor fetch resolution', () => {
       'archive-worker.md',
       'backfill-worker.md',
     ];
-    const wrapperExploreRefs = {
-        '[Claude Code]': [
-          ['sai-explore.md', 'adapters/claude/idea-list-render.md'],
-       ],
-        '[Opencode]': [
-           ['sai-explore.md', 'adapters/opencode/idea-list-render.md'],
-       ],
-    };
+    const wrapperExploreRefs = {};
 
     try {
       installClaude(claudeBase);
@@ -227,13 +220,11 @@ describe('doctor fetch resolution', () => {
            ...phases.map(binding => `bindings/${binding}`),
            'bindings/spec-worker.md',
            'bindings/design-worker.md',
-            'adapters/claude/idea-list-render.md',
           ],
           '[Opencode]': [
             ...phases.map(binding => `bindings/${binding}`),
             'bindings/spec-worker.md',
             'bindings/design-worker.md',
-            'adapters/opencode/idea-list-render.md',
           ],
        };
 
@@ -267,15 +258,6 @@ describe('doctor fetch resolution', () => {
               true,
               `${sectionName} should install ${target}`
             );
-           if (target.endsWith('/idea-list-render.md')) {
-              const sourceHarness = sectionName === '[Claude Code]' ? 'claude' : 'opencode';
-              const sourceTarget = `sai/adapters/${sourceHarness}/idea-list-render.md`;
-              assert.deepEqual(
-                fs.readFileSync(installedTarget),
-                fs.readFileSync(path.join(repoRoot, ...sourceTarget.split('/'))),
-                `${sectionName} should preserve the render binding bytes for ${target}`
-              );
-           }
            if (target.endsWith('-worker.md')) {
              const bindingText = fs.readFileSync(
                path.join(base, 'sai', 'orchestration', 'workers', ...target.split('/')), 'utf8');
@@ -540,9 +522,9 @@ test('matrix worker bindings are the sole active binding inventory for both harn
       .map(projection => path.basename(projection.destinationPath));
      assert.equal(allBindingNames.length, 15,
        `${harness} should keep only the fifteen routed worker bindings in the matrix destination`);
-     assert.ok(active.some(projection =>
-       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') ===
-       `sai/adapters/${harness}/idea-list-render.md`));
+     assert.equal(active.some(projection =>
+       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+       `${harness} projects no adapter seam`);
   }
 });
 

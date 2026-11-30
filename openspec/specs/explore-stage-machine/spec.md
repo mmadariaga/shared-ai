@@ -60,12 +60,12 @@ The machine's projection from state to caller-facing output SHALL be a pure func
 
 ### Requirement: Caller-owned panel, closure, and review loop
 
-Panel ownership, marking hooks, the `Result Loop`, chat `Closure State` ownership, and intent classification SHALL stay caller-side and out of the machine; the machine defines transitions and the caller orchestrates presentation and review. Explore retains the authority to recognize intent tokens, classify dominant intent, confirm list agreement semantically, and manage panel ownership transitions (phase-A stage TODO to phase-B idea progress list).
+Closure State ownership, the `Result Loop`, chat `Closure State` ownership, and intent classification SHALL stay caller-side and out of the machine; the machine defines transitions and the caller orchestrates presentation and review. Explore retains the authority to recognize intent tokens, classify dominant intent, and confirm list agreement semantically. The caller owns no panel transition, because the phase-A stage TODO and the phase-B idea progress list are retired.
 
 #### Scenario: Machine never renders or reviews
 
-- **WHEN** a transition succeeds for a session with panel and review surfaces active
-- **THEN** the response carries only the minimal wire outcome (`stage`, `next`, the identifier-only `run` view with its `moves`, and the optional `rejected`, `missing`, `resume_at`, and `warnings` attributes) while the caller alone updates the idea list, owns closure, and runs any review loop
+- **WHEN** a transition succeeds for a session
+- **THEN** the response carries only the minimal wire outcome (`stage`, `next`, the identifier-only `run` view with its `moves`, and the optional `rejected`, `missing`, `resume_at`, and `warnings` attributes) while the caller alone owns closure and runs any review loop
 
 ### Requirement: Stage-machine PoC scope
 

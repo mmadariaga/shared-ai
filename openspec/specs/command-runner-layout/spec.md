@@ -35,19 +35,18 @@ Each utility `/sai-*` command that is not routed through a coordinator and worke
 
 ### Requirement: Harness names remain at the adapter seam
 
-When newly introduced root protocol files and command-card sources under the new `sai/` layout are audited, harness-specific source naming SHALL be confined to the harness-qualified adapter seam `sai/adapters/{harness}/` and established harness-specific worker or managed-agent runtime glue. Command cards and root protocol files SHALL remain harness-neutral. The idea-list render adapters SHALL be treated as adapter-seam glue rather than as routed worker binding templates.
+When newly introduced root protocol files and command-card sources under the new `sai/` layout are audited, harness-specific source naming SHALL be confined to established harness-specific worker or managed-agent runtime glue. Command cards and root protocol files SHALL remain harness-neutral. No `sai/adapters/{harness}/` source SHALL exist: the panel and idea-list render adapters are removed.
 
 #### Scenario: non-worker adapter naming is permitted at the seam
 
-- **WHEN** the newly introduced harness-specific source paths are audited
-- **THEN** `sai/adapters/claude/idea-list-render.md` and `sai/adapters/opencode/idea-list-render.md` are accepted as adapter-seam paths
+- **WHEN** the harness-specific source paths are audited
+- **THEN** no `sai/adapters/claude/` or `sai/adapters/opencode/` path exists
 - **AND** no harness-specific name is introduced into command cards or root protocols
 
 #### Scenario: routed worker and agent carve-outs remain valid
 
 - **WHEN** existing harness-specific worker or managed-agent runtime glue is audited
 - **THEN** the established `sai/orchestration/workers/bindings/{claude,opencode}/` and `agents/{claude,opencode}/` paths remain permitted
-- **AND** the idea-list render adapter is not required to remain in the worker-binding carve-out
 
 ### Requirement: Deterministic two-harness projection
 

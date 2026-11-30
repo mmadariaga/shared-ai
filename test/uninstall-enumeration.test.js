@@ -142,8 +142,8 @@ test('install and uninstall inventories are exact and deterministic for every su
          destination.includes('/orchestration/workers/bindings/claude/') ||
          destination.includes('/orchestration/workers/bindings/opencode/')), false,
        `${harness} active inventory must not use harness-qualified binding destinations`);
-        assert.equal(rawActive.includes(`sai/adapters/${harness}/idea-list-render.md`), true,
-          `${harness} should keep the adapter idea-list-render file in the active inventory`);
+        assert.equal(rawActive.includes(`sai/adapters/${harness}/idea-list-render.md`), false,
+          `${harness} should keep no adapter file in the active inventory`);
         assert.equal(rawActive.includes('sai/orchestration/workers/bindings/idea-list-render.md'), false,
           `${harness} should not keep the old neutral idea-list-render destination active`);
        if (harness === 'claude') {

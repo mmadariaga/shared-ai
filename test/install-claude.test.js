@@ -379,26 +379,14 @@ test('installClaude projects every routed binding into neutral destinations', ()
   }
 });
 
-test('installClaude projects the adapter idea-list render glue and resolves it from sai-explore', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-idea-list-adapter-'));
-  const repoRoot = path.join(__dirname, '..');
+test('installClaude installs no task-panel adapter and resolves sai-explore from its body card', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-adapter-retirement-'));
   try {
     installClaude(tmpDir);
-    const installed = path.join(tmpDir, 'sai', 'adapters', 'claude', 'idea-list-render.md');
-    const installedPanel = path.join(tmpDir, 'sai', 'adapters', 'claude', 'panel-render.md');
-    const oldDestination = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings', 'idea-list-render.md');
-    const source = path.join(repoRoot, 'sai', 'adapters', 'claude', 'idea-list-render.md');
-    const panelSource = path.join(repoRoot, 'sai', 'adapters', 'claude', 'panel-render.md');
-    assert.equal(fs.existsSync(installed), true, 'the Claude idea-list adapter should be installed');
-    assert.equal(fs.existsSync(installedPanel), true, 'the Claude panel adapter should be installed');
-    assert.equal(fs.existsSync(oldDestination), false, 'the old neutral idea-list destination should be absent');
-    assert.deepEqual(fs.readFileSync(installed), fs.readFileSync(source),
-      'the installed Claude idea-list adapter should preserve source bytes');
-    assert.deepEqual(fs.readFileSync(installedPanel), fs.readFileSync(panelSource),
-      'the installed Claude panel adapter should preserve source bytes');
+    const adapters = path.join(tmpDir, 'sai', 'adapters');
+    assert.equal(fs.existsSync(adapters), false, 'the Claude adapter seam should not be installed');
     const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', 'sai-explore.md'), 'utf8');
-    assert.match(wrapper, /Fetch `@sai\/adapters\/claude\/idea-list-render\.md`/,
-      'sai-explore should resolve the Claude idea-list adapter');
+    assert.doesNotMatch(wrapper, /@sai\/adapters\//, 'sai-explore should fetch no adapter');
     assert.match(wrapper, /^Receipt: .*`@sai\/commands\/explore\/body\.md` § Load receipt/m,
       'sai-explore should carry the load receipt pointer');
   } finally {
@@ -747,14 +735,9 @@ test('Claude installer consumes exactly the fifteen matrix worker bindings and a
       .map(projection => path.basename(projection.destinationPath));
     assert.equal(allBindingNames.length, 15,
       'Claude should keep only the fifteen routed worker bindings in the matrix destination');
-    const ideaList = active.find(projection =>
-      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') ===
-      'sai/adapters/claude/idea-list-render.md');
-    assert.ok(ideaList, 'Claude should project the adapter idea-list render source');
-    assert.equal(
-      path.relative(destinationRoot.sai, ideaList.destinationPath).split(path.sep).join('/'),
-      'adapters/claude/idea-list-render.md'
-    );
+    assert.equal(active.some(projection =>
+      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+      'Claude should project no adapter source');
     const agentNames = active
       .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents))
       .map(projection => path.basename(projection.destinationPath, '.md'));
@@ -957,18 +940,14 @@ test('Step 3 the Claude neutral inventory is equivalent to opencode and differs 
     const claudeOnly = [...saiSources('claude')].filter(source => !saiSources('opencode').has(source)).sort();
     const opencodeOnly = [...saiSources('opencode')].filter(source => !saiSources('claude').has(source)).sort();
      assert.deepEqual(claudeOnly, [
-       'sai/adapters/claude/idea-list-render.md',
-       'sai/adapters/claude/panel-render.md',
         'sai/presets/claude/[sai-default]-OPUS.json',
-     ], 'Claude-specific SAI sources should be its panel and idea-list runtime glue plus its preset');
+     ], 'Claude-specific SAI sources should be its preset');
      assert.deepEqual(opencodeOnly, [
-       'sai/adapters/opencode/idea-list-render.md',
-       'sai/adapters/opencode/panel-render.md',
         'sai/presets/opencode/[sai-default]-claude+oGo-Opus+Deepseek.json',
         'sai/presets/opencode/[sai-default]-oAI-LUNA.json',
         'sai/presets/opencode/[sai-default]-oAI-SOL.json',
         'sai/presets/opencode/[sai-default]-oGo-Deepseek.json',
-     ], 'opencode-specific SAI sources should be its panel and idea-list runtime glue plus its presets');
+     ], 'opencode-specific SAI sources should be its presets');
   } finally {
     for (const harness of ['claude', 'opencode']) {
       fs.rmSync(bases[harness], { recursive: true, force: true });
@@ -990,11 +969,7 @@ test('Step 2 Claude installation preserves the shared selector contract without 
     const installed = nucleus + '\n' + steps;
     assertInstalledSelectorContract(installed);
 
-    const panel = fs.readFileSync(path.join(tmpDir, 'sai', 'adapters', 'claude', 'panel-render.md'), 'utf8');
-    const ideaList = fs.readFileSync(path.join(tmpDir, 'sai', 'adapters', 'claude', 'idea-list-render.md'), 'utf8');
     const bindingsDir = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings');
-    assert.doesNotMatch(panel, /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
-    assert.doesNotMatch(ideaList, /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
     for (const binding of fs.readdirSync(bindingsDir)) {
       assert.doesNotMatch(fs.readFileSync(path.join(bindingsDir, binding), 'utf8'), /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
     }

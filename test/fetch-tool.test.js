@@ -330,14 +330,14 @@ test('the script runs as a command and takes its local root from the working dir
 
 // The golden fixture copies the two real instruction files and stubs every node they name, so the tree shape of
 // the repository's own entry files is pinned.
-test('I6 the golden tree of sai/commands/explore/body.md plus sai/adapters/opencode/idea-list-render.md', () => {
+test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explore/steps/common.md', () => {
   const { cwd, home } = fixture();
   const bodyFile = path.join(cwd, '.opencode/sai/commands/explore/body.md');
-  const renderFile = path.join(cwd, '.opencode/sai/adapters/opencode/idea-list-render.md');
+  const commonFile = path.join(cwd, '.opencode/sai/commands/explore/steps/common.md');
   write(bodyFile, fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/body.md'), 'utf8'));
-  write(renderFile, fs.readFileSync(path.join(repoRoot, 'sai/adapters/opencode/idea-list-render.md'), 'utf8'));
+  write(commonFile, fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/common.md'), 'utf8'));
   const stubbed = new Map();
-  for (const file of [bodyFile, renderFile]) {
+  for (const file of [bodyFile, commonFile]) {
     for (const occurrence of scanDirectives(fs.readFileSync(file, 'utf8'))) {
       if (!occurrence.active || occurrence.skill) continue;
       const target = path.join(cwd, '.opencode', occurrence.subpath);
@@ -348,13 +348,13 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/adapters/openc
     }
   }
   const bodyText = fs.readFileSync(bodyFile, 'utf8');
-  const renderText = fs.readFileSync(renderFile, 'utf8');
+  const commonText = fs.readFileSync(commonFile, 'utf8');
   const node = absolute => `${slashes(absolute)}  (${k(stubbed.get(absolute))}) (project)`;
-  const chars = bodyText.length + renderText.length + [...stubbed.values()].reduce((total, text) => total + text.length, 0);
-  const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/adapters/opencode/idea-list-render.md'], { cwd, home });
+  const chars = bodyText.length + commonText.length + [...stubbed.values()].reduce((total, text) => total + text.length, 0);
+  const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/commands/explore/steps/common.md'], { cwd, home });
   assert.equal(result.code, 0);
   const expected = [
-    summary(2, 15, 4, 4, 0, chars),
+    summary(2, 15, 5, 4, 0, chars),
     LEGEND,
     `${slashes(bodyFile)}  (${k(bodyText)}) (project)`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/verified-precondition-handback.md'))}`,
@@ -373,8 +373,9 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/adapters/openc
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/investigation-batch.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/worker-lifecycle.md'))}`,
     '  ? [skill] from-backlog',
-    `${slashes(renderFile)}  (${k(renderText)}) (project)`,
-    `  ${node(path.join(cwd, '.opencode/sai/adapters/opencode/panel-render.md'))}`,
+    `${slashes(commonFile)}  (${k(commonText)}) (project)`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-intake.md'))}`,
+    `  ~ ${slashes(path.join(cwd, '.opencode/sai/commands/explore/instructions.md'))}  (0.0k)  (already listed)`,
     '',
   ].join('\n');
   assert.equal(result.out, expected);

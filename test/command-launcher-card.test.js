@@ -304,9 +304,8 @@ test('the utility wrappers fetch the harness skill and their body card directly,
     for (const [file, folder] of wrapperCommands.filter(([name]) => BODY_WRAPPERS.has(name))) {
       const source = read(`commands/${harness}/${file}`);
       const expected = [HARNESS_FETCH[harness]];
-      if (folder === 'explore') expected.push(`Fetch \`@sai/adapters/${harness}/idea-list-render.md\` and use it.`);
       expected.push(`Fetch \`@sai/commands/${folder}/body.md\` and follow it exactly, forwarding the InvocationEnvelope block below.`);
-      assert.deepEqual(fetchLines(source), expected, `${harness}/${file} should fetch only the harness skill, its renderer, and its body card`);
+      assert.deepEqual(fetchLines(source), expected, `${harness}/${file} should fetch only the harness skill and its body card`);
       assert.deepEqual(fixture.wrappers[harness][file], fetchLines(source), `${harness}/${file} should match its baseline entry`);
       assert.match(source, /^Required capability profile: \{\{capabilityProfile\}\}\.$/m, `${harness}/${file} should declare its capability profile`);
       assert.doesNotMatch(source, /@sai\/adapters\/(?:claude|opencode)\/boot\.md|command-bootstrap\.md/, `${harness}/${file} must not load a boot adapter or bootstrap`);
@@ -341,11 +340,12 @@ test('final wrappers: no ## Sai heading, User input, @commands/sai/, flat @sai/c
   }
 });
 
-test('final wrappers: both sai-explore wrappers keep idea-list-render while the Plan route follows the plan coordinator', () => {
+test('final wrappers: both sai-explore wrappers load no idea-list renderer while the Plan route follows the plan coordinator', () => {
   const claudeExplore = read('commands/claude/sai-explore.md');
   const opencodeExplore = read('commands/opencode/sai-explore.md');
-  assert.match(claudeExplore, /Fetch `@sai\/adapters\/claude\/idea-list-render\.md`/, 'Claude explore should keep idea-list-render');
-  assert.match(opencodeExplore, /Fetch `@sai\/adapters\/opencode\/idea-list-render\.md`/, 'opencode explore should keep idea-list-render');
+  for (const explore of [claudeExplore, opencodeExplore]) {
+    assert.doesNotMatch(explore, /idea-list-render|panel-render/, 'explore loads no task-panel renderer');
+  }
   const planRoute = read('sai/commands/explore/steps/pipeline-plan-unattended.md');
   assert.match(planRoute, /Fetch `@sai\/commands\/plan\/coordinator\.md` and follow it exactly/);
   assert.doesNotMatch(planRoute, /bindings\/(?:spec|design)-worker\.md/, 'the Plan route dispatches no worker itself');

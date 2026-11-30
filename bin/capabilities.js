@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
 const { harnessRoot, SAI_DIR } = require('../sai/tools/temp-root');
-const FLAGS = ['read', 'search', 'write', 'webfetch', 'websearch', 'codegraph', 'question', 'panel', 'message', 'stopTask'];
+const FLAGS = ['read', 'search', 'write', 'webfetch', 'websearch', 'codegraph', 'question', 'message', 'stopTask'];
 const LISTS = ['shell', 'skills', 'delegate'];
 const TEMP_WRITE = 'temp';
 const AGENTS = {
@@ -149,8 +149,6 @@ function translate(registry, name, harness, installRoot) {
   // Stopping the session's own background task: Claude Code names the `TaskStop` tool. opencode ends a task by removing
   // its shell through the session API, which has no permission action, so the grant adds no opencode rule.
   if (profile.stopTask) tools.push('TaskStop');
-  // V2 has no built-in todo action; its panel adapter owns absence handling.
-  if (profile.panel) tools.push('TaskCreate', 'TaskUpdate', 'TaskGet', 'TaskList');
   if (profile.read || shell.length || tempWrite) {
     grant('external_directory', '*', 'ask');
     grant('external_directory', '~/.config/opencode/*');

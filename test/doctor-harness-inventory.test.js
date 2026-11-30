@@ -361,18 +361,14 @@ test('Step 3 Claude and opencode neutral inventories are equivalent and differ o
     const claudeOnly = [...saiSources('claude')].filter(source => !saiSources('opencode').has(source)).sort();
     const opencodeOnly = [...saiSources('opencode')].filter(source => !saiSources('claude').has(source)).sort();
       assert.deepEqual(claudeOnly, [
-        'sai/adapters/claude/idea-list-render.md',
-        'sai/adapters/claude/panel-render.md',
         'sai/presets/claude/[sai-default]-OPUS.json',
-     ], 'claude-specific SAI sources should be its panel and idea-list runtime glue plus its preset');
+     ], 'claude-specific SAI sources should be its preset');
       assert.deepEqual(opencodeOnly, [
-        'sai/adapters/opencode/idea-list-render.md',
-        'sai/adapters/opencode/panel-render.md',
         'sai/presets/opencode/[sai-default]-claude+oGo-Opus+Deepseek.json',
         'sai/presets/opencode/[sai-default]-oAI-LUNA.json',
         'sai/presets/opencode/[sai-default]-oAI-SOL.json',
         'sai/presets/opencode/[sai-default]-oGo-Deepseek.json',
-     ], 'opencode-specific SAI sources should be its panel and idea-list runtime glue plus its presets');
+     ], 'opencode-specific SAI sources should be its presets');
   } finally {
     for (const harness of ['claude', 'opencode']) {
       fs.rmSync(expansions[harness].base, { recursive: true, force: true });

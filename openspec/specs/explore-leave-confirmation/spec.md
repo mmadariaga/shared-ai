@@ -97,7 +97,7 @@ A paused exploration SHALL resume only on the literal token `resume-explore` or 
 
 ### Requirement: Close ends the exploration
 
-On Close the session SHALL emit `intent=close-explore` to `explore-idea@1`, which discards the explore state and leaves the `closed` mark, then reset `explore-slice@1` and `direct-build-run@1` so the slice inventory, the parked cursors, the publication answer, and the Direct Build run state go too. It SHALL then end what the exploration holds as Pause does, clear its panel entries, and handle the request that led out. A closed exploration SHALL have no resume: only a new `/sai-explore` invocation starts a new one.
+On Close the session SHALL emit `intent=close-explore` to `explore-idea@1`, which discards the explore state and leaves the `closed` mark, then reset `explore-slice@1` and `direct-build-run@1` so the slice inventory, the parked cursors, the publication answer, and the Direct Build run state go too. It SHALL then end what the exploration holds as Pause does and handle the request that led out; it SHALL clear no panel entries because no panel entries exist. A closed exploration SHALL have no resume: only a new `/sai-explore` invocation starts a new one.
 
 #### Scenario: Close discards the explore and slice state
 

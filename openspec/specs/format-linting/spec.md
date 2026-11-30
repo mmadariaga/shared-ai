@@ -49,14 +49,16 @@ The repository SHALL provide a single runnable validator at `sai/tools/lint.js` 
 Each sub-check SHALL be read-only. Invocation of any check SHALL NOT modify the input file, create additional files, or trigger any worker lifecycle. The tool is a validator only, and triggering the validator into any build, test, or deployment pipeline is a separate concern beyond this capability.
 
 #### Scenario: validator reports findings without side effects
+
 - **WHEN** a check is invoked on a file
 - **THEN** the file and repository remain unchanged after the check completes
 - **AND** the check returns only its exit code and stdout report
 
 #### Scenario: todo-structure.md is deliberately excluded
+
 - **WHEN** considering which policies should have checks
-- **THEN** `sai/policies/todo-structure.md` deliberately has no check because it defines coordinator-owned rendering behavior and state semantics rather than statically validatable file-format rules
-- **AND** the policy file carries a cross-reference note explaining this exclusion
+- **THEN** `sai/policies/todo-structure.md` no longer exists, so no exclusion applies and no cross-reference note is required
+- **AND** no other policy carries a lint exclusion for a deleted file
 
 ### Requirement: Shared line-numbered AI attribution detection
 

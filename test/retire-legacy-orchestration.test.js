@@ -53,7 +53,6 @@ test('the retired orchestration files are deleted and the surfaces other cards s
   for (const kept of [
     'sai/policies/bounded-dispatch-retry.md',
     'sai/policies/change-picker.md',
-    'sai/policies/todo-structure.md',
     'sai/policies/verified-precondition-handback.md',
     'sai/policies/obstacle-escalation.md',
     'sai/orchestration/workers/bindings/claude/standalone-worker-template.md',

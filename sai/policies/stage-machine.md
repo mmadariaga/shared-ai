@@ -424,7 +424,7 @@ conversation loaded-set already contains that path from a successful prior
 load, skip the fetch and follow the already-loaded instructions; the store
 does not track the loaded-set. Never parse `next.hint` to decide whether to
 fetch. Consume the returned `stage` as the current stage; the response always
-wins over any disposable presentation hint held for panel rendering.
+wins over any disposable presentation hint.
 
 The literal `none` is a no-file sentinel, not a path: do not fetch it. The
 owning command defines the no-follow behavior; a `none` pointer does not by

@@ -19,7 +19,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0028 — The feedback gate takes three named parameters supplied inline at the fetch site](./0028-gate-parameters-inline-at-fetch-site.md)
 - [0066 — Provenance as inline citations on existing Why / Decisions & Rationale fields — no new field](./0066-inline-provenance-no-new-field.md)
 - [0144 — The three planning-phase coordinators drop the scoped `Bash(date:*)` entry](./0144-planning-coordinators-drop-the-scoped-date-shell-entry.md) — Supersedes 0117a, Refs 0118a, Refs ddr:0141
-- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144
+- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144 — Superseded by 0255
 - [0147b — Supervised mode auto-executes next-action exactly once](./0147b-supervised-mode-auto-executes-next-action-once.md) — Refs ddr:0150, Refs 0028
 - [0148b — Mode-qualify every user-facing gate surface; leave standalone fetch sites untouched](./0148b-mode-qualify-every-user-facing-gate-surface.md) — Refs ddr:0150, Refs 0028, Refs 0147b
 - [0150b — Supervised visible reports stay post-proceed (fetching-body order)](./0150b-supervised-visible-reports-stay-post-proceed.md) — Refs 0147b, Refs ddr:0150
@@ -53,7 +53,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0109 — R change-type entry is a single move entry, never a delete-plus-add pair](./0109-r-change-type-single-move-entry.md) — Refs 0108
 - [0111 — design.md records the resolved record family as a pinned marker that Step 3 reads](./0111-record-family-marker-in-design.md)
 - [0144 — The three planning-phase coordinators drop the scoped `Bash(date:*)` entry](./0144-planning-coordinators-drop-the-scoped-date-shell-entry.md) — Supersedes 0117a, Refs 0118a, Refs ddr:0141
-- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144
+- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144 — Superseded by 0255
 - [0146b — Command-owned files live in their consuming command's directory](./0146b-command-owned-files-live-in-their-consuming-command-directory.md) — Supersedes 0003, Refs 0004, Refs 0138, Refs ddr:0123b, Refs ddr:0149
 - [0147b — Supervised mode auto-executes next-action exactly once](./0147b-supervised-mode-auto-executes-next-action-once.md) — Refs ddr:0150, Refs 0028
 - [0148b — Mode-qualify every user-facing gate surface; leave standalone fetch sites untouched](./0148b-mode-qualify-every-user-facing-gate-surface.md) — Refs ddr:0150, Refs 0028, Refs 0147b
@@ -131,7 +131,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0108 — Tasks files-affected entries carry a closed four-letter change-type vocabulary](./0108-tasks-files-affected-change-type-vocabulary.md)
 - [0109 — R change-type entry is a single move entry, never a delete-plus-add pair](./0109-r-change-type-single-move-entry.md) — Refs 0108
 - [0115 — Three-part dispatch-routing condition (RED block, Step Contract, AND production surface)](./0115-three-part-dispatch-routing-condition.md) — Supersedes 0071
-- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144
+- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144 — Superseded by 0255
 - [0148a — Keep the three-file apply layout; redefine normative homes](./0148a-keep-three-file-apply-layout-redefine-normative-homes.md) — Refs 0083
 - [0149a — Parameterized terminal_navigation binds two actions; no phase fork](./0149a-parameterized-terminal-navigation-two-actions.md) — Refs 0083, Refs 0148a
 - [0154b — Build apply segment loads through the existing apply phase adapter](./0154b-build-apply-segment-uses-existing-apply-adapter.md) — Refs 0152b, Refs 0148a, Refs 0149a
@@ -192,10 +192,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0123 — Handed-off findings route to the design worker; the loop never applies, forwards, or regenerates](./0123-handed-off-findings-route-to-the-design-worker.md) — Refs 0047, Refs ddr:0060
 - [0127 — Keep one ordered edge-case list and partition it at sliced handoff](./0127-whole-idea-edge-cases-are-partitioned-at-sliced-handoff.md)
 - [0137a — The stage-advancement token is the literal next-step](./0137a-stage-advancement-token-literal-next-step.md)
-- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116
+- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116 — Superseded by 0255
 - [0140a — Supervised rounds invoke the Review Engine in-session](./0140a-supervised-rounds-invoke-review-engine-in-session.md) — Refs ddr:0137a
 - [0140b — Active review-loop exit reuses the existing token matcher](./0140b-active-review-loop-exit-reuses-existing-token-matcher.md)
-- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144
+- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — Refs 0117a, Refs 0144 — Superseded by 0255
 - [0146a — A two-option crystallization-close selector replaces the literal `start-pipeline` token](./0146a-crystallization-close-selector-replaces-the-pipeline-token.md) — **Reverses** ddr:0053, **Reverses** 0058, Refs 0140b
 - [0147b — Supervised mode auto-executes next-action exactly once](./0147b-supervised-mode-auto-executes-next-action-once.md) — Refs ddr:0150, Refs 0028
 - [0148b — Mode-qualify every user-facing gate surface; leave standalone fetch sites untouched](./0148b-mode-qualify-every-user-facing-gate-surface.md) — Refs ddr:0150, Refs 0028, Refs 0147b
@@ -209,7 +209,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0167b — Gate 9 is an always-evaluated opt-in selector with explicit None](./0167b-gate-9-always-evaluated-opt-in-selector.md)
 - [0167c — Named Explore Auto cancellation exception in Bounded Recovery](./0167c-explore-auto-cancellation-exception-in-bounded-recovery.md) — **Amends** 0158b, Refs 0159a
 - [0168b — Explore item-10 diagnosis uses Review Engine and same-worker continue_after_recovery](./0168b-explore-item-10-diagnosis-review-engine-same-worker.md) — Refs 0140a, Refs 0158c, Refs 0167c
-- [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — Refs 0116, Refs 0137b, Refs 0168b
+- [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — Refs 0116, Refs 0137b, Refs 0168b — Superseded by 0255
 - [0172d — Sibling worker dispatch for the fast lane](./0172d-sibling-worker-dispatch-for-the-fast-lane.md) — Refs ddr:0157, Refs ddr:0145b
 - [0175b — The auto-fast implementer's writable surface is a closed exclusion list, not a defined "production code" term](./0175b-autofast-closed-exclusion-write-scope.md) — Refs 0172d
 - [0185 — Remove hang rationale from sibling dispatch, keep recovery isolation](./0185-remove-hang-rationale-from-sibling-dispatch.md) — **Amends** 0172d
@@ -235,6 +235,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0251 — Review the Direct Build change before archive](./0251-review-the-direct-build-change-before-archive.md) — Supersedes 0246
 - [0253 — Direct Build asks the expert review Start question instead of defaulting to no](./0253-direct-build-asks-the-expert-review-start-question.md) — **Amends** 0251
 - [0254 — Keep closure-criterion evidence in tasks.md as a build-written Verified field](./0254-closure-criterion-evidence-as-verified-in-tasks-md.md)
+- [0255 — Retire the native task panel](./0255-retire-the-native-task-panel.md) — Supersedes 0145, Supersedes 0137b, Supersedes 0169b, **Reverses** ddr:0112, **Reverses** ddr:0113
 - [0252a — Single-publication backlog origin transport](./0252a-single-publication-backlog-origin-transport.md)
 
 ### `/sai-backfill`
@@ -366,7 +367,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0133 — Keep harness-native worker templates over shared dispatch syntax](./0133-harness-native-worker-templates-over-shared-dispatch-syntax.md)
 - [0134 — Materialize Worker Matrix projections from the manifest and retire by hash](./0134-materialize-worker-projections-from-the-manifest-and-retire-by-hash.md)
 - [0136 — Opaque boot request and card-selection contract](./0136-opaque-boot-request-and-card-selection-contract.md)
-- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116
+- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116 — Superseded by 0255
 - [0137c — Change Overview preserves the generation lifecycle and write boundary](./0137c-change-overview-preserves-generation-lifecycle-and-write-boundary.md)
 - [0141 — Use one shared launcher card per in-scope command](./0141-use-one-shared-launcher-card-per-in-scope-command.md)
 - [0142 — Add near-empty launchers as extension points](./0142-add-near-empty-launchers-as-extension-points.md)
@@ -427,7 +428,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0166b — Dual-channel exclusivity is per cause surface](./0166b-per-cause-surface-dual-channel-exclusivity.md) — **Amends** 0165
 - [0167c — Named Explore Auto cancellation exception in Bounded Recovery](./0167c-explore-auto-cancellation-exception-in-bounded-recovery.md) — **Amends** 0158b, Refs 0159a
 - [0168b — Explore item-10 diagnosis uses Review Engine and same-worker continue_after_recovery](./0168b-explore-item-10-diagnosis-review-engine-same-worker.md) — Refs 0140a, Refs 0158b, Refs 0167c
-- [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — Refs 0116, Refs 0137b, Refs 0168b
+- [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — Refs 0116, Refs 0137b, Refs 0168b — Superseded by 0255
 - [0171b — Routed runner owns the terminal documentation lifecycle](./0171b-routed-runner-owns-terminal-documentation-lifecycle.md)
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
 - [0175a — Merge renders user-facing output through a coordinator-owned presentation seam](./0175a-merge-renders-through-a-coordinator-owned-presentation-seam.md) — Refs 0075, Refs 0083, Refs 0086 — Superseded by 0201
@@ -451,7 +452,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0131 — Keep OpenCode budget skills behind canonical behavior policies](./0131-canonicalize-opencode-budget-skill-behavior.md)
 - [0132 — Reconcile the executor capability at the canonical Fetch boundary](./0132-reconcile-executor-capability-at-fetch-boundary.md)
 - [0136 — Opaque boot request and card-selection contract](./0136-opaque-boot-request-and-card-selection-contract.md)
-- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116
+- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116 — Superseded by 0255
 - [0138 — Use manifest projections plus hash-gated retirement records](./0138-manifest-projections-and-hash-gated-retirement-records.md) — Refs 0091, Refs 0101, Refs 0134, Refs ddr:0123b
 - [0141 — Use one shared launcher card per in-scope command](./0141-use-one-shared-launcher-card-per-in-scope-command.md)
 - [0142 — Add near-empty launchers as extension points](./0142-add-near-empty-launchers-as-extension-points.md)
@@ -489,7 +490,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0104 — Remove Copilot from the active installer inventory](./0104-remove-copilot-from-active-installer-inventory.md) — Pair with 0103
 - [0133 — Keep harness-native worker templates over shared dispatch syntax](./0133-harness-native-worker-templates-over-shared-dispatch-syntax.md)
 - [0134 — Materialize Worker Matrix projections from the manifest and retire by hash](./0134-materialize-worker-projections-from-the-manifest-and-retire-by-hash.md)
-- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116
+- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116 — Superseded by 0255
 - [0138 — Use manifest projections plus hash-gated retirement records](./0138-manifest-projections-and-hash-gated-retirement-records.md) — Refs 0091, Refs 0101, Refs 0134, Refs ddr:0123b
 - [0141 — Use one shared launcher card per in-scope command](./0141-use-one-shared-launcher-card-per-in-scope-command.md)
 - [0142 — Add near-empty launchers as extension points](./0142-add-near-empty-launchers-as-extension-points.md)
@@ -623,7 +624,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0123 — Handed-off findings route to the design worker; the loop never applies, forwards, or regenerates](./0123-handed-off-findings-route-to-the-design-worker.md) — Refs 0047, Refs ddr:0060
 - [0127 — Keep one ordered edge-case list and partition it at sliced handoff](./0127-whole-idea-edge-cases-are-partitioned-at-sliced-handoff.md)
 - [0137a — The stage-advancement token is the literal next-step](./0137a-stage-advancement-token-literal-next-step.md)
-- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116
+- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — Refs 0077, Refs 0088, Refs 0116 — Superseded by 0255
 - [0140b — Active review-loop exit reuses the existing token matcher](./0140b-active-review-loop-exit-reuses-existing-token-matcher.md)
 - [0146a — A two-option crystallization-close selector replaces the literal `start-pipeline` token](./0146a-crystallization-close-selector-replaces-the-pipeline-token.md) — **Reverses** ddr:0053, **Reverses** 0058, Refs 0140b
 - [0158c — Delete the worker-owned planning-artifact review loop](./0158c-delete-worker-owned-planning-artifact-review-loop.md) — Supersedes 0139a, Refs ddr:0133b, Refs ddr:0134a
@@ -730,6 +731,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0166](./archive/0166-envelope-only-change-name-resolution.md) | supersedes | [0035](./archive/0035-harness-specific-adapter-carve-out.md) |
 | [0166](./archive/0166-envelope-only-change-name-resolution.md) | supersedes | [0049](./archive/0049-fast-track-flag-strip-before-change-picker.md) |
 | [0227b](./0227b-publication-consent-comes-from-either-settings-file.md) | supersedes | [0224](./archive/0224-publication-consent-comes-only-from-the-local-settings-file.md) |
+| [0255](./0255-retire-the-native-task-panel.md) | supersedes | [0145](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) |
+| [0255](./0255-retire-the-native-task-panel.md) | supersedes | [0137b](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) |
+| [0255](./0255-retire-the-native-task-panel.md) | supersedes | [0169b](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) |
+| [0255](./0255-retire-the-native-task-panel.md) | reverses | [0112](../ddr/0112-neutral-task-list-policy-single-source.md) |
+| [0255](./0255-retire-the-native-task-panel.md) | reverses | [0113](../ddr/0113-todowrite-emission-coordinator-only.md) |
 
 ## Superseded ADRs (historical)
 
@@ -773,3 +779,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0176 — Per-session sidecar ownership with single writer](./archive/0176-per-session-sidecar-ownership-single-writer.md) — *ARCHIVED to ./archive/ — superseded by [0182](./0182-cli-state-machine-single-writer-invariant.md), which replaces its mechanism and keeps its single-writer invariant*
 - [0177 — Loopback ephemeral token file, no TLS](./archive/0177-loopback-ephemeral-token-file-no-tls.md) — *ARCHIVED to ./archive/ — superseded by [0182](./0182-cli-state-machine-single-writer-invariant.md)*
 - [0180 — Liveness, pipe EOF, parent poll, tombstone, no TTL](./archive/0180-liveness-pipe-eof-parent-poll-tombstone-no-ttl.md) — *ARCHIVED to ./archive/ — superseded by [0182](./0182-cli-state-machine-single-writer-invariant.md)*
+- [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — *Superseded by [0255](./0255-retire-the-native-task-panel.md)*
+- [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — *Superseded by [0255](./0255-retire-the-native-task-panel.md)*
+- [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — *Superseded by [0255](./0255-retire-the-native-task-panel.md)*

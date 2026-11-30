@@ -6,42 +6,6 @@ TBD
 
 ## Requirements
 
-### Requirement: Pre-crystallization lifecycle renders as a four-stage TODO
-
-While a candidate idea is under active exploration (Closure State `active-uncrystallized`), `sai-explore` SHALL render a four-item stage TODO with the labels `Explore change`, `Review edge cases`, `Implementation details`, and `Crystallize`, in that order. The current stage SHALL render `in_progress`, completed stages SHALL render `completed`, and remaining stages SHALL render `pending`. The TODO SHALL render on the native task panel through the per-harness idea-list render binding's phase-A machinery, SHALL render from the first turn in which a candidate idea exists, and SHALL re-render exactly once per turn that changes stage state. The TODO SHALL NOT render while no candidate idea exists.
-
-The POC lane is a conditional stage and SHALL add no entry until it fires: the list SHALL stay at four entries for every idea whose POC trigger did not fire, and for every idea whose go/no-go was declined and which never asked for the lane later. When the lane is entered — at the close of stage 1 or through the late explicit request at `Review edge cases`, `Implementation details`, or `Crystallize` — the list SHALL grow to five entries by inserting `POC` between `Explore change` and `Review edge cases`, and SHALL keep that fifth entry for the rest of the idea's progression, with `POC` rendering `completed` once the lane is left, exactly like any other completed stage. On a late entry the five-entry list SHALL be painted from the position the progression now holds by the ordinary paint rule and with no extra bookkeeping, so `Explore change` renders `completed`, `POC` renders `in_progress`, and the stages that follow render `pending` because the progression passes through them again; the repaint SHALL NOT touch their agreed lists. Each stage-TODO entry SHALL carry the stage-ownership marker `sai-explore-stage:<stage-id>` with stage ids `explore-change`, `poc-lane`, `review-edge-cases`, `implementation-details`, and `crystallize`.
-
-#### Scenario: A fresh idea renders the four stages
-
-- **WHEN** a candidate idea first exists under active exploration
-- **THEN** the four stage labels render in order with `Explore change` as the `in_progress` stage and the other three `pending`
-
-#### Scenario: Advancement re-renders the panel once
-
-- **WHEN** a turn advances the stage progression
-- **THEN** the TODO re-renders exactly once after that turn's stage-state changes, with the new current stage `in_progress`, completed stages `completed`, and remaining stages `pending`
-
-#### Scenario: Entering the lane adds the fifth entry
-
-- **WHEN** the user accepts the go/no-go and the progression enters the POC lane
-- **THEN** the TODO renders five entries with `POC` between `Explore change` and `Review edge cases` and `POC` `in_progress`
-
-#### Scenario: A late entry repaints the five entries from the current position
-
-- **WHEN** the user explicitly asks for a POC at `Implementation details` and the progression enters the lane
-- **THEN** the TODO grows to five entries with `Explore change` `completed`, `POC` `in_progress`, and `Review edge cases`, `Implementation details`, and `Crystallize` `pending`, and their agreed lists are untouched by the repaint
-
-#### Scenario: The fifth entry survives the lane
-
-- **WHEN** the progression leaves the POC lane for `Review edge cases`
-- **THEN** the TODO keeps its five entries with `POC` rendering `completed`
-
-#### Scenario: A declined go/no-go keeps four entries
-
-- **WHEN** the POC trigger did not fire, or the user selected `No, continue without a POC`, and no explicit late request for the lane is made
-- **THEN** the TODO renders exactly four entries for the rest of that idea's progression
-
 ### Requirement: Stages advance only on explicit user intent
 
 The stage progression SHALL advance only when the user explicitly requests it: the literal token `next-step` (bare, optionally with trivial punctuation or a greeting, or as the turn's dominant intent — the same recognition machinery as the `review-loop` token) or a semantic confirmation of the proposed list at the `Review edge cases` or `Implementation details` stages. Mere containment of the string `next-step` SHALL NOT fire the token: it fires only when the turn is a bare token or when advancing the progression is the turn's dominant intent, and a turn that negates, defers, quotes, or discusses the token SHALL NOT advance the progression. `next-step` SHALL be the only token with a defined stage-advancement action: the `crystallize` token and natural-language requests to crystallize, to print the paste-ready block, to create a proposal, or to move to a named stage SHALL carry no prescribed advancement response, and the agent interprets them in context. The stage order SHALL be a default path, not a gate: a `goto` on `explore-idea@1` SHALL be the one other explicit movement, moving backward at any time and forward only to a stage whose earlier sections are all `agreed` in an explicit source (a work issue, or a list the user wrote or confirmed in the conversation), never past `Crystallize`; a `goto` emitted after the user answers `work` on an issue whose sections are all agreed moves the progression from `Explore change` directly to `Crystallize`. `sai-explore` SHALL NOT advance a stage on its own judgment that the idea is solid or ready. The recorded empty-list conditions — at the `review-edge-cases` stage when the recorded edge-case list is empty, and at the `implementation-details` stage when the recorded implementation-details list is empty — are content-based rules owned by the `explore-idea` machine and do not constitute readiness judgments; they SHALL fire only on an intent-less turn, so a turn carrying an unrecognized intent or a conditional-entry intent emitted outside its own valid stage set SHALL leave the progression where it is even when that stage's own list was recorded empty. The one-line readiness signal (`explore-crystallization-on-demand`) does not advance the stages. The machine consumes the recorded list state and returns the next stage and step pointer to the caller.
@@ -120,39 +84,6 @@ When the idea under exploration materially changes into a new stable idea, `sai-
 
 - **WHEN** a materially changed idea resets the progression and spawns a fresh sidecar session, but the user has not advanced into `Review edge cases`
 - **THEN** no edge-case review runs for the new idea yet
-
-### Requirement: The stage TODO clears at crystallization
-
-The stage TODO SHALL remain under the Phase A lifecycle until the shared crystallization close handles it after the final `Ready to Propose` block of the single-change or sliced emission. It SHALL NOT be considered cleared merely because the first slice is identified or because a final separator is visible. The stage TODO SHALL NOT re-render after the shared close handles it. The existing phase-A/phase-B panel catalog, markers, rendering, and lifecycle behavior SHALL remain unchanged, and the idea progress list SHALL remain absent until route-choice resolution.
-
-#### Scenario: Crystallization clears the TODO
-
-- **WHEN** the slicing assessment identifies the first slice of a crystallizing idea
-- **THEN** the stage TODO remains governed by Phase A until the shared close handles it after the final block, and the idea progress list does not render before the crystallization-close choice resolves.
-
-#### Scenario: Sliced crystallization clears the TODO after the final block
-
-- **WHEN** a sliced crystallization turn emits its ordered final `Ready to Propose` block ending at `---`
-- **THEN** the shared close handles the stage TODO before successful inventory recording and selector presentation, without changing the existing phase-A/phase-B panel lifecycle.
-
-### Requirement: Panel phase-A/phase-B lifecycle
-
-`sai-explore` SHALL implement a phase-A/phase-B panel lifecycle: phase A renders the stage TODO during exploration, phase B renders the idea progress list from its first render. The lifecycle rules SHALL be single-sourced in `sai/commands/explore/steps/common.md` (phase A) and `sai/commands/explore/steps/idea-list.md` (phase B). Each stage-TODO entry SHALL carry a stage-ownership marker distinct from the idea-list marker (`sai-idea-list:`) in the machine-readable panel entry field pinned by the per-harness idea-list render binding (opencode `priority`, Claude Code `description`), with the marker value `sai-explore-stage:<stage-id>`. The chat-start clear SHALL remove entries bearing either the stage-TODO marker or the idea-list marker. Each binding SHALL pin only its harness's label field and marker field for both phases and SHALL point to the two explore step files for the lifecycle rules instead of restating them. The Claude Code and opencode bindings SHALL mirror each other.
-
-#### Scenario: Stage entries carry the stage marker
-
-- **WHEN** phase A renders the stage TODO
-- **THEN** every stage entry carries the `sai-explore-stage:` marker in the machine-readable panel field and the phase-A entries never coexist with idea-list entries
-
-#### Scenario: A new chat clears both surfaces
-
-- **WHEN** a new `sai-explore` chat starts
-- **THEN** the chat-start clear removes exactly the entries bearing the `sai-explore-stage:` marker or the `sai-idea-list:` marker in the field the binding pins, leaving other surfaces' entries in place
-
-#### Scenario: Both harness bindings mirror the phases
-
-- **WHEN** the opencode and Claude Code idea-list render bindings are inspected
-- **THEN** both pin the same marker values for phase A and phase B in their own harness fields and point to the same explore step files for the lifecycle
 
 ### Requirement: Sidecar session lifecycle
 

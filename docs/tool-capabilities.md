@@ -52,7 +52,7 @@ Claude Code 2.1.285 and opencode 2.2.5 (minimum supported opencode: 2.2.0).
   against those utilities. Contracts still constrain their use. Do not claim
   stronger isolation than the native runtime supplies.
 - Neither a permission declaration nor an API permission result proves a tool
-  exists. Compare the live catalog separately. Panel absence stays adapter-owned.
+  exists. Compare the live catalog separately.
 
 `test/capability-profiles.test.js` covers assignments, translation, exclusions,
 auxiliary grants, notices, source protection, and unchanged model seeds.

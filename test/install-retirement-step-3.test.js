@@ -407,15 +407,9 @@ test('matrix retirement: active projections never source from retired per-phase 
       assert.equal(new RegExp(`^agents/${harness}/sai-\\d-.*-worker\\.md$`).test(source), false,
         `${harness} must not source an active projection from a retired per-harness agent tree: ${source}`);
     }
-    const ideaListSource = active.find(projection =>
-      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') ===
-      `sai/adapters/${harness}/idea-list-render.md`);
-    assert.ok(ideaListSource, `${harness} should retain the adapter idea-list-render source`);
-    assert.equal(
-      path.relative(destinationRoot.sai, ideaListSource.destinationPath).split(path.sep).join('/'),
-      `adapters/${harness}/idea-list-render.md`,
-      `${harness} should project the adapter idea-list-render destination`
-    );
+    assert.equal(active.some(projection =>
+      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+      `${harness} should project no adapter source`);
     const bindingNames = active
       .filter(projection => path.relative(destinationRoot.sai, projection.destinationPath)
         .split(path.sep).join('/').startsWith('orchestration/workers/bindings/') &&

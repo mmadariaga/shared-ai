@@ -79,8 +79,7 @@ the active harness and reconnecting it; for its CLI, installing CodeGraph and
 adding it to PATH; for shell, enabling the harness's shell tool; for Git,
 installing Git and adding it to PATH. A non-repository query is inapplicable,
 not a missing Git tool. For web tools, guidance names enabling the active
-harness's web fetch/search integration. Do not fold panel absence into these
-notices; the panel adapter owns its continuation.
+harness's web fetch/search integration.
 
 ## Decision-record index
 
