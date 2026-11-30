@@ -7,6 +7,7 @@ Fetch `@sai/policies/tool-resolution.md`
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/finding-state.md`
 Fetch `@sai/policies/cache-warming.md`
+Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every review report.
 Fetch `@sai/commands/review/options.md`. It declares the options this command accepts and the form of the parent branch.
 

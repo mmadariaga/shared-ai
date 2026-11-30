@@ -33,6 +33,7 @@ test('the audit coordinator loads only the cross-cutting policies that never sto
     'sai/policies/obstacle-escalation.md',
     'sai/policies/finding-state.md',
     'sai/policies/cache-warming.md',
+    'sai/policies/stage-machine-steps.md',
     'sai/policies/worker-report-transport.md',
     'sai/orchestration/workers/bindings/{audit}-worker.md',
   ]);

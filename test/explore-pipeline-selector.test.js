@@ -289,6 +289,7 @@ test('the close records one or many names in order before exposing the native ro
 test('validation, delivery, store, and step-load failures stop before the picker', () => {
   const protocol = spec('sai/commands/explore/steps/crystallization-protocol.md');
   const stageMachine = spec('sai/policies/stage-machine.md');
+  const stageMachineDocuments = spec('sai/policies/stage-machine-documents.md');
   const closeStart = protocol.indexOf('**Crystallization-turn close (shared, owns B6).**');
   const close = protocol.slice(closeStart);
   const emitIndex = close.indexOf('**Document emit.**');
@@ -301,10 +302,10 @@ test('validation, delivery, store, and step-load failures stop before the picker
   assert.match(emitStep, /\*\*Any other error or a rejection\*\*[\s\S]*?no picker opens and no route may start/i);
   assert.match(close, /load the returned `next\.follow` file under policy, whatever it names/i);
   assert.match(close, /The picker presentation is not a choice: do not emit `route-choice`, `plan`, or `direct-build`[\s\S]{0,220}until the user returns one valid option/i);
-  assert.match(stageMachine, /\*\*Document emits are the one exception\.\*\*[\s\S]*?travels as files[\s\S]*?never\s+through a shell command/i);
-  assert.match(stageMachine, /node <sai-state-path> emit --note "register the change documents" <id> explore-slice@1 --document-file <path> --verdicts-file <path>/);
-  assert.doesNotMatch(stageMachine, /SAI_BLOCKS|here-string|quoted\s+heredoc/i);
-  assert.match(stageMachine, /there is no stdin fallback/i);
+  assert.match(stageMachineDocuments, /\*\*Document emits are the one exception\.\*\*[\s\S]*?travels as files[\s\S]*?never\s+through a shell command/i);
+  assert.match(stageMachineDocuments, /node <sai-state-path> emit --note "register the change documents" <id> explore-slice@1 --document-file <path> --verdicts-file <path>/);
+  assert.doesNotMatch(stageMachineDocuments, /SAI_BLOCKS|here-string|quoted\s+heredoc/i);
+  assert.match(stageMachineDocuments, /there is no stdin fallback/i);
   assert.match(stageMachine, /A follow-load failure or an emit error stops the run/i);
   assert.match(stageMachine, /show the error and wait for the user/i);
   assert.match(stageMachine, /up to 2 retries of that same emit without asking the user/i);

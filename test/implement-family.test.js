@@ -88,6 +88,7 @@ test('the implement, review, and build coordinators load only the policies that 
     '@sai/commands/review/options.md',
     '@sai/commands/build/publication.md',
     '@sai/policies/cache-warming.md',
+    '@sai/policies/stage-machine-steps.md',
     '@sai/policies/worker-report-transport.md',
     '@sai/policies/adversarial-expert-review.md',
   ];

@@ -13,6 +13,8 @@ and verifies (§ Change document). One format records the agreement, so publishi
 it copies the document as it is and re-importing it loses no field. The
 `Ready to Propose` block and its tool are retired and never read.
 
+Fetch? `@sai/policies/stage-machine-documents.md` before the registration and export calls of § Change document (Transport).
+
 ## Agreement and update boundary
 
 **Agreed** means explicitly accepted by the user in the conversation. Agent

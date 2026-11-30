@@ -6,6 +6,7 @@ Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@skills/budget/SKILL.md`
 Fetch `@sai/policies/tool-resolution.md`
 Fetch `@sai/policies/cache-warming.md`
+Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/commands/plan/cycle.md` and follow it for everything this card does not state.
 
 You are the driver of the segment. The invocation carries one string, `arguments_value`: a change document, or the reference to one, or the name of an existing change followed by feedback.
