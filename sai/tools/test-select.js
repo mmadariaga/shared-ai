@@ -30,14 +30,22 @@
  *   `git status --porcelain` printed them. The run never owns them.
  *
  * Usage:
- *   node sai/tools/test-select.js select --input-file <path> [--base <sha>] [--timeout-ms <n>] [--cwd <project-root>]
+ *   node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--cwd <project-root>]
  *   node sai/tools/test-select.js swap --record <path> --dirty-baseline <path> [--parent-branch <branch> | --base <sha>] [--paths-file <path>] [--cwd <project-root>]
  *   node sai/tools/test-select.js restore --record <path> [--cwd <project-root>]
  *   node sai/tools/test-select.js command [--change <name>] [--cwd <project-root>]
  *
  * `select` reads a JSON list of the files a step changed and prints one JSON
  * object: `verdict` (`selected` or `full`), `tests` (the selected test files,
- * empty on `full`), and `reason`: null on `selected`, else one of `no-binary`
+ * empty on `full`), `groups` (the same tests grouped by the workspace package
+ * that holds them, `dir` among them, with the package's own `command`,
+ * `scoping_idiom`, `cache_bypass`, and paths relative to `dir`; tests outside
+ * every package form the root group, `dir: "."`, so a project with no workspace
+ * declaration yields that one root group and behaves as before; a package that
+ * resolves no command of its own carries the root group's `command` and
+ * `cache_bypass` with a null idiom, so a group never yields an unrunnable line
+ * unless the whole project resolved `none`), and `reason`:
+ * null on `selected`, else one of `no-binary`
  * (no `codegraph` on PATH), `no-index` (no `.codegraph/` or an uninitialized
  * one), `sync-failed` (`codegraph sync` exited non-zero), `stale-index`
  * (`codegraph status --json` reports pending changes, or its `index` block shows
@@ -90,7 +98,9 @@
  * `command` resolves the project's test command and its scoping idiom and prints
  * `verdict` (`found`, `none`, or `ambiguous`), `command`, `scoping_idiom` (the
  * parameterised command, a note on how to append the test files, or null when the
- * command takes no list of files), `source`, and, when ambiguous, `candidates`.
+ * command takes no list of files), `cache_bypass` (`--force` when the command or
+ * the `package.json` script it runs invokes `turbo`, `--skip-nx-cache` when it
+ * invokes `nx`, and null otherwise), `source`, and, when ambiguous, `candidates`.
  * The sources, in order: the `**Test Command**` of `## Implementation Context` in
  * `openspec/changes/<name>/tasks.md` (only with `--change`), the `## Test Command`
  * of `SAI_LEARNINGS.md`, `AGENTS.md`, `README.md`, then the project markers. A
@@ -134,9 +144,9 @@ class Fallback extends Error {
 const USAGE = {
   subcommands: {
     select: {
-      usage: ['node sai/tools/test-select.js select --input-file <path> [--base <sha>] [--timeout-ms <n>] [--cwd <project-root>]'],
+      usage: ['node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--cwd <project-root>]'],
       examples: ['node sai/tools/test-select.js select --input-file changed-files.json --cwd /path/to/project'],
-      flags: { '--input-file': true, '--base': true, '--timeout-ms': true, '--cwd': true },
+      flags: { '--input-file': true, '--change': true, '--base': true, '--timeout-ms': true, '--cwd': true },
       required: ['--input-file'],
     },
     swap: {
@@ -437,8 +447,132 @@ async function deletedFileTests(deleted, { cwd, base, deadline }) {
   }
 }
 
-async function selectTests(allFiles, cwd, timeoutMs, base = null) {
-  if (allFiles.length === 0) return { verdict: 'selected', tests: [], reason: null };
+// ---- workspace groups ------------------------------------------------------
+
+/** The `packages` globs of `pnpm-workspace.yaml`, its inline list included; null when the file or the list is absent. */
+function pnpmWorkspacePatterns(cwd) {
+  const text = readIfFile(path.join(cwd, 'pnpm-workspace.yaml'));
+  if (text === null) return null;
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^packages\s*:/.test(line));
+  if (start === -1) return null;
+  const patterns = [];
+  const inline = lines[start].slice(lines[start].indexOf(':') + 1).trim();
+  if (inline) {
+    const quoted = [...inline.matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]);
+    patterns.push(...(quoted.length ? quoted : inline.replace(/^\[|\]$/g, '').split(',').map((entry) => entry.trim()).filter(Boolean)));
+  }
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^\S/.test(line)) break;
+    const entry = /^\s*-\s*['"]?([^'"#]+?)['"]?\s*(?:#.*)?$/.exec(line);
+    if (entry) patterns.push(entry[1].trim());
+  }
+  return patterns.length ? patterns : null;
+}
+
+/** The root workspace declaration's globs: `pnpm-workspace.yaml` first, then `workspaces` in the root `package.json`; null without one. */
+function workspacePatterns(cwd) {
+  const pnpm = pnpmWorkspacePatterns(cwd);
+  if (pnpm) return pnpm;
+  const declared = packageJson(cwd)?.workspaces;
+  const list = Array.isArray(declared) ? declared : Array.isArray(declared?.packages) ? declared.packages : [];
+  const patterns = list.filter((entry) => typeof entry === 'string' && entry.trim());
+  return patterns.length ? patterns : null;
+}
+
+/** One workspace glob as a regular expression: `**` crosses directories, `*` and `?` stay inside one. */
+function globRegExp(glob) {
+  let source = '';
+  for (let i = 0; i < glob.length; i += 1) {
+    const char = glob[i];
+    if (char === '*') {
+      if (glob[i + 1] === '*') {
+        i += 1;
+        if (glob[i + 1] === '/') {
+          i += 1;
+          source += '(?:.*/)?';
+        } else {
+          source += '.*';
+        }
+      } else {
+        source += '[^/]*';
+      }
+    } else if (char === '?') {
+      source += '[^/]';
+    } else if ('\\^$.|+()[]{}'.includes(char)) {
+      source += `\\${char}`;
+    } else {
+      source += char;
+    }
+  }
+  return new RegExp(`^${source}$`);
+}
+
+/** Whether the root workspace declaration lists the directory `dir`; a `!` entry excludes. */
+function workspaceMatcher(patterns) {
+  const positive = [];
+  const negative = [];
+  for (const raw of patterns) {
+    const negated = raw.startsWith('!');
+    const glob = (negated ? raw.slice(1) : raw).replace(/^\.\//, '').replace(/\/+$/, '');
+    if (!glob) continue;
+    (negated ? negative : positive).push(globRegExp(glob));
+  }
+  return (dir) => positive.some((pattern) => pattern.test(dir)) && !negative.some((pattern) => pattern.test(dir));
+}
+
+/**
+ * The nearest ancestor directory of `file` that holds a `package.json` the root workspace declaration lists, or null
+ * when the file lies outside every package. The nearest listed one wins, so a nested package the declaration does not
+ * name stays with the package that holds it.
+ */
+function workspacePackageDir(cwd, file, listed) {
+  let dir = path.posix.dirname(file);
+  while (dir && dir !== '.' && dir !== '/' && !dir.startsWith('..')) {
+    if (listed(dir) && fs.existsSync(path.join(cwd, dir, 'package.json'))) return dir;
+    const parent = path.posix.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+/** The package's own test command, resolved from its `package.json` as the root resolver does, with the root manager as the fallback. */
+function packageCommand(cwd, dir) {
+  return fromMarkers(path.join(cwd, dir), cwd);
+}
+
+/** The selected tests grouped by the workspace package that holds them, the root group included. */
+function selectGroups(cwd, tests, change = null) {
+  if (tests.length === 0) return [];
+  const patterns = workspacePatterns(cwd);
+  const root = cacheBypassOf(resolveCommandBase(cwd, change), cwd);
+  if (!patterns) return [{ dir: '.', command: root.command, scoping_idiom: root.scoping_idiom, cache_bypass: root.cache_bypass, tests: [...tests] }];
+  const listed = workspaceMatcher(patterns);
+  const groups = new Map();
+  for (const file of tests) {
+    const dir = workspacePackageDir(cwd, file, listed);
+    const key = dir || '.';
+    if (!groups.has(key)) {
+      const resolved = dir ? cacheBypassOf(packageCommand(cwd, dir), path.join(cwd, dir)) : root;
+      // E3: a package with no test script and no recognised marker runs its suite once from its own directory. It
+      // carries the root command and its cache bypass, with no idiom, so the group never yields an unrunnable line
+      // unless the whole project resolved `none`.
+      const answer = resolved.command === null
+        ? { command: root.command, scoping_idiom: null, cache_bypass: root.cache_bypass }
+        : resolved;
+      groups.set(key, { dir: key, command: answer.command, scoping_idiom: answer.scoping_idiom, cache_bypass: answer.cache_bypass, tests: [] });
+    }
+    groups.get(key).tests.push(dir ? path.posix.relative(dir, file) : file);
+  }
+  return [...groups.values()]
+    .sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0))
+    .map((group) => ({ ...group, tests: group.tests.sort() }));
+}
+
+async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null) {
+  if (allFiles.length === 0) return { verdict: 'selected', tests: [], groups: [], reason: null };
   const options = { cwd, timeoutMs };
   let files = allFiles;
   try {
@@ -473,7 +607,10 @@ async function selectTests(allFiles, cwd, timeoutMs, base = null) {
     // One deadline for the work that follows: the base's export, index, and calls, then the per-file calls here.
     const deadline = Date.now() + timeoutMs;
     const fromBase = deleted.length ? await deletedFileTests(deleted, { cwd, base, deadline }) : [];
-    if (files.length === 0) return { verdict: 'selected', tests: [...new Set(fromBase)].sort(), reason: null };
+    if (files.length === 0) {
+      const tests = [...new Set(fromBase)].sort();
+      return { verdict: 'selected', tests, groups: selectGroups(cwd, tests, change), reason: null };
+    }
 
     const results = await affectedPerFile(files, { cwd, deadline });
     const failed = results.find((result) => result.error);
@@ -482,10 +619,10 @@ async function selectTests(allFiles, cwd, timeoutMs, base = null) {
     const bare = results.filter((result) => result.noDependents && !result.tests.includes(result.file)).map((result) => result.file);
     if (bare.length) throw new Fallback('no-dependents', { files: bare });
     const tests = [...new Set([...results.flatMap((result) => result.tests), ...fromBase])].sort();
-    return { verdict: 'selected', tests, reason: null };
+    return { verdict: 'selected', tests, groups: selectGroups(cwd, tests, change), reason: null };
   } catch (error) {
     if (!(error instanceof Fallback)) throw error;
-    return { verdict: 'full', tests: [], reason: error.reason, ...(error.extra.files ? { files: error.extra.files } : {}) };
+    return { verdict: 'full', tests: [], groups: [], reason: error.reason, ...(error.extra.files ? { files: error.extra.files } : {}) };
   }
 }
 
@@ -874,10 +1011,14 @@ function packageJson(cwd) {
   }
 }
 
-function packageManager(cwd, pkg) {
-  const exists = (name) => fs.existsSync(path.join(cwd, name));
-  const declared = typeof pkg.packageManager === 'string' ? pkg.packageManager.split('@')[0] : '';
-  return declared || (exists('pnpm-lock.yaml') ? 'pnpm' : exists('yarn.lock') ? 'yarn' : exists('bun.lock') || exists('bun.lockb') ? 'bun' : 'npm');
+function packageManager(cwd, pkg, rootDir = cwd) {
+  const declared = (value) => (typeof value?.packageManager === 'string' ? value.packageManager.split('@')[0] : '');
+  const lockManager = (dir) => {
+    const exists = (name) => fs.existsSync(path.join(dir, name));
+    return exists('pnpm-lock.yaml') ? 'pnpm' : exists('yarn.lock') ? 'yarn' : exists('bun.lock') || exists('bun.lockb') ? 'bun' : null;
+  };
+  const rootPkg = rootDir === cwd ? pkg : packageJson(rootDir);
+  return declared(pkg) || declared(rootPkg) || lockManager(cwd) || (rootDir === cwd ? null : lockManager(rootDir)) || 'npm';
 }
 
 /** How a package-manager `test` script takes files: only a script that is one known runner takes them as path arguments. */
@@ -924,10 +1065,10 @@ const MARKERS = [
 ];
 
 /** The project-marker command: a package.json test script first, then the first marker file that exists, then .NET solutions. */
-function fromMarkers(cwd) {
+function fromMarkers(cwd, rootDir = cwd) {
   const pkg = packageJson(cwd);
   if (pkg?.scripts?.test) {
-    const manager = packageManager(cwd, pkg);
+    const manager = packageManager(cwd, pkg, rootDir);
     if (manager === 'bun') return { verdict: 'found', command: 'bun run test', scoping_idiom: packageIdiom(cwd, manager), source: 'marker:package.json' };
     // A test script that an unknown manager runs is still a test suite: never `none`, which would run no test.
     if (!['npm', 'pnpm', 'yarn'].includes(manager)) return { verdict: 'ambiguous', command: null, scoping_idiom: null, source: 'marker:package.json', candidates: [`${manager} run test`], reason: `unsupported package manager: ${manager}` };
@@ -942,7 +1083,7 @@ function fromMarkers(cwd) {
 }
 
 /** One source of the command: a found command, the no-runner sentinel, an ambiguous list, or null to go on to the next source. */
-function resolveCommand(cwd, change) {
+function resolveCommandBase(cwd, change) {
   // `values` are the commands one source names: the runnable command, and the parameterised idiom when the source
   // carries one. `command` is always runnable: a placeholder never reaches it.
   const named = (source, values) => {
@@ -971,6 +1112,28 @@ function resolveCommand(cwd, change) {
     return { verdict: 'ambiguous', command: null, scoping_idiom: null, source: name, candidates: commands };
   }
   return fromMarkers(cwd);
+}
+
+/** A runner that owns a cache names the option that skips it: turbo `--force`, nx `--skip-nx-cache`. */
+const CACHE_BYPASS = [['turbo', '--force'], ['nx', '--skip-nx-cache']];
+
+/** The runner's cache-bypass option when the command, or the `package.json` script it runs, invokes turbo or nx. */
+function commandCacheBypass(command, cwd) {
+  if (typeof command !== 'string' || !command.trim()) return null;
+  const script = PACKAGE_MANAGER_TEST.test(command) ? packageJson(cwd)?.scripts?.test : null;
+  const text = typeof script === 'string' ? `${command}\n${script}` : command;
+  const named = CACHE_BYPASS.find(([runner]) => new RegExp(`(?:^|[\\s;&|()])${runner}(?=[\\s;&|()]|$)`).test(text));
+  return named ? named[1] : null;
+}
+
+/** The answer with the cache-bypass option of the runner it names. */
+function cacheBypassOf(answer, cwd) {
+  return { ...answer, cache_bypass: commandCacheBypass(answer.command, cwd) };
+}
+
+/** The command answer of the shared resolver, with the cache-bypass option of the runner it names. */
+function resolveCommand(cwd, change) {
+  return cacheBypassOf(resolveCommandBase(cwd, change), cwd);
 }
 
 // ---- command line ---------------------------------------------------------
@@ -1017,7 +1180,7 @@ async function main(argv) {
     let result;
     if (name === 'select') {
       if (options.parentBranch || options.pathsFile || options.record || options.dirtyBaseline) throw new UsageError('select takes --base, not --parent-branch, --paths-file, --record, or --dirty-baseline');
-      result = await selectTests(readFileList(inputFile), options.cwd, options.timeoutMs, options.base ? resolveBase(options.cwd, options.base) : null);
+      result = await selectTests(readFileList(inputFile), options.cwd, options.timeoutMs, options.base ? resolveBase(options.cwd, options.base) : null, options.change);
     } else if (name === 'command') {
       if (inputFile) throw new UsageError('command takes no --input-file');
       result = resolveCommand(options.cwd, options.change);

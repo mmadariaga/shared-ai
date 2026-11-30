@@ -26,17 +26,22 @@ The full `direct-build-unattended` route SHALL run Step 2b, the suite gate, afte
 
 ### Requirement: An executor runs the full test suite
 
-The coordinator SHALL resolve the test command once with `test-select.js command` and SHALL run each gate run through an executor subagent dispatched with the loaded budget executor binding and opening with its `ready` handshake, handing it the exact command line built from the resolved command, its scoping idiom, and the gate's test set (the full suite once, with the reason kept, when the selection answers `full`), never a generic goal. The executor SHALL return exactly the command line, whether it ran, the exit code, and the identifiers of the failing tests. The executor SHALL NOT move HEAD and SHALL NOT touch the working tree beyond running the tests. Each run SHALL append one line to `selection.md` in the run directory.
+The coordinator SHALL resolve the test command once with `test-select.js command` and SHALL run each gate run through an executor subagent dispatched with the loaded budget executor binding and opening with its `ready` handshake, handing it the exact command lines built from each group's `command`, its `scoping_idiom`, and the group's `tests`, run from the group's directory (a line for a group other than the root SHALL start with `cd <dir> && `; the full suite once, with the reason kept, when the selection answers `full`), never a generic goal. A group whose `scoping_idiom` is `null` SHALL run its `command` once with the reason `no scoping idiom`, and a group SHALL never yield an unrunnable line. The gate SHALL NOT bypass a runner cache. The executor SHALL return exactly the command lines, whether each ran, the exit code of each, and the identifiers of the failing tests. The executor SHALL NOT move HEAD and SHALL NOT touch the working tree beyond running the tests. Each run SHALL append one line to `selection.md` in the run directory.
 
 #### Scenario: Executor reports the observed suite result
 
 - **WHEN** the suite gate dispatches its executor
-- **THEN** the executor returns the command line, whether it ran, the exit code, and the failing test identifiers, leaving HEAD and the working tree unchanged
+- **THEN** the executor returns the command lines, whether each ran, the exit code of each, and the failing test identifiers, leaving HEAD and the working tree unchanged
 
 #### Scenario: An untrusted selection runs the full suite once
 
 - **WHEN** `select` answers `full` for a gate run
 - **THEN** the executor runs the full suite once and the gate records the reason in `selection.md`
+
+#### Scenario: A group outside the root starts in its directory
+
+- **WHEN** the gate's selection holds a test in a workspace package whose `dir` is not `.`
+- **THEN** the line for that group carries the `cd <dir> && ` prefix, and the gate adds no cache-bypass option to it
 
 ### Requirement: A missing suite skips the gate with a pinned notice
 
