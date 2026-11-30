@@ -8,7 +8,6 @@ allowed-tools: {{capabilityAllowedTools}}
 Receipt: check the load receipt at the start of every explore turn and finish the load first when it is missing; the rule lives in `@sai/commands/explore/body.md` § Load receipt.
 Fetch `@skills/fetch/SKILL.md`
 Required capability profile: {{capabilityProfile}}.
-Fetch `@sai/adapters/claude/idea-list-render.md` and use it.
 Fetch `@sai/commands/explore/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 
 Session id: ${CLAUDE_SESSION_ID}

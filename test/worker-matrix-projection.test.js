@@ -199,13 +199,8 @@ test('matrix expansion yields exactly fifteen worker bindings and fifteen manage
       .map(projection => path.basename(projection.destinationPath));
     assert.equal(allBindingNames.length, 15,
       `${harness} should keep only the fifteen routed worker bindings in the matrix destination`);
-    const ideaList = active.find(projection =>
-      relSource(projection) === `sai/adapters/${harness}/idea-list-render.md`);
-    assert.ok(ideaList, `${harness} should project the adapter idea-list render source outside the matrix`);
-    assert.equal(
-      normalizeDestination(ideaList.destinationPath, destinationRoot),
-      `sai/adapters/${harness}/idea-list-render.md`
-    );
+    assert.equal(active.some(projection => relSource(projection).startsWith('sai/adapters/')), false,
+      `${harness} should project no adapter source`);
 
     const agentProjections = active.filter(isMatrixAgent);
     assert.equal(agentProjections.length, 15,

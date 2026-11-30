@@ -28,15 +28,9 @@ const explore = () => {
     'sai/commands/explore/steps/route-selector.md',
     'sai/commands/explore/steps/pipeline-plan-unattended.md',
     'sai/commands/explore/steps/pipeline-direct-build.md',
-    'sai/commands/explore/steps/idea-list.md',
   ];
   return exploreSources.map(relativePath => readArtifact(relativePath)).join('\n');
 };
-const opencodeBinding = () => readArtifact('sai/adapters/opencode/idea-list-render.md');
-const claudeBinding = () => readArtifact('sai/adapters/claude/idea-list-render.md');
-const opencodePanel = () => readArtifact('sai/adapters/opencode/panel-render.md');
-const claudePanel = () => readArtifact('sai/adapters/claude/panel-render.md');
-
 test('the explore instructions render the four stage labels in order', () => {
   const source = explore();
   const labels = ['Explore change', 'Review edge cases', 'Implementation details', 'Crystallize'];
@@ -90,46 +84,6 @@ test('the change document format has no Overview language field', () => {
   assert.doesNotMatch(policy, /Model \/ Re-framings/);
 });
 
-test('both bindings carry the idea-list marker in their pinned machine-readable field', () => {
-  const opencode = opencodeBinding();
-  const claude = claudeBinding();
-
-  assert.match(opencode, /`priority` field, with value `sai-idea-list:<change-name>`/);
-  assert.match(claude, /`description` field, with value `sai-idea-list:<change-name>`/);
-});
-
-test('both render bindings point to the explore steps as the single source of surface policy', () => {
-  const opencode = opencodeBinding();
-  const claude = claudeBinding();
-
-  const sharedFragments = [
-    'sai-explore-stage:<stage-id>',
-    'sai-idea-list:<change-name>',
-    'sai/commands/explore/steps/common.md',
-    'sai/commands/explore/steps/idea-list.md',
-  ];
-  for (const fragment of sharedFragments) {
-    assert.ok(opencode.includes(fragment), `opencode binding should carry: ${fragment}`);
-    assert.ok(claude.includes(fragment), `Claude binding should carry: ${fragment}`);
-  }
-  assert.match(opencode, /`priority` field, with value `sai-explore-stage:<stage-id>`/);
-  assert.match(claude, /`description` field, with value `sai-explore-stage:<stage-id>`/);
-});
-
-test('the chat-start clear removes exactly entries bearing either marker prefix', () => {
-  const exploreSource = explore();
-  const opencode = opencodePanel();
-  const claude = claudePanel();
-
-  assert.match(exploreSource, /start clear removes entries bearing either marker prefix/);
-  assert.match(exploreSource, /read covers the markers only and never derives list content/);
-  for (const binding of [opencode, claude]) {
-    assert.match(binding, /start clear/);
-    assert.match(binding, /removes the entries bearing that surface's marker/);
-    assert.match(binding, /read never derives list content/);
-  }
-});
-
 test('optional maturity selectors are additive, text-first, localized, and capability-gated', () => {
   const source = explore();
   const textQuestion = source.indexOf('After the unchanged existing maturity text question has been emitted');
@@ -173,15 +127,12 @@ test('material changes reset every pending selector and staged state before clas
   assert.match(source, /The new idea waits for explicit intent under the existing staged-progression rules/);
 });
 
-test('selector flows keep renderer ownership unchanged and carry no overview selection', () => {
+test('selector flows keep their ownership unchanged and carry no overview selection', () => {
   const source = explore();
 
   assert.doesNotMatch(source, /never selects or infers an `Overview language`/);
   assert.doesNotMatch(source, /remains a distinct opt-in and suppresses gate 9/);
   assert.match(readArtifact('sai/commands/explore/body.md'), /Unknown option --overview-lang; the change overview no longer exists\./);
-  for (const renderer of [opencodeBinding(), claudeBinding(), opencodePanel(), claudePanel()]) {
-    assert.doesNotMatch(renderer, /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
-  }
 });
 
 test('direct-looking imperative inputs mature as ideas without early implementation handoff', () => {

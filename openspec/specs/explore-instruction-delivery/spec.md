@@ -53,15 +53,6 @@ The startup delivery SHALL total 31,410 bytes, consisting of the 6,891-byte nucl
 - **WHEN** the split instruction files are measured
 - **THEN** startup delivery measures 31,410 bytes and deferred delivery measures 235,494 bytes
 
-### Requirement: Update harness renderer references with harness-specific carriers
-
-The source instruction structure SHALL remain harness-neutral. The Claude Code and opencode idea-list renderers SHALL each reference the split instruction surfaces while preserving their respective harness-specific machine-readable panel carriers.
-
-#### Scenario: both renderers reference the split surfaces
-
-- **WHEN** the Claude Code and opencode idea-list renderers are inspected
-- **THEN** each renderer references the split surfaces and retains its own machine-readable carrier without asserting identical Phase A and Phase B ownership behavior
-
 ### Requirement: Boot keeps minimal guard with deferred exception detail
 
 The explore boot in `sai/commands/explore/instructions.md` SHALL keep only the minimal resident guard and pointer lines for B1-partial, B5, B6, B7, and B8, and SHALL defer full exception and pipeline detail to `steps/pipeline-plan-unattended.md`, `steps/pipeline-direct-build.md`, and the owning step files with no restatement in boot.

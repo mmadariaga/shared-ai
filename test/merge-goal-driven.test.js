@@ -278,9 +278,6 @@ test('E15: the retired cards, entry points, and shared surfaces other commands u
   for (const kept of ['coordinator', 'worker', 'mechanics']) assert.ok(exists(`sai/commands/merge/${kept}.md`), kept);
   assert.match(read('sai/commands/merge/mechanics.md'), /^# Merge mechanical evidence/);
   for (const shared of ['sai/policies/no-commit-guard.md', 'sai/tools/transfer.js']) assert.ok(exists(shared), `${shared} stays`);
-  const todo = read('sai/policies/todo-structure.md');
-  assert.doesNotMatch(todo, /Merge adaptive TODO|sai-merge-todo/);
-  assert.doesNotMatch(read('sai/adapters/claude/panel-render.md') + read('sai/adapters/opencode/panel-render.md'), /sai-merge/);
   assert.doesNotMatch(read('sai/policies/command-execution.md'), /merge/);
   for (const file of ['sai/commands/merge/coordinator.md', 'sai/commands/merge/worker.md', 'sai/commands/merge/mechanics.md']) {
     assert.doesNotMatch(read(file), /presentation seam|render_gate|render_terminal|lifecycle seam|validate_transition/, file);

@@ -35,17 +35,17 @@ The body cards `sai/commands/{explore,retire-docs,status,worktree}/body.md` SHAL
 
 ### Requirement: Legacy orchestration surfaces are deleted
 
-The source tree SHALL NOT contain `sai/adapters/claude/boot.md`, `sai/adapters/opencode/boot.md`, `sai/orchestration/command-runner.md`, `sai/orchestration/worker-core.md`, `sai/orchestration/workers/bindings/claude/worker-template.md`, `sai/orchestration/workers/bindings/opencode/worker-template.md`, `sai/commands/{explore,retire-docs,status,worktree}/command-bootstrap.md`, `sai/policies/stop-options.md`, `sai/policies/bounded-recovery.md`, or `sai/policies/unattended-runtime-recovery.md`. No wrapper, card, binding, policy, or installer source SHALL reference a deleted file, apart from the retirement entries of `sai/install-manifest.json` that name its installed destination. A candidate surface that still has a consumer SHALL stay: `sai/policies/bounded-dispatch-retry.md`, `sai/policies/change-picker.md`, `sai/policies/todo-structure.md`, `sai/policies/verified-precondition-handback.md`, and the two `standalone-worker-template.md` binding templates.
+The source tree SHALL NOT contain `sai/adapters/claude/boot.md`, `sai/adapters/opencode/boot.md`, `sai/orchestration/command-runner.md`, `sai/orchestration/worker-core.md`, `sai/orchestration/workers/bindings/claude/worker-template.md`, `sai/orchestration/workers/bindings/opencode/worker-template.md`, `sai/commands/{explore,retire-docs,status,worktree}/command-bootstrap.md`, `sai/policies/stop-options.md`, `sai/policies/bounded-recovery.md`, `sai/policies/unattended-runtime-recovery.md`, or `sai/policies/todo-structure.md`. No wrapper, card, binding, policy, or installer source SHALL reference a deleted file, apart from the retirement entries of `sai/install-manifest.json` that name its installed destination. A candidate surface that still has a consumer SHALL stay: `sai/policies/bounded-dispatch-retry.md`, `sai/policies/change-picker.md`, `sai/policies/verified-precondition-handback.md`, and the two `standalone-worker-template.md` binding templates.
 
 #### Scenario: The retired files are absent
 
 - **WHEN** the source tree is inspected
-- **THEN** none of the deleted boot adapters, orchestration contracts, routed binding templates, utility command bootstraps, or recovery policies exists
+- **THEN** none of the deleted boot adapters, orchestration contracts, routed binding templates, utility command bootstraps, recovery policies, or `sai/policies/todo-structure.md` exists
 
 #### Scenario: Surfaces with consumers stay
 
 - **WHEN** the source tree is inspected
-- **THEN** `bounded-dispatch-retry.md`, `change-picker.md`, `todo-structure.md`, `verified-precondition-handback.md`, and both `standalone-worker-template.md` files still exist
+- **THEN** `bounded-dispatch-retry.md`, `change-picker.md`, `verified-precondition-handback.md`, and both `standalone-worker-template.md` files still exist
 
 ### Requirement: Recovery pointers name the obstacle policy
 

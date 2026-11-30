@@ -8,18 +8,21 @@ Scope tool access for command wrappers: which tools each surface may grant, from
 
 ### Requirement: Routed coordinator scope follows the coordinator contract
 
-The seven routed planning, implementation, review, and audit command wrappers (Spec, Design, Implement, Review, Security, Performance, and Accessibility) SHALL receive the canonical profile-derived pre-approvals their goal-driven coordinator contracts require. Because these coordinators write their own artifacts and reports, run the mechanical checks, and execute their local commits themselves, their profiles (`implement-command` and the profiles that extend it, and `audit-command` and the profiles that extend it, in `sai/install-manifest.json`) SHALL grant native write and unrestricted shell access together with read, search, skill, interaction, dispatch, panel, and messaging access, and SHALL delegate only to the workers and helpers their contracts name. Command access SHALL be checked independently of worker access. Explore SHALL receive its own profile-derived research and scoped execution pre-approvals, including contracted CodeGraph access. Claude allowed-tools SHALL be described as pre-approval rather than an enforced exclusion of unlisted tools. Opencode SHALL retain its active primary agent without a command-local permission field.
+The seven routed planning, implementation, review, and audit command wrappers (Spec, Design, Implement, Review, Security, Performance, and Accessibility) SHALL receive the canonical profile-derived pre-approvals their goal-driven coordinator contracts require. Because these coordinators write their own artifacts and reports, run the mechanical checks, and execute their local commits themselves, their profiles (`implement-command` and the profiles that extend it, and `audit-command` and the profiles that extend it, in `sai/install-manifest.json`) SHALL grant native write and unrestricted shell access together with read, search, skill, interaction, dispatch, and messaging access, and SHALL delegate only to the workers and helpers their contracts name. Command access SHALL be checked independently of worker access. Explore SHALL receive its own profile-derived research and scoped execution pre-approvals, including contracted CodeGraph access. Claude allowed-tools SHALL be described as pre-approval rather than an enforced exclusion of unlisted tools. Opencode SHALL retain its active primary agent without a command-local permission field.
 
 #### Scenario: All seven routed coordinators receive their contracted tools
+
 - **WHEN** Claude wrappers for Spec, Design, Implement, Review, Security, Performance, and Accessibility are inspected after projection
 - **THEN** each declares its contracted profile-derived scope and command access check without a separate research-availability probe duty
 
 #### Scenario: Write and shell access follow the profile
+
 - **WHEN** any of these seven wrappers' allowed-tools lists is inspected after projection
 - **THEN** it contains Edit, Write, and an unrestricted shell pre-approval, because its profile declares `write: true` and `shell: ["*"]`
 - **AND** its delegation pre-approvals name only the workers and helpers listed in its profile's `delegate`
 
 #### Scenario: Existing read-scoped commands do not change
+
 - **WHEN** capability projection is applied
 - **THEN** Explore and Status preserve their existing command operations with generated pre-approvals and opencode still declares no command permission field
 

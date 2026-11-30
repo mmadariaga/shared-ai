@@ -71,7 +71,7 @@ test('approach comparison: conversation-only decisions reuse handoff fields with
   for (const field of ['Decisions', 'Alternatives considered', 'Trade-offs accepted']) {
     assert.ok(format.includes(`### ${field} — optional`), `Existing format must own ${field}`);
   }
-  assert.match(contract, /uses `explore-idea@1` unchanged: no new stage, persistent state, event, panel entry, or instruction file/);
+  assert.match(contract, /uses `explore-idea@1` unchanged: no new stage, persistent state, event, or instruction file/);
   assert.match(contract, /replaces no technical experiment and authorizes no implementation or route/);
   assert.match(source('sai/commands/explore/steps/common.md'), /Exploration is read-only/);
 });
@@ -105,9 +105,9 @@ test('contract preservation: all reachable step files exist and are mentioned', 
     .filter(file => file.endsWith('.md'))
     .sort();
 
-  // E3: All eighteen files should exist, including the follow-loaded stage, slice, POC lane, route selector, and issue intake steps
-  assert.equal(stepsFiles.length, 18,
-    `Expected 18 step files, found ${stepsFiles.length}: ${stepsFiles.join(', ')}`);
+  // E3: All seventeen files should exist, including the follow-loaded stage, slice, POC lane, route selector, and issue intake steps
+  assert.equal(stepsFiles.length, 17,
+    `Expected 17 step files, found ${stepsFiles.length}: ${stepsFiles.join(', ')}`);
 
   // Verify the specific expected files exist
   const expectedFiles = [
@@ -116,7 +116,6 @@ test('contract preservation: all reachable step files exist and are mentioned', 
     'crystallization-language-gates.md',
     'crystallization-protocol.md',
     'handoff-warming.md',
-    'idea-list.md',
     'implementation-details.md',
     'issue-intake.md',
     'open-decisions.md',
@@ -184,9 +183,9 @@ test('open decisions: the step pins one notice, a closed-choice question per dec
   assert.match(step, /ask only the open decisions that have no outcome yet, without repeating the notice/);
 });
 
-test('open decisions: the step adds no stage, event, or panel entry to explore-idea@1', () => {
+test('open decisions: the step adds no stage or event to explore-idea@1', () => {
   const step = fs.readFileSync(path.join(stepsDir, 'open-decisions.md'), 'utf8');
-  assert.match(step, /`explore-idea@1` receives no event for this step and the panel gains no entry/);
+  assert.match(step, /`explore-idea@1` receives no event for this step/);
   assert.doesNotMatch(source('sai-state/machines/explore-idea.js'), /open-decision/);
   assert.deepEqual(ideaMachine.STAGES, ['explore-change', 'poc-lane', 'review-edge-cases', 'implementation-details', 'crystallize']);
 });

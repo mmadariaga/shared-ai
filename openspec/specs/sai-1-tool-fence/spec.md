@@ -8,7 +8,7 @@ Fence the `/sai-1-spec` coordinator's tool access on Claude Code, and record tha
 
 ### Requirement: sai-1 entrypoint declares the coordinator fence
 
-The Claude Code wrapper `commands/claude/sai-1-spec.md` SHALL declare in its frontmatter the same `allowed-tools` list as the other routed planning coordinators (`commands/claude/sai-2-design.md` and `commands/claude/sai-3-implement.md`): the read and dispatch tools (`Read`, `Glob`, `Skill`, `Agent`, `SendMessage`, `AskUserQuestion`), the todo-panel tools (`TaskCreate`, `TaskUpdate`, `TaskGet`, `TaskList`), scoped `node` grants for the worker-report validator, the no-commit guard, and the stage-machine store at both install roots, and `Bash(git reset:*)` for the no-commit guard's remediation reset. `Edit`, `Write`, and bare unrestricted `Bash` SHALL be absent from the list.
+The Claude Code wrapper `commands/claude/sai-1-spec.md` SHALL declare in its frontmatter the same `allowed-tools` list as the other routed planning coordinators (`commands/claude/sai-2-design.md` and `commands/claude/sai-3-implement.md`): the read and dispatch tools (`Read`, `Glob`, `Skill`, `Agent`, `SendMessage`, `AskUserQuestion`), scoped `node` grants for the worker-report validator, the no-commit guard, and the stage-machine store at both install roots, and `Bash(git reset:*)` for the no-commit guard's remediation reset. `Edit`, `Write`, bare unrestricted `Bash`, and the todo-panel tools (`TaskCreate`, `TaskUpdate`, `TaskGet`, `TaskList`) SHALL be absent from the list.
 
 #### Scenario: sai-1 frontmatter carries the shared fence
 
@@ -18,7 +18,7 @@ The Claude Code wrapper `commands/claude/sai-1-spec.md` SHALL declare in its fro
 #### Scenario: write-capable tools remain absent
 
 - **WHEN** the `allowed-tools` list of `commands/claude/sai-1-spec.md` is inspected
-- **THEN** it does not contain `Edit`, `Write`, or a bare `Bash` entry
+- **THEN** it does not contain `Edit`, `Write`, a bare `Bash` entry, or any of `TaskCreate`, `TaskUpdate`, `TaskGet`, and `TaskList`
 - **AND** every shell entry is scoped to a named tool script or to `git reset`
 
 ### Requirement: Fence membership governed by per-command-tool-scoping

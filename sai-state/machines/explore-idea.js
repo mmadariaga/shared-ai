@@ -138,7 +138,7 @@ function cloneState(state) {
   const edgeCaseList = Array.isArray(src.edgeCaseList) ? src.edgeCaseList.slice() : null;
   const implementationDetailsList = Array.isArray(src.implementationDetailsList) ? src.implementationDetailsList.slice() : null;
   // True once the conditional POC stage has been entered for this idea, so the
-  // painted stage TODO keeps its fifth entry after the lane closes.
+  // stage order keeps that stage after the lane closes.
   const pocLane = src.pocLane === true;
   const sections = cloneSections(src.sections);
   const moves = cloneMoves(src.moves);

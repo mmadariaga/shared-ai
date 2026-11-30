@@ -25,7 +25,6 @@ const exploreSources = [
   'sai/commands/explore/steps/pipeline-plan-unattended.md',
   'sai/commands/explore/steps/pipeline-direct-build.md',
   'sai/commands/explore/direct-build-coordinator.md',
-  'sai/commands/explore/steps/idea-list.md',
   'sai/commands/explore/body.md',
   'commands/claude/sai-explore.md',
   'commands/opencode/sai-explore.md',
@@ -165,7 +164,7 @@ test('optional actions preserve skill ownership, negative answers, and free text
   assert.match(actions, /only after the backlog, branch, and assignment answers have each been resolved/);
   assert.match(actions, /A picker retry, Manual re-presentation, or later slice does not repeat completed actions/);
   assert.match(actions, /reset them when a new crystallization replaces the set/);
-  assert.match(actions, /These actions authorize no production code edits, route intent, route panel entry, or implementation dispatch/);
+  assert.match(actions, /These actions authorize no production code edits, route intent, or implementation dispatch/);
   const scope = spec('sai/commands/explore/instructions.md');
   assert.match(scope, /permits only local branch creation and switching through the installed `new-change-branch` skill/);
   assert.match(scope, /This exception permits no production code edits or other repository-file writes/);
@@ -179,11 +178,10 @@ test('the shared crystallization close records inventory before presenting route
   const close = protocol.slice(closeStart);
 
   const steps = [
-    '1. **Stage panel.**',
-    '2. **Document emit.**',
-    '3. **Load the pointer.**',
-    '4. **Print the documents.**',
-    '5. **Act on the loaded file.**',
+    '1. **Document emit.**',
+    '2. **Load the pointer.**',
+    '3. **Print the documents.**',
+    '4. **Act on the loaded file.**',
   ];
   let previous = -1;
   for (const step of steps) {
@@ -197,7 +195,7 @@ test('the shared crystallization close records inventory before presenting route
   assert.match(close, /`node <sai-state-path> emit --note "register the change documents" <id> explore-slice@1 --document-file <path> \[--verdicts-file <path>\] \[--document-file <path> \.\.\.\]`/);
   assert.doesNotMatch(close, /heredoc|here-string|--ready-to-propose/i);
   assert.match(close, /never compose a `recordedList` by hand/i);
-  assert.match(close, /Print each document exactly as sent in step 2/i);
+  assert.match(close, /Print each document exactly as sent in step 1/i);
   assert.match(close, /Set `route_choice_reply_pending = true`[\s\S]{0,200}start its optional pre-route actions as the final action of this turn/i);
   assert.match(close, /do not emit `route-choice`, `plan`, or `direct-build`[\s\S]{0,180}until the user returns one valid option/i);
 
@@ -212,7 +210,7 @@ test('the shared crystallization close records inventory before presenting route
       `${name} should not repeat the close procedure`);
   }
   assert.doesNotMatch(protocol, /Inline proposal refusal|inline-refusal/i, 'the inline proposal refusal path is retired');
-  assert.match(selector, /The shared close in `crystallization-protocol\.md` owns document emission, stage-panel handling, and ordered inventory recording/i);
+  assert.match(selector, /The shared close in `crystallization-protocol\.md` owns document emission and ordered inventory recording/i);
   assert.match(selector, /its document emit records the complete ordered inventory before any document is displayed/i);
   assert.match(selector, /only after a complete ordered inventory has been recorded successfully/i);
   assert.match(selector, /This event is emitted only after the user's picker answer/i);
@@ -240,7 +238,7 @@ test('Claude Code and opencode share the native route-picker contract', () => {
   assert.match(routeChoice, /native picker answer is the only route-choice input/i);
   assert.match(routeChoice, /Plan - Unattended[\s\S]*Direct Build - Unattended[\s\S]*Manual/);
   assert.match(routeChoice, /route_choice_reply_pending = true/i);
-  assert.match(selector, /No route intent, panel entry, or dispatch occurs on picker presentation alone/i);
+  assert.match(selector, /No route intent or dispatch occurs on picker presentation alone/i);
 });
 
 test('the change document format carries no post-document close cue; the document emit gates the close instead', () => {
@@ -288,22 +286,15 @@ test('the close records one or many names in order before exposing the native ro
   }
 });
 
-test('panel errors never block the close; validation, delivery, store, and step-load failures stop before the picker', () => {
+test('validation, delivery, store, and step-load failures stop before the picker', () => {
   const protocol = spec('sai/commands/explore/steps/crystallization-protocol.md');
-  const ideaList = spec('sai/commands/explore/steps/idea-list.md');
   const stageMachine = spec('sai/policies/stage-machine.md');
   const closeStart = protocol.indexOf('**Crystallization-turn close (shared, owns B6).**');
   const close = protocol.slice(closeStart);
-  const panelIndex = close.indexOf('**Stage panel.**');
   const emitIndex = close.indexOf('**Document emit.**');
   const pointerIndex = close.indexOf('**Load the pointer.**');
-  const panelStep = close.slice(panelIndex, emitIndex);
   const emitStep = close.slice(emitIndex, pointerIndex);
 
-  assert.match(panelStep, /If a panel call is rejected because the panel tool is unavailable/i);
-  assert.match(panelStep, /disable panel calls for the rest of the chat, and continue; report any other panel error in one line and continue/i);
-  assert.match(panelStep, /never blocks the close/i);
-  assert.match(ideaList, /> Panel rendering unavailable; continuing without task-panel updates\./);
   assert.match(emitStep, /\*\*Validation failure\*\*[\s\S]*?machine is untouched[\s\S]*?without showing anything to the user — at most two retries/i);
   assert.match(emitStep, /show the violations \(document index, line, and problem for each\) and stop: print no document, open no picker/i);
   assert.match(emitStep, /\*\*Delivery failure\*\*[\s\S]*?corrective retry, whose counter of two is separate from the validation counter/i);
@@ -345,12 +336,12 @@ test('the spec closing line hands off to /sai-2-design and the design closing li
 test('Manual is an explicit route; invalid picker answers preserve the waiting inventory', () => {
   const source = exploreContract();
 
-  assert.match(source, /Manual creates no delegated entries, dispatches no worker, changes no supervision state/i);
+  assert.match(source, /Manual creates no delegated route steps, dispatches no worker, changes no supervision state/i);
   assert.match(source, /A native picker answer is the only route-choice input/i);
   assert.match(source, /An answer that does not map to exactly one fixed picker option is ambiguous/i);
   assert.match(source, /keep `route_choice_reply_pending = true`/i);
   assert.doesNotMatch(source, /maps to neither route option is treated as \*\*Manual\*\*/i);
-  assert.match(source, /Manual creates no delegated entries, dispatches no worker, changes no supervision state/i);
+  assert.match(source, /Manual creates no delegated route steps, dispatches no worker, changes no supervision state/i);
   assert.match(source, /\*\*Manual is not terminal\*\*[\s\S]{0,400}no cap on re-presentations/i);
   assert.match(source, /every new \*\*Manual\*\* answer re-emits handoff plus recommendation once/i);
   assert.match(source, /The native picker requires an explicit answer, and that answer is the one gate to delegated writes/i);
@@ -615,12 +606,8 @@ test('selector semantics remain shared and are not duplicated in harness wrapper
   const shared = exploreContract();
   const claudeWrapper = spec('commands/claude/sai-explore.md');
   const opencodeWrapper = spec('commands/opencode/sai-explore.md');
-  const claudePanel = spec('sai/adapters/claude/panel-render.md');
-  const opencodePanel = spec('sai/adapters/opencode/panel-render.md');
-  const claudeList = spec('sai/adapters/claude/idea-list-render.md');
-  const opencodeList = spec('sai/adapters/opencode/idea-list-render.md');
 
-  for (const harnessSurface of [claudeWrapper, opencodeWrapper, claudePanel, opencodePanel, claudeList, opencodeList]) {
+  for (const harnessSurface of [claudeWrapper, opencodeWrapper]) {
     assert.doesNotMatch(harnessSurface, /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
   }
 });
@@ -689,7 +676,7 @@ test('Step 4: the change document payload stays bounded and the Manual handoff s
 test('Step 4: Manual is explicit and ambiguous answers preserve the waiting state', () => {
   const routeSelector = spec('sai/commands/explore/steps/route-selector.md');
 
-  assert.match(routeSelector, /Manual creates no delegated entries, dispatches no worker, changes no supervision state/i);
+  assert.match(routeSelector, /Manual creates no delegated route steps, dispatches no worker, changes no supervision state/i);
   assert.match(routeSelector, /An answer that does not map to exactly one fixed picker option is ambiguous/i);
   assert.match(routeSelector, /preserve the waiting inventory[\s\S]{0,120}emit no route intent/i);
   assert.doesNotMatch(routeSelector, /maps to neither route option is treated as \*\*Manual\*\*/i);
@@ -827,12 +814,12 @@ test('Step 4: handoff prose localizes while command and review-loop literals rem
 
 const artifact = relativePath => spec(relativePath);
 
-test('crystallization renders a temporary mode-specific route without changing the evidence catalog', () => {
-  const ideaList = spec('sai/commands/explore/steps/idea-list.md');
+test('crystallization renders a temporary mode-specific route in conversation state only', () => {
+  const routeSelector = spec('sai/commands/explore/steps/route-selector.md');
 
-  assert.match(ideaList, /The chosen route creates its own entries with no baseline items/);
-  assert.match(ideaList, /Route state is conversation-only and scoped to the chosen slice/i);
-  assert.match(ideaList, /is never persisted, and creates no milestone stamps/i);
+  assert.match(routeSelector, /The choice records the selected route's steps in conversation state/);
+  assert.match(routeSelector, /Route state is conversation-only and scoped to the first pending slice/);
+  assert.match(routeSelector, /is never authored by a worker, and is never persisted/);
 });
 
 test('selector starts only the first pending slice and does not fetch Plan or Direct Build files at presentation', () => {
@@ -877,26 +864,27 @@ test('Direct Build continuation consent is one-time, set-scoped, context-complet
 });
 
 test('mode-specific route labels and Plan/Build progression are explicit', () => {
-  const ideaList = spec('sai/commands/explore/steps/idea-list.md');
+  const routeSelector = spec('sai/commands/explore/steps/route-selector.md');
+  const planRoute = spec('sai/commands/explore/steps/pipeline-plan-unattended.md');
 
-  assert.match(ideaList, /\*\*Plan:\*\* exactly `sai-1`, `sai-2`, `Implement`/);
-  assert.match(ideaList, /`sai-1` starts `in_progress`; only clean spec convergence completes it and starts `sai-2` as `in_progress`/);
-  assert.match(ideaList, /The route never exposes or claims `sai-3`, `\/sai-3-implement`, or code implementation/);
-  assert.match(ideaList, /\*\*Direct Build:\*\* exactly `Build\/Implement`, `Backfill`, and `Archive`, in that order/);
-  assert.match(ideaList, /`Build\/Implement` is the user-facing display label[\s\S]{0,200}it is not `\/sai-build`/);
-  assert.match(ideaList, /internal substeps remain authoritative in the Direct Build contract but never expand the panel route/i);
+  assert.match(routeSelector, /\*\*Plan\*\* \(`route_mode = plan-unattended`\): exactly `sai-1`, `sai-2`, `Implement`, with `sai-1` `in_progress` and the rest `pending`/);
+  assert.match(planRoute, /`sai-1` is `in_progress` while the spec segment runs, `sai-2` while the design segment runs, and `Implement` after a clean plan/);
+  assert.match(planRoute, /the route never claims `sai-3` or code implementation/);
+  assert.match(routeSelector, /\*\*Direct Build\*\* \(`route_mode = direct-build-unattended`\): exactly `Build\/Implement`, `Backfill`, and `Archive`, with `Build\/Implement` `in_progress`/);
+  assert.match(routeSelector, /The display label `Build\/Implement` is a Build-route label only and is never the `\/sai-build` command/);
+  assert.match(routeSelector, /The underlying eight-step Direct Build contract remains authoritative while the route tracks only these three high-level stages/);
 });
 
 test('Manual route is a completed handoff only and non-clean routes remain pending and retryable', () => {
-  const ideaList = spec('sai/commands/explore/steps/idea-list.md');
+  const routeSelector = spec('sai/commands/explore/steps/route-selector.md');
 
-  assert.match(ideaList, /\*\*Manual:\*\* exactly `Manual handoff`/);
-  assert.match(ideaList, /It becomes `completed` when the path-specific handoff is emitted/);
-  assert.match(ideaList, /Manual creates no delegated route steps, dispatches no worker/i);
-  assert.match(ideaList, /failed, cancelled, STOP-bearing, coordinator-disproved, or unrecovered route result leaves the active route step `pending` and the route retryable/i);
-  assert.match(ideaList, /no later step starts, and the route is not completed/i);
-  assert.match(ideaList, /Only a clean terminal result completes the active route/i);
-  assert.match(ideaList, /Reset route state when a new slice is chosen; preserve completed slices and all pending slices/i);
+  assert.match(routeSelector, /\*\*Manual\*\* \(`route_mode = manual`\): exactly `Manual handoff`/);
+  assert.match(routeSelector, /It becomes `completed` when the path-specific handoff is emitted/);
+  assert.match(routeSelector, /Manual creates no delegated route steps, dispatches no worker/);
+  assert.match(routeSelector, /A failed, cancelled, STOP-bearing, coordinator-disproved, or unrecovered result leaves the active route step `pending` and retryable/);
+  assert.match(routeSelector, /starts no later route step/);
+  assert.match(routeSelector, /only a clean terminal result completes the route/);
+  assert.match(routeSelector, /Reset route state when a new slice starts; preserve completed slices and every pending slice/);
 });
 
 test('E2: a single change keeps the yes/no branch question and a slice set gets one explicit three-choice question', () => {

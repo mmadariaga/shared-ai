@@ -51,32 +51,32 @@ The non-clean diagnosis route SHALL not change the canonical five-step progress 
 
 ### Requirement: Spec coordinator renders and marks the declared plan
 
-The routed spec coordinator SHALL declare the canonical spec progress plan from `spec-progress-plan` at dispatch, render it as a live task list per the neutral policy `sai/policies/todo-structure.md` (first step `in_progress`, rest `pending`), mark steps only from worker progress-event `step_ids`, and reconcile the list at its reconciliation trigger. The trigger for `/sai-1-spec` is the artifact feedback gate's proceed selection (`Finish step`), at which the coordinator reconciles against the last terminal `completed` it received, per `coordinator-progress-ownership`; the pre-gate `completed` itself SHALL NOT trigger reconciliation. At the trigger, a successful outcome renders every unmarked step `completed`; a `failed` or `cancelled` outcome leaves the list exactly as last rendered; and a `needs_input` result, which is never a trigger, also leaves the list exactly as last rendered. It SHALL hold the plan and marked set in invocation-scoped state, never derive, infer, or extend the plan, and SHALL NOT read artifacts to determine progress. The coordinator's artifact-read permission is limited to the separate post-resolution non-clean diagnosis route and SHALL not affect progress reconciliation.
+The routed spec coordinator SHALL declare no progress plan and render no task list; it SHALL mark no progress step and SHALL NOT read artifacts to determine progress. The coordinator's artifact-read permission is limited to the separate post-resolution non-clean diagnosis route.
 
 #### Scenario: spec plan renders at dispatch
 
 - **WHEN** the spec coordinator dispatches the spec-proposal worker
-- **THEN** the full declared plan is rendered before the first worker result with the first step `in_progress` and the remaining steps `pending`
+- **THEN** no task list is rendered before the first worker result
 
 #### Scenario: steps are marked from events only
 
 - **WHEN** the worker returns a progress event listing declared step ids
-- **THEN** the coordinator marks exactly those steps completed and ignores undeclared ids without amending the plan
+- **THEN** the coordinator registers the reported ids without rendering a list and ignores undeclared ids without amending any plan
 
 #### Scenario: reconciliation applies at the proceed selection
 
 - **WHEN** the user selects `Finish step` at the artifact feedback gate with unmarked steps remaining
-- **THEN** the coordinator renders every remaining step `completed`
+- **THEN** no list is reconciled because no list exists
 
 #### Scenario: the pre-gate completed does not reconcile
 
 - **WHEN** the worker returns `completed` and the coordinator presents the artifact feedback gate
-- **THEN** the coordinator leaves the list exactly as last rendered and reconciles nothing
+- **THEN** the coordinator reconciles nothing
 
 #### Scenario: an unmarked review step survives the close
 
 - **WHEN** the run closes successfully at the `Finish step` trigger with steps still unmarked
-- **THEN** the rendered list shows every unmarked step `completed` after reconciliation, because the plan has no `review` step
+- **THEN** no rendered list exists to reconcile
 
 ### Requirement: Spec coordinator admits progress events as the sole nonterminal extension
 

@@ -34,7 +34,7 @@ For a mature issue the question is asked as the round of **Mature issue** above 
 
 **On `work`**, in the same turn and with no separate activation turn:
 
-1. The issue becomes the candidate idea, with its stated content as the idea's starting content, and `Explore change` begins as for any candidate idea (Closure State, stage TODO). An incoming issue is a candidate idea with agreed content, never an order to implement; ask only the unresolved substantive questions.
+1. The issue becomes the candidate idea, with its stated content as the idea's starting content, and `Explore change` begins as for any candidate idea (Closure State, stage progression). An incoming issue is a candidate idea with agreed content, never an order to implement; ask only the unresolved substantive questions.
 2. **Seed the sections** (see **Seeding**), sending the seed retained from the intake reading. Each stage section the issue agrees explicitly is recorded as `agreed` with the source `issue`; every other section is recorded `open`, with the issue's content as its starting proposal. Agreement and advancement for the open sections follow **List stages** in `steps/common.md` unchanged.
 3. When the issue has related issues, Explore may explore them to enrich context. The work stays limited to the issue mentioned first.
 4. When at least one section was seeded `agreed`, the **Drift check** applies: an issue that is not mature asks it here; a mature issue takes its answer from the round. Then **Resume at the first open section** moves the exploration there.

@@ -15,8 +15,8 @@ for tooling and command configuration, not an always-loaded prompt reference.
 
 For commands, check the command session itself, independently of workers.
 Compare applicable required capabilities with the live tool catalog, including
-deferred tools and auxiliary access. Defer panel availability to the panel
-adapter. Do not call a tool outside the profile to probe it.
+deferred tools and auxiliary access. Do not call a tool outside the profile to
+probe it.
 
 Permission actions are not tool names. In opencode the `edit` action covers
 both `edit`/`write` and model-specific `patch`; either tool combination can
@@ -65,7 +65,6 @@ the harness cannot enforce. Contracts still govern their use.
 Separate an absent runtime tool from a permission denial. An absent tool needs
 installation, configuration, or a supported harness version; a denial needs a
 specific native permission grant (subject to policy). Tool grants do not
-install MCP servers or create panel tools. Research notices and their filter
+install MCP servers or create tools. Research notices and their filter
 live in `@sai/policies/explore-agent.md` § Missing-tool notice presentation;
-consult that section when presenting an explorer result. Panel failures remain
-in `sai/adapters/{claude,opencode}/panel-render.md`.
+consult that section when presenting an explorer result.

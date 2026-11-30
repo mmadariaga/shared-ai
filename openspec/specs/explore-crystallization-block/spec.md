@@ -8,7 +8,7 @@ Define the crystallized handoff format and closing behavior for `sai-explore`.
 
 ### Requirement: Close crystallization with the three named routes
 
-The shared crystallization close SHALL emit every `Ready to Propose` block and the ordered `recordedList`, handle the stage TODO, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector and no slice is active, the selector SHALL start its optional backlog-then-branch actions after displaying every block. It SHALL present the native three-option implementation route picker only after both actions finish or are explicitly skipped. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
+The shared crystallization close SHALL emit every `Ready to Propose` block and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector and no slice is active, the selector SHALL start its optional backlog-then-branch actions after displaying every block. It SHALL present the native three-option implementation route picker only after both actions finish or are explicitly skipped. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
 
 #### Scenario: shared close remains final
 

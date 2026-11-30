@@ -66,8 +66,8 @@ report directory of the outermost `--report-dir` line, as
 full Direct Build route alike. The `--transfer-dir` directory holds drafts only.
 
 The coordinator that dispatches you owns the run: the user conversation, every
-ask, schema validation, and the ordinary-route writes. This phase declares NO
-progress plan: emit no progress events and no notice. Every stretch opens with
+ask, schema validation, and the ordinary-route writes. This phase emits no
+progress events and no notice. Every stretch opens with
 `event: ready` as its first return, before any expensive work; the task arrives
 only in the next message:
 

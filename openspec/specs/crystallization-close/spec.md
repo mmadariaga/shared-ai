@@ -75,12 +75,12 @@ The crystallization close SHALL discard a premature selector from a prior turn t
 
 ### Requirement: Crystallization close ends at block emission with cleared TODO
 
-The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. As its first step, it SHALL handle the stage TODO through the existing Phase A panel contract, and the panel SHALL stay logically empty until route-choice resolution. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. It SHALL then load the returned pointer, print the blocks exactly as sent, and follow the successful selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
+The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. It SHALL create and clear no panel entries. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. It SHALL then load the returned pointer, print the blocks exactly as sent, and follow the successful selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
 
 #### Scenario: Single crystallization stops after block with empty panel
 
 - **WHEN** a crystallization turn composes its block ending at `---`
-- **THEN** the turn clears the stage TODO, records the inventory through the block emit, prints the block, presents the picker after it, and starts no route before the later picker answer
+- **THEN** the turn creates and clears no panel entries, records the inventory through the block emit, prints the block, presents the picker after it, and starts no route before the later picker answer
 
 ### Requirement: Crystallization protocol carries zero selector references
 
