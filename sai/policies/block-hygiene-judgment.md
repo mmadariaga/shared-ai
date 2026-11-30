@@ -2,6 +2,8 @@
 
 The bounded judgment of the dispatchable change document contract. The deterministic tool `sai/tools/change-document.js` (`check`) reports the lines a lexical pre-filter flagged over the whole document, as `{line, clause}`; it cannot tell requested work from subject matter, because a change about `/sai-commit` legitimately mentions git. This judgment decides, for each flagged line and nothing else, whether the line asks the implementer to do something forbidden or only describes the change's subject. Consumed by reference from the crystallization close and from `/sai-1-spec` creation intake; never restated there.
 
+Fetch? `@sai/policies/stage-machine-documents.md` when the verdicts travel with a document emit.
+
 ## Clauses
 
 The hygiene clauses are the four things a change document must not request as implementation work. The ids below are the tool's `HYGIENE_CLAUSES` ids and are the only ids a verdict may carry:

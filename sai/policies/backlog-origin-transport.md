@@ -8,7 +8,8 @@ This is provenance transport only: publication confirmation remains owned by
 `to-backlog`; no implementation or assignment runs. The protocol is identical in
 Claude Code and opencode.
 
-Fetch `@sai/policies/stage-machine.md` and use its stored-document and amendment protocol.
+Fetch `@sai/policies/stage-machine.md` and use it for the store.
+Fetch `@sai/policies/stage-machine-documents.md` and use its stored-document and amendment protocol.
 Fetch `@sai/policies/tool-resolution.md` to locate `change-document.js`.
 Fetch `@sai/policies/block-hygiene-judgment.md` for amendment validation.
 

@@ -2,9 +2,15 @@
 
 Fetch `@sai/policies/tool-call-notes.md`
 
-Single source for `sai-state` operations: verbs, responses, event delivery,
-corrective retry, `next.follow` loading, degraded mode, and linear
-step-machine consumption.
+Single source for the `sai-state` store and the verbs every consumer runs —
+`spawn`, `emit` with flags or an input file, `reset`, and `close` — with the
+Explore movement, the responses, event delivery, corrective retry,
+`next.follow` loading, and degraded mode.
+Three section files hold what only some consumers need:
+`@sai/policies/stage-machine-documents.md` (Document emit, Document amend,
+Block, and document-emit delivery), `@sai/policies/stage-machine-steps.md`
+(Progress emit and Step machines), and
+`@sai/policies/stage-machine-direct-build.md` (Direct Build run state).
 Per-machine definitions (intents, stages, step files, seeding shapes, routing
 modes) stay with the owning command, which keeps its own event table and a
 fetch line to this file.
@@ -61,129 +67,10 @@ A missing argument is a usage error (exit 2).
   older instructions keep working; event JSON passed as an argument is a usage
   error (exit 2). A missing, unreadable, or empty input file exits 2 naming the
   path and changes no state.
-- **Progress emit**: `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256>`
-  takes the worker's progress report as a reference: it verifies the reference
-  once (directory, containment, symbolic links, sha256), validates those same
-  bytes, and advances the machine from them, so a report outside the directory
-  or with a different hash is refused (`validation.outcome` `delivery-failed`)
-  and the machine does not advance; the coordinator runs no separate
-  `validate`. `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --input-file <path>`
-  reads one worker progress payload
-  (`{event: "progress", step_ids, changed_files}`) as JSON from the input file
-  (or from stdin with `-`) instead
-  of a hand-composed event. It validates the raw input text, unnormalized,
-  through the worker-report validator module before any session, machine, or
-  registry read,
-  then derives the machine event `{"step_ids": [...]}` from the valid payload
-  and advances the machine. It always returns an object carrying
-  `received_at` and `validation: {ok, action, kind, errors}` (the reference mode
-  adds `outcome`) — the same timeless verdict
-  `worker-report-validator.js validate --kind progress` prints
-  without its `received_at` — and, only on a
-  valid verdict, the ordinary emit fields above. An invalid verdict never
-  reaches the machine; non-JSON input is an invalid verdict, not
-  `EVENT_UNPARSEABLE`. Exit 1 covers both an invalid verdict and a machine
-  error: discriminate by `validation.ok`. A validator module found in
-  neither location relative to the CLI exits 2 naming the tried paths and
-  emits nothing. Only the progress emit and the document emit load that module;
-  `spawn`, `reset`, `close`, `block`, and an identifier-event `emit` run without
-  it. Every verb takes `received_at` from its own clock module
-  (`sai/tools/received-at.js`, the single source the validator also uses), and a
-  clock module found in neither location exits 2 naming the tried paths. Every
-  stdout JSON response, machine errors (exit 1) included, carries `received_at`
-  as its first key; stderr carries no time.
-- **Document emit**: `node <sai-state-path> emit --note "register the change documents" <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...]`
-  reads the complete set of change documents, one file per document in display
-  order, and the bounded-judgment verdicts of each document
-  (`@sai/policies/block-hygiene-judgment.md`) as a JSON array from the
-  `--verdicts-file` that follows it (`[]`, or no verdicts file, when no line is
-  flagged), instead of a hand-composed event. Every file is prepared per
-  `@sai/policies/issue-format.md` § Change document (Transport). It
-  validates the set with `sai/tools/change-document.js` before any session,
-  machine, or registry read: each document is checked as one change document
-  (as a member of a slice set when there are several) and the set is checked as
-  a whole (unique change names, every out-of-scope `I#` in scope of a
-  document, `Depends on:` names inside the set and acyclic). The set is
-  dispatchable when it is structurally valid and every line the lexical
-  pre-filter flagged carries a `context` verdict. On a dispatchable verdict it
-  derives `{"recordedList": [...]}` from the `Change name:` values in
-  dependency order, advances the machine, and stores in the session file, per
-  change name, each document's text, its sha256 hash, and the verdicts of its
-  flagged lines, in the same session-file write as the inventory; a later
-  successful document emit replaces the stored documents together with the
-  inventory, except that a slice whose document hash equals the stored one keeps
-  its completion and its parked cursor, and the publication answer and the branch
-  strategy stay when the
-  set of change names is unchanged (the CLI hands the machine the names whose
-  hash is unchanged as `unchanged`). A successful document emit also empties the
-  `staleBlocks` list of § Explore movement. The inventory, the document texts,
-  their hashes, and their verdicts are one session-file write: when it fails the
-  response is the `STORE_WRITE_FAILED` (or `STORE_CONFLICT`) error of § Responses,
-  and the earlier inventory and documents stay intact. The set is validated as
-  a whole: a structural violation, a repeated change name, a `Depends on:` that
-  names a change outside the set or forms a cycle, a flagged line without a
-  verdict, or a `violation` verdict records nothing and leaves the machine
-  untouched. It always returns `received_at` and `validation: {ok,
-  structural_ok, profile, documents: [{index, violations, flagged}], violations,
-  flagged, judgment: {ok, pending, violations, unknown, invalid}}` (change names
-  stay off the wire; `ok` is true only for a dispatchable set), plus the ordinary
-  emit fields and the dependency `order` on a dispatchable verdict. A
-  non-dispatchable verdict exits 1; `judgment.pending` lists the lines awaiting
-  a verdict. A file that is not one change document (no `# <title>` first line,
-  or a second document), an unreadable file, or an unparseable verdicts file is
-  a delivery failure instead (`INVALID_EVENT` with `reason: "EVENT_UNPARSEABLE"`
-  or `"DOCUMENT_READ_FAILED"`, exit 1). A `Ready to Propose` block is a retired
-  format: it answers `reason: "RETIRED_FORMAT"` (exit 1), is rejected, and is
-  never converted; the retired `--ready-to-propose` and `--block-file` forms
-  are a usage error (exit 2). A dispatchable set is accepted only while
-  `explore-idea@1` in the same session is at its `crystallize` stage (an absent
-  state counts as `explore-change`); at any other stage nothing is recorded and
-  the response is `INVALID_EVENT` with `reason: "STAGE_NOT_CRYSTALLIZE"`, the
-  found `stage`, and the `explore-idea@1` pointer (exit 1). `--amend` is outside
-  this check. On any other machine, or combined with `--progress`, the option is
-  a usage error (exit 2). A document tool or validator module found in neither
-  location relative to the CLI exits 2 naming the tried paths.
-- **Document amend**: `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>]`
-  reads exactly one change document from the file, in the document emit's
-  delivery form and with the same verdicts file. It validates the document
-  exactly as the document emit does, then requires its `Change name:` to equal
-  `<change-name>` (`INVALID_EVENT` with `reason: "AMEND_NAME_MISMATCH"`, exit 1)
-  and the call to carry one document (`reason: "AMEND_DOCUMENT_COUNT"`, exit 1).
-  `explore-slice@1` then accepts the amendment for a pending, stopped, or
-  running slice: a slice that is completed (`rejected: "SLICE_COMPLETED"`) or not
-  in the recorded inventory (`rejected: "UNKNOWN_SLICE"`) is rejected with exit 0
-  and nothing stored. An accepted amendment replaces only that slice's stored
-  text, hash, and verdicts in the session file; the inventory order, the other
-  slices' stored entries, and the completed slices stay unchanged. The CLI
-  compares the stored and the new document field by field
-  (`change-document.js compare`) and answers `amend_kind`: `metadata` when only
-  the `Backlog origin:` or `Explore origin:` lines of `## Change` changed,
-  `content` otherwise. A `metadata` amendment keeps the route authorization: a
-  running slice is amended in place and a parked cursor stays. A `content`
-  amendment voids it: the slice returns to pending without a cursor (a running
-  slice is released) and the route gate closes, so the route selector is
-  presented again. An accepted amendment removes its slice from the
-  `staleBlocks` list of § Explore movement. It returns the document emit's
-  `validation`, the `amend_kind`, plus the ordinary emit fields. The replacement
-  is written together with the machine outcome in one session-file write, so a
-  store failure (§ Responses) leaves the previous entry stored. A
-  non-dispatchable document returns `validation` alone, exits 1, and replaces
-  nothing. The option is accepted only with `--document-file` on
-  `explore-slice@1`; otherwise it is a usage error (exit 2).
-  Both registration and amendment use the `--document-file <path> [--verdicts-file <path>]` form on both harnesses, with no content through a shell command; the per-line `validation` of a document comes from `change-document.js check --document-file <path>` (`@sai/policies/issue-format.md` § Change document (Transport)).
-- **Block**: `node <sai-state-path> block --note "read the change document" <id> <change-name>` returns
-  `{received_at, hash, text}` for one recorded slice: the exact validated change
-  document text and its sha256 hash as the document emit (or the latest
-  amendment) stored them. When the session, the stored documents, or that change
-  name is absent it returns `{received_at, error: "BLOCK_NOT_FOUND"}` and exits 1,
-  with no text. Plan and Direct Build dispatches, and every later reading of a
-  slice's document by an Explore route, take document text only from this verb,
-  never from conversation. The receiving worker runs `verify-file` on the
-  exported `document_file` (`@sai/policies/issue-format.md` § Change document
-  (Transport)). For worker delivery use `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>` instead: it checks the stored hash and writes the text directly through `transfer.js` into a private file. It returns `{received_at, hash, document_file, transfer_dir}` without text. An export failure returns `BLOCK_EXPORT_FAILED` and its reason (exit 1); a missing document still returns `BLOCK_NOT_FOUND`. The harness is mandatory for export (exit 2 on omission or invalid value). Refresh and retain these references per the change document transport policy.
 - **Reset**: `node <sai-state-path> reset --note "reset the machine" <id> <machineId>` clears that one machine's state
   and returns `{received_at, reset: <machineId>}`; other machines in the session keep theirs.
-  A linear step machine (§ Step machines) also returns
+  A linear step machine (`@sai/policies/stage-machine-steps.md` § Step machines)
+  also returns
   `{stage, next: {follow, hint}}` for its first filed step, the first step
   whose `follow` is a file. Other machines return only `{received_at, reset}`.
 - **Close**: `node <sai-state-path> close --note "close the session" <id>` deletes the session file and returns
@@ -239,26 +126,13 @@ the response.
   cursor (releasing it when running) and closes the route gate; a step target
   rewinds a running or parked slice to an earlier step of its own route. A Direct
   Build slice reaches its first step, and a later step only when the store holds its
-  run state (§ Direct Build run state): otherwise `rejected: "MISSING_PRECONDITIONS"`
+  run state (`@sai/policies/stage-machine-direct-build.md` § Direct Build run state): otherwise `rejected: "MISSING_PRECONDITIONS"`
   with `missing: ["run-state"]` and `resume_at: "build-implement"`, and
   `GOTO_ORDER_UNCERTAIN` or `GOTO_ORDER_CONSUMED` while the rewind would replay an
   execute order whose effect is uncertain or renew a consumed archive order or
   commit grant. A Plan slice reaches any earlier step. A route start or a later step is
   `GOTO_PAST_CEILING`. A completed slice is `SLICE_COMPLETED` unless the user asked
   to reopen it (`reopen=true`, reason `user-request`, target `pending`).
-- **Direct Build run state**: `direct-build-run@1`, on the shared run core, lives in the
-  explore session beside `explore-slice@1` and holds the identifiers and paths of one
-  slice's Direct Build run (`sai/commands/explore/direct-build-coordinator.md` § Run
-  state names its events). Its `checkpoint` of a route item (`build-implement`,
-  `backfill`, `archive`) is accepted only when the state that item needs is stored, and
-  a `goto` to a later item is accepted only for a checkpointed one; an accepted rewind
-  cuts the later checkpoints in the same session-file write. The run state follows the
-  slice cursor: `goto` to `pending`, a `content` amendment, a reopened slice, and a
-  re-registration that drops the slice's cursor discard it, a metadata amendment, `fail`,
-  `cancel`, and `resume-direct-build` keep it, a Direct Build slice that starts fresh
-  clears every earlier one, and `node <sai-state-path> reset --note "reset the Direct Build run" <id> direct-build-run@1` (run beside
-  the explore resets at each `/sai-explore` invocation) clears it all. `/sai-direct-build`
-  writes none of it, and a failed store write leaves the run state in the conversation.
 - **Stale blocks**: an accepted backward `goto` of `explore-idea@1` from
   `crystallize` after blocks were registered lists every stored change name in
   `staleBlocks` in the session file. While any name is listed the route intents of
@@ -331,7 +205,8 @@ intent-less advance or `ALREADY_RUNNING`: fetch nothing and give the
 acknowledgement the owning command defines. A step machine rejects a step
 report that names an id it does not declare with
 `rejected: "UNKNOWN_STEP_ID"`, the unknown ids in `unknown_ids`, and `next`
-carrying the unchanged active pointer (§ Step machines).
+carrying the unchanged active pointer (`@sai/policies/stage-machine-steps.md` §
+Step machines).
 
 A `warnings` array (first value `SESSION_FILE_CORRUPT`) reports store
 degradation inside that same response: the unparseable session file was renamed
@@ -380,28 +255,6 @@ identifiers, because that machine tracks slices by name. Route events carry no
 slice name; the machine always chooses the first pending entry in that ordered
 inventory.
 
-**Document emits are the one exception.** The document emit carries free-text
-documents, so it travels as files, never as single-quoted JSON and never
-through a shell command: each document in its own file and its verdicts in a
-verdicts file, all written with the harness-native file-write tool per
-`@sai/policies/issue-format.md` § Change document (Transport), then
-passed as absolute paths. The invocation is identical in Bash and PowerShell 7
-on both Claude Code and opencode. Write each document exactly as it will be
-displayed:
-
-```text
-node <sai-state-path> emit --note "register the change documents" <id> explore-slice@1 --document-file <path> --verdicts-file <path> --document-file <path> --verdicts-file <path>
-```
-
-Each verdicts file holds one JSON array: the verdicts the hygiene judgment
-supplies for the document before it, or `[]` when no line is flagged, with each
-`line` counted in the document file. A file write keeps non-ASCII characters
-byte for byte; the section headings and the keys of `## Change` are English and
-the change names are kebab-case ASCII. A document emit that cannot be delivered
-returns `DOCUMENT_READ_FAILED` or `EVENT_UNPARSEABLE` and falls under § Corrective
-retry; a validation failure does not, and follows the retry rule of the command
-that sends the document set. When the files cannot be prepared, the emit stops and
-reports the error: there is no stdin fallback.
 
 ## Corrective retry
 
@@ -448,52 +301,6 @@ Version-mismatch and closed-session outcomes fall to this degraded path
 rather than continuing against a mismatched machine. A command that declares
 its own store-failure fallback follows it instead. The goal-driven
 coordinators that drive a linear step machine never run degraded: their
-fallback is their static step order (see § Step machines).
+fallback is their static step order (see
+`@sai/policies/stage-machine-steps.md` § Step machines).
 
-## Step machines
-
-A linear step machine is advance-only, routing-only, one happy-path sequence
-of step files. The machine definition (step ids, step files, stage table,
-initial state) is a data module in `sai-state/machines/`. No card declares a
-`step_machine` adapter field any more: the goal-driven coordinators (for
-example `red-steps@1`, `green-steps@1`, `review-steps@1`, the audit
-`{audit}-steps@1`, `spec-steps@1`, and `design-steps@1`) drive their machines
-from their own card, which names the events it emits and its static step order.
-The rules below hold for every one of them.
-
-1. **Segment start**: `spawn`, then immediately `reset <id> <machineId>`.
-   `reset` returns `{stage, next: {follow, hint}}` for its first filed step.
-   Retain the returned `stage` and `next`. The first step of every step
-   machine is fileless (`follow: none`), so its report would only relay that
-   pointer. Instead, send the pointer line `Active step: <stage> — follow
-   <next.follow>` as the first line of the task message, before the task. The
-   worker runs the fileless first step inline, follows that pointer, and
-   reports both ids in its first step report. The first emit after reset
-   therefore normally carries two ids; when it carries only the first, the
-   machine returns the same pointer again, with no error. This rule is
-   phase-neutral: it applies to every card that drives a step machine, with no
-   per-phase exception.
-2. **Each step report**: emit `{"step_ids":[...]}` with the ids the worker
-   reported, in order, as its card says. The machine advances on declared new
-   ids. A report that names an id the machine does not declare changes nothing:
-   the response is `rejected: "UNKNOWN_STEP_ID"` (exit 0) with the unknown ids
-   in `unknown_ids` and `next` carrying the unchanged active pointer, and the
-   declared ids of that report are not applied, so the worker reports the whole
-   step again. Send the returned `next.follow` as
-   `Active step: <id> — follow <path>`; `next.follow: none` is terminal.
-3. **Questions and replacements** do not invoke emit and do not consult the
-   machine: the active step file persists across them, and the machine stays
-   parked until the next step report. A replacement worker re-resolves its
-   active step from the surviving session's machine state without re-emitting.
-   Before the first progress event, that active step is the first filed step
-   from the `reset` response, so the replacement's first message carries its
-   pointer line, never the fileless first step's `none`.
-4. **Run close**: `reset <id> <machineId>` again, so a later run starts at
-   step zero.
-
-The store never gates these runs. When the store is unreachable, answers
-`STORE_WRITE_FAILED` or `STORE_CONFLICT`, or an emit still fails after
-§ Corrective retry, the card sends the next pointer from the static step order
-it lists and carries on. An `UNKNOWN_STEP_ID` rejection is not a store failure:
-re-steer the worker with the returned pointer instead of falling back to the
-static order.

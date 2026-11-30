@@ -90,7 +90,7 @@ The spec and design segments of `/sai-1-spec`, `/sai-2-design`, and `/sai-plan`,
 
 ### Requirement: The first-pointer rule is single-sourced and phase-neutral
 
-The first-pointer rule SHALL be stated, with no per-phase exception, in `sai/policies/stage-machine.md` § Step machines, on the coordinator side of the plan family in `sai/commands/plan/cycle.md` (Pointers), and on the worker side of the plan family in `sai/commands/plan/worker-common.md` (Messages and Report); no `sai/orchestration/` contract states it. Phase coordinators and workers SHALL reference it; the `steps/common.md` files of spec, design, implement, security, performance, and accessibility SHALL also reference it, while the review worker references it from its worker contract and `sai/commands/review/steps/common.md` does not repeat it. The step ids and step files of the seven machines SHALL stay unchanged, including `prereqs-and-change` and `prereqs-resolution`.
+The first-pointer rule SHALL be stated, with no per-phase exception, in `sai/policies/stage-machine-steps.md` § Step machines, on the coordinator side of the plan family in `sai/commands/plan/cycle.md` (Pointers), and on the worker side of the plan family in `sai/commands/plan/worker-common.md` (Messages and Report); no `sai/orchestration/` contract states it. Phase coordinators and workers SHALL reference it; the `steps/common.md` files of spec, design, implement, security, performance, and accessibility SHALL also reference it, while the review worker references it from its worker contract and `sai/commands/review/steps/common.md` does not repeat it. The step ids and step files of the seven machines SHALL stay unchanged, including `prereqs-and-change` and `prereqs-resolution`.
 
 #### Scenario: step ids are unchanged
 

@@ -16,6 +16,8 @@ Fetch `@sai/commands/explore/steps/artifact-review-language-gate.md`
 Fetch `@sai/commands/explore/steps/crystallization-language-gates.md`
 Fetch `@sai/policies/issue-origin-preservation.md` and carry each selected
 issue's verified origin into its own change document before validation and storage.
+Fetch `@sai/policies/stage-machine-documents.md` for the document emit, the
+amendment, and the document-emit delivery this protocol runs.
 
 **Explore origin.** Every document of the crystallized set carries the same optional `Explore origin:` line of its `## Change` section (format and meaning in `@sai/policies/issue-format.md`), so the exploration that produced a change is recorded on every route, Manual included. Compose its list in this order, before validation and storage:
 

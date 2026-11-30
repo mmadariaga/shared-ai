@@ -4,6 +4,8 @@ Single source of the adversarial expert review checkpoint that `/sai-explore`, `
 
 Terms. **Checkpoint**: the point of a run where the product is complete and its route selection (explore), commit (plan), or close (build) has not happened. **Product**: what the checkpoint reviews — a set of change document files in **document mode**, or working-tree paths in **mutations mode**. **Approved scope**: in explore, the Goal, Scope, Non-goals, and Edge cases agreed in the conversation; in plan, the change document or `proposal.md` and `specs/`; in build, `proposal.md`, `specs/`, `design.md`, and `tasks.md`; in Direct Build, the change document. **Correction**: the change the worker made for one finding. **Kept**/**reverted**: the fate of one finding's correction. **Reconciliation**: the coordinator's decision over the findings, in `auto` mode by itself and in `ask` mode with one user answer.
 
+Fetch? `@sai/policies/stage-machine-documents.md` before the document-mode export this policy names.
+
 ## The answer
 
 `/sai-plan`, `/sai-build`, `/sai-direct-build`, and the **Direct Build - Unattended** route of `/sai-explore` hold one answer for the run: `no`, `auto`, or `ask`. The document checkpoint of `/sai-explore` holds none of its own: it reads its project setting and then, when that key is absent, asks its own per-set question.

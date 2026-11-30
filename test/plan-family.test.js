@@ -109,10 +109,12 @@ test('the plan coordinators load only the policies that never stop a run', () =>
       '@sai/policies/public-chat.md', '@sai/policies/remember.md', '@skills/safe-operations/SKILL.md', '@skills/budget/SKILL.md',
       '@sai/policies/tool-resolution.md', '@sai/commands/plan/cycle.md', '@sai/policies/issue-format.md',
       '@sai/policies/block-hygiene-judgment.md', '@sai/orchestration/workers/bindings/spec-worker.md', '@sai/policies/cache-warming.md',
+      '@sai/policies/stage-machine-steps.md',
     ],
     'sai/commands/design/coordinator.md': [
       '@sai/policies/public-chat.md', '@sai/policies/remember.md', '@skills/safe-operations/SKILL.md', '@skills/budget/SKILL.md',
       '@sai/policies/tool-resolution.md', '@sai/commands/plan/cycle.md', '@sai/orchestration/workers/bindings/design-worker.md', '@sai/policies/cache-warming.md',
+      '@sai/policies/stage-machine-steps.md',
       '@sai/orchestration/workers/bindings/design-red-worker.md', '@sai/policies/adversarial-expert-review.md',
     ],
     'sai/commands/plan/coordinator.md': [

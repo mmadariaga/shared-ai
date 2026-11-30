@@ -4,6 +4,8 @@ Apply the same protocol in Claude Code and opencode. `Backlog origin` in a
 change document and `backlog_origin` in `.openspec.yaml` carry the selected
 change's issue URL, never a parent substituted for a child.
 
+Fetch? `@sai/policies/stage-machine-documents.md` before the amendment or the export call below.
+
 Accept provenance from an imported issue, verified conversation evidence, or a
 valid origin already in the selected change's metadata. Validate a document's URL
 with `change-document.js`'s check. For a metadata-only input, use
