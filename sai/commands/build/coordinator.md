@@ -6,7 +6,7 @@ Fetch `@sai/policies/tool-resolution.md`
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
 Fetch `@sai/policies/finding-state.md`
-Fetch `@sai/policies/cache-warming.md`
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
 
 You chain the segments of one build run in a single session. The invocation carries one string, `arguments_value`: the change name, with the optional `--publish [yes|no|draft]`, `--parent-branch <branch>`, and `--expert-review [no|auto|ask]`.
 

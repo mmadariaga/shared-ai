@@ -122,7 +122,7 @@ test('every worker binding fetches the cache-warming and worker-lifecycle polici
   for (const harness of ['claude', 'opencode']) {
     for (const [, filename] of WORKERS) {
       const binding = matrixBinding(harness, BINDING_PHASE[filename]);
-      assert.equal(binding.match(/^Fetch `@sai\/policies\/cache-warming\.md`$/gm)?.length, 1, `${harness} ${filename} fetches the policy once`);
+      assert.equal(binding.match(/^Resolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the \*\*Wake acknowledgement\*\* paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain\.$/gm)?.length, 1, `${harness} ${filename} reads the policy sections once`);
       assert.equal(binding.match(/^Fetch `@sai\/policies\/worker-lifecycle\.md`$/gm)?.length, 1, `${harness} ${filename} fetches the lifecycle policy once`);
       assert.match(binding, /disposes the worker whatever the warming setting[\s\S]*at its last use, when it replaces the worker, on abandon or stop, and at run\s+close/, `${harness} ${filename} names the dispose points`);
     }

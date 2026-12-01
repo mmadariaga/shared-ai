@@ -34,7 +34,7 @@ SendMessage(to: "<captured agent ID>", message: "<message>")
 
 ## Warm and dispose
 
-Fetch `@sai/policies/cache-warming.md`
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
 Fetch `@sai/policies/worker-lifecycle.md`
 
 The worker keeps its prompt cache warm between messages when it receives the

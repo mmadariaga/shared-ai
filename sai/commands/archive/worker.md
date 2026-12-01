@@ -154,6 +154,8 @@ PowerShell 7; this worker has no Write or Edit tool. If no supported
 command-execution tool is available, return `failed` before the first mutation
 rather than simulating a write.
 
+The profile grant `write: temp` limits the file-write tool only. Under the closed `--direct-build-execute` order, the shell mutations the order authorizes (draft materialization, `openspec archive`, staging of the plan's owned paths, and the one commit) are the authorized writes, and the grant does not refuse them: the worker runs them when the order's checks hold, and refuses only on a failed check.
+
 When the order carries a draft section, materialize the drafts first, through
 the same command-execution tool, before step 0:
 
