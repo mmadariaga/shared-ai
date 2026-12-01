@@ -18,7 +18,7 @@ const registry = manifest.capabilities;
 function projected(harness) {
   const base = '/tmp/opencode/sai-capability-projection';
   const destinationRoot = Object.fromEntries(['commands', 'agents', 'sai', 'skills', 'config', 'root'].map(key => [key, path.join(base, harness, key)]));
-  return expandInstallManifest(manifest, { harness, repoRoot, destinationRoot });
+  return expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, projectScope: true });
 }
 
 test('all workers, generic agents and commands have canonical assignments', () => {

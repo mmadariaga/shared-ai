@@ -546,7 +546,7 @@ test('both harness projections install references, registry, wrappers, skill and
   for (const harness of ['claude', 'opencode']) {
     const destination = temp();
     const destinationRoot = Object.fromEntries(['root', 'sai', 'commands', 'skills', 'agents', 'config'].map(key => [key, path.join(destination, key)]));
-    const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot });
+    const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true });
     for (const suffix of ['skills/to-backlog/SKILL.md', 'skills/to-backlog/providers/github.md', 'skills/to-backlog/providers/registry.json', 'skills/to-backlog/providers/resolution.md', 'commands/to-backlog.md', 'sai/tools/to-backlog.js', 'sai/tools/to-backlog-github.js']) {
       assert.ok(projections.some(item => item.destinationPath.endsWith(path.join(...suffix.split('/')))), `${harness}: ${suffix}`);
     }

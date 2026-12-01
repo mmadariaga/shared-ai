@@ -26,6 +26,8 @@ function makeGoodFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-doctor-fr-'));
   fs.mkdirSync(path.join(dir, 'openspec'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'openspec', 'config.yaml'), 'schema: sai-workflow\n');
+  // A project's Claude Code wrappers belong to its git work tree, so the fixture is a repository.
+  require('child_process').execFileSync('git', ['init', '-q', dir]);
   return dir;
 }
 
@@ -62,7 +64,7 @@ describe('doctor fetch resolution', () => {
     const claudeBase = makeTempDir('sai-step1-fetch-claude-');
     const opencodeBase = makeTempDir('sai-step1-fetch-opencode-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
       installOpencode(opencodeBase);
       const { code, parsed } = await runDoctor({
         projectRoot,
@@ -83,13 +85,13 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
       for (const file of ['sai-2-design.md', 'sai-3-implement.md']) {
         assert.equal(fs.existsSync(path.join(claudeBase, 'sai', 'commands', file)), false);
       }
 
-      const wrapper = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
       fs.appendFileSync(wrapper, '\nFetch `@sai/commands/fr-test-x/command-bootstrap.md`\n');
 
       const targetDir = path.join(claudeBase, 'sai', 'commands', 'fr-test-x');
@@ -117,9 +119,9 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
-      const wrapper = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
       fs.appendFileSync(wrapper, '\nFetch `@sai/commands/fr-test-missing/command-bootstrap.md`\n');
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
@@ -145,7 +147,7 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
       const { code, parsed } = await runDoctor({ projectRoot, claudeBase, opencodeBase });
@@ -167,9 +169,9 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
-      const wrapper = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
       fs.appendFileSync(wrapper, '\nFetch `@skills/nonexistent/SKILL.md`\n');
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
@@ -209,7 +211,7 @@ describe('doctor fetch resolution', () => {
     const wrapperExploreRefs = {};
 
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
       installOpencode(opencodeBase);
 
       const { code, parsed } = await runDoctor({ projectRoot, claudeBase, opencodeBase });
@@ -230,8 +232,9 @@ describe('doctor fetch resolution', () => {
 
       for (const [sectionName, refs] of Object.entries(wrapperExploreRefs)) {
         const base = sectionName === '[Claude Code]' ? claudeBase : opencodeBase;
+        const commandsDir = sectionName === '[Claude Code]' ? path.join(projectRoot, '.claude', 'commands') : path.join(base, 'commands');
         for (const [wrapper, target] of refs) {
-          const source = fs.readFileSync(path.join(base, 'commands', wrapper), 'utf8');
+          const source = fs.readFileSync(path.join(commandsDir, wrapper), 'utf8');
            const fetchRoot = target.startsWith('adapters/') ? 'sai/' : 'sai/orchestration/workers/';
            assert.match(source, new RegExp(`Fetch \`@${fetchRoot}${target.replace(/[\\/.-]/g, '\\$&')}`),
              `${sectionName} ${wrapper} should use ${target}`);
@@ -298,7 +301,7 @@ describe('doctor fetch resolution', () => {
     const opencodeBase = makeTempDir('sai-dr-boot-opencode-');
     const utilities = ['explore', 'retire-docs', 'retrospective', 'status', 'worktree'];
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
       installOpencode(opencodeBase);
 
       for (const [base, harness, foreign] of [
@@ -339,7 +342,9 @@ describe('doctor fetch resolution', () => {
           `${harness} harness must not install a commit command bootstrap`);
         assert.equal(fs.existsSync(path.join(base, 'sai', 'commands', 'commit', 'body.md')), false,
           `${harness} harness must not install the retired commit body card`);
-        const buildWrapper = path.join(base, 'commands', 'sai-build.md');
+        const buildWrapper = harness === 'claude'
+          ? path.join(projectRoot, '.claude', 'commands', 'sai-build.md')
+          : path.join(base, 'commands', 'sai-build.md');
         assert.ok(fs.existsSync(buildWrapper), `${harness} harness should install sai-build.md`);
         assert.match(
           fs.readFileSync(buildWrapper, 'utf8'),

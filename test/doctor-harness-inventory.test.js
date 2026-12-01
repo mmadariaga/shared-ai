@@ -159,8 +159,8 @@ describe('doctor harness inventory', () => {
     try {
       installClaude(claudeBase);
 
-      const target = path.join(claudeBase, 'commands', 'sai-1-spec.md');
-      assert.ok(fs.existsSync(target), 'sai-1-spec.md should exist after install');
+      const target = path.join(claudeBase, 'sai', 'commands', 'implement', 'coordinator.md');
+      assert.ok(fs.existsSync(target), 'coordinator.md should exist after install');
       fs.unlinkSync(target);
 
       const opencodeBase = nonexistentPath('sai-harness-oc-nonexistent');
@@ -173,9 +173,9 @@ describe('doctor harness inventory', () => {
       const errorFile = claude.files.find(r => r.severity === 'error');
       assert.ok(errorFile, 'should have a file record with error severity for the missing file');
       assert.ok(
-        (errorFile.name && errorFile.name.includes('sai-1-spec.md')) ||
-        (errorFile.path && errorFile.path.includes('sai-1-spec.md')),
-        'error record should reference the deleted sai-1-spec.md'
+        (errorFile.name && errorFile.name.includes('coordinator.md')) ||
+        (errorFile.path && errorFile.path.includes('coordinator.md')),
+        'error record should reference the deleted coordinator.md'
       );
     } finally {
       fs.rmSync(projectRoot, { recursive: true, force: true });
@@ -190,6 +190,7 @@ describe('doctor harness inventory', () => {
       installClaude(claudeBase);
 
       const extra = path.join(claudeBase, 'commands', 'extra-user-file.md');
+      fs.mkdirSync(path.dirname(extra), { recursive: true });
       fs.writeFileSync(extra, '# User-added file\n');
 
       const opencodeBase = nonexistentPath('sai-harness-oc-nonexistent');
@@ -263,8 +264,13 @@ describe('doctor harness inventory', () => {
           `${harness} must not install a commit command bootstrap`);
         assert.equal(fs.existsSync(path.join(base, 'sai', 'commands', 'commit', 'body.md')), false,
           `${harness} must not install the retired commit body card`);
-        assert.ok(fs.existsSync(path.join(base, 'commands', 'sai-build.md')),
-          `${harness} should install sai-build.md`);
+        // Claude Code commands are installed per project, never in the user-global root.
+        if (harness === 'opencode') {
+          assert.ok(fs.existsSync(path.join(base, 'commands', 'sai-build.md')),
+            `${harness} should install sai-build.md`);
+        } else {
+          assert.equal(fs.existsSync(path.join(base, 'commands')), false, 'no user-global Claude commands');
+        }
         for (const card of ['coordinator.md', 'red-worker.md', 'green-worker.md', 'worker-common.md']) {
           assert.ok(fs.existsSync(path.join(base, 'sai', 'commands', 'implement', card)),
             `${harness} should install the implement card ${card}`);

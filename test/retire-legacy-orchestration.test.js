@@ -153,6 +153,7 @@ for (const [harness, install] of [['claude', installClaude], ['opencode', instal
     t.mock.method(console, 'warn', () => {});
     const fresh = fs.mkdtempSync(path.join(os.tmpdir(), `sai-retire-fresh-${harness}-`));
     const upgraded = fs.mkdtempSync(path.join(os.tmpdir(), `sai-retire-upgrade-${harness}-`));
+    const upgradedProject = fs.mkdtempSync(path.join(os.tmpdir(), `sai-retire-project-${harness}-`));
     try {
       install(fresh);
       const mine = RETIRED.filter(item => item.harnesses.includes(harness));
@@ -166,19 +167,23 @@ for (const [harness, install] of [['claude', installClaude], ['opencode', instal
         fs.mkdirSync(path.dirname(destination), { recursive: true });
         fs.writeFileSync(destination, item.destination.endsWith('command-bootstrap.md') ? recognized : 'customized by the user\n');
       }
-      install(upgraded);
+      if (harness === 'claude') installClaude(upgraded, { projectPath: upgradedProject });
+      else install(upgraded);
       for (const item of mine) {
         const destination = path.join(upgraded, 'sai', item.destination);
         assert.equal(fs.existsSync(destination), false, `${item.destination} is declared retired and is removed regardless of contents`);
       }
+      // Claude Code commands are project-only: the wrappers live in the project that setup refreshes.
+      const commandsDir = harness === 'claude' ? path.join(upgradedProject, '.claude', 'commands') : path.join(upgraded, 'commands');
       for (const wrapper of ['sai-explore', 'sai-retire-docs', 'sai-status', 'sai-worktree']) {
-        const installed = fs.readFileSync(path.join(upgraded, 'commands', `${wrapper}.md`), 'utf8');
+        const installed = fs.readFileSync(path.join(commandsDir, `${wrapper}.md`), 'utf8');
         assert.doesNotMatch(installed, RETIRED_NAMES, `${wrapper} points at no retired file after the upgrade`);
         assert.match(installed, /Fetch `@sai\/commands\/[a-z-]+\/body\.md` and follow it exactly/);
       }
     } finally {
       fs.rmSync(fresh, { recursive: true, force: true });
       fs.rmSync(upgraded, { recursive: true, force: true });
+      fs.rmSync(upgradedProject, { recursive: true, force: true });
     }
   });
 }

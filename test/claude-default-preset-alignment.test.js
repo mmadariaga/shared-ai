@@ -48,7 +48,7 @@ function projections(harness) {
   const destinationRoot = Object.fromEntries(
     ['agents', 'commands', 'config', 'sai', 'skills', 'root'].map(key => [key, path.join(base, key)]),
   );
-  return { base, entries: asLinux(() => expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot: harness === 'claude' ? '/home/test/.claude' : '/home/test/.config/opencode' })) };
+  return { base, entries: asLinux(() => expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot: harness === 'claude' ? '/home/test/.claude' : '/home/test/.config/opencode', projectScope: true })) };
 }
 
 test('all 37 Claude shipped roles match the audit-renumbered OPUS preset exactly', () => {

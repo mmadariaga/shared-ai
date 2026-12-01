@@ -374,12 +374,20 @@ The defaults do not impose a strict capability ranking between phases. See
 ### Per project installation / override
 
 Use `setup` for project-specific models. For custom instructions, a project-local
-command or agent overrides the global file with the same name:
+command or agent overrides the global file with the same name, except Claude Code
+commands, which have no global file:
 
 | Harness | Commands | Agents |
 |---------|----------|--------|
 | opencode | `.opencode/commands/` | `.opencode/agents/` |
-| Claude Code | `.claude/commands/` | `.claude/agents/` |
+| Claude Code | `.claude/commands/` (project only) | `.claude/agents/` |
+
+On Claude Code the SAI commands exist only in each project's `.claude/commands/`:
+the installer never writes them to the user-global root, and it removes any copy
+left there, because Claude Code would run that copy instead of the project wrapper.
+Run `setup <project-path>` in each project that needs them. A repository without
+`setup` has no SAI commands on Claude Code, and the installer outside a git
+repository only installs the global parts.
 
 Put custom instructions after the standalone comment in a managed command or agent:
 
@@ -393,9 +401,10 @@ byte after that comment. Everything else is overwritten with the current
 definition. Older files without the comment retain only their model/reasoning
 settings; other edits are overwritten, without a backup.
 
-Running the installer also refreshes existing SAI command and agent overrides in
-the current project. Run `setup <project-path>` to refresh another project; no
-local overrides are created unless you customize models. Unrelated filenames
+Running the installer also refreshes the SAI command and agent overrides in the
+current git repository, and creates its missing Claude Code command wrappers.
+Run `setup <project-path>` to refresh another project; on opencode no local
+overrides are created unless you customize models. Unrelated filenames
 and symbolic links are left alone. Other projects are not scanned.
 
 Retired files are different from current overrides: installation and setup delete

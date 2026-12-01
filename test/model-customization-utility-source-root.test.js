@@ -117,7 +117,30 @@ test('utility without a local override persists from the global commands directo
   }
 });
 
-test('utility without a local override persists from the global commands directory on claude', () => {
+test('utility without a local override persists from the global commands directory on opencode', () => {
+  for (const name of UTILITY_NAMES) {
+    const fixture = makeFixture();
+    fs.writeFileSync(path.join(fixture.globalCommandRoot, `${name}.md`), opencodeCommandSource(name));
+    const result = materializeLocalOverride({
+      agentName: name,
+      settings: { model: 'opencode-go/glm-5.2', variant: 'high' },
+      projectPath: fixture.projectPath,
+      globalAgentRoot: fixture.globalAgentRoot,
+      globalCommandRoot: fixture.globalCommandRoot,
+      harness: 'opencode',
+      family: 'utility',
+    });
+    assert.equal(result.status, 'persisted', `${name}: utility must persist from the global commands directory`);
+    assert.equal(
+      result.destination,
+      path.join(fixture.projectPath, '.opencode', 'commands', `${name}.md`),
+      `${name}: utility destination stays under .opencode/commands`
+    );
+    assert.match(fs.readFileSync(result.destination, 'utf8'), new RegExp(`Utility body of ${name}`), `${name}: source body is preserved`);
+  }
+});
+
+test('a Claude Code command without its project wrapper is skipped, never written from the unrendered package source', () => {
   for (const name of UTILITY_NAMES) {
     const fixture = makeFixture();
     fs.writeFileSync(path.join(fixture.globalCommandRoot, `${name}.md`), claudeCommandSource(name));
@@ -130,15 +153,9 @@ test('utility without a local override persists from the global commands directo
       harness: 'claude',
       family: 'utility',
     });
-    assert.equal(result.status, 'persisted', `${name}: utility must persist from the global commands directory`);
-    assert.equal(
-      result.destination,
-      path.join(fixture.projectPath, '.claude', 'commands', `${name}.md`),
-      `${name}: utility destination stays under .claude/commands`
-    );
-    const written = fs.readFileSync(result.destination, 'utf8');
-    assert.match(written, /model: sonnet\neffort: medium/);
-    assert.match(written, new RegExp(`Utility body of ${name}`), `${name}: source body is preserved`);
+    assert.equal(result.status, 'skipped', `${name}: no wrapper, no write`);
+    assert.equal(result.reason, 'missing-project-wrapper');
+    assert.equal(fs.existsSync(path.join(fixture.projectPath, '.claude', 'commands', `${name}.md`)), false);
   }
 });
 
@@ -195,7 +212,12 @@ test('utility ignores a same-named file in the global agents directory', () => {
       harness,
       family: 'utility',
     });
-    assert.deepEqual(result, {
+    assert.deepEqual(result, harness === 'claude' ? {
+      status: 'skipped',
+      agent: name,
+      reason: 'missing-project-wrapper',
+      diagnostic: `Skipped ${name}: its project wrapper is missing; run setup for this project first.`,
+    } : {
       status: 'skipped',
       agent: name,
       reason: 'missing-source',
@@ -220,12 +242,8 @@ test('a genuinely absent global source still returns skipped missing-source for 
       harness,
       family: 'utility',
     });
-    assert.deepEqual(result, {
-      status: 'skipped',
-      agent: name,
-      reason: 'missing-source',
-      diagnostic: `Skipped ${name}: installed source is unavailable.`,
-    });
+    assert.equal(result.status, 'skipped');
+    assert.equal(result.reason, harness === 'claude' ? 'missing-project-wrapper' : 'missing-source');
     const localDir = harness === 'claude'
       ? path.join(fixture.projectPath, '.claude', 'commands')
       : path.join(fixture.projectPath, '.opencode', 'commands');
@@ -283,6 +301,11 @@ test('worker, agent, and command families keep their existing source roots', () 
       harness,
       family: 'command',
     });
+    if (harness === 'claude') {
+      // A Claude Code command is patched only where its project wrapper already exists.
+      assert.equal(commandResult.reason, 'missing-project-wrapper');
+      continue;
+    }
     assert.equal(commandResult.status, 'persisted', `${harness}: command still reads the global commands directory`);
     assert.equal(commandResult.destination, path.join(commandFixture.projectPath, agentsDir, 'commands', `${commandName}.md`));
   }
@@ -319,7 +342,7 @@ test('OpenCode agent customization reads combined legacy models and writes separ
     'user-requested customization never rewrites the installed source');
 });
 
-test('adapter createLocalOverride persists a utility without a local override from the global commands directory', () => {
+test('adapter createLocalOverride persists a utility without a local override from the global commands directory on opencode', () => {
   const name = 'sai-retire-docs';
   const opencodeFixture = makeFixture();
   fs.writeFileSync(path.join(opencodeFixture.globalCommandRoot, `${name}.md`), opencodeCommandSource(name));
@@ -347,15 +370,14 @@ test('adapter createLocalOverride persists a utility without a local override fr
     globalAgentRoot: claudeFixture.globalAgentRoot,
     globalCommandRoot: claudeFixture.globalCommandRoot,
   });
-  const claudeResult = claude.createLocalOverride(
-    { family: 'utility', name },
-    { model: 'sonnet', effort: 'medium' }
-  );
+  const claudeMissing = claude.createLocalOverride({ family: 'utility', name }, { model: 'sonnet', effort: 'medium' });
+  assert.equal(claudeMissing.reason, 'missing-project-wrapper');
+  const wrapper = path.join(claudeFixture.projectPath, '.claude', 'commands', `${name}.md`);
+  fs.mkdirSync(path.dirname(wrapper), { recursive: true });
+  fs.writeFileSync(wrapper, claudeCommandSource(name));
+  const claudeResult = claude.createLocalOverride({ family: 'utility', name }, { model: 'sonnet', effort: 'medium' });
   assert.equal(claudeResult.status, 'persisted');
-  assert.equal(
-    claudeResult.destination,
-    path.join(claudeFixture.projectPath, '.claude', 'commands', `${name}.md`)
-  );
+  assert.equal(claudeResult.destination, wrapper);
   assert.match(fs.readFileSync(claudeResult.destination, 'utf8'), /model: sonnet\neffort: medium/);
 
   void os.tmpdir();

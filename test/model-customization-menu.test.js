@@ -2944,6 +2944,13 @@ function writeGlobalCommand(fixture, harness, command, contents) {
   fs.writeFileSync(path.join(root, `${command}.md`), contents);
 }
 
+// A Claude Code command is patched in its project wrapper, which `setup` creates; the user-global root holds none.
+function seedProjectWrapper(fixture, command, contents) {
+  const dir = path.join(fixture.projectPath, '.claude', 'commands');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${command}.md`), contents);
+}
+
 function claudeAgentSource(agent = PERSIST_CLAUDE_AGENT) {
   return [
     '---',
@@ -3844,6 +3851,7 @@ test('claude command createLocalOverride persists the selected model and effort 
   const fixture = makePersistenceFixture();
   try {
     writeGlobalCommand(fixture, 'claude', PERSIST_CLAUDE_COMMAND, claudeCommandSource());
+    seedProjectWrapper(fixture, PERSIST_CLAUDE_COMMAND, claudeCommandSource());
     const adapter = createClaudeAdapter({
       repoRoot: fixture.packageRoot,
       projectPath: fixture.projectPath,
@@ -3910,6 +3918,7 @@ test('a command frontmatter lacking tunable keys gains the selected model and ef
     try {
       const command = harness === 'claude' ? PERSIST_CLAUDE_COMMAND : PERSIST_OPENCODE_COMMAND;
       writeGlobalCommand(fixture, harness, command, descriptionOnlyCommandSource(command));
+      if (harness === 'claude') seedProjectWrapper(fixture, command, descriptionOnlyCommandSource(command));
       const createAdapter = harness === 'claude' ? createClaudeAdapter : createOpencodeAdapter;
       const adapter = createAdapter({
         repoRoot: fixture.packageRoot,
@@ -4011,6 +4020,7 @@ test('a command declaring a model outside the settings catalog is retuned to the
       '',
     ].join('\n');
     writeGlobalCommand(fixture, 'claude', PERSIST_CLAUDE_COMMAND, source);
+    seedProjectWrapper(fixture, PERSIST_CLAUDE_COMMAND, source);
     const adapter = createClaudeAdapter({
       repoRoot: fixture.packageRoot,
       projectPath: fixture.projectPath,
@@ -4119,6 +4129,7 @@ test('command patch sources resolve through the injected global command roots an
       const command = harness === 'claude' ? PERSIST_CLAUDE_COMMAND : PERSIST_OPENCODE_COMMAND;
       const source = harness === 'claude' ? claudeCommandSource() : opencodeCommandSource();
       writeGlobalCommand(fixture, harness, command, source);
+      if (harness === 'claude') seedProjectWrapper(fixture, command, source);
       const globalCommandRoot = harness === 'claude' ? fixture.claudeGlobalCommandRoot : fixture.opencodeGlobalCommandRoot;
       const globalAgentRoot = harness === 'claude' ? fixture.claudeGlobalRoot : fixture.opencodeGlobalRoot;
       const commandRootBefore = snapshotTree(globalCommandRoot);
@@ -4175,8 +4186,11 @@ test('flow: command targets with no source or invalid frontmatter are reported i
     for (const command of [missing, invalid, valid]) {
       fs.writeFileSync(path.join(commandSourceDir, `${command}.md`), '');
     }
-    writeGlobalCommand(fixture, 'claude', valid, claudeCommandSource(valid));
-    writeGlobalCommand(fixture, 'claude', invalid, 'no frontmatter block here\njust a body\n');
+    // A Claude Code command is patched only where its project wrapper exists: setup creates it.
+    const projectCommands = path.join(fixture.projectPath, '.claude', 'commands');
+    fs.mkdirSync(projectCommands, { recursive: true });
+    fs.writeFileSync(path.join(projectCommands, `${valid}.md`), claudeCommandSource(valid));
+    fs.writeFileSync(path.join(projectCommands, `${invalid}.md`), 'no frontmatter block here\njust a body\n');
     const answers = ['Model customization', 'Customize models', 'Claude Code', 'Orchestrators'];
     const result = await runPostSetupMenu({
       projectPath: fixture.projectPath,
@@ -4197,8 +4211,8 @@ test('flow: command targets with no source or invalid frontmatter are reported i
     const commandsDir = path.join(fixture.projectPath, '.claude', 'commands');
     assert.equal(fs.existsSync(path.join(commandsDir, `${missing}.md`)), false,
       'the skipped command writes no destination');
-    assert.equal(fs.existsSync(path.join(commandsDir, `${invalid}.md`)), false,
-      'the invalid-frontmatter command writes no destination');
+    assert.equal(fs.readFileSync(path.join(commandsDir, `${invalid}.md`), 'utf8'), 'no frontmatter block here\njust a body\n',
+      'the invalid-frontmatter command is left unchanged');
     assert.equal(fs.existsSync(path.join(commandsDir, `${valid}.md`)), true,
       'the remaining valid command is still persisted after the skipped and failed targets');
     assert.match(

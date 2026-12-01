@@ -33,8 +33,19 @@ function asLinux(action) {
 const legacyCommand = (harness, newName) => fs.readFileSync(path.join(__dirname, 'fixtures', 'audit-legacy-commands', harness, `${newName}.md`), 'utf8');
 
 for (const harness of ['claude', 'opencode']) {
-  const install = base => asLinux(() => harness === 'claude' ? flow.installClaude(base) : flow.installOpencode(base));
+  // Claude Code commands live in the project (`<base>/project/.claude/commands`), never in the user-global root.
+  const projectOf = base => path.join(base, 'project');
+  const install = base => asLinux(() => {
+    if (harness === 'claude') {
+      fs.mkdirSync(projectOf(base), { recursive: true });
+      return flow.installClaude(base, { projectPath: projectOf(base) });
+    }
+    return flow.installOpencode(base);
+  });
   const enumerate = base => harness === 'claude' ? uninstall.enumerateClaude(base) : uninstall.enumerateOpencode(base);
+  const currentDir = (base, folder) => harness === 'claude' && folder === 'commands'
+    ? path.join(projectOf(base), '.claude', 'commands')
+    : path.join(base, folder);
   function fixture(t) {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-audit-renumber-'));
     t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -45,8 +56,8 @@ for (const harness of ['claude', 'opencode']) {
     install(base);
     for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
       for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
-        assert.ok(fs.existsSync(path.join(base, folder, `${newName}${suffix}.md`)));
-        assert.ok(!fs.existsSync(path.join(base, folder, `${oldName}${suffix}.md`)));
+        assert.ok(fs.existsSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`)));
+        assert.ok(!fs.existsSync(path.join(currentDir(base, folder), `${oldName}${suffix}.md`)));
       }
     }
     const review = fs.readFileSync(path.join(base, 'sai/commands/review/steps/close-review-outcome.md'), 'utf8');
@@ -64,7 +75,7 @@ for (const harness of ['claude', 'opencode']) {
       for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
         index++;
         for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
-          const destination = path.join(base, folder, `${newName}${suffix}.md`);
+          const destination = path.join(currentDir(base, folder), `${newName}${suffix}.md`);
           factory.set(destination, fs.readFileSync(destination, 'utf8'));
           // A pre-renumbering definition also used the legacy opencode helper
           // grants. Keep this a historical fixture, not a hypothetical hybrid.
@@ -75,7 +86,7 @@ for (const harness of ['claude', 'opencode']) {
           const tunable = harness === 'claude' ? 'effort: high' : folder === 'agents' ? 'variant: custom' : '';
           const customized = source.replace(/^(?:effort|variant):.*\r?\n/gm, '')
             .replace(/^model:.*$/m, `model: role-${index}${harness === 'opencode' && folder === 'commands' ? '#custom' : ''}${tunable ? '\n' + tunable : ''}`);
-          fs.writeFileSync(path.join(base, folder, `${oldName}${suffix}.md`), customized);
+          fs.writeFileSync(path.join(currentDir(base, folder), `${oldName}${suffix}.md`), customized);
           if (!destinationExists) fs.unlinkSync(destination);
           else fs.writeFileSync(destination, source.replaceAll(oldName, newName).replace(/^model:.*$/m, 'model: destination-owned'));
         }
@@ -93,10 +104,10 @@ for (const harness of ['claude', 'opencode']) {
       for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
         index++;
         for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
-          assert.ok(!fs.existsSync(path.join(base, folder, `${oldName}${suffix}.md`)));
-          const installed = fs.readFileSync(path.join(base, folder, `${newName}${suffix}.md`), 'utf8');
+          assert.ok(!fs.existsSync(path.join(currentDir(base, folder), `${oldName}${suffix}.md`)));
+          const installed = fs.readFileSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`), 'utf8');
           if (destinationExists) assert.match(installed, /model: destination-owned/);
-          else assert.equal(installed, factory.get(path.join(base, folder, `${newName}${suffix}.md`)), 'a replacement gets shipped defaults, not obsolete tunables');
+          else assert.equal(installed, factory.get(path.join(currentDir(base, folder), `${newName}${suffix}.md`)), 'a replacement gets shipped defaults, not obsolete tunables');
         }
         assert.equal(migrated[`command:${newName}`].model, destinationExists ? 'preset-destination' : `preset-${index}`);
         assert.equal(migrated[`worker:${newName}-worker`].model, `worker-${index}`);
@@ -109,8 +120,9 @@ for (const harness of ['claude', 'opencode']) {
     install(base);
     for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
       for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
-        const source = fs.readFileSync(path.join(base, folder, `${newName}${suffix}.md`), 'utf8').replaceAll(newName, oldName) + '\nUser-owned instructions.\n';
+        const source = fs.readFileSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`), 'utf8').replaceAll(newName, oldName) + '\nUser-owned instructions.\n';
         const legacy = path.join(base, folder, `${oldName}${suffix}.md`);
+        fs.mkdirSync(path.dirname(legacy), { recursive: true });
         fs.writeFileSync(legacy, source);
       }
     }
@@ -134,9 +146,10 @@ for (const harness of ['claude', 'opencode']) {
   test(`${harness}: preparation does not transfer retired tunables and uninstall still recognizes historical files`, t => {
     const base = fixture(t);
     install(base);
-    const destination = path.join(base, 'commands/sai-5-security.md');
+    const destination = path.join(currentDir(base, 'commands'), 'sai-5-security.md');
     const legacy = path.join(base, 'commands/sai-6-security.md');
     const previous = legacyCommand(harness, 'sai-5-security').replaceAll('sai-5-security', 'sai-6-security').replace(/^model:.*$/m, 'model: custom-before-cleanup');
+    fs.mkdirSync(path.dirname(legacy), { recursive: true });
     fs.writeFileSync(legacy, previous);
     fs.unlinkSync(destination);
     require('../bin/audit-name-migration').prepare(base);

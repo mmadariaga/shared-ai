@@ -282,6 +282,9 @@ test('E7 Save preset records the passthrough state of every Claude Code row, and
     // Load: the saved routing wins in both directions; an older entry without the value leaves the line alone.
     writeLocalAgent(dirs, OTHER_WORKER, []);
     writeLocalAgent(dirs, 'sai-3-red-worker', ['harness: opencode']);
+    // A Claude Code command is patched only where its project wrapper exists (setup creates it).
+    fs.mkdirSync(path.dirname(dirs.localCommand(COMMAND)), { recursive: true });
+    fs.writeFileSync(dirs.localCommand(COMMAND), commandText(COMMAND));
     fs.writeFileSync(path.join(dirs.presets, 'load.json'), JSON.stringify({
       [`worker:${WORKER}`]: { model: 'sonnet', effort: 'medium', harness: null },
       [`worker:${OTHER_WORKER}`]: { model: 'opus', effort: 'high', harness: 'opencode' },

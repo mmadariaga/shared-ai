@@ -109,7 +109,8 @@ const UNKNOWN_PROFILE_VALUE = 'Unknown';
 const DEFAULT_PACKAGE_ROOT = path.join(__dirname, '..');
 // The Claude Code global roots follow the shared resolver (`CLAUDE_CONFIG_DIR`, else `~/.claude`).
 const DEFAULT_CLAUDE_GLOBAL_AGENT_ROOT = path.join(resolveGlobalRoot('claude'), 'agents');
-const DEFAULT_CLAUDE_GLOBAL_COMMAND_ROOT = path.join(resolveGlobalRoot('claude'), 'commands');
+// Claude Code commands have no user-global copy: their source and factory settings are the package source.
+const DEFAULT_CLAUDE_COMMAND_SOURCE_ROOT = path.join(DEFAULT_PACKAGE_ROOT, 'commands', 'claude');
 
 function resolveOpencodeBaseForCustomization() {
   try {
@@ -542,6 +543,16 @@ function materializeLocalOverride({
     if (destinationExists) {
       currentText = fs.readFileSync(destination, 'utf8');
     } else {
+      // A Claude Code command has no installed copy to start from: its source carries unrendered placeholders, so
+      // the project wrapper must exist (created by `setup <dir>`) before a setting can be written to it.
+      if (harness === 'claude' && familyDirectory === 'commands') {
+        return {
+          status: 'skipped',
+          agent: agentName,
+          reason: 'missing-project-wrapper',
+          diagnostic: `Skipped ${agentName}: its project wrapper is missing; run setup for this project first.`,
+        };
+      }
       const sourceRoot = family === 'command' || family === 'utility' ? globalCommandRoot : globalAgentRoot;
       const source = path.join(sourceRoot, `${agentName}.md`);
       if (!fs.existsSync(source)) {
@@ -1359,7 +1370,7 @@ function createClaudeAdapter({
   projectPath = process.cwd(),
   packageRoot = DEFAULT_PACKAGE_ROOT,
   globalAgentRoot = DEFAULT_CLAUDE_GLOBAL_AGENT_ROOT,
-  globalCommandRoot = DEFAULT_CLAUDE_GLOBAL_COMMAND_ROOT,
+  globalCommandRoot = DEFAULT_CLAUDE_COMMAND_SOURCE_ROOT,
   loadManifest: loadManifestOverride = loadInstallManifest,
   promptChoice = promptSelect,
   settingsCatalog = CLAUDE_SETTINGS_CATALOG,
@@ -1653,7 +1664,7 @@ async function runPostSetupMenuInternal({
   packageRoot = DEFAULT_PACKAGE_ROOT,
   claudeGlobalAgentRoot = DEFAULT_CLAUDE_GLOBAL_AGENT_ROOT,
   opencodeGlobalAgentRoot,
-  claudeGlobalCommandRoot = DEFAULT_CLAUDE_GLOBAL_COMMAND_ROOT,
+  claudeGlobalCommandRoot = DEFAULT_CLAUDE_COMMAND_SOURCE_ROOT,
   opencodeGlobalCommandRoot,
   claudePresetDir,
   opencodePresetDir,

@@ -1474,39 +1474,120 @@ function globalInstallRoot(harness) {
   return harness === 'claude' ? CLAUDE_BASE : resolveOpencodeBase();
 }
 
-function expandForInstall(harness, roots, repoRoot = REPOSITORY_ROOT, installRoot = roots.base) {
+function expandForInstall(harness, roots, repoRoot = REPOSITORY_ROOT, installRoot = roots.base, projectScope = false) {
   const manifest = loadInstallManifest(repoRoot);
   return expandInstallManifest(manifest, {
     harness,
     repoRoot,
     destinationRoot: destinationRoots(harness, roots),
     installRoot,
+    projectScope,
   });
 }
 
 function projectOverrideProjections(harness, projectPath, repoRoot = REPOSITORY_ROOT, installRoot = globalInstallRoot(harness)) {
   const base = path.resolve(projectPath, harness === 'claude' ? '.claude' : '.opencode');
-  return expandForInstall(harness, { base }, repoRoot, installRoot)
+  return expandForInstall(harness, { base }, repoRoot, installRoot, true)
     .filter(projection => ['customizable-copy', 'tunable-seed'].includes(projection.strategy));
 }
 
+// The projections that exist only in a project (`scope: "project"`), expanded for the given root.
+function projectOnlyProjections(harness, base, repoRoot = REPOSITORY_ROOT) {
+  return expandForInstall(harness, { base }, repoRoot, base, true).filter(projection => projection.scope === 'project');
+}
+
+function sameRealPath(left, right) {
+  const real = (target) => {
+    try { return fs.realpathSync(target); } catch { return path.resolve(target); }
+  };
+  return real(left) === real(right);
+}
+
+// The top-level directory of the git work tree that contains `directory`, or null outside any repository.
+function gitTopLevel(directory) {
+  const result = childProcess.spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  if (result.error || result.status !== 0) return null;
+  const top = result.stdout.trim();
+  return top === '' ? null : top;
+}
+
+// A project-only command is removed from the user-global root: it would shadow the project wrappers.
+// Claude Code commands are installed per project only; a directory or linked path is left in place with a notice.
+function retireProjectOnlyUserRootFiles(targetPath, notices) {
+  for (const projection of projectOnlyProjections('claude', targetPath)) {
+    let stat;
+    try { stat = fs.lstatSync(projection.destinationPath); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      continue;
+    }
+    if (!stat.isFile() && !stat.isSymbolicLink()) {
+      emitInstallerNotice(notices, `Skipped retired user-root command: ${projection.destinationPath} is a directory; no recursive deletion was performed.`);
+      continue;
+    }
+    fs.unlinkSync(projection.destinationPath);
+    emitInstallerNotice(notices, `Retired user-root command ${projection.destinationPath}: Claude Code commands are installed per project; run setup <dir> to install them in a project.`);
+  }
+}
+
+// Every ancestor of `destination` below `base` must be a real directory, and the destination itself a regular file
+// when it exists; anything else is reported and left unchanged. Missing ancestors are created on write.
+function projectWriteIsSafe(base, destination, notices) {
+  const relativeDirectories = path.relative(base, path.dirname(destination)).split(path.sep).filter(Boolean);
+  let current = base;
+  for (const part of relativeDirectories) {
+    current = path.join(current, part);
+    let stat;
+    try { stat = fs.lstatSync(current); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return true;
+    }
+    if (!stat.isDirectory()) {
+      emitInstallerNotice(notices, `Skipped project-local definition: ${current} is a symbolic link or other non-regular path.`);
+      return false;
+    }
+  }
+  let stat;
+  try { stat = fs.lstatSync(destination); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return true;
+  }
+  if (!stat.isFile()) {
+    emitInstallerNotice(notices, `Skipped project-local definition: ${destination} is a symbolic link or other non-regular path.`);
+    return false;
+  }
+  return true;
+}
+
 // Updating the global installation cannot refresh the local definitions that
-// shadow it. Refresh only existing, manifest-owned files in the named project.
+// shadow it. Refresh the existing, manifest-owned files in the named project.
+// Project-only projections (Claude Code commands) are also created when missing.
 function refreshProjectOverrides(harness, projectPath, { notices, installRoot } = {}) {
+  // A project that does not exist is not created by a refresh.
+  if (!fs.existsSync(projectPath)) return;
   const base = path.resolve(projectPath, harness === 'claude' ? '.claude' : '.opencode');
+  const userRoot = installRoot || globalInstallRoot(harness);
+  // A project whose `.claude` is the user-global root would write user-root wrappers again, so nothing is written there.
+  if (harness === 'claude' && sameRealPath(base, userRoot)) {
+    emitInstallerNotice(notices, `Skipped project-local Claude Code commands: ${base} is the Claude Code user root, so no project wrapper is written there.`);
+    return;
+  }
   let baseStat;
   try { baseStat = fs.lstatSync(base); } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    return;
+    if (harness !== 'claude') return;
   }
   // Retirement cleanup trusts its root, so a linked project root is skipped
   // before any retired or current definition is touched.
-  if (!baseStat.isDirectory()) {
+  if (baseStat && !baseStat.isDirectory()) {
     emitInstallerNotice(notices, `Skipped project-local definitions: ${base} is a symbolic link or other non-regular path.`);
     return;
   }
-  cleanupRetiredProjections(harness, { base }, { notices });
+  if (baseStat) cleanupRetiredProjections(harness, { base }, { notices });
   for (const projection of projectOverrideProjections(harness, projectPath, REPOSITORY_ROOT, installRoot)) {
+    if (projection.scope === 'project') {
+      if (projectWriteIsSafe(base, projection.destinationPath, notices)) installProjection(projection, base, notices);
+      continue;
+    }
     let safe = true;
     for (const candidate of [path.dirname(projection.destinationPath), projection.destinationPath]) {
       let stat;
@@ -1639,6 +1720,7 @@ function installClaude(destBase, { projectPath, notices } = {}) {
   require('./audit-name-migration').prepare(targetPath);
   cleanupRetiredProjections('claude', { base: targetPath }, { notices });
   for (const projection of expandForInstall('claude', { base: targetPath })) installProjection(projection, targetPath);
+  retireProjectOnlyUserRootFiles(targetPath, notices);
   if (projectPath) refreshProjectOverrides('claude', projectPath, { notices, installRoot: targetPath });
 
   writeVersionMarker(targetPath);
@@ -2008,8 +2090,12 @@ async function main() {
   const notices = [];
 
   if (choices.includes('Claude Code')) {
-    installClaude(undefined, { projectPath: process.cwd(), notices });
-    console.log(`Claude commands installed to: ${path.join(CLAUDE_BASE, 'commands')}`);
+    const claudeProjectRoot = gitTopLevel(process.cwd());
+    installClaude(undefined, { projectPath: claudeProjectRoot || undefined, notices });
+    console.log('Claude commands are installed per project: run setup <dir> in each project that needs them.');
+    if (!claudeProjectRoot) {
+      emitInstallerNotice(notices, 'This directory is outside a git repository, so no project wrapper was installed: run setup <dir> in each project that needs shared-ai commands.');
+    }
     console.log(`Claude SAI commands/instructions installed to: ${path.join(CLAUDE_BASE, 'sai')}`);
     console.log(`Claude skills installed to: ${path.join(CLAUDE_BASE, 'skills')}`);
   }
@@ -2063,6 +2149,8 @@ module.exports = {
   installOpencode,
   refreshProjectOverrides,
   projectOverrideProjections,
+  projectOnlyProjections,
+  gitTopLevel,
   copyOpencodeConfig,
   main,
   promptChecklist,
