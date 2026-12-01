@@ -16,7 +16,7 @@ const cards = [
   ['plan/coordinator.md', null, { claude: 110899, opencode: 111849 }],
   ['spec/worker.md', 'sai-1-spec-proposal-worker', { claude: 54336, opencode: 54477 }],
   ['design/worker.md', 'sai-2-design-worker', { claude: 44111, opencode: 44252 }],
-  ['design/red-worker.md', 'sai-2-red-worker', { claude: 39871, opencode: 40012 }],
+  ['design/red-worker.md', 'sai-2-red-worker', { claude: 40128, opencode: 40269 }],
 ];
 
 function project(harness, cwd) {

@@ -70,7 +70,7 @@ changed_files: string[]
 
 ## Author boundary
 
-Fetch `@sai/policies/worker-report-author.md`
+Fetch? `@sai/policies/worker-report-author.md` when you save a report file as a routed worker, and again at the next report if the loaded copy has left your context.
 
 ## Direct Build role fields
 
@@ -89,13 +89,13 @@ unrecoverable: boolean
 
 ## Receiver boundary
 
-Fetch `@sai/policies/worker-report-receiver.md`
+Fetch? `@sai/policies/worker-report-receiver.md` before your first creation, continuation, or disposal of a subagent. Fetch it again before your next subagent operation, report receipt, report watch, or undelivered-report recovery if the loaded copy has left your context.
 
 The receiver file also owns § Invalid reports and § Undelivered reports.
 
 ## Budget agents
 
-Fetch `@sai/policies/worker-report-budget.md`
+Fetch? `@sai/policies/worker-report-budget.md` before your first creation, continuation, or disposal of a subagent, or at your first task if you are a budget agent. Fetch it again before your next such point, helper report acceptance, report watch, or undelivered-report recovery if the loaded copy has left your context.
 
 ## Recovery and lifetime
 
