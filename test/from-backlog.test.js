@@ -348,20 +348,24 @@ test('detect starts no process and needs no provider CLI, credentials, or networ
 test('explore loads the issue URL import only on an invocation turn, after detect, with the work question and retry/stop failures', () => {
   const body = fs.readFileSync(path.join(root, 'sai/commands/explore/body.md'), 'utf8');
   const intake = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-intake.md'), 'utf8');
-  const step = body.slice(body.indexOf('Issue URL import:'));
+  const importStep = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-url-import.md'), 'utf8');
+  const trigger = body.slice(body.indexOf('Issue URL import:'), body.indexOf('## Run'));
   assert.ok(body.indexOf('Chat language:') < body.indexOf('Issue URL import:'), 'runs after the resets and the chat language read');
-  for (const pattern of [/only on an invocation turn/, /a recovery load never runs it/, /exactly one `https:\/\/` URL/, /detect <registry> --input-file <path>/, /no network, provider CLI, or credentials/, /`verdict` alone decides/, /announces the import/, /@skills\/from-backlog\/SKILL\.md/, /`work`\/`context` question of `steps\/issue-intake\.md`/, /`retry` and `stop`/, /`continue without import`/, /starts no route/]) assert.match(step, pattern);
-  assert.match(step, /skips the skill's §3 full presentation and §4 project assessment/);
-  assert.match(step, /reports `ready_to_propose_form: true`/);
-  assert.match(step, /`change-document\.js sections`/);
+  // The load is lazy: body.md keeps the trigger and loads the import rules only when it holds.
+  for (const pattern of [/only on an invocation turn/, /a recovery load never runs it/, /exactly one `https:\/\/` URL/, /Fetch\? `@sai\/commands\/explore\/steps\/issue-url-import\.md`/]) assert.match(trigger, pattern);
+  assert.ok(!trigger.includes('detect'), 'the import rules stay out of the always loaded card');
+  for (const pattern of [/detect <registry> --input-file <path>/, /no network, provider CLI, or credentials/, /`verdict` alone decides/, /announces the import/, /@skills\/from-backlog\/SKILL\.md/, /`work`\/`context` question of `steps\/issue-intake\.md`/, /`retry` and `stop`/, /`continue without import`/, /starts no route/]) assert.match(importStep, pattern);
+  assert.match(importStep, /skips the skill's §3 full presentation and §4 project assessment/);
+  assert.match(importStep, /reports `ready_to_propose_form: true`/);
+  assert.match(importStep, /`change-document\.js sections`/);
   assert.match(intake, /issue URL that the load of `body\.md` imported/);
 });
 
 test('the mature issue fast path skips the from-backlog presentation and assessment but the skill keeps its own flow', () => {
-  const body = fs.readFileSync(path.join(root, 'sai/commands/explore/body.md'), 'utf8');
+  const importStep = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-url-import.md'), 'utf8');
   const skill = fs.readFileSync(path.join(root, 'skills/universal/from-backlog/SKILL.md'), 'utf8');
-  assert.match(body, /Every other issue keeps the skill's §3 and §4/);
-  assert.match(body, /the full issue text appears once, in the final document/);
+  assert.match(importStep, /Every other issue keeps the skill's §3 and §4/);
+  assert.match(importStep, /the full issue text appears once, in the final document/);
   assert.match(skill, /## 3\. Incorporate with provenance/);
   assert.match(skill, /## 4\. Assess against the current project/);
 });

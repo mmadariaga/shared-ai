@@ -69,6 +69,7 @@ test('the implement, review, and build coordinators load only the policies that 
     '@sai/policies/prereqs-check.md',
     '@sai/policies/prereqs-paths.md',
     '@sai/policies/tool-resolution.md',
+    '@sai/policies/tool-results.md',
     '@sai/policies/obstacle-escalation.md',
     '@sai/policies/test-execution.md',
     '@skills/budget-executor/SKILL.md',

@@ -12,6 +12,8 @@ repository and spawns only `git` and `check-delta-headers.js`; it writes nothing
 
 ## Running the tool
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/tool-resolution.md` and resolve `archive-plan.js`:
 
 ```

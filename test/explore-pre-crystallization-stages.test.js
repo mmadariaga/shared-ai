@@ -17,6 +17,8 @@ const explore = () => {
   const exploreSources = [
     'sai/commands/explore/instructions.md',
     'sai/commands/explore/steps/common.md',
+    'sai/commands/explore/steps/stage-selectors.md',
+    'sai/commands/explore/steps/poc-entry.md',
     'sai/commands/explore/steps/review-edge-cases.md',
     'sai/commands/explore/steps/implementation-details.md',
     'sai/commands/explore/steps/artifact-review-language-gate.md',
@@ -149,7 +151,7 @@ test('direct-looking imperative inputs mature as ideas without early implementat
 });
 
 test('a turn recognized by staged progression advancement is never answered with the maturity question or selector', () => {
-  const source = readArtifact('sai/commands/explore/steps/common.md');
-  assert.match(source, /A turn recognized by \*\*Staged progression advancement\*\* above — including an explicit request to review edge cases — is never answered with the maturity question or this selector/);
+  const source = readArtifact('sai/commands/explore/steps/stage-selectors.md');
+  assert.match(source, /A turn recognized by \*\*Staged progression advancement\*\* in `common\.md` — including an explicit request to review edge cases — is never answered with the maturity question or this selector/);
   assert.match(source, /it is served by advancing, and a pending approach comparison neither blocks that recognition nor reopens the offer; a decline keeps the stage at `Explore change`/);
 });

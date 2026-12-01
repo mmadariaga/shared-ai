@@ -4,6 +4,9 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/incremental-review.md`
 Fetch `@sai/policies/test-execution.md` and follow it for every run and classification of project tests.

@@ -1,5 +1,7 @@
 # Issue origin preservation
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Apply the same protocol in Claude Code and opencode. `Backlog origin` in a
 change document and `backlog_origin` in `.openspec.yaml` carry the selected
 change's issue URL, never a parent substituted for a child.

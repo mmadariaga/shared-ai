@@ -1,5 +1,7 @@
 # Issue intake
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/issue-origin-preservation.md`. On `work`, retain the
 imported or conversation-verified selected issue URL for document creation.
 Check that the resulting change document retains it (its `Backlog origin:` line) before storage; use the

@@ -5,6 +5,9 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every backfill worker report of the ordinary route.
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/prereqs-paths.md`

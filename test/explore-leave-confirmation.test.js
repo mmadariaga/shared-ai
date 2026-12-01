@@ -156,7 +156,9 @@ test('I3: the leave rule is written once in instructions.md and the other surfac
 
   const common = read('sai/commands/explore/steps/common.md');
   assert.match(common, /\*\*Resume \(`resume-explore` recognition\)\.\*\*/);
-  assert.match(common, /route selector pending[\s\S]*present the picker again/);
+  assert.match(common, /Fetch\? `@sai\/commands\/explore\/steps\/resume\.md` and follow it/);
+  const resume = read('sai/commands/explore/steps/resume.md');
+  assert.match(resume, /route selector pending[\s\S]*present the picker again/);
 
   const policy = read('sai/policies/stage-machine.md');
   assert.match(policy, /node <sai-state-path> reset --note "reset the slice machine" <id> explore-slice@1` and\s+`node <sai-state-path> reset --note "reset the Direct Build run" <id> direct-build-run@1`/, 'the policy documents the close resets');

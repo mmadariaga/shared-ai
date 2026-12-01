@@ -1,5 +1,7 @@
 # Inherent Risk
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 The single source of the inherent-risk computation: four independent ratings of
 how risky a change is by its nature, published as a ratings block for the human
 reviewer. Fetch `@sai/policies/tool-resolution.md` to locate `risk-signals.js`.

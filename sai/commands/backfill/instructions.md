@@ -1,3 +1,5 @@
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 > **Routed ownership.** This instruction is the technical procedure of the
 > `sai-backfill-worker` (`sai/commands/backfill/worker.md` fetches and follows
 > it). The ordinary route is read-only inspection, interviewing,

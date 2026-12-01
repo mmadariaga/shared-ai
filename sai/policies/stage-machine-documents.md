@@ -1,5 +1,7 @@
 # Stage Machine — Change Documents
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/stage-machine.md` and follow it for the store, the verbs it
 keeps, the responses, the corrective retry, and the degraded mode; this file
 holds the document verbs and the document-emit delivery, which only

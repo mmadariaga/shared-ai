@@ -5,6 +5,9 @@ Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@skills/budget-executor/SKILL.md`
 Fetch `@sai/policies/tool-resolution.md`
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/cache-warming.md`
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch? `@sai/policies/test-execution.md` and follow it for every run and classification of project tests at Step 2b.

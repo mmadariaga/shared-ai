@@ -2,6 +2,9 @@
 
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/tool-resolution.md`
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/cache-warming.md`
 Fetch `@sai/policies/worker-lifecycle.md`
 Fetch `@sai/policies/issue-format.md` for § Change document (Transport).
