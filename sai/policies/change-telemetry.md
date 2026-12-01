@@ -1,5 +1,7 @@
 # Change telemetry
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 How `/sai-plan`, `/sai-build`, and the `/sai-explore` in-session routes record the cost of their run in the change's optional `telemetry.md`. The coordinator that owns the run does this once, at the point its Close names. A worker never does it.
 
 ## When it runs

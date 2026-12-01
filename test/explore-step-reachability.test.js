@@ -225,14 +225,17 @@ test('sidecar STAGE_FILES still name the follow-loaded step files', () => {
 
 test('the POC lane is a follow-loaded conditional stage entered from the stage-1 close', () => {
   const common = fs.readFileSync(path.join(explorerStepsDir, 'common.md'), 'utf8');
+  const entry = fs.readFileSync(path.join(explorerStepsDir, 'poc-entry.md'), 'utf8');
   const protocol = fs.readFileSync(path.join(explorerStepsDir, 'crystallization-protocol.md'), 'utf8');
   const lane = fs.readFileSync(path.join(explorerStepsDir, 'poc-lane.md'), 'utf8');
 
-  // The stage-1 close owns the trigger and routes into the lane.
-  assert.match(common, /--set intent=poc-lane`/);
-  assert.match(common, /follow the returned `next\.follow` \(`poc-lane\.md`\)/);
-  assert.match(common, /Yes, run a POC before continuing/);
-  assert.match(common, /No, continue without a POC/);
+  // common.md keeps the compact trigger and loads the ask when it fires; poc-entry.md routes into the lane.
+  assert.match(common, /\*\*POC trigger \(evaluated at the close of stage 1/);
+  assert.match(common, /Fetch\? `@sai\/commands\/explore\/steps\/poc-entry\.md` and follow it before the go\/no-go/);
+  assert.match(entry, /--set intent=poc-lane`/);
+  assert.match(entry, /follow the returned `next\.follow` \(`poc-lane\.md`\)/);
+  assert.match(entry, /Yes, run a POC before continuing/);
+  assert.match(entry, /No, continue without a POC/);
   assert.ok(!findFetchDirectives(path.join(explorerStepsDir, 'common.md')).includes('poc-lane.md'),
     'poc-lane.md is follow-loaded, never nested-fetched');
 
@@ -249,17 +252,20 @@ test('the POC lane is a follow-loaded conditional stage entered from the stage-1
   assert.doesNotMatch(lane, /crystallize-resume/);
 });
 
-test('the late explicit lane entry is owned by common.md and routes to the same step', () => {
+test('the late explicit lane entry is owned by poc-entry.md and routes to the same step', () => {
   const common = fs.readFileSync(path.join(explorerStepsDir, 'common.md'), 'utf8');
+  const entry = fs.readFileSync(path.join(explorerStepsDir, 'poc-entry.md'), 'utf8');
   const protocol = fs.readFileSync(path.join(explorerStepsDir, 'crystallization-protocol.md'), 'utf8');
   const lane = fs.readFileSync(path.join(explorerStepsDir, 'poc-lane.md'), 'utf8');
 
-  // The explicit gate, its emit, and its stage range live in common.md only.
-  assert.match(common, /\*\*Late explicit POC entry \(stages 2 through 4\)\.\*\*/);
-  assert.match(common, /--set intent=poc-lane-late`/);
-  assert.match(common, /follow the returned `next\.follow` \(`poc-lane\.md`\)/);
-  assert.match(common, /Nothing enters the lane automatically after stage 1/);
-  assert.match(common, /never skips, weakens, or re-opens an already agreed/);
+  // The explicit gate, its emit, and its stage range live in poc-entry.md only.
+  assert.match(entry, /\*\*Late explicit POC entry \(stages 2 through 4\)\.\*\*/);
+  assert.match(entry, /--set intent=poc-lane-late`/);
+  assert.match(entry, /follow the returned `next\.follow` \(`poc-lane\.md`\)/);
+  assert.match(entry, /Nothing enters the lane automatically after stage 1/);
+  assert.match(entry, /never skips, weakens, or re-opens an already agreed/);
+  // common.md keeps the recognition of the token and loads the entry rules.
+  assert.match(common, /the user asks for `poc-lane` in stages 2 through 4/);
 
   // The lane accepts both entries and always returns to stage 2.
   assert.match(lane, /--set intent=poc-lane-late`/);
@@ -323,7 +329,7 @@ test('every context-settled question lives in the file that owns it and adds no 
   const owned = {
     'route-selector.md': ['**Published state.**', '**Settled decisions notice.**', '**Omitted when the context settles it.**'],
     'review-loop.md': ['start it directly as on the token path and ask nothing'],
-    'common.md': ['is never answered with the maturity question or this selector'],
+    'stage-selectors.md': ['is never answered with the maturity question or this selector'],
     'artifact-review-language-gate.md': ['**Explicit language statement**'],
   };
   for (const [file, markers] of Object.entries(owned)) {

@@ -81,9 +81,12 @@ test('I3: the setting is documented in the catalogue table and its own section',
 });
 
 test('the tool resolution policy keeps what the collector prints and leaves its invocation form to --help', () => {
-  const resolution = read('sai/policies/tool-resolution.md');
-  assert.match(resolution, /`change-telemetry\.js` always prints one JSON line \(`written` or `skipped`\)/);
-  assert.doesNotMatch(resolution, /`node <tool-path> collect --harness/);
+  // The meaning of each result moved to its own policy, which the interpreter loads on demand.
+  const results = read('sai/policies/tool-results.md');
+  assert.match(results, /`change-telemetry\.js` always prints one JSON line \(`written` or `skipped`\)/);
+  assert.doesNotMatch(results, /`node <tool-path> collect --harness/);
+  assert.match(read('sai/policies/tool-resolution.md'), /What each tool's result means lives in `sai\/policies\/tool-results\.md`/);
+  assert.match(read('sai/policies/change-telemetry.md'), /Fetch\? `@sai\/policies\/tool-results\.md`/);
 });
 
 test('Explore origin: the document key, its persistence, and the exploration section are documented where each owner reads them', () => {

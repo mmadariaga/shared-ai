@@ -1,5 +1,7 @@
 # Decision Record Creation
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Single source for creating the ADR and DDR records that design classified. The design step resolves each qualifying decision's family and writes no record. The outermost implementing command creates the records when its run completes, so each record describes the code that was built. The criteria and the family test live in `@sai/policies/adr-ddr-criteria.md`.
 
 ## Who creates the records

@@ -285,8 +285,10 @@ test('the issue intake asks the work question and the drift check in one round f
   assert.match(intake, /Ask it once the intake reading is complete/);
   assert.match(intake, /Read maturity from the reading's `ready_to_propose_form`, never from your own judgment/);
   assert.doesNotMatch(intake, /Read the `Maturity` section yourself/);
-  assert.match(body, /`work`\/`context` question of `steps\/issue-intake\.md` with the drift check in one round of `sai\/policies\/question-rounds\.md`/);
-  assert.match(body, /skips the skill's §3 full presentation and §4 project assessment/);
+  const importStep = read('sai/commands/explore/steps/issue-url-import.md');
+  assert.match(body, /Fetch\? `@sai\/commands\/explore\/steps\/issue-url-import\.md`/);
+  assert.match(importStep, /`work`\/`context` question of `steps\/issue-intake\.md` with the drift check in one round of `sai\/policies\/question-rounds\.md`/);
+  assert.match(importStep, /skips the skill's §3 full presentation and §4 project assessment/);
 });
 
 test('the mature fast path runs a deterministic precheck and composes the document with the tool', () => {

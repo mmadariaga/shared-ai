@@ -40,10 +40,10 @@ const definitions = [
   ['route-selector.md', '\nPresent it through the harness-native picker'],
   ['route-selector.md', 'Then present the concise picker question'],
   ['review-loop.md', '**On Yes**:'],
-  ['common.md', 'After the unchanged existing maturity text question'],
+  ['stage-selectors.md', 'After the unchanged existing maturity text question'],
   ['implementation-details.md', 'Only after the established edge-case text question'],
   // Already-complete definitions must remain covered without rewriting them.
-  ['common.md', 'When it fires, present the go/no-go'],
+  ['poc-entry.md', 'When the trigger fires, present the go/no-go'],
   ['poc-lane.md', '- **`<Cn> wins` (E4).**'],
 ];
 
@@ -93,7 +93,7 @@ test('the shared rule retains picker-unavailable and capacity fallbacks', () => 
   const remember = fs.readFileSync(path.join(__dirname, '../sai/policies/remember.md'), 'utf8');
   assert.match(remember, /Plain text is the fallback, only on a surface without a native picker or for a set larger than the declared capacity/);
   assert.match(definition(read('issue-intake.md'), '- **Several unrelated issues**'), /falling back to numbered plain text beyond the harness picker capacity/);
-  assert.match(definition(read('common.md'), '**Optional native stage selectors'), /unchanged text-only fallback/);
+  assert.match(definition(read('stage-selectors.md'), '**Optional native stage selectors'), /unchanged text-only fallback/);
 });
 
 test('an explicit language statement settles the artifact-review gate before the English skip', () => {

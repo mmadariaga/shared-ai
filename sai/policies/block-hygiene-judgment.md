@@ -1,5 +1,7 @@
 # Block Hygiene Judgment
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 The bounded judgment of the dispatchable change document contract. The deterministic tool `sai/tools/change-document.js` (`check`) reports the lines a lexical pre-filter flagged over the whole document, as `{line, clause}`; it cannot tell requested work from subject matter, because a change about `/sai-commit` legitimately mentions git. This judgment decides, for each flagged line and nothing else, whether the line asks the implementer to do something forbidden or only describes the change's subject. Consumed by reference from the crystallization close and from `/sai-1-spec` creation intake; never restated there.
 
 Fetch? `@sai/policies/stage-machine-documents.md` when the verdicts travel with a document emit.

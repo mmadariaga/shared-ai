@@ -22,6 +22,10 @@ const exploreSources = [
   'sai/commands/explore/steps/route-selector.md',
   'sai/commands/explore/steps/slice.md',
   'sai/commands/explore/steps/poc-lane.md',
+  'sai/commands/explore/steps/poc-entry.md',
+  'sai/commands/explore/steps/resume.md',
+  'sai/commands/explore/steps/stage-selectors.md',
+  'sai/commands/explore/steps/issue-url-import.md',
   'sai/commands/explore/steps/pipeline-plan-unattended.md',
   'sai/commands/explore/steps/pipeline-direct-build.md',
   'sai/commands/explore/direct-build-coordinator.md',
@@ -165,9 +169,11 @@ test('optional actions preserve skill ownership, negative answers, and free text
   assert.match(actions, /A picker retry, Manual re-presentation, or later slice does not repeat completed actions/);
   assert.match(actions, /reset them when a new crystallization replaces the set/);
   assert.match(actions, /These actions authorize no production code edits, route intent, or implementation dispatch/);
-  const scope = spec('sai/commands/explore/instructions.md');
+  // The branch and backlog exceptions moved to the file that runs them (I12).
+  const scope = spec('sai/commands/explore/steps/route-selector.md');
   assert.match(scope, /permits only local branch creation and switching through the installed `new-change-branch` skill/);
   assert.match(scope, /This exception permits no production code edits or other repository-file writes/);
+  assert.match(spec('sai/commands/explore/instructions.md'), /optional backlog and branch actions in `steps\/route-selector\.md`/);
 });
 
 test('the shared crystallization close records inventory before presenting route choice', () => {
@@ -926,7 +932,7 @@ test('E4/E5/E6/E7: the slice branch chain grows only from completed slices and s
   assert.match(slice, /the slice machine, its inventory, and its transitions stay unchanged and carry no branch data/);
   assert.match(spec('sai/commands/explore/steps/pipeline-plan-unattended.md'), /`next-slice` confirms the slice is implemented and committed/);
   assert.match(spec('sai/commands/explore/steps/pipeline-direct-build.md'), /an `auto_continue` first prepares the next slice's branch[\s\S]*before `\{intent: auto-continue\}` is emitted and before any worker dispatch/);
-  assert.match(spec('sai/commands/explore/instructions.md'), /choosing `per-slice` in the slice-set branch question is that acceptance in advance/);
+  assert.match(spec('sai/commands/explore/steps/route-selector.md'), /choosing `per-slice` in the slice-set branch question is that acceptance in advance/);
 });
 
 test('the downstream review invitation is omitted when entering the loop is the dominant intent', () => {

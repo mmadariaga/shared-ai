@@ -1,5 +1,7 @@
 # Design Step — Tasks
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Active step: tasks. Resolve all Open Questions, then write `tasks.md`, and report the `tasks` step.
 
 ## Open Questions gate

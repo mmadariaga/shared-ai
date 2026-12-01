@@ -5,6 +5,9 @@ Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@skills/budget/SKILL.md`
 Fetch `@sai/policies/tool-resolution.md`
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/cache-warming.md`
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/commands/plan/cycle.md` and follow it for everything this card does not state.

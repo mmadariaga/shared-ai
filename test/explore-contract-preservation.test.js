@@ -54,7 +54,7 @@ test('approach comparison: pending substantive questions suppress navigation and
 
 test('approach comparison: fixed choices, refinements, and material-change precedence remain distinct (E5–E6)', () => {
   const contract = comparison();
-  const reset = commonSection('Material change.', 'Post-POC return exception');
+  const reset = commonSection('Material change.', 'Sections and `goto`');
   assert.match(contract, /Keep a resolved comparison closed, and respect an approach the user has already fixed, unless new information affects viability or justifies reconsideration/);
   assert.match(contract, /refinements of the same idea, explain only what changes and why/);
   assert.match(contract, /\*\*Material change\*\* uses the existing reset and reassesses approaches for the new idea/);
@@ -105,9 +105,9 @@ test('contract preservation: all reachable step files exist and are mentioned', 
     .filter(file => file.endsWith('.md'))
     .sort();
 
-  // E3: All eighteen files should exist, including the follow-loaded stage, slice, POC lane, route selector, issue intake, and explorer dispatch steps
-  assert.equal(stepsFiles.length, 18,
-    `Expected 18 step files, found ${stepsFiles.length}: ${stepsFiles.join(', ')}`);
+  // E3: All twenty-two files should exist, including the follow-loaded stage, slice, POC lane and entry, route selector, issue intake, issue URL import, resume, stage selectors, and explorer dispatch steps
+  assert.equal(stepsFiles.length, 22,
+    `Expected 22 step files, found ${stepsFiles.length}: ${stepsFiles.join(', ')}`);
 
   // Verify the specific expected files exist
   const expectedFiles = [
@@ -119,16 +119,20 @@ test('contract preservation: all reachable step files exist and are mentioned', 
     'handoff-warming.md',
     'implementation-details.md',
     'issue-intake.md',
+    'issue-url-import.md',
     'open-decisions.md',
     'pipeline-direct-build.md',
     'pipeline-plan-unattended.md',
     'pipeline-selector.md',
+    'poc-entry.md',
     'poc-lane.md',
+    'resume.md',
     'review-edge-cases.md',
     'review-loop.md',
     'route-selector.md',
     'slice.md',
-    'slicing-assessment.md'
+    'slicing-assessment.md',
+    'stage-selectors.md'
   ];
 
   for (const expectedFile of expectedFiles) {

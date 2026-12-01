@@ -26,13 +26,14 @@ const fetches = text => text.split('\n').filter(line => /^Fetch\?? `?@/.test(lin
 const coordinator = () => read('sai/commands/merge/coordinator.md');
 const STEPS = ['strategy', 'resolve', 'reuse', 'test-correction', 'renumbering-plan'];
 
-test('the coordinator is one goal-driven card that loads only seven policies and no budget binding', () => {
+test('the coordinator is one goal-driven card that loads only eight policies and no budget binding', () => {
   const card = coordinator();
-  assert.deepEqual(fetches(card).slice(0, 7), [
+  assert.deepEqual(fetches(card).slice(0, 8), [
     'Fetch `@sai/policies/public-chat.md`',
     'Fetch `@sai/policies/remember.md`',
     'Fetch `@skills/safe-operations/SKILL.md`',
     'Fetch `@sai/policies/tool-resolution.md`',
+    'Fetch? `@sai/policies/tool-results.md`',
     'Fetch `@sai/policies/obstacle-escalation.md`',
     'Fetch `@sai/policies/incremental-review.md`',
     'Fetch `@sai/policies/test-execution.md`',

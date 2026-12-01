@@ -354,7 +354,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
   const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/commands/explore/steps/common.md'], { cwd, home });
   assert.equal(result.code, 0);
   const expected = [
-    summary(2, 16, 6, 3, 0, chars),
+    summary(2, 20, 9, 2, 0, chars),
     LEGEND,
     `${slashes(bodyFile)}  (${k(bodyText)}) (project)`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/verified-precondition-handback.md'))}`,
@@ -372,10 +372,12 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/investigation-batch.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/explorer-dispatch.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/worker-lifecycle.md'))}`,
-    '  ? [skill] from-backlog',
+    `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-url-import.md'))}`,
     `${slashes(commonFile)}  (${k(commonText)}) (project)`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-intake.md'))}`,
-    `  ~ ${slashes(path.join(cwd, '.opencode/sai/commands/explore/instructions.md'))}  (0.0k)  (already listed)`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/resume.md'))}`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/stage-selectors.md'))}`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/poc-entry.md'))}`,
     '',
   ].join('\n');
   assert.equal(result.out, expected);
@@ -577,36 +579,58 @@ const REQUIRED_DIRECTIVES = {
 };
 
 const CONDITIONAL_DIRECTIVES = {
-  'sai/commands/archive/coordinator.md': ['sai/orchestration/workers/bindings/backfill-worker.md'],
-  'sai/commands/build/coordinator.md': ['sai/policies/adversarial-expert-review.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md', 'sai/commands/review/coordinator.md', 'sai/policies/change-telemetry.md'],
+  'sai/commands/archive/coordinator.md': ['sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/tool-results.md'],
+  'sai/commands/archive/instructions.md': ['sai/policies/tool-results.md'],
+  'sai/commands/backfill/coordinator.md': ['sai/policies/tool-results.md'],
+  'sai/commands/backfill/instructions.md': ['sai/policies/tool-results.md'],
+  'sai/commands/build/coordinator.md': ['sai/policies/adversarial-expert-review.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md', 'sai/commands/review/coordinator.md', 'sai/policies/change-telemetry.md', 'sai/policies/tool-results.md'],
+  'sai/commands/design/coordinator.md': ['sai/policies/tool-results.md'],
   'sai/commands/design/steps/research.md': ['sai/policies/sai-learnings-format.md', 'sai/policies/explore-agent.md'],
-  'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/policies/worker-lifecycle.md', 'sai/commands/explore/steps/explorer-dispatch.md', 'skills/from-backlog/SKILL.md'],
-  'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/test-execution.md', 'sai/policies/implementation-closing-report.md', 'sai/policies/adversarial-expert-review.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/scenario-preservation.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md'],
+  'sai/commands/design/steps/tasks.md': ['sai/policies/tool-results.md'],
+  'sai/commands/direct-build/coordinator.md': ['sai/policies/tool-results.md'],
+  'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/policies/worker-lifecycle.md', 'sai/commands/explore/steps/explorer-dispatch.md', 'sai/commands/explore/steps/issue-url-import.md'],
+  'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/test-execution.md', 'sai/policies/implementation-closing-report.md', 'sai/policies/adversarial-expert-review.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/scenario-preservation.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md', 'sai/policies/tool-results.md'],
   'sai/commands/explore/instructions.md': ['sai/policies/explore-agent.md'],
-  'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/instructions.md'],
-  'sai/commands/explore/steps/crystallization-protocol.md': ['sai/commands/explore/steps/open-decisions.md', 'sai/policies/block-hygiene-judgment.md'],
+  'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/steps/poc-entry.md', 'sai/commands/explore/steps/resume.md', 'sai/commands/explore/steps/stage-selectors.md'],
+  'sai/commands/explore/steps/crystallization-protocol.md': ['sai/commands/explore/steps/open-decisions.md', 'sai/policies/block-hygiene-judgment.md', 'sai/policies/tool-results.md'],
+  'sai/commands/explore/steps/implementation-details.md': ['sai/commands/explore/steps/stage-selectors.md'],
+  'sai/commands/explore/steps/issue-intake.md': ['sai/policies/tool-results.md'],
+  'sai/commands/explore/steps/issue-url-import.md': ['skills/from-backlog/SKILL.md'],
   'sai/commands/explore/steps/pipeline-plan-unattended.md': ['sai/commands/explore/steps/handoff-warming.md'],
-  'sai/commands/explore/steps/route-selector.md': ['sai/policies/backlog-origin-transport.md', 'sai/commands/explore/steps/handoff-warming.md'],
-  'sai/commands/implement/coordinator.md': ['sai/orchestration/workers/bindings/red-worker.md', 'sai/policies/inherent-risk.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/decision-record-creation.md'],
+  'sai/commands/explore/steps/resume.md': ['sai/commands/explore/instructions.md'],
+  'sai/commands/explore/steps/route-selector.md': ['sai/policies/backlog-origin-transport.md', 'sai/commands/explore/steps/handoff-warming.md', 'sai/policies/tool-results.md'],
+  'sai/commands/implement/coordinator.md': ['sai/orchestration/workers/bindings/red-worker.md', 'sai/policies/inherent-risk.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/decision-record-creation.md', 'sai/policies/tool-results.md'],
   'sai/commands/implement/steps/green-step.md': ['sai/policies/sai-learnings-format.md'],
   'sai/commands/implement/steps/red-step.md': ['sai/policies/sai-learnings-format.md'],
-  'sai/commands/merge/coordinator.md': ['sai/orchestration/workers/bindings/merge-worker.md'],
+  'sai/commands/merge/coordinator.md': ['sai/orchestration/workers/bindings/merge-worker.md', 'sai/policies/tool-results.md'],
+  'sai/commands/merge/mechanics.md': ['sai/policies/tool-results.md'],
   'sai/commands/merge/steps/resolve.md': ['sai/policies/code-quality-priority-stack.md'],
   'sai/commands/merge/steps/test-correction.md': ['sai/policies/code-quality-priority-stack.md'],
   'sai/commands/plan/coordinator.md': ['sai/policies/adversarial-expert-review.md', 'sai/commands/spec/coordinator.md', 'sai/commands/plan/publication.md'],
   'sai/commands/retire-docs/body.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/retrospective/body.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/review/steps/resolve-review-analysis.md': ['sai/policies/code-quality-priority-stack.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/glossary-format.md'],
-  'sai/commands/spec/coordinator.md': ['sai/policies/block-hygiene-judgment.md'],
+  'sai/commands/spec/coordinator.md': ['sai/policies/block-hygiene-judgment.md', 'sai/policies/tool-results.md'],
   'sai/commands/status/body.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/worktree/body.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/policies/backlog-origin-transport.md': ['sai/policies/tool-results.md'],
+  'sai/policies/block-hygiene-judgment.md': ['sai/policies/tool-results.md'],
+  'sai/policies/change-telemetry.md': ['sai/policies/tool-results.md'],
+  'sai/policies/decision-record-creation.md': ['sai/policies/tool-results.md'],
+  'sai/policies/explore-agent.md': ['sai/policies/tool-results.md'],
+  'sai/policies/inherent-risk.md': ['sai/policies/tool-results.md'],
+  'sai/policies/issue-format.md': ['sai/policies/stage-machine-documents.md', 'sai/policies/tool-results.md'],
+  'sai/policies/issue-origin-preservation.md': ['sai/policies/tool-results.md'],
+  'sai/policies/scenario-preservation.md': ['sai/policies/tool-results.md'],
+  'sai/policies/stage-machine-documents.md': ['sai/policies/tool-results.md'],
+  'sai/policies/test-execution.md': ['sai/policies/tool-results.md'],
 };
 
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 35, 'the required classification pins 35 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 48, 'the conditional classification pins 48 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 81, 'the conditional classification pins 81 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

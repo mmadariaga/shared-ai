@@ -4,6 +4,8 @@ The single source for how an SAI command chooses, runs, and classifies project t
 
 Fetch `@sai/policies/tool-resolution.md`
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 `/sai-4-review`, the audits, `/sai-commit`, `/sai-archive`, `/sai-backfill`, `/to-pr`, and the `--no-specs` POC lane run no project tests under this policy and keep their behavior. End-to-end suites are never run by an SAI command, and no SAI command gates on a CI result.
 
 ## Terms
