@@ -130,3 +130,17 @@ When both segments completed (or the spec segment counted as done and the design
 
 - **WHEN** publication is skipped because the branch is the default branch, the provider or remote is missing, authentication fails, or the push is rejected
 - **THEN** the closing report gives the reason, planning stays completed, and nothing is retried with force
+
+### Requirement: The plan coordinator reports through the worker report transport as a subagent
+
+When the `/sai-explore` Plan - Unattended route creates the plan coordinator as a subagent, the coordinator SHALL deliver every result as a saved report under the `plan-coordinator` command of the worker report transport, carrying `closing_report` and `build_command` on `completed`, and SHALL keep its segment reports and terminal reports apart from the run directory it opens for the plan workers. Its standalone behavior under `/sai-plan` SHALL stay unchanged.
+
+#### Scenario: a subagent-mode result is a saved report
+
+- **WHEN** the coordinator runs in subagent mode and completes a segment or the run
+- **THEN** it saves the result as a report in its own report directory and returns only the report reference
+
+#### Scenario: standalone /sai-plan keeps its in-session results
+
+- **WHEN** `/sai-plan` runs the coordinator in its main session
+- **THEN** it produces no report transport and behaves as before

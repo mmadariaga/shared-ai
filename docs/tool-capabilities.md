@@ -24,7 +24,10 @@ its budget subagent target. Audits and Backfill receive
 their explorer target. RED/GREEN and the direct implementation/fix roles gain
 no delegation. Archive's validated Direct Build mutations use shell, not native
 file-edit tools. Backfill's draft-write exception receives both native creation
-and modification access through the single abstract `write` capability.
+and modification access through the single abstract `write` capability. The
+`plan-coordinator` agent profile reaches the plan workers, the expert reviewer,
+and the three budget agents, and on Claude Code its `tools` line carries the
+restricted `Agent(<target>)` form of each of them.
 
 Commands have independent assignments and compiled requirements. Claude Code
 receives projected `allowed-tools` pre-approvals. Opencode keeps the active

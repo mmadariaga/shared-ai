@@ -6,13 +6,13 @@ TBD - created by archiving change expand-plan-unattended-terminal-handoff. Updat
 ## Requirements
 
 ### Requirement: Expanded successful Plan terminal close order
-The successful Plan-Unattended terminal SHALL print the expanded close in review → build → next-slice order: review generated artifacts here and give feedback here without touching code, then run the build command printed by the plan coordinator in another chat, then continue with `next-slice` toward the titled active slice, saying that `next-slice` confirms the slice is implemented and committed. The terminal SHALL print no second build command line, so the command printed by the plan coordinator stays the only one. The literals `/sai-build`, `next-slice`, and `{name}` SHALL remain verbatim English with only surrounding prose localized.
+The successful Plan-Unattended terminal SHALL print the expanded close in review → build → next-slice order: review generated artifacts here and give feedback here without touching code, then run the build command carried in the plan coordinator's `completed` report in another chat, then continue with `next-slice` toward the titled active slice, saying that `next-slice` confirms the slice is implemented and committed. The terminal SHALL print the coordinator's `closing_report` and `build_command` as received and SHALL print no second build command line, so the command the coordinator reported stays the only one. The literals `/sai-build`, `next-slice`, and `{name}` SHALL remain verbatim English with only surrounding prose localized.
 #### Scenario: Successful terminal prints ordered close
 - **WHEN** a Plan-Unattended run reaches its successful supervised design terminal
-- **THEN** the terminal prints the review-here, build-in-another-chat, and titled next-slice close in that order with verbatim literals preserved, and says that `next-slice` confirms the slice is implemented and committed.
+- **THEN** the terminal prints the coordinator's `closing_report` and `build_command` as received, then the review-here, build-in-another-chat, and titled next-slice close in that order with verbatim literals preserved, and says that `next-slice` confirms the slice is implemented and committed.
 #### Scenario: Explore close prints no second build command
-- **WHEN** the design segment completed and the plan coordinator printed its build hint
-- **THEN** the Explore close refers to that printed command and prints no second `/sai-build` line
+- **WHEN** the design segment completed and the plan coordinator reported its build command
+- **THEN** the Explore close prints that reported command and no second `/sai-build` line
 
 ### Requirement: Plan terminal performs no implementation dispatch
 A successful Plan-Unattended run SHALL perform no implementation-phase dispatch and SHALL never dispatch `/sai-3-implement`. Post-terminal feedback here SHALL reopen no review rounds and redispatch no workers by itself; it enables manual correction or a new Plan.

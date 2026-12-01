@@ -298,6 +298,23 @@ const MANAGED_WORKER_PROJECTIONS = {
       destinationPath: 'sai-adversarial-expert-review-worker.md',
     },
   },
+  'sai-plan-coordinator': {
+    claudeBinding: {
+      id: 'claude-plan-coordinator-worker-binding',
+      sourcePath: 'sai/orchestration/workers/bindings/claude/plan-coordinator-worker.md',
+       destinationPath: 'orchestration/workers/bindings/plan-coordinator-worker.md',
+    },
+    opencodeBinding: {
+      id: 'opencode-plan-coordinator-worker-binding',
+      sourcePath: 'sai/orchestration/workers/bindings/opencode/plan-coordinator-worker.md',
+       destinationPath: 'orchestration/workers/bindings/plan-coordinator-worker.md',
+    },
+    claudeAgent: {
+      id: 'claude-sai-plan-coordinator',
+      sourcePath: 'agents/claude/sai-plan-coordinator.md',
+      destinationPath: 'sai-plan-coordinator.md',
+    },
+  },
 };
 
 const ROUTED_PHASES = ['spec', 'design', 'implement', 'review', 'security', 'performance', 'accessibility'];
@@ -350,7 +367,7 @@ function isRetiredPerPhaseSource(source, harness) {
 }
 
 function workerDestinationClass(id) {
-  if (id.endsWith('-worker')) return 'agents';
+  if (id.endsWith('-worker') || id.endsWith('-coordinator')) return 'agents';
   return 'sai';
 }
 

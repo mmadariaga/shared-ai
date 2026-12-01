@@ -24,7 +24,8 @@ const WORKER_NAMES = [
 const IMPLEMENT_WORKER_NAMES = ['sai-3-red-worker', 'sai-3-green-worker'];
 
 const ALL_WORKER_NAMES = [...WORKER_NAMES, ...IMPLEMENT_WORKER_NAMES,
-  'sai-direct-build-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-adversarial-expert-review-worker'];
+  'sai-direct-build-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-adversarial-expert-review-worker',
+  'sai-plan-coordinator'];
 
 const CLAUDE_GENERIC_AGENTS = ['budget-explorer', 'budget-executor', 'budget-subagent'];
 
@@ -109,7 +110,7 @@ test('tunable-seed routes to the dedicated installer', () => {
   }
 });
 
-test('the manifest declares 30 matrix tunable-seed managed agent projections', () => {
+test('the manifest declares 32 matrix tunable-seed managed agent projections', () => {
   const repoRoot = path.join(__dirname, '..');
   const manifest = loadInstallManifest(repoRoot);
   const destinationRoot = agentDestinationRoots(path.join(os.tmpdir(), 'sai-agent-projection-15'));
@@ -119,8 +120,8 @@ test('the manifest declares 30 matrix tunable-seed managed agent projections', (
       .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents));
     const agentProjections = allAgents
       .filter(projection => ALL_WORKER_NAMES.includes(path.basename(projection.destinationPath, '.md')));
-    assert.equal(agentProjections.length, 15,
-      `the manifest should declare exactly 15 matrix agent projections for ${harness}`);
+    assert.equal(agentProjections.length, 16,
+      `the manifest should declare exactly 16 matrix agent projections for ${harness}`);
     assert.ok(agentProjections.every(projection => projection.strategy === 'tunable-seed'),
       `every ${harness} matrix agent projection should use the tunable-seed strategy`);
     assert.ok(agentProjections.every(projection => projection.ownership === 'managed'),
@@ -128,28 +129,28 @@ test('the manifest declares 30 matrix tunable-seed managed agent projections', (
     assert.deepEqual(
       agentProjections.map(projection => path.basename(projection.destinationPath, '.md')).sort(),
       [...ALL_WORKER_NAMES].sort(),
-      `${harness} matrix agent projections should cover exactly the fifteen worker identities`);
+      `${harness} matrix agent projections should cover exactly the sixteen worker identities`);
     assert.ok(allAgents.every(projection => projection.strategy === 'tunable-seed'),
       `every ${harness} agent projection, matrix and support alike, should use the tunable-seed strategy`);
     allAgentProjections.push(...agentProjections);
   }
-  assert.equal(allAgentProjections.length, 30,
-    'the manifest should declare 30 matrix managed agent projections across both harnesses');
+  assert.equal(allAgentProjections.length, 32,
+    'the manifest should declare 32 matrix managed agent projections across both harnesses');
 });
 
-test('the manifest declares exactly 36 tunable-seed agent projections, exactly 18 targeting Claude', () => {
+test('the manifest declares exactly 38 tunable-seed agent projections, exactly 19 targeting Claude', () => {
   const manifest = loadInstallManifest(path.join(__dirname, '..'));
   const agentRules = manifest.projections
     .filter(projection => projection.destination && projection.destination.class === 'agents');
   const tunableAgentRules = agentRules.filter(projection => projection.strategy === 'tunable-seed');
-  assert.equal(tunableAgentRules.length, 36,
-    'the manifest should declare exactly 36 tunable-seed agent-class projections');
+  assert.equal(tunableAgentRules.length, 38,
+    'the manifest should declare exactly 38 tunable-seed agent-class projections');
   assert.equal(
-    tunableAgentRules.filter(projection => projection.harnesses.includes('claude')).length, 18,
-    'exactly 18 tunable-seed agent-class projections should target Claude');
+    tunableAgentRules.filter(projection => projection.harnesses.includes('claude')).length, 19,
+    'exactly 19 tunable-seed agent-class projections should target Claude');
   assert.equal(
-    tunableAgentRules.filter(projection => projection.harnesses.includes('opencode')).length, 18,
-    'exactly 18 tunable-seed agent-class projections should target opencode');
+    tunableAgentRules.filter(projection => projection.harnesses.includes('opencode')).length, 19,
+    'exactly 19 tunable-seed agent-class projections should target opencode');
 });
 
 test('Claude generic-agent projections are destination-unique within their harness and tunable-seed', () => {
@@ -188,14 +189,14 @@ test('no managed agent projection declares owned-copy', () => {
   const agentRules = manifest.projections
     .filter(projection => projection.destination && projection.destination.class === 'agents');
   const matrixAgentRules = agentRules.filter(projection => projection.matrix);
-  assert.equal(matrixAgentRules.length, 30,
-    'the manifest should declare 30 matrix agent-class projections (fifteen per harness)');
+  assert.equal(matrixAgentRules.length, 32,
+    'the manifest should declare 32 matrix agent-class projections (sixteen per harness)');
   assert.equal(
-    matrixAgentRules.filter(projection => projection.harnesses.includes('claude')).length, 15,
-    'claude should declare exactly fifteen matrix agent projections');
+    matrixAgentRules.filter(projection => projection.harnesses.includes('claude')).length, 16,
+    'claude should declare exactly sixteen matrix agent projections');
   assert.equal(
-    matrixAgentRules.filter(projection => projection.harnesses.includes('opencode')).length, 15,
-    'opencode should declare exactly fifteen matrix agent projections');
+    matrixAgentRules.filter(projection => projection.harnesses.includes('opencode')).length, 16,
+    'opencode should declare exactly sixteen matrix agent projections');
   for (const name of ['budget-explorer', 'budget-executor', 'budget-subagent']) {
     assert.ok(agentRules.some(projection => projection.destination.path.endsWith(`${name}.md`)),
       `opencode should retain its regular ${name} support agent projection`);

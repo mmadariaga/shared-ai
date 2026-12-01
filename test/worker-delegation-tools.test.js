@@ -93,7 +93,7 @@ test('every worker that delegates to a budget subagent carries dispatch capabili
 
     const tools = entry.claudeAgent.tools.split(',').map(tool => tool.trim());
     assert.ok(
-      tools.includes('Agent'),
+      tools.some(tool => tool === 'Agent' || /^Agent\(.+\)$/.test(tool)),
       `${entry.workerName} loads a budget skill (Fetch in ${source}) but claudeAgent.tools lacks Agent`,
     );
 

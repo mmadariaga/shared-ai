@@ -190,8 +190,8 @@ test('preserves commented JSONC and non-SAI settings through namespaced opencode
     assert.deepEqual(parsed.permission, {
       bash: 'deny',
     }, 'existing permission entries should be left untouched with no external_directory merge');
-    assert.equal(parsed.experimental?.subagent_depth, 2,
-      'experimental.subagent_depth should be ensured at 2');
+    assert.equal(parsed.experimental?.subagent_depth, 3,
+      'experimental.subagent_depth should be ensured at 3');
     assert.deepEqual(parsed.agent.custom, { mode: 'subagent', model: 'custom-model' });
     assert.deepEqual(parsed.agent.explore, { mode: 'subagent', model: 'user-explore' });
     assert.deepEqual(parsed.agent.executor, { mode: 'subagent', model: 'user-executor' });
@@ -225,7 +225,7 @@ test('Step 3 overwrites incompatible Claude destinations with notice while prese
     '    }\n' +
     '  },\n' +
     '  "experimental": {\n' +
-    '    "subagent_depth": 2\n' +
+    '    "subagent_depth": 3\n' +
     '  },\n' +
     '  "agent": {\n' +
     '    "explore": { "mode": "subagent", "model": "user-explore" },\n' +

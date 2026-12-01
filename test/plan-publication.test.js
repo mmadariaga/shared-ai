@@ -100,7 +100,7 @@ test('E7 E8 E9 I1 I6: the plan parses --build-publish on any invocation, normali
   assert.match(explore, /`no` when the set holds no answer or a `no`/);
   assert.match(explore, /`draft` when the set holds `yes`, the `branch_strategy` is `shared` or `none`, and the `pending` list holds a slice other than this one/);
   assert.match(explore, /`yes` otherwise \(a `per-slice` strategy or the last pending slice\)/);
-  assert.match(explore, /then run the build command the plan coordinator printed in another chat/);
+  assert.match(explore, /then run the build command in another chat/);
   assert.match(explore, /print no second build command line/);
 });
 test('I6: the publication continuation is unattended and asks neither the inclusion nor the remote question', () => {

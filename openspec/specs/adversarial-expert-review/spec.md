@@ -13,7 +13,7 @@ The system SHALL provide the routed worker `sai-adversarial-expert-review-worker
 #### Scenario: Managed roster materialization
 
 - **WHEN** the installer expands the worker matrix for either harness
-- **THEN** it SHALL produce fifteen worker bindings and fifteen managed agent files, including the adversarial expert reviewer binding and agent.
+- **THEN** it SHALL produce sixteen worker bindings and sixteen managed agent files, including the adversarial expert reviewer binding and agent.
 
 ### Requirement: Expert capability profile without delegation
 

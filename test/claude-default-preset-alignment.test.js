@@ -84,6 +84,6 @@ test('generated opencode agents, command wrappers, and configuration match the c
     entry.sourceText ?? fs.readFileSync(entry.sourcePath, 'utf8'),
   ]).filter(([name]) => /^(agents|commands|config)\//.test(name))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  assert.equal(output.length, 45);
-  assert.equal(hash(JSON.stringify(output)), 'e5ec5a5fa4040bf882ef9a9005109cff157e75a32f9a97b6e9427f58a2fd9796');
+  assert.equal(output.length, 46);
+  assert.equal(hash(JSON.stringify(output)), '409b0f368aed021829aaab889cd14bccd4299e9ae5a78d2423cb792d14bb172b');
 });

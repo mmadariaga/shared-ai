@@ -703,8 +703,9 @@ test('Step 4: successful Plan (unattended) emits the build handoff and never dis
   const close = plan.slice(plan.indexOf('**Close.**'), plan.indexOf('**`next-slice` on Implement.**'));
 
   assert.ok(close.length > 0, 'the Plan close should be specified');
-  assert.match(close, /review here → the build command printed by the plan coordinator in another chat/, 'successful Plan should hand off to the build composition');
-  assert.match(close, /then run the build command the plan coordinator printed in another chat/);
+  assert.match(close, /review here → the build command in another chat/, 'successful Plan should hand off to the build composition');
+  assert.match(close, /then run the build command in another chat/);
+  assert.match(close, /print the coordinator's `closing_report` and `build_command` as received/);
   assert.match(close, /print no second build command line/, 'the plan coordinator prints the only build hint');
   assert.match(close, /titled active slice/);
   assert.match(close, /The route never dispatches \`\/sai-3-implement\` or any later worker/);
@@ -790,15 +791,15 @@ test('Step 4: failed or stopped Plan segments park the slice, print one guidance
   assert.match(plan, /The route never dispatches \`\/sai-3-implement\` or any later worker/);
 });
 
-test('the Plan route follows /sai-plan and keeps the plan family out of explore', () => {
+test('the Plan route creates the plan coordinator and keeps the plan family out of explore', () => {
   const plan = spec('sai/commands/explore/steps/pipeline-plan-unattended.md');
   const selector = spec('sai/commands/explore/steps/pipeline-selector.md');
 
-  assert.match(plan, /Fetch `@sai\/commands\/plan\/coordinator\.md` and follow it exactly/);
+  assert.match(plan, /Fetch `@sai\/orchestration\/workers\/bindings\/plan-coordinator-worker\.md` and use it/);
   assert.match(plan, /--document-file <absolute path returned by export>/);
   assert.match(plan, /--document-hash <sha256 returned by export>/);
   assert.match(plan, /Set \`active_change\` before dispatch and reject duplicate starts for the full active interval/);
-  assert.match(plan, /\{intent: complete\}\` \(\`sai-1\` → \`sai-2\`\) before the design segment starts/);
+  assert.match(plan, /\{intent: complete\}\` \(\`sai-1\` → \`sai-2\`\) and consume the returned stage/);
   assert.match(plan, /\{intent: complete\}\` \(\`sai-2\` → \`implement\`\)/);
   for (const retired of ['specs_converged_changes', 'active_phase', 'auto_answered', 'escalated_count', 'review_rounds', 'Diagnosis Round']) {
     assert.ok(!plan.includes(retired), `the Plan step must not mention ${retired}`);

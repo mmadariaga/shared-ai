@@ -149,21 +149,25 @@ function validateRule(rule, ids) {
   }
 }
 
-const DIRECT_BUILD_CONTRACT_BY_WORKER = Object.freeze({
+// Roles that pin a contract outside their phase directory: the direct-build
+// implementer, the implement, review, plan, and expert-review workers, and the
+// plan coordinator, whose contract is the plan coordinator card itself.
+const PINNED_CONTRACT_BY_WORKER = Object.freeze({
   'sai-direct-build-worker': 'sai/commands/explore/direct-build-worker.md',
   'sai-3-red-worker': 'sai/commands/implement/red-worker.md',
   'sai-3-green-worker': 'sai/commands/implement/green-worker.md',
   'sai-4-review-worker': 'sai/commands/review/worker.md',
   'sai-2-red-worker': 'sai/commands/design/red-worker.md',
   'sai-adversarial-expert-review-worker': 'sai/commands/adversarial-expert-review/worker.md',
+  'sai-plan-coordinator': 'sai/commands/plan/coordinator.md',
 });
 
 function assertWorkerIdentity(entry, harness) {
   const prefix = `${harness} worker matrix: `;
-  if (Object.prototype.hasOwnProperty.call(DIRECT_BUILD_CONTRACT_BY_WORKER, entry.workerName)) {
-    const expectedContract = DIRECT_BUILD_CONTRACT_BY_WORKER[entry.workerName];
+  if (Object.prototype.hasOwnProperty.call(PINNED_CONTRACT_BY_WORKER, entry.workerName)) {
+    const expectedContract = PINNED_CONTRACT_BY_WORKER[entry.workerName];
     if (entry.workerContract !== expectedContract) {
-      throw new Error(`${prefix}direct-build worker ${entry.workerName} has mismatched worker contract ${entry.workerContract}`);
+      throw new Error(`${prefix}pinned worker ${entry.workerName} has mismatched worker contract ${entry.workerContract}`);
     }
     return;
   }

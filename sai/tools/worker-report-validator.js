@@ -90,6 +90,7 @@ const COMMAND_OUTCOMES = Object.freeze({
   merge: [],
   'direct-build': [],
   'adversarial-expert-review': [],
+  'plan-coordinator': [],
 });
 
 /** Keys every terminal report may carry, whatever its command. */
@@ -189,6 +190,13 @@ const COMMAND_FIELDS = Object.freeze({
     // corrected change documents of document mode, each with its hash and name.
     findings: { type: FINDINGS, required: ['completed'] },
     corrected_documents: { type: records('path', 'sha256', 'change_name'), only: ['completed'] },
+  },
+  'plan-coordinator': {
+    // The reports of the run and the build command line of the Plan - Unattended
+    // route, printed verbatim. A run that ended on a segment failure prints the
+    // reports so far and no build command.
+    closing_report: { type: STRING, required: ['completed'] },
+    build_command: { type: STRING, required: ['completed'] },
   },
 });
 

@@ -22,7 +22,7 @@ test('the matrix pins one expert review role after the plan roles, on the reques
   const entries = manifest['worker-matrix'].entries;
   assert.deepEqual(entries.map(entry => entry.phase), [
     'spec', 'design', 'security', 'performance', 'accessibility', 'commit', 'archive', 'backfill', 'merge',
-    'direct-build', 'red', 'green', 'review', 'design-red', 'expert-review',
+    'direct-build', 'red', 'green', 'review', 'design-red', 'expert-review', 'plan-coordinator',
   ]);
   const entry = entries.find(candidate => candidate.workerName === WORKER);
   assert.ok(entry, 'the manifest should declare the expert review worker');
