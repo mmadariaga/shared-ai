@@ -219,12 +219,14 @@ standalone [`new-change-branch`](new-change-branch.md), while preserving exact
 Git references internally.
 
 After rounds 1 and 2 finish or are skipped (and unless you chose `Publish and stop`), choose how to continue. `Manual` hands you the
-change document for `/sai-1-spec`. `Plan - Unattended` follows [`/sai-plan`](sai-plan.md)
-for the first pending slice: spec and design run with up to three review rounds per
+change document for `/sai-1-spec`. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
+for the first pending slice as a subagent of this chat: the plan coordinator starts from
+the stored document and the route answers and never reads the exploration, then spec and
+design run with up to three review rounds per
 segment, one local commit per segment (plus one for `telemetry.md` when
 [change telemetry](../project-settings.md#change-telemetry) is on), then it stops for your review before `/sai-build`.
 A worker question that nothing in the change document, the artifacts, or the repository settles
-still escalates. `Direct Build - Unattended` authorizes
+still escalates; this chat relays it and returns your answer to the same coordinator. `Direct Build - Unattended` authorizes
 implementation, review/fix, retroactive specs, archive, and two local commits
 (the archived change and its change telemetry); it pushes and publishes a request only when
 the set's publication answer is yes. It resolves the expert review answer once at Start (the

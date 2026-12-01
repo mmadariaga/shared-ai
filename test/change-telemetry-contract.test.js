@@ -28,7 +28,7 @@ test('I5: both coordinators fetch the telemetry policy and record telemetry befo
   const plan = read('sai/commands/plan/coordinator.md');
   assert.match(plan, /Fetch `@sai\/policies\/change-telemetry\.md`/);
   assert.ok(plan.indexOf('record the change telemetry') < plan.indexOf('close the planning report with exactly'), 'telemetry comes before the plan closing line');
-  assert.match(plan, /--command sai-explore-plan` when this coordinator runs inside the `\/sai-explore` \*\*Plan - Unattended\*\* route and `--command sai-plan` otherwise/);
+  assert.match(plan, /--command sai-explore-plan` in subagent mode \(§ Subagent mode\) and `--command sai-plan` otherwise/);
   assert.match(plan, /--run-dir` set to the run directory/);
   const build = read('sai/commands/build/coordinator.md');
   assert.match(build, /Fetch\? `@sai\/policies\/change-telemetry\.md`/,

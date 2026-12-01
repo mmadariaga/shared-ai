@@ -121,6 +121,7 @@ test('the plan coordinators load only the policies that never stop a run', () =>
       '@sai/policies/public-chat.md', '@sai/policies/tool-resolution.md', '@sai/commands/plan/cycle.md',
       '@sai/commands/spec/coordinator.md', '@sai/commands/design/coordinator.md', '@sai/policies/cache-warming.md',
       '@sai/commands/plan/publication.md', '@sai/policies/change-telemetry.md', '@sai/policies/adversarial-expert-review.md',
+      '@sai/policies/worker-report-transport.md',
     ],
     'sai/commands/plan/cycle.md': [
       '@sai/commands/plan/worker-common.md', '@sai/policies/incremental-review.md', '@sai/policies/artifact-review-contract.md',
@@ -505,10 +506,12 @@ test('the three wrappers fetch the harness skill and their coordinator directly'
   assert.match(read('commands/opencode/sai-plan.md'), /^subtask: false$/m);
 });
 
-test('the Plan route of explore is a thin step that follows /sai-plan', () => {
+test('the Plan route of explore stays a thin step that dispatches the plan coordinator', () => {
   const plan = read('sai/commands/explore/steps/pipeline-plan-unattended.md');
-  assert.ok(plan.length < 9000, `the Plan step stays thin (${plan.length} bytes)`);
-  assert.match(plan, /Fetch `@sai\/commands\/plan\/coordinator\.md` and follow it exactly/);
+  assert.ok(plan.length < 12500, `the Plan step stays thin (${plan.length} bytes)`);
+  assert.match(plan, /Fetch `@sai\/orchestration\/workers\/bindings\/plan-coordinator-worker\.md` and use it/);
+  assert.doesNotMatch(plan, /Fetch `@sai\/commands\/plan\/coordinator\.md`/,
+    'the route creates the coordinator subagent instead of following the card in this session');
   assert.match(plan, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);
   assert.match(plan, /BLOCK_NOT_FOUND/);
   assert.match(plan, /@sai\/policies\/obstacle-escalation\.md/);

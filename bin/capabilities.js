@@ -54,7 +54,7 @@ function assignment(registry, kind, name) {
 
 function targetName(target, harness) {
   const name = AGENTS[target]?.[harness] || target;
-  if (!AGENTS[target] && !/^sai-[a-z0-9-]+-worker$/.test(target)) throw new Error(`Invalid delegation target: ${target}`);
+  if (!AGENTS[target] && !/^sai-[a-z0-9-]+-(?:worker|coordinator)$/.test(target)) throw new Error(`Invalid delegation target: ${target}`);
   return name;
 }
 
@@ -173,15 +173,23 @@ function translate(registry, name, harness, installRoot) {
   // `Write` tool; a `Write(<path>)` entry is ignored and every write would ask. The tool granted stays `Write`.
   if (tempWrite) allowed.push(`Edit(${claudePathRule(`${saiTempRoot('claude').split(path.sep).join('/')}/**`)})`);
   allowed.push(...shellPatterns(shell, 'claude', harness === 'claude' ? installRoot : undefined).flatMap(pattern => ['Bash', 'PowerShell'].map(tool => pattern === '*' ? tool : `${tool}(${pattern.replace(/ \*$/, ':*')})`)));
-  const nativeTools = harness === 'claude' ? [...new Set(tools)]
+  const nativeTools = harness === 'claude' ? [...new Set(agentTools(tools, profile, harness))]
     : [...new Set(rules.filter(rule => rule.effect === 'allow' && rule.action !== 'external_directory').map(rule => rule.action))];
   const toolRequirements = [];
   if (profile.write) toolRequirements.push({ capability: 'write', anyOf: harness === 'claude' ? (tempWrite ? [['Write']] : [['Edit', 'Write']]) : [['patch'], ['edit', 'write']] });
   if (shell.length) toolRequirements.push({ capability: 'shell', anyOf: harness === 'claude' ? [['Bash'], ['PowerShell']] : [['shell']] });
   return { profile, toolRequirements,
-    ...(harness === 'claude' ? { nativeTools, tools: [...new Set(tools)].join(', '), allowedTools: [...new Set(allowed)].join(', ') }
+    ...(harness === 'claude' ? { nativeTools, tools: nativeTools.join(', '), allowedTools: [...new Set(allowed)].join(', ') }
       : { nativeActions: nativeTools, permissions: rules }),
   };
+}
+
+// A Claude Code agent restricts its delegations to the `Agent(<target>)` form its
+// capability grants name; a command's `allowed-tools` line keeps the bare tool name.
+function agentTools(tools, profile, harness) {
+  if (harness !== 'claude' || !profile.delegate?.length) return tools;
+  return tools.filter(tool => tool !== 'Agent')
+    .concat(profile.delegate.map(target => `Agent(${targetName(target, 'claude')})`));
 }
 
 // The SAI temp root opencode resolves on this platform (computed, never created).

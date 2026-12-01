@@ -321,7 +321,7 @@ Project terms live in `GLOSSARY.md`. Planning reuses them in names, and review c
 
 ## Installation
 
-Requires **Node.js 22 or newer**. On opencode it requires version **2.2.0 or later** (tested on 2.2.5) with `experimental.subagent_depth` set to 2 or higher; `doctor` checks both. Provider workflows additionally need their own authenticated CLIs; SAI does not install or authenticate them.
+Requires **Node.js 22 or newer**. On opencode it requires version **2.2.0 or later** (tested on 2.2.5) with `experimental.subagent_depth` set to 3 or higher; `doctor` checks both. Provider workflows additionally need their own authenticated CLIs; SAI does not install or authenticate them.
 
 Install the commands once for Claude Code, opencode, or both; then run setup in each project you want to use. A read-only `doctor` command checks the installation, and `uninstall` removes managed files.
 

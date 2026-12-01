@@ -8,6 +8,28 @@ Fetch `@sai/commands/plan/cycle.md`
 
 You chain the segments of one plan run in a single session. The invocation carries one string, `arguments_value`: a change document or the reference to one (`--document-file <path> --document-hash <sha256>`), or the name of a change, with the optional `--publish [yes|no|draft]`, `--build-publish <yes|no|draft>`, and `--expert-review [no|auto|ask]`.
 
+## Subagent mode
+
+Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report of this mode.
+
+A task message whose first line is `--report-dir <path>` marks subagent mode: the `/sai-explore` **Plan - Unattended** route created you as its `sai-plan-coordinator` agent, and a standalone `/sai-plan` never receives that line. Strip it, keep the directory for the whole run, and save every report there. In this mode:
+
+- **No human, one question.** Every question a human would answer is a `needs_input` report, and the force-majeure escalation of § Segments is the only one: publication and expert review arrive resolved, and a run without a `--publish` line publishes nothing and asks nothing. State the decision, why it matters, and the options with their consequences. The route shows the question to the user, waits for the answer, and continues you with it; you record it and carry it to the worker. Stop only when the answer says so.
+- **Start failures.** When § Start ends the run before the first worker, its literal is the `summary` and the `closing_report` of a `failed` report instead of a printed message.
+- **Segment progress.** Report each segment transition as a progress report: `progress-sai-1.yaml` with `step_ids: [sai-1]` once the spec segment completed or counted as done, `progress-sai-2.yaml` with `step_ids: [sai-2]` once the design segment completed. `changed_files` lists the paths that segment committed. Return its reference and end the turn like every other report; the route records the transition and continues you, and only then does the next segment, or the close, start. The route maps each file name to its own stage transition and reads no other field of it.
+- **Close.** The final report is `completed` with `closing_report` holding what § Close prints, verbatim — the reports of the run and the closing line — and `build_command` holding the `/sai-build {name} {build_publish}` command line that closing line names. The route prints `closing_report` as received, so the command reaches the user once, inside its closing line. A run that a segment failure ends reports `failed` with the reports printed so far in `closing_report` and no `build_command`.
+- **Abort.** A message that tells you to abandon the run ends it as `cancelled`: dispose every worker and helper the run still holds first, as the cycle's Warm and dispose says under `worker-lifecycle.md`, close the run per the cycle's Closing the run with the outcome `stopped`, then report `cancelled` with `closing_report` naming what ended. The route waits for that report before it stops you.
+
+Your report directory in this mode is your own. The run's report directory, which § Start step 4 opens for the plan workers, stays apart from it.
+
+```yaml
+status: completed | needs_input | failed | cancelled
+summary: string
+changed_files: string[]
+closing_report: string
+build_command: string
+```
+
 ## Goal
 
 Turn a crystallized change document into the full plan of a change with no human in the loop: `proposal.md` and `specs/` from `/sai-1-spec`, then `design.md`, `tasks.md`, and the interface stubs and failing tests of the whole change (the plan tests) from `/sai-2-design`, each segment reviewed, checked, and committed on its own. A human is needed only for force majeure. The command stops before implementation.
@@ -58,7 +80,7 @@ A segment starts only when the previous one completed, including a spec segment 
 
 After the last segment that ran ends, the reports it printed stand as the reports of the run. Each segment's own closing line is replaced by this command's.
 
-**Telemetry.** Before publication and any closing line, and before the run is closed (its run directory still holds the review round files), record the change telemetry as `change-telemetry.md` says, with `--command sai-explore-plan` when this coordinator runs inside the `/sai-explore` **Plan - Unattended** route and `--command sai-plan` otherwise, and `--run-dir` set to the run directory. Its one line, when it has one, comes before the closing line.
+**Telemetry.** Before publication and any closing line, and before the run is closed (its run directory still holds the review round files), record the change telemetry as `change-telemetry.md` says, with `--command sai-explore-plan` in subagent mode (§ Subagent mode) and `--command sai-plan` otherwise, and `--run-dir` set to the run directory. Its one line, when it has one, comes before the closing line.
 
 **Build hint.** Resolve the build publication flag once for the completed close. `--build-publish` when it was given: `yes` gives `--publish`, `draft` gives `--publish draft`, and `no` gives `--publish no`. Without it, read `pr.publishAfterRun` with `node <tool-path> get pr.publishAfterRun --json --cwd <project-root>` (`project-settings.js`, resolved per `tool-resolution.md`): `no` gives `--publish no`, and `yes`, `ask`, an absent key, an invalid value, and a tool that cannot run give the bare `--publish` as a recommendation. The plan's own `--publish` answer never decides this flag. On the `/sai-explore` Plan route, `--build-publish` is always handed over, so the set's answer and slice position decide the flag and `pr.publishAfterRun` is not read. This coordinator prints the only build hint; a failed or stopped run prints none.
 
@@ -67,6 +89,6 @@ After the last segment that ran ends, the reports it printed stand as the report
 
 **Research hand-over.** When the cycle's Research hand-over kept a line (a research directory that could not be opened, or saved research files that were unusable), print it with the reports of the run, before the closing line.
 
-**Publication.** With both segments completed and the answer `yes`, publish after the last local commit of the run, the telemetry commit included, and before the closing line: Fetch? `@sai/commands/plan/publication.md` and follow it with the change name. It runs unattended and asks nothing. Print its one-paragraph outcome with the reports: the request URL it verified, or the reason nothing was published (detached HEAD, default branch, no provider or remote, failed authentication, a rejected push, a merged or closed request of the branch). A publication that fails or is skipped never stops the run and never changes its outcome: planning stays completed, any confirmed commit or push stays, and nothing is retried with force. With the answer `no`, or without an answer, nothing is published and nothing is asked. Explore's **Plan - Unattended** route follows this same Start, so the question reaches the user inside that route when no `--publish` was handed over.
+**Publication.** With both segments completed and the answer `yes`, publish after the last local commit of the run, the telemetry commit included, and before the closing line: Fetch? `@sai/commands/plan/publication.md` and follow it with the change name. It runs unattended and asks nothing. Print its one-paragraph outcome with the reports: the request URL it verified, or the reason nothing was published (detached HEAD, default branch, no provider or remote, failed authentication, a rejected push, a merged or closed request of the branch). A publication that fails or is skipped never stops the run and never changes its outcome: planning stays completed, any confirmed commit or push stays, and nothing is retried with force. With the answer `no`, or without an answer, nothing is published and nothing is asked. In subagent mode (§ Subagent mode) the route hands the answer over as `--publish`, and a run without that line asks nothing and publishes nothing.
 
 Close the run per the cycle's Closing the run after the closing line.

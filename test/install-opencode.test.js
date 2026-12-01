@@ -475,8 +475,8 @@ test('copyOpencodeConfig ensures experimental depth in place in an existing open
   copyOpencodeConfig(tmpDir);
   console.log = origLog;
   const parsed = jsonc.parse(fs.readFileSync(path.join(tmpDir, 'opencode.jsonc'), 'utf8'));
-  assert.equal(parsed.experimental?.subagent_depth, 2,
-    'experimental.subagent_depth should be ensured at 2');
+  assert.equal(parsed.experimental?.subagent_depth, 3,
+    'experimental.subagent_depth should be ensured at 3');
   assert.equal(Object.hasOwn(parsed, 'permission'), false,
     'no permission block should be added to an existing config');
   assert.equal(Object.hasOwn(parsed, 'agent'), false, 'no agent block should be added');
@@ -494,8 +494,8 @@ test('copyOpencodeConfig ensures experimental depth in place in an existing open
   copyOpencodeConfig(tmpDir);
   console.log = origLog;
   const parsed = jsonc.parse(fs.readFileSync(path.join(tmpDir, 'opencode.json'), 'utf8'));
-  assert.equal(parsed.experimental?.subagent_depth, 2,
-    'experimental.subagent_depth should be ensured at 2');
+  assert.equal(parsed.experimental?.subagent_depth, 3,
+    'experimental.subagent_depth should be ensured at 3');
   assert.equal(Object.hasOwn(parsed, 'permission'), false,
     'no permission block should be added to an existing config');
   assert.equal(Object.hasOwn(parsed, 'agent'), false, 'no agent block should be added');
@@ -561,8 +561,8 @@ test('copyOpencodeConfig ensures depth in opencode.json without adding agent key
     assert.equal(Object.hasOwn(parsed.agent || {}, key), false,
       `specs/opencode-config-install/spec.md: agent.${key} must not be added`);
   }
-  assert.equal(parsed.experimental?.subagent_depth, 2,
-    'experimental.subagent_depth should be ensured at 2');
+  assert.equal(parsed.experimental?.subagent_depth, 3,
+    'experimental.subagent_depth should be ensured at 3');
   assert.equal(Object.hasOwn(parsed, 'permission'), false,
     'no permission block should be added to an existing config');
   assert.equal(parsed.theme, 'dark', 'unrelated keys should survive');
@@ -581,8 +581,8 @@ test('copyOpencodeConfig ensures depth in opencode.jsonc without adding agent ke
     assert.equal(Object.hasOwn(parsed.agent || {}, key), false,
       `specs/opencode-config-install/spec.md: agent.${key} must not be added`);
   }
-  assert.equal(parsed.experimental?.subagent_depth, 2,
-    'experimental.subagent_depth should be ensured at 2');
+  assert.equal(parsed.experimental?.subagent_depth, 3,
+    'experimental.subagent_depth should be ensured at 3');
   assert.equal(Object.hasOwn(parsed, 'permission'), false,
     'no permission block should be added to an existing config');
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -598,7 +598,7 @@ test('copyOpencodeConfig ensures depth only in opencode.json when both files exi
   const jsonParsed = jsonc.parse(fs.readFileSync(path.join(tmpDir, 'opencode.json'), 'utf8'));
   assert.equal(Object.hasOwn(jsonParsed, 'agent'), false,
     'specs/opencode-config-install/spec.md: no agent block may be added to opencode.json');
-  assert.equal(jsonParsed.experimental?.subagent_depth, 2,
+  assert.equal(jsonParsed.experimental?.subagent_depth, 3,
     'experimental.subagent_depth should be ensured in opencode.json');
   const afterJsoncBytes = fs.readFileSync(path.join(tmpDir, 'opencode.jsonc'));
   assert.deepEqual(afterJsoncBytes, beforeJsoncBytes, 'opencode.jsonc should remain byte-for-byte untouched');
@@ -616,7 +616,7 @@ test('copyOpencodeConfig preserves comments, trailing commas, and unrelated keys
   const parsed = jsonc.parse(raw);
   assert.equal(parsed.theme, 'dark', 'theme value should be unchanged');
   assert.equal(parsed.subagent_depth, 2, 'existing top-level subagent_depth should be left untouched');
-  assert.equal(parsed.experimental?.subagent_depth, 2, 'experimental.subagent_depth should be ensured at 2');
+  assert.equal(parsed.experimental?.subagent_depth, 3, 'experimental.subagent_depth should be ensured at 3');
   assert.deepEqual(Object.keys(parsed).sort(), ['subagent_depth', 'experimental', 'theme'].sort(),
     'only theme, subagent_depth, and experimental should be top-level keys');
   assert.equal(Object.hasOwn(parsed, 'agent'), false, 'no agent block should be added');
@@ -660,7 +660,7 @@ test('copyOpencodeConfig preserves a tuned agent.explore.model without adding si
 
 test('copyOpencodeConfig is idempotent when fully configured with helper agents and permission', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  const config = { permission: { external_directory: { [SAI_EXTERNAL_DIRECTORY]: 'allow' } }, agent: {}, subagent_depth: 2, experimental: { subagent_depth: 2 } };
+  const config = { permission: { external_directory: { [SAI_EXTERNAL_DIRECTORY]: 'allow' } }, agent: {}, subagent_depth: 2, experimental: { subagent_depth: 3 } };
   for (const key of AGENT_KEYS) config.agent[key] = { ...AGENT_PLACEHOLDER };
   fs.writeFileSync(path.join(tmpDir, 'opencode.json'), JSON.stringify(config, null, 2));
   const beforeBytes = fs.readFileSync(path.join(tmpDir, 'opencode.json'));
@@ -675,7 +675,7 @@ test('copyOpencodeConfig is idempotent when fully configured with helper agents 
 
 test('copyOpencodeConfig reports legacy agent keys for manual migration without rewriting config', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  const config = { permission: { external_directory: { [SAI_EXTERNAL_DIRECTORY]: 'allow' } }, agent: {}, subagent_depth: 2, experimental: { subagent_depth: 2 } };
+  const config = { permission: { external_directory: { [SAI_EXTERNAL_DIRECTORY]: 'allow' } }, agent: {}, subagent_depth: 2, experimental: { subagent_depth: 3 } };
   for (const key of AGENT_KEYS) config.agent[key] = { ...AGENT_PLACEHOLDER };
   fs.writeFileSync(path.join(tmpDir, 'opencode.json'), JSON.stringify(config, null, 2));
   const beforeBytes = fs.readFileSync(path.join(tmpDir, 'opencode.json'));
@@ -717,7 +717,7 @@ test('copyOpencodeConfig prints no migration notice when the config carries no a
   const parsed = jsonc.parse(fs.readFileSync(path.join(tmpDir, 'opencode.json'), 'utf8'));
   assert.equal(Object.hasOwn(parsed, 'agent'), false,
     'specs/opencode-agent-migration-notice/spec.md: no agent block should be added');
-  assert.equal(parsed.experimental?.subagent_depth, 2,
+  assert.equal(parsed.experimental?.subagent_depth, 3,
     'experimental.subagent_depth should still be ensured');
   assert.equal(Object.hasOwn(parsed, 'permission'), false,
     'no permission block should be added');
@@ -742,7 +742,7 @@ test('copyOpencodeConfig falls back gracefully for unparseable JSONC', () => {
   assert.equal(fs.readFileSync(configPath, 'utf8'), badContent, 'unparseable file should remain unchanged');
   const joined = messages.join('\n');
   assert.ok(joined.includes('Opencode config already exists'), 'should print intro line for fallback');
-  assert.ok(joined.includes('Ensure experimental.subagent_depth is set to 2'),
+  assert.ok(joined.includes('Ensure experimental.subagent_depth is set to 3'),
     'fallback should name the mandatory experimental.subagent_depth setting');
   assert.ok(joined.includes(path.join('configs', 'opencode.jsonc')), 'fallback should reference the example file');
   const examplePath = path.join(__dirname, '..', 'configs', 'opencode.jsonc');
@@ -769,7 +769,7 @@ test('copyOpencodeConfig falls back gracefully for non-object root', () => {
   assert.equal(fs.readFileSync(configPath, 'utf8'), arrayContent, 'array-root config should remain unchanged');
   const joined = messages.join('\n');
   assert.ok(joined.includes('Opencode config already exists'), 'should print fallback for non-object root');
-  assert.ok(joined.includes('Ensure experimental.subagent_depth is set to 2'),
+  assert.ok(joined.includes('Ensure experimental.subagent_depth is set to 3'),
     'fallback should name the mandatory experimental.subagent_depth setting');
   assert.ok(joined.includes(path.join('configs', 'opencode.jsonc')), 'fallback should reference the example file');
   const examplePath = path.join(__dirname, '..', 'configs', 'opencode.jsonc');
@@ -935,7 +935,7 @@ test('copyOpencodeConfig proceeds past non-plain-object agent maps and ensures d
       const config = jsonc.parse(fs.readFileSync(path.join(tmpDir, name), 'utf8'));
       assert.deepEqual(config.agent, expectedAgent,
         `${name}: the non-plain-object agent subtree must survive untouched`);
-      assert.equal(config.experimental?.subagent_depth, 2,
+      assert.equal(config.experimental?.subagent_depth, 3,
         `${name}: the depth ensure should proceed despite the non-plain-object agent`);
       assert.equal(Object.hasOwn(config, 'permission'), false,
         `${name}: no permission block should be added`);
@@ -1001,8 +1001,8 @@ test('Step 1 JSON-only and JSONC-only configs keep permissions untouched and ens
       const config = readPermissionConfig(dir, name);
       assert.deepEqual(config.permission, original.permission,
         'existing permission entries should be left untouched');
-      assert.equal(config.experimental?.subagent_depth, 2,
-        'experimental.subagent_depth should be ensured at 2');
+      assert.equal(config.experimental?.subagent_depth, 3,
+        'experimental.subagent_depth should be ensured at 3');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -1020,7 +1020,7 @@ test('Step 1 changes only opencode.json when both config files exist', () => {
     const config = readPermissionConfig(dir, 'opencode.json');
     assert.deepEqual(config.permission, { external_directory: { '*.md': 'ask' } },
       'existing permission entries in opencode.json should be left untouched');
-    assert.equal(config.experimental?.subagent_depth, 2,
+    assert.equal(config.experimental?.subagent_depth, 3,
       'experimental.subagent_depth should be ensured in opencode.json');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -1048,8 +1048,8 @@ test('Step 1 preserves comments, unrelated values, agents, plugins, MCP entries,
       'existing permission entries should be left untouched');
     assert.deepEqual(Object.keys(config.permission.external_directory), ['first', 'second'],
       'permission rule order should be preserved with no appended rule');
-    assert.equal(config.experimental?.subagent_depth, 2,
-      'experimental.subagent_depth should be ensured at 2');
+    assert.equal(config.experimental?.subagent_depth, 3,
+      'experimental.subagent_depth should be ensured at 3');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -1071,8 +1071,8 @@ test('Step 1 leaves existing permission spellings untouched and ensures depth', 
       const config = readPermissionConfig(dir, 'opencode.json');
       assert.deepEqual(config.permission, { external_directory: { [existing]: 'allow' } },
         `existing permission entry ${existing} should be left untouched`);
-      assert.equal(config.experimental?.subagent_depth, 2,
-        'experimental.subagent_depth should be ensured at 2');
+      assert.equal(config.experimental?.subagent_depth, 3,
+        'experimental.subagent_depth should be ensured at 3');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -1094,8 +1094,8 @@ test('Step 1 preserves permission rule order and content while ensuring depth', 
         'existing permission rules should be left untouched');
       assert.deepEqual(Object.keys(config.permission.external_directory), Object.keys(rules),
         'permission rule order should be preserved');
-      assert.equal(config.experimental?.subagent_depth, 2,
-        'experimental.subagent_depth should be ensured at 2');
+      assert.equal(config.experimental?.subagent_depth, 3,
+        'experimental.subagent_depth should be ensured at 3');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -1112,8 +1112,8 @@ test('Step 1 preserves scalar permissions untouched while ensuring depth', () =>
       const config = readPermissionConfig(dir, 'opencode.json');
       if (location === 'permission') assert.equal(config.permission, action);
       else assert.equal(config.permission.external_directory, action);
-      assert.equal(config.experimental?.subagent_depth, 2,
-        'experimental.subagent_depth should be ensured at 2');
+      assert.equal(config.experimental?.subagent_depth, 3,
+        'experimental.subagent_depth should be ensured at 3');
       assert.ok(!messages.some(message => /OpenCode SAI permission/i.test(message)),
         'no permission notice should be printed for an untouched scalar permission');
     } finally {
@@ -1138,8 +1138,8 @@ test('Step 1 leaves invalid permission inputs untouched while ensuring depth', (
       const after = readPermissionConfig(dir, 'opencode.json');
       assert.deepEqual(after.permission, config.permission,
         'an invalid permission value should be left untouched');
-      assert.equal(after.experimental?.subagent_depth, 2,
-        'experimental.subagent_depth should still be ensured at 2');
+      assert.equal(after.experimental?.subagent_depth, 3,
+        'experimental.subagent_depth should still be ensured at 3');
       assert.ok(!messages.some(message => /OpenCode SAI permission/i.test(message)),
         'no permission diagnostic should be printed for an untouched permission');
     } finally {
@@ -1194,8 +1194,8 @@ test('Step 1 leaves permission.read untouched with no external-directory merge w
     const config = readPermissionConfig(dir, 'opencode.json');
     assert.deepEqual(config.permission, { read: { [SAI_EXTERNAL_DIRECTORY]: 'allow' } },
       'permission.read should be left untouched with no external_directory merge');
-    assert.equal(config.experimental?.subagent_depth, 2,
-      'experimental.subagent_depth should be ensured at 2');
+    assert.equal(config.experimental?.subagent_depth, 3,
+      'experimental.subagent_depth should be ensured at 3');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -1310,9 +1310,9 @@ test('Step 1 Claude agent rows remain byte-preserving without ownership sidecars
 
 // --- Step 3: binding-derived roster replaces the retired registration surface ---
 
-test('Step 3 binding roster validation yields exactly the fifteen managed workers', () => {
+test('Step 3 binding roster validation yields exactly the sixteen managed workers', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-roster-'));
-  const WORKERS = [...CURRENT_CENSUS, 'sai-3-red-worker', 'sai-3-green-worker', 'sai-direct-build-worker', 'sai-2-red-worker'];
+  const WORKERS = [...CURRENT_CENSUS, 'sai-3-red-worker', 'sai-3-green-worker', 'sai-direct-build-worker', 'sai-2-red-worker', 'sai-plan-coordinator'];
   try {
     installOpencode(tmpDir);
     const bindingsDir = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings');
@@ -1321,15 +1321,15 @@ test('Step 3 binding roster validation yields exactly the fifteen managed worker
       .map(entry => (typeof entry === 'string' ? entry : entry && entry.name))
       .sort();
     assert.deepEqual(names, [...WORKERS].sort(),
-      'specs/opencode-agent-census/spec.md: the binding roster must contain exactly the fifteen managed workers with no extra or missing worker');
+      'specs/opencode-agent-census/spec.md: the binding roster must contain exactly the sixteen managed workers with no extra or missing worker');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('Step 3 binding files declare exactly the fifteen initial worker dispatches', () => {
+test('Step 3 binding files declare exactly the sixteen initial worker dispatches', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-bindings-scan-'));
-  const WORKERS = [...CURRENT_CENSUS, 'sai-3-red-worker', 'sai-3-green-worker', 'sai-direct-build-worker', 'sai-2-red-worker'];
+  const WORKERS = [...CURRENT_CENSUS, 'sai-3-red-worker', 'sai-3-green-worker', 'sai-direct-build-worker', 'sai-2-red-worker', 'sai-plan-coordinator'];
   try {
     installOpencode(tmpDir);
     const bindingsDir = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings');
@@ -1352,7 +1352,7 @@ test('Step 3 binding files declare exactly the fifteen initial worker dispatches
 
 test('Step 3 roster validation admits dispatch-less non-worker bindings alongside worker bindings', () => {
   const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-render-binding-'));
-  const WORKERS = [...CURRENT_CENSUS, 'sai-3-red-worker', 'sai-3-green-worker', 'sai-direct-build-worker', 'sai-2-red-worker'];
+  const WORKERS = [...CURRENT_CENSUS, 'sai-3-red-worker', 'sai-3-green-worker', 'sai-direct-build-worker', 'sai-2-red-worker', 'sai-plan-coordinator'];
   try {
     const installDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-render-install-'));
     try {
@@ -1407,8 +1407,8 @@ test('Step 2 canonical opencode config sample defines no agent', () => {
     'specs/opencode-config-install/spec.md: the sample should retain $schema');
   assert.equal(Object.hasOwn(sample, 'subagent_depth'), false,
     'specs/fresh-install-writes-both/spec.md: the sample should not ship the opencode v1 top-level subagent_depth');
-  assert.equal(sample.experimental?.subagent_depth, 2,
-    'specs/managed-worker-registry/spec.md: the sample should retain experimental.subagent_depth at 2');
+  assert.equal(sample.experimental?.subagent_depth, 3,
+    'specs/managed-worker-registry/spec.md: the sample should retain experimental.subagent_depth at 3');
   assert.ok(sample.permission, 'specs/managed-worker-registry/spec.md: the sample should retain permission');
   assert.equal(Object.hasOwn(sample, 'agent'), false,
     'specs/managed-worker-registry/spec.md: the canonical opencode configuration sample defines no agent');
@@ -1545,7 +1545,7 @@ test('Step 3 install seeds the managed opencode worker agent files with their ca
   }
 });
 
-test('opencode installer consumes exactly the fifteen matrix worker bindings and agents', () => {
+test('opencode installer consumes exactly the sixteen matrix worker bindings and agents', () => {
   const repoRoot = path.join(__dirname, '..');
   const manifest = loadInstallManifest(repoRoot);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-matrix-inventory-'));
@@ -1572,8 +1572,8 @@ test('opencode installer consumes exactly the fifteen matrix worker bindings and
       .filter(projection => path.relative(destinationRoot.sai, projection.destinationPath)
         .split(path.sep).join('/').startsWith('orchestration/workers/bindings/'))
       .map(projection => path.basename(projection.destinationPath));
-    assert.equal(allBindingNames.length, 15,
-      'opencode should keep only the fifteen routed worker bindings in the matrix destination');
+    assert.equal(allBindingNames.length, 16,
+      'opencode should keep only the sixteen routed worker bindings in the matrix destination');
     assert.equal(active.some(projection =>
       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
       'opencode should project no adapter source');

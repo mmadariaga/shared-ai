@@ -49,6 +49,7 @@ const OPENCODE_AGENTS = [
   'sai-commit-worker',
   'sai-direct-build-worker',
   'sai-merge-worker',
+  'sai-plan-coordinator',
 ];
 
 const CLAUDE_AGENTS = [
@@ -70,6 +71,7 @@ const CLAUDE_AGENTS = [
   'sai-commit-worker',
   'sai-direct-build-worker',
   'sai-merge-worker',
+  'sai-plan-coordinator',
 ];
 const OPENCODE_WORKERS = OPENCODE_AGENTS.filter(name => name.startsWith('sai-'));
 const CLAUDE_WORKERS = CLAUDE_AGENTS.filter(name => name.startsWith('sai-'));
@@ -197,6 +199,7 @@ const COMBINED_BOTH_FULL = [
   'worker:budget-subagent',
   'worker:sai-adversarial-expert-review-worker',
   'worker:sai-merge-worker',
+  'worker:sai-plan-coordinator',
   'utility:sai-retire-docs',
   'utility:sai-status',
   'utility:sai-worktree',
@@ -533,18 +536,18 @@ test('customize Claude Code flow persists every selected agent, never invokes Op
   }
 });
 
-test('opencode enumerateWorkers returns only the fifteen routed workers', () => {
+test('opencode enumerateWorkers returns only the sixteen routed workers', () => {
   const adapter = createOpencodeAdapter({ repoRoot: REPO_ROOT });
   const agents = adapter.enumerateWorkers();
-  assert.equal(agents.length, 15, 'exactly fifteen routed workers should enumerate for opencode');
+  assert.equal(agents.length, 16, 'exactly sixteen routed workers should enumerate for opencode');
   assert.deepEqual([...agents].sort(), [...OPENCODE_WORKERS].sort(),
     'opencode workers should exclude generic delegation agents');
 });
 
-test('claude enumerateWorkers returns only the fifteen routed workers', () => {
+test('claude enumerateWorkers returns only the sixteen routed workers', () => {
   const adapter = createClaudeAdapter({ repoRoot: REPO_ROOT });
   const agents = adapter.enumerateWorkers();
-  assert.equal(agents.length, 15, 'exactly fifteen routed workers should enumerate for claude');
+  assert.equal(agents.length, 16, 'exactly sixteen routed workers should enumerate for claude');
   assert.deepEqual([...agents].sort(), [...CLAUDE_WORKERS].sort(),
     'claude workers should exclude generic delegation agents');
 });
@@ -554,8 +557,8 @@ test('both adapters classify generic delegation agents separately from Worker Ma
   const opencode = createOpencodeAdapter({ repoRoot: REPO_ROOT }).enumerateTargets();
   assert.deepEqual(claude.agent, ['budget-executor', 'budget-explorer', 'budget-subagent']);
   assert.deepEqual(opencode.agent, ['budget-executor', 'budget-explorer', 'budget-subagent']);
-  assert.equal(claude.worker.length, 15);
-  assert.equal(opencode.worker.length, 15);
+  assert.equal(claude.worker.length, 16);
+  assert.equal(opencode.worker.length, 16);
 });
 
 test('Claude settings selection asks separate model and effort screens from the real catalog', async () => {
@@ -886,8 +889,8 @@ test('checklist receives the full enumerated target list of the chosen harness a
         ...COMBINED_BOTH_FULL.slice(0, 7), '',
         ...COMBINED_BOTH_FULL.slice(7, 13), '',
         ...COMBINED_BOTH_FULL.slice(13, 20), '',
-        ...COMBINED_BOTH_FULL.slice(20, 31), '',
-        ...COMBINED_BOTH_FULL.slice(31),
+        ...COMBINED_BOTH_FULL.slice(20, 32), '',
+        ...COMBINED_BOTH_FULL.slice(32),
       ],
       defaults: COMBINED_BOTH_FULL,
     },
@@ -3766,7 +3769,7 @@ test('Step 2 non-empty Claude subsets select settings once and apply the same mo
   }
 });
 
-test('customization inventory is matrix-derived: exactly fifteen worker agents per harness in the manifest', () => {
+test('customization inventory is matrix-derived: exactly sixteen worker agents per harness in the manifest', () => {
   const { loadInstallManifest, expandInstallManifest } = require('../bin/install-manifest.js');
   const manifest = loadInstallManifest(REPO_ROOT);
   const workers = [
@@ -3785,6 +3788,7 @@ test('customization inventory is matrix-derived: exactly fifteen worker agents p
     'sai-commit-worker',
     'sai-direct-build-worker',
     'sai-merge-worker',
+    'sai-plan-coordinator',
   ];
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = {
@@ -3801,10 +3805,10 @@ test('customization inventory is matrix-derived: exactly fifteen worker agents p
         .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents) &&
           workers.includes(path.basename(projection.destinationPath, '.md')))
         .map(projection => path.basename(projection.destinationPath, '.md'));
-      assert.equal(agentNames.length, 15,
-        `${harness} customization inventory should contain exactly fifteen matrix managed agents`);
+      assert.equal(agentNames.length, 16,
+        `${harness} customization inventory should contain exactly sixteen matrix managed agents`);
       assert.deepEqual(agentNames.sort(), [...workers].sort(),
-        `${harness} customization inventory should be exactly the fifteen worker identities`);
+        `${harness} customization inventory should be exactly the sixteen worker identities`);
       assert.equal(agentNames.some(name => ['budget', 'executor', 'explore'].includes(name)), false,
         `${harness} customization inventory must not include support agents as matrix worker inventory`);
       const allAgentNames = active
@@ -3813,8 +3817,8 @@ test('customization inventory is matrix-derived: exactly fifteen worker agents p
       if (harness === 'claude') {
         assert.equal(allAgentNames.some(name => ['budget', 'executor', 'explore'].includes(name)), false,
           'claude customization inventory should not include the opencode-only generic basenames');
-        assert.equal(allAgentNames.length, 18,
-          'claude customization inventory should contain exactly eighteen managed agents: fifteen workers plus the three budget agents');
+        assert.equal(allAgentNames.length, 19,
+          'claude customization inventory should contain exactly nineteen managed agents: sixteen workers plus the three budget agents');
         assert.ok(['budget-executor', 'budget-explorer', 'budget-subagent'].every(name => allAgentNames.includes(name)),
           'claude customization inventory should include the three budget agents');
       } else {

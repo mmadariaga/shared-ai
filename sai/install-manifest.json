@@ -23,6 +23,7 @@
       "spec-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker"] },
       "design-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-2-design-worker", "sai-2-red-worker"] },
       "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
+      "plan-coordinator": { "extends": "coordinator", "write": true, "question": false, "stopTask": true, "shell": ["*"], "delegate": ["executor", "explorer", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
       "review-command": { "extends": "implement-command", "delegate": ["sai-4-review-worker"] },
       "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-adversarial-expert-review-worker"] },
       "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker"] },
@@ -32,7 +33,7 @@
       "backfill-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-backfill-worker"] },
       "merge-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "delegate": ["sai-merge-worker"] },
       "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-adversarial-expert-review-worker"] },
-      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-adversarial-expert-review-worker"] },
+      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-adversarial-expert-review-worker", "sai-plan-coordinator"] },
       "utility-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*"], "question": true },
       "status-command": { "extends": "boot", "search": true, "question": true, "shell": ["openspec *", "node {sai}/tools/status.js *", "node {sai}/tools/change-picker.js *"] },
       "worktree-command": { "extends": "boot", "search": true, "question": true, "shell": ["*"] },
@@ -60,6 +61,7 @@
         "sai-backfill-worker": "worker-backfill", "sai-merge-worker": "worker-write",
         "sai-direct-build-worker": "worker-write",
         "sai-adversarial-expert-review-worker": "worker-expert",
+        "sai-plan-coordinator": "plan-coordinator",
         "sai-3-red-worker": "worker-execution", "sai-3-green-worker": "worker-execution",
         "sai-4-review-worker": "worker-research"
       },
@@ -373,6 +375,23 @@
         "opencodeAgent": {
           "description": "Adversarial expert review worker for /sai-explore, /sai-plan, and /sai-build, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
           "model": "opencode-go/gpt-5.6-luna",
+          "variant": "max"
+        }
+      },
+      {
+        "phase": "plan-coordinator",
+        "workerName": "sai-plan-coordinator",
+        "workerContract": "sai/commands/plan/coordinator.md",
+        "bindingStem": "plan-coordinator",
+        "claudeAgent": {
+          "agentName": "sai-plan-coordinator",
+          "description": "Plan coordinator for the /sai-explore Plan - Unattended route, dispatched only by its coordinator. Runs the spec and design segments of one change from its change document with no human in the loop.",
+          "model": "sonnet",
+          "effort": "high"
+        },
+        "opencodeAgent": {
+          "description": "Plan coordinator for the /sai-explore Plan - Unattended route, dispatched only by its coordinator. Runs the spec and design segments of one change from its change document with no human in the loop.",
+          "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
       }
@@ -1285,6 +1304,44 @@
       "matrix": {
         "kind": "agent",
         "phase": "expert-review"
+      }
+    },
+    {
+      "id": "claude-sai-plan-coordinator",
+      "source": "agents/claude/worker-template.md",
+      "destination": {
+        "class": "agents",
+        "path": "sai-plan-coordinator.md"
+      },
+      "harnesses": [
+        "claude"
+      ],
+      "strategy": "tunable-seed",
+      "recursive": false,
+      "ownership": "managed",
+      "drift": "content",
+      "matrix": {
+        "kind": "agent",
+        "phase": "plan-coordinator"
+      }
+    },
+    {
+      "id": "opencode-sai-plan-coordinator",
+      "source": "agents/opencode/worker-template.md",
+      "destination": {
+        "class": "agents",
+        "path": "sai-plan-coordinator.md"
+      },
+      "harnesses": [
+        "opencode"
+      ],
+      "strategy": "tunable-seed",
+      "recursive": false,
+      "ownership": "managed",
+      "drift": "content",
+      "matrix": {
+        "kind": "agent",
+        "phase": "plan-coordinator"
       }
     },
     {

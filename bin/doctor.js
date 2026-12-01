@@ -479,11 +479,56 @@ function isPlainObjectValue(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// The nesting the Plan - Unattended route needs: the explore coordinator, its plan
+// coordinator, the plan workers, and the budget agents their steps dispatch.
+const DEPTH_FLOOR = 3;
+
 function isValidDepthValue(value) {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 2;
+  return typeof value === 'number' && Number.isFinite(value) && value >= DEPTH_FLOOR;
 }
 
-function opencodeConfigDepthRecords(opencodeBase) {
+function opencodeConfigDepthRecords(opencodeBase, projectRoot) {
+  return [...globalDepthRecords(opencodeBase), ...projectDepthRecords(projectRoot)];
+}
+
+// A project `opencode.json` merges over the user-global one, so a depth below the
+// floor there lowers the setting even when the global file is valid.
+function projectDepthRecords(projectRoot) {
+  const section = '[Opencode]';
+  const name = 'project opencode config depth';
+  if (!projectRoot) return [];
+  const target = path.join(projectRoot, 'opencode.json');
+  if (!fs.existsSync(target)) return [];
+  const short = shorten(target);
+  let jsoncParser = null;
+  try {
+    jsoncParser = require('jsonc-parser');
+  } catch {
+    return [{ section, name, severity: 'warn', message: `skipping depth check for ${short}: jsonc-parser unavailable` }];
+  }
+  let text;
+  try {
+    text = fs.readFileSync(target, 'utf8');
+  } catch {
+    return [{ section, name, severity: 'warn', message: `could not read ${short}`, recommendation: 'Verify the project opencode config file is readable' }];
+  }
+  const errors = [];
+  const root = jsoncParser.parse(text, errors, { allowTrailingComma: true });
+  if (errors.length > 0 || !isPlainObjectValue(root)) {
+    return [{ section, name, severity: 'warn', message: `could not parse ${short} as JSONC object, skipping depth content validation`, recommendation: 'Verify the project opencode config file parses as a JSON object' }];
+  }
+  if (!isPlainObjectValue(root.experimental) || !Object.hasOwn(root.experimental, 'subagent_depth')) return [];
+  if (isValidDepthValue(root.experimental.subagent_depth)) return [];
+  return [{
+    section,
+    name,
+    severity: 'error',
+    message: `project ${short} lowers experimental.subagent_depth: expected a number >= ${DEPTH_FLOOR}`,
+    recommendation: `Set experimental.subagent_depth to ${DEPTH_FLOOR} or higher in ${short}, or remove it there`,
+  }];
+}
+
+function globalDepthRecords(opencodeBase) {
   const section = '[Opencode]';
   const name = 'opencode config depth';
   const hasJson = fs.existsSync(path.join(opencodeBase, 'opencode.json'));
@@ -516,13 +561,13 @@ function opencodeConfigDepthRecords(opencodeBase) {
   // opencode v2 reads the depth from the `experimental` key alone: a top-level
   // `subagent_depth` is never consulted, so it can neither satisfy nor fail the check.
   if (root.experimental !== undefined && !isPlainObjectValue(root.experimental)) {
-    return [{ section, name, severity: 'error', message: `invalid experimental in ${short}: expected an object with subagent_depth >= 2`, recommendation: 'Set experimental.subagent_depth to 2 or higher' }];
+    return [{ section, name, severity: 'error', message: `invalid experimental in ${short}: expected an object with subagent_depth >= ${DEPTH_FLOOR}`, recommendation: `Set experimental.subagent_depth to ${DEPTH_FLOOR} or higher` }];
   }
   if (root.experimental === undefined || !Object.hasOwn(root.experimental, 'subagent_depth')) {
-    return [{ section, name, severity: 'error', message: `missing experimental.subagent_depth in ${short}: expected a number >= 2 (a top-level subagent_depth is not read by opencode v2)`, recommendation: 'Re-run the installer to backfill experimental.subagent_depth at 2' }];
+    return [{ section, name, severity: 'error', message: `missing experimental.subagent_depth in ${short}: expected a number >= ${DEPTH_FLOOR} (a top-level subagent_depth is not read by opencode v2)`, recommendation: `Re-run the installer to backfill experimental.subagent_depth at ${DEPTH_FLOOR}` }];
   }
   if (!isValidDepthValue(root.experimental.subagent_depth)) {
-    return [{ section, name, severity: 'error', message: `invalid experimental.subagent_depth in ${short}: expected a number >= 2`, recommendation: 'Set experimental.subagent_depth to 2 or higher' }];
+    return [{ section, name, severity: 'error', message: `invalid experimental.subagent_depth in ${short}: expected a number >= ${DEPTH_FLOOR}`, recommendation: `Set experimental.subagent_depth to ${DEPTH_FLOOR} or higher` }];
   }
   return [{ section, name, severity: 'ok', message: `experimental.subagent_depth valid in ${short}` }];
 }
@@ -658,7 +703,7 @@ async function main(options = {}) {
     sectionRecords.push(...customizableDefinitionRecords(h, projectRoot, repoRoot));
     sectionRecords.push(...versionSkewRecords(h, entries, latest));
     if (h.kind === 'opencode') {
-      sectionRecords.push(...opencodeConfigDepthRecords(h.base));
+      sectionRecords.push(...opencodeConfigDepthRecords(h.base, projectRoot));
       sectionRecords.push(...opencodeVersionRecords(execOpencode));
     }
     records.push(...sectionRecords);
@@ -681,4 +726,4 @@ async function main(options = {}) {
   return code;
 }
 
-module.exports = { main, checkProjectHealth, aggregateExit, groupSections, renderHuman, shorten, detectHarnesses, retiredFileRecords, inventoryHarness, parseFetchRefs, resolveFetchRefs, fetchResolutionRecords, checkSkillStaleness, readGeneratedBy, readMarker, diffAgainstBundled, versionSkewRecords, managedClaudeWorkerRecords, managedOpencodeAgentRecords, managedAssetRecords, defaultFetchLatestVersion, opencodeConfigDepthRecords, opencodeVersionRecords, defaultExecOpencode, cliVersionRecords, defaultExecCodegraph };
+module.exports = { main, checkProjectHealth, aggregateExit, groupSections, renderHuman, shorten, detectHarnesses, retiredFileRecords, inventoryHarness, parseFetchRefs, resolveFetchRefs, fetchResolutionRecords, checkSkillStaleness, readGeneratedBy, readMarker, diffAgainstBundled, versionSkewRecords, managedClaudeWorkerRecords, managedOpencodeAgentRecords, managedAssetRecords, defaultFetchLatestVersion, opencodeConfigDepthRecords, projectDepthRecords, opencodeVersionRecords, defaultExecOpencode, cliVersionRecords, defaultExecCodegraph };

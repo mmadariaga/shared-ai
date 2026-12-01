@@ -125,8 +125,8 @@ test('enumerateClaude yields managed agent entries without owner sidecar destina
   try {
     flow.installClaude(dir);
     const entries = enumerateClaude(dir).filter(entry => entry.assetType === 'claude-managed-agent');
-    assert.equal(entries.length, 18,
-      'Claude uninstall should enumerate 18 managed agent destinations: the fifteen workers plus the three budget agents');
+    assert.equal(entries.length, 19,
+      'Claude uninstall should enumerate 19 managed agent destinations: the sixteen workers plus the three budget agents');
     assert.ok(entries.every(entry => !/owner\.json$/.test(entry.dest)),
       'no owner sidecar destination may be enumerated as a deletion target');
     const basenames = entries.map(entry => path.basename(entry.dest, '.md'));

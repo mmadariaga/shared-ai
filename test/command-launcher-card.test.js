@@ -340,14 +340,14 @@ test('final wrappers: no ## Sai heading, User input, @commands/sai/, flat @sai/c
   }
 });
 
-test('final wrappers: both sai-explore wrappers load no idea-list renderer while the Plan route follows the plan coordinator', () => {
+test('final wrappers: both sai-explore wrappers load no idea-list renderer while the Plan route creates the plan coordinator', () => {
   const claudeExplore = read('commands/claude/sai-explore.md');
   const opencodeExplore = read('commands/opencode/sai-explore.md');
   for (const explore of [claudeExplore, opencodeExplore]) {
     assert.doesNotMatch(explore, /idea-list-render|panel-render/, 'explore loads no task-panel renderer');
   }
   const planRoute = read('sai/commands/explore/steps/pipeline-plan-unattended.md');
-  assert.match(planRoute, /Fetch `@sai\/commands\/plan\/coordinator\.md` and follow it exactly/);
+  assert.match(planRoute, /Fetch `@sai\/orchestration\/workers\/bindings\/plan-coordinator-worker\.md` and use it/);
   assert.doesNotMatch(planRoute, /bindings\/(?:spec|design)-worker\.md/, 'the Plan route dispatches no worker itself');
 });
 

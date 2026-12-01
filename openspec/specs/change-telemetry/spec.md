@@ -43,7 +43,7 @@ The coordinator SHALL run `change-telemetry.js collect --harness <claude|opencod
 
 ### Requirement: /sai-plan collects before its run directory is removed
 
-`/sai-plan` SHALL run the collector before its run is closed and before its publication and its closing line, passing `--run-dir` set to the run directory, which still holds the review round files. The Plan - Unattended route SHALL do the same inside the explore session with `--command sai-explore-plan`. `/sai-build` SHALL run the collector after its decision records and before its report, with no `--run-dir`.
+`/sai-plan` SHALL run the collector before its run is closed and before its publication and its closing line, passing `--run-dir` set to the run directory, which still holds the review round files. The Plan - Unattended route SHALL do the same in its routed coordinator's subagent mode with `--command sai-explore-plan`. `/sai-build` SHALL run the collector after its decision records and before its report, with no `--run-dir`.
 
 #### Scenario: the plan collector reads the run directory
 - **WHEN** a `/sai-plan` run with the setting enabled reaches its close
@@ -287,14 +287,14 @@ The collector SHALL head an in-session section with `sai-explore (Plan - Unatten
 
 ### Requirement: Only the coordinator that owns a run records telemetry
 
-The plan and build coordinators, and the `/sai-explore` Plan - Unattended and Direct Build - Unattended routes, SHALL record telemetry only when the run resolved its change name, the change's folder exists either active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`, and the setting is `true`. `/sai-deep-review` SHALL record nothing. Only the run's owning coordinator SHALL record it; a worker SHALL NOT.
+The plan and build coordinators, and the `/sai-explore` Plan - Unattended and Direct Build - Unattended routes, SHALL record telemetry only when the run resolved its change name, the change's folder exists either active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`, and the setting is `true`. `/sai-deep-review` SHALL record nothing. Only the run's owning coordinator SHALL record it; a segment worker SHALL NOT. The plan coordinator in subagent mode is the run's owning coordinator and records the route's telemetry; it is not a segment worker for this rule.
 
 #### Scenario: a deep-review run records nothing
 - **WHEN** `/sai-deep-review` closes with the setting enabled
 - **THEN** it runs no collector and writes no `telemetry.md`
 
 #### Scenario: a worker never records telemetry
-- **WHEN** a plan, build, or route worker finishes
+- **WHEN** a plan, build, or route segment worker finishes
 - **THEN** it writes no `telemetry.md`, whatever the setting
 
 ### Requirement: A change with explore_origin records its exploration once
