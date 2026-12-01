@@ -109,10 +109,13 @@ replaced. Legacy files without the marker retain only their tunables, with no
 backup of other edits. OpenCode commands keep the variant in `model#variant`;
 agents keep a separate `variant` field.
 
-The installer refreshes existing local overrides in its current project as well
-as the global files. `setup <project-path>` refreshes that project's existing
-overrides for both harnesses. Neither operation creates extra local copies or
-scans other projects. `doctor` flags stale managed content, ignoring tunables
+The installer refreshes existing local overrides in its current git repository as
+well as the global files. `setup <project-path>` refreshes that project's existing
+overrides for both harnesses. On Claude Code, both operations also create the
+project's missing command wrappers, because those exist only per project; a
+wrapper is created from its package definition, and the model customization
+menu reads a Claude Code command's factory settings from the package source. The
+operations never scan other projects. `doctor` flags stale managed content, ignoring tunables
 and the customization section.
 
 Retired or renamed definitions are deleted, not upgraded or migrated: their old

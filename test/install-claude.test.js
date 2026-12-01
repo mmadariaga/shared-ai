@@ -223,11 +223,14 @@ test('STEP1_RETIRE_INLINE: installer exports retain only Claude and opencode ent
   assert.deepEqual(Object.keys(flow).filter(name => /copilot/i.test(name)), []);
 });
 
-test('installClaude copies commands/claude/*.md to dest/commands/', () => {
+test('installClaude copies commands/claude/*.md to each project commands/, never to the user root', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  const cmdDir = path.join(tmpDir, 'commands');
-  assert.ok(fs.existsSync(cmdDir), 'commands/ dir should exist');
+  const projectDir = path.join(tmpDir, 'project');
+  fs.mkdirSync(projectDir);
+  installClaude(tmpDir, { projectPath: projectDir });
+  assert.equal(fs.existsSync(path.join(tmpDir, 'commands')), false, 'the user root has no commands/ dir');
+  const cmdDir = path.join(projectDir, '.claude', 'commands');
+  assert.ok(fs.existsSync(cmdDir), 'project commands/ dir should exist');
   const files = fs.readdirSync(cmdDir);
   assert.ok(files.includes('sai-1-spec.md'), 'sai-1-spec.md should be in commands/');
   assert.ok(files.includes('sai-build.md'), 'sai-build.md should be in commands/');
@@ -383,10 +386,12 @@ test('installClaude projects every routed binding into neutral destinations', ()
 test('installClaude installs no task-panel adapter and resolves sai-explore from its body card', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-adapter-retirement-'));
   try {
-    installClaude(tmpDir);
+    const projectDir = path.join(tmpDir, 'project');
+    fs.mkdirSync(projectDir);
+    installClaude(tmpDir, { projectPath: projectDir });
     const adapters = path.join(tmpDir, 'sai', 'adapters');
     assert.equal(fs.existsSync(adapters), false, 'the Claude adapter seam should not be installed');
-    const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', 'sai-explore.md'), 'utf8');
+    const wrapper = fs.readFileSync(path.join(projectDir, '.claude', 'commands', 'sai-explore.md'), 'utf8');
     assert.doesNotMatch(wrapper, /@sai\/adapters\//, 'sai-explore should fetch no adapter');
     assert.match(wrapper, /^Receipt: .*`@sai\/commands\/explore\/body\.md` § Load receipt/m,
       'sai-explore should carry the load receipt pointer');
@@ -566,12 +571,13 @@ test('installClaude retains tuning and overwrites divergent bodies with notice',
   }
 });
 
-test('installClaude overwrites existing vendor command files', () => {
+test('installClaude overwrites existing vendor command files in the project', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  const cmdFile = path.join(tmpDir, 'commands', 'sai-1-spec.md');
+  const projectDir = path.join(tmpDir, 'project');
+  const cmdFile = path.join(projectDir, '.claude', 'commands', 'sai-1-spec.md');
   fs.mkdirSync(path.dirname(cmdFile), { recursive: true });
   fs.writeFileSync(cmdFile, 'old sentinel content');
-  installClaude(tmpDir);
+  installClaude(tmpDir, { projectPath: projectDir });
   const expected = require('./helpers/capability-source').readProjected('commands/claude/sai-1-spec.md');
   assert.equal(fs.readFileSync(cmdFile, 'utf8'), expected, 'existing vendor command should be overwritten with repo version');
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -653,8 +659,10 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
     }
   }
 
+  const COMMANDS = path.join('project', '.claude', 'commands');
   try {
-    installClaude(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, 'project'));
+    installClaude(tmpDir, { projectPath: path.join(tmpDir, 'project') });
     const available = new Set(globInstalledFiles().map(file => path.normalize(file)));
     const loaded = new Set();
 
@@ -671,7 +679,7 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
 
     // The commit wrapper fetches its goal-driven coordinator directly; the coordinator
     // fetches the commit binding, and the binding fetches the worker card.
-    const commitWrapperPath = path.join('commands', 'sai-commit.md');
+    const commitWrapperPath = path.join(COMMANDS, 'sai-commit.md');
     assert.match(readInstalled(commitWrapperPath), /Fetch `@sai\/commands\/commit\/coordinator\.md`/);
     assert.equal(available.has(path.join('sai', 'commands', 'commit', 'command-bootstrap.md')), false);
     resolveFetches(commitWrapperPath, available, loaded);
@@ -680,7 +688,7 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
     // The archive and backfill wrappers fetch their goal-driven coordinators directly; each
     // coordinator fetches its worker binding, and the binding fetches the worker card.
     for (const name of ['archive', 'backfill']) {
-      const wrapperPath = path.join('commands', `sai-${name}.md`);
+      const wrapperPath = path.join(COMMANDS, `sai-${name}.md`);
       assert.match(readInstalled(wrapperPath), new RegExp(`Fetch \`@sai/commands/${name}/coordinator\\.md\``));
       assert.equal(available.has(path.join('sai', 'commands', name, 'command-bootstrap.md')), false);
       resolveFetches(wrapperPath, available, loaded);
@@ -690,7 +698,7 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
     // The audits fetch the shared audit coordinator directly; it fetches each
     // audit's binding and worker through the same isolated root.
     for (const name of ['sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-      const wrapperPath = path.join('commands', `${name}.md`);
+      const wrapperPath = path.join(COMMANDS, `${name}.md`);
       assert.match(readInstalled(wrapperPath), /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
       resolveFetches(wrapperPath, available, loaded);
     }
@@ -837,10 +845,12 @@ test('Claude utility wrappers fetch their body card directly and load no boot ad
   const wrappers = [
     ...Object.keys(UTILITY_COMMANDS),
   ];
+  const projectDir = path.join(tmpDir, 'project');
   try {
-    installClaude(tmpDir);
+    fs.mkdirSync(projectDir);
+    installClaude(tmpDir, { projectPath: projectDir });
     for (const name of wrappers) {
-      const wrapperPath = path.join(tmpDir, 'commands', `${name}.md`);
+      const wrapperPath = path.join(projectDir, '.claude', 'commands', `${name}.md`);
       assert.ok(fs.existsSync(wrapperPath), `${name}.md should be installed`);
       const wrapper = fs.readFileSync(wrapperPath, 'utf8');
       assert.match(wrapper, new RegExp(`Fetch \`@sai/commands/${UTILITY_COMMANDS[name]}/body\\.md\` and follow it exactly`),
@@ -853,7 +863,7 @@ test('Claude utility wrappers fetch their body card directly and load no boot ad
         `the ${harness} boot adapter must not be installed in the Claude harness`);
     }
     for (const name of ['sai-1-spec', 'sai-2-design', 'sai-plan', 'sai-3-implement', 'sai-4-review', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill', 'sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-      const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${name}.md`), 'utf8');
+      const wrapper = fs.readFileSync(path.join(projectDir, '.claude', 'commands', `${name}.md`), 'utf8');
       assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\//,
         `${name} fetches its coordinator directly and loads no boot adapter`);
     }
@@ -865,9 +875,10 @@ test('Claude utility wrappers fetch their body card directly and load no boot ad
 test('Claude utility wrappers forward the envelope to a body card that carries its own startup loads', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-utility-'));
   try {
-    installClaude(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, 'project'));
+    installClaude(tmpDir, { projectPath: path.join(tmpDir, 'project') });
     for (const [wrapperName, name] of Object.entries(UTILITY_COMMANDS)) {
-      const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${wrapperName}.md`), 'utf8');
+      const wrapper = fs.readFileSync(path.join(tmpDir, 'project', '.claude', 'commands', `${wrapperName}.md`), 'utf8');
       assert.match(wrapper, /command_name: /, `${wrapperName} should route on command_name`);
       assert.match(wrapper, /arguments_value: \$ARGUMENTS/, `${wrapperName} should carry arguments_value`);
       assert.doesNotMatch(wrapper, /\bwrapper_echo_value\s*:/, `${wrapperName} must not construct the wrapper echo field`);

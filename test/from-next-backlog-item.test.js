@@ -200,7 +200,7 @@ test('both installations include selector, provider instructions, tools, and bou
   const manifest = loadInstallManifest(root);
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['sai', 'skills', 'commands', 'agents', 'config', 'root'].map(key => [key, path.join(root, '.unused-install', harness, key)]));
-    const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot });
+    const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true });
     for (const suffix of ['commands/from-next-backlog-item.md', 'skills/from-next-backlog-item/SKILL.md', ...['github', 'gitlab', 'azuredevops'].map(p => `skills/from-next-backlog-item/providers/${p}.md`), ...['', '-github', '-gitlab', '-azuredevops'].map(p => `sai/tools/from-next-backlog-item${p}.js`)]) {
       assert.ok(projections.some(p => p.destinationPath.replace(/\\/g, '/').endsWith(suffix)), `${harness}: ${suffix}`);
     }

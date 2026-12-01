@@ -97,7 +97,7 @@ test('expanded permission projections hold the install root while instruction pr
   try {
     const roots = { commands: path.join(base, 'commands'), sai: path.join(base, 'sai'), skills: path.join(base, 'skills'), agents: path.join(base, 'agents'), config: base, root: base };
     const posixBase = normalizeInstallRoot(base);
-    const projections = expandInstallManifest(manifest, { harness: 'claude', repoRoot, destinationRoot: roots });
+    const projections = expandInstallManifest(manifest, { harness: 'claude', repoRoot, destinationRoot: roots, projectScope: true });
     const status = projections.find(projection => projection.destinationPath === path.join(base, 'commands', 'sai-status.md'));
     assert.ok(status.sourceText.includes(`node "${posixBase}/sai/tools/status.js":*`));
     assert.ok(status.sourceText.includes('node ~/.claude/sai/tools/status.js:*'));
@@ -117,22 +117,31 @@ test('worker agent rendering accepts the install root and keeps its wildcard she
   for (const item of agents) assert.match(item.text, /resource: "\*"/);
 });
 
+// A command the previous layout left in the user-global root: the text that layout would have installed there.
+function legacyUserRootCommand(base, name) {
+  flow.installClaude(base);
+  const projection = flow.projectOnlyProjections('claude', base).find(item => path.basename(item.destinationPath) === name);
+  fs.mkdirSync(path.dirname(projection.destinationPath), { recursive: true });
+  fs.writeFileSync(projection.destinationPath, projection.sourceText);
+  return projection.destinationPath;
+}
+
 test('installed commands and workers are in sync for doctor and removable by uninstall; a foreign home is drift', () => {
   const base = tempDir('sai-abs-root-install-');
   try {
-    flow.installClaude(base);
-    const entries = uninstall.enumerateClaude(base);
+    const command = legacyUserRootCommand(base, 'sai-status.md');
+    const leftovers = () => uninstall.enumerateClaudeProjectOnlyLeftovers(base).filter(entry => fs.existsSync(entry.dest));
+    const entries = leftovers();
     assert.deepEqual(doctor.diffAgainstBundled(entries), []);
     const plan = uninstall.computePlan(entries).filter(entry => ['customizable-command', 'claude-managed-agent'].includes(entry.assetType));
     assert.ok(plan.length > 0);
     assert.ok(plan.every(entry => entry.action === 'delete'), 'unmodified generated files are removed');
 
-    const command = path.join(base, 'commands', 'sai-status.md');
     const posixBase = normalizeInstallRoot(base);
     const original = fs.readFileSync(command, 'utf8');
     assert.ok(original.includes(`"${posixBase}/sai/tools/status.js"`));
     fs.writeFileSync(command, original.replaceAll(posixBase, 'C:/Users/someone-else/.claude'));
-    assert.ok(doctor.diffAgainstBundled(uninstall.enumerateClaude(base)).some(line => line.includes('sai-status.md') && line.includes('(differs)')));
+    assert.ok(doctor.diffAgainstBundled(leftovers()).some(line => line.includes('sai-status.md') && line.includes('(differs)')));
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -140,17 +149,19 @@ test('installed commands and workers are in sync for doctor and removable by uni
 
 test('the customization suffix survives a reinstall that rewrites the root', () => {
   const base = tempDir('sai-abs-root-suffix-');
+  const project = tempDir('sai-abs-root-suffix-project-');
   try {
-    flow.installClaude(base);
-    const command = path.join(base, 'commands', 'sai-status.md');
+    flow.installClaude(base, { projectPath: project });
+    const command = path.join(project, '.claude', 'commands', 'sai-status.md');
     const marker = '<!-- User customizations below this line -->';
     const text = fs.readFileSync(command, 'utf8');
     assert.ok(text.includes(marker));
     fs.writeFileSync(command, `${text.replace(/\s*$/, '')}\nMy own note about ~/.claude and C:/Users/x/.claude\n`);
-    flow.installClaude(base);
+    flow.installClaude(base, { projectPath: project });
     assert.ok(fs.readFileSync(command, 'utf8').endsWith('My own note about ~/.claude and C:/Users/x/.claude\n'));
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
+    fs.rmSync(project, { recursive: true, force: true });
   }
 });
 

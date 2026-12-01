@@ -227,7 +227,7 @@ test('both harnesses install all auxiliary resources, context-preserving wrapper
   for (const harness of ['claude', 'opencode']) {
     const base = path.join(os.tmpdir(), 'cache-benchmark-projection', harness);
     const destinationRoot = Object.fromEntries(['agents', 'commands', 'config', 'sai', 'skills', 'root'].map(k => [k, path.join(base, k)]));
-    const projections = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot });
+    const projections = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, projectScope: true });
     for (const resource of ['SKILL.md', 'measurement.md', 'cache_ttl.js', 'engine.js', 'adapters.js']) assert.ok(projections.some(p => p.destinationPath === path.join(base, 'skills/sai-context-cache-ttl-benchmark', resource)), `${harness}/${resource}`);
     const command = projections.find(p => p.destinationPath === path.join(base, 'commands/sai-context-cache-ttl-benchmark.md'));
     const text = command.sourceText ?? fs.readFileSync(command.sourcePath, 'utf8');

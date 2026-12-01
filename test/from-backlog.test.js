@@ -260,7 +260,7 @@ test('both harness projections install every import surface and grant only the r
   const manifest = loadInstallManifest(root);
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['root', 'sai', 'commands', 'skills', 'agents', 'config'].map(key => [key, path.join(os.tmpdir(), 'from-backlog-projection', key)]));
-    const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot });
+    const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true });
     for (const suffix of ['skills/from-backlog/SKILL.md', 'skills/from-backlog/providers/github.md', 'skills/from-backlog/providers/registry.json', 'skills/from-backlog/providers/resolution.md', 'commands/from-backlog.md', 'sai/tools/from-backlog.js', 'sai/tools/from-backlog-github.js']) assert.ok(projections.some(item => item.destinationPath.endsWith(path.join(...suffix.split('/')))), `${harness}: ${suffix}`);
     const skill = projections.find(item => item.destinationPath.endsWith(path.join('skills', 'from-backlog', 'SKILL.md')));
     assert.equal(skill.sourcePath, path.join(root, 'skills/universal/from-backlog/SKILL.md'));

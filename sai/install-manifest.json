@@ -408,6 +408,7 @@
       "harnesses": [
         "claude"
       ],
+      "scope": "project",
       "strategy": "customizable-copy",
       "recursive": true,
       "include": [

@@ -142,10 +142,9 @@ or, if the file does not exist:
 ---
 
 ### Requirement: claude-file-map
-When Claude Code is selected, the installer MUST copy:
+When Claude Code is selected, the installer MUST copy the following, and MUST NOT copy any file of the `claude-commands` projection (`commands/claude/*.md`) into the Claude Code user-global root; those files are installed per project only:
 
     Source                                             Destination (relative to the resolved Claude Code root)
-    commands/claude/*.md                          →    commands/
     sai/commands/*.md                             →    sai/commands/
     sai/instructions/*.md                         →    sai/instructions/
     skills/universal/token-efficient-languages/SKILL.md → skills/token-efficient-languages/SKILL.md
@@ -154,9 +153,15 @@ When Claude Code is selected, the installer MUST copy:
     skills/claude/fetch/SKILL.md                  →    skills/fetch/SKILL.md
     skills/universal/budget/SKILL.md              →    skills/budget/SKILL.md
 
+Any user-global file of the `claude-commands` projection left by an earlier install SHALL be retired by the installer, with its path named in the installer output.
+
 #### Scenario: claude install copies all mapped files
 - **WHEN** Claude Code is selected
-- **THEN** all eight source paths (glob-expanded where wildcards used) are copied to the correct destinations under the resolved Claude Code root (`CLAUDE_CONFIG_DIR`, else `~/.claude/`)
+- **THEN** all seven source paths (glob-expanded where wildcards used) are copied to the correct destinations under the resolved Claude Code root (`CLAUDE_CONFIG_DIR`, else `~/.claude/`)
+
+#### Scenario: claude install writes no command wrapper to the user root
+- **WHEN** Claude Code is selected and the installer runs
+- **THEN** no file of `commands/claude/*.md` is written under the resolved Claude Code root, and each user-global copy left by an earlier install is deleted and named in the output
 
 ### Requirement: opencode-file-map
 When Opencode is selected, the installer MUST copy:

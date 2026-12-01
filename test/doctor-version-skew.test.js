@@ -26,6 +26,8 @@ function makeGoodFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-doctor-vs-'));
   fs.mkdirSync(path.join(dir, 'openspec'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'openspec', 'config.yaml'), 'schema: sai-workflow\n');
+  // A project's Claude Code wrappers belong to its git work tree, so the fixture is a repository.
+  require('child_process').execFileSync('git', ['init', '-q', dir]);
   return dir;
 }
 
@@ -169,9 +171,9 @@ describe('doctor version skew', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-vs-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
       fs.unlinkSync(path.join(claudeBase, '.version'));
-      const targetFile = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const targetFile = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
       assert.ok(fs.existsSync(targetFile), 'sai-1-spec.md should exist after install');
       fs.writeFileSync(targetFile, fs.readFileSync(targetFile, 'utf8')
         .replace('<!-- User customizations below this line -->', '<!-- modified by test -->\n\n<!-- User customizations below this line -->'));

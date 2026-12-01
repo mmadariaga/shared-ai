@@ -147,6 +147,13 @@ function validateRule(rule, ids) {
       throw new Error(`Projection ${rule.id} matrix must declare { kind, phase }`);
     }
   }
+  // A project-scoped projection is written only into a project's own harness root (`setup <dir>` and the installer
+  // inside a repository); the user-global root never receives it. Only Claude Code uses it.
+  if (rule.scope !== undefined) {
+    if (rule.scope !== 'project' || rule.harnesses.some(harness => harness !== 'claude')) {
+      throw new Error(`Projection ${rule.id} scope must be "project" and name only the claude harness`);
+    }
+  }
 }
 
 // Roles that pin a contract outside their phase directory: the direct-build
@@ -374,6 +381,7 @@ function expandRule(rule, { harness, repoRoot, destinationRoot }) {
     drift: rule.drift,
     overrides: rule.overrides,
     recursive: Boolean(rule.recursive),
+    ...(rule.scope ? { scope: rule.scope } : {}),
   }));
 }
 
@@ -489,7 +497,8 @@ function expandWorkerMatrix(matrix, { harness, repoRoot, destinationRoot, capabi
 
 // `installRoot` is the absolute directory whose global candidates the generated shell permission rules also name.
 // It defaults to the root being installed into; project-local refreshes pass the global root explicitly.
-function expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot = destinationRoot && destinationRoot.root }) {
+// `projectScope` includes the project-scoped projections (`scope: "project"`); only a project's own root asks for them.
+function expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot = destinationRoot && destinationRoot.root, projectScope = false }) {
   if (manifest.capabilities) require('./capabilities').validateRegistry(manifest.capabilities);
   validateMatrixEntriesForInstall(manifest, harness);
   validateManifest(manifest);
@@ -507,6 +516,7 @@ function expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, i
   };
   for (const rule of manifest.projections.filter(candidate => candidate.harnesses.includes(harness))) {
     if (rule.matrix) continue;
+    if (rule.scope === 'project' && !projectScope) continue;
     for (const projection of expandRule(rule, { harness, repoRoot, destinationRoot })) {
       addProjection(manifest.capabilities ? require('./capabilities').projectFile(projection, manifest.capabilities, repoRoot, installRoot) : projection);
     }

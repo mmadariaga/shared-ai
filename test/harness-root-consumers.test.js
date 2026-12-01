@@ -77,15 +77,16 @@ test('E8 the installer resolves the opencode root in one order, and the probe it
 });
 
 test('E9 a reinstall after CLAUDE_CONFIG_DIR changed writes only the resolved root, with its absolute path in the rules', () => {
-  const { base, home, alt } = sandbox();
+  const { base, home, alt, project } = sandbox();
   try {
-    child("require('./bin/install-flow').installClaude();", { home, env: { CLAUDE_CONFIG_DIR: alt } });
+    child(`require('./bin/install-flow').installClaude(undefined, { projectPath: ${JSON.stringify(project)} });`, { home, env: { CLAUDE_CONFIG_DIR: alt } });
     assert.ok(fs.existsSync(path.join(alt, 'sai', 'policies', 'tool-resolution.md')));
     assert.ok(fs.existsSync(path.join(alt, 'skills', 'fetch', 'harness-root.js')));
     assert.ok(!fs.existsSync(path.join(home, '.claude')), 'the default root is neither created nor migrated');
+    assert.ok(!fs.existsSync(path.join(alt, 'commands')), 'Claude Code commands are installed in the project only');
     const profile = fs.readFileSync(path.join(alt, 'sai', 'capabilities', 'status-command.json'), 'utf8');
     assert.ok(profile.includes(`${posix(alt)}/sai/tools/status.js`));
-    const command = fs.readFileSync(path.join(alt, 'commands', 'sai-status.md'), 'utf8');
+    const command = fs.readFileSync(path.join(project, '.claude', 'commands', 'sai-status.md'), 'utf8');
     assert.ok(command.includes(`node "${posix(alt)}/sai/tools/status.js"`));
   } finally {
     fs.rmSync(base, { recursive: true, force: true });

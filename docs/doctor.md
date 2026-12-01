@@ -23,6 +23,12 @@ Model/reasoning settings and text after
 drift. A stale managed body is an error; reinstall from that project or run
 `setup <project-path>` to refresh its local copies.
 
+On Claude Code the commands are project-only. `doctor` reports as an error any
+SAI command still in the user-global root, because it shadows the project
+wrappers, and warns about a missing project wrapper when the project has run
+`setup` (an `openspec/` directory exists); re-run the installer to retire the
+user-global copy, and `setup <project-path>` to create the wrapper.
+
 Retirement warnings recommend running the installer: every declared obsolete
 file is deleted regardless of its historical hash or custom text, with no
 tunable migration for renamed agents. Doctor itself never deletes those files.

@@ -3,6 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const childProcess = require('child_process');
 const os = require('os');
 const path = require('path');
 const flow = require('../bin/install-flow');
@@ -17,6 +18,19 @@ function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-customizations-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   return root;
+}
+
+// Claude Code commands live only in a project: an install into `root` puts them in `root/project/.claude`.
+function installInto(harness, root) {
+  if (harness !== 'claude') return installers[harness](root);
+  fs.mkdirSync(path.join(root, 'project'), { recursive: true });
+  return installers[harness](root, { projectPath: path.join(root, 'project') });
+}
+
+function commandFile(harness, root, name) {
+  return harness === 'claude'
+    ? path.join(root, 'project', '.claude', 'commands', name)
+    : path.join(root, 'commands', name);
 }
 
 for (const harness of ['claude', 'opencode']) {
@@ -47,12 +61,12 @@ for (const harness of ['claude', 'opencode']) {
 
   test(`${harness}: reinstall replaces legacy commands, preserving only tunables`, t => {
     const root = fixture(t);
-    installers[harness](root);
-    const file = path.join(root, 'commands', 'sai-explore.md');
+    installInto(harness, root);
+    const file = commandFile(harness, root, 'sai-explore.md');
     const model = harness === 'claude' ? 'custom-model' : 'provider/custom-model#high';
     const tuning = harness === 'claude' ? '\neffort: low' : '';
     fs.writeFileSync(file, `---\ndescription: obsolete\nmodel: ${model}${tuning}\nsubtask: true\n---\nFetch retired/boot.md\n`);
-    installers[harness](root);
+    installInto(harness, root);
     const updated = fs.readFileSync(file, 'utf8');
     assert.ok(updated.includes(`model: ${model}\n`));
     if (harness === 'claude') assert.match(updated, /^effort: low$/m);
@@ -61,17 +75,17 @@ for (const harness of ['claude', 'opencode']) {
     assert.ok(!updated.includes('retired/boot.md'));
     assert.ok(!updated.includes('subtask: true'));
     assert.ok(updated.endsWith(`${MARKER}\n`));
-    installers[harness](root);
+    installInto(harness, root);
     assert.equal(fs.readFileSync(file, 'utf8'), updated, 'reinstallation is idempotent');
   });
 
   test(`${harness}: reinstall preserves the exact suffix, not edits above the marker`, t => {
     const root = fixture(t);
-    installers[harness](root);
-    const file = path.join(root, 'commands', 'from-backlog.md');
+    installInto(harness, root);
+    const file = commandFile(harness, root, 'from-backlog.md');
     const suffix = '\r\n\r\nUse my terminology.  \r\nmodel: this is body text\r\n' + MARKER + '\r\n';
     fs.writeFileSync(file, `---\ndescription: obsolete\nmodel: custom-model\n---\nOld instructions.\n${MARKER}${suffix}`);
-    installers[harness](root);
+    installInto(harness, root);
     const updated = fs.readFileSync(file, 'utf8');
     assert.equal(updated.slice(updated.indexOf(MARKER) + MARKER.length), suffix);
     assert.match(updated, /^model: custom-model$/m);
@@ -104,7 +118,8 @@ for (const harness of ['claude', 'opencode']) {
     }
     assert.match(fs.readFileSync(agent, 'utf8'), new RegExp(`^${tuning}$`, 'm'));
     assert.equal(fs.readFileSync(unrelated, 'utf8'), 'Unrelated user command.');
-    assert.equal(fs.existsSync(path.join(harnessRoot, 'commands', 'sai-status.md')), false);
+    // Claude Code creates the project's missing wrappers; opencode creates no missing local command.
+    assert.equal(fs.existsSync(path.join(harnessRoot, 'commands', 'sai-status.md')), harness === 'claude');
     assert.equal(fs.existsSync(path.join(harnessRoot, 'sai')), false);
   });
 
@@ -135,10 +150,14 @@ for (const harness of ['claude', 'opencode']) {
     const root = fixture(t);
     const global = path.join(root, 'global');
     const project = path.join(root, 'project');
-    installers[harness](global);
     fs.mkdirSync(path.join(project, 'openspec'), { recursive: true });
     fs.writeFileSync(path.join(project, 'openspec', 'config.yaml'), 'schema: sai-workflow\n');
-    const command = path.join(global, 'commands', 'sai-explore.md');
+    // Claude Code wrappers belong to the project's git work tree.
+    childProcess.execFileSync('git', ['init', '-q', project]);
+    installers[harness](global, { projectPath: project });
+    const command = harness === 'claude'
+      ? path.join(project, '.claude', 'commands', 'sai-explore.md')
+      : path.join(global, 'commands', 'sai-explore.md');
     fs.writeFileSync(command, fs.readFileSync(command, 'utf8').replace(/^model:.*$/m, 'model: custom-model') + '\nMy rule.\n');
     const options = {
       argv: ['--json', '--offline'], projectRoot: project,
@@ -165,10 +184,18 @@ for (const harness of ['claude', 'opencode']) {
 
   test(`${harness}: uninstall recognizes tuned commands but keeps user suffixes`, t => {
     const root = fixture(t);
-    installers[harness](root);
-    const command = path.join(root, 'commands', 'sai-explore.md');
+    installInto(harness, root);
+    // A project wrapper is never uninstalled; the user-global copy of the previous layout is the removable one.
+    const userRoot = path.join(root, 'user');
+    const command = harness === 'claude' ? path.join(userRoot, 'commands', 'sai-explore.md') : path.join(root, 'commands', 'sai-explore.md');
+    if (harness === 'claude') {
+      fs.mkdirSync(path.dirname(command), { recursive: true });
+      // The copy is the wrapper rendered for this user root, the text the previous layout installed there.
+      const rendered = uninstall.enumerateClaudeProjectOnlyLeftovers(userRoot).find(item => item.dest === command);
+      fs.copyFileSync(rendered.src, command);
+    }
     fs.writeFileSync(command, fs.readFileSync(command, 'utf8').replace(/^model:.*$/m, 'model: custom-model'));
-    const entries = harness === 'claude' ? uninstall.enumerateClaude(root) : uninstall.enumerateOpencode(root);
+    const entries = harness === 'claude' ? uninstall.enumerateClaudeProjectOnlyLeftovers(userRoot) : uninstall.enumerateOpencode(root);
     const entry = entries.find(item => item.dest === command);
     assert.equal(uninstall.computePlanEntry(entry).action, 'delete');
     fs.appendFileSync(command, '\nKeep my rule.\n');
