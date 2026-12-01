@@ -34,11 +34,11 @@ Use this agent for bounded read-only lookup, research, and documentation reads. 
 
 ## Spawn prompt
 
-Every spawn prompt states the **goal** and the **output contract**: exact response fields, a hard word-or-line length cap, and the raw-content rule (`no raw file contents`, or bounded verbatim excerpts when an audit needs them). State what to find, not how: a spawn prompt MUST NOT prescribe a research tool, a procedure, a numbered sequence of steps, or a method, because the tool-preference ladder in `@sai/policies/explore-agent.md` governs tool choice whatever the prompt says.
+Every spawn prompt states the **goal** and the **output contract**: exact response fields, a hard word-or-line length cap, and the raw-content rule (`no raw file contents`, or bounded verbatim excerpts when an audit needs them). State what to find, not how: a spawn prompt MUST NOT prescribe a research tool, a procedure, a numbered sequence of steps, or a method, because the tool-preference ladder of `sai/policies/explore-agent.md`, which the explorer loads itself, governs tool choice whatever the prompt says.
 
-Every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `transfer.js open`; the explorer saves its complete response there and replies with its `{path, sha256}` reference only, and there is no text reply. A Claude Code dispatcher that dispatches an explorer routed to opencode (`harness: opencode`, `@sai/policies/opencode-dispatch.md`) adds `--harness claude` as the second line. Creating the directory, accepting the reference before reading the report, recovering an undelivered report, and closing the directory follow `@sai/policies/worker-report-transport.md` § Budget agents, dispatcher side.
+Every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `transfer.js open`; the explorer saves its complete response there and replies with its `{path, sha256}` reference only, and there is no text reply. A Claude Code dispatcher that dispatches an explorer routed to opencode (`harness: opencode`, `@sai/policies/opencode-dispatch.md`) adds `--harness claude` as the second line. Creating the directory, accepting the reference before reading the report, recovering an undelivered report, and closing the directory follow `@sai/policies/worker-report-budget.md` § Dispatcher side.
 
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/worker-report-transport.md` when the policy is not already in context.
+Before dispatching, continuing, or disposing this agent, resolve `sai/policies/worker-report-budget.md` with the fetch tool in path mode and read only § Dispatcher side.
 
 ## Warming and dispose
 

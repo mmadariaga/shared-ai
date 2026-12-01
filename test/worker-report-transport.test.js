@@ -147,12 +147,15 @@ test('partial file options are usage errors, never a fallback to stdin', () => {
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const POLICY = 'sai/policies/worker-report-transport.md';
+const readTransport = () => read(POLICY)
+  .replace(/Fetch `@sai\/policies\/(worker-report-(?:author|receiver|budget)\.md)`[^\n]*/g,
+    (_line, file) => read(`sai/policies/${file}`).replace(/^# [^\n]+\n\n/, '').trimEnd());
 
 test('Direct Build contracts bind all three workers while preserving other routes and consumed effects', () => {
-  const policy = read(POLICY);
+  const policy = readTransport();
   for (const worker of ['explore/direct-build-worker', 'backfill/worker', 'archive/worker']) {
     const loaded = worker === 'explore/direct-build-worker' ? 'implement/worker-common' : worker;
-    assert.match(read(`sai/commands/${loaded}.md`), /Fetch `@sai\/policies\/worker-report-transport.md`/);
+    assert.match(read(`sai/commands/${loaded}.md`), /Fetch\?? `@sai\/policies\/worker-report-transport.md`/);
   }
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /Fetch `@sai\/policies\/worker-report-transport.md`/);
   for (const evidence of [/Claude Code and opencode/, /initial `event: ready` return is unchanged/,
@@ -176,7 +179,7 @@ test('the old Direct Build policy is retired in the repository and in both insta
 });
 
 test('the policy defines the closed schema, the file-plus-hash return, and the invalid-report recovery', () => {
-  const policy = read(POLICY);
+  const policy = readTransport();
   assert.match(policy, /status: completed\|failed\|cancelled/);
   assert.match(policy, /status: needs_input/);
   assert.match(policy, /retired `done`, `blocked`, `step-done`, `question`, `notice`, and `conflict_detected`/);
@@ -211,7 +214,7 @@ test('a completed review report carries its outcome through the file transport',
 
 test('RED, GREEN, and the Direct Build worker report through the policy in the unified schema', () => {
   const common = read('sai/commands/implement/worker-common.md');
-  assert.match(common, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its author side/);
+  assert.match(common, /Fetch `@sai\/policies\/worker-report-author.md` and follow it for every report/);
   assert.match(common, /--report-dir <path>/);
   assert.match(common, /status: completed \| needs_input \| failed \| cancelled/);
   assert.match(common, /`done` and `blocked` are retired/);
@@ -258,7 +261,7 @@ test('the worker profiles grant the transfer put call and no retired kind surviv
 // ─── Plan and review workers ─────────────────────────────────────────────────
 
 test('the policy covers the plan and review workers, the progress kind, and the file-name rule', () => {
-  const policy = read(POLICY);
+  const policy = readTransport();
   assert.match(policy, /the spec and design workers of the plan commands, the review worker of `\/sai-4-review`/);
   assert.match(policy, /\| `spec` \| spec \| `step_ids`, `warnings`, `notes`, `research_files` \|/);
   assert.match(policy, /\| `review` \| review \| `review_path`, `counts`, `recommended_audits` \|/);
@@ -307,7 +310,7 @@ test('spec and design reports are validated per command; done and blocked are in
 
 test('the plan workers report through the policy in the unified schema', () => {
   const common = read('sai/commands/plan/worker-common.md');
-  assert.match(common, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its author side/);
+  assert.match(common, /Fetch `@sai\/policies\/worker-report-author.md` and follow it for every report/);
   assert.match(common, /opens with the line `--report-dir <path>`/);
   assert.match(common, /status: completed \| needs_input \| failed \| cancelled/);
   assert.match(common, /`done` and `blocked` are retired/);
@@ -326,7 +329,7 @@ test('the plan workers report through the policy in the unified schema', () => {
 
 test('the plan cycle opens and records the report directory, validates every report, and reuses it on resume', () => {
   const cycle = read('sai/commands/plan/cycle.md');
-  assert.match(cycle, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its receiver side/);
+  assert.match(cycle, /Fetch `@sai\/policies\/worker-report-receiver.md`/);
   assert.match(cycle, /`node <transfer-path> open --note "open the report directory" --harness <claude\|opencode>`[^\n]*emits `record` \(`report-dir`\)/);
   assert.match(cycle, /opens with the line `--report-dir <report directory>`/);
   assert.match(cycle, /`node <transfer-path> receive --note "receive the plan worker report" --kind terminal --command <spec\|design>` on its reference/);
@@ -413,7 +416,7 @@ test('the spec, design, and review workers and their coordinators have the repor
 // ─── Audit workers ───────────────────────────────────────────────────────────
 
 test('the audit workers report progress, questions, and results as files through the policy', () => {
-  const policy = read(POLICY);
+  const policy = readTransport();
   assert.match(policy, /the audit workers of `\/sai-5-security`, `\/sai-6-performance`, and `\/sai-7-accessibility`/);
   assert.match(policy, /`security`, `performance`, or `accessibility` for the audit worker of that audit/);
   const common = read('sai/commands/audit/worker-common.md');
@@ -498,7 +501,7 @@ test('the audit progress report advances the step machine through the progress e
 // ─── Commit, archive, backfill, and merge workers ────────────────────────────
 
 test('the policy covers the commit, archive, backfill, and merge workers on their standalone routes', () => {
-  const policy = read(POLICY);
+  const policy = readTransport();
   assert.match(policy, /the commit, archive, backfill, and merge workers of `\/sai-commit`, `\/sai-archive`, `\/sai-backfill`, and `\/sai-merge`/);
   assert.match(policy, /`commit`, `archive`, `backfill`, or `merge` for the worker of that command/);
   assert.match(policy, /\| `backfill` \| backfill \| `resolved_change_name`, `draft_references`, `corrected_specs`, `failure_class`, `unrecoverable` \|/);
@@ -577,7 +580,7 @@ test('the commit, archive, backfill, and merge workers and commands have the rep
 });
 
 test('every report is received in one call that checks the duplicate, validates, and records, and progress reports are received before the emit', () => {
-  const policy = read('sai/policies/worker-report-transport.md').replace(/\s+/g, ' ');
+  const policy = readTransport().replace(/\s+/g, ' ');
   for (const text of [
     'run `receive`: one call that checks the duplicate, validates a terminal report, and records the reference in the ledger',
     'receive --note "receive the worker report" --dir <report-dir> --path <path> --sha256 <sha256> --kind terminal --command <command> --paths-file <paths-file> --cwd <project-root>',

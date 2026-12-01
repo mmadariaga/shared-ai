@@ -101,7 +101,7 @@ for (const coordinator of COORDINATORS) {
 }
 
 test('the transport Duplicate rule names the rejected-continuation exception', () => {
-  const text = flat('sai/policies/worker-report-transport.md');
+  const text = flat('sai/policies/worker-report-receiver.md');
   assert.match(text, /a repeated reference that answers a message the coordinator sent is a rejected continuation, handled under `@sai\/policies\/worker-lifecycle\.md` § Continuation timing, not a duplicate/);
 });
 

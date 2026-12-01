@@ -379,7 +379,7 @@ test('put --exclusive refuses an existing symbolic link name instead of writing 
 test('every worker card that spells the report put command saves with --exclusive', () => {
   const root = path.join(__dirname, '..');
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-  for (const file of ['sai/policies/worker-report-transport.md', 'sai/commands/implement/worker-common.md',
+  for (const file of ['sai/policies/worker-report-author.md', 'sai/commands/implement/worker-common.md',
     'sai/commands/plan/worker-common.md', 'sai/commands/review/worker.md', 'sai/commands/audit/worker-common.md',
     'sai/commands/commit/worker.md', 'sai/commands/merge/worker.md']) {
     assert.match(read(file), /node <transfer-path> put --note "[^"]*" --dir <report-dir> --path <[^>]+>(\.yaml|\.json)? --exclusive --input-file/, file);

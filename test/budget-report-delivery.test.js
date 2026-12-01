@@ -18,11 +18,7 @@ const AGENTS = ['explorer', 'subagent', 'executor'];
 const HARNESSES = ['claude', 'opencode'];
 
 function budgetSection() {
-  const text = read(TRANSPORT);
-  const start = text.indexOf('## Budget agents');
-  assert.ok(start >= 0, 'the transport policy has a Budget agents section');
-  const end = text.indexOf('\n## ', start + 3);
-  return text.slice(start, end < 0 ? undefined : end);
+  return read('sai/policies/worker-report-budget.md');
 }
 
 test('the transport policy defines one delivery mode for the three budget agents, with an agent side and a dispatcher side', () => {
@@ -90,8 +86,8 @@ test('the six budget skills carry the dispatcher rule, and only the Claude Code 
       const label = `${harness}/${agent}`;
       assert.match(skill, /Every spawn prompt opens with the line `--report-dir <dir>`/, label);
       assert.match(skill, /there is no text reply/, label);
-      assert.match(skill, /Fetch\? `@sai\/policies\/worker-report-transport\.md`/, label);
-      assert.match(skill, /§ Budget agents, dispatcher side/, label);
+      assert.match(skill, /resolve `sai\/policies\/worker-report-budget\.md` with the fetch tool in path mode and read only § Dispatcher side/, label);
+      assert.match(skill, /§ Dispatcher side/, label);
       assert.equal(/`--harness claude` as the second line/.test(skill), harness === 'claude', label);
     }
   }

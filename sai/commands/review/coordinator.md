@@ -37,7 +37,7 @@ Create `sai-4-review-worker` once for the run. The creation dispatch carries onl
 
 The task message opens with the line `--report-dir <report directory>` (a replacement's first message opens with it too, and no later message does), then `Active step: establish-diff-scope — follow <pointer>`, then names the change, the `--parent-branch` value when one was given, the path `openspec/changes/{name}/review.md`, and the scratch folder.
 
-The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line, which you keep per `cache-warming.md`, and ends its turn. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-transport.md` § Receiver boundary says, and act on the `validation.payload` of an accepted answer without reading the file again. The file name tells the kind: a name that starts with `progress-` is a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself; any other report is terminal, received with `--kind terminal --command review`. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. A message that carries its result inline, including the retired `event: step-done`, is an invalid report. The accepted reports are:
+The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line, which you keep per `cache-warming.md`, and ends its turn. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-receiver.md` § Receiver boundary says, and act on the `validation.payload` of an accepted answer without reading the file again. The file name tells the kind: a name that starts with `progress-` is a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself; any other report is terminal, received with `--kind terminal --command review`. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. A message that carries its result inline, including the retired `event: step-done`, is an invalid report. The accepted reports are:
 
 ```yaml
 event: progress
@@ -67,7 +67,7 @@ summary: string
 changed_files: string[]
 ```
 
-**Undelivered reports.** While you wait for the worker's result, follow `worker-report-transport.md` § Undelivered reports: watch the report directory and receive each reference with `receive`. The worker writes `openspec/changes/{name}/review.md` and its scratch folder only, so those two paths are the writable paths of the watch: write them once as the JSON array of its `--input-file` in the scratch folder, and reuse that file for every relaunch and for a replacement worker.
+**Undelivered reports.** While you wait for the worker's result, follow `worker-report-receiver.md` § Undelivered reports: watch the report directory and receive each reference with `receive`. The worker writes `openspec/changes/{name}/review.md` and its scratch folder only, so those two paths are the writable paths of the watch: write them once as the JSON array of its `--input-file` in the scratch folder, and reuse that file for every relaunch and for a replacement worker.
 
 A `completed` report without `outcome` carries the review's role fields; the validator admits no `outcome` but `no-changes` for this command. A `needs_input` or `cancelled` report is an obstacle of the run, because the review asks nothing and is never told to abandon.
 
@@ -89,7 +89,7 @@ A new review regenerates `review.md` completely: earlier findings, their ` (FIXE
 
 ## Obstacles
 
-Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. The only obstacle is the worker's report: a report that does not validate (identifier `review-report`, with the budget of the run, as `worker-report-transport.md` § Invalid reports says), an unreadable or invalid `review.md` (the Verify check fails), a worker that returns no ready, a worker that stays silent past what the review needs, or a worker that drifts from its instruction. The goal is a valid report, so respond and keep moving.
+Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. The only obstacle is the worker's report: a report that does not validate (identifier `review-report`, with the budget of the run, as `worker-report-receiver.md` § Invalid reports says), an unreadable or invalid `review.md` (the Verify check fails), a worker that returns no ready, a worker that stays silent past what the review needs, or a worker that drifts from its instruction. The goal is a valid report, so respond and keep moving.
 
 The approaches are:
 

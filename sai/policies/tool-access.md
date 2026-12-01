@@ -65,6 +65,6 @@ the harness cannot enforce. Contracts still govern their use.
 Separate an absent runtime tool from a permission denial. An absent tool needs
 installation, configuration, or a supported harness version; a denial needs a
 specific native permission grant (subject to policy). Tool grants do not
-install MCP servers or create tools. Research notices and their filter
-live in `@sai/policies/explore-agent.md` § Missing-tool notice presentation;
-consult that section when presenting an explorer result.
+install MCP servers or create tools. When presenting an explorer result,
+resolve `sai/policies/explore-agent.md` with the fetch tool in path mode and
+read only § Missing-tool notice presentation.

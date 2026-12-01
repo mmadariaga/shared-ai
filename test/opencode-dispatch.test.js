@@ -347,8 +347,7 @@ test('the dispatch policy is the single source and the five dispatch sites point
 });
 
 test('I8 the --harness envelope line is defined by the report transport and carried only with --report-dir', () => {
-  const transport = read('sai/policies/worker-report-transport.md');
-  const boundary = transport.slice(transport.indexOf('## Author boundary'), transport.indexOf('## Direct Build role fields'));
+  const boundary = read('sai/policies/worker-report-author.md');
   assert.match(boundary, /second line, `--harness <claude\|opencode>`/);
   assert.match(boundary, /strip that line the same way, retain it/);
   assert.match(boundary, /`temp-root\.js` or `transfer\.js` call/);

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const POLICY = 'sai/policies/worker-report-transport.md';
+const POLICY = 'sai/policies/worker-report-receiver.md';
 
 // Every coordinator that receives reports through the transport policy (E14 leaves out the POC).
 const COORDINATORS = [
@@ -64,7 +64,7 @@ test('the transport policy owns the reception rules in one section', () => {
 test('every report-receiving coordinator points to the reception section and does not restate it', () => {
   for (const file of COORDINATORS) {
     const text = read(file);
-    assert.match(text, /worker-report-transport\.md` § Undelivered reports/, file);
+    assert.match(text, /worker-report-receiver\.md` § Undelivered reports/, file);
     assert.doesNotMatch(text, /transfer\.js watch|\.sai-accepted|--settle|--max 30m/, `${file} restates no mechanics`);
   }
 });
@@ -83,7 +83,7 @@ test('the wake of a worker keeps its report protocol while main-session continui
   assert.match(policy, /\*\*Real message\*\*: any message to or from an agent except a wake acknowledgement \(§ Wake acknowledgement\) and a wake's repeat of the last result\./, 'a repeat is not a real message, so it restarts no window');
   assert.match(policy, /A subagent wake performs no work\. Run no tool other than the re-arm, send no report, emit no stage or progress event, and write nothing\./);
   assert.match(policy, /Main-session work comes only from the current conversation and command contract/);
-  assert.match(policy, /treats the repeat like a wake acknowledgement \(`@sai\/policies\/worker-report-transport\.md` § Undelivered reports\)/);
+  assert.match(policy, /treats the repeat like a wake acknowledgement \(`@sai\/policies\/worker-report-receiver\.md` § Undelivered reports\)/);
 });
 
 test('the coordinator profile grants transfer.js accept, receive, status, and watch on both harnesses', () => {
