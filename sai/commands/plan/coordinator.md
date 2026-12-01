@@ -3,14 +3,13 @@
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/tool-resolution.md`
 Fetch `@sai/policies/cache-warming.md`
-Fetch `@sai/policies/change-telemetry.md`
 Fetch `@sai/commands/plan/cycle.md`
 
 You chain the segments of one plan run in a single session. The invocation carries one string, `arguments_value`: a change document or the reference to one (`--document-file <path> --document-hash <sha256>`), or the name of a change, with the optional `--publish [yes|no|draft]`, `--build-publish <yes|no|draft>`, and `--expert-review [no|auto|ask]`.
 
 ## Subagent mode
 
-Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report of this mode.
+Fetch? `@sai/policies/worker-report-author.md` when entering subagent mode and follow it for every report of this mode.
 
 A task message whose first line is `--report-dir <path>` marks subagent mode: the `/sai-explore` **Plan - Unattended** route created you as its `sai-plan-coordinator` agent, and a standalone `/sai-plan` never receives that line. Strip it, keep the directory for the whole run, and save every report there. In this mode:
 
@@ -70,7 +69,7 @@ Record the answer with `emit <id> plan-run@1 --set kind=publication --set value=
 ## Segments
 
 1. `/sai-1-spec`, when step 3 of Start says it runs: Fetch? `@sai/commands/spec/coordinator.md` and follow it exactly as the first segment, with the document or its reference as `arguments_value`; its task message names the research directory. Your Start opened the run, so it skips the opening in its own Start. It validates the document, runs the worker, the checks, and the review, and commits its own paths. Resolve the publication answer between its Start step 5 and the creation of its worker.
-2. `/sai-2-design`: Fetch `@sai/commands/design/coordinator.md` and follow it exactly as the second segment, with `{name}` as `arguments_value`, handing it the valid research pointers of the cycle's Research hand-over for its brief and its own `--expert-review <no|auto|ask>` argument when the answer is not `no`. Its worker stamps the approval of the specs when it starts: invoking this command approves the specs. It writes the design artifacts, has the plan RED worker write the stubs and the failing tests, runs the checks and the review, runs the expert review checkpoint when it was handed one, and commits its own paths in two commits (the documents, then the plan code).
+2. `/sai-2-design`: When the design segment starts, Fetch? `@sai/commands/design/coordinator.md` and follow it exactly as the second segment, with `{name}` as `arguments_value`, handing it the valid research pointers of the cycle's Research hand-over for its brief and its own `--expert-review <no|auto|ask>` argument when the answer is not `no`. Its worker stamps the approval of the specs when it starts: invoking this command approves the specs. It writes the design artifacts, has the plan RED worker write the stubs and the failing tests, runs the checks and the review, runs the expert review checkpoint when it was handed one, and commits its own paths in two commits (the documents, then the plan code).
 
 No wrapper is entered again and no approval is asked between segments. The artifacts on disk are the only interface between them. Each segment disposes its own worker when it closes, as the cycle's Warm and dispose says under `worker-lifecycle.md`, so no worker of a finished segment stays alive when the next one starts.
 
@@ -80,7 +79,7 @@ A segment starts only when the previous one completed, including a spec segment 
 
 After the last segment that ran ends, the reports it printed stand as the reports of the run. Each segment's own closing line is replaced by this command's.
 
-**Telemetry.** Before publication and any closing line, and before the run is closed (its run directory still holds the review round files), record the change telemetry as `change-telemetry.md` says, with `--command sai-explore-plan` in subagent mode (§ Subagent mode) and `--command sai-plan` otherwise, and `--run-dir` set to the run directory. Its one line, when it has one, comes before the closing line.
+**Telemetry.** At close, before publication and any closing line and while the run directory still holds the review round files, Fetch? `@sai/policies/change-telemetry.md` and record change telemetry as it directs, with `--command sai-explore-plan` in subagent mode (§ Subagent mode) and `--command sai-plan` otherwise, and `--run-dir` set to the run directory. Its one line, when it has one, comes before the closing line.
 
 **Build hint.** Resolve the build publication flag once for the completed close. `--build-publish` when it was given: `yes` gives `--publish`, `draft` gives `--publish draft`, and `no` gives `--publish no`. Without it, read `pr.publishAfterRun` with `node <tool-path> get pr.publishAfterRun --json --cwd <project-root>` (`project-settings.js`, resolved per `tool-resolution.md`): `no` gives `--publish no`, and `yes`, `ask`, an absent key, an invalid value, and a tool that cannot run give the bare `--publish` as a recommendation. The plan's own `--publish` answer never decides this flag. On the `/sai-explore` Plan route, `--build-publish` is always handed over, so the set's answer and slice position decide the flag and `pr.publishAfterRun` is not read. This coordinator prints the only build hint; a failed or stopped run prints none.
 

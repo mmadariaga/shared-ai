@@ -40,6 +40,9 @@ arrives as the first line of the task message, before the task: run
 
 ## Cost discipline
 
+Before dispatching a helper, resolve `sai/policies/worker-report-budget.md`
+with the fetch tool in path mode and read only § Dispatcher side.
+
 The budget skill defines subagent spawning, the tool-call ceiling, and the
 output-contract format. Your side of it:
 
@@ -52,7 +55,7 @@ output-contract format. Your side of it:
    is `research_dir` when your brief names it, so the report is saved verbatim and
    its reference is yours to keep (`worker.md` § Research hand-over), and
    otherwise a helper directory you open and close yourself
-   (`@sai/policies/worker-report-transport.md` § Budget agents).
+   (`@sai/policies/worker-report-budget.md`).
 3. Reuse what is already in context; re-read a file only when it may have
    changed.
 4. Keep reasoning, synthesis, and every decision yourself: a subagent returns

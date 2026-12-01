@@ -121,11 +121,11 @@ test('the plan coordinators load only the policies that never stop a run', () =>
       '@sai/policies/public-chat.md', '@sai/policies/tool-resolution.md', '@sai/commands/plan/cycle.md',
       '@sai/commands/spec/coordinator.md', '@sai/commands/design/coordinator.md', '@sai/policies/cache-warming.md',
       '@sai/commands/plan/publication.md', '@sai/policies/change-telemetry.md', '@sai/policies/adversarial-expert-review.md',
-      '@sai/policies/worker-report-transport.md',
+      '@sai/policies/worker-report-author.md',
     ],
     'sai/commands/plan/cycle.md': [
       '@sai/commands/plan/worker-common.md', '@sai/policies/incremental-review.md', '@sai/policies/artifact-review-contract.md',
-      '@sai/policies/obstacle-escalation.md', '@sai/policies/cache-warming.md', '@sai/policies/worker-report-transport.md',
+      '@sai/policies/obstacle-escalation.md', '@sai/policies/cache-warming.md', '@sai/policies/worker-report-receiver.md',
     ],
   };
   for (const [file, targets] of Object.entries(allowed)) {
@@ -143,7 +143,7 @@ test('the plan coordinators load only the policies that never stop a run', () =>
 test('/sai-plan chains the spec and design coordinators as segments like /sai-build chains its own', () => {
   const plan = read('sai/commands/plan/coordinator.md');
   assert.match(plan, /Fetch\? `@sai\/commands\/spec\/coordinator\.md` and follow it exactly as the first segment/);
-  assert.match(plan, /Fetch `@sai\/commands\/design\/coordinator\.md` and follow it exactly as the second segment/);
+  assert.match(plan, /Fetch\? `@sai\/commands\/design\/coordinator\.md` and follow it exactly as the second segment/);
   assert.match(plan, /No wrapper is entered again and no approval is asked between segments/);
   assert.match(plan, /the disk wins\. The spec segment counts as done, the document \(if one came\) does not rewrite them/);
   assert.match(plan, /Only one of them exists: the change is partly present, which is neither a creation nor a complete set/);

@@ -26,8 +26,8 @@ test('I4: every plan review round file ends with the base-form Summary line', ()
 
 test('I5: both coordinators fetch the telemetry policy and record telemetry before their closing line', () => {
   const plan = read('sai/commands/plan/coordinator.md');
-  assert.match(plan, /Fetch `@sai\/policies\/change-telemetry\.md`/);
-  assert.ok(plan.indexOf('record the change telemetry') < plan.indexOf('close the planning report with exactly'), 'telemetry comes before the plan closing line');
+  assert.match(plan, /At close[^\n]*Fetch\? `@sai\/policies\/change-telemetry\.md`/);
+  assert.ok(plan.indexOf('record change telemetry') < plan.indexOf('close the planning report with exactly'), 'telemetry comes before the plan closing line');
   assert.match(plan, /--command sai-explore-plan` in subagent mode \(§ Subagent mode\) and `--command sai-plan` otherwise/);
   assert.match(plan, /--run-dir` set to the run directory/);
   const build = read('sai/commands/build/coordinator.md');

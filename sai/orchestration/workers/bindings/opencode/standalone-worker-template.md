@@ -6,16 +6,16 @@ to replace it, and what each message carries.
 
 ## Create
 
-Fetch `@sai/policies/claude-dispatch.md`
-
-Before every creation of the worker, a replacement included, run the route
-query of that policy (§ Route). The query reads the agent file, so never decide
-the route yourself. Take the branch it answers:
+Before the first creation, resolve `sai/policies/claude-dispatch.md` with the
+fetch tool in path mode and read only § Route. Before every creation of the
+worker, a replacement included, run that route query. The query reads the
+agent file, so never decide the route yourself. Take the branch it answers:
 
 - `opencode`: Create the worker with the ready prompt alone, through the call
   below. It runs in the background, and the `sessionID` the call returns is its
   handle for the whole run. A replacement worker is created with the same call.
-- `claude`: create it as that policy's § Create says, and keep the `sessionID`
+- `claude`: Fetch? `@sai/policies/claude-dispatch.md` and create the worker as
+  § Create says. Keep the `sessionID`
   it returns as the handle. A ready turn that is `failed` falls back to the call
   below, with the one notice that policy prints.
 
@@ -30,7 +30,7 @@ no message, with one exception: a `running` notification whose background-work
 list holds only `wait.js warm` commands (every entry is the worker's own
 cache-warm wait) marks an idle worker. The coordinator processes that worker's
 message (a report reference, or a reply without one under
-`@sai/policies/worker-report-transport.md` § Undelivered reports) and may
+`@sai/policies/worker-report-receiver.md` § Undelivered reports) and may
 continue it. A `running` worker with any other background work keeps the rule:
 wait for its completion.
 
