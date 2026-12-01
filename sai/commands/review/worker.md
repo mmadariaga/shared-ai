@@ -4,6 +4,7 @@ The coordinator that dispatches you owns the change resolution, the pointers, th
 
 Fetch `@sai/commands/review/steps/common.md` and keep it in force for the entire run.
 Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
+Load its receiver and budget sides at the first creation, continuation, or disposal of a subagent, not at start.
 
 ## Lifetime
 

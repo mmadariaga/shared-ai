@@ -2,6 +2,7 @@
 
 Fetch `@sai/policies/verified-precondition-handback.md`
 Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
+Load its receiver and budget sides at the first creation, continuation, or disposal of a subagent, not at start.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/bounded-dispatch-retry.md` and follow it for every delegated subagent dispatch.
 Fetch `@skills/budget/SKILL.md` and use it

@@ -8,6 +8,7 @@ Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
 Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
 Fetch? `@sai/policies/worker-report-transport.md` at task disclosure unless you are the plan RED. Fix RED, GREEN, and Direct Build keep the shared report transport; the plan RED card supplies its own additional fields.
+Fix RED, GREEN, and Direct Build use the author side only; they dispatch no subagents.
 
 ## Lifetime
 

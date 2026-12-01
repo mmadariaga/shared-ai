@@ -148,7 +148,7 @@ test('partial file options are usage errors, never a fallback to stdin', () => {
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const POLICY = 'sai/policies/worker-report-transport.md';
 const readTransport = () => read(POLICY)
-  .replace(/Fetch `@sai\/policies\/(worker-report-(?:author|receiver|budget)\.md)`[^\n]*/g,
+  .replace(/Fetch\? `@sai\/policies\/(worker-report-(?:author|receiver|budget)\.md)`[^\n]*/g,
     (_line, file) => read(`sai/policies/${file}`).replace(/^# [^\n]+\n\n/, '').trimEnd());
 
 test('Direct Build contracts bind all three workers while preserving other routes and consumed effects', () => {
