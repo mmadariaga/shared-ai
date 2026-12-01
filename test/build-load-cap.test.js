@@ -13,16 +13,16 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 222761, opencode: 217765 }],
-  ['implement/coordinator.md', null, { claude: 200837, opencode: 195841 }],
-  ['review/coordinator.md', null, { claude: 130544, opencode: 125561 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 254910, opencode: 253409 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 73224, opencode: 73365 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 73246, opencode: 73387 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 75003, opencode: 75307 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 87147, opencode: 87288 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 139871, opencode: 140064 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 118502, opencode: 118643 }],
+  ['build/coordinator.md', null, { claude: 209781, opencode: 204785 }],
+  ['implement/coordinator.md', null, { claude: 187561, opencode: 182565 }],
+  ['review/coordinator.md', null, { claude: 117268, opencode: 112285 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 242226, opencode: 240725 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 53944, opencode: 54085 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 53966, opencode: 54107 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 55723, opencode: 56027 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 67867, opencode: 68008 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 120591, opencode: 120784 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 99627, opencode: 99768 }],
 ];
 
 function project(harness, cwd) {
@@ -64,6 +64,25 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false) {
       if (!item.conditional) visit(item.subpath);
     }
   }
+  // The policy is read by section: the opening Terms paragraph and § Begin
+  // at start, plus the dispatcher sections a coordinator reads whatever its
+  // own warming setting, or the wake acknowledgement and the switch a
+  // worker reads as the subagent it is.
+  const warming = fs.readFileSync(path.join(installed.sai, 'policies/cache-warming.md'), 'utf8');
+  const section = heading => {
+    const start = warming.indexOf(`\n## ${heading}\n`);
+    assert.ok(start >= 0, `cache-warming.md has § ${heading}`);
+    const end = warming.indexOf('\n## ', start + 1);
+    return warming.slice(start + 1, end === -1 ? undefined : end);
+  };
+  const paragraph = lead => {
+    const start = warming.indexOf(lead);
+    assert.ok(start >= 0, `cache-warming.md has ${lead}`);
+    const end = warming.indexOf('\n\n', start);
+    return warming.slice(start, end === -1 ? undefined : end);
+  };
+  const terms = paragraph('Terms. ');
+  const wakeAcknowledgement = paragraph('**Wake acknowledgement.**');
   if (agent) {
     const body = fs.readFileSync(path.join(installed.agents, `${agent}.md`), 'utf8');
     visitDirectives(body);
@@ -71,18 +90,21 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false) {
       assert.match(body, /Fetch @~\/\.config\/opencode\/skills\/fetch\/SKILL\.md/);
       visit('skills/fetch/SKILL.md');
     }
-    // The dispatched warming switch is defined by the installed policy.
-    const warming = fs.readFileSync(path.join(installed.sai, 'policies/cache-warming.md'), 'utf8');
-    const switchLine = warming.split('\n').find(line => line.startsWith('`Warming: on, agent {agent}. Fetch '));
-    assert.ok(switchLine, 'warming switch must name its fetch');
-    visitDirectives(switchLine.slice(1, -1));
+    // The warming switch of the task message reads the same sections at start.
+    assert.match(warming, /^`Warming: on, agent \{agent\}\. Resolve sai\/policies\/cache-warming\.md with the fetch tool in path mode\. Read the opening Terms paragraph and § Begin as a subagent;/m);
+    sectionSize += terms.length + section('Begin').length;
     assert.match(body, /Resolve `sai\/policies\/worker-lifecycle\.md` with the fetch tool in path mode and read § Worker side\./);
     const lifecycle = fs.readFileSync(path.join(installed.sai, 'policies/worker-lifecycle.md'), 'utf8');
     const start = lifecycle.indexOf('\n## Worker side\n');
     assert.ok(start >= 0);
     const end = lifecycle.indexOf('\n## ', start + 1);
-    sectionSize = lifecycle.slice(start + 1, end === -1 ? undefined : end).length;
-  } else visit(`sai/commands/${card}`);
+    sectionSize += lifecycle.slice(start + 1, end === -1 ? undefined : end).length;
+  } else {
+    visit(`sai/commands/${card}`);
+    const cardText = loaded.get(`sai/commands/${card}`);
+    assert.match(cardText, /Resolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
+    sectionSize += terms.length + ['Begin', 'The switch', 'Warming diagnostic', 'Dispose'].reduce((sum, heading) => sum + section(heading).length, 0) + wakeAcknowledgement.length;
+  }
   if (agent) {
     assert.ok(loaded.has(`sai/commands/${card}`), `${agent} must load ${card}`);
     assert.ok(loaded.has('sai/policies/worker-report-author.md'), `${card} needs the author boundary`);

@@ -839,7 +839,7 @@ test('E6 the explore command allows the wait script on both harnesses', () => {
 
 test('the policy keeps the reduced rule set: switch, begin, arm after every response, wake, dispose, diagnostic', () => {
   const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/cache-warming.md'), 'utf8');
-  assert.match(policy, /`Warming: on, agent \{agent\}\. Fetch @sai\/policies\/cache-warming\.md and follow it as a subagent\.`/);
+  assert.match(policy, /`Warming: on, agent \{agent\}\. Resolve sai\/policies\/cache-warming\.md with the fetch tool in path mode\. Read the opening Terms paragraph and § Begin as a subagent; read § Arm, wake, and window and § Warming diagnostic only when begin returns a chain; skip main-session-only rules\.`/);
   assert.match(policy, /`budget-executor` never does: it never arms/);
   assert.match(policy, /ready-only dispatch[\s\S]{0,120}no switch/);
   assert.match(policy, /A dispatcher that cannot dispose[\s\S]{0,160}never arm/);
