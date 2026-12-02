@@ -307,12 +307,6 @@ const chainRetired = record => record?.retired_ms !== undefined;
 /** A duplicate repeated reference is signalled on the first one of a role and on every count that is a multiple of this (cache-warming.md § Duplicate signal). */
 const DUPLICATE_SIGNAL_EVERY = 5;
 
-/**
- * The timings a wait of this record uses. A chain marked idle by `idle` (its agent waits only for the user) takes the
- * entry's `idle` interval when the setting has one; `off` and an entry without `idle` pass through unchanged.
- */
-const effectiveTimings = (record, timings) => (record.idle === true && timings !== 'off' && timings.idle !== undefined ? { ...timings, interval: timings.idle } : timings);
-
 /** Renew a live wait's lease under the record's lock; `null` when this wait no longer owns the chain or it is closed. */
 function renewLease(saiRoot, state, now) {
   const file = chainFile(saiRoot, state.chain);
@@ -511,23 +505,6 @@ function retireChain(chain, io = {}) {
 }
 
 /**
- * Mark a chain idle, or back to active with `active`: its agent waits only for the user, so the next arm of the chain
- * uses the entry's `idle` interval (cache-warming.md § Idle). The mark is written under the record's lock. Prints
- * `{ status }`: `idle`, `active`, or `absent` (no record).
- */
-function markIdle(chain, { active = false } = {}, io = {}) {
-  const saiRoot = io.saiRoot ?? defaultSaiRoot();
-  const file = chainFile(saiRoot, chain);
-  const status = withChainLock(file, () => {
-    const record = readJson(file);
-    if (!record?.identity) return 'absent';
-    writeAtomic(file, `${JSON.stringify({ ...record, idle: !active, updated_ms: (io.now ?? Date.now)() })}\n`);
-    return active ? 'active' : 'idle';
-  });
-  return { status };
-}
-
-/**
  * Count one repeated reference that the main session discarded as a duplicate, per waited worker role, in the main
  * session's own chain (cache-warming.md § Duplicate signal). `signal` is true on the first duplicate of the role and on
  * every count that is a multiple of five, so the user is told once in a while and not on every wake. Prints `{ status, role, count, signal }`:
@@ -560,7 +537,7 @@ function armCheck(chain, io = {}) {
   const launch = withChainLock(file, () => {
     const record = chainRecord(saiRoot, chain);
     if (chainClosed(record) || chainRetired(record)) return false;
-    const timings = effectiveTimings(record, (io.resolve ?? defaultResolve)(record.identity));
+    const timings = (io.resolve ?? defaultResolve)(record.identity);
     if (timings === 'off') return false;
     const at = now();
     // A fixed deadline is where the chain ends: reusing the live wait never moves it, and after it nothing is launched.
@@ -586,7 +563,7 @@ async function armOnce(chain, io) {
   const acquired = withChainLock(file, () => {
     const record = chainRecord(saiRoot, chain);
     if (chainClosed(record) || chainRetired(record)) return { result: { status: 'finished', waited_ms: 0, state: { chain } } };
-    const timings = effectiveTimings(record, (io.resolve ?? defaultResolve)(record.identity));
+    const timings = (io.resolve ?? defaultResolve)(record.identity);
     if (timings === 'off') return { result: { status: 'finished', waited_ms: 0, state: { chain } } };
     const base = warmState(timings, now());
     // A chain with a fixed deadline keeps the window its begin opened: an arm supersedes the earlier wait but never moves the end.
@@ -641,7 +618,7 @@ async function wakeOnce(state, io) {
     if (record.generation !== state.generation) return { lost: true };
     const cutoff = cutoffMark(saiRoot);
     if (cutoff !== null && state.armed_ms < cutoff) return { lost: true };
-    const timings = effectiveTimings(record, (io.resolve ?? defaultResolve)(record.identity));
+    const timings = (io.resolve ?? defaultResolve)(record.identity);
     if (timings === 'off') return { lost: true };
     const interval_ms = intervalMilliseconds(timings.interval) ?? state.interval_ms;
     const next = { ...state, interval_ms, closing_ms: record.closing_ms };
@@ -694,11 +671,10 @@ const FLAGS = {
   warm: ['--chain', '--state'],
   close: ['--chain'],
   retire: ['--chain'],
-  idle: ['--chain'],
   duplicate: ['--chain', '--role'],
 };
 /** Flags that take no value. */
-const SWITCHES = { begin: ['--fixed-deadline'], arm: [], warm: [], close: [], retire: [], idle: ['--active'], duplicate: [] };
+const SWITCHES = { begin: ['--fixed-deadline'], arm: [], warm: [], close: [], retire: [], duplicate: [] };
 
 /** The state of a `state_token`, or `null` when the token is not the encoding of a state object. */
 function decodeStateToken(token) {
@@ -780,13 +756,6 @@ if (require.main === module) {
       console.log(JSON.stringify(result));
       return void (process.exitCode = result.status === 'refused' ? 1 : 0);
     }
-    if (command === 'idle') {
-      const values = parseFlags('idle', args);
-      if (values.chain === undefined) throw new UsageError('idle needs --chain <id> from begin.');
-      const result = markIdle(values.chain, { active: values.active === true });
-      console.log(JSON.stringify(result));
-      return void (process.exitCode = result.status === 'absent' ? 1 : 0);
-    }
     if (command === 'duplicate') {
       const values = parseFlags('duplicate', args);
       if (values.chain === undefined || values.role === undefined) throw new UsageError('duplicate needs --chain <id> from begin and --role <worker role>.');
@@ -818,5 +787,5 @@ if (require.main === module) {
 module.exports = {
   UsageError, inputFromArgv, beginInputFromArgv, armInputFromArgv, stateToken, CUTOFF_FILE, CHAIN_STALE_MS, TICK_MS,
   LEASE_STALE_MS, LOCK_STALE_MS, LOCK_WAIT_MS, withChainLock, newChainId, sessionChainId, intervalMilliseconds, splitArguments, prepare, waitOnce, warmState,
-  beginOnce, armCheck, warmOnce, closeChain, retireChain, markIdle, countDuplicate, decodeStateToken, frontmatterModel, agentIdentity,
+  beginOnce, armCheck, warmOnce, closeChain, retireChain, countDuplicate, decodeStateToken, frontmatterModel, agentIdentity,
 };

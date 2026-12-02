@@ -26,20 +26,17 @@ const languageName = value => (isKeyword(value, 'english') ? 'English' : isKeywo
 // The value may instead hold one block per harness (`claude`, `opencode`) with that same shape. A harness
 // without a block reads the top-level `defaults`/`rules`, so an existing global value keeps applying until
 // that harness is edited, and the global keys stay in the file after both blocks exist.
-// An entry is `{ interval, max }` in minutes (defaults also accept `false`) or, in a rule, `enabled: false`. An entry may
-// add `idle`, a longer interval in minutes that a chain uses while its agent waits only for the user (`wait.js idle`);
-// an entry without it keeps its interval for every wait.
+// An entry is `{ interval, max }` in minutes (defaults also accept `false`) or, in a rule, `enabled: false`.
 const WARMING_ROLES = ['agent', 'subagent'];
 const WARMING_HARNESSES = ['claude', 'opencode'];
 const WARMING_BLOCK_KEYS = ['defaults', 'rules'];
 const WARMING_KEYS = [...WARMING_BLOCK_KEYS, ...WARMING_HARNESSES];
-const RULE_KEYS = ['provider', 'model', 'role', 'interval', 'max', 'idle', 'enabled'];
+const RULE_KEYS = ['provider', 'model', 'role', 'interval', 'max', 'enabled'];
 const positiveNumber = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 const join = (prefix, key) => (prefix ? `${prefix}.${key}` : key);
 
 function warmingTimings(entry, label) {
   if (!positiveNumber(entry.interval) || !positiveNumber(entry.max)) return `${label} needs a positive number of minutes for interval and max`;
-  if (entry.idle !== undefined && (!positiveNumber(entry.idle) || entry.idle < entry.interval || entry.idle > entry.max)) return `${label}.idle must be a positive number of minutes, at least interval and at most max`;
   return entry.max < entry.interval ? `${label} needs max to be at least interval` : null;
 }
 
@@ -63,7 +60,7 @@ function warmingRuleProblem(rule, index, prefix = '') {
   if (rule.model !== undefined && nonEmptyString(rule.model)) return `${label}.model must be a nonempty string`;
   if (!WARMING_ROLES.includes(rule.role)) return `${label}.role must be one of ${WARMING_ROLES.join(', ')}`;
   if (rule.enabled !== undefined) {
-    return rule.enabled === false && rule.interval === undefined && rule.max === undefined && rule.idle === undefined ? null : `${label} turns warming off only as enabled: false with no interval, max, or idle`;
+    return rule.enabled === false && rule.interval === undefined && rule.max === undefined ? null : `${label} turns warming off only as enabled: false with no interval or max`;
   }
   return warmingTimings(rule, label);
 }
@@ -134,9 +131,7 @@ function resolveWarmingValue(value, { provider, model, role, harness }) {
   const roleDefault = scoped?.defaults?.[role];
   if (roleDefault !== undefined) entries.push(['defaults', roleDefault]);
   const [origin, entry] = entries[0] ?? ['none', false];
-  if (entry === false || entry.enabled === false) return { warming: 'off', origin };
-  const timings = { interval: entry.interval, max: entry.max };
-  return { warming: entry.idle === undefined ? timings : { ...timings, idle: entry.idle }, origin };
+  return entry === false || entry.enabled === false ? { warming: 'off', origin } : { warming: { interval: entry.interval, max: entry.max }, origin };
 }
 
 // The setting id catalogue: the single source of known ids, their validation, and
