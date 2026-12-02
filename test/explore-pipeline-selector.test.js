@@ -60,7 +60,7 @@ function directBuildCard() {
   return {
     card,
     runState: card.slice(card.indexOf('## Run state'), card.indexOf('## The run')),
-    resume: card.slice(card.indexOf('## Resume'), card.indexOf('## Obstacles')),
+    resume: spec('sai/commands/explore/direct-build-resume.md'),
   };
 }
 

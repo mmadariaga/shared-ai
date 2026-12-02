@@ -452,7 +452,7 @@ test('both coordinator review loops follow the incremental review policy and sta
   assert.match(implement, /reviews\/step-\{n\}-round-\{k\}\.tree/);
   assert.match(implement, /one final pass over the round-3 delta and its consumers/);
   const directBuild = read('sai/commands/explore/direct-build-coordinator.md');
-  assert.match(directBuild, /Fetch `@sai\/policies\/incremental-review\.md`/);
+  assert.match(directBuild, /Fetch\? `@sai\/policies\/incremental-review\.md`/);
   assert.match(directBuild, /one final pass over the round-3 delta and its consumers/);
   assert.match(directBuild, /`review_snapshot`/);
   assert.doesNotMatch(read('sai/commands/review/coordinator.md'), /incremental-review/);

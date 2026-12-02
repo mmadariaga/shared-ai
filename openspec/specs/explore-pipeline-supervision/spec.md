@@ -587,3 +587,51 @@ On Claude Code and opencode, `sai-explore` SHALL act only as the lifecycle coord
 
 - **WHEN** the native picker returns exactly `Plan - Unattended` for a dispatchable change
 - **THEN** the route is recorded after route-choice activation and before `active_change` is set and before the first spec worker is dispatched
+
+### Requirement: Direct Build loads rare coordinator branches at use
+
+The shared Direct Build coordinator SHALL load resume and expert-review instructions only when their respective branches are reached. The standalone `/sai-direct-build` entry SHALL continue to exclude parked-run resumption.
+
+#### Scenario: A parked explore slice resumes
+- **WHEN** the explore route reaches `resume-direct-build`
+- **THEN** the coordinator loads and follows the resume instructions before resuming the slice
+
+#### Scenario: Expert review is skipped
+- **WHEN** the resolved expert-review answer is `no`
+- **THEN** Step 6c records the checkpoint as skipped without loading the expert-review branch file
+
+#### Scenario: Expert review runs
+- **WHEN** the resolved expert-review answer is `auto` or `ask`
+- **THEN** the coordinator loads the expert-review branch file before creating its review worker
+
+#### Scenario: A rare branch cannot be loaded
+- **WHEN** the required rare-branch file does not resolve
+- **THEN** the coordinator stops as a force majeure obstacle, shows the fetch error, and spends no attempt
+
+### Requirement: Direct Build loads step policies at first use
+
+The shared Direct Build coordinator SHALL load conditional step-specific policies at their first applicable use and reuse them while their content remains in context. Startup and every-dispatch dependencies SHALL remain available when needed.
+
+#### Scenario: A policy is first needed
+- **WHEN** a run reaches a step or obstacle that needs a conditional policy
+- **THEN** the coordinator loads that policy before applying it
+
+#### Scenario: A loaded policy leaves context
+- **WHEN** a later step needs a policy whose loaded content is no longer in context
+- **THEN** the coordinator loads it again before applying it
+
+#### Scenario: Worker disposal needs its lifecycle policy
+- **WHEN** the first worker or helper disposal is reached
+- **THEN** the coordinator loads the lifecycle policy if it is not already in context before disposal
+
+### Requirement: Direct Build startup loading preserves route behavior
+
+Both supported harnesses SHALL use the same conditional load points for common Direct Build branches, without changing run steps, gates, events, commits, or reports.
+
+#### Scenario: Common Direct Build branch runs on either harness
+- **WHEN** Claude Code or opencode runs a common Direct Build branch
+- **THEN** it loads the same branch and policies at the same points and preserves the existing execution flow
+
+#### Scenario: Startup load regression is measured
+- **WHEN** the Direct Build startup load tests run for either harness
+- **THEN** they measure the shared coordinator and standalone wrapper startup loads and check that the rare branch files are conditional

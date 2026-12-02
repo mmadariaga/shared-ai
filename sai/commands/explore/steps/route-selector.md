@@ -33,8 +33,9 @@ Before the native route picker, inspect the retained conversation state and the
 first pending slice's parked mode under `slice.md`. If it is a pending Direct
 Build execution, use this branch; initial selection, completed-slice selection,
 and Plan behavior keep the picker below. Reach
-`direct-build-coordinator.md`'s **Run state** and **Resume** only for this
-pending execution.
+`direct-build-coordinator.md`'s **Run state** and `direct-build-resume.md`'s
+**Resume** only for this pending execution; `direct-build-coordinator.md`'s
+Start step 1 loads the resume file when the resume intent is reached.
 
 1. Respond to a recoverable error as an obstacle under
    `@sai/policies/obstacle-escalation.md` before asking for a decision. Keep the original route identity, scope, and
@@ -68,7 +69,7 @@ pending execution.
    `--set intent=goto --set target=build-implement --set reason=<user-request|correction>`
    and then `{intent: resume-direct-build}`: the saved cursor becomes the first
    step and the card initializes fresh run state for it (Resume of
-   `direct-build-coordinator.md`). A later item is a target only when the
+   `direct-build-resume.md`). A later item is a target only when the
    stored run state of the slice holds its checkpoint: `status` of
    `direct-build-run@1` lists the re-enterable items in `items`, and `goto`
    with `--set target=backfill` or `--set target=archive` followed by
