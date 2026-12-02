@@ -15,8 +15,7 @@ only in the post-ready same-worker continuation after `event: ready`. Its first
 line is the marker `--direct-build`; the next two lines are `--document-file <path>`
 and `--document-hash <sha256>`, referencing the complete crystallized change
 document exported directly from the `sai-state` store. Before any
-other work, verify that document against the hash per
-`@sai/policies/issue-format.md` § Change document (Transport): the
+other work, verify that document against the hash. Resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document (Transport). The
 both reference lines are required, and a missing/unreadable file or a mismatch returns
 `failed` with no changes. The one exception is the pinned `--no-specs` POC
 profile, which has no stored document: its first line is `--direct-build --no-specs`,

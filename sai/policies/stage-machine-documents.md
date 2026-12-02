@@ -33,7 +33,7 @@ crystallization and the document protocols use.
   strategy stay when the
   set of change names is unchanged (the CLI hands the machine the names whose
   hash is unchanged as `unchanged`). A successful document emit also empties the
-  `staleBlocks` list of `@sai/policies/stage-machine.md` § Explore movement. The
+  `staleBlocks` list of `@sai/policies/stage-machine-explore.md` § Explore movement. The
   inventory, the document texts, their hashes, and their verdicts are one
   session-file write: when it fails the response is the `STORE_WRITE_FAILED`
   (or `STORE_CONFLICT`) error of `@sai/policies/stage-machine.md` § Responses,
@@ -81,7 +81,7 @@ crystallization and the document protocols use.
   amendment voids it: the slice returns to pending without a cursor (a running
   slice is released) and the route gate closes, so the route selector is
   presented again. An accepted amendment removes its slice from the
-  `staleBlocks` list of `@sai/policies/stage-machine.md` § Explore movement. It returns the document emit's
+  `staleBlocks` list of `@sai/policies/stage-machine-explore.md` § Explore movement. It returns the document emit's
   `validation`, the `amend_kind`, plus the ordinary emit fields. The replacement
   is written together with the machine outcome in one session-file write, so a
   store failure (`@sai/policies/stage-machine.md` § Responses) leaves the previous entry stored. A

@@ -55,9 +55,10 @@ test('E1, E2, E3, E12, E13: the policy gates on the setting, skips relays, and c
 
 test('I7: the Direct Build coordinator collects after the archive clean result and commits it before its report', () => {
   const card = read('sai/commands/explore/direct-build-coordinator.md');
-  assert.match(card, /Fetch `@sai\/policies\/change-telemetry\.md`/);
+  assert.match(card, /Fetch\? `@sai\/policies\/change-telemetry\.md`/);
+  assert.doesNotMatch(card, /^Fetch `@sai\/policies\/change-telemetry\.md`/m, 'the telemetry policy is not loaded at the header');
   assert.match(card, /--command sai-explore-direct-build`, `--status completed`, and `--run-dir <run directory>/);
-  assert.match(card, /archive worker returned a clean `completed` result, record the change telemetry/);
+  assert.match(card, /archive worker returned a clean `completed` result, Fetch\? `@sai\/policies\/change-telemetry\.md` and record the change telemetry/);
   assert.ok(card.indexOf('record the change telemetry') < card.indexOf('Close with the Direct Build terminal report'), 'telemetry comes before the terminal report');
   assert.match(card, /pre-authorized exactly two local commits/);
   assert.match(card, /reviews\/implement-round-\{k\}\.md/);

@@ -247,13 +247,14 @@ test('each checkpoint sits where its command can keep or revert before settling'
   const build = read('sai/commands/build/coordinator.md');
   assert.match(build, /--expert-review takes no, auto or ask\./);
   assert.match(build, /## Expert review answer/);
-  const buildCheckpoint = build.slice(build.indexOf('## Expert review checkpoint'), build.indexOf('## Close'));
+  const buildCheckpoint = read('sai/commands/build/expert-review-checkpoint.md');
+  assert.match(build, /Fetch\? `@sai\/commands\/build\/expert-review-checkpoint\.md`/);
   assert.match(buildCheckpoint, /after the last implementation segment that ran completed/);
   assert.match(buildCheckpoint, /test files excluded/);
   assert.match(buildCheckpoint, /test-select\.js/);
   assert.match(buildCheckpoint, /one local commit/);
   assert.match(buildCheckpoint, /inherent-risk block/);
-  assert.ok(build.indexOf('## Expert review checkpoint') < build.indexOf('## Close'),
+  assert.ok(build.indexOf('expert-review-checkpoint.md') < build.indexOf('**Decision records.**'),
     'the build checkpoint runs before the close steps');
   assert.match(build, /`--expert-review no` always/);
 
