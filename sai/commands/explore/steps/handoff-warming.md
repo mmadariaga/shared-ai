@@ -40,6 +40,7 @@ Arm the hand-off wait as the last tool call of the hand-off close turn, then end
 1. Run `begin` in the foreground as `cache-warming.md` § Begin states for the main session, adding `--interval <interval> --max <max> --fixed-deadline` with the timings this file settled (the user's answers in `handoff_answer`, or the setting's `interval` and `max`). The tool sets the deadline `max` minutes from this `begin` and keeps it fixed. A `begin` that prints `off` or fails arms nothing: say so in one line when it failed, leave `handoff_wait` unset, and end this file.
 2. Run `wait.js arm --chain <chain>` in the foreground, and launch `wait.js warm --chain <chain>` in the background only when it prints `launch: true`, as `cache-warming.md` § Arm, wake, and window states for each harness.
 3. Set `handoff_wait` to the background task id and the chain when the check launched a wait; otherwise leave it unset.
+4. When a live explorer's handle is held, send it one message: `Idle: the coordinator waits for user input. Run "<wait-path>" idle --chain <your chain>, then arm as usual.`, with `<wait-path>` as `cache-warming.md` § Begin resolves it. Send nothing when no explorer is held.
 
 Apply the main-session continuation check of `cache-warming.md` on arm and wake responses. A notification does not supply `next-slice`: handle an actual user response under the active command contract, or preserve the hand-off wait. While still waiting, a `continue` wake re-arms with the state it returned and updates the task id in `handoff_wait`; a real message other than `next-slice` re-arms nothing. The tool ends the wait at the deadline, and no wake follows.
 
@@ -52,4 +53,4 @@ Stop the wait through `cache-warming.md` § Stop your own wait (`TaskStop` with 
 - `next-slice` fires (`slice.md`): stop the wait before anything else of that turn.
 - A new `/sai-explore` invocation starts in the same chat (`body.md`): stop the earlier invocation's wait, and unset `handoff_answer` with it.
 
-With `handoff_wait` unset, nothing is stopped and nothing is reported.
+When `next-slice` fires and a live explorer's handle is held, send it `Active: run "<wait-path>" idle --chain <your chain> --active, then arm as usual.` before the next search. With `handoff_wait` unset, nothing is stopped and nothing is reported.

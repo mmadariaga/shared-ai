@@ -1240,3 +1240,32 @@ test('the chain lock replaces only a stale lock, releases only its own, and wait
   warmer.withChainLock(file, () => { fs.writeFileSync(lock, 'another-writer'); });
   assert.equal(fs.readFileSync(lock, 'utf8'), 'another-writer', 'a lock another writer holds is never released by this one');
 });
+
+test('idle takes the entry idle interval for the next wait, and clears back to the interval', async t => {
+  const { io, begin, saiRoot, setting, clock } = chainFixture(t, { interval: 1, max: 3, idle: 2 });
+  const { chain } = begin({ agent: 'sai-explorer', harness: 'claude' });
+  const intervals = [];
+  const probe = { ...io, wait: async ms => { if (!intervals.length) intervals.push(recordOf(saiRoot, chain).interval_ms); clock.time += ms; } };
+  assert.deepEqual(warmer.markIdle(chain, {}, io), { status: 'idle' });
+  await warmer.warmOnce({ chain }, probe);
+  assert.equal(intervals[0], 2 * 60000);
+  setting.value = { interval: 1, max: 3 };
+  assert.deepEqual(warmer.markIdle(chain, { active: true }, io), { status: 'active' });
+  intervals.length = 0;
+  await warmer.warmOnce({ chain }, probe);
+  assert.equal(intervals[0], 60000);
+  assert.deepEqual(warmer.markIdle('0000000000000001', {}, io), { status: 'absent' });
+});
+
+test('duplicate counts per role in the main-session chain and signals the first and every fifth one', t => {
+  const { io, begin, saiRoot } = chainFixture(t, ON);
+  const { chain } = begin({ role: 'agent', provider: 'anthropic', harness: 'claude', session: 'chat-dup' });
+  const counts = Array.from({ length: 6 }, () => warmer.countDuplicate(chain, 'explorer', io));
+  assert.deepEqual(counts.map(c => [c.count, c.signal]), [[1, true], [2, false], [3, false], [4, false], [5, true], [6, false]]);
+  assert.equal(warmer.countDuplicate(chain, 'worker', io).count, 1, 'counts are kept per role');
+  assert.equal(recordOf(saiRoot, chain).duplicates.explorer, 6);
+  assert.deepEqual(warmer.countDuplicate('0000000000000001', 'explorer', io), { status: 'absent' });
+  const sub = begin({ agent: 'sai-explorer', harness: 'claude' }).chain;
+  assert.deepEqual(warmer.countDuplicate(sub, 'explorer', io), { status: 'refused' });
+  assert.throws(() => warmer.countDuplicate(chain, '../x', io), /needs --role/);
+});
