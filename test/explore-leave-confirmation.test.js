@@ -160,7 +160,7 @@ test('I3: the leave rule is written once in instructions.md and the other surfac
   const resume = read('sai/commands/explore/steps/resume.md');
   assert.match(resume, /route selector pending[\s\S]*present the picker again/);
 
-  const policy = read('sai/policies/stage-machine.md');
+  const policy = read('sai/policies/stage-machine-explore.md');
   assert.match(policy, /node <sai-state-path> reset --note "reset the slice machine" <id> explore-slice@1` and\s+`node <sai-state-path> reset --note "reset the Direct Build run" <id> direct-build-run@1`/, 'the policy documents the close resets');
   for (const literal of ['`pause`', '`resume`', '`close-explore`', 'EXPLORATION_PAUSED', 'EXPLORATION_CLOSED', 'NOT_PAUSED']) {
     assert.ok(policy.includes(literal), literal + ' is documented with the machine intents');

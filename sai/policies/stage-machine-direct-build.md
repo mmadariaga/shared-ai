@@ -1,7 +1,8 @@
 # Stage Machine — Direct Build Run State
 
-Fetch `@sai/policies/stage-machine.md` and follow it for the store and for the
-Explore movement this machine rides on.
+Fetch `@sai/policies/stage-machine.md` and follow it for the store, and
+`@sai/policies/stage-machine-explore.md` for the Explore movement this machine
+rides on.
 
 ## Direct Build run state
 

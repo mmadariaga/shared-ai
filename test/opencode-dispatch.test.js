@@ -334,7 +334,8 @@ test('the dispatch policy is the single source and the five dispatch sites point
   assert.match(policy, /TaskStop\(task_id/);
   assert.match(policy, /`--harness claude` as its second line/);
   assert.match(policy, /the tool adds nothing to any message/);
-  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Fetch `@sai\/policies\/opencode-dispatch\.md`/);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Resolve `sai\/policies\/opencode-dispatch\.md` with the fetch tool in path mode and read only its § Route\./);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Fetch\? `@sai\/policies\/opencode-dispatch\.md`/);
   for (const site of [
     'skills/claude/budget-explorer/SKILL.md',
     'skills/claude/budget-executor/SKILL.md',

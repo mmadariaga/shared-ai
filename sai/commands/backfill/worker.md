@@ -34,8 +34,7 @@ report-directory line and no transfer-directory line.
 The Direct Build (unattended) composition may prefix the initial envelope with the marker
 `--direct-build-prepare` on its own line, followed by `--document-file <path>` and
 `--document-hash <sha256>`, the reference to the exported crystallized change document.
-Before any other work, verify that document against the hash per
-`@sai/policies/issue-format.md` § Change document (Transport): the hash
+Before any other work, verify that document against the hash. Resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document (Transport): the hash
 and file lines are required in prepare mode, and a missing/unreadable file or a mismatch returns
 `failed` with no changes. Strip the marker and reference lines, use the verified
 file as the change document intake alongside the remaining envelope tokens,

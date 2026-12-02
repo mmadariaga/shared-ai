@@ -13,6 +13,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 const CORE = 'sai/policies/stage-machine.md';
 const SECTIONS = {
+  explore: 'sai/policies/stage-machine-explore.md',
   documents: 'sai/policies/stage-machine-documents.md',
   steps: 'sai/policies/stage-machine-steps.md',
   'direct-build': 'sai/policies/stage-machine-direct-build.md',
@@ -77,15 +78,19 @@ test('every card or policy that runs a moved verb form loads its section file', 
 
 test('the core policy keeps the shared sections and each section file carries the moved ones', () => {
   const core = read(CORE);
-  for (const heading of ['## The store', '## Verbs', '## Explore movement', '## Explore pause and close', '## Responses', '## Event delivery', '## Corrective retry', '## next.follow', '## Degraded mode']) {
+  for (const heading of ['## The store', '## Verbs', '## Responses', '## Event delivery', '## Corrective retry', '## next.follow', '## Degraded mode']) {
     assert.match(core, new RegExp(`^${escapeRegExp(heading)}$`, 'm'), `the core keeps ${heading}`);
   }
-  for (const moved of ['## Step machines', '## Document-emit delivery']) {
+  for (const moved of ['## Explore movement', '## Explore pause and close', '## Step machines', '## Document-emit delivery']) {
     assert.doesNotMatch(core, new RegExp(`^${escapeRegExp(moved)}$`, 'm'), `the core drops ${moved}`);
   }
   for (const bullet of ['- **Progress emit**', '- **Document emit**', '- **Document amend**', '- **Block**', '- **Direct Build run state**']) {
     assert.doesNotMatch(core, new RegExp(`^${escapeRegExp(bullet)}`, 'm'), `the core drops ${bullet}`);
   }
+
+  const explore = read(SECTIONS.explore);
+  assert.match(explore, /^## Explore movement$/m);
+  assert.match(explore, /^## Explore pause and close$/m);
 
   const documents = read(SECTIONS.documents);
   for (const bullet of ['- **Document emit**', '- **Document amend**', '- **Block**']) {

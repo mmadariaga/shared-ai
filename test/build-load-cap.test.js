@@ -13,15 +13,15 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 209781, opencode: 204785 }],
-  ['implement/coordinator.md', null, { claude: 187561, opencode: 182565 }],
-  ['review/coordinator.md', null, { claude: 117268, opencode: 112285 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 242226, opencode: 240725 }],
+  ['build/coordinator.md', null, { claude: 193306, opencode: 194998 }],
+  ['implement/coordinator.md', null, { claude: 174804, opencode: 176496 }],
+  ['review/coordinator.md', null, { claude: 104511, opencode: 106216 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 211233, opencode: 214483 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 53944, opencode: 54085 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 53966, opencode: 54107 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 55723, opencode: 56027 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 67867, opencode: 68008 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 120591, opencode: 120784 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 75099, opencode: 75240 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 127870, opencode: 128063 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 99627, opencode: 99768 }],
 ];
 
@@ -116,6 +116,15 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false) {
       assert.ok(loaded.has('sai/policies/worker-report-receiver.md'), `${card} needs receiver recovery`);
       assert.ok(loaded.has('sai/policies/worker-report-budget.md'), `${card} needs budget dispatch`);
     }
+  }
+  // A worker that verifies the change document reads its § Change document section
+  // at start, so that section counts beside the files it loads.
+  if (loaded.get(`sai/commands/${card}`).includes('read only its § Change document')) {
+    const issueFormat = fs.readFileSync(path.join(installed.sai, 'policies/issue-format.md'), 'utf8');
+    const start = issueFormat.indexOf('\n## Change document\n');
+    assert.ok(start >= 0, 'issue-format.md has § Change document');
+    const end = issueFormat.indexOf('\n## ', start + 1);
+    sectionSize += issueFormat.slice(start + 1, end === -1 ? undefined : end).length;
   }
   return sectionSize + [...loaded.values()].reduce((sum, text) => sum + text.length, 0);
 }

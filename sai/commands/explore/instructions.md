@@ -32,6 +32,7 @@ A stance never loosens the rules above: the read-only rule governs what may be w
 
 Fetch `@sai/commands/explore/steps/common.md`
 Fetch `@sai/policies/stage-machine.md` and follow it for every store interaction; the verbs, errors, quoting, pointer, and degraded-mode contract are single-sourced there.
+Fetch `@sai/policies/stage-machine-explore.md` and follow it for the Explore movement and pause of every exploration.
 
 Load any other step file only when a returned `next.follow` names that exact file after `/emit`. The one exception is `steps/review-loop.md`, which no machine stage names: after crystallization, fetch it when the user fires the literal `review-loop` token or asks to review the crystallized changes. The lazy sections are the other exception: a `Fetch?` line of a loaded card or step file names the file it loads and the moment that load applies. Worker bindings load at their dispatch points in `sai/commands/plan/coordinator.md` and `direct-build-coordinator.md`, which `steps/pipeline-plan-unattended.md` and `steps/pipeline-direct-build.md` fetch.
 

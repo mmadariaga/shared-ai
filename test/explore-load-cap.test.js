@@ -7,6 +7,9 @@
 // plus the skill files those nodes load. A section that moves back into the always
 // loaded set, or any growth of the loaded files, fails here and must be a deliberate
 // decision that updates the number.
+// The number was last updated by `lazy-build-coordinator-loads`, which moved the explore
+// sections of the stage machine into `stage-machine-explore.md` (a file header and one
+// fetch line of overhead) and left the explore load unchanged otherwise.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,7 +23,7 @@ const root = path.join(__dirname, '..');
 const fetch = require(path.join(root, 'skills/universal/fetch/fetch.js'));
 
 const CARD = 'sai/commands/explore/body.md';
-const CAP = 91757;
+const CAP = 92059;
 
 // `fetch.js` resolves the project-local root of the working directory first, so the
 // closure is measured from this repository's sources through a symlinked root.
