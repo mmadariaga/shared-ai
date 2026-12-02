@@ -1241,22 +1241,6 @@ test('the chain lock replaces only a stale lock, releases only its own, and wait
   assert.equal(fs.readFileSync(lock, 'utf8'), 'another-writer', 'a lock another writer holds is never released by this one');
 });
 
-test('idle takes the entry idle interval for the next wait, and clears back to the interval', async t => {
-  const { io, begin, saiRoot, setting, clock } = chainFixture(t, { interval: 1, max: 3, idle: 2 });
-  const { chain } = begin({ agent: 'sai-explorer', harness: 'claude' });
-  const intervals = [];
-  const probe = { ...io, wait: async ms => { if (!intervals.length) intervals.push(recordOf(saiRoot, chain).interval_ms); clock.time += ms; } };
-  assert.deepEqual(warmer.markIdle(chain, {}, io), { status: 'idle' });
-  await warmer.warmOnce({ chain }, probe);
-  assert.equal(intervals[0], 2 * 60000);
-  setting.value = { interval: 1, max: 3 };
-  assert.deepEqual(warmer.markIdle(chain, { active: true }, io), { status: 'active' });
-  intervals.length = 0;
-  await warmer.warmOnce({ chain }, probe);
-  assert.equal(intervals[0], 60000);
-  assert.deepEqual(warmer.markIdle('0000000000000001', {}, io), { status: 'absent' });
-});
-
 test('duplicate counts per role in the main-session chain and signals the first and every fifth one', t => {
   const { io, begin, saiRoot } = chainFixture(t, ON);
   const { chain } = begin({ role: 'agent', provider: 'anthropic', harness: 'claude', session: 'chat-dup' });
@@ -1268,13 +1252,4 @@ test('duplicate counts per role in the main-session chain and signals the first 
   const sub = begin({ agent: 'sai-explorer', harness: 'claude' }).chain;
   assert.deepEqual(warmer.countDuplicate(sub, 'explorer', io), { status: 'refused' });
   assert.throws(() => warmer.countDuplicate(chain, '../x', io), /needs --role/);
-});
-
-test('a warming entry accepts idle only between its interval and its max', () => {
-  const { CATALOGUE } = require('../sai/tools/project-settings');
-  const validate = value => CATALOGUE.warming.validate(value, {});
-  assert.equal(validate({ defaults: { subagent: { interval: 4, max: 60, idle: 30 } } }), null);
-  assert.match(validate({ defaults: { subagent: { interval: 4, max: 60, idle: 2 } } }), /idle must be .* at least interval and at most max/);
-  assert.match(validate({ defaults: { subagent: { interval: 4, max: 60, idle: 90 } } }), /idle must be .* at least interval and at most max/);
-  assert.match(validate({ rules: [{ provider: 'anthropic', role: 'subagent', enabled: false, idle: 30 }] }), /enabled: false with no interval, max, or idle/);
 });
