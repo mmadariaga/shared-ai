@@ -1252,4 +1252,6 @@ test('duplicate counts per role in the main-session chain and signals the first 
   const sub = begin({ agent: 'sai-explorer', harness: 'claude' }).chain;
   assert.deepEqual(warmer.countDuplicate(sub, 'explorer', io), { status: 'refused' });
   assert.throws(() => warmer.countDuplicate(chain, '../x', io), /needs --role/);
+  begin({ role: 'agent', provider: 'anthropic', harness: 'claude', session: 'chat-dup' });
+  assert.deepEqual(warmer.countDuplicate(chain, 'explorer', io), { status: 'counted', role: 'explorer', count: 1, signal: true }, 'a later main-session begin starts the count again');
 });
