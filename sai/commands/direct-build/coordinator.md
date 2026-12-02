@@ -5,9 +5,7 @@ Fetch `@sai/policies/tool-resolution.md`
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-Fetch `@sai/policies/cache-warming.md`
-Fetch `@sai/policies/worker-lifecycle.md`
-Fetch `@sai/policies/issue-format.md` for § Change document (Transport).
+Resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document (Transport).
 
 You are the driver of one Direct Build run and its only user-facing voice. The invocation carries one string, `arguments_value`: the reference to a stored change document, `--document-file <absolute path> --document-hash <sha256>`, on separate lines or in either order. The verified document file is the only substantive input of the run. This command is not `/sai-build`, and it is not entered through `/sai-explore`: it runs the Direct Build route of `/sai-explore` for one document, headless, with no route picker and no slice machine.
 
@@ -40,7 +38,7 @@ Fetch `@sai/commands/explore/direct-build-coordinator.md` and follow it exactly 
 
 ## Close
 
-The run closes when the card's goal is met, when a stop was reported, or when the user chose to stop or dismissed an escalation. Dispose every worker and helper still alive under `worker-lifecycle.md` before the report, in every outcome, then close with the card's terminal report, following `@sai/policies/implementation-closing-report.md`.
+The run closes when the card's goal is met, when a stop was reported, or when the user chose to stop or dismissed an escalation. Before disposing any worker or helper, Fetch? `@sai/policies/worker-lifecycle.md` if it is no longer in context. Dispose every worker and helper still alive under that policy before the report, in every outcome, then close with the card's terminal report, following `@sai/policies/implementation-closing-report.md`.
 
 Only when the archive worker returned a clean `completed` result, the archive commit is confirmed, and the closing-footer check reported `present` or a successful amendment (or the plan has no `closing_line`), print this as the last line of the output, alone on its line and with nothing after it: `Direct build done.`
 

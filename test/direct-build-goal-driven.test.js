@@ -16,10 +16,10 @@ const PIPELINE = 'sai/commands/explore/steps/pipeline-direct-build.md';
 
 test('the Direct Build card is a goal-driven card on the shared obstacle policy', () => {
   const card = read(CARD);
-  for (const heading of ['## Goal', '## Start', '## Run state', '## The run', '## Resume', '## Obstacles', '## Close']) {
+  for (const heading of ['## Goal', '## Start', '## Run state', '## The run', '## Obstacles', '## Close']) {
     assert.ok(card.includes(heading), `the card has ${heading}`);
   }
-  assert.ok(card.includes('Fetch `@sai/policies/obstacle-escalation.md`'));
+  assert.ok(card.includes('Fetch? `@sai/policies/obstacle-escalation.md`'));
   assert.match(card, /Obstacles, their budget of 3 attempts, force majeure, and escalation follow `@sai\/policies\/obstacle-escalation\.md`/);
   assert.ok(card.includes('Fetch `@sai/orchestration/workers/bindings/direct-build-worker.md` and use it.'));
   assert.ok(card.includes('Fetch? `@sai/orchestration/workers/bindings/backfill-worker.md` and use it'));
@@ -47,6 +47,37 @@ test('the explore route resolves the expert review answer before the implementer
   assert.doesNotMatch(start, /`Yes, decide the corrections`/, 'the route names the question source instead of copying its options');
 });
 
+test('resume pointers lead to the extracted branch without eager loading', () => {
+  const selector = read('sai/commands/explore/steps/route-selector.md');
+  const pipeline = read(PIPELINE);
+  const core = read(CARD);
+  const resume = read('sai/commands/explore/direct-build-resume.md');
+  assert.match(selector, /`direct-build-coordinator\.md`'s \*\*Run state\*\* and `direct-build-resume\.md`'s\s+\*\*Resume\*\*/);
+  assert.match(selector, /Resume of\s+`direct-build-resume\.md`/);
+  assert.match(pipeline, /§ Resume of `direct-build-resume\.md`[\s\S]*loaded by the card's Start condition/);
+  assert.match(core, /On `\{intent: resume-direct-build\}`, Fetch\? `@sai\/commands\/explore\/direct-build-resume\.md`/);
+  assert.doesNotMatch(selector + pipeline, /Fetch `@sai\/commands\/explore\/direct-build-resume\.md`/);
+  assert.match(resume, /## Resume\n\nOn `\{intent: resume-direct-build\}`/);
+  assert.match(resume, /after a `goto` to the first step[\s\S]*run Start from step 3/i);
+});
+
+test('the extracted expert review preserves the mutation and verification procedure', () => {
+  const review = read('sai/commands/explore/direct-build-expert-review.md');
+  assert.match(review, /mode is mutations[\s\S]*production files of the first-seen changed-path union/);
+  assert.match(review, /test files the implementer touched[\s\S]*test conventions mark as tests excluded[\s\S]*`baseline-dirty\.txt`/);
+  assert.match(review, /`proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`; tests, main specs, and the archive stay outside/);
+  assert.match(review, /no-specs route the product is the code alone/);
+  assert.match(review, /touches code and artifacts is one finding[\s\S]*decided as a block[\s\S]*needs a new test is reported without correction/);
+  assert.match(review, /before-snapshot[\s\S]*ready handshake[\s\S]*transfer\.js receive --command adversarial-expert-review[\s\S]*after-snapshot and the delta/);
+  assert.match(review, /path outside the product is reverted from the before-snapshot/);
+  assert.match(review, /`auto` decides by itself[\s\S]*`ask` asks[\s\S]*dismissed answer keeps none/);
+  assert.match(review, /Revert the discarded corrections[\s\S]*Join each kept correction's created, edited, and deleted paths[\s\S]*rewrite the Step 7 path file/);
+  assert.match(review, /tests `test-select\.js` selects[\s\S]*only a new failure[\s\S]*flaky or pre-existing failure does not/);
+  assert.match(review, /review changed an artifact[\s\S]*openspec validate[\s\S]*check-delta-headers\.js[\s\S]*plan pre-check/);
+  assert.match(review, /missing or invalid report, a failing check, or a new test failure reverts every correction[\s\S]*restores the first-seen union/);
+  assert.match(review, /creates no commit, no separate guard window on the worker route, and no commit grant/);
+});
+
 test('E8: the card keeps the user-visible Direct Build contract', () => {
   const card = read(CARD);
   assert.match(card, /pre-authorized exactly two local commits/);
@@ -58,7 +89,7 @@ test('E8: the card keeps the user-visible Direct Build contract', () => {
   }
   assert.match(card, /--direct-build-prepare/);
   assert.match(card, /--direct-build-execute/);
-  assert.match(card, /## Resume\n\nOn `\{intent: resume-direct-build\}`/);
+  assert.match(read('sai/commands/explore/direct-build-resume.md'), /## Resume\n\nOn `\{intent: resume-direct-build\}`/);
   assert.match(card, /The `--no-specs` POC profile is dispatched by the POC lane/);
 });
 
