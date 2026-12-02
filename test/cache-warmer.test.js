@@ -1269,3 +1269,12 @@ test('duplicate counts per role in the main-session chain and signals the first 
   assert.deepEqual(warmer.countDuplicate(sub, 'explorer', io), { status: 'refused' });
   assert.throws(() => warmer.countDuplicate(chain, '../x', io), /needs --role/);
 });
+
+test('a warming entry accepts idle only between its interval and its max', () => {
+  const { CATALOGUE } = require('../sai/tools/project-settings');
+  const validate = value => CATALOGUE.warming.validate(value, {});
+  assert.equal(validate({ defaults: { subagent: { interval: 4, max: 60, idle: 30 } } }), null);
+  assert.match(validate({ defaults: { subagent: { interval: 4, max: 60, idle: 2 } } }), /idle must be .* at least interval and at most max/);
+  assert.match(validate({ defaults: { subagent: { interval: 4, max: 60, idle: 90 } } }), /idle must be .* at least interval and at most max/);
+  assert.match(validate({ rules: [{ provider: 'anthropic', role: 'subagent', enabled: false, idle: 30 }] }), /enabled: false with no interval, max, or idle/);
+});

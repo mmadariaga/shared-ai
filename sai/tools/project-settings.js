@@ -39,7 +39,7 @@ const join = (prefix, key) => (prefix ? `${prefix}.${key}` : key);
 
 function warmingTimings(entry, label) {
   if (!positiveNumber(entry.interval) || !positiveNumber(entry.max)) return `${label} needs a positive number of minutes for interval and max`;
-  if (entry.idle !== undefined && (!positiveNumber(entry.idle) || entry.idle < entry.interval)) return `${label}.idle must be a positive number of minutes, at least interval`;
+  if (entry.idle !== undefined && (!positiveNumber(entry.idle) || entry.idle < entry.interval || entry.idle > entry.max)) return `${label}.idle must be a positive number of minutes, at least interval and at most max`;
   return entry.max < entry.interval ? `${label} needs max to be at least interval` : null;
 }
 

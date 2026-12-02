@@ -304,7 +304,7 @@ const chainClosed = record => record?.closed_ms !== undefined;
  */
 const chainRetired = record => record?.retired_ms !== undefined;
 
-/** A duplicate repeated reference is signalled on the first one of a chain and then on every fifth (cache-warming.md § Duplicate signal). */
+/** A duplicate repeated reference is signalled on the first one of a role and on every count that is a multiple of this (cache-warming.md § Duplicate signal). */
 const DUPLICATE_SIGNAL_EVERY = 5;
 
 /**
@@ -529,8 +529,8 @@ function markIdle(chain, { active = false } = {}, io = {}) {
 
 /**
  * Count one repeated reference that the main session discarded as a duplicate, per waited worker role, in the main
- * session's own chain (cache-warming.md § Duplicate signal). `signal` is true on the first duplicate of the chain and on
- * every fifth after it, so the user is told once in a while and not on every wake. Prints `{ status, role, count, signal }`:
+ * session's own chain (cache-warming.md § Duplicate signal). `signal` is true on the first duplicate of the role and on
+ * every count that is a multiple of five, so the user is told once in a while and not on every wake. Prints `{ status, role, count, signal }`:
  * `counted`, `absent` (no record), or `refused` (a subagent's chain, which carries no duplicate count).
  */
 function countDuplicate(chain, role, io = {}) {
