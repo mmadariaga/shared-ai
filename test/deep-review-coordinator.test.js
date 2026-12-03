@@ -20,7 +20,6 @@ test('the deep-review coordinator loads only the cross-cutting policies and none
     'skills/safe-operations/SKILL.md',
     'sai/policies/tool-resolution.md',
     'sai/policies/finding-state.md',
-    'sai/policies/cache-warming.md',
     'sai/policies/stage-machine-steps.md',
     'sai/policies/worker-report-transport.md',
   ]);
@@ -40,7 +39,7 @@ test('the deep-review coordinator runs the segments in the shape of /sai-build, 
   assert.ok(review !== -1 && review < triage && triage < url && url < batch && batch < assessment && assessment < fix);
   assert.match(coordinator, /[Ff]ollow `sai\/commands\/implement\/coordinator\.md` exactly as segment 5/);
   assert.match(coordinator, /Composition reports/);
-  assert.match(coordinator, /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
+  assert.match(coordinator, /Read `sai\/commands\/audit\/coordinator\.md` by section/);
   assert.match(coordinator, /through its binding \(its route query first\), all creations in one same-turn batch/);
   assert.match(coordinator, /`subagent` call with `background: true`/);
   assert.match(coordinator, /in the fixed order security, performance, accessibility/);

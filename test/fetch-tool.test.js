@@ -564,7 +564,7 @@ const REQUIRED_DIRECTIVES = {
   'sai/commands/merge/worker.md': ['sai/policies/worker-report-transport.md'],
   'sai/commands/review/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/obstacle-escalation.md'],
   'sai/commands/review/worker.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/audit/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/obstacle-escalation.md'],
+  'sai/commands/audit/coordinator.md': ['sai/policies/worker-report-transport.md'],
   'sai/commands/audit/worker-common.md': ['sai/policies/worker-report-transport.md'],
   'sai/commands/deep-review/coordinator.md': ['sai/policies/worker-report-transport.md'],
   'sai/commands/plan/cycle.md': ['sai/policies/worker-report-receiver.md', 'sai/policies/obstacle-escalation.md'],
@@ -579,6 +579,7 @@ const REQUIRED_DIRECTIVES = {
 };
 
 const CONDITIONAL_DIRECTIVES = {
+  'sai/commands/audit/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/archive/coordinator.md': ['sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/tool-results.md'],
   'sai/commands/archive/instructions.md': ['sai/policies/tool-results.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/tool-results.md'],
@@ -629,8 +630,8 @@ const CONDITIONAL_DIRECTIVES = {
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
-  assert.equal(required, 33, 'the required classification pins 33 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 90, 'the conditional classification pins 90 directives');
+  assert.equal(required, 32, 'the required classification pins 32 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 91, 'the conditional classification pins 91 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

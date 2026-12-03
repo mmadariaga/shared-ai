@@ -145,7 +145,7 @@ test('the deep review reviews, audits, assesses, and fixes through the implement
   const coordinator = read('sai/commands/deep-review/coordinator.md');
   assert.match(coordinator, /Fetch `@sai\/commands\/review\/coordinator\.md` and follow it exactly as the first segment/);
   assert.match(coordinator, /follow `sai\/commands\/implement\/coordinator\.md` exactly as the fix segment/i);
-  assert.match(coordinator, /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
+  assert.match(coordinator, /Read `sai\/commands\/audit\/coordinator\.md` by section/);
   assert.match(coordinator, /Assessment pass/);
   assert.match(coordinator, /even with `--full` or `--path`/);
   assert.match(coordinator, /`no-changes`|found no changes against the parent branch/);

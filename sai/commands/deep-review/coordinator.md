@@ -5,7 +5,7 @@ Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
 Fetch `@sai/policies/finding-state.md`
-Fetch `@sai/policies/cache-warming.md`
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Arm, wake, and window, § Retire at terminal output, § Warming diagnostic, and § Dispose. The Hand-off wait, Stop your own wait, and Duplicate signal sections stay out of this load.
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every audit report.
 
@@ -50,7 +50,7 @@ Activating an audit always regenerates its report, replacing any existing one. A
 
 ## Audits
 
-Fetch `@sai/commands/audit/coordinator.md`. For each activated audit, run the cycle that file defines (its steps 5 and 6 of Start, and its The worker, Close, and Obstacles sections), with `command_name` set to the audit and these values in place of its Start steps 1 to 4, which this command has already done: the change is `{name}`, the options are `{options-for-audit}`, and the report is `openspec/changes/{name}/{audit}.md`.
+Read `sai/commands/audit/coordinator.md` by section with the fetch tool in path mode: its Start (steps 5 and 6), The worker, and Close sections. Read its Obstacles section only when an obstacle occurs. For each activated audit, run the cycle that file defines (its steps 5 and 6 of Start, and its The worker, Close, and Obstacles sections), with `command_name` set to the audit and these values in place of its Start steps 1 to 4, which this command has already done: the change is `{name}`, the options are `{options-for-audit}`, and the report is `openspec/changes/{name}/{audit}.md`.
 
 **Accessibility URL.** When accessibility is activated, the run has `--runtime`, and the run has no `--url`, ask the user for the dev-server URL now, before any audit worker exists, in one question that also lets them decline, as that coordinator's step 4 describes. An answer that is a URL joins the accessibility options. A decline hands the accessibility worker `--runtime` without a URL, and the runtime part of its report is marked unavailable. After this point, only a worker question that nothing answers and whose answer would change a report can reach the user, and it pauses only its own audit (see below).
 
