@@ -79,7 +79,7 @@ Merge-base: `<merge_base>` | Code fingerprint: `<fingerprint>`
 
 ## Stored block
 
-A fix round, a `/sai-3-implement` run that marks at least one report finding fixed,
+A fix round, an implement fix segment that marks at least one report finding fixed,
 stores the block in the change's `review.md`: after the report's title lines (the title
 and its `**Reviewed:**` line), before the first triage section, replacing any previous
 block entirely. The parent branch of its computation is the one the `**Reviewed:**` line

@@ -15,15 +15,15 @@ You chain the segments of one deep-review run in a single session. The invocatio
 
 Review a change, audit the areas the review flags, and fix the findings an Assessment pass leaves to fix, with no human in the loop. The run is done when `review.md` is written, every activated audit has its report or its failed status, and the fix segment has fixed what the Assessment pass left (or nothing was left). The run asks the user nothing between its start and its close. The only questions it can ask are the accessibility dev-server URL (an input, asked once, before the audits start), an audit worker question that nothing answers and whose answer would change the report (it pauses only that audit), and the escalation of an obstacle in the review or fix segment, as those coordinators define it.
 
-Commits are local only and nothing is pushed. Only the `/sai-3-implement` fix segment changes code.
+Commits are local only and nothing is pushed. Only the implement fix segment changes code.
 
 ## Segments
 
-1. `/sai-4-review`: Fetch `@sai/commands/review/coordinator.md` and follow it exactly as the first segment. It resolves the change, reviews the diff in a fresh worker, and writes and commits `review.md`. It fixes nothing. Its closing line `Review done.` is replaced by this command's.
+1. Review segment: Fetch `@sai/commands/review/coordinator.md` and follow it exactly as the first segment. It resolves the change, reviews the diff in a fresh worker, and writes and commits `review.md`. It fixes nothing. Its closing line `Review done.` is replaced by this command's.
 2. Triage: read the audit activation from `review.md` (see Triage).
 3. Audits: the audits the triage activated run in parallel, each as one cycle of `sai/commands/audit/coordinator.md` (see Audits).
 4. Assessment pass: you judge the findings of `review.md` and of this run's audit reports (see Assessment pass).
-5. `/sai-3-implement`: follow `sai/commands/implement/coordinator.md` exactly as the fix segment (see Fix segment). It starts only when the Assessment pass leaves at least one finding to fix.
+5. Implement segment: follow `sai/commands/implement/coordinator.md` exactly as the fix segment (see Fix segment). It starts only when the Assessment pass leaves at least one finding to fix.
 
 No review or audit runs after the fix segment: the next `/sai-deep-review` run reviews the fixed tree.
 
@@ -69,7 +69,7 @@ A failed audit's findings never enter the Assessment pass and are never handed t
 
 The fix tail runs only when segment 1 completed and at least one report holds a fixable finding. The reports are `review.md` plus the report of each audit that completed in this run, in the order review, security, performance, accessibility. Reports of audits that did not run, or failed, are not reports of this run: they stay unread and untouched. Fixable, open, and Question mean what `finding-state.md` says. When no report holds a fixable finding (zero findings, or Questions only), run no Assessment pass and no fix segment.
 
-**Startable check.** Before the Assessment pass, check that `openspec/changes/{name}/` has `proposal.md`, `tasks.md`, and either at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`. When any is absent, run no Assessment pass and no fix segment, write nothing, and carry on to the Close, which prints `Cannot start /sai-3-implement for {name}: missing {list of the absent items}.` after the summary. The review and the audits stay done.
+**Startable check.** Before the Assessment pass, check that `openspec/changes/{name}/` has `proposal.md`, `tasks.md`, and either at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`. When any is absent, run no Assessment pass and no fix segment, write nothing, and carry on to the Close, which prints `Cannot start /sai-build for {name}: missing {list of the absent items}.` after the summary. The review and the audits stay done.
 
 ### Assessment pass
 
@@ -103,11 +103,11 @@ After the last segment that ran ends, print the report of each segment. A segmen
   - **Unused options**: one line for each option given to the run that only an audit that did not run declares, such as `--tier` when performance did not run, stating that it had no effect and naming the audit.
   - **Assumptions**: the assumptions you recorded for audit worker questions.
   - **Fixed**: the findings whose heading carries ` (FIXED)`, with source-qualified identifier (for example `review:C1` or `security:C1`) and title.
-  - **Excluded**: the findings whose heading carries ` (EXCLUDED: …)`, with source-qualified identifier, title, and reason, followed by the recovery instruction: to apply one, remove its ` (EXCLUDED: …)` mark from the heading in its report and run `/sai-3-implement {name}`.
+  - **Excluded**: the findings whose heading carries ` (EXCLUDED: …)`, with source-qualified identifier, title, and reason, followed by the recovery instruction: to apply one, remove its ` (EXCLUDED: …)` mark from the heading in its report and run `/sai-build {name}`.
   - **Left open by the fix segment**: each finding left to fix that the fix segment did not fix and left without a mark (its fix rounds ran out, it judged the finding mistaken, or the run stopped on an obstacle), with the reason from that segment's report. Never list it as excluded.
   - **Questions**: say that Questions stay open until the user answers them, because the fix segment applies only fixable findings.
   - With zero findings, report the zero counts and print none of the finding lists.
-  - When the startable check failed, print `Cannot start /sai-3-implement for {name}: missing {list of the absent items}.`
+  - When the startable check failed, print `Cannot start /sai-build for {name}: missing {list of the absent items}.`
   - End with exactly `Deep review done.`
 - **Segment 1 found no changes against the parent branch** (its accepted report carries `outcome: no-changes`; read the field, never the summary text): say that no review ran, because there was nothing to review, and that no audit, Assessment pass, or fix ran even with `--full` or `--path`. Print the unused-options lines for every option given that only an audit declares, then end with exactly `Deep review done.`
 - **Segment 1 failed, was stopped, or could not start**: print its report and end the run without a closing line.
@@ -117,4 +117,4 @@ The run commits `review.md` once through segment 1, then each verified audit rep
 
 ## Re-entry
 
-A rerun of an interrupted `/sai-deep-review` goes through segment 1 again: it regenerates `review.md` and the activated audit reports and runs the Assessment pass again, because the assessment keeps no memory. Only the fix segment resumes, through the Resuming rule of `/sai-3-implement`.
+A rerun of an interrupted `/sai-deep-review` goes through segment 1 again: it regenerates `review.md` and the activated audit reports and runs the Assessment pass again, because the assessment keeps no memory. Only the fix segment resumes, through the Resuming rule of the implement segment.

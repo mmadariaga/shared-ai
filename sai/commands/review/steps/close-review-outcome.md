@@ -4,7 +4,7 @@ Active step: close-review-outcome. The step is done when `review.md` is saved, p
 
 Fetch `@sai/commands/review/review-report.template.md`
 
-The template is the single source of the report format, read in place: `/sai-3-implement` consumes the reports of both review commands, so no copy of it exists here.
+The template is the single source of the report format, read in place: the implement segment consumes the reports of both review commands, so no copy of it exists here.
 
 ## 1. Classify
 
@@ -30,9 +30,9 @@ Save the report to `openspec/changes/{change-name}/review.md`, with the closing 
 
 ```
 ## Recommended Audits
-Security     → { ⚠️  Run `/sai-5-security {change-name}` | ✅ Not required }
-Performance  → { ⚠️  Run `/sai-6-performance {change-name}` | ✅ Not required }
-Accessibility→ { ⚠️  Run `/sai-7-accessibility {change-name}` | ✅ Not required }
+Security     → { ⚠️  Run `/sai-deep-review {change-name}` (security audit) | ✅ Not required }
+Performance  → { ⚠️  Run `/sai-deep-review {change-name}` (performance audit) | ✅ Not required }
+Accessibility→ { ⚠️  Run `/sai-deep-review {change-name}` (accessibility audit) | ✅ Not required }
 ```
 
-The coordinator verifies the report again, commits it, and owns everything the user sees after that return. You fix none of these findings: `/sai-3-implement` applies them.
+The coordinator verifies the report again, commits it, and owns everything the user sees after that return. You fix none of these findings: the implement segment applies them.

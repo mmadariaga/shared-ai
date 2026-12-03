@@ -147,10 +147,10 @@ test('/sai-plan chains the spec and design coordinators as segments like /sai-bu
   assert.match(plan, /No wrapper is entered again and no approval is asked between segments/);
   assert.match(plan, /the disk wins\. The spec segment counts as done, the document \(if one came\) does not rewrite them/);
   assert.match(plan, /Only one of them exists: the change is partly present, which is neither a creation nor a complete set/);
-  assert.match(plan, /Complete it with \/sai-1-spec \{name\} followed by your feedback/);
+  assert.match(plan, /Remove the partial artifact, then run \/sai-plan again with the change document\./);
   assert.match(plan, /do not start the design segment/);
   assert.match(plan, /Review findings still pending after the third round do not stop the run/);
-  assert.match(plan, /A change left with specs and no design continues with `\/sai-2-design \{name\}`/);
+  assert.match(plan, /A change left with specs and no design continues with `\/sai-plan \{name\}`/);
   assert.match(plan, /Cannot start \/sai-plan: pass a change document/);
   assert.match(plan, /Cannot start \/sai-plan for \{name\}: missing/);
   assert.match(plan, /Plan done in openspec\/changes\/\{name\}\//);
@@ -160,8 +160,8 @@ test('/sai-plan chains the spec and design coordinators as segments like /sai-bu
 
 test('the spec coordinator carries its startup literals, document intake, and closing line', () => {
   const spec = read('sai/commands/spec/coordinator.md');
-  assert.match(spec, /Cannot start \/sai-1-spec: creation needs a dispatchable change document/);
-  assert.match(spec, /Cannot start \/sai-1-spec for \{name\}: it already has artifacts/);
+  assert.match(spec, /Cannot start \/sai-plan: creation needs a dispatchable change document/);
+  assert.match(spec, /Cannot start \/sai-plan for \{name\}: it already has artifacts/);
   assert.match(spec, /`--document-file <path>` with a `--document-hash <sha256>`/);
   assert.match(spec, /verify-file --document-file <path> --document-hash <hash>/);
   assert.match(spec, /check --document-file <path>/);
@@ -178,9 +178,9 @@ test('the spec coordinator carries its startup literals, document intake, and cl
 
 test('the design coordinator carries its startup literals, flags, plan RED phase, and closing line', () => {
   const design = read('sai/commands/design/coordinator.md');
-  assert.match(design, /Cannot start \/sai-2-design for \{name\}: missing/);
-  assert.match(design, /Cannot start \/sai-2-design: name the change/);
-  assert.match(design, /Cannot start \/sai-2-design: unknown option \{token\}\./);
+  assert.match(design, /Cannot start \/sai-plan for \{name\}: missing/);
+  assert.match(design, /Cannot start \/sai-plan: name the change/);
+  assert.match(design, /Cannot start \/sai-plan: unknown option \{token\}\./);
   assert.match(design, /`--overview-lang` included, which no longer exists/);
   assert.match(design, /`--fast-track` and `--supervised`[\s\S]{0,80}accepted and ignored, and no banner is printed/);
   assert.match(design, /Running this command approves the specs/);
@@ -243,7 +243,7 @@ test('the shared cycle owns the goal-driven rules for questions, checks, review,
   assert.match(cycle, /A segment does not close while a check fails/);
   assert.match(cycle, /Run at most 3 fix rounds, then run one final pass over the round-3 delta that only reports/);
   assert.match(cycle, /Another round follows whenever the pass leaves open findings; a pass with no open finding ends the review/);
-  assert.match(read('sai/policies/incremental-review.md'), /artifact review rounds of the `\/sai-1-spec` and `\/sai-2-design` segments/);
+  assert.match(read('sai/policies/incremental-review.md'), /artifact review rounds of the spec and design plan segments/);
   assert.match(cycle, /Findings that remain open after the third fix round are not a failure and not an obstacle, and nothing escalates/);
   assert.match(cycle, /git check-ignore -q <path>/);
   assert.match(cycle, /Never force-add with `-f`/);
@@ -453,13 +453,11 @@ test('the implement-run machine keeps its behavior over the same core', () => {
   assert.equal(implementRun.transition(started.state, { kind: 'segment-start', segment: 'spec' }), null);
 });
 
-test('the spec, design, and plan commands hold a coordinator profile that can edit, commit, and delegate to their workers only', () => {
+test('the plan command holds a coordinator profile that can edit, commit, and delegate to their workers only', () => {
   const delegates = {
-    'sai-1-spec': ['executor', 'explorer', 'sai-1-spec-proposal-worker'],
-    'sai-2-design': ['executor', 'explorer', 'sai-2-design-worker', 'sai-2-red-worker'],
     'sai-plan': ['executor', 'explorer', 'sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-2-red-worker', 'sai-adversarial-expert-review-worker'],
   };
-  const profiles = { 'sai-1-spec': 'spec-command', 'sai-2-design': 'design-command', 'sai-plan': 'plan-command' };
+  const profiles = { 'sai-plan': 'plan-command' };
   for (const [command, profile] of Object.entries(profiles)) {
     assert.equal(manifest.capabilities.assignments.commands[command], profile);
     const resolved = resolveProfile(manifest.capabilities, profile);
@@ -491,7 +489,7 @@ test('the spec and design workers keep their names and render from the standalon
 test('the three wrappers fetch the harness skill and their coordinator directly', () => {
   const skill = { claude: 'Fetch `@skills/fetch/SKILL.md`', opencode: 'Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.' };
   for (const harness of ['claude', 'opencode']) {
-    for (const [file, folder] of [['sai-1-spec', 'spec'], ['sai-2-design', 'design'], ['sai-plan', 'plan']]) {
+    for (const [file, folder] of [['sai-plan', 'plan']]) {
       const source = read(`commands/${harness}/${file}.md`);
       assert.deepEqual(fetches(source).map(line => line.trim()), [
         skill[harness],
@@ -540,7 +538,7 @@ test('the shared policies lose only their Plan branches', () => {
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`attempts`, one budget of 3 per step/);
   const fastTrack = read('sai/policies/fast-track-flag.md');
   assert.doesNotMatch(fastTrack, /`sai-2-design` parses/);
-  assert.match(fastTrack, /`\/sai-1-spec`, `\/sai-2-design`, `\/sai-plan`, `\/sai-deep-review`/);
+  assert.match(fastTrack, /`\/sai-plan`, `\/sai-deep-review`, and `\/sai-build`/);
   const audit = read('sai/policies/autonomy-audit-log.md');
   assert.doesNotMatch(audit, /supervised spec phase|supervised design phase|Auto-answered/);
 });
@@ -569,8 +567,6 @@ test('the usage page, references, ADR, and AGENTS sections describe the plan fam
   const references = read('docs/on-demand-commands.md') + read('docs/sequential-pipeline.md') + read('README.md');
   assert.match(references, /docs\/commands\/sai-plan\.md|commands\/sai-plan\.md/);
   assert.match(read('docs/commands/sai-plan.md'), /Plan done in openspec\/changes\/\{change-name\}\//);
-  assert.match(read('docs/commands/sai-1-spec.md'), /always runs unattended/);
-  assert.match(read('docs/commands/sai-2-design.md'), /always runs unattended/);
   assert.doesNotMatch(read('docs/sequential-pipeline.md'), /\| `\/sai-2-design` \| Auto-approves/);
 
   const adr = read('docs/adr/0199-spec-and-design-leave-the-shared-orchestration.md');

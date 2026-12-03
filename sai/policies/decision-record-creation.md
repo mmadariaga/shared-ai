@@ -8,7 +8,6 @@ Single source for creating the ADR and DDR records that design classified. The d
 
 The outermost command is the one the user invoked directly. A segment that another command runs creates none.
 
-- **`/sai-3-implement` invoked directly.** At its completed Close, in its own local commit.
 - **`/sai-build`.** Its implement segments create none. `/sai-build` creates them at its own Close, only when every segment it ran completed, from the final code and the deviations both segments reported.
 - **`/sai-deep-review`.** The completed Close of its fix segment creates them. A run whose fix segment did not run creates none.
 - **Direct Build - Unattended.** Its ADR/DDR pass creates them, inside the route's single pre-authorized local commit.
@@ -19,7 +18,7 @@ A stopped, blocked, or unanswered run creates none. Invoking the command authori
 
 The decision source is `design.md`'s `## Decisions` (Direct Build: the document's Decisions, resolved by its ADR/DDR pass). A decision qualifies when it carries `**Record family**: adr|ddr`. A design with no such decision creates no record and leaves the indexes untouched.
 
-A change receives its records once. Skip a decision when a record of its family, in `docs/<family>/` or its `archive/` folder, already cites it: that record's `## Provenance` names the change in backticks and the decision's title. A later run on the same change, such as another `/sai-3-implement` or a `/sai-deep-review` after a `/sai-build`, creates nothing for a decision already cited, even when that run has deviations of its own.
+A change receives its records once. Skip a decision when a record of its family, in `docs/<family>/` or its `archive/` folder, already cites it: that record's `## Provenance` names the change in backticks and the decision's title. A later run on the same change, such as another `/sai-build` or a `/sai-deep-review` after a `/sai-build`, creates nothing for a decision already cited, even when that run has deviations of its own.
 
 ## Creating a family's records
 

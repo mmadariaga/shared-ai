@@ -173,8 +173,8 @@ describe('doctor version skew', () => {
     try {
       installClaude(claudeBase, { projectPath: projectRoot });
       fs.unlinkSync(path.join(claudeBase, '.version'));
-      const targetFile = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
-      assert.ok(fs.existsSync(targetFile), 'sai-1-spec.md should exist after install');
+      const targetFile = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
+      assert.ok(fs.existsSync(targetFile), 'sai-plan.md should exist after install');
       fs.writeFileSync(targetFile, fs.readFileSync(targetFile, 'utf8')
         .replace('<!-- User customizations below this line -->', '<!-- modified by test -->\n\n<!-- User customizations below this line -->'));
 
@@ -197,7 +197,7 @@ describe('doctor version skew', () => {
       assert.ok(Array.isArray(claude.version), 'version should be an array');
       const warnRecord = claude.version.find(r => r.severity === 'warn');
       assert.ok(warnRecord, 'should have a warn version record for drifted files');
-      assert.ok(warnRecord.message.includes('sai-1-spec.md'), 'message should name the differing file');
+      assert.ok(warnRecord.message.includes('sai-plan.md'), 'message should name the differing file');
     } finally {
       fs.rmSync(projectRoot, { recursive: true, force: true });
       fs.rmSync(claudeBase, { recursive: true, force: true });

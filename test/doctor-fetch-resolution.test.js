@@ -91,7 +91,7 @@ describe('doctor fetch resolution', () => {
         assert.equal(fs.existsSync(path.join(claudeBase, 'sai', 'commands', file)), false);
       }
 
-      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
       fs.appendFileSync(wrapper, '\nFetch `@sai/commands/fr-test-x/command-bootstrap.md`\n');
 
       const targetDir = path.join(claudeBase, 'sai', 'commands', 'fr-test-x');
@@ -121,7 +121,7 @@ describe('doctor fetch resolution', () => {
     try {
       installClaude(claudeBase, { projectPath: projectRoot });
 
-      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
       fs.appendFileSync(wrapper, '\nFetch `@sai/commands/fr-test-missing/command-bootstrap.md`\n');
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
@@ -171,7 +171,7 @@ describe('doctor fetch resolution', () => {
     try {
       installClaude(claudeBase, { projectPath: projectRoot });
 
-      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
       fs.appendFileSync(wrapper, '\nFetch `@skills/nonexistent/SKILL.md`\n');
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');

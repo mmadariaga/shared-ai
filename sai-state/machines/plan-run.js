@@ -1,6 +1,6 @@
 'use strict';
 
-// plan-run@1 — the run state of `/sai-1-spec`, `/sai-2-design`, and `/sai-plan`:
+// plan-run@1 — the run state of the spec and design segments and of `/sai-plan`:
 // the coordinator's memory outside its context window. It survives a context
 // compaction and lets the coordinator resume. The generic run core (attempt
 // budget, escalation, answers, records, close) lives in `run-core.js`; this

@@ -767,10 +767,6 @@ test('canonical identity surfaces reject former routed names', () => {
   const paths = [
     'configs/opencode.jsonc',
     'sai/install-manifest.json',
-    'commands/claude/sai-2-design.md',
-    'commands/claude/sai-3-implement.md',
-    'commands/opencode/sai-2-design.md',
-    'commands/opencode/sai-3-implement.md',
     'sai/commands/design/worker.md',
     'sai/commands/implement/coordinator.md',
     'README.md',

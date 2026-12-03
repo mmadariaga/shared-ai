@@ -78,10 +78,10 @@ test('target profiles carry a context estimate and a difficulty per family-quali
 });
 
 test('context estimates distinguish fresh Step workers from cumulative orchestration', () => {
-  assert.equal(customization.taskContextFor({ value: 'command:sai-3-implement' }), 'Large');
+  assert.equal(customization.taskContextFor({ value: 'command:sai-build' }), 'Large');
   assert.equal(customization.taskContextFor({ value: 'worker:sai-3-red-worker' }), 'Medium');
   assert.equal(customization.taskContextFor({ value: 'worker:sai-3-green-worker' }), 'Medium');
-  assert.equal(customization.taskContextFor({ value: 'command:sai-5-security' }), 'Medium');
+  assert.equal(customization.taskContextFor({ value: 'command:sai-deep-review' }), 'Large');
   assert.equal(customization.taskContextFor({ value: 'worker:sai-5-security-worker' }), 'Large');
   assert.equal(customization.taskContextFor({ value: 'utility:sai-status' }), 'Small');
 });
@@ -98,7 +98,7 @@ test('the full documented model table covers current targets with their context 
 test('difficulty is keyed by complete family-qualified target identity', () => {
   assert.equal(customization.taskDifficultyFor({ value: 'worker:sai-2-design-worker' }), '↑↑↑');
   assert.equal(customization.taskDifficultyFor({ value: 'agent:budget-subagent' }), '↑');
-  assert.equal(customization.taskDifficultyFor({ value: 'command:sai-2-design' }), '↑↑');
+  assert.equal(customization.taskDifficultyFor({ value: 'command:sai-plan' }), '↑↑↑');
   assert.equal(customization.taskDifficultyFor({ value: 'utility:sai-retire-docs' }), '↑↑');
   assert.equal(customization.TARGET_PROFILE.budget, undefined);
 });
@@ -106,15 +106,9 @@ test('difficulty is keyed by complete family-qualified target identity', () => {
 test('orchestrator difficulty reflects coordinator reasoning rather than worker analysis', () => {
   const expected = {
     'sai-explore': '↑↑↑',
-    'sai-1-spec': '↑↑',
-    'sai-2-design': '↑↑',
+    'sai-plan': '↑↑↑',
     'sai-build': '↑↑↑',
-    'sai-3-implement': '↑↑↑',
     'sai-deep-review': '↑↑',
-    'sai-4-review': '↑↑',
-    'sai-5-security': '↑',
-    'sai-6-performance': '↑',
-    'sai-7-accessibility': '↑',
     'sai-backfill': '↑↑',
     'sai-archive': '↑↑',
     'sai-merge': '↑↑↑',

@@ -63,7 +63,7 @@ In the configured project, start with `/sai-explore`:
 
 **Planned builds verify behavior, not just code.**
 
-- `/sai-2-design` writes the tests first, in code: a plan RED worker leaves the interface stubs and the failing tests of the whole change, committed failing, and the build then runs GREEN only, step by step, with a RED worker used only for the findings of a review or audit that need a new test.
+- `/sai-plan` writes the tests first, in code: a plan RED worker leaves the interface stubs and the failing tests of the whole change, committed failing, and the build then runs GREEN only, step by step, with a RED worker used only for the findings of a review or audit that need a new test.
 - Separate agents own tests and production code, so the implementer cannot weaken a failing test just to pass.
 - Checks that need human judgment remain visible rather than being silently marked complete.
 
@@ -88,8 +88,7 @@ pass an issue URL (GitHub issue, GitLab issue or work item, Azure DevOps work it
 ```
 
 `/sai-build` authorizes local commits as it works: it runs
-[`/sai-3-implement`](docs/commands/sai-3-implement.md), one
-[`/sai-4-review`](docs/commands/sai-4-review.md) pass, and a second implement run
+the implement segment, one review pass, and a second implement run
 for the findings it judges justified. It asks up to two start questions: whether to publish
 a PR/MR ready for review or as a draft when the run ends (answered in advance with
 `--publish [yes|no|draft]` or the `pr.publishAfterRun` setting), and whether an
@@ -105,7 +104,7 @@ See [review options](docs/review-triage.md) for scope and cost trade-offs.
 Deep review selects and applies fixes automatically. The fixes run through
 the fix RED (only when a finding needs a new test) and GREEN with one local commit per fix step, and the plan tests and the tests related to the change then run, with each
 failing test checked against the change base. To apply open findings from a standalone
-review later, run `/sai-3-implement`, then review again. See
+review later, run `/sai-build`, then review again. See
 [findings and exclusions](docs/review-triage.md#findings-the-run-fixes).
 
 ### Divide and conquer
@@ -124,11 +123,11 @@ Once the idea is clear, `/sai-explore` displays the crystallized proposal, optio
 |--------|----------------|--------------|
 | **Plan - Unattended** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Runs [`/sai-plan`](docs/commands/sai-plan.md): prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
 | **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one local commit, plus a second one for the change's telemetry when [change telemetry](#change-telemetry-experimental) is on. No push unless you answered yes to the publication question. |
-| **Manual** | You want to review and control each phase separately. More interaction. | Gives you the change document for `/sai-1-spec` in a new chat. Follow the [numbered pipeline](docs/sequential-pipeline.md). |
+| **Manual** | You want to review and control each phase separately. More interaction. | Gives you the change document for `/sai-plan` in a new chat. Follow the [numbered pipeline](docs/sequential-pipeline.md). |
 
 For sliced work, you choose again for each slice. Ambiguous decisions still come back to you on unattended routes.
 
-A change with no spec-level behavior, such as a pure refactor, tooling, or documentation change, can skip specs. When `/sai-explore` judges a change to be such a case, it asks whether the change document declares `Specs: none — <reason>` in its `## Change` section. You can also ask for the line yourself. Then `/sai-1-spec` writes only `proposal.md` and sets `skip_specs: true` in `.openspec.yaml`, `/sai-2-design` and `/sai-3-implement` work from the proposal, `/sai-status` shows the specs as `skipped`, and `/sai-archive` syncs no delta.
+A change with no spec-level behavior, such as a pure refactor, tooling, or documentation change, can skip specs. When `/sai-explore` judges a change to be such a case, it asks whether the change document declares `Specs: none — <reason>` in its `## Change` section. You can also ask for the line yourself. Then `/sai-plan` writes only `proposal.md` and sets `skip_specs: true` in `.openspec.yaml`, `/sai-plan` and `/sai-build` work from the proposal, `/sai-status` shows the specs as `skipped`, and `/sai-archive` syncs no delta.
 
 Choose the planned route when you need tests-first implementation. Direct Build
 does not use the same RED → GREEN process; check its results before publishing.
@@ -166,7 +165,7 @@ its own question when none answered:
   base, test files excluded. Kept corrections run the tests related to them and
   are committed in one local commit; an existing inherent-risk block is refreshed
   in its own commit. A finding about a missing or weak test is reported, not
-  fixed, for a later `/sai-3-implement` run, and `review.md` stays as the review
+  fixed, for a later `/sai-build` run, and `review.md` stays as the review
   segment wrote it.
 - **Direct Build** (the `/sai-explore` route and `/sai-direct-build`) resolves
   its answer once at Start — `--expert-review [no|auto|ask]` on
@@ -273,7 +272,7 @@ for an existing `.codegraph/` index, because an index built by an older version
 survives the upgrade. Declining never blocks setup, and `doctor` reports an
 outdated version as a warning.
 
-With a CodeGraph index, `/sai-3-implement` and `/sai-build` run each step's own
+With a CodeGraph index, `/sai-build` runs each step's own
 tests plus the tests affected by its changed files; a run whose selection cannot
 be trusted (no index, a stale index, a codegraph error) runs the full suite and
 says why.
@@ -305,7 +304,7 @@ SAI follows existing project conventions and favors focused changes over specula
 Review looks for bugs, weak tests, maintainability issues, and missed requirements. Standalone review reports findings without fixing them; `/sai-build` and `/sai-deep-review` select and apply the fixes they judge justified. Resolved findings stay visible with a ` (FIXED)` mark so you can distinguish them from open work. See [findings and exclusions](docs/review-triage.md#findings-the-run-fixes) to control what a later implement run applies.
 
 ### RED → GREEN
-The plan RED worker of `/sai-2-design` writes the failing tests and the stubs once for the whole change (RED), and `/sai-3-implement` and `/sai-build` then have a separate agent turn them green step by step (GREEN) without changing the tests; a step with no meaningful test carries a closure criterion that the review checks. If a step's tests already pass, the coordinator checks whether the behavior already exists: when it does, it skips GREEN and records a deviation; otherwise it has the fix RED realign the tests. A review or audit finding that needs a new test goes through the fix RED first.
+The plan RED worker of `/sai-plan` writes the failing tests and the stubs once for the whole change (RED), and `/sai-build` then has a separate agent turn them green step by step (GREEN) without changing the tests; a step with no meaningful test carries a closure criterion that the review checks. If a step's tests already pass, the coordinator checks whether the behavior already exists: when it does, it skips GREEN and records a deviation; otherwise it has the fix RED realign the tests. A review or audit finding that needs a new test goes through the fix RED first.
 
 ### Record important decisions
 Architecture and domain decision records (ADRs/DDRs) explain choices that future
@@ -314,7 +313,7 @@ changes should not undo casually. SAI proposes one when all three criteria apply
 2. **Surprising without context** — a future reader would wonder "why did they do it this way?"
 3. **Real trade-off** — genuine alternatives existed and one was chosen for specific reasons.
 
-Design marks each qualifying decision with its record family. The implementing command (`/sai-3-implement`, `/sai-build`, `/sai-deep-review`, or Direct Build) creates the record when its run completes, so the record describes the code that was built.
+Design marks each qualifying decision with its record family. The implementing command (`/sai-build`, `/sai-deep-review`, or Direct Build) creates the record when its run completes, so the record describes the code that was built.
 
 ### Consistent project terminology
 Project terms live in `GLOSSARY.md`. Planning reuses them in names, and review checks that new code stays consistent with the project's language.

@@ -16,7 +16,7 @@ normative translation, so ask nothing the document already answers. A refinement
 run carries no document and works from the existing artifacts.
 
 Your deliverables are the files of the write surface in `worker.md`. Design,
-tasks, code, tests, and configuration belong to `/sai-2-design` and later
+tasks, code, tests, and configuration belong to the design segment and later
 phases.
 
 Ask a question only when its answer changes a normative statement in

@@ -56,13 +56,16 @@ for (const harness of ['claude', 'opencode']) {
     install(base);
     for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
       for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
-        assert.ok(fs.existsSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`)));
+        // The numbered audit wrappers are retired; their contract is held by /sai-deep-review.
+        if (folder === 'commands') assert.equal(fs.existsSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`)), false);
+        else assert.ok(fs.existsSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`)));
         assert.ok(!fs.existsSync(path.join(currentDir(base, folder), `${oldName}${suffix}.md`)));
       }
     }
+    assert.ok(fs.existsSync(path.join(currentDir(base, 'commands'), 'sai-deep-review.md')), 'sai-deep-review holds the audit contract');
     const review = fs.readFileSync(path.join(base, 'sai/commands/review/steps/close-review-outcome.md'), 'utf8');
-    assert.match(review, /sai-5-security/);
-    assert.match(review, /sai-6-performance/);
+    assert.match(review, /`\/sai-deep-review \{change-name\}` \(security audit\)/);
+    assert.match(review, /`\/sai-deep-review \{change-name\}` \(performance audit\)/);
     assert.doesNotMatch(review, /sai-6-security|sai-7-performance|sai-8-accessibility/);
   });
   for (const destinationExists of [false, true]) {
@@ -75,6 +78,11 @@ for (const harness of ['claude', 'opencode']) {
       for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
         index++;
         for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
+          // Retired numbered wrappers are never installed, so the command branch has no destination to keep.
+          if (folder === 'commands') {
+            fs.writeFileSync(path.join(currentDir(base, folder), `${oldName}${suffix}.md`), legacyCommand(harness, newName).replaceAll(newName, oldName).replace(/^model:.*$/m, `model: role-${index}`));
+            continue;
+          }
           const destination = path.join(currentDir(base, folder), `${newName}${suffix}.md`);
           factory.set(destination, fs.readFileSync(destination, 'utf8'));
           // A pre-renumbering definition also used the legacy opencode helper
@@ -105,6 +113,12 @@ for (const harness of ['claude', 'opencode']) {
         index++;
         for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
           assert.ok(!fs.existsSync(path.join(currentDir(base, folder), `${oldName}${suffix}.md`)));
+          if (folder === 'commands') {
+            assert.equal(fs.existsSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`)), false, 'a retired wrapper is not reinstated');
+            assert.equal(migrated[`command:${newName}`].model, destinationExists ? 'preset-destination' : `preset-${index}`);
+            assert.ok(!Object.hasOwn(migrated, `command:${oldName}`));
+            continue;
+          }
           const installed = fs.readFileSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`), 'utf8');
           if (destinationExists) assert.match(installed, /model: destination-owned/);
           else assert.equal(installed, factory.get(path.join(currentDir(base, folder), `${newName}${suffix}.md`)), 'a replacement gets shipped defaults, not obsolete tunables');
@@ -120,7 +134,7 @@ for (const harness of ['claude', 'opencode']) {
     install(base);
     for (const [oldName, newName] of Object.entries(AUDIT_RENAMES)) {
       for (const [folder, suffix] of [['commands', ''], ['agents', '-worker']]) {
-        const source = fs.readFileSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`), 'utf8').replaceAll(newName, oldName) + '\nUser-owned instructions.\n';
+        const source = (folder === 'commands' ? legacyCommand(harness, newName) : fs.readFileSync(path.join(currentDir(base, folder), `${newName}${suffix}.md`), 'utf8')).replaceAll(newName, oldName) + '\nUser-owned instructions.\n';
         const legacy = path.join(base, folder, `${oldName}${suffix}.md`);
         fs.mkdirSync(path.dirname(legacy), { recursive: true });
         fs.writeFileSync(legacy, source);
@@ -151,7 +165,6 @@ for (const harness of ['claude', 'opencode']) {
     const previous = legacyCommand(harness, 'sai-5-security').replaceAll('sai-5-security', 'sai-6-security').replace(/^model:.*$/m, 'model: custom-before-cleanup');
     fs.mkdirSync(path.dirname(legacy), { recursive: true });
     fs.writeFileSync(legacy, previous);
-    fs.unlinkSync(destination);
     require('../bin/audit-name-migration').prepare(base);
     assert.equal(fs.existsSync(destination), false, 'preparation does not clone a retired definition');
     const entry = enumerate(base).find(row => row.dest === legacy && row.assetType === 'retired-managed-file');
@@ -160,7 +173,7 @@ for (const harness of ['claude', 'opencode']) {
     assert.equal(require('../bin/doctor').retiredFileRecords(harness, [entry])[0].recognized, true);
     assert.equal(uninstall.deleteEntry(entry), 'deleted');
     install(base);
-    assert.doesNotMatch(fs.readFileSync(destination, 'utf8'), /model: custom-before-cleanup/);
+    assert.equal(fs.existsSync(destination), false, 'the retired definition is not reinstated');
   });
 }
 

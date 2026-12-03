@@ -24,7 +24,7 @@ The tool reports the outcome in `outcome`, together with the ordered `options` a
 
 1. **`outcome: supplied`** (exit 0) — `resolved_name` carries the trimmed `arguments_value`. Skip the picker entirely; go to "Resolved name substitution" below.
 
-2. **`reason: no-active-changes`** (exit 1) — the change list is empty: STOP and print exactly: "No active changes found. Run `/sai-1-spec` to create one." Do not proceed to any further processing in `sai-status`. No "See all" option is offered.
+2. **`reason: no-active-changes`** (exit 1) — the change list is empty: STOP and print exactly: "No active changes found. Run `/sai-explore` to create one." Do not proceed to any further processing in `sai-status`. No "See all" option is offered.
 
 Both prompts below are closed-choice: on Claude Code and opencode, present the choices through the native option-picker; on a surface without a native picker, fall back to the plain-text prompts as written (per the "Closed-choice prompts" rule in `remember.md`). Per the concise-format rule in `@sai/policies/question-context.md`, state the full decision context in ordinary chat immediately before the picker and keep the picker question to the short summary below. The selection semantics are identical either way. Present the tool's `options` in the reported order, using each option's `label`, and never add, drop, or reorder one.
 

@@ -52,7 +52,7 @@ function projections(harness) {
 }
 
 test('all 37 Claude shipped roles match the audit-renumbered OPUS preset exactly', () => {
-  assert.equal(hash(presetText), '601c2ae70bc604f0022b9348ff246256c1c9a177157d99f42c8adc0bfaead802');
+  assert.equal(hash(presetText), '05d20b7ac192237a4241d72cdfdf4c622d2094d5f83c344220a2a7374b5bc77a');
   const counts = {};
   const { base, entries } = projections('claude');
   for (const [role, expected] of Object.entries(preset)) {
@@ -70,7 +70,7 @@ test('all 37 Claude shipped roles match the audit-renumbered OPUS preset exactly
     assert.ok(generated, `${role} must be projected`);
     assert.deepEqual(settings(generated.sourceText ?? fs.readFileSync(generated.sourcePath, 'utf8')), expected, role);
   }
-  assert.deepEqual(counts, { agent: 3, command: 16, worker: 15, utility: 4 });
+  assert.deepEqual(counts, { agent: 3, command: 9, worker: 15, utility: 4 });
   for (const name of ['to-pr', 'to-backlog', 'from-backlog', 'from-next-backlog-item']) {
     assert.ok(!Object.hasOwn(preset, `command:${name}`));
   }
@@ -84,6 +84,6 @@ test('generated opencode agents, command wrappers, and configuration match the c
     entry.sourceText ?? fs.readFileSync(entry.sourcePath, 'utf8'),
   ]).filter(([name]) => /^(agents|commands|config)\//.test(name))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  assert.equal(output.length, 46);
-  assert.equal(hash(JSON.stringify(output)), 'd3cab0bc840ac73b55ae3010a4e9731162d80445bed54e163192a9994b49e6fe');
+  assert.equal(output.length, 39);
+  assert.equal(hash(JSON.stringify(output)), '9c8770360970415686a8eeff56d20e2ad9af4c3e4c5c396b552289d79ef0e711');
 });

@@ -287,10 +287,10 @@ test('installOpencode copies commands/opencode/*.md to dest/commands/', () => {
   const cmdDir = path.join(tmpDir, 'commands');
   assert.ok(fs.existsSync(cmdDir), 'commands/ dir should exist');
   const files = fs.readdirSync(cmdDir);
-  assert.ok(files.includes('sai-1-spec.md'), 'sai-1-spec.md should be in commands/');
+  assert.equal(files.includes('sai-1-spec.md'), false, 'retired sai-1-spec.md is not copied to commands/');
   assert.ok(files.includes('sai-build.md'), 'sai-build.md should be in commands/');
   assert.equal(files.includes('budget.md'), false, 'budget.md should not be in commands/');
-  const design = fs.readFileSync(path.join(cmdDir, 'sai-2-design.md'), 'utf8');
+  const design = fs.readFileSync(path.join(cmdDir, 'sai-plan.md'), 'utf8');
    assert.match(design, /^model: opencode-go\/deepseek-v4\.1-flash#max$/m);
    assert.doesNotMatch(design, /^variant:/m);
    assert.match(design, /^subtask: false$/m);
@@ -529,11 +529,11 @@ test('Step 3 installer guidance no longer names managed workers', () => {
 
 test('installOpencode overwrites existing vendor command files', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  const cmdFile = path.join(tmpDir, 'commands', 'sai-1-spec.md');
+  const cmdFile = path.join(tmpDir, 'commands', 'sai-plan.md');
   fs.mkdirSync(path.dirname(cmdFile), { recursive: true });
   fs.writeFileSync(cmdFile, 'old sentinel content');
   installOpencode(tmpDir);
-  const expected = require('./helpers/capability-source').readProjected('commands/opencode/sai-1-spec.md');
+  const expected = require('./helpers/capability-source').readProjected('commands/opencode/sai-plan.md');
   assert.equal(fs.readFileSync(cmdFile, 'utf8'), expected, 'existing vendor command should be overwritten with repo version');
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
@@ -1689,7 +1689,7 @@ test('opencode utility wrappers fetch their body card directly and load no boot 
       assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'adapters', harness, 'boot.md')), false,
         `the ${harness} boot adapter must not be installed in the opencode harness`);
     }
-    for (const name of ['sai-1-spec', 'sai-2-design', 'sai-plan', 'sai-3-implement', 'sai-4-review', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill', 'sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
+    for (const name of ['sai-plan', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill']) {
       const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${name}.md`), 'utf8');
       assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\//,
         `${name} fetches its coordinator directly and loads no boot adapter`);

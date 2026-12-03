@@ -1,4 +1,4 @@
-# `/sai-4-review` coordinator
+# Review segment coordinator
 
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
@@ -15,15 +15,15 @@ You are the driver of the run. The invocation carries one string, `arguments_val
 
 ## Goal
 
-Review a change's diff against its parent branch in a fresh worker and leave the result in `openspec/changes/{name}/review.md`. The run is done when `review.md` is written, verified, and committed (or left on disk when the project ignores it), or when the diff is empty and the run says so. The command only reviews: it fixes no finding, and fixes belong to `/sai-3-implement`, which applies open findings. The command asks the user nothing between change resolution and its close; the only question it can ask is the escalation of a report the worker cannot produce.
+Review a change's diff against its parent branch in a fresh worker and leave the result in `openspec/changes/{name}/review.md`. The run is done when `review.md` is written, verified, and committed (or left on disk when the project ignores it), or when the diff is empty and the run says so. The command only reviews: it fixes no finding, and fixes belong to the implement segment, which applies open findings. The command asks the user nothing between change resolution and its close; the only question it can ask is the escalation of a report the worker cannot produce.
 
 ## Start
 
 1. Fetch `@sai/policies/prereqs-check.md` and run its check. A halt prints the matching literal and ends the run before anything else happens. Fetch `@sai/policies/prereqs-paths.md` for the artifact paths.
-2. Drop any `--fast-track` token from `arguments_value`. The remainder holds an optional change name, the first token that does not start with `--` and is not an option's value, and the options below. An unknown `--` token, a second positional value, or an option without its value prints this and ends the run, writing nothing: `Cannot start /sai-4-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.`
+2. Drop any `--fast-track` token from `arguments_value`. The remainder holds an optional change name, the first token that does not start with `--` and is not an option's value, and the options below. An unknown `--` token, a second positional value, or an option without its value prints this and ends the run, writing nothing: `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.`
    - `--parent-branch <branch>`: the branch the diff is taken against. Default: detected by the worker.
-3. An empty change name takes the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`. When there are none or several, print this and end the run, without escalating and writing nothing: `Cannot start /sai-4-review: name the change ({candidates, or none}).`
-4. The change is startable when `openspec/changes/{name}/proposal.md` exists. Otherwise print this and end the run, writing nothing: `Cannot start /sai-4-review for {name}: missing proposal.md.`
+3. An empty change name takes the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`. When there are none or several, print this and end the run, without escalating and writing nothing: `Cannot start /sai-deep-review: name the change ({candidates, or none}).`
+4. The change is startable when `openspec/changes/{name}/proposal.md` exists. Otherwise print this and end the run, writing nothing: `Cannot start /sai-deep-review for {name}: missing proposal.md.`
 5. Open the step machine. `spawn` a `sai-state` session (key: `review-{name}`) and `reset` `review-steps@1`, resolving the CLI per `tool-resolution.md`. The `reset` response names the first pointer, `establish-diff-scope`. When the store fails, carry on with the static order: `establish-diff-scope`, `resolve-review-analysis`, `close-review-outcome`, each at `sai/commands/review/steps/{step}.md`.
 6. Open the report directory of the run with `node <transfer-path> open --note "open the report directory" --harness <claude|opencode>` (resolved per `tool-resolution.md`) and keep the `dir` it returns in the conversation, as the run's only memory of it. Open a second directory the same way as the worker's scratch folder and keep its `dir` with it. When the tool cannot open either directory, print its error and end the run before any dispatch, writing nothing.
 

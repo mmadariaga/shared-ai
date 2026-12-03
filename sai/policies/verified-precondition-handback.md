@@ -1,6 +1,6 @@
 # Verified Precondition Hand-back
 
-An improvised hand-back is an off-contract direction that sends the user to another command because a precondition looks unmet, for example "run `/sai-2-design` first: `approval.specs.approved_at` is missing". Verify it before you say it.
+An improvised hand-back is an off-contract direction that sends a user to another command because a precondition looks unmet, for example "run `/sai-plan {name}` first: `approval.specs.approved_at` is missing". Verify it before saying it.
 
 ## Evidence required before a hand-back
 

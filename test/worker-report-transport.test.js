@@ -262,7 +262,7 @@ test('the worker profiles grant the transfer put call and no retired kind surviv
 
 test('the policy covers the plan and review workers, the progress kind, and the file-name rule', () => {
   const policy = readTransport();
-  assert.match(policy, /the spec and design workers of the plan commands, the review worker of `\/sai-4-review`/);
+  assert.match(policy, /the spec and design workers of the plan segments, the review worker of the review segment/);
   assert.match(policy, /\| `spec` \| spec \| `step_ids`, `warnings`, `notes`, `research_files` \|/);
   assert.match(policy, /\| `review` \| review \| `review_path`, `counts`, `recommended_audits` \|/);
   assert.match(policy, /`plan-run@1` for the plan commands, the conversation for `\/sai-4-review`, the audit cycles, `\/sai-commit`, `\/sai-archive`, `\/sai-backfill`, and `\/sai-direct-build`, `direct-build-run@1` for Direct Build on the `\/sai-explore` route, and `merge-run@1` for `\/sai-merge`/);
@@ -405,7 +405,7 @@ test('the spec, design, and review workers and their coordinators have the repor
     assert.ok(shell.includes('node {sai}/tools/transfer.js put *'), `${worker} may save a report`);
   }
   const commands = manifest.capabilities.assignments.commands;
-  for (const command of ['sai-1-spec', 'sai-2-design', 'sai-plan', 'sai-4-review', 'sai-build', 'sai-deep-review']) {
+  for (const command of ['sai-plan', 'sai-build', 'sai-deep-review']) {
     const shell = resolveProfile(manifest.capabilities, commands[command]).shell;
     const grants = tool => shell.includes('*') || shell.includes(`node {sai}/tools/${tool}`);
     assert.ok(grants('transfer.js open *'), `${command} may open the report directory`);
@@ -417,7 +417,7 @@ test('the spec, design, and review workers and their coordinators have the repor
 
 test('the audit workers report progress, questions, and results as files through the policy', () => {
   const policy = readTransport();
-  assert.match(policy, /the audit workers of `\/sai-5-security`, `\/sai-6-performance`, and `\/sai-7-accessibility`/);
+  assert.match(policy, /the audit workers of the security, the performance, and the accessibility segments/);
   assert.match(policy, /`security`, `performance`, or `accessibility` for the audit worker of that audit/);
   const common = read('sai/commands/audit/worker-common.md');
   assert.match(common, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its author side/);
@@ -471,7 +471,7 @@ test('the audit workers and commands have the report grants on both harnesses', 
     assert.ok(shell.includes('node {sai}/tools/transfer.js put *'), `${worker} may save a report`);
   }
   const commands = manifest.capabilities.assignments.commands;
-  for (const command of ['sai-5-security', 'sai-6-performance', 'sai-7-accessibility', 'sai-deep-review']) {
+  for (const command of ['sai-deep-review']) {
     const shell = resolveProfile(manifest.capabilities, commands[command]).shell;
     const grants = tool => shell.includes('*') || shell.includes(`node {sai}/tools/${tool}`);
     assert.ok(grants('transfer.js open *'), `${command} may open the report directory`);

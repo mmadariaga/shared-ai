@@ -1,4 +1,4 @@
-# Audit coordinator (`/sai-5-security`, `/sai-6-performance`, `/sai-7-accessibility`)
+# Audit coordinator (security, performance, and accessibility segments)
 
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
@@ -14,7 +14,7 @@ You are the driver of the run. The invocation carries `command_name`, the audit 
 
 ## Goal
 
-Audit a change in a fresh worker and leave the result in `{report}`. The run is done when `{report}` is written, verified, and committed (or left on disk when the project ignores it). A scope the audit does not apply to still ends this way: the report is the Not Applicable form with its justification. The command only audits: it fixes no finding, and fixes belong to `/sai-3-implement`, which applies open findings. The command asks the user nothing between change resolution and its close. The only questions it can ask are an input it cannot do without (the dev-server URL of `/sai-7-accessibility` when `--runtime` came without `--url`) and the escalation of an obstacle it cannot clear.
+Audit a change in a fresh worker and leave the result in `{report}`. The run is done when `{report}` is written, verified, and committed (or left on disk when the project ignores it). A scope the audit does not apply to still ends this way: the report is the Not Applicable form with its justification. The command only audits: it fixes no finding, and fixes belong to the implement segment, which applies open findings. The command asks the user nothing between change resolution and its close. The only questions it can ask are an input it cannot do without (the dev-server URL of the accessibility segment when `--runtime` came without `--url`) and the escalation of an obstacle it cannot clear.
 
 The run is a cycle for one worker: create it, disclose the task, process its progress reports, verify the report, commit it. The cycle holds no state outside its own `sai-state` session, so another command can drive several cycles at once. Each cycle keeps its own session key, and the driving session issues every `sai-state` call and every commit one at a time.
 
@@ -86,7 +86,7 @@ A `needs_input` report is answered by you when the change, its artifacts, or the
 
 **Report.** Print the worker's `summary` (severity counts, up to three Critical or High findings when present, the report path, the parent-branch statement, or the justification of a Not Applicable report), then the assumptions you recorded when there are any, then whether the report was committed or left uncommitted because the project ignores it. Close the report directory with `node <transfer-path> close --note "close the report directory" --dir <report directory>`, and the scratch folder the same way, in one same-turn batch. Then end the run with exactly `{Audit} audit done.`. Inside `/sai-deep-review` the line of that command replaces this one, and the report directory and the scratch folder close when the cycle ends with its report verified and committed or left on disk. A failed, stopped, or unanswered run keeps it.
 
-A new run regenerates the report completely, as `/sai-4-review` does: an interrupted run is not resumed, earlier findings, their ` (FIXED)` marks, and the user's deletions are replaced, and no earlier report is read. Open, fixed, and Question mean what `finding-state.md` says; this command marks nothing.
+A new run regenerates the report completely, as the review segment does: an interrupted run is not resumed, earlier findings, their ` (FIXED)` marks, and the user's deletions are replaced, and no earlier report is read. Open, fixed, and Question mean what `finding-state.md` says; this command marks nothing.
 
 ## Obstacles
 

@@ -39,8 +39,8 @@ test('the coordinator resolves the change without a picker and prints the pinned
   assert.match(source, /Drop any `--fast-track` token/);
   assert.match(source, /--parent-branch <branch>/);
   assert.match(source, /the only change directory under `openspec\/changes\/` \(archive excluded\) that has a `proposal\.md`/);
-  assert.match(source, /Cannot start \/sai-4-review: name the change \(\{candidates, or none\}\)\./);
-  assert.match(source, /Cannot start \/sai-4-review for \{name\}: missing proposal\.md\./);
+  assert.match(source, /Cannot start \/sai-deep-review: name the change \(\{candidates, or none\}\)\./);
+  assert.match(source, /Cannot start \/sai-deep-review for \{name\}: missing proposal\.md\./);
   assert.match(source, /without escalating and writing nothing/);
   assert.match(source, /Review done\./);
   assert.doesNotMatch(source, /AskUserQuestion|native picker to choose a change/);
@@ -126,7 +126,7 @@ test('/sai-build closes with the counts, the audits, and the fixed, excluded, an
   assert.match(build, /Critical, High, Medium, Low, Questions/);
   assert.match(build, /`## Recommended Audits` block/);
   assert.match(build, /Run no audit/);
-  assert.match(build, /remove its ` \(EXCLUDED: …\)` mark from the heading in `review\.md` and run `\/sai-3-implement \{name\}`/);
+  assert.match(build, /remove its ` \(EXCLUDED: …\)` mark from the heading in `review\.md` and run `\/sai-build \{name\}`/);
   assert.doesNotMatch(build, /invite the user/);
   assert.match(build, /\*\*Fixed\*\*/);
   assert.match(build, /\*\*Excluded\*\*/);
@@ -155,7 +155,7 @@ test('/sai-build assesses the findings itself once, marks the excluded ones, com
   assert.match(assessment, /Start segment 3 only when that count is above zero/);
   assert.match(assessment, /never runs when `review\.md` holds no fixable finding/);
   assert.match(assessment, /keeps no memory/);
-  assert.match(build, /3\. `\/sai-3-implement` again/);
+  assert.match(build, /3\. The implement segment again/);
   assert.match(build, /one review pass runs per run/);
   assert.match(build, /When segment 1 or segment 3 ends blocked/);
 });
@@ -165,7 +165,7 @@ test('finding-state defines the excluded mark and /sai-3-implement skips exclude
   assert.match(state, /## Excluded mark/);
   assert.match(state, /` \(EXCLUDED: <reason>\)`/);
   assert.match(state, /A Question never\s+carries it/);
-  assert.match(state, /stays open for every consumer except `\/sai-3-implement`/);
+  assert.match(state, /stays open for every consumer except the implement segment/);
   assert.doesNotMatch(state, /does not honor the mark/);
   assert.match(state, /Regenerating a report replaces its excluded marks together with\s+its fixed marks/);
   const implement = read('sai/commands/implement/coordinator.md');
@@ -175,10 +175,13 @@ test('finding-state defines the excluded mark and /sai-3-implement skips exclude
 });
 
 test('the command wrappers and the ADR that extends 0194 exist', () => {
+  // The numbered review wrapper is retired; /sai-deep-review holds its contract through the review segment.
+  assert.match(read('sai/commands/deep-review/coordinator.md'), /Fetch `@sai\/commands\/review\/coordinator\.md` and follow it exactly as the first segment/);
   for (const harness of ['claude', 'opencode']) {
-    const wrapper = read(`commands/${harness}/sai-4-review.md`);
-    assert.match(wrapper, /Fetch `@sai\/commands\/review\/coordinator\.md` and follow it exactly/);
-    assert.match(wrapper, /command_name: review$/m);
+    assert.equal(fs.existsSync(path.join(repoRoot, 'commands', harness, 'sai-4-review.md')), false, `${harness} sai-4-review wrapper is retired`);
+    const wrapper = read(`commands/${harness}/sai-deep-review.md`);
+    assert.match(wrapper, /Fetch `@sai\/commands\/deep-review\/coordinator\.md` and follow it exactly/);
+    assert.match(wrapper, /command_name: deep-review$/m);
     assert.doesNotMatch(wrapper, /@sai\/adapters\//);
   }
   const adr = read('docs/adr/0195-review-new-is-a-review-only-command-of-the-new-family.md');

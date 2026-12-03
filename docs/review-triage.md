@@ -6,7 +6,7 @@ options and the same unattended run work in Claude Code and opencode.
 
 ## Choosing audit scope
 
-| Option | `/sai-4-review` | Security | Performance | Accessibility | `/sai-deep-review` |
+| Option | the review segment | Security | Performance | Accessibility | `/sai-deep-review` |
 |--------|:--------------:|:--------:|:-----------:|:-------------:|:-------------:|
 | `--parent-branch <branch>` | Yes | Yes | Yes | Yes | All segments |
 | `--full` | No | Whole repo | Whole repo | All UI files | All audits |
@@ -26,7 +26,7 @@ the need for a change and its proposal.
 ```text
 /sai-deep-review my-change --parent-branch main
 /sai-deep-review my-change --path src --runtime
-/sai-6-performance my-change --full --tier db
+/sai-deep-review my-change --full --tier db
 ```
 
 The standalone audits ask no questions between change resolution and their close.
@@ -41,15 +41,15 @@ never fixes a finding. Security has no runtime option.
 
 ## Which audits run
 
-`/sai-4-review` does not perform deep SAST, profiling, or axe analysis. It detects the touched surface and recommends the specific audit:
+The review segment does not perform deep SAST, profiling, or axe analysis. It detects the touched surface and recommends the specific audit:
 
-- **Security surface** (auth, input parsing, dynamic queries, crypto, HTTP boundary, deps, logging) → `/sai-5-security`
-- **Performance surface** (new queries, endpoints, consumers, hot components, deps, loops over unbounded input, caching) → `/sai-6-performance`
-- **Accessibility surface** (`.tsx`/`.jsx`/`.astro`/`.html`/`.vue`/`.svelte`/`.css`, plus component-bearing markdown) → `/sai-7-accessibility`
+- **Security surface** (auth, input parsing, dynamic queries, crypto, HTTP boundary, deps, logging) → the security segment
+- **Performance surface** (new queries, endpoints, consumers, hot components, deps, loops over unbounded input, caching) → the performance segment
+- **Accessibility surface** (`.tsx`/`.jsx`/`.astro`/`.html`/`.vue`/`.svelte`/`.css`, plus component-bearing markdown) → the accessibility segment
 
 Those recommendations are the three `**Surface touched:**` fields in `review.md`. `/sai-deep-review` always runs review first, then dispatches an audit only when that field is exactly `Yes`. `No` leaves the audit inactive; any other value is illegible, so the audit does not run and the summary carries a warning. When `review.md` is missing or no field is legible, the command reports the gap and ends with no assessment and no fix.
 
-Standalone `/sai-5-security`, `/sai-6-performance`, and `/sai-7-accessibility` are diff-scoped vs the parent branch by default. Pass `--full` or `--path {dir}` to expand scope; performance also accepts `--tier` and `--runtime`, accessibility also accepts `--runtime` and `--url`. Every review and audit command accepts the parent branch only as `--parent-branch <branch>`, and runs unattended. `/sai-4-review` itself takes only a change name and `--parent-branch`: it reviews the diff.
+The security, performance, and accessibility segments are diff-scoped vs the parent branch by default. Pass `--full` or `--path {dir}` to expand scope; performance also accepts `--tier` and `--runtime`, accessibility also accepts `--runtime` and `--url`. Every review and audit command accepts the parent branch only as `--parent-branch <branch>`, and runs unattended. The review segment itself takes only a change name and `--parent-branch`: it reviews the diff.
 
 `/sai-deep-review` accepts the union of those options and passes each segment only the options its own command declares (in `sai/commands/{review,security,performance,accessibility}/options.md`). `--full` or `--path` skips the triage and runs all three audits, since they ask to look beyond the diff; an empty-diff review (`No changes detected`) still ends the run with no audits and no fix. An option aimed at an audit that did not run has no effect, and the summary says so. An option no segment accepts stops the command before any dispatch.
 
@@ -88,22 +88,22 @@ committed alone. Reports of audits that did not run, or failed, stay untouched.
 
 The pass requires `proposal.md`, `tasks.md`, and either at least one file under
 `specs/` or `.openspec.yaml` with `skip_specs: true`. Otherwise the command prints
-which items `/sai-3-implement` is missing and stops after the review and audits.
+which items the implement segment is missing and stops after the review and audits.
 When every fixable finding is excluded, no fix runs.
 
-Otherwise a `/sai-3-implement` segment fixes the findings left to fix through
+Otherwise the implement segment fixes the findings left to fix through
 RED → GREEN, reviews each step, commits each step locally (never a push), appends
 ` (FIXED)` to each resolved finding heading in the same commit, and runs the plan
 tests and the tests related to the change, checking each failing test against the change base to
 tell a new failure from one the base already had. Finding bodies and the
-original tally remain unchanged. `/sai-3-implement` acts only on **open** findings that carry no excluded mark. Regenerating a report
+original tally remain unchanged. The implement segment acts only on **open** findings that carry no excluded mark. Regenerating a report
 replaces its findings and marks, so the next review checks the current code afresh.
 
 To apply a finding the pass excluded, remove its ` (EXCLUDED: …)` mark from the
-report and run `/sai-3-implement <change-name>`. A Question needs your answer; it is
+report and run `/sai-build <change-name>`. A Question needs your answer; it is
 not sent to another command, and the fix segment applies only fixable findings.
 
-The run commits `review.md` (through `/sai-4-review`), each verified audit report,
+The run commits `review.md` (through the review segment), each verified audit report,
 each report the Assessment pass marked, and each fix step. When the completed fix
 segment fixed a finding, it also commits the inherent-risk ratings in `review.md`.
 A completed fix segment also creates the design's qualifying ADR/DDR records in one
@@ -111,5 +111,5 @@ additional local commit, when any are needed. A report your project ignores stay
 on disk uncommitted. A rerun of an
 interrupted run regenerates `review.md` and the activated audit reports and judges
 every finding again; only the fix segment resumes. To fix findings later, leave them
-open and run `/sai-3-implement`, or run `/sai-build` to implement, review, and fix
+open and run `/sai-build`, which implements, reviews, and fixes them
 in one go.

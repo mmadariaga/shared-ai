@@ -1,6 +1,6 @@
 # Finding state
 
-How `/sai-deep-review` and `/sai-3-implement` classify a finding in a report.
+How `/sai-deep-review` and the implement segment classify a finding in a report.
 
 ## Question
 
@@ -21,7 +21,7 @@ worker judgment is needed:
   conflicts as *Acknowledged*, never as findings, and audit only the diff.
 
 A fixable finding is therefore never held back for a requirement or design
-change, and none is routed to `/sai-1-spec`, `/sai-2-design`, or
+change, and none is routed back to `/sai-plan`, or to
 `/sai-explore`.
 
 ## Open and fixed
@@ -30,7 +30,7 @@ A finding is **open** when it carries no fixed mark and **fixed** when it
 carries one. A report keeps its fixed findings: it records what was found and
 what was fixed, so nothing is removed. A Question is open until it is answered
 and fixed; an unanswered Question stays open. Every consumer of a report acts
-on open findings only: `/sai-3-implement` applies them, except the findings that
+on open findings only: the implement segment applies them, except the findings that
 carry the excluded mark (see Excluded mark).
 
 ## Fixed mark
@@ -45,7 +45,7 @@ The mark carries no commit hash: a commit cannot contain its own hash, and
 `git log` or `git blame` on the marked heading line leads to the commit that
 fixed it. The mark only states that the finding is fixed.
 
-The `/sai-3-implement` coordinator writes the marks itself, in the commit of the
+The implement segment coordinator writes the marks itself, in the commit of the
 step that fixed each finding, so a mark and its fix enter history together. Only
 the findings a run fixed are marked:
 findings the run left out and unanswered Questions stay open. Regenerating a report
@@ -64,8 +64,8 @@ as with the fixed mark: the body, the identifier, the severity, and the closing
 `Summary:` tally stay exactly as the report wrote them. A Question never
 carries it.
 
-An excluded finding stays open for every consumer except `/sai-3-implement`,
+An excluded finding stays open for every consumer except the implement segment,
 which skips it, standalone or inside `/sai-build` or `/sai-deep-review`. Removing
-the mark reopens the finding for `/sai-3-implement`, which then fixes it and writes
+the mark reopens the finding for the implement segment, which then fixes it and writes
 the fixed mark. Regenerating a report replaces its excluded marks together with
 its fixed marks, so no exclusion carries over to a new report.

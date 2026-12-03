@@ -54,8 +54,8 @@ uninstaller intentionally do not clean them up.
 
 ## Interrupted implementation runs
 
-These are recovery notes for `/sai-3-implement`, not additional `doctor` checks.
-Invoke `/sai-3-implement <change-name>` again to resume an interrupted run on the
+These are recovery notes for the implement segment, not additional `doctor` checks.
+Invoke `/sai-build <change-name>` again to resume an interrupted run on the
 same machine. Run one build per change at a time. When saved state is unavailable,
 the command reconstructs progress from local commits and checked tasks; the
 unfinished step restarts.

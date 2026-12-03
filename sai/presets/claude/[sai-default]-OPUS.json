@@ -19,15 +19,7 @@
     "model": "sonnet",
     "effort": "high"
   },
-  "command:sai-1-spec": {
-    "model": "sonnet",
-    "effort": "high"
-  },
   "worker:sai-1-spec-proposal-worker": {
-    "model": "sonnet",
-    "effort": "high"
-  },
-  "command:sai-2-design": {
     "model": "sonnet",
     "effort": "high"
   },
@@ -55,10 +47,6 @@
     "model": "opus",
     "effort": "medium"
   },
-  "command:sai-3-implement": {
-    "model": "opus",
-    "effort": "medium"
-  },
   "worker:sai-3-red-worker": {
     "model": "haiku",
     "effort": "medium"
@@ -71,33 +59,17 @@
     "model": "opus",
     "effort": "medium"
   },
-  "command:sai-4-review": {
-    "model": "opus",
-    "effort": "medium"
-  },
   "worker:sai-4-review-worker": {
     "model": "opus",
     "effort": "medium"
-  },
-  "command:sai-5-security": {
-    "model": "sonnet",
-    "effort": "high"
   },
   "worker:sai-5-security-worker": {
     "model": "opus",
     "effort": "medium"
   },
-  "command:sai-6-performance": {
-    "model": "sonnet",
-    "effort": "high"
-  },
   "worker:sai-6-performance-worker": {
     "model": "opus",
     "effort": "medium"
-  },
-  "command:sai-7-accessibility": {
-    "model": "sonnet",
-    "effort": "high"
   },
   "worker:sai-7-accessibility-worker": {
     "model": "opus",

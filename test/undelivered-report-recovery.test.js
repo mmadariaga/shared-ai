@@ -94,8 +94,8 @@ test('the coordinator profile grants transfer.js accept, receive, status, and wa
   assert.ok(manifest.capabilities.profiles.coordinator.shell.includes('node {sai}/tools/transfer.js receive *'));
   assert.ok(manifest.capabilities.profiles.coordinator.shell.includes('node {sai}/tools/transfer.js status *'));
   const commands = manifest.capabilities.assignments.commands;
-  for (const command of ['sai-1-spec', 'sai-2-design', 'sai-plan', 'sai-3-implement', 'sai-4-review', 'sai-build', 'sai-deep-review',
-    'sai-5-security', 'sai-6-performance', 'sai-7-accessibility', 'sai-commit', 'sai-archive', 'sai-backfill', 'sai-merge', 'sai-explore']) {
+  for (const command of ['sai-plan', 'sai-build', 'sai-deep-review',
+    'sai-commit', 'sai-archive', 'sai-backfill', 'sai-merge', 'sai-explore']) {
     const shell = resolveProfile(manifest.capabilities, commands[command]).shell;
     const grants = tool => shell.includes('*') || shell.includes(`node {sai}/tools/${tool}`) || shell.includes('node {sai}/*');
     assert.ok(grants('transfer.js accept *'), `${command} may record an accepted reference`);

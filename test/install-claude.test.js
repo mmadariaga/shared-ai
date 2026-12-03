@@ -232,13 +232,13 @@ test('installClaude copies commands/claude/*.md to each project commands/, never
   const cmdDir = path.join(projectDir, '.claude', 'commands');
   assert.ok(fs.existsSync(cmdDir), 'project commands/ dir should exist');
   const files = fs.readdirSync(cmdDir);
-  assert.ok(files.includes('sai-1-spec.md'), 'sai-1-spec.md should be in commands/');
+  assert.equal(files.includes('sai-1-spec.md'), false, 'retired sai-1-spec.md is not copied to commands/');
   assert.ok(files.includes('sai-build.md'), 'sai-build.md should be in commands/');
   assert.equal(files.includes('budget.md'), false, 'budget.md should not be in commands/');
-  const design = fs.readFileSync(path.join(cmdDir, 'sai-2-design.md'), 'utf8');
+  const design = fs.readFileSync(path.join(cmdDir, 'sai-plan.md'), 'utf8');
   assert.match(design, /^model: sonnet$/m);
   assert.match(design, /^effort: high$/m);
-   assert.equal(design.match(/^allowed-tools: (.+)$/m)[1], require('./helpers/capability-source').commandTools('sai-2-design'));
+   assert.equal(design.match(/^allowed-tools: (.+)$/m)[1], require('./helpers/capability-source').commandTools('sai-plan'));
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
@@ -574,11 +574,11 @@ test('installClaude retains tuning and overwrites divergent bodies with notice',
 test('installClaude overwrites existing vendor command files in the project', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
   const projectDir = path.join(tmpDir, 'project');
-  const cmdFile = path.join(projectDir, '.claude', 'commands', 'sai-1-spec.md');
+  const cmdFile = path.join(projectDir, '.claude', 'commands', 'sai-plan.md');
   fs.mkdirSync(path.dirname(cmdFile), { recursive: true });
   fs.writeFileSync(cmdFile, 'old sentinel content');
   installClaude(tmpDir, { projectPath: projectDir });
-  const expected = require('./helpers/capability-source').readProjected('commands/claude/sai-1-spec.md');
+  const expected = require('./helpers/capability-source').readProjected('commands/claude/sai-plan.md');
   assert.equal(fs.readFileSync(cmdFile, 'utf8'), expected, 'existing vendor command should be overwritten with repo version');
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
@@ -695,13 +695,6 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
       resolveFetches(path.join('sai', 'orchestration', 'workers', 'bindings', `${name}-worker.md`), available, loaded);
     }
 
-    // The audits fetch the shared audit coordinator directly; it fetches each
-    // audit's binding and worker through the same isolated root.
-    for (const name of ['sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-      const wrapperPath = path.join(COMMANDS, `${name}.md`);
-      assert.match(readInstalled(wrapperPath), /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
-      resolveFetches(wrapperPath, available, loaded);
-    }
     for (const audit of ['security', 'performance', 'accessibility']) {
       resolveFetches(path.join('sai', 'orchestration', 'workers', 'bindings', `${audit}-worker.md`), available, loaded);
       resolveFetches(path.join('sai', 'commands', audit, 'worker.md'), available, loaded);
@@ -862,7 +855,7 @@ test('Claude utility wrappers fetch their body card directly and load no boot ad
       assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'adapters', harness, 'boot.md')), false,
         `the ${harness} boot adapter must not be installed in the Claude harness`);
     }
-    for (const name of ['sai-1-spec', 'sai-2-design', 'sai-plan', 'sai-3-implement', 'sai-4-review', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill', 'sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
+    for (const name of ['sai-plan', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill']) {
       const wrapper = fs.readFileSync(path.join(projectDir, '.claude', 'commands', `${name}.md`), 'utf8');
       assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\//,
         `${name} fetches its coordinator directly and loads no boot adapter`);

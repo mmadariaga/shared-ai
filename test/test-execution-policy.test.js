@@ -53,7 +53,7 @@ test('I1 I3 I6 I7 E1 E3 E5 E7: the policy groups the selection per package, runs
   assert.match(policy, /`cache_bypass` names the option that skips a runner cache/);
   assert.match(policy, /Build one exact command line per group of the selection from that group's `command`, `scoping_idiom`, and `tests`, and run it from the group's `dir`/);
   assert.match(policy, /a group whose `scoping_idiom` is `null` runs its `command` once with the reason `no scoping idiom`/);
-  assert.match(policy, /At the `\/sai-3-implement` Close run only, every line for a group whose `cache_bypass` is set carries that option/);
+  assert.match(policy, /At the implement segment Close only, every line for a group whose `cache_bypass` is set carries that option/);
   assert.match(policy, /after `--` when the command is an npm script \(`npm test -- --force`\)/);
   assert.match(read('sai/commands/implement/coordinator.md'), /built into one exact command line per group of the selection from that group's command and scoping idiom/);
   assert.match(read('sai/commands/merge/coordinator.md'), /repeating `--command` once per group: it runs every line and fails when any line fails/);

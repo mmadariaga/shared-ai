@@ -6,7 +6,7 @@
 
 Canonical structure for `SAI_LEARNINGS.md` — the durable record of execution-observed facts about how a repository actually builds, tests, and behaves. Modeled structurally on `sai/policies/glossary-format.md`.
 
-The `/sai-3-implement` coordinator is the only writer: it promotes learnings from the deviations of its run at run close, and it corrects or deletes an entry that execution evidence proved stale. Design, RED, GREEN, and review read the file directly (§ Consumption). Any agent that reads, writes, or audits `SAI_LEARNINGS.md` must conform to this format.
+The implement segment coordinator is the only writer: it promotes learnings from the deviations of its run at run close, and it corrects or deletes an entry that execution evidence proved stale. Design, RED, GREEN, and review read the file directly (§ Consumption). Any agent that reads, writes, or audits `SAI_LEARNINGS.md` must conform to this format.
 
 ## Scope
 

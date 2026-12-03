@@ -78,7 +78,7 @@ test('no audit asks mid-run: --runtime is the whole authorization and the URL is
 });
 
 test('both harness wrappers announce the options', () => {
-  const wrappers = { 'sai-deep-review': ['--full', '--path', '--tier', '--runtime', '--url', '--parent-branch'], 'sai-4-review': ['--parent-branch'], 'sai-5-security': DECLARED.security, 'sai-6-performance': DECLARED.performance, 'sai-7-accessibility': DECLARED.accessibility };
+  const wrappers = { 'sai-deep-review': ['--full', '--path', '--tier', '--runtime', '--url', '--parent-branch'] };
   for (const harness of ['claude', 'opencode']) {
     for (const [wrapper, flags] of Object.entries(wrappers)) {
       const text = read(`commands/${harness}/${wrapper}.md`);

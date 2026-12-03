@@ -87,16 +87,19 @@ test('Step 1 accessibility worker card loads the shared audit rules and no share
 
 test('accessibility scope, runtime, url, and parent arguments reach the worker as the options of the run', () => {
   const coordinator = artifact('sai/commands/audit/coordinator.md');
-  const claudeWrapper = artifact('commands/claude/sai-7-accessibility.md');
-  const opencodeWrapper = artifact('commands/opencode/sai-7-accessibility.md');
+  // The numbered accessibility wrappers are retired; /sai-deep-review carries the same arguments contract.
+  assert.equal(fs.existsSync(path.join(repoRoot, 'commands/claude/sai-7-accessibility.md')), false, 'claude sai-7-accessibility wrapper is retired');
+  assert.equal(fs.existsSync(path.join(repoRoot, 'commands/opencode/sai-7-accessibility.md')), false, 'opencode sai-7-accessibility wrapper is retired');
+  const claudeWrapper = artifact('commands/claude/sai-deep-review.md');
+  const opencodeWrapper = artifact('commands/opencode/sai-deep-review.md');
 
   assert.match(coordinator, /one string, `arguments_value`/);
   assert.doesNotMatch(coordinator, /wrapper_echo_value/,
     'the audit coordinator must not construct or forward wrapper_echo_value');
   assert.match(coordinator, /the options of the run exactly as given \(the `--url` value included when one was collected\)/);
-  assert.match(claudeWrapper, /command_name:\s*accessibility/);
+  assert.match(claudeWrapper, /command_name:\s*deep-review/);
   assert.match(claudeWrapper, /arguments_value:\s*\$ARGUMENTS/);
-  assert.match(opencodeWrapper, /command_name:\s*accessibility/);
+  assert.match(opencodeWrapper, /command_name:\s*deep-review/);
   assert.doesNotMatch(opencodeWrapper, /wrapper_echo_value/,
     'the opencode accessibility wrapper must not construct or forward wrapper_echo_value');
   assert.match(opencodeWrapper, /arguments_value:\s*\$ARGUMENTS/);
@@ -227,20 +230,20 @@ test('Step 2 completion writes only accessibility.md and prints the exact comple
 
 // ─── Step 3: installation and inventory projections ─────────────────────────
 
-test('Step 3 Claude Code and opencode wrappers fetch the shared audit coordinator, which fetches the worker binding', () => {
+test('Step 3 Claude Code and opencode deep-review wrappers hold the audit contract through the deep-review coordinator, which fetches the worker binding', () => {
   const coordinator = artifact('sai/commands/audit/coordinator.md');
   assert.match(coordinator, /Fetch `@sai\/orchestration\/workers\/bindings\/\{audit\}-worker\.md` and use it/,
     'the coordinator should load the neutral audit binding');
 
   const wrappers = [
-    ['claude', 'commands/claude/sai-7-accessibility.md', 'claude'],
-    ['opencode', 'commands/opencode/sai-7-accessibility.md', 'opencode'],
+    ['claude', 'commands/claude/sai-deep-review.md', 'claude'],
+    ['opencode', 'commands/opencode/sai-deep-review.md', 'opencode'],
   ];
 
   for (const [harness, wrapperPath, bindingHarness] of wrappers) {
     const wrapper = artifact(wrapperPath);
-    assert.match(wrapper, /Fetch `@sai\/commands\/audit\/coordinator\.md` and follow it exactly/,
-      `${harness} should fetch the shared audit coordinator`);
+    assert.match(wrapper, /Fetch `@sai\/commands\/deep-review\/coordinator\.md` and follow it exactly/,
+      `${harness} should fetch the deep-review coordinator, which reads the shared audit coordinator`);
     assert.doesNotMatch(wrapper, /command-bootstrap\.md|@sai\/adapters\//,
       `${harness} should load no bootstrap and no boot adapter`);
     assert.match(wrapper, /\$ARGUMENTS/, `${harness} should preserve complete arguments`);

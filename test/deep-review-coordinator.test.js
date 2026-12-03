@@ -43,7 +43,7 @@ test('the deep-review coordinator runs the segments in the shape of /sai-build, 
   assert.match(coordinator, /through its binding \(its route query first\), all creations in one same-turn batch/);
   assert.match(coordinator, /`subagent` call with `background: true`/);
   assert.match(coordinator, /in the fixed order security, performance, accessibility/);
-  assert.match(coordinator, /Only the `\/sai-3-implement` fix segment changes code/);
+  assert.match(coordinator, /Only the implement fix segment changes code/);
   assert.doesNotMatch(coordinator, /^\|.*\|$/m, 'no table rows');
 });
 
@@ -71,7 +71,7 @@ test('E12 and E13: the assessment marks or leaves each unmarked fixable finding,
   assert.match(coordinator, /Judge each fixable finding that carries no ` \(EXCLUDED: …\)` mark on its own: leave it to fix or exclude it/);
   assert.match(coordinator, /Never mark a Question\. Questions stay open for the user/);
   assert.match(coordinator, /Start the fix segment only when that count is above zero/);
-  assert.match(coordinator, /Cannot start \/sai-3-implement for \{name\}: missing \{list of the absent items\}\./);
+  assert.match(coordinator, /Cannot start \/sai-build for \{name\}: missing \{list of the absent items\}\./);
   assert.ok(coordinator.indexOf('**Startable check.**') < coordinator.indexOf('### Assessment pass'));
   assert.match(coordinator, /The assessment keeps no memory/);
 });
@@ -80,7 +80,7 @@ test('E14: a rerun regenerates the review and the activated audit reports; only 
   const coordinator = read('sai/commands/deep-review/coordinator.md');
   const reentry = coordinator.slice(coordinator.indexOf('## Re-entry'));
   assert.match(reentry, /regenerates `review\.md` and the activated audit reports and runs the Assessment pass again/);
-  assert.match(reentry, /Only the fix segment resumes, through the Resuming rule of `\/sai-3-implement`/);
+  assert.match(reentry, /Only the fix segment resumes, through the Resuming rule of the implement segment/);
 });
 
 test('E18: reports are committed one at a time with only their own path, and sai-state calls run one after another', () => {
@@ -161,7 +161,8 @@ test('the ADR records the retirement and supersedes ADR 0187, and the docs descr
   const agents = read('AGENTS.md');
   assert.doesNotMatch(agents, /sai\/orchestration\/composition\.md`\s*\|/);
   assert.doesNotMatch(agents, /Transitional state/);
+  const deepReviewPage = read('docs/commands/sai-deep-review.md');
   for (const audit of AUDITS) {
-    assert.match(read(`docs/commands/${{ security: 'sai-5-security', performance: 'sai-6-performance', accessibility: 'sai-7-accessibility' }[audit]}.md`), /\/sai-deep-review/);
+    assert.match(deepReviewPage, new RegExp(`${audit} segment`), `the deep review page names the ${audit} segment`);
   }
 });

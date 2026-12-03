@@ -311,7 +311,7 @@ function planWriteback(tasksText, report, guardList) {
   const errors = [];
   const earlier = formatCheck(tasksText);
   if (earlier.format === 'earlier') {
-    return { errors: [{ line: 0, step: null, message: `tasks.md is in the earlier format (${earlier.signals.join('; ')}); run /sai-2-design again` }] };
+    return { errors: [{ line: 0, step: null, message: `tasks.md is in the earlier format (${earlier.signals.join('; ')}); run /sai-plan again` }] };
   }
   const steps = parseSteps(tasksText);
   const planned = new Map();
