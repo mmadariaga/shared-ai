@@ -25,8 +25,7 @@
  *       worktrees that `git worktree list` reports for it.
  *   cost [--paths "<p1>,<p2>"] [--with-worktrees] [--alias "<path>=<alias>,..."]
  *        [--format json|markdown] [--cwd <dir>]
- *       Reads every planning and implementation execution (/sai-1-spec,
- *       /sai-2-design, /sai-plan, /sai-3-implement, /sai-build) of the projects
+ *       Reads every planning and implementation execution (/sai-plan, /sai-build) of the projects
  *       and reports token usage, tool calls, and cache-warming wakes (their count
  *       and the usage of their requests, a subset of the usage) per agent and per
  *       pipeline segment, plus the pairing of planning runs with implementation
@@ -604,7 +603,7 @@ function opencodeInvocation(record) {
 }
 
 // The envelope names the command body (`design`); the registry holds the command
-// (`sai-2-design`).
+// (`sai-2-design` in sessions recorded before the numbered commands retired).
 function resolveOpencodeCommand(name, commands) {
   return commands.find(command => command.replace(/^sai-(?:\d+-)?/, '') === name) ?? `sai-${name}`;
 }
@@ -1217,7 +1216,7 @@ function renderBaseline(report, aliases) {
   lines.push(`# Planning and implementation cost baseline (${date})`, '');
   lines.push(`Baseline format ${report.baseline_format}. Measured with \`sai/tools/retrospective.js cost --with-worktrees --format markdown\` over the projects listed below; the figures are the harnesses' own token counts for every SAI planning and implementation run still present in their transcripts. Rerun the same command after a contract change and compare the tables.`, '');
   lines.push('## Reading the figures', '');
-  lines.push('- A run is an execution of `/sai-1-spec`, `/sai-2-design`, `/sai-plan`, `/sai-3-implement`, or `/sai-build`, or of any other command (such as an `/sai-explore` route) whose workers did a spec, design, or implement segment. It covers the invocation up to the next SAI invocation of the same session; the coordinator of an `/sai-explore` run is the whole exploration session.');
+  lines.push('- A run is an execution of `/sai-plan` or `/sai-build`, or of any other command (such as an `/sai-explore` route) whose workers did a spec, design, or implement segment. It covers the invocation up to the next SAI invocation of the same session; the coordinator of an `/sai-explore` run is the whole exploration session.');
   lines.push('- The coordinator is the main session of the run. A worker is a SAI worker the run created; its segment follows its type (`spec`, `design`, or `implement` for the RED, GREEN, and Direct Build workers). Any other SAI worker, such as the review worker of `/sai-build`, is reported under `other` with its own type.');
   lines.push('- A dispatched agent is a helper another agent launched (for example the explorers of the design worker). It is reported by type, apart from the agent that dispatched it, under that agent\'s segment; a helper the main session launched follows the run\'s command.');
   lines.push('- Usage is summed per model request. Claude Code separates 5-minute and 1-hour cache writes and records no cost; opencode records one cache-write figure and a cost when the provider reports one. An agent whose usage is missing counts as `unavailable` and adds nothing to the sums.');

@@ -19,15 +19,7 @@
     "model": "openai/gpt-6.1-sol",
     "variant": "medium"
   },
-  "command:sai-1-spec": {
-    "model": "openai/gpt-6.1-sol",
-    "variant": "medium"
-  },
   "worker:sai-1-spec-proposal-worker": {
-    "model": "openai/gpt-6.1-sol",
-    "variant": "medium"
-  },
-  "command:sai-2-design": {
     "model": "openai/gpt-6.1-sol",
     "variant": "medium"
   },
@@ -55,10 +47,6 @@
     "model": "openai/gpt-6.1-sol",
     "variant": "high"
   },
-  "command:sai-3-implement": {
-    "model": "openai/gpt-6.1-sol",
-    "variant": "high"
-  },
   "worker:sai-3-red-worker": {
     "model": "openai/gpt-6-luna",
     "variant": "max"
@@ -71,32 +59,16 @@
     "model": "openai/gpt-6.1-sol",
     "variant": "medium"
   },
-  "command:sai-4-review": {
-    "model": "openai/gpt-6.1-sol",
-    "variant": "medium"
-  },
   "worker:sai-4-review-worker": {
     "model": "openai/gpt-5.6-luna",
-    "variant": "max"
-  },
-  "command:sai-5-security": {
-    "model": "openai/gpt-6-luna",
     "variant": "max"
   },
   "worker:sai-5-security-worker": {
     "model": "openai/gpt-5.6-luna",
     "variant": "max"
   },
-  "command:sai-6-performance": {
-    "model": "openai/gpt-6-luna",
-    "variant": "max"
-  },
   "worker:sai-6-performance-worker": {
     "model": "openai/gpt-5.6-luna",
-    "variant": "max"
-  },
-  "command:sai-7-accessibility": {
-    "model": "openai/gpt-6-luna",
     "variant": "max"
   },
   "worker:sai-7-accessibility-worker": {

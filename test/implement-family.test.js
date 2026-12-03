@@ -125,7 +125,7 @@ test('/sai-build chains /sai-3-implement, one /sai-4-review pass, and a fix segm
 test('the implement-new coordinator carries the run goals and every pinned edge-case behavior', () => {
   const source = read(COORDINATORS[0]);
   assert.match(source, /Implement done\./);
-  assert.match(source, /Cannot start \/sai-3-implement for \{name\}: missing/);
+  assert.match(source, /Cannot start \/sai-build for \{name\}: missing/);
   assert.match(source, /never push/i);
   assert.match(source, /deviation/i);
   assert.match(source, /force majeure/i);
@@ -207,15 +207,15 @@ test('the implement coordinator reuses the design context and promotes learnings
   assert.match(close, /Promote learnings, before the report/);
   assert.match(close, /leave `SAI_LEARNINGS.md` untouched and create no file/);
   assert.match(close, /Fetch\? `@sai\/policies\/sai-learnings-format\.md`/);
-  assert.match(read('sai/policies/sai-learnings-format.md'), /`\/sai-3-implement` coordinator is the only writer/);
-  assert.match(read('sai/commands/design/steps/research.md'), /`\/sai-3-implement` coordinator's learnings promotion at run close/);
+  assert.match(read('sai/policies/sai-learnings-format.md'), /The implement segment coordinator is the only writer/);
+  assert.match(read('sai/commands/design/steps/research.md'), /implement segment coordinator's learnings promotion at run close/);
 });
 
 test('the implement coordinator stops on an earlier-format plan before any worker and briefs GREEN without Required Documentation', () => {
   const source = read(COORDINATORS[0]);
   const start = source.slice(source.indexOf('## Start'), source.indexOf('## The step cycle'));
   assert.match(start, /node <tool-path> format \{name\} --json --cwd <project-root>` \(`file-manifest\.js`/);
-  assert.match(start, /Cannot start \/sai-3-implement for \{name\}: its plan is in the earlier format\. Run \/sai-2-design \{name\} again\./);
+  assert.match(start, /Cannot start \/sai-build for \{name\}: its plan is in the earlier format\. Run \/sai-plan \{name\} again to redo the design\./);
   assert.ok(start.indexOf('its plan is in the earlier format') < start.indexOf('5. Open the run state'), 'the stop precedes the run state and every worker');
   assert.match(start, /before any worker or run directory exists/);
   const cycle = source.slice(source.indexOf('## The step cycle'), source.indexOf('## Audit findings'));
@@ -340,13 +340,9 @@ test('the review worker joins the matrix after RED and GREEN with the research c
 
 test('the build and implement commands hold a coordinator profile that can edit, commit, and delegate to their workers only', () => {
   const delegates = {
-    'sai-3-implement': ['executor', 'explorer', 'sai-3-red-worker', 'sai-3-green-worker'],
-    'sai-4-review': ['sai-4-review-worker'],
     'sai-build': ['executor', 'explorer', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-adversarial-expert-review-worker'],
   };
   const profiles = {
-    'sai-3-implement': 'implement-command',
-    'sai-4-review': 'review-command',
     'sai-build': 'build-command',
   };
   for (const [command, profile] of Object.entries(profiles)) {
@@ -363,7 +359,7 @@ test('the build and implement commands hold a coordinator profile that can edit,
 
 test('the build, implement, review, and deep-review wrappers fetch their coordinator directly with no boot adapter', () => {
   for (const harness of ['claude', 'opencode']) {
-    for (const file of ['sai-build.md', 'sai-3-implement.md', 'sai-4-review.md', 'sai-deep-review.md']) {
+    for (const file of ['sai-build.md', 'sai-deep-review.md']) {
       assert.doesNotMatch(read(`commands/${harness}/${file}`), /@sai\/adapters\//, `${harness}/${file}`);
     }
     for (const retired of ['sai-4-apply.md', 'sai-5-review.md', 'sai-review.md', 'sai-build-new.md', 'sai-3-implement-new.md', 'sai-4-review-new.md']) {
@@ -373,7 +369,7 @@ test('the build, implement, review, and deep-review wrappers fetch their coordin
 });
 
 test('the three commands have usage pages that the references link', () => {
-  for (const name of ['sai-3-implement', 'sai-4-review', 'sai-build', 'sai-deep-review']) {
+  for (const name of ['sai-build', 'sai-deep-review']) {
     assert.ok(fs.existsSync(path.join(repoRoot, 'docs', 'commands', `${name}.md`)), `docs/commands/${name}.md must exist`);
     assert.match(read('docs/on-demand-commands.md') + read('docs/sequential-pipeline.md') + read('README.md'),
       new RegExp(`docs/commands/${name}\\.md|commands/${name}\\.md`), `${name} must be linked`);
@@ -437,7 +433,7 @@ test('the coordinator reviews each step adversarially with bounded fix rounds an
   assert.match(review, /`findings\.md`/);
   assert.match(review, /Style, design, performance, and general security belong to the later review command/);
   assert.ok(fs.existsSync(path.join(repoRoot, 'sai/policies/artifact-review-contract.md')));
-  assert.doesNotMatch(read('docs/commands/sai-3-implement.md'), /no review round after GREEN/);
+  assert.doesNotMatch(read('docs/commands/sai-build.md'), /no review round after GREEN/);
 });
 
 test('both coordinator review loops follow the incremental review policy and stay inside its scope', () => {
@@ -498,7 +494,7 @@ test('every git add checks the ignore rules, the review sees new files, and the 
   const commit = source.slice(source.indexOf('**Commit.**'), source.indexOf('## Workers'));
   assert.match(commit, /`git status --porcelain`, minus the dirty baseline, the run directory, and the ignored paths, must be empty/);
   assert.doesNotMatch(source, /version control ignores the change directory/);
-  assert.match(source, /Cannot start \/sai-3-implement: name the change/);
+  assert.match(source, /Cannot start \/sai-build: name the change/);
 });
 
 test('audit reports are applied after the tasks through the step cycle, marked fixed, and never redone', () => {

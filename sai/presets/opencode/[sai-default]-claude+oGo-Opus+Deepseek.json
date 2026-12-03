@@ -19,15 +19,7 @@
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "max"
   },
-  "command:sai-1-spec": {
-    "model": "opencode-go/deepseek-v4.1-flash",
-    "variant": "max"
-  },
   "worker:sai-1-spec-proposal-worker": {
-    "model": "opencode-go/deepseek-v4.1-flash",
-    "variant": "max"
-  },
-  "command:sai-2-design": {
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "max"
   },
@@ -55,10 +47,6 @@
     "model": "claude-agent/opus",
     "variant": "medium"
   },
-  "command:sai-3-implement": {
-    "model": "claude-agent/opus",
-    "variant": "medium"
-  },
   "worker:sai-3-red-worker": {
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "high"
@@ -66,10 +54,6 @@
   "worker:sai-3-green-worker": {
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "max"
-  },
-  "command:sai-4-review": {
-    "model": "claude-agent/opus",
-    "variant": "medium"
   },
   "worker:sai-4-review-worker": {
     "model": "opencode-go/deepseek-v4.1-flash",
@@ -79,25 +63,13 @@
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "high"
   },
-  "command:sai-5-security": {
-    "model": "opencode-go/deepseek-v4.1-flash",
-    "variant": "max"
-  },
   "worker:sai-5-security-worker": {
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "max"
   },
-  "command:sai-6-performance": {
-    "model": "opencode-go/deepseek-v4.1-flash",
-    "variant": "high"
-  },
   "worker:sai-6-performance-worker": {
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "max"
-  },
-  "command:sai-7-accessibility": {
-    "model": "opencode-go/deepseek-v4.1-flash",
-    "variant": "high"
   },
   "worker:sai-7-accessibility-worker": {
     "model": "opencode-go/deepseek-v4.1-flash",

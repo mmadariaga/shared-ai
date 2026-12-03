@@ -27,7 +27,7 @@ test('documentation records the routed spec architecture and proposal-only scope
   assert.match(artifact('sai/commands/plan/coordinator.md'), /spec/);
   assert.match(readme, /docs\/sequential-pipeline\.md/);
   assert.match(guide, /AGENTS\.md/);
-  assert.match(guide, /\/sai-1-spec/);
+  assert.match(guide, /the spec segment/);
 });
 
 test('the routed architecture and its ownership stay documented', () => {

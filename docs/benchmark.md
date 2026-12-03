@@ -1,6 +1,6 @@
 # Outcome benchmark
 
-The outcome benchmark answers one question: does a run of `/sai-3-implement` produce correct code, and at what wall time, token count, and cost? It runs a fixed set of implementation briefs in one fresh Docker container per run, judges each run with a hidden black-box acceptance suite, and reports accepted-run counts, wall time, tokens, tool calls, and cost per configuration.
+The outcome benchmark answers one question: does a run of the implement segment produce correct code, and at what wall time, token count, and cost? It runs a fixed set of implementation briefs in one fresh Docker container per run, judges each run with a hidden black-box acceptance suite, and reports accepted-run counts, wall time, tokens, tool calls, and cost per configuration.
 
 The runner is `bin/benchmark.js`. It runs from a `shared-ai` checkout only: `sai/install-manifest.json` projects it to no harness, and the package `files` list does not ship it. It needs Docker and the credentials of each configuration's harness. It supports Claude Code and opencode.
 
@@ -62,7 +62,7 @@ briefs/<brief>/acceptance/   the hidden suite, with suite.json
 }
 ```
 
-- `route` is `plan` (launches `/sai-3-implement <change>` on a base project that holds the fixed plan) or `direct-build` (launches `/sai-direct-build --document-file --document-hash --expert-review no`; the explicit `no` keeps a headless run from waiting on the expert review Start question, which it cannot present).
+- `route` is `plan` (launches `/sai-build <change>` on a base project that holds the fixed plan) or `direct-build` (launches `/sai-direct-build --document-file --document-hash --expert-review no`; the explicit `no` keeps a headless run from waiting on the expert review Start question, which it cannot present).
 - `models` maps worker roles to their agent-file tunables: `model` and `effort` on Claude Code, `model` and `variant` on opencode. The runner writes them as project-local agent files inside the container.
 - `env` names the credential environment variables. The runner passes them to the container by name; their values never reach the corpus or the reports.
 - `prices` is checked for shape only: a date and, per entry, `inputPerMTok` and `outputPerMTok`, with `cacheReadPerMTok`, `cacheWrite5mPerMTok`, and `cacheWrite1hPerMTok` optional. A configured model may have no entry. The `prices` date appears in the reports. Prices change, so the table lives in the corpus; updating it needs no change to `shared-ai`.
@@ -77,7 +77,7 @@ The hidden suite enters the container only after the agents end, and runs agains
 |---|---|
 | `accepted` | The run printed its command's closing literal and every suite test passed. |
 | `rejected` | The run printed its closing literal and the suite did not fully pass; the report shows how many tests passed. |
-| `escalated` | The run ended without the closing literal (`Implement done.` for `/sai-3-implement`, `Direct build done.` for `/sai-direct-build`), even with exit code 0 and a passing suite. The suite result stays in the run detail. |
+| `escalated` | The run ended without the closing literal (`Implement done.` for the implement segment, `Direct build done.` for `/sai-direct-build`), even with exit code 0 and a passing suite. The suite result stays in the run detail. |
 | `timeout` | The run exceeded `timeLimitSeconds`; its container was removed and the suite did not run. |
 | `error` | Infrastructure failed: the container did not start, a credential or CLI was missing, authentication failed, or the suite could not run. These runs are excluded from the accepted count and its total and listed apart. |
 

@@ -345,7 +345,7 @@ opencodeTest('opencode: a command target reads child sessions of the right proje
   const config = makeConfig();
   try {
     makeOpencodeDb(config);
-    const { status, payload } = run(config, ['index', 'sai-2-design', '--paths', PROJECT]);
+    const { status, payload } = run(config, ['index', 'sai-design', '--paths', PROJECT]);
     assert.equal(status, 0);
     assert.deepEqual(payload.harnesses.map(h => [h.harness, h.status]), [['claude', 'analyzed'], ['opencode', 'analyzed']]);
     assert.deepEqual(payload.projects.filter(p => p.harness === 'opencode').map(p => [p.project, p.status, p.sessions_read]), [[PROJECT, 'analyzed', 1]]);
@@ -353,7 +353,7 @@ opencodeTest('opencode: a command target reads child sessions of the right proje
     const [design] = payload.executions;
     assert.equal(design.harness, 'opencode');
     assert.equal(design.session, OC.root);
-    assert.deepEqual(design.invocation, { record: `msg_${OC.root}_02`, timestamp: '2026-01-01T13:00:10.000Z', command: 'sai-2-design', args: 'my-change' });
+    assert.deepEqual(design.invocation, { record: `msg_${OC.root}_02`, timestamp: '2026-01-01T13:00:10.000Z', command: 'sai-design', args: 'my-change' });
     assert.equal(design.end_time, '2026-01-01T14:30:00.000Z');
     assert.equal(design.in_progress, false);
     assert.deepEqual(design.records, { count: 5, first: `msg_${OC.root}_02`, last: `msg_${OC.root}_07` }, 'idle markers are not records');
@@ -369,7 +369,7 @@ opencodeTest('opencode: captures loaded instructions from reads, skills, and syn
   const config = makeConfig();
   try {
     makeOpencodeDb(config);
-    const [design] = run(config, ['index', 'sai-2-design', '--paths', PROJECT]).payload.executions;
+    const [design] = run(config, ['index', 'sai-design', '--paths', PROJECT]).payload.executions;
     assert.deepEqual(design.loaded_instructions.map(l => [l.path, l.source, l.agent, l.text_available]), [
       ['/repo/sai/commands/design/body.md', 'synthetic-read', null, true],
       ['/repo/sai/policies/remember.md', 'Read', null, true],
@@ -404,7 +404,7 @@ opencodeTest('opencode: a session target reads that harness only; a child sessio
     makeOpencodeDb(config);
     const root = run(config, ['index', OC.root, '--paths', PROJECT]).payload;
     assert.deepEqual(root.harnesses.map(h => h.harness), ['opencode']);
-    assert.deepEqual(root.executions.map(e => e.invocation.command), ['sai-status', 'sai-status', 'sai-2-design']);
+    assert.deepEqual(root.executions.map(e => e.invocation.command), ['sai-status', 'sai-status', 'sai-design']);
     const child = run(config, ['index', OC.grand, '--paths', PROJECT]).payload;
     assert.deepEqual(child.executions.map(e => e.invocation.record), [`msg_${OC.root}_02`]);
     assert.match(child.notes[0], /child session of ses_root0001/);
@@ -512,7 +512,7 @@ opencodeTest('opencode part layout: content comes from session_part by ordinal, 
   const config = makeConfig();
   try {
     makeOpencodeDb(config, { ...partLayoutFixture(), partColumns: PART_COLUMNS });
-    const { status, payload } = run(config, ['index', 'sai-2-design', '--paths', PROJECT]);
+    const { status, payload } = run(config, ['index', 'sai-design', '--paths', PROJECT]);
     assert.equal(status, 0);
     assert.deepEqual(payload.harnesses.map(h => [h.harness, h.status]), [['claude', 'analyzed'], ['opencode', 'analyzed']]);
     const [design] = payload.executions;
@@ -542,7 +542,7 @@ opencodeTest('opencode part layout: a database without session_part is read as b
   try {
     const fixture = partLayoutFixture();
     makeOpencodeDb(config, { sessions: fixture.sessions, rows: fixture.rows });
-    const { status, payload } = run(config, ['index', 'sai-2-design', '--paths', PROJECT]);
+    const { status, payload } = run(config, ['index', 'sai-design', '--paths', PROJECT]);
     assert.equal(status, 0);
     assert.equal(payload.harnesses[1].status, 'analyzed');
     assert.equal(payload.executions[0].coordinator.tool_calls, 0);
@@ -555,7 +555,7 @@ opencodeTest('opencode part layout: a session_part table that lacks a required c
   try {
     const fixture = partLayoutFixture();
     makeOpencodeDb(config, { sessions: fixture.sessions, rows: fixture.rows, partColumns: 'message_id text NOT NULL, session_id text NOT NULL, type text NOT NULL, data text NOT NULL' });
-    const { status, payload } = run(config, ['index', 'sai-2-design', '--paths', PROJECT]);
+    const { status, payload } = run(config, ['index', 'sai-design', '--paths', PROJECT]);
     assert.equal(status, 0);
     assert.deepEqual(payload.harnesses.map(h => [h.harness, h.status]), [['claude', 'analyzed'], ['opencode', 'not-analyzed']]);
     assert.match(payload.harnesses[1].reason, /session_part table lacks the column\(s\) ordinal/);
@@ -1087,10 +1087,10 @@ opencodeTest('cost: opencode agents carry usage and cost from the session messag
   const { repos, config, env, cleanup } = costConfig();
   try {
     makeCostOpencode(config, repos);
-    const { executions } = index(['sai-2-design', '--paths', repos.main], env, realSqlite);
+    const { executions } = index(['sai-design', '--paths', repos.main], env, realSqlite);
     const design = executions.find(execution => execution.harness === 'opencode');
     assert.equal(design.project, repos.main, 'the project is the supplied path, whatever separators opencode stored');
-    assert.deepEqual(design.coordinator, { pipeline_segment: 'design', usage: { requests: 2, input: 120, output: 12, reasoning: 4, cache_read: 1200, cache_write: 50, cost: 0.75 }, tool_calls: 2, wakes: 0, wake_usage: { requests: 0 } });
+    assert.deepEqual(design.coordinator, { pipeline_segment: null, usage: { requests: 2, input: 120, output: 12, reasoning: 4, cache_read: 1200, cache_write: 50, cost: 0.75 }, tool_calls: 2, wakes: 0, wake_usage: { requests: 0 } });
     const worker = agentOf(design, OCC.designWorker);
     assert.equal(worker.pipeline_segment, 'design');
     assert.equal(worker.parent_agent_id, null);
@@ -1114,10 +1114,10 @@ gitOpencodeTest('cost: opencode runs pair by change name and group the worktrees
     makeCostOpencode(config, repos);
     const report = cost(['--paths', repos.main, '--with-worktrees'], env, realSqlite);
     const opencodeRuns = report.runs.filter(run => run.harness === 'opencode');
-    assert.deepEqual(opencodeRuns.map(run => [run.command, run.change]), [['sai-2-design', 'oc-change'], ['sai-3-implement', 'oc-change'], ['sai-3-implement', 'wt-change']]);
+    assert.deepEqual(opencodeRuns.map(run => [run.command, run.change]), [['sai-design', 'oc-change'], ['sai-implement', null]]);
     assert.ok(opencodeRuns.every(run => run.project_group === repos.main), 'the worktree session joins its project');
-    assert.equal(report.changes.find(candidate => candidate.change === 'oc-change').status, 'paired');
-    assert.equal(report.changes.find(candidate => candidate.change === 'wt-change').side, 'implementation-only');
+    assert.equal(report.changes.find(candidate => candidate.change === 'oc-change').status, 'unpaired');
+    assert.equal(report.changes.find(candidate => candidate.change === 'wt-change'), undefined, 'the worktree implementation run of an unknown command is not a run');
     const red = opencodeRuns[1].agents.find(agent => agent.agent_type === 'sai-3-red-worker');
     assert.deepEqual([red.segment, red.role, red.usage.cache_write, red.usage.cost, red.tool_calls], ['implement', 'worker', 5, 0.25, 1]);
     assert.ok(report.projects.some(project => project.harness === 'opencode' && project.project === repos.linked && project.sessions_read === 1));
@@ -1349,7 +1349,7 @@ opencodeTest('wakes: opencode counts the turns a completed wait opens from the s
   const { config, env, cleanup } = wakeConfig();
   try {
     makeWakeOpencode(config);
-    const { executions } = index(['sai-2-design', '--paths', WAKE_PROJECT], env, realSqlite);
+    const { executions } = index(['sai-design', '--paths', WAKE_PROJECT], env, realSqlite);
     const design = executions.find(execution => execution.harness === 'opencode');
     assert.equal(design.coordinator.wakes, 2);
     assert.deepEqual(design.coordinator.wake_usage, { requests: 3, input: 18, output: 3, reasoning: 0, cache_read: 180, cache_write: 0, cost: 0.18 });

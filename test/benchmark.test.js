@@ -216,7 +216,7 @@ test('I3: the launch commands of both harnesses and both routes', () => {
   const brief = { changeName: 'greeting' };
   assert.deepEqual(launchCommand({ harness: 'claude', prompt: 'p' }), ['claude', '-p', 'p', '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions']);
   assert.deepEqual(launchCommand({ harness: 'opencode', prompt: 'p' }), ['opencode', 'run', '--format', 'json', 'p']);
-  assert.equal(launchPrompt({ route: 'plan', brief, documentHash: 'h' }), '/sai-3-implement greeting');
+  assert.equal(launchPrompt({ route: 'plan', brief, documentHash: 'h' }), '/sai-build greeting');
   assert.match(launchPrompt({ route: 'direct-build', brief, documentHash: 'h' }), /^\/sai-direct-build --document-file \S+ --document-hash h --expert-review no$/);
 });
 

@@ -28,7 +28,7 @@ const {
 const REPO_ROOT = path.join(__dirname, '..');
 const WORKER = 'sai-3-red-worker';
 const OTHER_WORKER = 'sai-3-green-worker';
-const COMMAND = 'sai-1-spec';
+const COMMAND = 'sai-plan';
 const UTILITY = 'sai-status';
 
 const claudeAgentText = (name, lines = []) => ['---', `name: ${name}`, 'description: fixture', 'model: haiku', 'effort: low', ...lines, 'color: blue', '---', '', 'body', ''].join('\n');

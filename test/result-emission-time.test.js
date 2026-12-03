@@ -15,11 +15,11 @@ function artifact(relativePath) {
 
 // ─── the stamp derives from received_at end to end ─────────────────────────
 
-test('the three planning wrappers carry no shell grant now that stamps need no clock', () => {
+test('the plan, build, and deep-review wrappers carry no shell grant now that stamps need no clock', () => {
   for (const relativePath of [
-    'commands/claude/sai-1-spec.md',
-    'commands/claude/sai-2-design.md',
-    'commands/claude/sai-3-implement.md'
+    'commands/claude/sai-plan.md',
+    'commands/claude/sai-build.md',
+    'commands/claude/sai-deep-review.md'
   ]) {
     const wrapper = require('./helpers/capability-source').readProjected(relativePath);
     const line = wrapper.match(/^allowed-tools:\s*(.+)$/m);

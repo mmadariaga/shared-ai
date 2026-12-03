@@ -219,7 +219,7 @@ standalone [`new-change-branch`](new-change-branch.md), while preserving exact
 Git references internally.
 
 After rounds 1 and 2 finish or are skipped (and unless you chose `Publish and stop`), choose how to continue. `Manual` hands you the
-change document for `/sai-1-spec`. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
+change document for the spec segment. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
 for the first pending slice as a subagent of this chat: the plan coordinator starts from
 the stored document and the route answers and never reads the exploration, then spec and
 design run with up to three review rounds per

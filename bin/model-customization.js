@@ -84,18 +84,11 @@ const TARGET_PROFILE = Object.freeze({
   'agent:budget-explorer':               { context: 'Medium',  difficulty: '↑' },
   'agent:budget-executor':               { context: 'Small',   difficulty: '↑' },
   'agent:budget-subagent':               { context: 'Medium',  difficulty: '↑' },
-  'command:sai-1-spec':                  { context: 'Medium',  difficulty: '↑↑' },
-  'command:sai-2-design':                { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-plan':                    { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-3-implement':             { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-5-security':              { context: 'Medium',  difficulty: '↑' },
-  'command:sai-6-performance':           { context: 'Medium',  difficulty: '↑' },
-  'command:sai-7-accessibility':         { context: 'Medium',  difficulty: '↑' },
   'command:sai-archive':                 { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-backfill':                { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-build':                   { context: 'Large',   difficulty: '↑↑↑' },
   'command:sai-direct-build':            { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-4-review':                { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-explore':                 { context: 'Large',   difficulty: '↑↑↑' },
   'command:sai-merge':                   { context: 'Large',   difficulty: '↑↑↑' },
   'command:sai-deep-review':             { context: 'Large',   difficulty: '↑↑' },
@@ -182,13 +175,9 @@ function displayFamily(family) {
 
 const COMMAND_WORKER_ORDER = Object.freeze({
   'sai-explore': Object.freeze(['sai-direct-build-worker']),
-  'sai-1-spec': Object.freeze(['sai-1-spec-proposal-worker']),
-  'sai-2-design': Object.freeze(['sai-2-design-worker', 'sai-2-red-worker']),
-  'sai-3-implement': Object.freeze(['sai-3-red-worker', 'sai-3-green-worker']),
-  'sai-4-review': Object.freeze(['sai-4-review-worker']),
-  'sai-5-security': Object.freeze(['sai-5-security-worker']),
-  'sai-6-performance': Object.freeze(['sai-6-performance-worker']),
-  'sai-7-accessibility': Object.freeze(['sai-7-accessibility-worker']),
+  'sai-plan': Object.freeze(['sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-2-red-worker']),
+  'sai-build': Object.freeze(['sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker']),
+  'sai-deep-review': Object.freeze(['sai-5-security-worker', 'sai-6-performance-worker', 'sai-7-accessibility-worker']),
   'sai-archive': Object.freeze(['sai-archive-worker']),
   'sai-backfill': Object.freeze(['sai-backfill-worker']),
   'sai-merge': Object.freeze(['sai-merge-worker']),
@@ -199,9 +188,9 @@ const COMMAND_WORKER_ORDER = Object.freeze({
 // views keep today's alphabetical order. Phase 4 keeps `backfill` before
 // `archive` as the explicit alphabetical exception.
 const ALL_PHASE_ORDER = Object.freeze([
-  Object.freeze(['sai-explore', 'sai-plan', 'sai-1-spec', 'sai-2-design']),
-  Object.freeze(['sai-build', 'sai-direct-build', 'sai-3-implement', 'sai-4-review']),
-  Object.freeze(['sai-deep-review', 'sai-5-security', 'sai-6-performance', 'sai-7-accessibility']),
+  Object.freeze(['sai-explore', 'sai-plan']),
+  Object.freeze(['sai-build', 'sai-direct-build']),
+  Object.freeze(['sai-deep-review']),
   Object.freeze(['sai-backfill', 'sai-archive', 'sai-merge', 'sai-commit']),
 ]);
 

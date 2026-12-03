@@ -1,5 +1,5 @@
 ---
-description: Build a change in one run — /sai-3-implement then /sai-4-review, closing with a findings summary for you to triage (commits pre-authorized, no stop between segments). Accepts --publish [yes|no|draft], --parent-branch <branch>, --expert-review [no|auto|ask].
+description: Build a change in one run — the implement segment then the review segment, closing with a findings summary for you to triage (commits pre-authorized, no stop between segments). Accepts --publish [yes|no|draft], --parent-branch <branch>, --expert-review [no|auto|ask].
 argument-hint: "[change-name] [--publish [yes|no|draft]] [--parent-branch <branch>] [--expert-review [no|auto|ask]]"
 model: opus
 effort: medium

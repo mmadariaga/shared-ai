@@ -84,19 +84,13 @@ const SKILL_LAUNCHER_COMMANDS = ['sai-cache-warmer', 'sai-context-cache-ttl-benc
 // Kept alphabetical so a bare-name checklist assertion is order-independent of
 // any flow-side sorting.
 const COMMANDS = [
-  'sai-1-spec',
-  'sai-2-design',
-  'sai-3-implement',
-  'sai-4-review',
-  'sai-5-security',
-  'sai-6-performance',
-  'sai-7-accessibility',
   'sai-archive',
   'sai-backfill',
   'sai-build',
   'sai-commit',
   'sai-deep-review',
   'sai-explore',
+  'sai-plan',
   'sai-retire-docs',
   'sai-status',
   'sai-worktree',
@@ -113,12 +107,12 @@ const SCRAMBLED_WORKERS = [
 
 const SCRAMBLED_COMMANDS = [
   'sai-status',
-  'sai-1-spec',
+  'sai-plan',
   'sai-backfill',
 ];
 
 const COMBINED_BOTH = [
-  'command:sai-1-spec',
+  'command:sai-plan',
   'worker:sai-1-spec-proposal-worker',
   'command:sai-backfill',
   'worker:budget',
@@ -127,7 +121,7 @@ const COMBINED_BOTH = [
 ];
 
 const COMBINED_BOTH_BARE = [
-  'sai-1-spec',
+  'sai-plan',
   'sai-1-spec-proposal-worker',
   'sai-backfill',
   'budget',
@@ -136,17 +130,10 @@ const COMBINED_BOTH_BARE = [
 ];
 
 // Step 4: command-family names mirrored from the current commands/{harness}
-// basenames. Both harnesses ship the same 18 names. These are current-state
+// basenames. Both harnesses ship the same 15 names. These are current-state
 // fixture assertions, not hardcoded enumerations â€” production derives the
 // names from the manifest's commands-class projections.
 const OPENCODE_COMMANDS = [
-  'sai-1-spec',
-  'sai-2-design',
-  'sai-3-implement',
-  'sai-4-review',
-  'sai-5-security',
-  'sai-6-performance',
-  'sai-7-accessibility',
   'sai-archive',
   'sai-backfill',
   'sai-build',
@@ -170,23 +157,17 @@ const OPENCODE_COMMANDS = [
 const COMBINED_BOTH_FULL = [
   'command:sai-explore',
   'worker:sai-direct-build-worker',
-  'command:sai-1-spec',
+  'command:sai-plan',
   'worker:sai-1-spec-proposal-worker',
-  'command:sai-2-design',
   'worker:sai-2-design-worker',
   'worker:sai-2-red-worker',
   'command:sai-build',
-  'command:sai-3-implement',
   'worker:sai-3-red-worker',
   'worker:sai-3-green-worker',
-  'command:sai-4-review',
   'worker:sai-4-review-worker',
   'command:sai-deep-review',
-  'command:sai-5-security',
   'worker:sai-5-security-worker',
-  'command:sai-6-performance',
   'worker:sai-6-performance-worker',
-  'command:sai-7-accessibility',
   'worker:sai-7-accessibility-worker',
   'command:sai-backfill',
   'worker:sai-backfill-worker',
@@ -886,11 +867,11 @@ test('checklist receives the full enumerated target list of the chosen harness a
     {
       scope: 'All',
       items: [
-        ...COMBINED_BOTH_FULL.slice(0, 7), '',
-        ...COMBINED_BOTH_FULL.slice(7, 13), '',
-        ...COMBINED_BOTH_FULL.slice(13, 20), '',
-        ...COMBINED_BOTH_FULL.slice(20, 32), '',
-        ...COMBINED_BOTH_FULL.slice(32),
+        ...COMBINED_BOTH_FULL.slice(0, 6), '',
+        ...COMBINED_BOTH_FULL.slice(6, 10), '',
+        ...COMBINED_BOTH_FULL.slice(10, 14), '',
+        ...COMBINED_BOTH_FULL.slice(14, 26), '',
+        ...COMBINED_BOTH_FULL.slice(26),
       ],
       defaults: COMBINED_BOTH_FULL,
     },
@@ -1124,7 +1105,7 @@ test('scope All presents phased orchestrator blocks with semantic worker pairs i
 test('the implement and review workers follow their commands in All and stay alphabetical in Workers for both harnesses', async () => {
   for (const [harness, factoryName] of [['OpenCode', 'createOpencodeAdapter'], ['Claude Code', 'createClaudeAdapter']]) {
     const workers = ['sai-5-security-worker', 'sai-4-review-worker', 'sai-3-green-worker', 'sai-3-red-worker'];
-    const commands = ['sai-5-security', 'sai-4-review', 'sai-3-implement'];
+    const commands = ['sai-deep-review', 'sai-build'];
     const ops = { select: [], create: [] };
     const restore = patchFactory(factoryName, () => makeFakeAdapter(workers, ops, { model: 'opencode-go/test-model' }, commands));
     try {
@@ -1138,15 +1119,14 @@ test('the implement and review workers follow their commands in All and stay alp
       });
       assert.equal(result.reason, 'cancelled');
       assert.deepEqual(checklistCalls[0][1], [
-        'command:sai-3-implement',
+        'command:sai-build',
         'worker:sai-3-red-worker',
         'worker:sai-3-green-worker',
-        'command:sai-4-review',
         'worker:sai-4-review-worker',
-        'command:sai-5-security',
+        'command:sai-deep-review',
         'worker:sai-5-security-worker',
       ],
-        `${harness}: All shows the RED and GREEN workers after sai-3-implement and the review worker after sai-4-review`);
+        `${harness}: All shows the RED, GREEN, and review workers after sai-build and the security worker after sai-deep-review`);
     } finally {
       restore();
     }
@@ -1178,7 +1158,7 @@ test('the implement and review workers follow their commands in All and stay alp
       const present = missing === 'sai-3-red-worker' ? 'sai-3-green-worker' : 'sai-3-red-worker';
       const ops = { select: [], create: [] };
       const restore = patchFactory(factoryName, () => makeFakeAdapter(
-        [present], ops, { model: 'opencode-go/test-model' }, ['sai-3-implement', 'sai-5-security']));
+        [present], ops, { model: 'opencode-go/test-model' }, ['sai-build', 'sai-deep-review']));
       try {
         const answers = ['Model customization', 'Customize models', harness, 'All', 'Exit'];
         const checklistCalls = [];
@@ -1188,7 +1168,7 @@ test('the implement and review workers follow their commands in All and stay alp
           promptChoice: async () => answers.shift() ?? '<model>',
           promptChecklist: recordChecklist(checklistCalls),
         });
-        assert.deepEqual(checklistCalls[0][1], ['command:sai-3-implement', `worker:${present}`, 'command:sai-5-security'],
+        assert.deepEqual(checklistCalls[0][1], ['command:sai-build', `worker:${present}`, 'command:sai-deep-review'],
           `${harness}: missing ${missing} shows only available workers without empty or duplicate rows`);
       } finally {
         restore();

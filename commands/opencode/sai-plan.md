@@ -1,5 +1,5 @@
 ---
-description: Plan a change in one run — /sai-1-spec then /sai-2-design from a change document, each segment reviewed, checked, and committed locally, with no stop between segments.
+description: Plan a change in one run — the spec segment then the design segment from a change document, each segment reviewed, checked, and committed locally, with no stop between segments.
 model: opencode-go/deepseek-v4.1-flash#max
 subtask: false
 ---

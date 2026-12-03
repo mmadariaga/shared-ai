@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const HARNESSES = Object.freeze(['claude', 'opencode']);
 const ROUTES = Object.freeze({
-  plan: Object.freeze({ command: '/sai-3-implement', closingLiteral: 'Implement done.' }),
+  plan: Object.freeze({ command: '/sai-build', closingLiteral: 'Implement done.' }),
   'direct-build': Object.freeze({ command: '/sai-direct-build', closingLiteral: 'Direct build done.' }),
 });
 const MODEL_SETTING_KEYS = Object.freeze({ claude: ['model', 'effort'], opencode: ['model', 'variant'] });

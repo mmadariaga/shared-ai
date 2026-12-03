@@ -88,9 +88,10 @@ test('each audit has its options, steps, worker, binding, machine, and wrapper i
       assert.equal(binding.destinationName, `${audit}-worker.md`);
       assert.match(binding.text, new RegExp(WORKER[audit]));
       assert.doesNotMatch(binding.text, /command-runner|continue_after_|panel-render/);
-      const wrapper = read(`commands/${harness}/${COMMAND[audit]}.md`);
-      assert.match(wrapper, new RegExp(`command_name: ${audit}\\n`));
-      assert.match(wrapper, /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
+      // The numbered audit wrapper is retired; its contract is held by /sai-deep-review, which reads the shared audit coordinator.
+      assert.equal(fs.existsSync(path.join(repoRoot, 'commands', harness, `${COMMAND[audit]}.md`)), false, `${COMMAND[audit]} wrapper is retired`);
+      assert.match(read(`commands/${harness}/sai-deep-review.md`), /Fetch `@sai\/commands\/deep-review\/coordinator\.md`/);
+      assert.match(read('sai/commands/deep-review/coordinator.md'), /sai\/commands\/audit\/coordinator\.md/);
     }
   }
 });

@@ -1,6 +1,6 @@
 # Plan segment cycle
 
-How a plan segment runs, whether it runs alone (`/sai-1-spec`, `/sai-2-design`) or inside `/sai-plan`. The segment card that fetched this file names its worker binding, step machine, steps, artifact paths, mechanical checks, review criteria, commit paths, and closing report. This file owns the rest.
+How a plan segment runs, whether it runs as the spec or design segment of `/sai-plan`, or as the plan segment of another card. The segment card that fetched this file names its worker binding, step machine, steps, artifact paths, mechanical checks, review criteria, commit paths, and closing report. This file owns the rest.
 
 Fetch `@sai/policies/obstacle-escalation.md`
 Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
@@ -44,7 +44,7 @@ Assumptions are never written into the change or the repository. The closing rep
 
 ## Research hand-over
 
-Research the spec worker already did reaches the design segment of the same `/sai-plan` run as pointers to the explorers' original reports, never as a rewrite. It applies only from `/sai-1-spec` to `/sai-2-design` inside one `/sai-plan` run, the `/sai-explore` **Plan - Unattended** route included. A segment that runs alone, and `/sai-explore`'s own research, neither save nor inherit research.
+Research the spec worker already did reaches the design segment of the same `/sai-plan` run as pointers to the explorers' original reports, never as a rewrite. It applies only from the spec segment to the design segment inside one `/sai-plan` run, the `/sai-explore` **Plan - Unattended** route included. A segment that runs alone, and `/sai-explore`'s own research, neither save nor inherit research.
 
 - **Research directory.** When the spec segment runs, the plan coordinator opens a second private directory right after the report directory, with `node <transfer-path> open --note "open the research directory" --harness <claude|opencode>`, and emits `record` (`research-dir`) for the `dir` it returns. It stays apart from the report directory because the watch of § Undelivered reports takes every unledgered file of the report directory for an undelivered report. When it cannot be opened, the run goes on without one: the spec brief names none, design researches as it does alone, and the closing report says so in one line. A lost saving never stops the run.
 - **Spec segment.** The spec task message names `research_dir: <path>` in its brief, and the watch's writable-paths file lists that path. The spec worker passes the path to its explorers, saves its annotations there, and lists every reference in `research_files` of its `completed` reports (`sai/commands/spec/worker.md` § Research hand-over). After each accepted `completed` spec report, write that report's `research_files`, copied from the accepted payload, to `research-files.json` in the run directory, replacing the earlier file, so a resumed run reads it there. It holds pointers only, and nothing summarizes or rewrites an explorer report on the way. A spec segment that was already done on disk has no report and no such file.

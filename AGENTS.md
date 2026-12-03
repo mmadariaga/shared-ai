@@ -42,7 +42,7 @@ explore → spec(1) → design(2) → implement(3) → review(4) → audits(5-7)
   and routed worker bindings, rendered per harness from the manifest.
 - Compositions: `/sai-plan` = spec → design, `/sai-build` = implement → review →
   fix, `/sai-deep-review` = review → audits → assessment → fix. The audits run
-  outside the shared orchestration, in the shape of `/sai-4-review`.
+  outside the shared orchestration, in the shape of the review segment of `/sai-deep-review`.
 
 ## Repository structure
 

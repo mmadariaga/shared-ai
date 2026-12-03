@@ -45,9 +45,7 @@ rather than treating model families and effort levels as one ordered scale.
 
       ORCHESTRATOR  sai-explore                  Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-direct-build-worker      Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-1-spec                   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-1-spec-proposal-worker   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-2-design                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-design-worker          Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-red-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-plan                     Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
@@ -55,19 +53,14 @@ rather than treating model families and effort levels as one ordered scale.
 
       ORCHESTRATOR  sai-build                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-3-implement              Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-red-worker             Medium   ↑           opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-green-worker           Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-4-review                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/gpt-5.6-luna (max)
       WORKER        sai-adversarial-expert-review-worker  Medium  ↑↑↑  opencode-go/gpt-5.6-luna (max)
 
       ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/deepseek-v4.1-flash (high)
-      ORCHESTRATOR  sai-5-security               Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-5-security-worker        Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-6-performance            Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-6-performance-worker     Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-7-accessibility          Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-7-accessibility-worker   Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
 
       ORCHESTRATOR  sai-backfill                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)

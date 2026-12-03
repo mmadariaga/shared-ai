@@ -62,7 +62,7 @@ test('the expert reviewer holds read, edit, write, and shell access with no dele
     const profile = manifest.capabilities.profiles[manifest.capabilities.assignments.commands[command]];
     assert.ok(profile.delegate.includes(WORKER), `${command} should be able to dispatch the reviewer`);
   }
-  for (const command of ['sai-1-spec', 'sai-2-design', 'sai-3-implement', 'sai-4-review', 'sai-deep-review', 'sai-merge', 'sai-commit', 'sai-archive']) {
+  for (const command of ['sai-deep-review', 'sai-merge', 'sai-commit', 'sai-archive']) {
     const profile = manifest.capabilities.profiles[manifest.capabilities.assignments.commands[command]];
     assert.equal((profile.delegate || []).includes(WORKER), false, `${command} should not dispatch the reviewer`);
   }

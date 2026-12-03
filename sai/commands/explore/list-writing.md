@@ -24,4 +24,4 @@ For a revised list, use this same review, display, and question sequence and wai
 Warning: the writing-for-agents skill is unavailable, so the list is shown without its review.
 ```
 
-**Wording only.** The skill shapes how each item reads, because the list is agent input for `/sai-1-spec` and later commands. The draft and the review pass change phrasing alone: the item set, each item's meaning, and the `E`/`I` numbering stay as drafted, and neither pass adds a technical decision or behavior. Scope, numbering, probes, agreement, and the `- None` rule stay as the stage contract defines them. The list carries only the items the change earns; the skill adds none.
+**Wording only.** The skill shapes how each item reads, because the list is agent input for `/sai-plan` and later commands. The draft and the review pass change phrasing alone: the item set, each item's meaning, and the `E`/`I` numbering stay as drafted, and neither pass adds a technical decision or behavior. Scope, numbering, probes, agreement, and the `- None` rule stay as the stage contract defines them. The list carries only the items the change earns; the skill adds none.

@@ -39,14 +39,14 @@ test('the legacy cards, machines, tool, wrappers, pages, and plan template are g
     for (const wrapper of ['sai-4-apply', 'sai-5-review', 'sai-review', 'sai-build-new', 'sai-3-implement-new', 'sai-4-review-new']) {
       assert.equal(exists(`commands/${harness}/${wrapper}.md`), false, `${harness}/${wrapper}.md must be absent`);
     }
-    for (const wrapper of ['sai-build', 'sai-3-implement', 'sai-4-review', 'sai-deep-review']) {
+    for (const wrapper of ['sai-build', 'sai-deep-review']) {
       assert.ok(exists(`commands/${harness}/${wrapper}.md`), `${harness}/${wrapper}.md must exist`);
     }
   }
   for (const page of ['sai-4-apply', 'sai-5-review', 'sai-review', 'sai-build-new', 'sai-3-implement-new', 'sai-4-review-new']) {
     assert.equal(exists(`docs/commands/${page}.md`), false, `docs/commands/${page}.md must be absent`);
   }
-  for (const page of ['sai-build', 'sai-3-implement', 'sai-4-review', 'sai-deep-review']) {
+  for (const page of ['sai-build', 'sai-deep-review']) {
     assert.ok(exists(`docs/commands/${page}.md`), `docs/commands/${page}.md must exist`);
   }
 });
@@ -127,8 +127,8 @@ test('sai-status routes by the checked tasks of tasks.md and never reads impleme
     .map(name => [name, { present: false }])));
   const yaml = { approval_specs_approved_at: '2024-01-01', overview_state: 'current' };
   const flags = { review: false, security: false, performance: false, accessibility: false };
-  assert.equal(derivePanelCells(statuses, yaml, flags, '1/3').next, '/sai-3-implement');
-  assert.equal(derivePanelCells(statuses, yaml, flags, '3/3').next, '/sai-4-review');
+  assert.equal(derivePanelCells(statuses, yaml, flags, '1/3').next, '/sai-build');
+  assert.equal(derivePanelCells(statuses, yaml, flags, '3/3').next, '/sai-deep-review');
   const status = read('sai/tools/status.js');
   assert.doesNotMatch(status, /implementation/);
 });
@@ -149,7 +149,7 @@ test('the deep review reviews, audits, assesses, and fixes through the implement
   assert.match(coordinator, /Assessment pass/);
   assert.match(coordinator, /even with `--full` or `--path`/);
   assert.match(coordinator, /`no-changes`|found no changes against the parent branch/);
-  assert.match(coordinator, /Cannot start \/sai-3-implement for \{name\}: missing \{list of the absent items\}\./);
+  assert.match(coordinator, /Cannot start \/sai-build for \{name\}: missing \{list of the absent items\}\./);
   assert.match(coordinator, /` \(EXCLUDED: <reason>\)`/);
   assert.match(coordinator, /Never mark a Question/);
   assert.match(coordinator, /Composition reports/);
@@ -181,7 +181,7 @@ test('no surviving prose names a retired command and the numbered audits are con
     assert.doesNotMatch(read(file), /\/sai-5-review|\/sai-4-apply|\/sai-review\b/, `${file} names a retired command`);
   }
   for (const wrapper of ['sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-    assert.ok(exists(`commands/claude/${wrapper}.md`), `${wrapper} closes the numbering gap`);
+    assert.equal(exists(`commands/claude/${wrapper}.md`), false, `${wrapper} is retired with the numbered wrappers`);
   }
   assert.equal(exists('commands/claude/sai-6-security.md'), false);
 });
@@ -218,9 +218,9 @@ test('tasks.md is the progress tracker: design writes a checkbox per step and st
       .map(name => [name, { present: false }])));
     const yaml = { approval_specs_approved_at: '2024-01-01', overview_state: 'current' };
     const flags = { review: false, security: false, performance: false, accessibility: false };
-    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-4-review');
+    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-deep-review');
     fs.writeFileSync(file, body(' '));
-    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-3-implement');
+    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-build');
     // the checkbox line never reaches the File Manifest fold
     const { extractEntries } = fileManifest;
     if (typeof extractEntries === 'function') {

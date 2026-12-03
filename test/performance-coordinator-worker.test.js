@@ -141,11 +141,13 @@ test('performance step files and tier checklists follow the single-source layout
 });
 
 test('performance wrappers accept --runtime on both harnesses', () => {
-  for (const wrapper of ['commands/claude/sai-6-performance.md', 'commands/opencode/sai-6-performance.md']) {
-    const description = artifact(wrapper).match(/^description:.*$/m)[0];
-    assert.ok(description.includes('--runtime'), `${wrapper} description should name --runtime`);
+  // The numbered performance wrappers are retired; /sai-deep-review holds their --runtime contract.
+  for (const harness of ['claude', 'opencode']) {
+    assert.equal(fs.existsSync(path.join(repoRoot, 'commands', harness, 'sai-6-performance.md')), false, `${harness} sai-6-performance wrapper is retired`);
+    const description = artifact(`commands/${harness}/sai-deep-review.md`).match(/^description:.*$/m)[0];
+    assert.ok(description.includes('--runtime'), `${harness} sai-deep-review description should name --runtime`);
   }
-  assert.match(artifact('commands/claude/sai-6-performance.md'), /^argument-hint:.*\[optional: --runtime\]/m);
+  assert.match(artifact('commands/claude/sai-deep-review.md'), /^argument-hint:.*\[optional: --runtime\]/m);
 });
 
 test('Step 3 Claude and opencode bindings route only their canonical performance worker', () => {
@@ -227,7 +229,7 @@ test('Step 3 managed-agent identity and binding remain while forwarding skill so
   assert.equal(fs.existsSync(path.join(repoRoot, 'skills', 'opencode', identity, 'SKILL.md')), false);
 });
 
-test('Step 4 performance wrappers fetch the shared audit coordinator, which fetches the binding', () => {
+test('Step 4 performance contract is held by the deep-review wrappers, which fetch the shared audit coordinator through the deep-review card', () => {
   const coordinator = artifact('sai/commands/audit/coordinator.md');
   assert.match(coordinator, /Fetch `@sai\/orchestration\/workers\/bindings\/\{audit\}-worker\.md` and use it/,
     'the coordinator should fetch the matching neutral binding');
@@ -235,14 +237,14 @@ test('Step 4 performance wrappers fetch the shared audit coordinator, which fetc
   const wrappers = [
     {
       name: 'Claude',
-      path: 'commands/claude/sai-6-performance.md',
+      path: 'commands/claude/sai-deep-review.md',
       model: /^model:\s*\S+$/m,
       setting: /^effort:\s*\S+$/m,
       forbidden: /skills[\\/]opencode[\\/]sai-6-performance-worker|opencode-worker/i,
     },
     {
       name: 'opencode',
-      path: 'commands/opencode/sai-6-performance.md',
+      path: 'commands/opencode/sai-deep-review.md',
       model: /^model:\s*\S+#\S+$/m,
       setting: /^model:\s*\S+#\S+$/m,
       forbidden: /skills[\\/]claude[\\/]sai-6-performance-worker|claude-worker/i,
@@ -258,9 +260,9 @@ test('Step 4 performance wrappers fetch the shared audit coordinator, which fetc
       assert.doesNotMatch(source, wrapper.forbiddenVariant,
         `${wrapper.name} wrapper should not carry a separate variant line`);
     }
-    assert.match(source, /Fetch `@sai\/commands\/audit\/coordinator\.md` and follow it exactly/,
-      `${wrapper.name} wrapper should fetch the shared audit coordinator`);
-    assert.match(source, /command_name: performance/, `${wrapper.name} wrapper should name its audit`);
+    assert.match(source, /Fetch `@sai\/commands\/deep-review\/coordinator\.md` and follow it exactly/,
+      `${wrapper.name} wrapper should fetch the deep-review coordinator`);
+    assert.match(source, /command_name: deep-review/, `${wrapper.name} wrapper should name its command`);
     assert.doesNotMatch(source, /command-bootstrap\.md|@sai\/adapters\//,
       `${wrapper.name} wrapper should load no bootstrap and no boot adapter`);
     assert.doesNotMatch(source, /Fetch `@skills\/sai-6-performance-worker\/SKILL\.md`/,

@@ -140,7 +140,7 @@ test('the native selector follows the authoritative shared close after inventory
   assert.match(source, /route intents blocked until a valid picker answer/i);
   assert.match(source, /\*\*Plan - Unattended\*\* \(`plan-unattended`\) — Runs `sai-1` and `sai-2` to create the plan and stops for pre-implementation human review\./);
   assert.match(source, /\*\*Direct Build - Unattended\*\* \(`direct-build-unattended`\) — Implements the change directly and updates specs afterward: ideal for fixes and simple changes\./);
-  assert.match(source, /\*\*Manual\*\* \(`manual`\) — Paste the change document into a new chat with `\/sai-1-spec`\./);
+  assert.match(source, /\*\*Manual\*\* \(`manual`\) — Paste the change document into a new chat with `\/sai-plan`\./);
   assert.match(source, /The only accepted route choices, in order, are/i);
   assert.match(source, /\*\*Plan\*\* \(`route_mode = plan-unattended`\)/);
 
@@ -333,11 +333,11 @@ test('the overview-language gate retired from crystallization, the route round, 
   assert.doesNotMatch(selector, /gate 9|Change overview question|overview_language|--overview-lang/i);
 });
 
-test('the spec closing line hands off to /sai-2-design and the design closing line to /sai-3-implement', () => {
+test('the spec closing line hands off to /sai-plan and the design closing line to /sai-build', () => {
   const spec1 = spec('sai/commands/spec/coordinator.md');
   const design = spec('sai/commands/design/coordinator.md');
-  assert.match(spec1, /Spec done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-2-design \{name\}` in a new chat when ready\./);
-  assert.match(design, /Design done in openspec\/changes\/\{name\}\/\. Run `\/sai-3-implement \{name\}` \*\*in a new chat\*\* when ready\./);
+  assert.match(spec1, /Spec done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-plan \{name\}` in a new chat when ready\./);
+  assert.match(design, /Design done in openspec\/changes\/\{name\}\/\. Run `\/sai-build \{name\}` \*\*in a new chat\*\* when ready\./);
 });
 
 test('Manual is an explicit route; invalid picker answers preserve the waiting inventory', () => {
@@ -378,7 +378,7 @@ test('the selector prompt and descriptions localize while option titles and comm
   const source = exploreContract();
 
   assert.match(source, /The route explanation renders in the user's language[\s\S]{0,180}fixed route names remain exactly `Plan - Unattended`, `Direct Build - Unattended`, and `Manual`/i);
-  assert.match(source, /The literals `review-loop`, `\/sai-1-spec`, and `\/sai-2-design` stay verbatim English/i);
+  assert.match(source, /The literals `review-loop` and `\/sai-plan` stay verbatim English/i);
 });
 
 test('supervision tracks ordered unique changes and dispatches only eligible work', () => {
@@ -450,10 +450,8 @@ test('install manifest projects shared explore assets and routed spec assets onl
 
 test('direct spec and design wrappers retain their existing terminal contracts', () => {
   const source = [
-    'commands/claude/sai-1-spec.md',
-    'commands/opencode/sai-1-spec.md',
-    'commands/claude/sai-2-design.md',
-    'commands/opencode/sai-2-design.md',
+    'commands/claude/sai-plan.md',
+    'commands/opencode/sai-plan.md',
   ].map(relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 'utf8')).join('\n');
 
   assert.doesNotMatch(source, /start-pipeline|pipeline selector.*adapter|explore.*adapter/i);
@@ -646,8 +644,8 @@ test('Step 4: the later Manual choice emits every path-specific sai-1 handoff', 
   const handoffBlock = routeSelector.slice(postManual);
 
   for (const [label, branch] of [
-    ['Single-change path', /\*\*Open a new chat\*\*[\s\S]{0,120}\/sai-1-spec/],
-    ['Sliced path', /\*\*first\*\*[\s\S]{0,160}\/sai-1-spec[\s\S]{0,220}each later slice/],
+    ['Single-change path', /\*\*Open a new chat\*\*[\s\S]{0,120}\/sai-plan/],
+    ['Sliced path', /\*\*first\*\*[\s\S]{0,160}\/sai-plan[\s\S]{0,220}each later slice/],
   ]) {
     assert.match(handoffBlock, new RegExp(`\\*\\*${label}\\*\\*[\\s\\S]{0,520}${branch.source}`, 'i'),
       `${label} should keep its handoff wording after a Manual choice`);
@@ -708,7 +706,7 @@ test('Step 4: successful Plan (unattended) emits the build handoff and never dis
   assert.match(close, /print the coordinator's `closing_report` and `build_command` as received/);
   assert.match(close, /print no second build command line/, 'the plan coordinator prints the only build hint');
   assert.match(close, /titled active slice/);
-  assert.match(close, /The route never dispatches \`\/sai-3-implement\` or any later worker/);
+  assert.match(close, /The route never dispatches the implement segment or any later worker/);
   assert.doesNotMatch(close, /\`sai-build \{name\}\`/, 'the explore close prints no second build command');
   assert.doesNotMatch(close, /\`sai-3 was not run\.\`/i, 'successful Plan should not emit the obsolete terminal text');
 });
@@ -786,9 +784,9 @@ test('Step 4: failed or stopped Plan segments park the slice, print one guidance
 
   assert.match(plan, /When a segment fails, is stopped, or ends on an unanswered escalation, emit \`\{intent: fail\}\` after its report, parking the slice on its current stage/);
   assert.match(plan, /a later \*\*Plan - Unattended\*\* choice with a fresh picker answer retries it/);
-  assert.match(plan, /one localized guidance line: \`Next step: choose Plan - Unattended again to resume the stopped segment, or run \/sai-1-spec or \/sai-2-design for \{name\}\.\`/);
+  assert.match(plan, /one localized guidance line: \`Next step: choose Plan - Unattended again to resume the stopped segment, or run \/sai-plan for \{name\}\.\`/);
   assert.match(plan, /Add the name to \`completed_changes\` only when the design segment completed/);
-  assert.match(plan, /The route never dispatches \`\/sai-3-implement\` or any later worker/);
+  assert.match(plan, /The route never dispatches the implement segment or any later worker/);
 });
 
 test('the Plan route creates the plan coordinator and keeps the plan family out of explore', () => {
@@ -815,9 +813,9 @@ test('Step 4: handoff prose localizes while command and review-loop literals rem
   const routeSelector = spec('sai/commands/explore/steps/route-selector.md');
 
   assert.match(routeSelector, /The handoff's surrounding prose follows the selected crystallization language per the crystallization language gate/i);
-  assert.match(routeSelector, /`\/sai-1-spec`, `\/sai-2-design`, and `review-loop` remain verbatim English/i);
+  assert.match(routeSelector, /`\/sai-plan` and `review-loop` remain verbatim English/i);
   assert.match(routeSelector, /The route explanation renders in the user's language[\s\S]{0,180}fixed route names remain exactly `Plan - Unattended`, `Direct Build - Unattended`, and `Manual`/i);
-  assert.match(routeSelector, /The literals `review-loop`, `\/sai-1-spec`, and `\/sai-2-design` stay verbatim English/i);
+  assert.match(routeSelector, /The literals `review-loop` and `\/sai-plan` stay verbatim English/i);
 });
 
 const artifact = relativePath => spec(relativePath);

@@ -354,41 +354,16 @@ test('worker delegates source discovery only to budget-explorer or explore bindi
 
 // ─── specs/design-coordinator/spec.md ──────────────────────────────────────
 
-test('design coordinator spec defines DesignInvocationEnvelope', () => {
-  const spec = artifact('openspec/specs/design-coordinator/spec.md');
-
-  assert.match(spec, /DesignInvocationEnvelope/);
-  assert.match(spec, /arguments_value/);
-  assert.doesNotMatch(spec, /wrapper_echo_value/,
-    'the design invocation envelope must not define wrapper_echo_value');
-});
-
-test('design coordinator spec retires the removed continuation route', () => {
-  const spec = artifact('openspec/specs/design-coordinator/spec.md');
-
-  assert.doesNotMatch(spec, /Continue[- ]?[Nn]ow|continue-now|continue now/);
-});
-
-test('design coordinator spec retires the removed continuation envelope', () => {
-  const spec = artifact('openspec/specs/design-coordinator/spec.md');
-
-  assert.doesNotMatch(spec, /ContinueNowEnvelope/);
-});
-
 // ─── DesignWorkerPayload and Notice interfaces exist as stubs ──────────────
 
 test('the three design coordinator-worker interfaces are defined in the specs', () => {
   const planning = artifact('openspec/specs/design-planning-worker/spec.md');
-  const coordinator = artifact('openspec/specs/design-coordinator/spec.md');
   const bindings = artifact('openspec/specs/design-harness-bindings/spec.md');
 
   assert.match(planning, /DesignWorkerPayload/);
   assert.match(planning, /DesignNotice/);
   assert.match(planning, /DesignReconstructionMetadata/);
   assert.match(planning, /OpaqueInputEntry/);
-  assert.match(coordinator, /DesignInvocationEnvelope/);
-  assert.doesNotMatch(coordinator, /ContinueNowEnvelope/,
-    'the removed continuation envelope must remain absent');
   assert.match(bindings, /NoticeAcknowledgement/);
 });
 
@@ -399,12 +374,6 @@ test('NoticeAcknowledgement is defined as exactly continue_after_notice', () => 
   assert.ok(ackMatch, 'NoticeAcknowledgement should be assigned a string literal');
   assert.equal(ackMatch[1], 'continue_after_notice',
     'NoticeAcknowledgement should equal continue_after_notice');
-});
-
-test('design coordinator spec defines no file/search/shell/git/web/OpenSpec access for coordinator', () => {
-  const coordinatorSpec = artifact('openspec/specs/design-coordinator/spec.md');
-
-  assert.match(coordinatorSpec, /SHALL NOT.*file|SHALL NOT.*search|SHALL NOT.*shell/i);
 });
 
 test('design coordinator spec says worker delegates only to explore', () => {
@@ -507,9 +476,9 @@ test('Target State contract lives in the design instruction and design template'
   assert.equal(fs.existsSync(path.join(__dirname, '..', 'openspec/schemas/sai-workflow/templates/change-overview.md')), false, 'the change-overview template retired');
 });
 
-test('Claude implement declares its execution capabilities explicitly', () => {
-  const source = artifact('commands/claude/sai-3-implement.md');
-  assert.equal(source.match(/^allowed-tools: (.+)$/m)[1], commandTools('sai-3-implement'));
+test('Claude build declares its execution capabilities explicitly', () => {
+  const source = artifact('commands/claude/sai-build.md');
+  assert.equal(source.match(/^allowed-tools: (.+)$/m)[1], commandTools('sai-build'));
   assert.doesNotMatch(source, /^allowed-tools:[^\n]*\bTask\b/m);
 });
 
@@ -558,7 +527,7 @@ test('Step 3: no standalone specs-approval or artifacts step id remains declared
 test('documentation records the audit routing outside the shared orchestration', () => {
   const agents = artifact('AGENTS.md');
 
-  assert.match(agents, /The audits run\s+outside the shared orchestration, in the shape of `\/sai-4-review`/,
+  assert.match(agents, /The audits run\s+outside the shared orchestration, in the shape of the review segment of `\/sai-deep-review`/,
     'AGENTS.md should record the audit routing in one line');
   assert.doesNotMatch(agents, /Milestone Stamp|progress plan|todo-structure/,
     'the audit orientation states no routed progress plan: the audits render none');

@@ -135,10 +135,10 @@ test('excluded non-card surfaces do not fetch the policy directly', () => {
 test('representative fixed STOP and contract-authored hand-back text remains unchanged', () => {
   assert.match(
     read('sai/commands/implement/coordinator.md'),
-    /Cannot start \/sai-3-implement for \{name\}: missing \{list of the absent items\}\./
+    /Cannot start \/sai-build for \{name\}: missing \{list of the absent items\}\./
   );
   assert.match(
     read('sai/commands/design/steps/design.md'),
-    /name the correction in `notes` so that the closing report can send the user to `\/sai-1-spec`\./
+    /name the correction in `notes` so that the closing report can send the user to correct the specs and run `\/sai-plan` again\./
   );
 });

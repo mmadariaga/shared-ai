@@ -10,7 +10,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Ambient Agent**: "An agent session that is not running a SAI command — the audience for the **Orientation Index**, which it never auto-loads and reaches only through a pointer in a consumer project's own agent instructions."
 *Avoid*: background agent, idle agent, non-SAI agent, ambient session
 
-**Artifact Review**: "A read-only review of a change's OpenSpec artifacts — `proposal.md` and `specs/**` for sai-1, `design.md`, `tasks.md`, and the plan tests and stubs for sai-2 — that produces structured findings with `High` / `Medium` / `Low` severities only through the manual `sai-explore` post-crystallization **Review Engine** or the incremental review rounds of the plan coordinators (`/sai-1-spec`, `/sai-2-design`, `/sai-plan`); spec-proposal and design workers apply the resulting findings as feedback and are not review surfaces."
+**Artifact Review**: "A read-only review of a change's OpenSpec artifacts — `proposal.md` and `specs/**` for sai-1, `design.md`, `tasks.md`, and the plan tests and stubs for sai-2 — that produces structured findings with `High` / `Medium` / `Low` severities only through the manual `sai-explore` post-crystallization **Review Engine** or the incremental review rounds of the plan coordinators (the spec segment, the design segment, `/sai-plan`); spec-proposal and design workers apply the resulting findings as feedback and are not review surfaces."
 *Avoid*: artifact audit, artifact check, doc review, artifact review loop
 
 **Auto-Answer**: "A grounded answer that `sai-explore` gives to a backfill worker's question during **Direct Build - Unattended** on the user's behalf, without escalating, permitted only when its confidence in the answer is clearly above the qualitative **Confidence Threshold**."
@@ -25,10 +25,10 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Boot Request**: "Retired with the **Harness Boot Adapter**: the opaque adapter input that once carried `command_name` and `arguments_value` to a boot adapter. Wrappers now forward an `InvocationEnvelope` straight to their command card."
 *Avoid*: adapter request, boot envelope, parsed request
 
-**Build Command**: "The un-numbered `/sai-build` command (cards at `sai/commands/build/`) that chains `/sai-3-implement`, one `/sai-4-review` pass, an assessment of its findings, and a second `/sai-3-implement` run for the findings it selects, in one session for a disk-resolved change name, with no approval between segments. Not the explore crystallization-close **Direct Build - Unattended** lane (`direct-build-unattended` / `sai-direct-build-worker`)."
+**Build Command**: "The un-numbered `/sai-build` command (cards at `sai/commands/build/`) that chains the implement segment, one the review segment pass, an assessment of its findings, and a second run of the implement segment for the findings it selects, in one session for a disk-resolved change name, with no approval between segments. Not the explore crystallization-close **Direct Build - Unattended** lane (`direct-build-unattended` / `sai-direct-build-worker`)."
 *Avoid*: sai-9-build, implement-apply macro, batch apply, build worker, Direct Build - Unattended, direct-build-unattended, sai-direct-build-worker
 
-**Plan Command**: "The un-numbered `/sai-plan` command (cards at `sai/commands/plan/`) that chains `/sai-1-spec` and `/sai-2-design` as **Segments** in one session from a change document or a change that already has its specs, with no approval between segments; `/sai-1-spec` and `/sai-2-design` are always unattended goal-driven commands outside the shared orchestration."
+**Plan Command**: "The un-numbered `/sai-plan` command (cards at `sai/commands/plan/`) that chains the spec segment and the design segment as **Segments** in one session from a change document or a change that already has its specs, with no approval between segments; the spec segment and the design segment are always unattended goal-driven commands outside the shared orchestration."
 *Avoid*: plan pipeline, sai-0-plan, interactive spec, supervised spec phase
 
 **Segment**: "One phase run inside a composition, such as the spec or design segment of `/sai-plan`, whose coordinator card is followed in the composing session and whose artifacts on disk are its only interface to the next segment."
@@ -114,7 +114,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **GREEN Conflict**: "The state where a **GREEN Worker** cannot make the RED worker's tests pass within bounded, test-file-untouching iteration, so it halts and reports to the coordinator for a human to decide whether the fault is the implementation, the test, or the interface."
 *Avoid*: test failure, GREEN failure, broken test, unpassable step
 
-**GREEN Worker**: "The `/sai-3-implement` managed worker (`sai-3-green-worker`) that lives for the whole run and writes each step's production code, leaving the plan tests and the stub signatures as they are and forbidden from creating or modifying any test file; dispatched through the worker-matrix on the budget tier."
+**GREEN Worker**: "The the implement segment managed worker (`sai-3-green-worker`) that lives for the whole run and writes each step's production code, leaving the plan tests and the stub signatures as they are and forbidden from creating or modifying any test file; dispatched through the worker-matrix on the budget tier."
 *Avoid*: implementation dispatch, impl agent, code worker, build dispatch, GREEN dispatch
 
 **Handle**: "The harness-native resumable identifier the coordinator captures at dispatch return and retains before any guard snapshot or continuation."
@@ -135,7 +135,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Managed Worker**: "A phase worker whose agent and harness-specific registration are installed and tracked by the shared-AI installer. The user owns the tunable frontmatter (`model` and `effort` for Claude; `model` and optional `variant` for opencode agents): the installer preserves those lines on every update while overwriting the managed body and non-tunable frontmatter."
 *Avoid*: worker agent, installer worker, managed agent
 
-**Manual Verification**: "The closing section of `design.md` listing the checks that are cheap by hand and expensive to automate — generated-artifact drift and end-to-end smoke — naming the middle tier between automated tests and `/sai-4-review`."
+**Manual Verification**: "The closing section of `design.md` listing the checks that are cheap by hand and expensive to automate — generated-artifact drift and end-to-end smoke — naming the middle tier between automated tests and the review segment."
 *Avoid*: QA checklist, manual QA, smoke test section, verification steps
 
 **Model Variant**: "An OpenCode model-specific settings modifier (such as `low`, `high`, or `max`) exposed by a model record's `variants` object in the opencode CLI model catalog and selectable per model through the post-setup model customizer; materialized as the separate optional `variant` frontmatter line on opencode agents (opencode commands keep the single-line `model` frontmatter with `#variant` suffix), it is the model-specific successor of the retired shared `effort` UI concept."
@@ -183,19 +183,19 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Recovery Policy**: "The optional static phase-adapter declaration that opts one routed invocation into the shared bounded same-worker recovery loop without choosing its budget."
 *Avoid*: retry policy, recovery budget, recovery dispatch
 
-**RED Worker**: "One of two managed workers that write failing tests and the interface stubs they import, with no production logic, dispatched through the worker-matrix on the budget tier: the **Plan RED Worker** and the fix RED (`sai-3-red-worker`), which writes the test of a review or audit finding during `/sai-3-implement`."
+**RED Worker**: "One of two managed workers that write failing tests and the interface stubs they import, with no production logic, dispatched through the worker-matrix on the budget tier: the **Plan RED Worker** and the fix RED (`sai-3-red-worker`), which writes the test of a review or audit finding during the implement segment."
 *Avoid*: test dispatch, test agent, test-first subagent, RED writer
 
-**Plan RED Worker**: "The `/sai-2-design` managed worker (`sai-2-red-worker`, card `sai/commands/design/red-worker.md`, own model) that writes once, for the whole change, the interface stubs and the failing **Plan Tests** that `tasks.md` names; telemetry attributes it to Design."
+**Plan RED Worker**: "The the design segment managed worker (`sai-2-red-worker`, card `sai/commands/design/red-worker.md`, own model) that writes once, for the whole change, the interface stubs and the failing **Plan Tests** that `tasks.md` names; telemetry attributes it to Design."
 *Avoid*: design RED, test author, oracle writer
 
-**Plan Tests**: "The failing tests that `/sai-2-design` leaves in code and commits failing, never skipped, identified per step by the `**Tests**` field of `tasks.md`; `/sai-3-implement` and `/sai-build` turn them green step by step, and they are the plan's test oracle and review surface."
+**Plan Tests**: "The failing tests that the design segment leaves in code and commits failing, never skipped, identified per step by the `**Tests**` field of `tasks.md`; the implement segment and `/sai-build` turn them green step by step, and they are the plan's test oracle and review surface."
 *Avoid*: prose test contract, interfaces assertions, skeleton tests
 
 **Closure Criterion**: "The checkable completion condition of a `tasks.md` step that has no meaningful test (documentation, prompts, configuration); GREEN satisfies it and the review checks that it holds."
 *Avoid*: acceptance note, done condition
 
-**Red by Assertion**: "The state of a test that fails because an assertion on the behavior under test does not hold, not because of a compile, import, or fixture error; `/sai-2-design` accepts a plan test only in this state, or as a marked regression guard."
+**Red by Assertion**: "The state of a test that fails because an assertion on the behavior under test does not hold, not because of a compile, import, or fixture error; the design segment accepts a plan test only in this state, or as a marked regression guard."
 *Avoid*: failing test, red test
 
 **Schema Template Authority**: "The requirement that OpenSpec schema scaffolds under `openspec/schemas/sai-workflow/templates/` remain descriptive discovery surfaces that point at command-owned write-time contracts under `sai/commands/**` via a final Write-time authority HTML comment, rather than duplicating field bodies or severity rules."
@@ -226,7 +226,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Routing Diagnosis**: "Exactly one of the three coordinator routing labels for a non-clean closure — `worker-authored failure`, `coordinator rejection`, or `continuation/transport loss` — distinct from worker **Failure Class**."
 *Avoid*: routing cause, diagnosis class, failure class
 
-**Routing Difficulty**: "One of the three tokens (`low`, `medium`, `high`) on a step's `**Routing**` line stating how hard the step is for the implementer to finish from its plan, its tests, and the signatures of `design.md` `## Target State`; `sai-3-implement` uses it to decide how much production code to write, and an unsure design chooses the higher value."
+**Routing Difficulty**: "One of the three tokens (`low`, `medium`, `high`) on a step's `**Routing**` line stating how hard the step is for the implementer to finish from its plan, its tests, and the signatures of `design.md` `## Target State`; the implement segment uses it to decide how much production code to write, and an unsure design chooses the higher value."
 *Avoid*: routing complexity, effort estimate, step complexity
 
 **Routing Line**: "The per-step `**Routing**: category=<category> · context=<context> · difficulty=<difficulty>` keyword line on `tasks.md` (key=value tagged, not positional) that records the step's kind of work, the context the implementer must load, and how hard the step is for the implementer, judged by purpose at design time."
@@ -244,7 +244,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Target State**: "The single leading review section of `design.md` presenting the change's finished shape as one concrete artifact, readable without any `## Step N` section; authored and persisted by the design phase."
 *Avoid*: end state, final shape, goal state, summary section
 
-**Test Command**: "The mandatory `## Implementation Context` field carrying the directly executable command that runs this project's tests plus its parameterised scoping idiom, derived by `/sai-2-design` from codebase research and read by the `/sai-3-implement` coordinator, which finds the project's suites and the scoping idiom for the step tests there."
+**Test Command**: "The mandatory `## Implementation Context` field carrying the directly executable command that runs this project's tests plus its parameterised scoping idiom, derived by the design segment from codebase research and read by the the implement segment coordinator, which finds the project's suites and the scoping idiom for the step tests there."
 *Avoid*: run command, test runner, test script, testing command, suite command
 
 **Tool Fence**: "The Claude Code `allowed-tools` frontmatter list on a routed coordinator entrypoint that grants the coordinator's declared lifecycle tools while excluding capabilities outside that entrypoint's contract; opencode carries no equivalent and keeps the prose contract."
@@ -282,8 +282,8 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - A **Boot Request**, a **Command Bootstrap**, and a **Harness Boot Adapter** are retired: a /sai-* wrapper forwards its `InvocationEnvelope` straight to its **Command Card**.
 - A **Command Card** belongs to exactly one `/sai-*` command and is either routed, with coordinator and worker surfaces, or utility, with a body-only surface.
 - A **Phase Adapter**, a **Phase Policy**, and the **Orchestration Core** are retired: each goal-driven card states its own lifecycle, and harness-specific dispatch lives in the standalone worker bindings.
-- The **Build Command** orders `/sai-3-implement`, `/sai-4-review`, and a second `/sai-3-implement` run in one session; it is not a distinct worker identity. `/sai-deep-review` orders `/sai-4-review`, the activated audits, an Assessment pass, and a `/sai-3-implement` run the same way.
-- The **Plan Command** orders `/sai-1-spec` and `/sai-2-design` in one session, runs both **Segments** unattended through the shared plan cycle, records its **Assumptions** in its run directory and closing report only, and is what the explore `Plan - Unattended` route follows.
+- The **Build Command** orders the implement segment, the review segment, and a second run of the implement segment in one session; it is not a distinct worker identity. `/sai-deep-review` orders the review segment, the activated audits, an Assessment pass, and a run of the implement segment the same way.
+- The **Plan Command** orders the spec segment and the design segment in one session, runs both **Segments** unattended through the shared plan cycle, records its **Assumptions** in its run directory and closing report only, and is what the explore `Plan - Unattended` route follows.
 - A **File Manifest** belongs to one **Target State** and answers which files will change.
 - A **File Manifest** is derived by a deterministic net fold over the per-step **File Change Type** tokens of a change's `tasks.md`; `tasks.md` remains the authority for per-step tokens and step attribution.
 - An **Envelope Contract Violation** is a **Failure Class** when a nested result cannot be trusted under its closed output shape.
@@ -296,7 +296,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - A **Progress Event** reports completed step ids from a worker to the coordinator.
 - An **Artifact Review** is performed only by the manual `sai-explore` post-crystallization **Review Engine** or the incremental review rounds of the plan coordinators; workers consume its external findings and never form a second review surface.
 - A **Pipeline Selector** closes every crystallization turn and, after a clean Direct Build (unattended) slice completion while pending slices remain, is re-presented for the next per-slice authorization; `Plan (unattended)` follows the **Plan Command**, `Direct Build (unattended)` starts the direct implementation lane, and `Manual` starts none and leaves later execution to an explicit request.
-- A **Test Command** belongs to one change's `## Implementation Context`, the only field of that section, and is read by the `/sai-3-implement` coordinator.
+- A **Test Command** belongs to one change's `## Implementation Context`, the only field of that section, and is read by the the implement segment coordinator.
 - An **Intent Reconciliation** compares a **Backfilled Change**'s verified diff with its optional intent statement and never treats the two sources as interchangeable evidence.
 - An **Intent Reconciliation** reports **Scope Drift** for evidenced work that the intent statement does not name, while still allowing the evidence-backed behavior to be specced.
 - A **Review-Loop Token** firing enters the per-change review loop over the **Tracked Crystallized Set**; when that set is empty the token yields a one-line acknowledgment instead of any iteration.
@@ -338,7 +338,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 
 ## Example dialogue
 
-> **Dev:** I implemented this feature directly on main and forgot to run `/sai-1-spec` first. How do I document it now?
+> **Dev:** I implemented this feature directly on main and forgot to run `/sai-plan` first. How do I document it now?
 > **Domain expert:** Run `/sai-backfill my-feature` against the diff. It will write `proposal.md`, `specs/**/*.md`, and a `.openspec.yaml` with `backfilled: true`. The flag tells `/sai-archive` to skip the `design.md`/`tasks.md` check, since you never produced them.
 
 ## Flagged ambiguities

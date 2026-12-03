@@ -66,9 +66,7 @@
         "sai-4-review-worker": "worker-research"
       },
       "commands": {
-        "sai-1-spec": "spec-command", "sai-2-design": "design-command", "sai-plan": "plan-command", "sai-3-implement": "implement-command",
-        "sai-4-review": "review-command", "sai-build": "build-command", "sai-deep-review": "deep-review-command",
-        "sai-5-security": "security-command", "sai-6-performance": "performance-command", "sai-7-accessibility": "accessibility-command",
+        "sai-plan": "plan-command", "sai-build": "build-command", "sai-deep-review": "deep-review-command",
         "sai-commit": "commit-command", "sai-archive": "archive-command",
         "sai-backfill": "backfill-command", "sai-merge": "merge-command", "sai-direct-build": "direct-build-command",
         "sai-explore": "explore-command", "sai-retire-docs": "utility-write",
@@ -123,12 +121,12 @@
         "bindingStem": "spec",
         "claudeAgent": {
           "agentName": "sai-1-spec-proposal-worker",
-          "description": "Spec-proposal worker for /sai-1-spec, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
+          "description": "Spec-proposal worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
           "model": "sonnet",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Spec-proposal worker for /sai-1-spec, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
+          "description": "Spec-proposal worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -140,12 +138,12 @@
         "bindingStem": "design",
         "claudeAgent": {
           "agentName": "sai-2-design-worker",
-          "description": "Design worker for /sai-2-design, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
+          "description": "Design worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
           "model": "sonnet",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Design worker for /sai-2-design, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
+          "description": "Design worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -157,12 +155,12 @@
         "bindingStem": "security",
         "claudeAgent": {
           "agentName": "sai-5-security-worker",
-          "description": "Security-audit worker for /sai-5-security and /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
+          "description": "Security-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
           "model": "opus",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "Security-audit worker for /sai-5-security and /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
+          "description": "Security-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -174,12 +172,12 @@
         "bindingStem": "performance",
         "claudeAgent": {
           "agentName": "sai-6-performance-worker",
-          "description": "Performance-audit worker for /sai-6-performance and /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
+          "description": "Performance-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
           "model": "opus",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "Performance-audit worker for /sai-6-performance and /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
+          "description": "Performance-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -191,12 +189,12 @@
         "bindingStem": "accessibility",
         "claudeAgent": {
           "agentName": "sai-7-accessibility-worker",
-          "description": "Accessibility-audit worker for /sai-7-accessibility and /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
+          "description": "Accessibility-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
           "model": "opus",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "Accessibility-audit worker for /sai-7-accessibility and /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
+          "description": "Accessibility-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -295,12 +293,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-3-red-worker",
-          "description": "RED worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
+          "description": "RED worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
           "model": "haiku",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "RED worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
+          "description": "RED worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -313,12 +311,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-3-green-worker",
-          "description": "GREEN worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
+          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
           "model": "haiku",
           "effort": "xhigh"
         },
         "opencodeAgent": {
-          "description": "GREEN worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
+          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -330,12 +328,12 @@
         "bindingStem": "review",
         "claudeAgent": {
           "agentName": "sai-4-review-worker",
-          "description": "Review worker for /sai-4-review, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
+          "description": "Review worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
           "model": "opus",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "Review worker for /sai-4-review, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
+          "description": "Review worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
           "model": "opencode-go/gpt-5.6-luna",
           "variant": "max"
         }
@@ -348,12 +346,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-2-red-worker",
-          "description": "Plan RED worker for /sai-2-design and /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
+          "description": "Plan RED worker for /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
           "model": "sonnet",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Plan RED worker for /sai-2-design and /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
+          "description": "Plan RED worker for /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -1465,6 +1463,20 @@
     { "id": "retired-opencode-generic-budget", "destination": { "class": "agents", "path": "budget.md" }, "harnesses": ["opencode"], "managedHashes": ["0d81189b45b313e091bc9150a8c4a9baff2d3dc04b8dce8a96e2db7e6823ef1d", "3c6e04d876449c50f30a71c6d262381909758ffac89300ef4d94aaa46f20b4ea", "4f6fc6fbe8846ec9624edcf191128db7bdcd9da4cee60154a7b6baad86d3149e", "799a1e9e6d0dc716365069af6bd0dbe01e79b457e476c3817d27effcaa833dcc", "b478174258b6844b0796740bb2ca5cfb732d68826ad9afad3789fefef8c83907", "d1d1dc939531794f37f6588a99a7147744e022aef8db9952fb8da595fe01e902"], "managedBodyHashes": ["1eef6150458f37dc6bef034ca2290454593574ce511034d05b2654755cd24bd4", "c3542681f465831c6fafceba6601a1b8f4a452dc13b512a292b96199defd1965", "cb4ac0595936e85ccf4e638d0a5e45c1752df933b37e9f31b22c0fee71d6ea11", "e5928a8e4696a6f17974bdcad74808d954f6c9f88f77bfd346912e1093ea6cbd", "f411e99ebc9a4e90e7e74ae13770810ac894f950a9497506998b46af84819472"], "tunableKeys": ["model", "variant"] },
     { "id": "retired-sai-pr-claude", "destination": { "class": "commands", "path": "sai-pr.md" }, "harnesses": ["claude"], "managedHashes": ["c0571888d02f3a4d5cb92c2c9328c37ac42453703db3592e871f049b495d0dfa", "895c177fa529659d34d0d94344775cc3779d7236ec6c3671012de4ec708f33d9"] },
     { "id": "retired-sai-pr-opencode", "destination": { "class": "commands", "path": "sai-pr.md" }, "harnesses": ["opencode"], "managedHashes": ["b5464e822849b6499d4054c4acaa62df4b6d699beda80f48c44ada59a6922c68", "757f4406f2db41f40744bd3dd0b4055441a90d90d5d2618497e93637bdd8c12b"] },
+    { "id": "retired-sai-1-spec-claude", "destination": { "class": "commands", "path": "sai-1-spec.md" }, "harnesses": ["claude"], "managedHashes": ["34c3a5fad948127175ccd83de474b32d5bb318edf34a5a3577f19d3f138fdc8a"] },
+    { "id": "retired-sai-2-design-claude", "destination": { "class": "commands", "path": "sai-2-design.md" }, "harnesses": ["claude"], "managedHashes": ["acbbeeea81f32f93ed0243b2aa8ae85fb09b097f0f3bb4cc94843179097a4290"] },
+    { "id": "retired-sai-3-implement-claude", "destination": { "class": "commands", "path": "sai-3-implement.md" }, "harnesses": ["claude"], "managedHashes": ["41b8ed1318fd5ae5e0781f68232f7466ff59eeb60da6274906d56834bb037f01"] },
+    { "id": "retired-sai-4-review-claude", "destination": { "class": "commands", "path": "sai-4-review.md" }, "harnesses": ["claude"], "managedHashes": ["8ad8250e072465abe70ba426d90d9f64336d120a047ce19e296d02b2cfaffe4b"] },
+    { "id": "retired-sai-5-security-claude", "destination": { "class": "commands", "path": "sai-5-security.md" }, "harnesses": ["claude"], "managedHashes": ["06a8bd416a2bad5968428a008c6eb3aeb5e97d4467074392fb764c2c353b3779"] },
+    { "id": "retired-sai-6-performance-claude", "destination": { "class": "commands", "path": "sai-6-performance.md" }, "harnesses": ["claude"], "managedHashes": ["9e0435e98fd62ee163d3316b78743bf9c54780a6eb381a837bc8f8c0a8ac515c"] },
+    { "id": "retired-sai-7-accessibility-claude", "destination": { "class": "commands", "path": "sai-7-accessibility.md" }, "harnesses": ["claude"], "managedHashes": ["1df8c07a45759f58adf0738b8a166c181b09dbdd7e745d2144db96c9c8b39134"] },
+    { "id": "retired-sai-1-spec-opencode", "destination": { "class": "commands", "path": "sai-1-spec.md" }, "harnesses": ["opencode"], "managedHashes": ["0ff1dde92af1d8118e55137d52db24b2671a9a7074c243253ac48083e152cd27"] },
+    { "id": "retired-sai-2-design-opencode", "destination": { "class": "commands", "path": "sai-2-design.md" }, "harnesses": ["opencode"], "managedHashes": ["780b90bab4a1d2c0f012a9436b232ad916bcb3068e9dbb79dacb8c0bebfd5c6b"] },
+    { "id": "retired-sai-3-implement-opencode", "destination": { "class": "commands", "path": "sai-3-implement.md" }, "harnesses": ["opencode"], "managedHashes": ["e385844021335db4bc1e9e5db5e367b81f904cbcfd0e57899f5e8861bca38258"] },
+    { "id": "retired-sai-4-review-opencode", "destination": { "class": "commands", "path": "sai-4-review.md" }, "harnesses": ["opencode"], "managedHashes": ["d374855cbeebd7778c5cd8de1c0bc137ee49e3cdeb7cb15ec399a5b7f5e9193f"] },
+    { "id": "retired-sai-5-security-opencode", "destination": { "class": "commands", "path": "sai-5-security.md" }, "harnesses": ["opencode"], "managedHashes": ["f95b7a2c2591ff5935e20aabbfed652fc8d13aa74597d6eda07058def4f88d59"] },
+    { "id": "retired-sai-6-performance-opencode", "destination": { "class": "commands", "path": "sai-6-performance.md" }, "harnesses": ["opencode"], "managedHashes": ["612098bcdf9dbcc3923f051b5debc2acb8cb284ad3bc8ff7b907dd5fa66918e6"] },
+    { "id": "retired-sai-7-accessibility-opencode", "destination": { "class": "commands", "path": "sai-7-accessibility.md" }, "harnesses": ["opencode"], "managedHashes": ["9cc7626f437c2c0b17a9a78969ae973c3767965af78d22dba98427bc62bf2cef"] },
     { "id": "retired-pr-body", "destination": { "class": "sai", "path": "commands/pr/body.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["634f3094b588e912e2ede4d7273afcb15f25f48437caddd3ccac56d701da32f4"] },
     { "id": "retired-pr-bootstrap", "destination": { "class": "sai", "path": "commands/pr/command-bootstrap.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["39709b33c1b6a487596eaea9d7ad8eab7d3f5b9625fe5eeda5a5ff9429d63f09"] },
     { "id": "retired-pr-instructions", "destination": { "class": "sai", "path": "commands/pr/instructions.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["64d7a151bd92028ca357b508a34683c098de12dd1ff661767f7289963e0da5bf"] },

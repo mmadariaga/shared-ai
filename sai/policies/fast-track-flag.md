@@ -43,8 +43,7 @@ These divergences are intentional and stay byte-stable; do not "unify" them:
   (phase-owned parse, no banner). Standalone, it keeps its interview as user
   questions; the flag skips exactly the generated reconciliation questions,
   the spec-conflict decision, and the change-name confirmation.
-- `/sai-1-spec`, `/sai-2-design`, `/sai-plan`, `/sai-deep-review`, `/sai-build`,
-  `/sai-3-implement`, and `/sai-4-review` accept and ignore an explicit
+- `/sai-plan`, `/sai-deep-review`, and `/sai-build` accept and ignore an explicit
   `--fast-track` token: they commit locally by
   invocation and ask for no approval, so the token activates nothing and
   prints no banner. Runs with and without the token behave identically.

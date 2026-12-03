@@ -89,7 +89,7 @@ test('canonical manifest keeps worker projections interface returns the required
 });
 
 test('Claude design coordinator uses sonnet with high effort', () => {
-  const wrapper = fs.readFileSync(path.join(repoRoot, 'commands', 'claude', 'sai-2-design.md'), 'utf8');
+  const wrapper = fs.readFileSync(path.join(repoRoot, 'commands', 'claude', 'sai-plan.md'), 'utf8');
   assert.match(wrapper, /^model:\s*sonnet\s*$/m);
   assert.match(wrapper, /^effort:\s*high\s*$/m);
 });

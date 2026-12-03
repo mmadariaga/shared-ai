@@ -65,7 +65,7 @@ test('the design coordinator runs the plan RED phase and accepts only tests that
 
 test('the implement coordinator stops on an earlier-format plan and checks the plan tests at start', () => {
   const implement = read('sai/commands/implement/coordinator.md');
-  assert.match(implement, /its plan has no plan tests\. Run \/sai-2-design \{name\} again\./);
+  assert.match(implement, /its plan has no plan tests\. Run \/sai-plan \{name\} again to redo the design\./);
   assert.match(implement, /obstacle `plan-tests`/);
   assert.match(implement, /the fix RED only when a finding needs a test/);
 });

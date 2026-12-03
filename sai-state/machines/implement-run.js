@@ -1,6 +1,6 @@
 'use strict';
 
-// implement-run@1 — the run state of `/sai-3-implement`: the coordinator's
+// implement-run@1 — the run state of the implement segment (`/sai-build`): the coordinator's
 // memory outside its context window. It survives a context compaction and lets
 // the coordinator resume. The generic run core (attempt budget, escalation,
 // answers, records, close) lives in `run-core.js`; this machine adds the

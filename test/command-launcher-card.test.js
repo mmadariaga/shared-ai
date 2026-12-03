@@ -7,13 +7,6 @@ const path = require('node:path');
 
 const repoRoot = path.join(__dirname, '..');
 const commands = [
-  ['sai-1-spec.md', 'spec'],
-  ['sai-2-design.md', 'design'],
-  ['sai-3-implement.md', 'implement'],
-  ['sai-4-review.md', 'review'],
-  ['sai-5-security.md', 'security'],
-  ['sai-6-performance.md', 'performance'],
-  ['sai-7-accessibility.md', 'accessibility'],
   ['sai-archive.md', 'archive'],
   ['sai-backfill.md', 'backfill'],
   ['sai-build.md', 'build'],
@@ -33,9 +26,9 @@ const commands = [
 // command bootstrap. Most commands load a `coordinator.md`; the five utility
 // commands (explore, retire-docs, retrospective, status, worktree) load their `body.md`. The
 // three audits share one coordinator, `sai/commands/audit/coordinator.md`.
-const AUDIT_WRAPPERS = new Set(['sai-5-security.md', 'sai-6-performance.md', 'sai-7-accessibility.md']);
+const AUDIT_WRAPPERS = new Set([]);
 const DIRECT_COORDINATOR = new Set([
-  'sai-1-spec.md', 'sai-2-design.md', 'sai-plan.md', 'sai-3-implement.md', 'sai-4-review.md', 'sai-build.md',
+  'sai-plan.md', 'sai-build.md',
   'sai-deep-review.md', 'sai-direct-build.md', 'sai-merge.md', 'sai-commit.md', 'sai-archive.md', 'sai-backfill.md', ...AUDIT_WRAPPERS,
 ]);
 const BODY_WRAPPERS = new Set(['sai-explore.md', 'sai-retire-docs.md', 'sai-retrospective.md', 'sai-status.md', 'sai-worktree.md']);
@@ -104,7 +97,9 @@ function fetchLines(source) {
 
 test('baseline fixture captures the pre-change directive inventory', () => {
   const fixture = JSON.parse(read('fixtures/thin-command-wrappers-baseline.json'));
-  assert.deepEqual(fixture.command_files, commands.map(([file]) => file));
+  // The baseline records the pre-change inventory, which led with the seven numbered wrappers now retired.
+  const RETIRED_NUMBERED = ['sai-1-spec.md', 'sai-2-design.md', 'sai-3-implement.md', 'sai-4-review.md', 'sai-5-security.md', 'sai-6-performance.md', 'sai-7-accessibility.md'];
+  assert.deepEqual(fixture.command_files, [...RETIRED_NUMBERED, ...commands.map(([file]) => file)]);
   for (const harness of ['claude', 'opencode']) {
     for (const [file] of commands) {
       assert.ok(Array.isArray(fixture.wrappers[harness][file]),
@@ -247,11 +242,7 @@ test('change and status pickers use only arguments_value and preserve the empty-
 });
 
 const DIRECT_COORDINATOR_COORDINATOR = {
-  'sai-1-spec.md': 'Fetch `@sai/commands/spec/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
-  'sai-2-design.md': 'Fetch `@sai/commands/design/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-plan.md': 'Fetch `@sai/commands/plan/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
-  'sai-3-implement.md': 'Fetch `@sai/commands/implement/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
-  'sai-4-review.md': 'Fetch `@sai/commands/review/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-build.md': 'Fetch `@sai/commands/build/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-deep-review.md': 'Fetch `@sai/commands/deep-review/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-direct-build.md': 'Fetch `@sai/commands/direct-build/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
@@ -259,9 +250,6 @@ const DIRECT_COORDINATOR_COORDINATOR = {
   'sai-commit.md': 'Fetch `@sai/commands/commit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-archive.md': 'Fetch `@sai/commands/archive/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
   'sai-backfill.md': 'Fetch `@sai/commands/backfill/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
-  'sai-5-security.md': 'Fetch `@sai/commands/audit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
-  'sai-6-performance.md': 'Fetch `@sai/commands/audit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
-  'sai-7-accessibility.md': 'Fetch `@sai/commands/audit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.',
 };
 
 test('the direct-coordinator wrappers fetch the harness skill and their coordinator directly, with no boot adapter or bootstrap', () => {
@@ -369,12 +357,12 @@ test('final wrappers: all known labelled argument lines are absent after the env
   }
 });
 
-test('final wrappers: source wrapper directories contain 22 sai files plus all three backlog commands and to-pr, and no budget wrapper', () => {
+test('final wrappers: source wrapper directories contain 15 sai files plus all three backlog commands and to-pr, and no budget wrapper', () => {
   for (const harness of ['claude', 'opencode']) {
     const dir = path.join(repoRoot, 'commands', harness);
     const files = fs.readdirSync(dir);
-    assert.equal(files.filter(file => file.startsWith('sai-')).length, 22, `${harness} should retain exactly 22 sai wrappers`);
-    assert.equal(files.length, 26, `${harness} wrapper directory should contain 26 files`);
+    assert.equal(files.filter(file => file.startsWith('sai-')).length, 15, `${harness} should retain exactly 15 sai wrappers`);
+    assert.equal(files.length, 19, `${harness} wrapper directory should contain 19 files`);
     assert.ok(files.includes('to-backlog.md'), `${harness} should include conversation capture`);
     assert.ok(files.includes('from-backlog.md'), `${harness} should include conversation import`);
     assert.ok(files.includes('from-next-backlog-item.md'), `${harness} should include next-item selection and import`);

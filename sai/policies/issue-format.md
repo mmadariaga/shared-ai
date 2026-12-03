@@ -177,7 +177,7 @@ Before the document is written, check that every discussed-and-excluded topic wh
 detail goes beyond its non-goal has that detail here, and that every Scope or
 Non-goals line constrains the change. In a slice set each document carries only its
 own slice's notes. Omit when empty. Consumers read it as context: no requirement or
-scope derives from it, and `/sai-1-spec` and backfill copy it verbatim (no
+scope derives from it, and the spec segment and backfill copy it verbatim (no
 rewriting, summarizing, translating, or merging) into the `## Request Additional
 Notes` section of `proposal.md`.
 
@@ -224,9 +224,9 @@ stays directly after Maturity, ahead of this section.
 - `Specs:` — optional; `none — <reason>` declares that the change has no
   spec-level behavior (a pure refactor, tooling, or documentation change), with a
   reason after the dash. The crystallization agrees it with the user and no worker
-  decides it. Every phase then honors it: `/sai-1-spec` writes only `proposal.md`
-  and sets `skip_specs: true` in `.openspec.yaml`, `/sai-2-design` and
-  `/sai-3-implement` work from the proposal, `/sai-status` shows the specs as
+  decides it. Every phase then honors it: the spec segment writes only `proposal.md`
+  and sets `skip_specs: true` in `.openspec.yaml`, the design and
+  implement segments work from the proposal, `/sai-status` shows the specs as
   `skipped`, `/sai-archive` syncs no delta, and Direct Build backfills no spec. A
   document without the line keeps the rule that every phase requires at least one
   non-empty spec file, and files already under `specs/` win over the line.
