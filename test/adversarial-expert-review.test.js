@@ -225,8 +225,8 @@ test('a failed worker report and an unverified document copy never leave a corre
   assert.match(checkpoint, /Document mode reverts nothing, because the worker wrote only the report directory/);
   assert.match(checkpoint, /A copy that does not match its hash, or that fails the check, is discarded and its stored document stays \(E7\); the finding counts as discarded in the closing report/);
   const design = read('sai/commands/design/coordinator.md');
-  assert.match(design, /created through the installed binding that policy § The checkpoint names/);
-  assert.doesNotMatch(design, /Fetch\?? `@sai\/orchestration\/workers\/bindings\/adversarial-expert-review-worker\.md`/,
+  assert.doesNotMatch(design, /adversarial-expert-review/, 'the design segment has no checkpoint: the plan stage owns the review');
+  assert.doesNotMatch(read('sai/commands/plan/coordinator.md'), /Fetch\?? `@sai\/orchestration\/workers\/bindings\/adversarial-expert-review-worker\.md`/,
     'the binding is single-sourced in the policy');
 });
 
@@ -234,15 +234,16 @@ test('each checkpoint sits where its command can keep or revert before settling'
   const plan = read('sai/commands/plan/coordinator.md');
   assert.match(plan, /## Expert review answer/);
   assert.match(plan, /`--expert-review \[no\|auto\|ask\]`/);
-  assert.match(plan, /handing it the valid research pointers of the cycle's Research hand-over for its brief and its own `--expert-review <no\|auto\|ask>` argument/);
+  assert.match(plan, /handing it the valid research pointers of the cycle's Research hand-over for its brief/);
 
   const design = read('sai/commands/design/coordinator.md');
   assert.match(design, /Take `--expert-review <no\|auto\|ask>` out too/);
-  const checkpoint = design.slice(design.indexOf('**Expert review checkpoint.**'), design.indexOf('**Commit paths.**'));
-  assert.match(checkpoint, /after the last review round and before the commits/);
-  assert.match(checkpoint, /the product as this segment's commit paths of the two commits below/);
-  assert.match(checkpoint, /red-by-assertion acceptance/);
-  assert.match(checkpoint, /expert_review_checkpoint/);
+  const planStage = plan.slice(plan.indexOf('## Plan stage'), plan.indexOf('## Close'));
+  assert.match(planStage, /runs once, after the design segment completed/);
+  assert.match(planStage, /Expert review of the whole plan \(when the answer is `auto` or `ask`\)/);
+  assert.match(planStage, /kind=expert_review_checkpoint --set value=<done\|skipped>/);
+  assert.ok(planStage.indexOf('Temporary commit T1') < planStage.indexOf('Expert review of the whole plan') &&
+    planStage.indexOf('Expert review of the whole plan') < planStage.indexOf('Final commit'), 'the plan stage orders the commit, the review, and the final commit');
 
   const build = read('sai/commands/build/coordinator.md');
   assert.match(build, /--expert-review takes no, auto or ask\./);

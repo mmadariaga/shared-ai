@@ -30,12 +30,12 @@ The coordinators `sai/commands/spec/coordinator.md` and `sai/commands/design/coo
 
 ### Requirement: /sai-1-spec and /sai-2-design refine from feedback in the same cycle
 
-`/sai-1-spec {name} {feedback}` on a change with `proposal.md` or specs SHALL run the same unattended cycle with the feedback as its input: worker edit, mechanical checks, review rounds, and commit. `/sai-2-design {name} {feedback}` on a change that has `design.md` SHALL do the same for the design artifacts, regenerating `tasks.md` and `interfaces.md` from the result. Feedback that does not hold against the artifacts or the code SHALL leave the artifacts unchanged for it and be named, with the reason, in the report.
+`/sai-1-spec {name} {feedback}` on a change with `proposal.md` or specs SHALL run the same unattended cycle with the feedback as its input: worker edit and mechanical checks, with no review round and no commit of its own. `/sai-2-design {name} {feedback}` on a change that has `design.md` SHALL do the same for the design artifacts, regenerating `tasks.md` and `interfaces.md` from the result. Feedback that does not hold against the artifacts or the code SHALL leave the artifacts unchanged for it and be named, with the reason, in the report.
 
 #### Scenario: spec feedback runs the full cycle
 
 - **WHEN** `/sai-1-spec {name} {feedback}` runs on a change with existing specs
-- **THEN** the worker applies the feedback, the checks and review rounds run, and the segment commits its own paths
+- **THEN** the worker applies the feedback, the checks run, and the segment leaves its paths on disk for the plan stage without a review round or a commit
 
 ### Requirement: /sai-2-design approves the specs and requires them
 
@@ -67,7 +67,7 @@ The spec steps SHALL be delivered by pointer through the linear machine `spec-st
 
 ### Requirement: Spec and design segments close with their own lines
 
-A completed spec segment SHALL print the decision summary, the consistency warnings, the assumptions, the pending findings, the scope observations, the skipped checks, and the commit outcome, and end with exactly ``Spec done in openspec/changes/{name}/. Review it and run `/sai-2-design {name}` in a new chat when ready.`` A completed design segment SHALL print its summary, the assumptions, the notices and spec corrections, the pending findings, the scope observations, the skipped checks, the overview result when asked, and the commit outcome, and end with exactly ``Design done in openspec/changes/{name}/. Run `/sai-3-implement {name}` **in a new chat** when ready.`` The design segment SHALL NOT print an Architecture Snapshot and SHALL NOT keep a copy of the previous `design.md` for that print. A segment that failed, stopped, or ended on an unanswered escalation SHALL end with its report and no closing line. Inside `/sai-plan` the plan closing line SHALL replace both.
+A completed spec segment SHALL print the decision summary, the consistency warnings, the assumptions, the scope observations, the skipped checks, and that its paths are left on disk for the plan commit, and end with exactly ``Spec done in openspec/changes/{name}/. Review it and run `/sai-2-design {name}` in a new chat when ready.`` A completed design segment SHALL print its summary, the assumptions, the notices and spec corrections, the scope observations, the skipped checks, the overview result when asked, and that its paths are left on disk for the plan commit, and end with exactly ``Design done in openspec/changes/{name}/. Run `/sai-3-implement {name}` **in a new chat** when ready.`` The design segment SHALL NOT print an Architecture Snapshot and SHALL NOT keep a copy of the previous `design.md` for that print. A segment that failed, stopped, or ended on an unanswered escalation SHALL end with its report and no closing line. Inside `/sai-plan` the plan closing line SHALL replace both.
 
 #### Scenario: a completed spec segment prints the spec closing line
 
@@ -78,3 +78,12 @@ A completed spec segment SHALL print the decision summary, the consistency warni
 
 - **WHEN** `/sai-2-design` completes on its own
 - **THEN** its closing report carries no Architecture Snapshot and it ends with the `Design done in openspec/changes/{name}/.` line naming `/sai-3-implement {name}`
+
+### Requirement: Segments run no review round and make no commit
+
+The spec and design segments SHALL run no review round of their own and SHALL make no commit. Their paths SHALL stay on disk for the plan stage. The design segment's workers SHALL stay alive until the plan stage closes, because the expert feedback goes to the design worker.
+
+#### Scenario: a completed design segment inside the plan run leaves its paths uncommitted
+
+- **WHEN** the design segment completes inside `/sai-plan`
+- **THEN** it makes no commit, and its workers stay alive until the plan stage closes

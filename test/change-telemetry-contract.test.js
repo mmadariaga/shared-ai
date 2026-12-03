@@ -19,9 +19,11 @@ test('I7: the sai-workflow schema declares the optional telemetry artifact with 
 });
 
 test('I4: every plan review round file ends with the base-form Summary line', () => {
-  const cycle = read('sai/commands/plan/cycle.md');
-  assert.match(cycle, /End every round file with the line `Summary: High=<n> Medium=<n> Low=<n>`/);
-  assert.match(cycle, /state in that file is `open`/);
+  const plan = read('sai/commands/plan/coordinator.md');
+  // change-telemetry.js reads `reviews/{segment}-round-{k}.md` with segment `spec` or `design`.
+  assert.match(plan, /`reviews\/design-round-\{k\}\.md`/);
+  assert.match(plan, /ends the file with the line `Summary: High=<n> Medium=<n> Low=<n>`/);
+  assert.match(plan, /state is `open`/);
 });
 
 test('I5: both coordinators fetch the telemetry policy and record telemetry before their closing line', () => {

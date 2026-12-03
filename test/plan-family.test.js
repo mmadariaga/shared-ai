@@ -149,7 +149,9 @@ test('/sai-plan chains the spec and design coordinators as segments like /sai-bu
   assert.match(plan, /Only one of them exists: the change is partly present, which is neither a creation nor a complete set/);
   assert.match(plan, /Remove the partial artifact, then run \/sai-plan again with the change document\./);
   assert.match(plan, /do not start the design segment/);
-  assert.match(plan, /Review findings still pending after the third round do not stop the run/);
+  // The segments run no review round, so no segment finding is left pending between them.
+  assert.doesNotMatch(plan, /Review findings still pending after the third round/);
+  assert.match(plan, /leaves its paths on disk for the plan stage, with no review round and no commit of its own/);
   assert.match(plan, /A change left with specs and no design continues with `\/sai-plan \{name\}`/);
   assert.match(plan, /Cannot start \/sai-plan: pass a change document/);
   assert.match(plan, /Cannot start \/sai-plan for \{name\}: missing/);
@@ -241,14 +243,11 @@ test('the shared cycle owns the goal-driven rules for questions, checks, review,
   assert.match(cycle, /force majeure: escalate it at once/);
   assert.match(cycle, /A failing check is an obstacle of the segment \(identifier `checks`\), never a review finding/);
   assert.match(cycle, /A segment does not close while a check fails/);
-  assert.match(cycle, /Run at most 3 fix rounds, then run one final pass over the round-3 delta that only reports/);
-  assert.match(cycle, /Another round follows whenever the pass leaves open findings; a pass with no open finding ends the review/);
   assert.match(read('sai/policies/incremental-review.md'), /artifact review rounds of the spec and design plan segments/);
-  assert.match(cycle, /Findings that remain open after the third fix round are not a failure and not an obstacle, and nothing escalates/);
   assert.match(cycle, /git check-ignore -q <path>/);
   assert.match(cycle, /Never force-add with `-f`/);
   assert.match(cycle, /never push/);
-  assert.match(cycle, /When every commit path is ignored, close the segment without a commit and say so in the closing report/);
+  assert.match(cycle, /A segment makes no commit/);
   assert.match(cycle, /Fetch `@sai\/policies\/obstacle-escalation\.md`/);
   assert.match(cycle, /Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai\/policies\/obstacle-escalation\.md`/);
   assert.match(cycle, /hand-over file/);
