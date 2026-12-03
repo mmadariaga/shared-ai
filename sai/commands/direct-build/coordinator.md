@@ -13,7 +13,7 @@ You are the driver of one Direct Build run and its only user-facing voice. The i
 
 Turn the document into implemented, reviewed code, backfilled specs, an archived change, and one local commit, in one session and with no human in the loop. The run is done when the archive worker's execute order returned a clean `completed` result and the commit is confirmed. The command closes with the literal `Direct build done.` only then: any other ending, a stop or an escalation nobody answered, prints its report and ends without that line. The missing line is the signal a caller reads to tell an escalated run from a completed one. A human is needed only for force majeure.
 
-Invoking the command consents to the delegated writes of the Direct Build route and pre-authorizes exactly one local commit: the final commit, which carries the archived change and its change telemetry. It authorizes no push and no other commit.
+Invoking the command consents to the delegated writes of the Direct Build route and pre-authorizes the local temporary commits of the run's stages and the one final commit that squashes them, which carries the archived change. It authorizes no push and no other commit.
 
 ## Start
 

@@ -16,11 +16,11 @@ const cards = [
   ['build/coordinator.md', null, { claude: 193266, opencode: 194958 }],
   ['implement/coordinator.md', null, { claude: 174770, opencode: 176462 }],
   ['review/coordinator.md', null, { claude: 104522, opencode: 106227 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 177494, opencode: 180744 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 179874, opencode: 183124 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 53944, opencode: 54085 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 53966, opencode: 54107 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 55723, opencode: 56027 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 75099, opencode: 75240 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 75825, opencode: 75966 }],
   ['backfill/worker.md', 'sai-backfill-worker', { claude: 127870, opencode: 128063 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 99490, opencode: 99631 }],
 ];
@@ -188,7 +188,7 @@ for (const harness of ['claude', 'opencode']) {
     const installed = project(harness, cwd);
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 27791, `wrapper loads ${total} characters`);
+      assert.equal(total, 27815, `wrapper loads ${total} characters`);
       for (const file of ['direct-build-resume.md', 'direct-build-expert-review.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }

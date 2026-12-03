@@ -70,11 +70,11 @@ repository-artifact scope and its protected update protocols, and never create
 planning artifacts (`design.md`, `tasks.md`, `implementation.md`). The shared
 code-quality stack applies within the document's scope.
 
-## Functional fix loop
+## Finding continuations
 
-Explore reviews the resulting diff against the document's Capabilities and Edge
-cases and continues THIS same worker with findings when correction is needed.
-A continuation payload is an ordered finding list (or a verification note);
+Explore continues THIS same worker with findings when the suite gate reports
+new failures. A continuation payload is an ordered finding list (or a
+verification note);
 apply exactly the listed corrections within the document's scope, return the
 closed lifecycle result again, and add every touched path to
 `changed_files`. Do not re-plan, expand scope, or "improve" beyond findings.
@@ -100,6 +100,17 @@ result with the blocker and verified state. This branch does not change the
 ordered-findings continuation or its route-owned round limit, nor does it add a
 result status or payload field; preserve the lifecycle shapes and `changed_files`
 union below.
+
+**Expert-change list.** After build and backfill, the expert reviewer owns the
+code. Explore relays its corrections to THIS worker as one list, one entry per
+change with an identifier and its paths. Read each change against the
+document and answer it: `accept`, or `reject` with the concrete reason, one
+`<identifier>: accept|reject — <reason>` line per entry in `summary`. The list
+asks for verdicts only. A test change arrives with the expert's justification:
+reject it when it weakens or removes an assertion the document requires, even
+when the justification reads well. Leave every file as it is, add no change of your own,
+and return the ordinary closed lifecycle result with `changed_files` unchanged.
+A later list is the next feedback round of the same loop, answered the same way.
 
 **Decision-record order.** When Explore continues this worker with a decision-record order, write exactly the records and index entries it lists, as `@sai/policies/decision-record-creation.md` directs (Fetch it when the order names it). The order carries the families, numbers, titles, and paths, already checked against what exists and against the ignore rules. Records describe the code you implemented and cite any departure from the document's decision with its reason. Never edit an existing record. Return the ordinary closed lifecycle result and add every written path to `changed_files`; the order adds no requirement, scope, or result field.
 

@@ -59,6 +59,7 @@ test('start opens the run of one slice with its counters at zero', () => {
   assert.equal(result.run.change, 'demo');
   assert.equal(result.run.dir, RUN_DIR);
   assert.equal(result.run.fix_rounds, '0');
+  assert.equal(result.run.verify_rounds, '0');
   assert.equal(result.run.gate_rounds, '0');
   assert.equal(machine.transition(machine.initialState, { kind: 'start', dir: RUN_DIR }).rejected, 'change name required');
   assert.equal(machine.transition(result.state, start).rejected, 'ALREADY_RUNNING');
@@ -76,7 +77,11 @@ test('fields hold identifiers only and reject a free-text or malformed value', (
   assert.equal(set('fix_rounds', '2').run.fix_rounds, '2');
   assert.equal(set('gate_rounds', 3).run.gate_rounds, '3');
   assert.equal(set('gate_rounds', '-1').rejected, 'value is not valid for gate_rounds');
-  assert.equal(set('order_snapshot', 'x').rejected, 'field must be base_sha, slice_snapshot, route, fix_rounds, gate_rounds');
+  assert.equal(set('temp_head', BASE).run.temp_head, BASE);
+  assert.equal(set('squash_from', BASE).run.squash_from, BASE);
+  assert.equal(set('squash_from', 'HEAD').rejected, 'value is not valid for squash_from');
+  assert.equal(set('verify_rounds', '3').run.verify_rounds, '3');
+  assert.equal(set('order_snapshot', 'x').rejected, 'field must be base_sha, slice_snapshot, route, temp_head, squash_from, fix_rounds, verify_rounds, gate_rounds');
   assert.equal(machine.transition(machine.initialState, { kind: 'field', field: 'route', value: 'worker' }).rejected, 'run is not running');
 });
 
@@ -135,9 +140,19 @@ test('E3: an execute order in flight is uncertain until its check settles, and a
   assert.equal(machine.rewindView(done.state).hold, 'consumed');
   assert.equal(machine.transition(done.state, { kind: 'order', order: 'archive-execute', snapshot: 'order-snapshot-2' }).rejected, 'order already consumed');
 
-  const grants = machine.transition(machine.transition(done.state, { kind: 'consume', grant: 'archive-commit' }).state, { kind: 'consume', grant: 'telemetry-commit' });
-  assert.deepEqual(grants.run.consumed, ['archive-execute', 'archive-commit', 'telemetry-commit']);
-  assert.equal(machine.transition(done.state, { kind: 'consume', grant: 'push' }).rejected, 'grant must be archive-commit or telemetry-commit');
+  let grants = done.state;
+  for (const grant of ['stage-one-commit', 'stage-two-commit', 'final-commit']) grants = machine.transition(grants, { kind: 'consume', grant }).state;
+  assert.deepEqual(machine.project(grants).run.consumed, ['archive-execute', 'stage-one-commit', 'stage-two-commit', 'final-commit']);
+  assert.equal(machine.transition(done.state, { kind: 'consume', grant: 'archive-commit' }).rejected, 'grant must be stage-one-commit, stage-two-commit, final-commit');
+});
+
+test('a temporary commit holds no rewind, and the final commit holds it', () => {
+  const open = run(start).state;
+  let state = machine.transition(open, { kind: 'consume', grant: 'stage-one-commit' }).state;
+  state = machine.transition(state, { kind: 'consume', grant: 'stage-two-commit' }).state;
+  assert.equal(machine.rewindView(state).hold, '');
+  state = machine.transition(state, { kind: 'consume', grant: 'final-commit' }).state;
+  assert.equal(machine.rewindView(state).hold, 'consumed');
 });
 
 test('a backfill order leaves nothing consumed, so it never holds a rewind once settled', () => {
@@ -424,7 +439,8 @@ test('E4: a session that never stored a run state rejects every rewind past the 
 
 test('step-6c sits after the backfill execution and before Step 7, and the expert review fields are closed choices', () => {
   assert.deepEqual(machine.STEPS.slice(0, 6), ['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5']);
-  assert.deepEqual(machine.STEPS.slice(6), ['step-6', 'step-6c', 'step-7', 'step-8']);
+  assert.deepEqual(machine.STEPS.slice(6), ['step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
+  assert.equal(machine.transition(run(start).state, { kind: 'step', step: 'step-6d' }).run.step, 'step-6d');
   assert.equal(machine.STEPS.indexOf('step-2c'), -1, 'the step-2c checkpoint is retired');
   const open = run(start).state;
   assert.equal(machine.transition(open, { kind: 'step', step: 'step-6c' }).run.step, 'step-6c');

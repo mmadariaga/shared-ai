@@ -43,7 +43,7 @@ test('the card verifies the stored document with verify-file and ends before any
 test('the card follows the explore Direct Build card as its run and keeps its single commit and its closing literal', () => {
   const card = read(CARD);
   assert.match(card, /Fetch `@sai\/commands\/explore\/direct-build-coordinator\.md` and follow it exactly/);
-  assert.match(card, /pre-authorizes exactly one local commit: the final commit, which carries the archived change/);
+  assert.match(card, /pre-authorizes the local temporary commits of the run's stages and the one final commit that squashes them/);
   assert.match(card, /Record no change telemetry; the card's Change telemetry paragraph does not run/);
   assert.match(card, /Skip `backlog-implementation-start\.md`/);
   assert.match(card, /not `\/sai-build`/);

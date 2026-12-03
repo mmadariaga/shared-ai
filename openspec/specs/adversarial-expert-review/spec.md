@@ -107,16 +107,36 @@ The checkpoint SHALL write no repository report file, and a command's own review
 
 ### Requirement: Direct Build checkpoint position and product
 
-The Direct Build expert stage SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 6d final verification and the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and the expert decides alone, and `ask` runs it and asks the user one question after the third feedback round before keeping the expert's final corrections. Its owner SHALL be the expert reviewer, which reviews the whole product from `base_sha`. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production files of the run's first-seen changed-path union plus the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Tests, main specs, and the archive SHALL stay outside the product; on the `no-specs` route the product SHALL be the code alone, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
+The Direct Build expert stage SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 6d final verification and the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and the expert decides alone, and `ask` runs it and asks the user one question when the feedback loop closes before keeping the expert's final corrections. Its owner SHALL be the expert reviewer, which reviews the whole product from `base_sha`. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production and test files of the run's first-seen changed-path union, the new test files the expert creates in the project's test locations, and the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Every other existing test file, main specs, and the archive SHALL stay outside the product, and a kept new test file SHALL join the first-seen changed-path union; on the `no-specs` route the product SHALL be the code and its tests, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
 
 #### Scenario: Placement between suite gate and backfill
 
 - **WHEN** the Step 6 backfill execution returns a clean result and the resolved expert review answer is `auto` or `ask`
 - **THEN** the expert stage runs at `step-6c`, after the backfill execution and before the Step 6d final verification.
 
-#### Scenario: Test file excluded from the product
+#### Scenario: Test file of the run is part of the product
 
-- **WHEN** the expert changes a test file during the Direct Build expert stage
+- **WHEN** the expert corrects a test file the implementer created or modified in this run
+- **THEN** the correction stays in the product only when a finding of the report lists that test path and justifies the change against the Direct Build document, and it goes to the build worker for its accept or reject like any other change.
+
+#### Scenario: Unjustified test change rejected
+
+- **WHEN** the expert changes a test file of the run and no finding of its report lists that path with a justification
+- **THEN** the coordinator rejects the change without spending a feedback round, the expert undoes it by editing the file, and the closing report names it.
+
+#### Scenario: Weakening test change judged by the build worker
+
+- **WHEN** a justified test change weakens or removes an assertion the document requires
+- **THEN** the build worker rejects it in the relay, in Step 6c or Step 6d, and the change follows the feedback rounds of its loop.
+
+#### Scenario: New regression test joins the run
+
+- **WHEN** the expert creates a new test file in the project's test locations and a finding justifies it
+- **THEN** the coordinator keeps it, the path joins the first-seen changed-path union, and the temporary commit and the archive plan carry it.
+
+#### Scenario: Existing test file outside the run excluded from the product
+
+- **WHEN** the expert changes an existing test file outside the run's first-seen changed-path union
 - **THEN** the coordinator sends the change back, the expert undoes it by editing the file, and the closing report names it.
 
 #### Scenario: Change artifacts are part of the product

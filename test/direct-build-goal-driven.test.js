@@ -65,12 +65,44 @@ test('the Direct Build expert review owns the product after build and backfill',
   const review = read('sai/commands/explore/direct-build-expert-review.md');
   assert.match(review, /owns the Direct Build product and its change artifacts after build and backfill, and before archive/);
   assert.match(review, /reviews the whole product from `base_sha`/);
-  assert.match(review, /at most three rounds[\s\S]*counted separately/);
+  assert.match(review, /at most three rounds, counted in `fix_rounds`; the final verification counts its own in `verify_rounds`/);
   assert.match(review, /undoes that change by editing the file, never by `git restore`/);
-  assert.match(review, /sends the expert's changes to `sai-direct-build-worker` as one list[\s\S]*accept or reject/);
-  assert.match(review, /`proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`\. Tests, main specs, and the archive stay outside/);
-  assert.match(review, /no-specs route the product is the code alone/);
+  assert.match(review, /sends the expert's changes, with each test change's justification, to the SAME `sai-direct-build-worker`, kept alive since Step 5, as one expert-change list[\s\S]*accept or reject/);
+  assert.match(review, /Under `no` this stage never ran, so no expert exists: a failing check stops the route at once/);
+  assert.match(review, /After every expert pass, in every round of this stage and of the final verification/);
+  assert.match(review, /production files and the test files the implementer created or modified, deletions included/);
+  assert.match(review, /\*\*Test check\.\*\*[\s\S]*as contract supervision with no judgment of its own: each test path must be listed in the `paths` of a finding whose `correction` states the reason/);
+  assert.match(review, /Whether a justified test change weakens the test is judged by the build worker in the relay, never by the coordinator/);
+  assert.match(review, /The build worker judges only the test changes of these rounds/);
+  assert.match(review, /spends no round, and the expert's last word after the third round does not override it/);
+  assert.match(review, /`proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`\. Every other existing test file, main specs, and the archive stay outside/);
+  assert.match(review, /no-specs route the product is the code and its tests/);
+  assert.match(review, /the new test files the expert creates in the project's test locations/);
+  assert.match(review, /A new test file the coordinator keeps joins the first-seen changed-path union/);
   assert.doesNotMatch(review, /snapshot|review-delta|restore <before-snapshot>/);
+});
+
+test('the expert stage keeps its workers alive and the final verification can stop and resume', () => {
+  const card = read(CARD);
+  assert.match(card, /dispose the implementer when Step 6d ends/);
+  assert.match(card, /emit `verify_rounds` `0`, create a new expert reviewer with the hand-over of Obstacles/);
+  assert.match(card, /together with the new test files of the expert that the test check kept/);
+  const resume = read('sai/commands/explore/direct-build-resume.md');
+  assert.match(resume, /Steps 3–6d to `backfill`/);
+  assert.match(resume, /keep it as the new `base_sha`, so the final squash still covers those commits/);
+  const pipeline = read('sai/commands/explore/steps/pipeline-direct-build.md');
+  assert.doesNotMatch(pipeline, /implementer and functional fix loop converge|pre-authorized local commit after|pre-authorized commit return/);
+  assert.match(card, /the archive worker once the final commit exists/);
+  assert.match(card, /the SAME archive worker's message stretch, still alive since Step 8/);
+  assert.match(card, /When the resolved answer is `no`, no expert exists and no correction round runs/);
+  assert.match(card, /resumes this slice at `step-6d` with the stored `base_sha` and `temp_head`/);
+  assert.match(card, /on the no-specs route right after Step 5/);
+  assert.match(card, /`step-6c` and `step-6d` included/);
+  assert.doesNotMatch(card, /review-delta\.js restore|change telemetry commit of|pre-authorized local commit you validated/);
+  const worker = read('sai/commands/explore/direct-build-worker.md');
+  assert.match(worker, /reject it when it weakens or removes an assertion the document requires/);
+  assert.match(worker, /\*\*Expert-change list\.\*\*[\s\S]*`<identifier>: accept\|reject — <reason>`[\s\S]*add no change of your own/);
+  assert.doesNotMatch(worker, /## Functional fix loop/);
 });
 
 test('E8: the card keeps the user-visible Direct Build contract', () => {
@@ -207,6 +239,6 @@ test('the format of the worker-route execute order has one definition, in the ba
 
 test('the route projection completes Backfill after the no-specs draft acceptance and the Step 6c review', () => {
   assert.match(read(PIPELINE), /on the no-specs route, which creates no backfill worker, when the coordinator accepts the generated drafts at Step 4/);
-  assert.match(read(PIPELINE), /and the Step 6c expert review is handled, `Backfill` becomes `completed` and `Archive` becomes `in_progress`/);
+  assert.match(read(PIPELINE), /the Step 6c expert review is handled, and the Step 6d final verification passes, `Backfill` becomes `completed` and `Archive` becomes `in_progress`/);
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /--no-specs/);
 });
