@@ -95,17 +95,17 @@ On a `violation` verdict — HEAD moved during the window without authorization 
 
 ### Requirement: allow_commit is a lax dispatch-carried flag with a single carrier
 
-`allow_commit` SHALL be a dispatch-carried, coordinator-held flag with lax semantics: any HEAD movement passes while the flag is carried, with no scope validation, and the flag is never persisted. A dispatch or continuation carrying the flag SHALL always open its own guard window and SHALL never be merged with a preceding one: the coordinator SHALL run a normal `verify` immediately before it, a fresh `snapshot`, and `verify --allow-commit` over that window only, so the flag cannot mask an unauthorized commit made by an earlier worker. The verify for the window carrying the flag resolves verdict `allowed` (exit 0). The system's only carrier is the archive worker's pre-authorized Direct Build (unattended) `--direct-build-execute` continuation — the one local commit inside its validated closed execution order; no other dispatch carries the flag.
+`allow_commit` SHALL be a dispatch-carried, coordinator-held flag with lax semantics: any HEAD movement passes while the flag is carried, with no scope validation, and the flag is never persisted. A dispatch or continuation carrying the flag SHALL always open its own guard window and SHALL never be merged with a preceding one: the coordinator SHALL run a normal `verify` immediately before it, a fresh `snapshot`, and `verify --allow-commit` over that window only. No Direct Build worker carries the flag: the archive worker commits nothing, and the coordinator makes every temporary and final commit outside every guard window.
 
 #### Scenario: the pre-authorized execute continuation moves HEAD legitimately
 
-- **WHEN** the archive worker's Direct Build execute continuation performs its one pre-authorized local commit inside its window
-- **THEN** that window's verify runs with `--allow-commit` and resolves verdict `allowed`, and no other window in the system carries the flag
+- **WHEN** the archive worker's Direct Build execute continuation stages and archives its change
+- **THEN** that window's verify runs without `--allow-commit` and resolves verdict `clean`, because the worker makes no commit
 
 #### Scenario: the allow_commit window is isolated from the preceding window
 
-- **WHEN** the coordinator is about to send the `--direct-build-execute` continuation while an archive window is running
-- **THEN** it closes the running window with a normal `verify` first and opens a fresh window from a new `snapshot` whose verify alone carries `--allow-commit`
+- **WHEN** the coordinator is about to forward any dispatch while a guard window is running
+- **THEN** it closes the running window with a normal `verify` first and opens a fresh window from a new `snapshot` before forwarding the dispatch
 
 ### Requirement: Concurrent batch dispatches are one guard window
 

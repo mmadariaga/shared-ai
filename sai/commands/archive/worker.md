@@ -8,13 +8,13 @@ Fetch `@sai/commands/archive/instructions.md` and use it to run the archive plan
 Fetch `@sai/commands/archive/retirement-declaration.md`
 Fetch `@sai/policies/command-execution.md` and follow it exactly.
 Fetch `@skills/safe-operations/SKILL.md` and use it for every Direct Build (unattended) mutation.
-Fetch `@sai/policies/commit-rules.md` and follow it for every commit message.
+Fetch `@sai/policies/commit-rules.md` and follow it for the commit message of the message stretch.
 Fetch `@sai/policies/foreign-index-preservation.md` and follow it for the Direct Build (unattended) index.
 
 The worker computes no archive plan for a coordinator: the coordinator runs
 `sai/tools/archive-plan.js` itself and no worker is created for that stretch. The
-worker exists to author a commit message, and on the Direct Build route to run
-the archive order whose plan the coordinator validated.
+worker exists to author a commit message on the message stretch, and on the Direct
+Build route to run the archive order whose plan the coordinator validated.
 
 ## Invocation
 
@@ -131,7 +131,7 @@ one that `validate-backfill-drafts.js order --target archive` prints and exists
 only on the no-specs route, where no backfill worker wrote the change's files.
 It names exactly the two destinations `openspec/changes/{name}/.openspec.yaml`
 and `openspec/changes/{name}/proposal.md`, each once. The order carries no path
-or action of its own: the plan decides them, and the one effect beyond the archive is the pre-authorized local commit.
+or action of its own: the plan decides them. The order authorizes no commit: the archive worker stages and archives only, and the coordinator makes every commit of the run.
 
 Validate the order before acting. It must be complete, duplicate-free, and still
 pending, with every line in the shape above, and a draft section that names any
@@ -154,7 +154,7 @@ PowerShell 7; this worker has no Write or Edit tool. If no supported
 command-execution tool is available, return `failed` before the first mutation
 rather than simulating a write.
 
-The profile grant `write: temp` limits the file-write tool only. Under the closed `--direct-build-execute` order, the shell mutations the order authorizes (draft materialization, `openspec archive`, staging of the plan's owned paths, and the one commit) are the authorized writes, and the grant does not refuse them: the worker runs them when the order's checks hold, and refuses only on a failed check.
+The profile grant `write: temp` limits the file-write tool only. Under the closed `--direct-build-execute` order, the shell mutations the order authorizes (draft materialization, `openspec archive`, and staging of the plan's owned paths) are the authorized writes, and the grant does not refuse them: the worker runs them when the order's checks hold, and refuses only on a failed check.
 
 When the order carries a draft section, materialize the drafts first, through
 the same command-execution tool, before step 0:
@@ -169,7 +169,7 @@ the same command-execution tool, before step 0:
   each reference, which copies the verified bytes and creates only the parent
   directories those destinations need, and add both destinations to
   `changed_files`. A failed materialization stops the order there, before the
-  CLI archive and the commit, and returns `failed` naming each destination
+  CLI archive and the staging, and returns `failed` naming each destination
   already written, which stays uncommitted for the coordinator to report.
 
 Execute exactly this order:
@@ -195,7 +195,7 @@ Execute exactly this order:
    the summary; exit 1 means eligible; anything else is terminal. The plan's
    `omitted_ignored_paths` stay omitted and are reported the same way. A path
    the plan lists in `already_staged_deletions` is already staged: never add it
-   again, and it stays in the commit. Before
+   again, and it stays staged for the coordinator's final commit. Before
    staging, set aside the foreign entries under
    `foreign-index-preservation.md`, with the owned staging paths and the already
    staged deletions as the owned paths; a pending record from an earlier order
@@ -203,17 +203,13 @@ Execute exactly this order:
    every eligible path with the exact allowlist, deletion-aware, never with
    `-A`, `.`, or `-f`, and never an unrelated path. A classification or staging
    error stops the order with the exact completed state.
-3. **Commit** — when the index holds staged changes (`git diff --cached --quiet`
-   exits 1), author the message from the staged state under the commit rules,
-   add the plan's `commit_body_lines` to the body, add the plan's
-   `closing_line` as the last footer line when it has one, and create one local
-   commit by passing the complete message to `git commit -F -` on standard
-   input under the already-consumed Direct Build authorization, using
-   `@sai/policies/command-execution.md`.
+3. **No commit** — the archive worker never runs `git commit`, `git commit --amend`,
+   or any other command that creates or rewrites a commit. The archive result
+   stays staged for the coordinator, which squashes the run's temporary commits
+   and this result into the one final commit (Direct Build coordinator, Step 8).
    When the index is empty (every approved path was ignored), report
-   `[sai-archive] no commit: staging left the index empty` and create nothing.
-   Never amend, push, or ask for a second commit. Whether the commit was created
-   or not, finish by restoring the foreign entries under
+   `[sai-archive] no commit: staging left the index empty` in the summary. Never
+   push. Finish by restoring the foreign entries under
    `foreign-index-preservation.md`; a restore that stops is reported in the
    summary with its exact paths, and the record stays for recovery.
 

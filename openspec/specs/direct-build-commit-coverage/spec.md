@@ -101,3 +101,22 @@ At Step 7 the Direct Build coordinator SHALL run `sai/tools/archive-plan.js` its
 
 - **WHEN** the implementer path set is missing from coordinator run state at Step 7 or Step 8, for example after a compaction
 - **THEN** the coordinator stops the route before the tool run or the continuation and escalates under `obstacle-escalation.md` without reading the git index to rebuild the set
+
+### Requirement: Each Direct Build stage ends with a temporary commit squashed into one final commit
+
+Each Direct Build stage SHALL end with one local temporary commit made by the coordinator, once that stage's feedback rounds have closed. Stage one, the build and backfill stage, SHALL close with a temporary commit after its backfill execute order returns clean. Stage two, the expert stage, SHALL close with a temporary commit only when the expert changed at least one file. After archive, the coordinator SHALL squash the temporary commits and the archive result into one final commit. The archive worker SHALL NOT create any commit.
+
+#### Scenario: Build stage closes with a temporary commit
+
+- **WHEN** the backfill execute order of a Direct Build run returns a clean result
+- **THEN** the coordinator stages the run's owned paths and makes the stage-one temporary commit before it continues to the expert stage
+
+#### Scenario: Expert stage that changes nothing makes no commit
+
+- **WHEN** the expert review of a Direct Build run changes no file
+- **THEN** the coordinator makes no stage-two temporary commit
+
+#### Scenario: Archive result is squashed into the final commit
+
+- **WHEN** the archive worker returns a clean result for a Direct Build run
+- **THEN** the coordinator squashes the temporary commits and the staged archive result into one final commit

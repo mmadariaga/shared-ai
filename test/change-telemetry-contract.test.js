@@ -60,18 +60,18 @@ test('I7: the Direct Build coordinator collects after the archive clean result a
   assert.match(card, /--command sai-explore-direct-build`, `--status completed`, and `--run-dir <run directory>/);
   assert.match(card, /archive worker returned a clean `completed` result, Fetch\? `@sai\/policies\/change-telemetry\.md` and record the change telemetry/);
   assert.ok(card.indexOf('record the change telemetry') < card.indexOf('Close with the Direct Build terminal report'), 'telemetry comes before the terminal report');
-  assert.match(card, /pre-authorized exactly two local commits/);
+  assert.match(card, /pre-authorized exactly one final local commit/);
   assert.match(card, /reviews\/implement-round-\{k\}\.md/);
   assert.match(card, /mkdtemp --harness <claude\|opencode> --prefix direct-build-\{name\}-/);
 });
 
-test('I7: the Direct Build route pre-authorizes two local commits in the selector and the route card', () => {
+test('I7: the Direct Build route pre-authorizes one final local commit in the selector and the route card', () => {
   const selector = read('sai/commands/explore/steps/route-selector.md');
-  assert.match(selector, /pre-authorizes exactly two local commits/);
-  assert.match(selector, /Description: Implement, update specs, archive, and authorize two local commits\./);
+  assert.match(selector, /pre-authorizes exactly one final local commit/);
+  assert.match(selector, /Description: Implement, update specs, archive, and authorize one final local commit\./);
   assert.ok(!/one local commit/.test(selector), 'no selector statement keeps the single-commit authorization');
   const route = read('sai/commands/explore/steps/pipeline-direct-build.md');
-  assert.match(route, /pre-authorizes two local commits for the current slice/);
+  assert.match(route, /pre-authorizes one final local commit for the current slice/);
   assert.ok(!/exactly one local commit/.test(route), 'the route card keeps no single-commit authorization');
 });
 

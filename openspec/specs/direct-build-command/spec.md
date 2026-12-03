@@ -43,12 +43,12 @@ After verification the command SHALL follow `sai/commands/explore/direct-build-c
 
 ### Requirement: Single local commit authorization
 
-Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize exactly one local commit, the archived change. The command SHALL record no change telemetry, make no second commit, and never push.
+Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize exactly one final local commit, which carries the archived change and the squashed temporary commits of the run. The command SHALL record no change telemetry, SHALL make no commit beyond its temporary commits and that one final commit, and SHALL never push.
 
 #### Scenario: No telemetry commit
 
-- **WHEN** a `/sai-direct-build` run archives its change and commits it
-- **THEN** no change telemetry is recorded, no second commit is made, and the report says that no telemetry was recorded
+- **WHEN** a `/sai-direct-build` run archives its change and makes its final commit
+- **THEN** no change telemetry is recorded, no commit beyond the temporary commits and the final commit is made, and the report says that no telemetry was recorded
 
 ### Requirement: Closing literal only on completion
 

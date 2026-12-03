@@ -284,7 +284,7 @@ test('the Direct Build card opens its backfill and archive windows per Window pa
   const windows = card.slice(card.indexOf('**No-commit guard windows.**'), card.indexOf('**Block provider.**'));
   assert.ok(windows.includes('(1) The implementer window opens at the Step 1 snapshot'));
   assert.ok(windows.includes('and opens per § Window pairing; it spans the findings and execute continuations'));
-  assert.ok(windows.includes('(3) The archive window is the one of the Step 8 execute continuation: it carries `allow_commit`, opens its own window per the policy\'s `allow_commit` isolation'));
+  assert.ok(windows.includes('(3) The archive window is the one of the Step 8 execute continuation: it carries no `allow_commit`, because the archive worker commits nothing'));
   assert.ok(windows.includes('No archive worker stretch precedes it, because the plan of Step 7 is a tool run'));
   assert.ok(!windows.includes('fresh snapshot'), 'the card restates no snapshot condition of the policy');
   assert.ok(!windows.includes('Reuse of a clean verify'), 'the reuse conditions stay in the policy');
@@ -333,7 +333,7 @@ test('the allow_commit carrier and the direct-build windows are wired in explore
     'utf8',
   );
   assert.ok(pipeline.includes('@sai/policies/no-commit-guard.md'));
-  assert.ok(pipeline.includes('--allow-commit'));
+  assert.ok(!pipeline.includes('--allow-commit'));
   assert.match(pipeline, /No-commit guard windows/);
   // The Direct Build execute continuation is the system's only allow_commit carrier.
   const archive = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'archive', 'coordinator.md'), 'utf8');

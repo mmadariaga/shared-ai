@@ -122,7 +122,7 @@ Once the idea is clear, `/sai-explore` displays the crystallized proposal, optio
 | Option | Choose it when | What happens |
 |--------|----------------|--------------|
 | **Plan - Unattended** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Runs [`/sai-plan`](docs/commands/sai-plan.md): prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
-| **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one local commit, plus a second one for the change's telemetry when [change telemetry](#change-telemetry-experimental) is on. No push unless you answered yes to the publication question. |
+| **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one final local commit that carries the archived change and, when [change telemetry](#change-telemetry-experimental) is on, its telemetry; local temporary commits per stage are squashed into it. No push unless you answered yes to the publication question. |
 | **Manual** | You want to review and control each phase separately. More interaction. | Gives you the change document for `/sai-plan` in a new chat. Follow the [numbered pipeline](docs/sequential-pipeline.md). |
 
 For sliced work, you choose again for each slice. Ambiguous decisions still come back to you on unattended routes.

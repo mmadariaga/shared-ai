@@ -43,8 +43,8 @@ test('the card verifies the stored document with verify-file and ends before any
 test('the card follows the explore Direct Build card as its run and keeps its single commit and its closing literal', () => {
   const card = read(CARD);
   assert.match(card, /Fetch `@sai\/commands\/explore\/direct-build-coordinator\.md` and follow it exactly/);
-  assert.match(card, /pre-authorizes exactly one local commit: the archived change/);
-  assert.match(card, /Record no change telemetry and make no second commit/);
+  assert.match(card, /pre-authorizes exactly one local commit: the final commit, which carries the archived change/);
+  assert.match(card, /Record no change telemetry; the card's Change telemetry paragraph does not run/);
   assert.match(card, /Skip `backlog-implementation-start\.md`/);
   assert.match(card, /not `\/sai-build`/);
   assert.equal(card.split(CLOSING).length - 1, 2, 'the literal is named in the goal and in the close');
@@ -74,7 +74,7 @@ test('the standalone card resolves the expert review answer at Start and asks on
 test('the explore card keeps exporting the document from the store and its two-commit grant', () => {
   const explore = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(explore, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);
-  assert.match(explore, /pre-authorized exactly two local commits for this slice: the archived change and its change telemetry/);
+  assert.match(explore, /pre-authorized exactly one final local commit for this slice: the archived change and its change telemetry/);
 });
 
 test('the benchmark classifies the route by the same closing literal the card prints', () => {

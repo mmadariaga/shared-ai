@@ -105,7 +105,7 @@ coordinator acts on them with no guard call.
   the worker's report returns, before acting on it.
 
 Because every coordinator git mutation is a boundary, coordinator-owned
-mutations (a merge launch, the archive post-archive commit, backfill
+mutations (a merge launch, the Direct Build temporary and final commits, backfill
 staging) always run between windows, never inside one.
 
 `guard_base` is invocation-scoped conversation state, exactly like
@@ -124,10 +124,10 @@ attempts a fresh snapshot.
 - **`allowed`** (exit 0) — HEAD moved while `allow_commit` was carried for this
   window. Act on the result normally. `allow_commit` is a dispatch-carried,
   coordinator-held flag with **lax** semantics: any HEAD movement passes while
-  it is carried, with no scope validation, and it is never persisted. Its only
-  carrier is the archive worker's pre-authorized Direct Build
-  `--direct-build-execute` continuation, the one local commit inside its
-  validated closed execution order; verify that window with `--allow-commit`.
+  it is carried, with no scope validation, and it is never persisted. No
+  Direct Build worker carries it: the archive worker of the Direct Build
+  `--direct-build-execute` continuation commits nothing, and the coordinator
+  makes every commit outside every window. Verify the archive window clean.
 - **`n/a`** (exit 0) — no check was possible. Print one conversation line
   naming the payload's `reason` and act on the result normally, without
   remediation.

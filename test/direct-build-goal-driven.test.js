@@ -80,11 +80,11 @@ test('the extracted expert review preserves the mutation and verification proced
 
 test('E8: the card keeps the user-visible Direct Build contract', () => {
   const card = read(CARD);
-  assert.match(card, /pre-authorized exactly two local commits/);
+  assert.match(card, /pre-authorized exactly one final local commit/);
   assert.match(card, /Never push/);
   for (const step of ['1. **Implement**', '2. **Functional fix loop**', '2b. **Suite gate**', '3. **Sibling backfill preparation**',
     '4. **Spec review**', '5. **ADR/DDR pass**', '6. **Backfill execution**', '7. **Archive preparation**',
-    '8. **Archive execution and pre-authorized commit**']) {
+    '8. **Archive execution**']) {
     assert.ok(card.includes(step), `the card keeps ${step}`);
   }
   assert.match(card, /--direct-build-prepare/);

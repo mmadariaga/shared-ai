@@ -191,7 +191,7 @@ test('the Direct Build run checks the archive commit footer against the plan clo
   assert.match(coordinator, /footer --commit HEAD --closing-line/);
   assert.match(coordinator, /`present` leaves the commit unchanged; `missing`, `moved`, and `additional` amend the same local commit's message with `git commit --amend --only -F <corrected_file>`/);
   assert.match(coordinator, /it stages nothing, and it is never a second commit and never a push/);
-  assert.match(coordinator, /stops the run before the telemetry commit and before publication/);
+  assert.match(coordinator, /stops the run before publication/);
   assert.match(coordinator, /a plan that genuinely carries no `closing_line` runs no check/);
   assert.match(coordinator, /follow it with the archived change's name, the archive plan's `closing_line`/);
   const direct = read('sai/commands/direct-build/coordinator.md');

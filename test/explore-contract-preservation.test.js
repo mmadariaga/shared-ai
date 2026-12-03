@@ -242,7 +242,7 @@ test('question conditioning: the untouched questions keep their text, order, and
   const selector = source('sai/commands/explore/steps/route-selector.md');
   for (const literal of [
     '`Plan - Unattended`. Description: Create the spec/design plan and stop for your review. Stable identity: `plan-unattended`.',
-    '`Direct Build - Unattended`. Description: Implement, update specs, archive, and authorize two local commits. Stable identity: `direct-build-unattended`.',
+    '`Direct Build - Unattended`. Description: Implement, update specs, archive, and authorize one final local commit. Stable identity: `direct-build-unattended`.',
     '`Manual`. Description: Take this document to a new chat with `/sai-plan`; start no worker. Stable identity: `manual`.',
     '(`publish-continue`', '(`publish-stop`', '(`skip-continue`',
     '(`shared`', '(`per-slice`', '(`none`',

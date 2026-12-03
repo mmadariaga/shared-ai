@@ -56,7 +56,7 @@ test('backfill execution completes writes before archive preparation and archive
   // The archive plan is a tool run: the archive worker has no prepare stretch, only the execute order.
   assert.equal(archive.includes('--direct-build-prepare'), false, 'the archive worker has no prepare stretch');
   assert.ok(archive.indexOf('--direct-build-execute') >= 0);
-  assert.ok(explore.indexOf('archive-plan.js') >= 0 && explore.indexOf('archive-plan.js') < explore.indexOf('8. **Archive execution and pre-authorized commit**'),
+  assert.ok(explore.indexOf('archive-plan.js') >= 0 && explore.indexOf('archive-plan.js') < explore.indexOf('8. **Archive execution**'),
     'the plan tool runs before the archive execution step');
   assert.match(backfill, /openspec\/changes\/\{name\}\/\.openspec\.yaml/);
   assert.match(backfill, /openspec\/changes\/\{name\}\/proposal\.md/);
@@ -65,13 +65,13 @@ test('backfill execution completes writes before archive preparation and archive
     '0. **Retirement declaration**',
     '1. **CLI archive** — `openspec archive <name> --yes --json`',
     '2. **Staging** — classify every approved path before staging any',
-    '3. **Commit**',
+    '3. **No commit**',
   ]);
-  assert.match(archive, /author the message from the staged state under the commit rules/);
+  assert.match(archive, /the archive worker never runs `git commit`/);
 
   assert.match(explore, /6\. \*\*Backfill execution\*\*/);
   assert.match(explore, /7\. \*\*Archive preparation\*\*[\s\S]*?read-only pre-flight/);
-  assert.match(explore, /8\. \*\*Archive execution and pre-authorized commit\*\*[\s\S]*?SAME `sai-archive-worker`/);
+  assert.match(explore, /8\. \*\*Archive execution\*\*[\s\S]*?SAME `sai-archive-worker`/);
   assert.match(explore, /7\. \*\*Archive preparation\*\*[\s\S]*?no archive worker and no archive window/);
 });
 
@@ -93,7 +93,7 @@ function assertInOrder(text, fragments) {
 }
 
 test('direct-build archive staging omits ignored untracked paths but stages mixed eligible paths', () => {
-  const staging = executionStep(read('sai/commands/archive/worker.md'), '2. **Staging**', '3. **Commit**');
+  const staging = executionStep(read('sai/commands/archive/worker.md'), '2. **Staging**', '3. **No commit**');
 
   assert.match(staging, /`git ls-files --error-unmatch -- <path>` succeeds, untracked on its exit 1,\s+and any other error is terminal/);
   assert.match(staging, /For an untracked path, run\s+`git check-ignore --quiet -- <path>`/);
@@ -104,11 +104,11 @@ test('direct-build archive staging omits ignored untracked paths but stages mixe
 });
 
 test('direct-build archive execution keeps the empty-index no-commit result when all paths are ignored', () => {
-  const commit = executionStep(read('sai/commands/archive/worker.md'), '3. **Commit**', 'The summary names every retired capability');
+  const commit = executionStep(read('sai/commands/archive/worker.md'), '3. **No commit**', 'The summary names every retired capability');
 
-  assert.match(commit, /`git diff --cached --quiet`/);
-  assert.match(commit, /When the index is empty \(every\s+approved path was ignored\), report\s+`\[sai-archive\] no commit: staging left the index empty` and create nothing/);
-  assert.match(commit, /Never amend, push, or ask for a second commit/);
+  assert.match(commit, /never runs `git commit`/);
+  assert.match(commit, /When the index is empty \(every\s+approved path was ignored\), report\s+`\[sai-archive\] no commit: staging left the index empty` in the summary/);
+  assert.match(commit, /Never\s+push\.\s+Finish by restoring the foreign entries/);
 });
 
 const COORDINATOR = 'sai/commands/explore/direct-build-coordinator.md';
@@ -117,7 +117,7 @@ function coordinatorSteps() {
   const card = read(COORDINATOR);
   const step7 = card.indexOf('7. **Archive preparation**');
   const step7b = card.indexOf('7b. **Prepare-time coverage check**');
-  const step8 = card.indexOf('8. **Archive execution and pre-authorized commit**');
+  const step8 = card.indexOf('8. **Archive execution**');
   assert.ok(step7 >= 0 && step7 < step7b && step7b < step8, 'Step 7, 7b, and Step 8 must appear in order');
   return {
     prepare: card.slice(step7, step7b),
@@ -170,7 +170,7 @@ test('the archive worker re-runs the plan from the implementer paths of its orde
   assert.match(archive, /one `--implementer-path <path>` per path of the section/);
   assert.match(archive, /valid only when that plan\s+is not a refusal and its `plan_fingerprint` equals the order's/);
   assert.match(archive, /the approved\s+paths are the plan's `owned_staging_paths`/);
-  assert.match(archive, /A path\s+the plan lists in `already_staged_deletions` is already staged: never add it\s+again, and it stays in the commit/);
+  assert.match(archive, /A path\s+the plan lists in `already_staged_deletions` is already staged: never add it\s+again, and it stays staged for the coordinator's final commit/);
   assert.match(archive, /with the owned staging paths and the already\s+staged deletions as the owned paths/);
   assert.match(archive, /Every other staged entry|foreign entries under\s+`foreign-index-preservation\.md`/);
 });
@@ -275,7 +275,7 @@ test('the direct-build backfill execution and archive preparation blocks appear 
   const explore = readExploreContract();
   assert.equal((explore.match(/\*\*Backfill execution\*\*/g) || []).length, 1);
   assert.equal((explore.match(/\*\*Archive preparation\*\*/g) || []).length, 1);
-  assert.equal((explore.match(/\*\*Archive execution and pre-authorized commit\*\*/g) || []).length, 1);
+  assert.equal((explore.match(/\*\*Archive execution\*\*/g) || []).length, 1);
 });
 
 test('Claude Code and opencode retain the same implementer projection without a hands worker', () => {
