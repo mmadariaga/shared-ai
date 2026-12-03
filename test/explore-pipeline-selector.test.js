@@ -722,7 +722,7 @@ test('Direct Build continuation starts the next ordered slice only after clean s
   assert.match(transition, /recompute `pending_slices` only from `last_crystallization_set` minus `completed_changes`/i);
   assert.match(transition, /Resolve the authoritative continuation state in `route-selector\.md`[\s\S]{0,250}If it resolves to `auto_continue`, start the first pending slice as Direct Build/i);
   assert.match(transition, /emit `\{intent: auto-continue\}`/i);
-  assert.match(transition, /exactly one final local commit for this automatically started slice/i);
+  assert.match(transition, /one final commit that squashes them/i);
   assert.match(transition, /If it resolves to `route_choice`[\s\S]{0,250}present a fresh native three-option picker/i);
   assert.match(transition, /do not emit a route intent or dispatch work until the user's explicit answer arrives in a later turn/i);
   assert.match(transition, /no slice-name picker/i);

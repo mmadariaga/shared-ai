@@ -317,7 +317,8 @@ test('the project setting answers before each question, and Direct Build runs th
   assert.match(policy, /## Direct Build/);
   assert.match(policy, /`step-6c`, after the backfill execution of Step 6 and before the archive preparation of Step 7/);
   assert.match(policy, /plus the change artifacts already on disk under `openspec\/changes\/\{name\}\/`: `proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`/);
-  assert.match(policy, /When the review corrected an artifact, `openspec validate`, `check-delta-headers\.js`, and the archive plan pre-check run/);
+  assert.match(policy, /The checks after the corrections are the Step 6d final verification/);
+  assert.doesNotMatch(policy, /reverts every worker change, costs one line, and the route continues as after `no`/);
 
   assert.match(read('sai/commands/plan/coordinator.md'), /the `expertReview\.plan` setting/);
   assert.match(read('sai/commands/build/coordinator.md'), /the `expertReview\.build` setting/);
@@ -330,12 +331,13 @@ test('the project setting answers before each question, and Direct Build runs th
 
   const direct = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(direct, /6c\. \*\*Expert review\*\*/);
-  assert.match(direct, /once the resolved answer is `no`, `auto`, or `ask`/);
+  assert.match(direct, /whatever the resolved answer \(`no`, `auto`, or `ask`\)/);
   assert.match(direct, /`expert_review_checkpoint`/);
-  assert.match(direct, /verified after Step 6c is handled, before the Step 7 plan/);
+  assert.match(direct, /verified when Step 6 returns clean, before the stage-one temporary commit/);
+  assert.match(direct, /the Step 6c window spans the expert's passes and the relay to the implementer and is verified when its loop closes, before the stage-two temporary commit/);
   assert.match(direct, /`backfill` after the Step 2b suite gate and the changed-path evidence is recorded/);
   assert.match(direct, /`archive` after Step 6c is handled/);
-  assert.match(direct, /the Step 6c review dispatch opens its own window/);
+  assert.match(direct, /the Step 6d window spans the correction rounds and is verified before the Step 7 plan/);
 
   const command = read('sai/commands/direct-build/coordinator.md');
   assert.match(command, /Cannot start \/sai-direct-build: --expert-review takes no, auto or ask\./);

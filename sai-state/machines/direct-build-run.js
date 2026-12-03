@@ -14,9 +14,11 @@
 //   start        {dir, change}              opens the run of one slice; `dir` is the run directory
 //   resume       {change}                   reopens the parked run of that slice (stopped, escalated, or running)
 //   step         {step}                     the pending step: step-1, step-2, step-2b, step-3 … step-6,
-//                                           step-6c, step-7, step-8
+//                                           step-6c, step-6d, step-7, step-8
 //   field        {field, value}             field: base_sha | slice_snapshot | route (no-specs | worker) |
-//                                           fix_rounds | gate_rounds
+//                                           temp_head (the last temporary commit) | squash_from (HEAD before
+//                                           the final squash) | fix_rounds (Step 6c feedback rounds) |
+//                                           verify_rounds (Step 6d correction rounds) | gate_rounds
 //   expert_review {value}                   closed choice: no | auto | ask ('' until answered); an explicit
 //                                           later value replaces the recorded one
 //   expert_review_checkpoint {value}        closed choice: done | skipped ('' until handled); a rewind to
@@ -29,8 +31,10 @@
 //                                           uncertain until `order-result`
 //   order-result {result}                   done (the order took effect: an archive order is consumed) |
 //                                           no-effect (verified none) | uncertain (the check was inconclusive)
-//   consume      {grant}                    a commit grant is consumed: archive-commit | telemetry-commit
-//   attempt      {obstacle}                 spends one of the obstacle's attempts (obstacle: step-1 … step-8)
+//   consume      {grant}                    a commit grant is consumed: stage-one-commit | stage-two-commit |
+//                                           final-commit
+//   attempt      {obstacle}                 spends one of the obstacle's attempts (obstacle: step-1 … step-8,
+//                                           step-6c and step-6d included)
 //   escalate     {obstacle}                 the run waits for the user's answer
 //   answer       {obstacle, choice}         `continue` resets the obstacle, `stop` stops the run
 //   record       {ref, path}                ref: report-dir | transfer-dir | evidence | project-dir | commit |
@@ -55,14 +59,15 @@ const { DIRECT_BUILD_STEPS: ITEMS } = require('./explore-slice.js');
 
 const machineId = 'direct-build-run@1';
 
-const STEPS = Object.freeze(['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5', 'step-6', 'step-6c', 'step-7', 'step-8']);
+const STEPS = Object.freeze(['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5', 'step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
 const ITEM_FIRST_STEP = Object.freeze({ 'build-implement': 'step-1', backfill: 'step-3', archive: 'step-7' });
 const ORDERS = Object.freeze(['backfill-execute', 'archive-execute']);
 const ORDER_RESULTS = Object.freeze(['done', 'no-effect', 'uncertain']);
-const GRANTS = Object.freeze(['archive-commit', 'telemetry-commit']);
+const GRANTS = Object.freeze(['stage-one-commit', 'stage-two-commit', 'final-commit']);
 const ROUTES = Object.freeze(['no-specs', 'worker']);
-const COUNTERS = Object.freeze(['fix_rounds', 'gate_rounds']);
-const FIELDS = Object.freeze(['base_sha', 'slice_snapshot', 'route'].concat(COUNTERS));
+const COUNTERS = Object.freeze(['fix_rounds', 'verify_rounds', 'gate_rounds']);
+const COMMIT_FIELDS = Object.freeze(['base_sha', 'temp_head', 'squash_from']);
+const FIELDS = Object.freeze(['base_sha', 'slice_snapshot', 'route', 'temp_head', 'squash_from'].concat(COUNTERS));
 const COMMIT_ID = /^[0-9a-f]{7,64}$/;
 const NOT_APPLICABLE = 'n/a';
 
@@ -91,7 +96,7 @@ function snapshotRef(ctx, raw) {
 }
 
 function fieldValue(ctx, field, raw) {
-  if (field === 'base_sha') return typeof raw === 'string' && COMMIT_ID.test(raw) ? raw : null;
+  if (COMMIT_FIELDS.indexOf(field) !== -1) return typeof raw === 'string' && COMMIT_ID.test(raw) ? raw : null;
   if (field === 'slice_snapshot') return snapshotRef(ctx, raw);
   if (field === 'route') return ROUTES.indexOf(raw) === -1 ? null : raw;
   const count = Number(raw);
@@ -117,6 +122,7 @@ function onStart(fresh, sig, ctx) {
   if (!change) return 'change name required';
   fresh.change = change;
   fresh.fix_rounds = '0';
+  fresh.verify_rounds = '0';
   fresh.gate_rounds = '0';
   return null;
 }
@@ -185,7 +191,7 @@ function handleEvent(ctx, current, sig) {
     }
 
     case 'consume': {
-      if (GRANTS.indexOf(sig.grant) === -1) return ctx.reject('grant must be ' + GRANTS.join(' or '));
+      if (GRANTS.indexOf(sig.grant) === -1) return ctx.reject('grant must be ' + GRANTS.join(', '));
       if (!ctx.running) return ctx.reject('run is not running');
       if (current.consumed.indexOf(sig.grant) === -1) current.consumed.push(sig.grant);
       return ctx.outcome(current);
@@ -224,7 +230,10 @@ const machine = createRunMachine({
     base_sha: '',
     slice_snapshot: '',
     route: '',
+    temp_head: '',
+    squash_from: '',
     fix_rounds: '0',
+    verify_rounds: '0',
     gate_rounds: '0',
     order: '',
     order_snapshot: '',
@@ -241,13 +250,15 @@ const machine = createRunMachine({
 
 // What `explore-slice@1` needs to judge a rewind, passed in its `goto` event:
 // the slice the stored state belongs to, the route items whose state is stored,
-// and whether a rewind is held (`consumed`: an archive order or a commit grant
-// was consumed, which a rewind would renew; `uncertain`: an execute order's
-// effect is not settled, which a rewind would replay).
+// and whether a rewind is held (`consumed`: the archive order or the final
+// commit was consumed, which a rewind would renew; `uncertain`: an execute
+// order's effect is not settled, which a rewind would replay). A temporary
+// commit holds nothing: the final squash rewrites it, so a rewind may pass it.
+const FINAL = Object.freeze(['archive-execute', 'final-commit']);
 function rewindView(state) {
   const current = machine.project(state).run;
   let hold = '';
-  if (current.consumed.length > 0) hold = 'consumed';
+  if (current.consumed.some((entry) => FINAL.indexOf(entry) !== -1)) hold = 'consumed';
   else if (current.order_state !== '') hold = 'uncertain';
   return { change: current.change, items: current.items, hold };
 }
