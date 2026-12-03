@@ -186,7 +186,7 @@ test('shared contracts enforce separate author, receiver, and archive checks on 
     assert.match(read(file), /Fetch `@sai\/policies\/scenario-preservation\.md`/);
   }
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /Fetch\? `@sai\/policies\/scenario-preservation\.md`/);
-  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /cannot be accepted through review-round cap exhaustion/);
+  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /MODIFIED-delta completeness: .*route missing scenarios as High completeness findings/);
 });
 
 test('a nested area/cap delta spec is checked against the nested main spec', t => {

@@ -61,28 +61,23 @@ test('resume pointers lead to the extracted branch without eager loading', () =>
   assert.match(resume, /after a `goto` to the first step[\s\S]*run Start from step 3/i);
 });
 
-test('the extracted expert review preserves the mutation and verification procedure', () => {
+test('the Direct Build expert review owns the product after build and backfill', () => {
   const review = read('sai/commands/explore/direct-build-expert-review.md');
-  assert.match(review, /mode is mutations[\s\S]*production files of the first-seen changed-path union/);
-  assert.match(review, /test files the implementer touched[\s\S]*test conventions mark as tests excluded[\s\S]*`baseline-dirty\.txt`/);
-  assert.match(review, /`proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`; tests, main specs, and the archive stay outside/);
+  assert.match(review, /owns the Direct Build product and its change artifacts after build and backfill, and before archive/);
+  assert.match(review, /reviews the whole product from `base_sha`/);
+  assert.match(review, /at most three rounds[\s\S]*counted separately/);
+  assert.match(review, /undoes that change by editing the file, never by `git restore`/);
+  assert.match(review, /sends the expert's changes to `sai-direct-build-worker` as one list[\s\S]*accept or reject/);
+  assert.match(review, /`proposal\.md`, `specs\/\*\*\/\*\.md`, and `\.openspec\.yaml`\. Tests, main specs, and the archive stay outside/);
   assert.match(review, /no-specs route the product is the code alone/);
-  assert.match(review, /touches code and artifacts is one finding[\s\S]*decided as a block[\s\S]*needs a new test is reported without correction/);
-  assert.match(review, /before-snapshot[\s\S]*ready handshake[\s\S]*transfer\.js receive --command adversarial-expert-review[\s\S]*after-snapshot and the delta/);
-  assert.match(review, /path outside the product is reverted from the before-snapshot/);
-  assert.match(review, /`auto` decides by itself[\s\S]*`ask` asks[\s\S]*dismissed answer keeps none/);
-  assert.match(review, /Revert the discarded corrections[\s\S]*Join each kept correction's created, edited, and deleted paths[\s\S]*rewrite the Step 7 path file/);
-  assert.match(review, /tests `test-select\.js` selects[\s\S]*only a new failure[\s\S]*flaky or pre-existing failure does not/);
-  assert.match(review, /review changed an artifact[\s\S]*openspec validate[\s\S]*check-delta-headers\.js[\s\S]*plan pre-check/);
-  assert.match(review, /missing or invalid report, a failing check, or a new test failure reverts every correction[\s\S]*restores the first-seen union/);
-  assert.match(review, /creates no commit, no separate guard window on the worker route, and no commit grant/);
+  assert.doesNotMatch(review, /snapshot|review-delta|restore <before-snapshot>/);
 });
 
 test('E8: the card keeps the user-visible Direct Build contract', () => {
   const card = read(CARD);
   assert.match(card, /pre-authorized exactly one final local commit/);
   assert.match(card, /Never push/);
-  for (const step of ['1. **Implement**', '2. **Functional fix loop**', '2b. **Suite gate**', '3. **Sibling backfill preparation**',
+  for (const step of ['1. **Implement**', '2. **Functional review**', '2b. **Suite gate**', '3. **Sibling backfill preparation**',
     '4. **Spec review**', '5. **ADR/DDR pass**', '6. **Backfill execution**', '7. **Archive preparation**',
     '8. **Archive execution**']) {
     assert.ok(card.includes(step), `the card keeps ${step}`);

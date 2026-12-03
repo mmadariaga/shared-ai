@@ -61,7 +61,7 @@ test('I7: the Direct Build coordinator collects after the archive clean result a
   assert.match(card, /archive worker returned a clean `completed` result, Fetch\? `@sai\/policies\/change-telemetry\.md` and record the change telemetry/);
   assert.ok(card.indexOf('record the change telemetry') < card.indexOf('Close with the Direct Build terminal report'), 'telemetry comes before the terminal report');
   assert.match(card, /pre-authorized exactly one final local commit/);
-  assert.match(card, /reviews\/implement-round-\{k\}\.md/);
+  assert.doesNotMatch(card, /reviews\/implement-round-\{k\}\.md/);
   assert.match(card, /mkdtemp --harness <claude\|opencode> --prefix direct-build-\{name\}-/);
 });
 
