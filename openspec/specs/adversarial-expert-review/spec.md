@@ -107,36 +107,36 @@ The checkpoint SHALL write no repository report file, and a command's own review
 
 ### Requirement: Direct Build checkpoint position and product
 
-The Direct Build checkpoint SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and decides each finding, and `ask` runs it and asks its one reconciliation question before keeping any correction. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production files of the run's first-seen changed-path union, excluding test files and every path of the dirty git state recorded before the implementer dispatch that the run did not change, plus the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Tests, main specs, and the archive SHALL stay outside the product; on the `no-specs` route the product SHALL be the code alone, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
+The Direct Build expert stage SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 6d final verification and the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and the expert decides alone, and `ask` runs it and asks the user one question after the third feedback round before keeping the expert's final corrections. Its owner SHALL be the expert reviewer, which reviews the whole product from `base_sha`. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production files of the run's first-seen changed-path union plus the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Tests, main specs, and the archive SHALL stay outside the product; on the `no-specs` route the product SHALL be the code alone, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
 
 #### Scenario: Placement between suite gate and backfill
 
 - **WHEN** the Step 6 backfill execution returns a clean result and the resolved expert review answer is `auto` or `ask`
-- **THEN** the checkpoint runs at `step-6c`, after the backfill execution and before the Step 7 archive preparation.
+- **THEN** the expert stage runs at `step-6c`, after the backfill execution and before the Step 6d final verification.
 
 #### Scenario: Test file excluded from the product
 
-- **WHEN** the reviewer changes a test file during the Direct Build checkpoint
-- **THEN** the change is reverted and reported, and the finding counts as discarded.
+- **WHEN** the expert changes a test file during the Direct Build expert stage
+- **THEN** the coordinator sends the change back, the expert undoes it by editing the file, and the closing report names it.
 
 #### Scenario: Change artifacts are part of the product
 
-- **WHEN** the reviewer corrects `proposal.md`, a spec delta, or `.openspec.yaml` under `openspec/changes/{name}/`
-- **THEN** the correction stays in the product and is kept or discarded with its finding as one block.
+- **WHEN** the expert corrects `proposal.md`, a spec delta, or `.openspec.yaml` under `openspec/changes/{name}/`
+- **THEN** the correction stays in the product and is kept or reverted with its finding as one block.
 
 ### Requirement: Direct Build checkpoint verification and commit rule
 
-After kept corrections, the Direct Build checkpoint SHALL run once the tests `test-select.js` selects for the corrected paths under `sai/policies/test-execution.md`, and only a new failure against the Step 2b classification SHALL count; a flaky or pre-existing failure SHALL NOT, and with no test suite found no test SHALL be rerun. When the review corrected an artifact, it SHALL also run `openspec validate <change-name>`, `check-delta-headers.js`, and the archive plan pre-check over the on-disk files. A correction that touches code and artifacts SHALL be one finding that lists all its paths and SHALL be kept or discarded as a block, and a correction that needs a new test SHALL be reported without a correction. The checkpoint SHALL create no commit and no commit grant, and its kept corrections SHALL stay in the working tree for the archive step's commit. The findings and the paths each kept correction created, edited, or deleted SHALL live only in the worker report and the closing report; the repository SHALL gain no findings artifact.
+After the expert's feedback rounds close, the Direct Build route SHALL run the final verification of Step 6d on the complete state: the tests `test-select.js` selects for the changed paths under `sai/policies/test-execution.md`, with only a new failure against the Step 2b classification counting, and, when an artifact changed, `openspec validate <change-name>` and `check-delta-headers.js`. A failing check SHALL go to the expert as an ordered finding list, and the build worker SHALL take no part. A correction that needs a new test SHALL be reported without a correction. The expert stage and the final verification SHALL create no commit grant; the coordinator SHALL make each temporary commit, and the archive step SHALL squash them into the final commit. The findings SHALL live only in the worker report and the closing report; the repository SHALL gain no findings artifact.
 
 #### Scenario: Kept correction fails a new test
 
-- **WHEN** a kept correction produces a test failure that the Step 2b classification did not record as flaky or pre-existing
-- **THEN** every worker change is reverted, one line reports the failing test, and the route continues as after `no`.
+- **WHEN** the final verification produces a test failure that the Step 2b classification did not record as flaky or pre-existing
+- **THEN** the expert corrects it within its three rounds, and when the failure remains after the third round the route stops before archive and the closing report names the temporary commits.
 
 #### Scenario: A failing artifact check reverts the review
 
-- **WHEN** `openspec validate`, `check-delta-headers.js`, or the archive plan pre-check fails after kept corrections
-- **THEN** every worker change is reverted, one line reports the failed check, and the route continues as after `no`.
+- **WHEN** `openspec validate`, `check-delta-headers.js`, or the final verification still fails after the third expert round
+- **THEN** archive does not run, no final commit is made, the temporary commits stay on the branch unsquashed, and the closing report names the failed check.
 
 ### Requirement: Direct Build checkpoint answer recording
 
@@ -155,3 +155,30 @@ In `auto` mode, once every finding is decided and before a discarded correction 
 
 - **WHEN** an `auto` checkpoint decides every finding
 - **THEN** it SHALL print one summary line with the reported and accepted counts per severity before a discarded correction is reverted or a stored document is amended.
+
+### Requirement: Direct Build expert feedback rounds are bounded per loop
+
+Each Direct Build expert feedback loop SHALL run at most three rounds, counted separately from every other loop. The coordinator SHALL relay the expert's changes to the build worker as one list, and the build worker SHALL answer accept or reject for each change with a reason and SHALL add no change. After the third round the expert's version SHALL stand, and a disagreement that remains SHALL be recorded in the closing report.
+
+#### Scenario: Third round ends without agreement
+
+- **WHEN** the third feedback round ends with a rejected change
+- **THEN** the expert's version stands and the disagreement is recorded in the closing report.
+
+### Requirement: Direct Build expert stage checks the run's paths
+
+The coordinator SHALL read the diff from the previous temporary commit to the working tree and SHALL send back every changed path outside the run's paths. The expert SHALL undo such a change by editing the file, never by a restore command, and the closing report SHALL name each reverted path.
+
+#### Scenario: Path outside the run is undone by editing
+
+- **WHEN** the diff check finds a changed path outside the run's paths
+- **THEN** the expert undoes the change by editing the file and the closing report names the path.
+
+### Requirement: Direct Build terminal report lists expert Pre-existing findings
+
+The Direct Build terminal report's execution details SHALL carry a `Pre-existing findings` record listing every `Pre-existing` finding of the expert review, one line each with its location and issue, and SHALL omit that record when there is none.
+
+#### Scenario: The expert review held Pre-existing findings
+
+- **WHEN** the expert review marked at least one finding `Pre-existing`
+- **THEN** the terminal report's execution details list each one under `Pre-existing findings`.

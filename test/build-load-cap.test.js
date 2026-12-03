@@ -16,7 +16,7 @@ const cards = [
   ['build/coordinator.md', null, { claude: 193266, opencode: 194958 }],
   ['implement/coordinator.md', null, { claude: 174770, opencode: 176462 }],
   ['review/coordinator.md', null, { claude: 104522, opencode: 106227 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 179201, opencode: 182451 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 177494, opencode: 180744 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 53944, opencode: 54085 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 53966, opencode: 54107 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 55723, opencode: 56027 }],
@@ -141,7 +141,7 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
     assert.equal(directives[0].conditional, true);
     assert.ok(fs.existsSync(path.join(root, 'sai/commands/explore', file)));
   }
-  for (const policy of ['backlog-implementation-start', 'incremental-review', 'issue-origin-preservation', 'backfill-draft-validation', 'obstacle-escalation', 'worker-lifecycle']) {
+  for (const policy of ['backlog-implementation-start', 'issue-origin-preservation', 'backfill-draft-validation', 'obstacle-escalation', 'worker-lifecycle']) {
     const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/policies/${policy}.md`);
     assert.ok(directives.length && directives.every(item => item.conditional), policy);
   }
@@ -153,8 +153,8 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
   const step = (from, to) => core.slice(core.indexOf(from), core.indexOf(to));
   assert.match(start, /On `\{intent: resume-direct-build\}`, Fetch\? `@sai\/commands\/explore\/direct-build-resume\.md`/);
   assert.match(start, /no ready is an obstacle; Fetch\? `@sai\/policies\/obstacle-escalation\.md`/);
-  assert.match(step('1. **Implement**', '2. **Functional fix loop**'), /Fetch\? `@sai\/policies\/backlog-implementation-start\.md`/);
-  assert.match(step('2. **Functional fix loop**', '2b. **Suite gate**'), /Fetch\? `@sai\/policies\/incremental-review\.md`/);
+  assert.match(step('1. **Implement**', '2. **Functional review**'), /Fetch\? `@sai\/policies\/backlog-implementation-start\.md`/);
+  assert.doesNotMatch(step('2. **Functional review**', '2b. **Suite gate**'), /incremental-review/);
   assert.match(step('3. **Sibling backfill preparation**', '4. **Spec review**'), /Fetch\? `@sai\/policies\/issue-origin-preservation\.md`/);
   assert.match(step('4. **Spec review**', '5. **ADR/DDR pass**'), /Fetch\? `@sai\/policies\/backfill-draft-validation\.md`/);
   const checkpoint = step('6c. **Expert review**', '7. **Archive preparation**');
