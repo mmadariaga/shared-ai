@@ -4,9 +4,9 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
-Fetch `@sai/policies/obstacle-escalation.md`
+Fetch? `@sai/policies/obstacle-escalation.md` when an obstacle occurs.
 Fetch `@sai/policies/finding-state.md`
-Fetch `@sai/policies/cache-warming.md`
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Arm, wake, and window, § Retire at terminal output, § Warming diagnostic, and § Dispose. The Hand-off wait, Stop your own wait, and Duplicate signal sections stay out of this load.
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every audit report.
 
@@ -34,6 +34,8 @@ Fetch `@sai/orchestration/workers/bindings/{audit}-worker.md` and use it.
 Create the audit's worker once for the run. The creation dispatch carries only the ready prompt; the worker returns `event: ready`, and the task goes to the same worker in the next message. A worker that returns no ready is an obstacle (see Obstacles). Continue the worker with the harness call its binding names: `SendMessage` to the captured agent ID on Claude Code, `subagent` with the same `agent` and the captured `sessionID` on opencode. On Claude Code the timing of each continuation is that of `@sai/policies/worker-lifecycle.md` § Continuation timing; on opencode, send it after the worker's completion notification has arrived.
 
 The task message opens with the line `--report-dir <report directory>` (a replacement's first message opens with it too, and no later message does), then the first pointer line, `Active step: <stage> — follow <pointer>`, then names the change, the options of the run exactly as given (the `--url` value included when one was collected), the path `{report}`, and the scratch folder.
+
+End every task message and continuation to the worker with the warming switch the policy defines. The `warming` declaration gates no dispose.
 
 The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line, which you keep per `cache-warming.md`, and ends its turn. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-receiver.md` § Receiver boundary says, and act on the `validation.payload` of an accepted answer without reading the file again. The file name tells the kind: a name that starts with `progress-` is a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself; any other report is terminal, received with `--kind terminal --command {audit}`. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. A message that carries its result inline, including the retired `event: step-done` and `event: question`, is an invalid report. The accepted reports are:
 
@@ -98,4 +100,4 @@ The approaches are:
 
 When escalating, say that nothing is committed. A `stop`, or a question dismissed without an answer, ends the run with the report so far and no closing line. A report the worker never produced leaves no report file and no commit.
 
-Before ending in any outcome, make sure the worker is disposed under `worker-lifecycle.md`: a `completed` or `failed` result disposed it already, and a replacement, a stop, or a question dismissed without an answer disposes it at that point. Then `close` the `sai-state` session. End every task message and continuation to the worker with the warming switch the policy defines; a worker that a new worker replaces is disposed first. The `warming` declaration gates no dispose.
+Before ending in any outcome, make sure the worker is disposed under `worker-lifecycle.md`: a `completed` or `failed` result disposed it already, and a replacement, a stop, or a question dismissed without an answer disposes it at that point. Then `close` the `sai-state` session. A worker that a new worker replaces is disposed first.

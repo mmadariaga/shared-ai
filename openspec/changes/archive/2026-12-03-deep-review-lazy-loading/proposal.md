@@ -1,0 +1,68 @@
+> **⚠ POST-HOC RECORD** — This proposal was backfilled after implementation against a user-supplied statement of intent. It describes a decision already made, not one being proposed.
+
+## Why
+
+A `/sai-deep-review` run loads about 152.5 KB of cards and policies on every run, measured with the fetch tool's dependency tree. Part of that content is used only in some branches: the hand-off, stop, and duplicate-signal sections of the cache-warming policy, and the Obstacles sections. Each run pays for all of it.
+
+## What Changes
+
+- Each `/sai-deep-review` run loads only the instruction sections its own branches use, with the same observable behavior.
+- I1: Edits go only to the canonical files under `sai/` (cards, policies, and steps). The wrappers in `commands/claude/` and `commands/opencode/` stay unchanged, because the cards are shared by both harnesses.
+- I2: The partial read of `sai/policies/cache-warming.md` follows the pattern of `sai/commands/review/coordinator.md`: a read by path with explicit section names.
+- I3: The section list names neither Hand-off wait, Stop your own wait, nor Duplicate signal. `sai/commands/review/coordinator.md` omits the same three sections and relies on `worker-report-receiver.md` § Duplicate for the duplicate signal.
+- I4: `/sai-deep-review` reads `sai/commands/audit/coordinator.md` by section and leaves its Obstacles section out until an obstacle occurs. The audit coordinator fetches `sai/policies/obstacle-escalation.md` through a `Fetch?` directive whose condition is an obstacle.
+- I5: The audit workers and their step files stay unchanged (E5).
+- I6: Verification runs `npm test` and compares the `fetch.js` dependency tree before and after the change for a default run. The token measurement on a real run is a later step, outside this change.
+
+## Capabilities
+
+### New Capabilities
+- None
+
+### Modified Capabilities
+- None
+
+## Impact
+
+Edge cases agreed for this change:
+- E1: The change alters only the load of `/sai-deep-review` and the cards it calls: its coordinator, the audit coordinator, and the partial reads of policies. Standalone review and audit commands keep their behavior.
+- E2: A run's observable behavior does not change: same reports, commits, findings, and closing lines.
+- E3: The cache-warming partial read always loads the sections a main coordinator uses. A duplicate report loads the Duplicate signal section through the existing rule of `worker-report-receiver.md` § Duplicate; the Hand-off wait and Stop your own wait sections never load.
+- E4: The Obstacles sections load only when an obstacle occurs, including inside audits run with `--full`.
+- E5: Every flag keeps its current effect; the runtime step files and the audit workers that load them stay unchanged.
+- E6: The fix segment's `implement/coordinator.md` is outside this change.
+- E7: The saving this change reports is the `fetch.js` dependency-tree size before and after; the token figure comes from the later real-run measurement (I6).
+
+Scope of this change:
+- A default run (no flags) loads the cache-warming sections a main coordinator uses: the opening paragraph with its Terms, Begin, The switch, Arm, wake, and window, Retire at terminal output, Warming diagnostic, and Dispose. The `/sai-deep-review` coordinator and the audit coordinator both read the policy this way, since each now fetches it whole.
+- The Hand-off wait and Stop your own wait sections never load in a `/sai-deep-review` run: they serve the `/sai-explore` hand-off close and the benchmark. The Duplicate signal section stays out of the partial read and loads on a duplicate report, as `sai/policies/worker-report-receiver.md` § Duplicate already directs.
+- The Obstacles section of the audit coordinator and `obstacle-escalation.md` load only when an obstacle occurs.
+- The runtime step files (`accessibility/steps/resolve-runtime-audit.md`, `performance/steps/resolve-diagnostics.md`) stay as they are: the audit workers receive them through their step batches, outside the coordinator load graph, and `--url` and `--tier` have no step file.
+- Partial loads use the existing `Fetch` and `Fetch?` conventions and the section-by-path read that `review/coordinator.md` already uses for the cache-warming policy.
+- Each run keeps the same reports, commits, findings, and closing lines.
+- The saving is reported as the `fetch.js` dependency-tree size of a default run, before and after the change. The token measurement on a real Claude Code run follows as a later step (I6).
+
+Non-goals of this change:
+- Changing the behavior of the standalone review, security, performance, or accessibility commands. The audit coordinator they share may change how it loads its policies; `sai/commands/review/coordinator.md` stays unchanged.
+- Changing the fix segment's `implement/coordinator.md` (54 KB). It stays out of this change unless a later decision adds it.
+- Changing the behavior of any flag.
+
+Out of scope: design.md, tasks.md, implementation.md — not generated by /sai-backfill
+
+## Proposal Research Documentation
+
+**Local files**:
+- None
+
+**External URLs**:
+- None
+
+## Request Additional Notes
+
+The user declared that the issue has no drift from the current code without validating it.
+
+## Additional Notes
+
+Decisions agreed for this change:
+- Lazy loading uses the existing `Fetch?` directive and the section-by-path read already in use, with no new mechanism.
+- The change lands only in the load graph of `/sai-deep-review`. Other commands keep their current behavior.
