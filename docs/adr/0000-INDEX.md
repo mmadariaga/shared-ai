@@ -237,6 +237,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0254 — Keep closure-criterion evidence in tasks.md as a build-written Verified field](./0254-closure-criterion-evidence-as-verified-in-tasks-md.md)
 - [0255 — Retire the native task panel](./0255-retire-the-native-task-panel.md) — Supersedes 0145, Supersedes 0137b, Supersedes 0169b, **Reverses** ddr:0112, **Reverses** ddr:0113
 - [0252a — Single-publication backlog origin transport](./0252a-single-publication-backlog-origin-transport.md)
+- [0258 — Direct Build commits one final commit after squash](./0258-direct-build-commits-one-final-commit-after-squash.md) — Supersedes 0251 (commit clauses)
 
 ### `/sai-backfill`
 
@@ -740,6 +741,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0255](./0255-retire-the-native-task-panel.md) | reverses | [0112](../ddr/0112-neutral-task-list-policy-single-source.md) |
 | [0255](./0255-retire-the-native-task-panel.md) | reverses | [0113](../ddr/0113-todowrite-emission-coordinator-only.md) |
 | [0256](./0256-budget-dispatch-policies-load-lazily-at-first-dispatch.md) | amends | [0131](./0131-canonicalize-opencode-budget-skill-behavior.md) |
+| [0258](./0258-direct-build-commits-one-final-commit-after-squash.md) | supersedes (commit clauses) | [0251](./0251-review-the-direct-build-change-before-archive.md) |
 
 ## Superseded ADRs (historical)
 

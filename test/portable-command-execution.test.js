@@ -83,9 +83,9 @@ test('archive and commit surfaces preserve operation gates without Bash-only for
   const explore = read('sai/commands/explore/direct-build-coordinator.md');
 
   assert.match(archiveWorker, /active command-execution tool using Bash or\s+PowerShell 7/);
-  assert.match(archiveWorker, /0\. \*\*Retirement declaration\*\*[\s\S]*?1\. \*\*CLI archive\*\*[\s\S]*?2\. \*\*Staging\*\*[\s\S]*?3\. \*\*Commit\*\*/);
-  assert.match(archiveWorker, /pre-authorized local commit/);
-  assert.match(archiveWorker, /git commit -F -/);
+  assert.match(archiveWorker, /0\. \*\*Retirement declaration\*\*[\s\S]*?1\. \*\*CLI archive\*\*[\s\S]*?2\. \*\*Staging\*\*[\s\S]*?3\. \*\*No commit\*\*/);
+  assert.match(archiveWorker, /the archive worker never runs `git commit`/);
+  assert.doesNotMatch(archiveWorker, /git commit -F -/);
   assert.doesNotMatch(archiveWorker, /Bash tool|HEREDOC form/i);
 
   assert.match(archiveGate, /git log '\@\{push\}\.\.HEAD' --oneline/);

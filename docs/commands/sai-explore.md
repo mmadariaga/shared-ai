@@ -227,7 +227,7 @@ segment, one local commit per segment (plus one for `telemetry.md` when
 [change telemetry](../project-settings.md#change-telemetry) is on), then it stops for your review before `/sai-build`.
 A worker question that nothing in the change document, the artifacts, or the repository settles
 still escalates; this chat relays it and returns your answer to the same coordinator. `Direct Build - Unattended` authorizes
-implementation, review/fix, retroactive specs, archive, and two local commits
+implementation, review/fix, retroactive specs, archive, and one final local commit
 (the archived change and its change telemetry); it pushes and publishes a request only when
 the set's publication answer is yes. It resolves the expert review answer once at Start (the
 `expertReview.build` setting, else a question with `No`, `Yes, decide the corrections`, and
@@ -272,7 +272,7 @@ writes. Independent archive checks still run.
 
 An interrupted Direct Build can resume in the same conversation. It retains
 its agents, accepted work, verification references, recovery counters, and the
-original authorization for two local commits. Resumption continues the first
+original authorization for one final local commit. Resumption continues the first
 pending step; it does not start implementation again or offer Plan as a
 replacement. Available agents are continued before any permitted replacement.
 Invalid responses are corrected by their author and validated unchanged before
