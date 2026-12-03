@@ -59,7 +59,7 @@ test('the design coordinator runs the plan RED phase and accepts only tests that
   assert.match(design, /red by assertion/);
   assert.match(design, /\[regression guard\]/);
   assert.match(design, /create no plan RED worker/);
-  assert.match(design, /`test\(plan\): add failing tests for \{name\}`/);
+  assert.match(design, /the segment makes no commit/);
   assert.match(design, /--overview-lang[^\n]*no longer exists/);
 });
 
