@@ -22,6 +22,7 @@ test('the deep-review coordinator loads only the cross-cutting policies and none
     'sai/policies/finding-state.md',
     'sai/policies/stage-machine-steps.md',
     'sai/policies/worker-report-transport.md',
+    'sai/policies/adversarial-expert-review.md',
   ]);
   for (const forbidden of ['command-runner', 'worker-core', 'bounded-recovery', 'stop-options', 'unattended-runtime-recovery', 'no-commit-guard', 'bounded-dispatch-retry', 'composition', 'findings-selection']) {
     assert.doesNotMatch(coordinator, new RegExp(forbidden), `the deep-review coordinator must not mention ${forbidden}`);
@@ -79,8 +80,9 @@ test('E12 and E13: the assessment marks or leaves each unmarked fixable finding,
 test('E14: a rerun regenerates the review and the activated audit reports; only the fix segment resumes', () => {
   const coordinator = read('sai/commands/deep-review/coordinator.md');
   const reentry = coordinator.slice(coordinator.indexOf('## Re-entry'));
-  assert.match(reentry, /regenerates `review\.md` and the activated audit reports and runs the Assessment pass again/);
-  assert.match(reentry, /Only the fix segment resumes, through the Resuming rule of the implement segment/);
+  assert.match(reentry, /When `review\.md` exists and its three `Surface touched:` values are legible, the review is not run again/);
+  assert.match(reentry, /[Aa]n activated audit that already has its report keeps it and is not run again/);
+  assert.match(reentry, /The fix segment resumes through the Resuming rule of the implement segment/);
 });
 
 test('E18: reports are committed one at a time with only their own path, and sai-state calls run one after another', () => {

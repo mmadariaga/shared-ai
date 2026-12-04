@@ -734,7 +734,7 @@ test('E9: Cache warming opens the warming flow from the main menu, and Back retu
 });
 
 test('E12: the menus show only the ten settings, none of the repository, project, organization, or publish-after-run keys', async () => {
-  assert.deepEqual([...screen.SETTING_IDS], ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language', 'backlog.provider', 'pr.provider', 'publication.autoApprove', 'expertReview.explore', 'expertReview.plan', 'expertReview.build', 'experimental.changeTelemetry']);
+  assert.deepEqual([...screen.SETTING_IDS], ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language', 'backlog.provider', 'pr.provider', 'publication.autoApprove', 'expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview', 'experimental.changeTelemetry']);
   const seen = [];
   await runMenu(project(), ['Language settings', BACK, 'Backlog and PR settings', BACK, 'Expert review', BACK, 'Exit'], seen);
   assert.deepEqual([...seen[1].options, ...seen[3].options, ...seen[5].options], screen.SETTING_IDS.filter(id => id !== 'experimental.changeTelemetry'));
@@ -931,11 +931,11 @@ test('E11: the writer accepts ask as an expert review value and refuses a mode o
   assert.equal(writer.parseText(read(directory)).root.expertReview.explore, 'ask');
 });
 
-test('E12: the Expert review section sits between Backlog and PR settings and Telemetry, and lists its three rows', async () => {
+test('E12: the Expert review section sits between Backlog and PR settings and Telemetry, and lists its four rows', async () => {
   const seen = [];
   await runMenu(project('{"expertReview":{"explore":"auto"}}'), ['Expert review', BACK, 'Exit'], seen);
   assert.deepEqual(seen.map(call => call.question), [MAIN_QUESTION, 'Expert review:', MAIN_QUESTION]);
-  assert.deepEqual(texts(seen[1]), [`Explore: ${AUTO_REVIEW}`, `Plan: ${DEFAULT_REVIEW}`, `Build: ${DEFAULT_REVIEW}`]);
+  assert.deepEqual(texts(seen[1]), [`Explore: ${AUTO_REVIEW}`, `Plan: ${DEFAULT_REVIEW}`, `Build: ${DEFAULT_REVIEW}`, `Deep review: ${DEFAULT_REVIEW}`]);
   assert.equal(seen[2].navigator.initial, 'Expert review', 'the cursor returns to the Expert review section');
   const entry = seen[0].options.indexOf('Expert review');
   assert.equal(entry, seen[0].options.indexOf('Backlog and PR settings') + 1);

@@ -297,7 +297,7 @@ A granting value of a publication consent key (`publication.autoApprove: true` o
 
 ### Requirement: Expert review mode settings
 
-The catalogue SHALL hold `expertReview.explore`, `expertReview.plan`, and `expertReview.build`. Each SHALL accept `no`, `auto`, or `ask` compared case-insensitively after trimming, SHALL return the value in lower case, and SHALL declare `askIsValue`, making `ask` a stored value rather than the absence marker. An absent key SHALL preserve the command's current behavior. An invalid or non-string value SHALL be dropped with a warning naming the key that it must be `no`, `auto`, or `ask` and that the command behaves as if the key were absent.
+The catalogue SHALL hold `expertReview.explore`, `expertReview.plan`, `expertReview.build`, and `expertReview.deepReview`. Each SHALL accept `no`, `auto`, or `ask` compared case-insensitively after trimming, SHALL return the value in lower case, and SHALL declare `askIsValue`, making `ask` a stored value rather than the absence marker. An absent key SHALL preserve the command's current behavior. An invalid or non-string value SHALL be dropped with a warning naming the key that it must be `no`, `auto`, or `ask` and that the command behaves as if the key were absent.
 
 #### Scenario: Stored modes normalize
 
@@ -311,7 +311,7 @@ The catalogue SHALL hold `expertReview.explore`, `expertReview.plan`, and `exper
 
 ### Requirement: Expert review ask is a value in either settings file
 
-For the three `expertReview.*` keys, the reader SHALL NOT treat a string `ask` as the absence marker: an `ask` in `.sai/settings.jsonc` SHALL be returned as `ask`, and an `ask` in `.sai/settings.local.jsonc` SHALL override the base value with `ask` rather than leaving the base value in force.
+For the four `expertReview.*` keys, the reader SHALL NOT treat a string `ask` as the absence marker: an `ask` in `.sai/settings.jsonc` SHALL be returned as `ask`, and an `ask` in `.sai/settings.local.jsonc` SHALL override the base value with `ask` rather than leaving the base value in force.
 
 #### Scenario: Local ask overrides a base mode
 
