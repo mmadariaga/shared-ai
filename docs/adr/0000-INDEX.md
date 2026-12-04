@@ -239,6 +239,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0252a — Single-publication backlog origin transport](./0252a-single-publication-backlog-origin-transport.md)
 - [0258 — Direct Build commits one final commit after squash](./0258-direct-build-commits-one-final-commit-after-squash.md) — Supersedes 0251 (commit clauses)
 - [0259 — The expert reviewer owns Direct Build code review with bounded feedback rounds](./0259-expert-owns-direct-build-review-with-bounded-feedback-rounds.md) — Supersedes 0251 (review-ownership clauses)
+- [0260 — The expert writes the exclusion marks of deep-review findings under a scoped write set](./0260-expert-marks-deep-review-findings.md) — Scopes the expert's write set for deep-review (ADR 0244 exception)
 
 ### `/sai-backfill`
 
@@ -744,6 +745,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0256](./0256-budget-dispatch-policies-load-lazily-at-first-dispatch.md) | amends | [0131](./0131-canonicalize-opencode-budget-skill-behavior.md) |
 | [0258](./0258-direct-build-commits-one-final-commit-after-squash.md) | supersedes (commit clauses) | [0251](./0251-review-the-direct-build-change-before-archive.md) |
 | [0259](./0259-expert-owns-direct-build-review-with-bounded-feedback-rounds.md) | supersedes (review-ownership clauses) | [0251](./0251-review-the-direct-build-change-before-archive.md) |
+| [0260](./0260-expert-marks-deep-review-findings.md) | scopes (ADR 0244 write set) | [0244](./0244-build-expert-reviewer-writes-production-files-only.md) |
 
 ## Superseded ADRs (historical)
 

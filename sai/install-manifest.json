@@ -26,7 +26,7 @@
       "plan-coordinator": { "extends": "coordinator", "write": true, "question": false, "stopTask": true, "shell": ["*"], "delegate": ["executor", "explorer", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
       "review-command": { "extends": "implement-command", "delegate": ["sai-4-review-worker"] },
       "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-adversarial-expert-review-worker"] },
-      "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker"] },
+      "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker", "sai-adversarial-expert-review-worker"] },
       "mutation-coordinator": { "extends": "coordinator", "write": true, "shell": ["*"] },
       "commit-command": { "extends": "mutation-coordinator", "write": "temp", "skills": ["safe-operations", "fetch"], "delegate": ["sai-commit-worker"] },
       "archive-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-archive-worker", "sai-backfill-worker"] },
@@ -366,12 +366,12 @@
         "dispatchPrompt": "Return event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n```yaml\nevent: ready\nchanged_files: []\n```",
         "claudeAgent": {
           "agentName": "sai-adversarial-expert-review-worker",
-          "description": "Adversarial expert review worker for /sai-explore, /sai-plan, and /sai-build, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
+          "description": "Adversarial expert review worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
           "model": "opus",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Adversarial expert review worker for /sai-explore, /sai-plan, and /sai-build, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
+          "description": "Adversarial expert review worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
           "model": "opencode-go/gpt-5.6-luna",
           "variant": "max"
         }

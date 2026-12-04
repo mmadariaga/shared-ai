@@ -42,15 +42,6 @@ The explore checkpoint SHALL review every change document of the crystallized se
 - **WHEN** a corrected copy fails `change-document.js check`
 - **THEN** the correction SHALL be discarded without amending the stored document, and the finding SHALL count as discarded in the closing report.
 
-### Requirement: Mutations-mode review with snapshot revert
-
-The plan and build checkpoints SHALL review working-tree paths in mutations mode, take a `review-delta.js snapshot` before the dispatch, and revert every discarded correction with `review-delta.js restore`, which SHALL write the named paths back to their snapshot content, remove the paths the snapshot does not hold, and leave the index untouched.
-
-#### Scenario: Discarded correction restores earlier work
-
-- **WHEN** a correction is discarded while the user modified unrelated files before the dispatch
-- **THEN** the named paths SHALL return to their snapshot content, a path the worker created SHALL be removed, and every other working-tree file and the staging SHALL stay unchanged.
-
 ### Requirement: All-or-nothing verification of kept corrections
 
 The coordinator SHALL re-run the checks and tests the command names over the kept corrections, and when one fails it SHALL revert every worker change from the before-snapshot so that the product equals its state before the checkpoint.
@@ -216,3 +207,26 @@ For `/sai-build`, the run SHALL report each stage that ran with its rounds, each
 
 - **WHEN** a `/sai-build` run closes with the expert review answer `no`
 - **THEN** the closing report says that no stage ran
+
+### Requirement: Deep-review assessment mode
+
+The adversarial expert review worker SHALL accept `Mode: assessment` for `/sai-deep-review`. Its product SHALL be the run's review reports, its allowed write paths SHALL be those report files, and its only edit SHALL be appending ` (EXCLUDED: <reason>)` to the heading of each fixable finding it excludes. It SHALL NOT mark a Question or a finding that already carries a mark, SHALL change nothing else in a report, and SHALL edit no code. Its report SHALL carry one finding per exclusion, with the source-qualified identifier, the finding's severity mapped to the report's closed `High`, `Medium`, `Low` set (a `Critical` finding reports as `High`), the report location and heading, the finding's title, the reason, and the marked report path in `paths`.
+
+#### Scenario: Assessment excludes one finding
+
+- **WHEN** the expert judges two open fixable findings and excludes one of them
+- **THEN** the report that holds it carries the mark on that heading, the worker's report lists one finding with its reason, and no other line of any report changes
+
+#### Scenario: Assessment touches anything else
+
+- **WHEN** the expert's edit would change a body, a severity, a `Summary:` tally, or a file outside the reports
+- **THEN** the coordinator undoes that change and treats it as an obstacle
+
+### Requirement: Deep-review expert stage and answer
+
+`/sai-deep-review` SHALL use the same adversarial expert answer, `no`, `auto`, or `ask`, and the same expert worker as `/sai-build` for its Assessment and its expert stage after the fix build. Its project setting SHALL be `expertReview.deepReview`. The expert stage SHALL reuse the build worker kept alive by the fix segment and dispose of it when the stage closes.
+
+#### Scenario: Deep review uses the build expert procedures
+
+- **WHEN** `/sai-deep-review` runs with `auto`
+- **THEN** the expert stage runs the checkpoint's expert procedures against the fix build with the same round limit and decision rules as `/sai-build`

@@ -14,7 +14,7 @@ const { BACK } = require('./install-flow.js');
 const LANGUAGE_IDS = Object.freeze(['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language']);
 const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'publication.autoApprove']);
 // The adversarial expert review mode per offering command; its rows show the effective behavior.
-const EXPERT_REVIEW_IDS = Object.freeze(['expertReview.explore', 'expertReview.plan', 'expertReview.build']);
+const EXPERT_REVIEW_IDS = Object.freeze(['expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview']);
 const TELEMETRY_ID = 'experimental.changeTelemetry';
 const SETTING_IDS = Object.freeze([...LANGUAGE_IDS, ...BACKLOG_PR_IDS, ...EXPERT_REVIEW_IDS, TELEMETRY_ID]);
 // Keys that the menu edits as a boolean: the choices are `On` and `Off`.

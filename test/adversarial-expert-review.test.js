@@ -58,11 +58,11 @@ test('the expert reviewer holds read, edit, write, and shell access with no dele
   assert.equal(resolved.write, true);
   assert.ok(resolved.shell.includes('*'));
   assert.equal(Object.hasOwn(resolved, 'delegate'), false, 'the reviewer dispatches no subagent');
-  for (const command of ['sai-explore', 'sai-plan', 'sai-build']) {
+  for (const command of ['sai-explore', 'sai-plan', 'sai-build', 'sai-deep-review']) {
     const profile = manifest.capabilities.profiles[manifest.capabilities.assignments.commands[command]];
     assert.ok(profile.delegate.includes(WORKER), `${command} should be able to dispatch the reviewer`);
   }
-  for (const command of ['sai-deep-review', 'sai-merge', 'sai-commit', 'sai-archive']) {
+  for (const command of ['sai-merge', 'sai-commit', 'sai-archive']) {
     const profile = manifest.capabilities.profiles[manifest.capabilities.assignments.commands[command]];
     assert.equal((profile.delegate || []).includes(WORKER), false, `${command} should not dispatch the reviewer`);
   }
@@ -75,7 +75,7 @@ test('the expert review worker prompt is self-contained, carries the protocol, a
   assert.doesNotMatch(card, /worker-common/, 'the prompt delegates to no shared worker card');
   assert.match(card, /```yaml\nevent: ready\nchanged_files: \[\]\n```/);
   assert.match(card, /`--report-dir <path>`/);
-  assert.match(card, /`Mode:` `document` or `mutations`/);
+  assert.match(card, /`Mode:` `document`, `mutations`, or `assessment`/);
   assert.match(card, /`Transfer path:`/);
   assert.match(card, /`Document tool path:`/);
   assert.match(card, /`Verdicts file:`/);
@@ -105,7 +105,7 @@ test('the expert review worker prompt is self-contained, carries the protocol, a
 test('the review brief carries the mode, product, scope, transport paths, and the mode procedure', () => {
   const brief = read('sai/commands/adversarial-expert-review/brief.md');
   for (const fragment of [
-    /^Mode: document \| mutations$/m,
+    /^Mode: document \| mutations \| assessment$/m,
     /^Product: /m,
     /^Approved scope: /m,
     /^Allowed write paths: /m,
@@ -290,10 +290,10 @@ test('the validator accepts the expert review report shape and rejects an unknow
 test('both Direct Build entries ask the Start question only when no source answers, and Step 6c reads the answer once', () => {
   const policy = read(POLICY);
   const answer = policy.slice(policy.indexOf('## The answer'), policy.indexOf('## Direct Build'));
-  assert.match(answer, /`\/sai-plan`, `\/sai-build`, `\/sai-direct-build`, and the \*\*Direct Build - Unattended\*\* route of `\/sai-explore` hold one answer/);
+  assert.match(answer, /`\/sai-plan`, `\/sai-build`, `\/sai-direct-build`, `\/sai-deep-review`, and the \*\*Direct Build - Unattended\*\* route of `\/sai-explore` hold one answer/);
   assert.match(answer, /The first source that yields a value wins, and nothing after it is asked/);
   assert.match(answer, /A resumed run reuses it, and asks nothing/);
-  assert.match(answer, /The Start question below, for `\/sai-plan`, `\/sai-build`, and both Direct Build entries/);
+  assert.match(answer, /The Start question below, for `\/sai-plan`, `\/sai-build`, `\/sai-deep-review`, and both Direct Build entries/);
   assert.match(answer, /Each entry skips a source it does not have: `\/sai-direct-build` has the argument and no recorded answer, and the explore route has the recorded answer and no argument/);
   assert.match(answer, /An explicit argument replaces the recorded answer \(E9\)/);
   assert.match(answer, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`/);

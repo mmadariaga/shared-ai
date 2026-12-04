@@ -98,12 +98,16 @@ function validateWarming(value) {
 // The `expertReview.*` keys: the adversarial expert review mode of the command that owns
 // each key. `no`, `auto`, and `ask` are all real values, so a key with `askIsValue` keeps
 // `ask` as its value instead of reading it as the absence marker.
-const EXPERT_REVIEW_COMMANDS = ['explore', 'plan', 'build'];
+const EXPERT_REVIEW_COMMANDS = ['explore', 'plan', 'build', 'deepReview'];
 const EXPERT_REVIEW_MODES = ['no', 'auto', 'ask'];
 const expertReviewMode = value => (typeof value === 'string' && EXPERT_REVIEW_MODES.includes(value.trim().toLowerCase())
   ? null
   : 'must be no, auto, or ask');
-const expertReviewLabel = command => command.charAt(0).toUpperCase() + command.slice(1);
+// Splits a camel-case key into words: `deepReview` reads as `Deep review`.
+const expertReviewLabel = command => {
+  const words = command.replace(/([A-Z])/g, ' $1').toLowerCase().trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 // The model family of an Anthropic runtime id: `claude-opus-5-5` belongs to `opus`. It is derived by pattern, so a new
 // model version needs no change here; an id of another shape, or another provider, has no family.

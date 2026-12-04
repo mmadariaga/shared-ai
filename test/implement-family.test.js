@@ -269,7 +269,7 @@ test('decision records are created once by the outermost implementing command', 
   assert.match(policy, /A change receives its records once/);
   const implement = read(COORDINATORS[0]);
   assert.match(implement, /Create the decision records, only when the run completed and this command is the outermost implementing command/);
-  assert.match(implement, /Inside `\/sai-build` skip this step/);
+  assert.match(implement, /Inside `\/sai-build` and `\/sai-deep-review` skip this step/);
   const build = read('sai/commands/build/coordinator.md');
   assert.match(build, /Segment 1 creates no decision records/);
   assert.match(build, /Fetch\? `@sai\/policies\/decision-record-creation\.md`/);
@@ -521,7 +521,7 @@ test('the implement close stores the inherent-risk ratings in review.md before t
   const policy = read('sai/policies/inherent-risk.md');
   assert.match(policy, /## Stored block/);
   assert.match(policy, /validate --parent <branch> --file <review\.md>/);
-  assert.match(read('sai/commands/deep-review/coordinator.md'), /once more for the inherent-risk ratings block/);
+  assert.match(read('sai/commands/deep-review/coordinator.md'), /ratings block of `review\.md`/);
   assert.doesNotMatch(read(COORDINATORS[1]), /storing the inherent-risk ratings block in `review\.md`/, "the build writes no review.md, so it stores no ratings");
   assert.match(read('skills/universal/to-pr/SKILL.md'), /`inherent_risk` field/);
 });
