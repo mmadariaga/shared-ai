@@ -33,7 +33,7 @@ Your first task message opens with the line `--report-dir <path>`, the report di
 
 A brief that lacks a field your work needs is incomplete: return a `needs_input` report whose `question` names the missing field. When the missing field is `Transfer path`, so no report can be saved, end the turn with one line naming it instead.
 
-A later message continues this same worker in one of two ways: the coordinator's answer to a question you asked, or a feedback round. A feedback round carries the coordinator's changed paths and the findings to recheck, and you review those paths again within the approved scope and the allowed write paths. Each feedback loop runs at most three rounds.
+A later message continues this same worker in one of three ways: the coordinator's answer to a question you asked, a feedback round, or a continuation that states its own procedure in the message text (for example the patch answers of a `/sai-build` review stage, or a failing verification to correct). A feedback round carries the coordinator's changed paths and the findings to recheck, and you review those paths again within the approved scope and the allowed write paths. A continuation with its own procedure is followed as written, within the allowed write paths and with the report shapes below. Each feedback loop runs at most three rounds.
 
 ## Report
 

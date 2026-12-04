@@ -90,6 +90,7 @@ const COMMAND_OUTCOMES = Object.freeze({
   merge: [],
   'direct-build': [],
   'adversarial-expert-review': [],
+  'build-review': [],
   'plan-coordinator': [],
 });
 
@@ -190,6 +191,13 @@ const COMMAND_FIELDS = Object.freeze({
     // corrected change documents of document mode, each with its hash and name.
     findings: { type: FINDINGS, required: ['completed'] },
     corrected_documents: { type: records('path', 'sha256', 'change_name'), only: ['completed'] },
+  },
+  'build-review': {
+    // The review worker of the /sai-build review stage, in patch mode: each patch
+    // is one change it made without a commit, with its justification, and a
+    // continuation answers the expert's retirements with counter-arguments.
+    patches: { type: records('identifier', 'paths', 'justification'), only: ['completed'] },
+    counters: { type: records('identifier', 'argument'), only: ['completed'] },
   },
   'plan-coordinator': {
     // The reports of the run and the build command line of the Plan - Unattended

@@ -18,7 +18,7 @@ test('published build specification keeps fast-track out of build and with the i
   assert.notEqual(start, -1, 'published specification should contain the fast-track token requirement');
   const next = spec.indexOf('\n### Requirement:', start + heading.length);
   const requirement = spec.slice(start + heading.length, next === -1 ? spec.length : next);
-  assert.match(requirement, /every `--fast-track` token SHALL be removed from `arguments_value` in any order, by the first implementation segment's Start step/);
+  assert.match(requirement, /every `--fast-track` token SHALL be removed from `arguments_value` in any order, by the build coordinator's Start step before segment 1 receives the value/);
   assert.match(requirement, /SHALL not make build a fifth parser or create build-local fast-track state/);
   assert.match(read('sai/commands/implement/coordinator.md'), /Drop any `--fast-track` token from `arguments_value`/);
 });

@@ -73,6 +73,16 @@ The worker forms each finding under `@sai/policies/artifact-review-contract.md`:
 - **Decision.** `auto` leaves the decision to the expert. `ask` asks one question only when a disagreement is left after the third round: keep or revert the expert's final corrections of the stage. A revert goes back to the expert, which undoes them by editing the files.
 - **Checkpoint record.** The plan stage records `expert_review_checkpoint` as the other commands do, and the closing report lists the kept and discarded findings and the out-of-path changes.
 
+## Build review
+
+`/sai-build` runs the expert as the owner of the build, in two stages and the correction rounds of its final verification (`sai/commands/build/expert-review-checkpoint.md`), instead of this checkpoint. Steps 1 and 4 to 8 above do not apply to it; steps 2 and 3 create the worker and receive its reports, except the snapshot revert of step 3. The build follows these rules:
+
+- **Product and base.** The product is the build's changed paths against the run base, minus the baseline-dirty paths, `openspec/`, `SAI_LEARNINGS.md`, and the plan's test paths. The first pass reads the whole build from the run base; every later read of a stage is the diff from the previous temporary commit to the working tree. No snapshot and no `review-delta.js` tool are used.
+- **Out-of-product changes.** After every expert pass, every review-worker report, and every correction round, the coordinator reads the diff from the previous temporary commit over every path, untracked files included, minus the baseline-dirty paths; the expert undoes a change outside the product by editing the file, and the closing report names it.
+- **Feedback.** The expert's changes go to the build worker as one list, answered `accept` or `reject` per entry; the review worker's patches go to the expert as one list, answered `accept` or `retire` per entry, with at most three counter-argument rounds. Each loop runs at most three rounds, and the expert's decision stands.
+- **Decision.** `auto` leaves the decision to the expert. `ask` asks one question per stage, only when a disagreement is left after its last round: keep or revert it. A revert goes back to the expert, which undoes it by editing the files.
+- **Checkpoint record.** The build records `expert_review_checkpoint` as `done` once the review stage closed; a retried build that holds it skips both stages and resumes at the final verification.
+
 ## The worker
 
 The worker is the routed role `sai-adversarial-expert-review-worker` of `sai/commands/adversarial-expert-review/worker.md`, created through the installed binding § The checkpoint names. Its installed agent body is that self-contained prompt, which reads no SAI policy or command file, and the brief of `sai/commands/adversarial-expert-review/brief.md` travels in the task message. Its model comes from the `worker-matrix` and the setup, so changing it needs no card edit (E11). It writes only the allowed write paths of its brief and its report; the coordinator decides and commits. Dispose it at its last use, as `@sai/policies/worker-lifecycle.md` § Dispose says.

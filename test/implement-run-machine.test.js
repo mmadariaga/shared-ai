@@ -286,3 +286,37 @@ test('the emit of the publication event reaches the store and survives a resumed
     call(['close', id]);
   }
 });
+
+test('implement-run@1 keeps the /sai-build run base, last temporary commit, directory, and stage record across a fresh run', () => {
+  const base = 'a'.repeat(40);
+  const head = 'b'.repeat(40);
+  const recorded = run(
+    start,
+    { kind: 'build_base', commit: base },
+    { kind: 'build_dir', dir: '/tmp/claude-1000/sai/build-demo-1a2b' },
+    { kind: 'close', outcome: 'completed' },
+    { kind: 'build_head', commit: head },
+    { kind: 'expert_review_checkpoint', value: 'done' },
+    { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-3c4d' },
+  );
+  assert.equal(recorded.state.stage, 'running');
+  assert.equal(recorded.state.dir, '/tmp/claude-1000/sai/implement-demo-3c4d');
+  assert.equal(recorded.run.build_base, base);
+  assert.equal(recorded.run.build_head, head);
+  assert.equal(recorded.run.build_dir, '/tmp/claude-1000/sai/build-demo-1a2b');
+  assert.equal(recorded.run.expert_review_checkpoint, 'done');
+  assert.deepEqual(recorded.state.committed, []);
+
+  const reset = machine.transition(recorded.state, { kind: 'build_reset' });
+  assert.equal(reset.run.build_base, '');
+  assert.equal(reset.run.build_head, '');
+  assert.equal(reset.run.build_dir, '');
+  assert.equal(reset.run.expert_review_checkpoint, '');
+});
+
+test('the /sai-build commit fields take only a full commit id, and only on a started run', () => {
+  assert.match(run(start, { kind: 'build_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
+  assert.match(run({ kind: 'build_head', commit: 'c'.repeat(40) }).rejected, /not running/);
+  assert.match(run(start, { kind: 'build_dir' }).rejected, /build directory required/);
+  assert.match(run({ kind: 'build_reset' }).rejected, /not started/);
+});

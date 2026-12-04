@@ -28,6 +28,8 @@
 //   onClose      (current) called when the run closes
 //   onStart      (fresh, sig, ctx) called when a run starts, with the fresh state it opens; returns
 //                a rejection reason to refuse the start, or nothing to accept it
+//   keepOnStart  state field names a fresh start copies from the finished run instead of resetting:
+//                the state of a composing command that outlives one run of its segment
 //   publication  true when the run carries a publication answer: the `publication` state field
 //                ('' until answered), the `publication` event, and the field in the `run` view.
 //                `publicationAnswers` names the values the machine accepts (yes | no by default),
@@ -79,7 +81,7 @@ function workerHandleRecord(ctx, current, sig) {
   return ctx.outcome(current);
 }
 
-function createRunMachine({ machineId, hint, refs, extraState, handleEvent, handleRecord, onClose, onStart, publication, publicationAnswers, choices }) {
+function createRunMachine({ machineId, hint, refs, extraState, handleEvent, handleRecord, onClose, onStart, publication, publicationAnswers, choices, keepOnStart }) {
   const declared = Object.assign({}, choices && typeof choices === 'object' && !Array.isArray(choices) ? choices : {});
   const answers = publication === true
     ? Object.freeze(Array.isArray(publicationAnswers) && publicationAnswers.length > 0
@@ -93,6 +95,7 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
   const extra = Object.freeze(Object.assign({}, extraState, Object.fromEntries(Object.keys(choiceFields).map((field) => [field, '']))));
   const refFields = Object.freeze(Object.assign({}, refs));
   const fieldNames = Object.keys(extra).concat(Object.keys(refFields).map((kind) => refFields[kind]));
+  const kept = Object.freeze((Array.isArray(keepOnStart) ? keepOnStart : []).filter((name) => fieldNames.indexOf(name) !== -1));
 
   const initialState = Object.freeze(Object.assign({
     stage: 'idle',
@@ -199,6 +202,7 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
         // A running or escalated run is interrupted work and resumes instead.
         if (current.stage === 'running' || current.stage === 'escalated') return reject('ALREADY_RUNNING');
         const fresh = cloneState(initialState);
+        for (const name of kept) fresh[name] = Array.isArray(current[name]) ? current[name].slice() : current[name];
         fresh.stage = 'running';
         fresh.dir = dir;
         const refusal = onStart ? onStart(fresh, sig, { usableId, usablePath }) : null;

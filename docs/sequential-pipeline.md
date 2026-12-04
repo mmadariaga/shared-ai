@@ -2,7 +2,7 @@
 
 All artifact paths below resolve under `openspec/changes/{change-name}/` (referred to as `{c}` for brevity).
 
-These are the numbered phase commands (continuous sequence 1–7). [`/sai-plan`](commands/sai-plan.md) chains `spec` → `design` from a change document, [`/sai-build`](commands/sai-build.md) chains `implement` → `review` → a second `implement` run for the findings it selects, while [`/sai-deep-review`](commands/sai-deep-review.md) chains `review` → whichever audits its triage recommends → an Assessment pass → an `implement` run for the findings the pass leaves. The README emphasizes the composed workflow; this file is the full phase-by-phase reference.
+These are the numbered phase commands (continuous sequence 1–7). [`/sai-plan`](commands/sai-plan.md) chains `spec` → `design` from a change document, [`/sai-build`](commands/sai-build.md) chains `implement` → an expert stage → a review stage in patch mode → a final verification and one squash commit, while [`/sai-deep-review`](commands/sai-deep-review.md) chains `review` → whichever audits its triage recommends → an Assessment pass → an `implement` run for the findings the pass leaves. The README emphasizes the composed workflow; this file is the full phase-by-phase reference.
 
 | Command | Input | Output | Purpose |
 |---------|-------|--------|---------|

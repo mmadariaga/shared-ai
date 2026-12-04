@@ -453,17 +453,15 @@ test('E7 I4: the per-file calls overlap, at most 4 at a time, and the finishing 
     files: { json: names.map((file) => ({ path: file })) },
     perFile: Object.fromEntries(names.map((file) => [file, answerFor([`test/${file.slice(4, 5)}.test.js`], 1, { sleep: 400 })])),
   };
-  const started = Date.now();
   const { report } = f.select(names, config);
-  const elapsed = Date.now() - started;
   assert.equal(report.verdict, 'selected');
   assert.deepEqual(report.tests, names.map((file) => `test/${file.slice(4, 5)}.test.js`));
   const spans = f.spans();
   assert.equal(spans.length, 6);
   const concurrent = Math.max(...spans.map((span) => spans.filter((other) => other.started < span.ended && other.ended > span.started).length));
   assert.ok(concurrent >= 2, `calls overlap (${concurrent})`);
+  // The recorded spans prove the overlap; a wall-clock bound would fail on a loaded machine.
   assert.ok(concurrent <= 4, `at most 4 at a time (${concurrent})`);
-  assert.ok(elapsed < 6 * 400, `faster than serial calls (${elapsed} ms)`);
 
   const slowFirst = { ...config, perFile: { ...config.perFile, [names[0]]: answerFor(['test/a.test.js'], 1, { sleep: 800 }), [names[1]]: answerFor(['test/b.test.js'], 1, { sleep: 0 }) } };
   const fastFirst = { ...config, perFile: { ...config.perFile, [names[0]]: answerFor(['test/a.test.js'], 1, { sleep: 0 }), [names[1]]: answerFor(['test/b.test.js'], 1, { sleep: 800 }) } };

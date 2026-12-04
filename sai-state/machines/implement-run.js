@@ -29,7 +29,15 @@
 //                                        an explicit later value replaces it; no other command emits it
 //   expert_review {value}                records the adversarial expert review answer of `/sai-build`
 //                                        (no | auto | ask); an explicit later value replaces it
-//   expert_review_checkpoint {value}     records `done` or `skipped` once that run's checkpoint is handled
+//   expert_review_checkpoint {value}     records `done` or `skipped` once the build's expert and review
+//                                        stages are handled
+//   build_base {commit}                  records the commit the `/sai-build` run started from
+//   build_head {commit}                  records the last temporary commit of the `/sai-build` run
+//   build_dir  {dir}                     records the `/sai-build` run's own directory (its dirty baseline)
+//   build_reset {}                       drops the four build fields above, for a build that starts over
+//                                        (build_base, build_head, build_dir, and expert_review_checkpoint
+//                                        survive a fresh start of the implement run, so a retried build
+//                                        resumes from its last temporary commit; only `/sai-build` emits them)
 //   status     {}                        changes nothing; returns the run state
 
 const { createRunMachine, workerHandleRecord } = require('./run-core.js');
@@ -46,8 +54,34 @@ const REFS = Object.freeze({
   swap: 'swaps',
 });
 
+const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const BUILD_FIELDS = Object.freeze(['build_base', 'build_head', 'build_dir', 'expert_review_checkpoint']);
+
 function handleEvent(ctx, current, sig) {
+  const buildOpen = ctx.running || current.stage === 'completed';
   switch (sig.kind) {
+    case 'build_base':
+    case 'build_head': {
+      if (typeof sig.commit !== 'string' || !COMMIT.test(sig.commit)) return ctx.reject('commit must be a full hexadecimal commit id');
+      if (!buildOpen) return ctx.reject('run is not running');
+      current[sig.kind] = sig.commit;
+      return ctx.outcome(current);
+    }
+
+    case 'build_dir': {
+      const dir = ctx.usablePath(sig.dir);
+      if (!dir) return ctx.reject('build directory required');
+      if (!buildOpen) return ctx.reject('run is not running');
+      current.build_dir = dir;
+      return ctx.outcome(current);
+    }
+
+    case 'build_reset': {
+      if (current.stage === 'idle') return ctx.reject('run is not started');
+      for (const name of BUILD_FIELDS) current[name] = '';
+      return ctx.outcome(current);
+    }
+
     case 'step-start': {
       const step = ctx.usableId(sig.step);
       if (!step) return ctx.reject('step id required');
@@ -74,10 +108,11 @@ module.exports = createRunMachine({
   machineId,
   hint: 'implement run state — no fetch',
   refs: REFS,
-  extraState: { step: '', committed: [], workers: [] },
+  extraState: { step: '', committed: [], workers: [], build_base: '', build_head: '', build_dir: '' },
   publication: true,
   publicationAnswers: ['yes', 'no', 'draft'],
   choices: { expert_review: ['no', 'auto', 'ask'], expert_review_checkpoint: ['done', 'skipped'] },
+  keepOnStart: BUILD_FIELDS,
   handleEvent,
   handleRecord: workerHandleRecord,
   onClose(current) {

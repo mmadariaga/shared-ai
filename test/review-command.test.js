@@ -121,43 +121,27 @@ test('the worker is created once with the ready handshake, dispatches only budge
   assert.match(coordinator, /review-steps@1/);
 });
 
-test('/sai-build closes with the counts, the audits, and the fixed, excluded, and left-open lists without running an audit', () => {
-  const build = read('sai/commands/build/coordinator.md');
-  assert.match(build, /Critical, High, Medium, Low, Questions/);
-  assert.match(build, /`## Recommended Audits` block/);
-  assert.match(build, /Run no audit/);
-  assert.match(build, /remove its ` \(EXCLUDED: …\)` mark from the heading in `review\.md` and run `\/sai-build \{name\}`/);
-  assert.doesNotMatch(build, /invite the user/);
-  assert.match(build, /\*\*Fixed\*\*/);
-  assert.match(build, /\*\*Excluded\*\*/);
-  assert.match(build, /\*\*Left open by the fix segment\*\*/);
-  assert.match(build, /Never list it as excluded/);
-  assert.match(build, /Questions stay open until the user answers them, because the fix segment applies only fixable findings/);
-  assert.match(build, /With zero findings, report the zero counts and print none of these lists/);
-  assert.match(build, /no review ran/);
-  assert.match(build, /print both reports and end the run without a closing line/);
-  assert.match(build, /A segment starts only when the previous one completed, including a segment 1 that completed with no new work/);
+
+test("/sai-build closes with the final verification, the stage reports, and the archive hint, and runs no audit", () => {
+  const build = read("sai/commands/build/coordinator.md");
+  assert.match(build, /## Final verification and final commit/);
+  assert.match(build, /Stopped closing report|stopped closing report/);
+  assert.match(build, /Build done\./);
+  assert.doesNotMatch(build, /Critical, High, Medium, Low, Questions/);
+  assert.doesNotMatch(build, /Fixed\*\*|Left open by the fix segment/);
 });
 
-test('/sai-build assesses the findings itself once, marks the excluded ones, commits review.md alone, and fixes the rest in segment 3', () => {
-  const build = read('sai/commands/build/coordinator.md');
-  const assessment = build.slice(build.indexOf('## Assessment pass'), build.indexOf('## Close'));
-  assert.match(assessment, /You run this pass yourself, once, after segment 2 completes and wrote `review\.md`/);
-  assert.match(assessment, /never in a worker/);
-  assert.match(assessment, /No fixed selection rule, threshold, or severity cutoff applies/);
-  assert.match(assessment, /never mandatory checks/);
-  assert.match(assessment, /` \(EXCLUDED: <reason>\)`/);
-  assert.match(assessment, /Never mark a Question/);
-  assert.match(assessment, /`git commit -m "<subject>" -- <path>`/);
-  assert.match(assessment, /at most 50 characters/);
-  assert.match(assessment, /Authorship credits follow that same Commit rule/);
-  assert.match(assessment, /never push/);
-  assert.match(assessment, /Start segment 3 only when that count is above zero/);
-  assert.match(assessment, /never runs when `review\.md` holds no fixable finding/);
-  assert.match(assessment, /keeps no memory/);
-  assert.match(build, /3\. The implement segment again/);
-  assert.match(build, /one review pass runs per run/);
-  assert.match(build, /When segment 1 or segment 3 ends blocked/);
+
+test("/sai-build runs the review stage as a patch-mode worker that writes no review.md", () => {
+  const build = read("sai/commands/build/coordinator.md");
+  const stages = read("sai/commands/build/expert-review-checkpoint.md");
+  assert.match(stages, /## Review stage/);
+  assert.match(stages, /Build patch mode/);
+  assert.match(stages, /one entry per patch/);
+  assert.match(stages, /At most three counter-argument rounds run/);
+  assert.match(build, /the review coordinator and its `review\.md` do not run in `\/sai-build`/);
+  assert.doesNotMatch(build, /Assessment pass/);
+  assert.match(read("sai/commands/review/worker.md"), /## Build patch mode/);
 });
 
 test('finding-state defines the excluded mark and /sai-3-implement skips excluded findings', () => {

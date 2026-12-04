@@ -111,5 +111,5 @@ additional local commit, when any are needed. A report your project ignores stay
 on disk uncommitted. A rerun of an
 interrupted run regenerates `review.md` and the activated audit reports and judges
 every finding again; only the fix segment resumes. To fix findings later, leave them
-open and run `/sai-build`, which implements, reviews, and fixes them
-in one go.
+open and run `/sai-build`, whose implement segment applies them before its
+expert and review stages.
