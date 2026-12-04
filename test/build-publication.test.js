@@ -31,43 +31,38 @@ test('the build start resolves the publication answer in the plan order and asks
   assert.match(build, /A detached HEAD has no branch to name: ask nothing, record no answer/);
 });
 
-test('the answer is recorded after segment 1 opens its run and again after segment 3 opens its new run', () => {
+
+test("the answer is recorded right after segment 1 opens its run, and the build coordinator reads it back from the run state", () => {
   assert.match(build, /--set kind=publication --set value=<yes\|no\|draft>/);
   assert.match(build, /right after segment 1's Start step 5 has opened its run or taken up an interrupted one/);
-  assert.match(build, /again right after segment 3's Start step 5 has opened its new run, before its first step/);
-  assert.match(build, /a completed implement run starts fresh under the same key and drops the answer/);
-  assert.match(build, /A build whose segment 3 does not run publishes with the answer of segment 1/);
-  assert.match(build, /Right after its Start step 5 has opened its new run, record the publication answer again/);
+  assert.match(build, /so every later read of the run state returns it/);
   assert.match(build, /A resumed run takes the answer from the run state again, and asks only when none was recorded/);
 });
 
-test('the build publishes once, after the telemetry commit, and a failed publication never changes the outcome', () => {
-  assert.ok(build.indexOf('**Telemetry.**') < build.indexOf('**Publication.**') && build.indexOf('**Publication.**') < build.indexOf('After the last segment that ran ends, print the report'));
+
+test("the build publishes once, after the telemetry commit, and a failed publication never changes the outcome", () => {
+  assert.ok(build.indexOf("**Telemetry.**") < build.indexOf("**Publication.**") && build.indexOf("**Publication.**") < build.indexOf("After the last stage that ran ends, print the report"));
   assert.match(build, /Fetch\? `@sai\/commands\/build\/publication\.md`/);
   assert.match(build, /publish only when the answer is `yes` or `draft`/);
   assert.match(build, /the `publish_pr_as_draft` value \(`false` for `yes`, `true` for `draft`\)/);
   assert.match(build, /the build publishes once, here, never between segments/);
   assert.match(build, /the build stays completed, any confirmed push stays, and nothing is retried with force/);
   assert.match(build, /that the request stays a draft and why/);
-  assert.match(build, /End with exactly `Build done\.`/);
+  assert.match(build, /end with exactly `Build done\.`/);
 });
 
-test('the build close prints the archive hint with its push value only on the completed close with changes', () => {
-  const close = build.slice(build.indexOf('- **Segment 2 completed**'), build.indexOf('- **Segment 2 found no changes against the parent branch**'));
-  const lists = close.slice(0, close.indexOf('Then close by the outcome of segment 3, whatever the findings:'));
-  assert.ok(lists.length > 0 && lists.length < close.length, 'the close by segment 3 outcome follows the finding lists');
-  assert.doesNotMatch(lists, /Archive hint|Build done/, 'the zero-findings rule of the lists never suppresses the archive hint or the closing line');
-  const completed = close.slice(close.indexOf('- **Segment 3 completed or did not run**'), close.indexOf('- **Segment 3 failed, was stopped, or ended blocked**'));
-  assert.ok(completed.indexOf('**Archive hint**') > 0);
-  assert.ok(completed.indexOf('**Archive hint**') < completed.indexOf('End with exactly `Build done.`'));
-  const stopped = close.slice(close.indexOf('- **Segment 3 failed, was stopped, or ended blocked**'));
-  assert.match(stopped, /end the run with no archive hint and no closing line/);
+
+test("the build close prints the archive hint with its push value only after the final commit", () => {
+  const close = build.slice(build.indexOf("- **Final verification passed"), build.indexOf("- **Segment 1 failed"));
+  const completed = close.slice(0, close.indexOf("- **Final verification still failed"));
+  assert.ok(completed.indexOf("**Archive hint**") > 0);
+  assert.ok(completed.indexOf("**Archive hint**") < completed.indexOf("end with exactly `Build done.`"));
+  const stopped = close.slice(close.indexOf("- **Final verification still failed"));
+  assert.match(stopped, /no archive hint and no `Build done.`/);
   assert.doesNotMatch(stopped, /--push yes|--push no|End with exactly/);
   assert.match(close, /`\/sai-archive \{name\} --push yes` when the answer is `yes` or `draft` and the publication step confirmed the push of this branch/);
   assert.match(close, /otherwise `\/sai-archive \{name\} --push no`/);
   assert.match(close, /an answer of `no`, a skipped publication, a refused or failed push, and a `draft` whose push did not complete give `--push no`/);
-  const noChanges = build.slice(build.indexOf('- **Segment 2 found no changes against the parent branch**'));
-  assert.doesNotMatch(noChanges, /Archive hint|--push yes|--push no/);
 });
 
 test('the build publication card is unattended, skips the plan-commit step, and publishes the request state its caller hands it, ready by default', () => {
@@ -141,10 +136,10 @@ test('the implement run state stays open across the build segments so the record
   assert.match(implement, /then `reset` both step machines and `close` the `sai-state` session\. Inside `\/sai-build` skip the session `close` only/);
   assert.match(implement, /it stays open across the segments and `\/sai-build` closes it at its own Close/);
   assert.match(build, /the implement coordinator's Close step 7 skips its session `close` inside this command/);
-  assert.match(build, /a build interrupted in segment 2, in the Assessment pass, or after segment 3 would ask again/);
+  assert.match(build, /a build interrupted in a stage would ask again/);
   assert.match(build, /\*\*Session\.\*\* When the run completed \(the publication step included, whatever its outcome\), `close` the `sai-state` session of key `implement-\{name\}`/);
-  assert.ok(build.indexOf('**Publication.**') < build.indexOf('**Session.**') && build.indexOf('**Session.**') < build.indexOf('After the last segment that ran ends, print the report'));
-  assert.match(build, /A run that fails, is stopped, or ends blocked leaves it open, so a rerun finds the recorded answer/);
+  assert.ok(build.indexOf('**Publication.**') < build.indexOf('**Session.**') && build.indexOf('**Session.**') < build.indexOf('After the last stage that ran ends, print the report'));
+  assert.match(build, /A run that fails, is stopped, or ends blocked leaves both, so a rerun finds the recorded answers and the build state/);
   // The direct command and /sai-deep-review keep closing the session in every outcome.
   assert.doesNotMatch(read('sai/commands/deep-review/coordinator.md'), /skip the session `close`/);
   assert.match(implement, /`emit` `close`|Emit `close` with the outcome/);

@@ -105,20 +105,14 @@ test('the implement, review, and build coordinators load only the policies that 
   }
 });
 
-test('/sai-build chains /sai-3-implement, one /sai-4-review pass, and a fix segment', () => {
+
+test("/sai-build chains segment 1, the expert and review stages, and the final verification", () => {
   const build = read(COORDINATORS[1]);
   assert.match(build, /Fetch `@sai\/commands\/implement\/coordinator\.md`/);
-  assert.match(build, /Fetch\? `@sai\/commands\/review\/coordinator\.md` when this segment starts, and follow it exactly as the second segment, with `\{name\}` as `arguments_value`/);
   assert.match(build, /keep the name it resolves \(`\{name\}`\) for the rest of the run/);
-  assert.match(build, /hand it `review\.md` as its only Composition report/);
-  assert.doesNotMatch(build, /third segment, with the same `arguments_value`/);
-  assert.match(read('sai/commands/implement/coordinator.md'), /`\/sai-build` and `\/sai-deep-review` run this command as their fix segment/);
-  assert.doesNotMatch(build, /reserved/);
-  assert.match(build, /one review pass runs per run/);
-  assert.match(build, /No review runs after segment 3/);
-  assert.match(build, /It fixes nothing\./);
-  assert.doesNotMatch(build, /never implements findings/);
-  assert.doesNotMatch(build, /meta-build|composition\.md/);
+  assert.match(build, /Fetch\? `@sai\/commands\/build\/expert-review-checkpoint\.md`/);
+  assert.match(build, /The review stage dispatches the review worker/);
+  assert.match(build, /## Final verification and final commit/);
   assert.match(build, /Build done\./);
 });
 
@@ -277,7 +271,7 @@ test('decision records are created once by the outermost implementing command', 
   assert.match(implement, /Create the decision records, only when the run completed and this command is the outermost implementing command/);
   assert.match(implement, /Inside `\/sai-build` skip this step/);
   const build = read('sai/commands/build/coordinator.md');
-  assert.match(build, /Segments 1 and 3 create no decision records/);
+  assert.match(build, /Segment 1 creates no decision records/);
   assert.match(build, /Fetch\? `@sai\/policies\/decision-record-creation\.md`/);
   assert.match(read('sai/commands/deep-review/coordinator.md'), /creates the decision records of `@sai\/policies\/decision-record-creation\.md`/);
   const directBuild = read('sai/commands/explore/direct-build-coordinator.md');
@@ -414,7 +408,7 @@ test('workers return the reference of a report file and the store event keeps fr
 test('/sai-build starts no later segment after a blocked or stopped segment', () => {
   const build = read(COORDINATORS[1]);
   assert.match(build, /blocked/);
-  assert.match(build, /do not start any later segment/);
+  assert.match(build, /do not start any later stage/);
   assert.doesNotMatch(build, /build-log\.md/);
 });
 
@@ -528,6 +522,6 @@ test('the implement close stores the inherent-risk ratings in review.md before t
   assert.match(policy, /## Stored block/);
   assert.match(policy, /validate --parent <branch> --file <review\.md>/);
   assert.match(read('sai/commands/deep-review/coordinator.md'), /once more for the inherent-risk ratings block/);
-  assert.match(read(COORDINATORS[1]), /storing the inherent-risk ratings block in `review\.md`/);
+  assert.doesNotMatch(read(COORDINATORS[1]), /storing the inherent-risk ratings block in `review\.md`/, "the build writes no review.md, so it stores no ratings");
   assert.match(read('skills/universal/to-pr/SKILL.md'), /`inherent_risk` field/);
 });

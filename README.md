@@ -82,14 +82,15 @@ pass an issue URL (GitHub issue, GitLab issue or work item, Azure DevOps work it
 ```text
 /sai-explore                       # clarify the change and choose a route
 # Choose Plan - Unattended, review the plan, then:
-/sai-build <change-name>            # write tests, implement, review, and fix
+/sai-build <change-name>            # implement, expert and review stages, one commit
 /sai-deep-review <change-name>      # deeper review, audits, and the fixes it judges justified
 /sai-archive <change-name> [--push yes|no]  # sync specs, archive, optionally push
 ```
 
 `/sai-build` authorizes local commits as it works: it runs
-the implement segment, one review pass, and a second implement run
-for the findings it judges justified. It asks up to two start questions: whether to publish
+the implement segment, then an expert stage and a review stage in which the
+review worker patches the expert's version, then a final verification, and
+squashes the run into one local commit. It asks up to two start questions: whether to publish
 a PR/MR ready for review or as a draft when the run ends (answered in advance with
 `--publish [yes|no|draft]` or the `pr.publishAfterRun` setting), and whether an
 [adversarial expert review](#adversarial-expert-review) checks the built code (answered with
@@ -159,14 +160,14 @@ its own question when none answered:
   each correction itself; `ask` asks you once first. Kept corrections are
   re-checked (every mechanical check, and every plan test still red by assertion)
   and travel in the design segment's own commits.
-- **`/sai-build`** asks the same start question. After the last implementation
-  segment and before the decision records, the telemetry, and the publication,
-  the reviewer reads the production files the change modifies against its change
-  base, test files excluded. Kept corrections run the tests related to them and
-  are committed in one local commit; an existing inherent-risk block is refreshed
-  in its own commit. A finding about a missing or weak test is reported, not
-  fixed, for a later `/sai-build` run, and `review.md` stays as the review
-  segment wrote it.
+- **`/sai-build`** asks the same start question. With `auto` or `ask`, the
+  expert owns the build after the implement segment: it corrects the production
+  files the run changed (test files excluded), and the build worker accepts or
+  rejects each change. The review worker then patches the expert's version, and
+  the expert accepts or retires each patch. Each stage runs at most three
+  feedback rounds and ends in a temporary commit; the final verification and the
+  squash into one commit follow. With `no`, the build goes straight to the final
+  verification.
 - **Direct Build** (the `/sai-explore` route and `/sai-direct-build`) resolves
   its answer once at Start — `--expert-review [no|auto|ask]` on
   `/sai-direct-build`, then `expertReview.build`, then the Start question — and
@@ -197,7 +198,7 @@ is pushed by this checkpoint.
 |---------|------|--------|
 | [`/sai-explore`](docs/commands/sai-explore.md) | Clarify the idea and choose how to build it | Proposal handoff, reviewed plan, or completed Direct Build |
 | [`/sai-plan`](docs/commands/sai-plan.md) | Plan a change in one run: specs, then design; optionally publish a draft PR/MR and optionally run an adversarial expert review (both answered at the start) | `proposal.md`, `specs/`, `design.md`, `tasks.md`, the interface stubs and failing plan tests, and local commits per segment; a `yes` or `draft` answer to the start question is the only approval publication needs |
-| [`/sai-build`](docs/commands/sai-build.md) | Build and review a change in one run, optionally closing with an adversarial expert review (answered at the start) | Tests, production code, one local commit per step, a `review.md`, and fixes for the findings it judges justified |
+| [`/sai-build`](docs/commands/sai-build.md) | Build a change in one run, with an adversarial expert stage and a patching review stage (answered at the start) | Production code that turns the plan tests green, and one local commit of the whole build |
 | [`/sai-deep-review`](docs/commands/sai-deep-review.md) | Coordinate code review and specialized audits, then fix the findings it judges justified, with no human in the loop | Reports, a commit per audit report, and one local commit per fix step |
 | [`/sai-archive`](docs/commands/sai-archive.md) | Sync specs and archive the completed change | Archived change, optional local commit, and optional push |
 
@@ -301,7 +302,7 @@ Alongside code and tests, SAI records each change's purpose and acceptance crite
 SAI follows existing project conventions and favors focused changes over speculative abstractions, so the result stays easier to maintain.
 
 ### Multi-Pass Review
-Review looks for bugs, weak tests, maintainability issues, and missed requirements. Standalone review reports findings without fixing them; `/sai-build` and `/sai-deep-review` select and apply the fixes they judge justified. Resolved findings stay visible with a ` (FIXED)` mark so you can distinguish them from open work. See [findings and exclusions](docs/review-triage.md#findings-the-run-fixes) to control what a later implement run applies.
+Review looks for bugs, weak tests, maintainability issues, and missed requirements. Standalone review reports findings without fixing them; `/sai-deep-review` selects and applies the fixes it judges justified, and `/sai-build` applies the open findings of the reports already in the change. Resolved findings stay visible with a ` (FIXED)` mark so you can distinguish them from open work. See [findings and exclusions](docs/review-triage.md#findings-the-run-fixes) to control what a later implement run applies.
 
 ### RED → GREEN
 The plan RED worker of `/sai-plan` writes the failing tests and the stubs once for the whole change (RED), and `/sai-build` then has a separate agent turn them green step by step (GREEN) without changing the tests; a step with no meaningful test carries a closure criterion that the review checks. If a step's tests already pass, the coordinator checks whether the behavior already exists: when it does, it skips GREEN and records a deviation; otherwise it has the fix RED realign the tests. A review or audit finding that needs a new test goes through the fix RED first.

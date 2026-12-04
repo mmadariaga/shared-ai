@@ -30,7 +30,7 @@ const CAP = 92059;
 function closure() {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-explore-load-cap-'));
   try {
-    fs.symlinkSync(root, path.join(base, '.opencode'), 'dir');
+    fs.symlinkSync(root, path.join(base, '.opencode'), 'junction');
     const result = fetch.evaluate({
       harness: 'opencode',
       subpaths: [CARD],

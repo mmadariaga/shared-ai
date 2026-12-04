@@ -62,21 +62,21 @@ The coordinator SHALL re-run the checks and tests the command names over the kep
 
 ### Requirement: Checkpoint positions in the three commands
 
-`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run it inside the design segment after that segment's review rounds and before its two commits; and `/sai-build` SHALL run it after the last implementation segment that ran and before the decision records, the change telemetry, and the publication.
+`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run it inside the design segment after that segment's review rounds and before its two commits; and `/sai-build` SHALL run its expert stage after segment 1 completed and its review stage after the expert stage, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
 
 #### Scenario: Build checkpoint placement
 
 - **WHEN** a `/sai-build` run holds an `auto` or an `ask` expert review answer
-- **THEN** the checkpoint SHALL run after the last implementation segment that ran and before the decision records, the telemetry, and the publication.
+- **THEN** the expert stage SHALL run after segment 1 completed, the review stage SHALL run after the expert stage, and both SHALL run before the final verification.
 
 ### Requirement: Production-only corrections in the build checkpoint
 
-In the build checkpoint the coordinator SHALL pass the production files the change modifies against its change base, test files excluded, as the product and the allowed write paths, and a finding about a missing or weak test SHALL be reported without a correction.
+In the build expert and review stages the coordinator SHALL pass the files the build changed against its run base, excluding the dirty-baseline paths recorded before segment 1, everything under `openspec/`, `SAI_LEARNINGS.md`, and the test paths that `tasks.md` records, as the product and the allowed write paths. After every expert pass, every review-worker report, and every correction round, the coordinator SHALL read the changed paths since the previous temporary commit, untracked files included, and SHALL send every path outside the product to the expert, which SHALL undo the change by editing the file; the closing report SHALL report it.
 
 #### Scenario: Correction touches a test file
 
-- **WHEN** the reviewer changes a test file during the build checkpoint
-- **THEN** the change SHALL be reverted and reported, the finding SHALL count as discarded, and no test file SHALL change.
+- **WHEN** the expert or the review worker changes a test path that `tasks.md` records during the build stages
+- **THEN** the coordinator's out-of-product check SHALL find it, the expert SHALL undo the change by editing the file, the closing report SHALL report it, and no such test file SHALL change.
 
 ### Requirement: Agent-facing text review
 
@@ -89,7 +89,7 @@ When the product is, or contains, text an agent will read, the reviewer SHALL lo
 
 ### Requirement: Closing report of the checkpoint
 
-The run SHALL report the checkpoint with one line per kept correction and its reason, one line per discarded correction and its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a review with no findings SHALL be reported as `Expert review: no findings.` with no findings list, no reconciliation question, no summary line, and no commit.
+Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a review with no findings SHALL be reported as `Expert review: no findings.` with no findings list, no reconciliation question, no summary line, and no commit.
 
 #### Scenario: Reviewer report missing or failed
 
@@ -98,12 +98,12 @@ The run SHALL report the checkpoint with one line per kept correction and its re
 
 ### Requirement: Findings stay out of the repository
 
-The checkpoint SHALL write no repository report file, and a command's own review artifact SHALL stay as its review segment wrote it.
+The checkpoint SHALL write no repository report file, and a command's own review artifact SHALL stay as its review segment wrote it. `/sai-build` writes no review artifact, so its stages change none.
 
 #### Scenario: Build checkpoint corrections
 
-- **WHEN** the build checkpoint keeps corrections after `review.md` was written
-- **THEN** `review.md` SHALL stay unchanged and the closing report SHALL state that the corrections are absent from it.
+- **WHEN** the build stages keep corrections
+- **THEN** no file under `openspec/changes/{name}/` SHALL change, and the closing report SHALL name the temporary commits that hold the corrections.
 
 ### Requirement: Direct Build checkpoint position and product
 
@@ -202,3 +202,17 @@ The Direct Build terminal report's execution details SHALL carry a `Pre-existing
 
 - **WHEN** the expert review marked at least one finding `Pre-existing`
 - **THEN** the terminal report's execution details list each one under `Pre-existing findings`.
+
+### Requirement: Closing report of the build stages
+
+For `/sai-build`, the run SHALL report each stage that ran with its rounds, each accepted and rejected change with its reason, each retired and countered justification, the temporary commit it made or that it made none, and every change outside the product that its owner undid, and SHALL report that no stage ran when the expert review answer is `no`.
+
+#### Scenario: Build reports each stage
+
+- **WHEN** a `/sai-build` run closes after its expert and review stages ran
+- **THEN** the closing report lists, for each stage, its rounds, its accepted and rejected changes with their reasons, its retired and countered justifications, and its temporary commit or that it made none
+
+#### Scenario: Build with answer no reports no stage
+
+- **WHEN** a `/sai-build` run closes with the expert review answer `no`
+- **THEN** the closing report says that no stage ran

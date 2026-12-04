@@ -389,8 +389,7 @@ test('the review coordinator validates every report and feeds progress reports t
 });
 
 test('build and deep-review read the empty diff from the accepted outcome', () => {
-  assert.match(read('sai/commands/build/coordinator.md'), /Segment 2 found no changes against the parent branch\*\* \(its accepted report carries `outcome: no-changes`/);
-  assert.match(read('sai/commands/build/coordinator.md'), /a segment 2 whose accepted report carries `outcome: no-changes` counts as completed/);
+  assert.match(read('sai/commands/build/expert-review-checkpoint.md'), /When the review worker reported no patches, the stage closes at once/);
   const deep = read('sai/commands/deep-review/coordinator.md');
   assert.match(deep, /Segment 1 found no changes against the parent branch\*\* \(its accepted report carries `outcome: no-changes`/);
   assert.match(deep, /When segment 1's accepted report carries `outcome: no-changes`, the diff is empty: run no triage, no audit, no Assessment pass, and no fix segment/);

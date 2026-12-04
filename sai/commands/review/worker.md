@@ -71,8 +71,17 @@ changed_files: string[]
 
 `changed_files` holds only the `review.md` path when you wrote it, and is empty otherwise. `summary` is concrete plain English: what happened, and for a `failed` report the blocker. `no-changes` is an `outcome` of a `completed` report, never a status, and the retired `step-done` event is outside the schema: a report that uses either is invalid.
 
+## Build patch mode
+
+When the brief of a `/sai-build` review stage says `mode: patch`, the steps above do not apply. Your task is the expert's diff and the patches you make to it, not a `review.md`:
+
+1. Read the diff of the stage: `git diff <previous temporary commit> -- <paths>`, plus the untracked files of those paths. The brief names the previous temporary commit and the paths.
+2. Review that diff against the change artifacts the brief names. Patch a defect that the diff introduces, in the files of the diff, with the smallest change that fixes it. Add no feature, and change no file outside the paths of the brief.
+3. Commit nothing and run no git command that changes the repository. Leave every patch in the working tree.
+4. Return one `completed` report with the role field `patches`: one entry per change you made, with its identifier, its paths, and the justification of the change. A continuation answers each retirement of the expert with the role field `counters`: one entry per retirement, with its identifier and its argument, and it changes no file for it. An empty `patches` list means you found nothing to change. The base fields of the report are the ones of `@sai/policies/worker-report-transport.md`. A continuation answers at most three counter-argument rounds.
+
 ## Boundaries
 
-- Write only `openspec/changes/{change-name}/review.md`. Fix no finding and touch no other file. The report drafts and the saved reports, all in the report directory outside the repository, are your only other writes.
+- Write only `openspec/changes/{change-name}/review.md`, unless the brief says `mode: patch`: then write only the patched paths of the brief. Fix no finding and touch no other file. The report drafts and the saved reports, all in the report directory outside the repository, are your only other writes.
 - Run no git command that changes the repository, create no commit, and run no `openspec` command.
 - Dispatch only `budget-explorer`, for the lookups and the adversary challenge the steps name; the review shares a cap of eight dispatches. Every other dispatch is outside your role. When a dispatch fails, times out, or returns a malformed report, go on with your own reading.

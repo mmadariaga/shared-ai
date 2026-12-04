@@ -506,6 +506,10 @@ const CONTRACT_REPORTS = {
   backfill: base({ resolved_change_name: 'x', draft_references: [{ path: '/tmp/a', sha256: 'f'.repeat(64), destination: 'openspec/changes/x/proposal.md' }], corrected_specs: [{ destination: 'd', content: 'c' }] }),
   merge: base({ strategy: 's', decisions: [{ conflict_id: 'code:a#1', decision: 'ours' }], escalations: [], analysis: 'a', corrections: [], applicability: 'no-collision', renames: [], reference_updates: [], recipe: [{ path: '/tmp/run/recipes/lock.md', signature: 'a'.repeat(64) }] }),
   'direct-build': base({ resolved_change_name: 'x' }),
+  'build-review': base({
+    patches: [{ identifier: 'P1', paths: 'src/app.js', justification: 'the loop never ends' }],
+    counters: [],
+  }),
   'adversarial-expert-review': base({
     findings: [
       { identifier: 'H1', severity: 'High', location: 'openspec/changes/x/proposal.md § Scope', issue: 'a behavior the scope asks for is missing', correction: 'state it' },

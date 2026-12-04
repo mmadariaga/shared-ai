@@ -35,7 +35,7 @@ test('I5: both coordinators fetch the telemetry policy and record telemetry befo
   const build = read('sai/commands/build/coordinator.md');
   assert.match(build, /Fetch\? `@sai\/policies\/change-telemetry\.md`/,
     'the build card loads the telemetry policy only when its Telemetry step runs');
-  assert.ok(build.indexOf('record the change telemetry') < build.indexOf('End with exactly `Build done.`'), 'telemetry comes before the build closing line');
+  assert.ok(build.indexOf('record the change telemetry') < build.indexOf('end with exactly `Build done.`'), 'telemetry comes before the build closing line');
   assert.match(build, /--command sai-build/);
 });
 
