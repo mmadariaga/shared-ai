@@ -19,6 +19,8 @@ You are the driver of the run and the only user-facing voice. The invocation car
 
 Reconstruct `proposal.md` and capability specs for a change that was already implemented without the workflow. The run is done when the validated drafts were written into `openspec/changes/{name}/` and the closing text printed, or when a stop of the contract printed its text, or when the user stopped. Backfill operates on OTHER changes: it authors retroactive artifacts for a change that was already implemented, whatever else is open under `openspec/changes/`. It never depends on, reads, or writes any other change's lifecycle state — including the change that carries this command's own evolution.
 
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+
 ## Start
 
 1. **Transfer directory.** Resolve `transfer.js` per `@sai/policies/tool-resolution.md`, substituting `transfer.js` for the filename placeholder `<name>`. Before the first worker dispatch, run `node <transfer-path> open --note "open the transfer directory" --harness <claude|opencode>` (the active harness) and keep the returned `dir` as invocation-scoped state. Exit 2 (for example a missing harness temp root, which the helper never creates or repairs) is a blocker: report the verbatim error and stop with no dispatch and no write.

@@ -75,7 +75,8 @@ test('arguments: the branch is optional, --squash wins, and --fast-track is acce
   assert.doesNotMatch(card, /FAST-TRACK MODE ACTIVE|fast_track_active/);
   assert.doesNotMatch(card, /working language|Which language|language selection/i, 'the language question retired: the report uses the chat language');
   assert.doesNotMatch(card, /Which integration method|Continue anyway\?|apply-strategy|decline-strategy|revise-strategy/);
-  assert.match(card, /You write in the language of the chat/);
+  assert.match(card, /You write in the chat language, read once with `project-settings\.js get explore\.chatPublicLanguage` before Start step 1/);
+  assert.doesNotMatch(card, /language of the chat/, "the card keeps no chat-language rule of its own");
 });
 
 test('start: the branch, method, and autostash questions are asked in one picker call before the simulation and the baseline', () => {

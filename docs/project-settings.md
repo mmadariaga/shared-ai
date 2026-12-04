@@ -34,7 +34,7 @@ The file is JSON with comments and trailing commas allowed. Setting ids are dott
 | `expertReview.deepReview` | `no`, `auto`, or `ask`; an absent key means the Start question in `/sai-deep-review` | `/sai-deep-review` (its Assessment and expert stage) |
 | `explore.readyToProposeLanguage` | A language name, preferably its endonym (`Español`), or `English` | `/sai-explore` crystallization language gate |
 | `explore.overviewLanguage` | A language name, preferably its endonym, `English`, or `none` | Nothing: the change overview retired, so no command reads it. It stays valid so that an existing settings file keeps loading. |
-| `explore.chatPublicLanguage` | A language name, preferably its endonym, or `English` | `/sai-explore` chat language, from the first message after the load |
+| `explore.chatPublicLanguage` | A language name, preferably its endonym, or `English` | Chat language of the unnumbered `sai-*` commands and the segments they follow, from the first explanatory message |
 | `warming` | An object with `defaults` and `rules`, or one block per harness (`claude`, `opencode`) with that shape and a global fallback; see [Cache warming](#cache-warming) | Every SAI agent that keeps its prompt cache warm (`sai/policies/cache-warming.md`) |
 | `experimental.changeTelemetry` | `true` or `false`; see [Change telemetry](#change-telemetry) | `/sai-plan`, `/sai-build`, and the `/sai-explore` in-session routes, on Claude Code and opencode |
 
@@ -42,7 +42,7 @@ All three `explore.*` ids and `pr.language` accept any non-empty string as the l
 
 `explore.overviewLanguage` has no effect: the change overview and its language question retired, and no command reads the setting.
 
-`explore.chatPublicLanguage` is the language that `/sai-explore` uses with you. It is the same as writing "let's talk in <language>" right after the command loads, before any idea or change is discussed. It always wins over the language you write in, so the chat stays in that language until you ask for another one; without the setting, `/sai-explore` follows the language you write in. Only explanatory chat text changes: reasoning stays English, fixed literals such as STOP notices, halt messages, and picker labels stay as written, and the change document and every artifact keep the languages that their own settings and gates choose.
+`explore.chatPublicLanguage` is the chat language of the unnumbered `sai-*` commands (`/sai-explore`, `/sai-plan`, `/sai-build`, `/sai-deep-review`, `/sai-direct-build`, `/sai-merge`, `/sai-commit`, `/sai-archive`, `/sai-backfill`, `/sai-status`, `/sai-retrospective`, `/sai-retire-docs`, `/sai-worktree`), and of the numbered segments they run. It always wins over the language you write in, so the chat stays in that language until you ask for another one; without the setting, the commands follow the language you write in. Numbered commands invoked directly ignore the setting. The rule is defined in `sai/policies/public-chat.md` § Chat language. Only explanatory chat text changes: reasoning stays English, fixed literals such as STOP notices, halt messages, and picker labels stay as written, and the change document and every artifact keep the languages that their own settings and gates choose.
 
 `pr.language` is the language of the PR/MR title subject and of the description that SAI drafts; see [PR/MR language](#prmr-language).
 

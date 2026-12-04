@@ -444,16 +444,44 @@ test('I1: the catalogue labels the screen keys, carries no unread section metada
   assert.deepEqual([settings.get('explore.chatPublicLanguage', { cwd: bad }).value, settings.get('explore.chatPublicLanguage', { cwd: bad }).warnings.length], [null, 1]);
 });
 
-test('I7: the explore load reads explore.chatPublicLanguage after spawn and its resets, and leaves the shared policies alone', () => {
+test('I7: the explore load reads explore.chatPublicLanguage after spawn and its resets, and points to the shared chat-language rule', () => {
   const body = fs.readFileSync(path.join(root, 'sai/commands/explore/body.md'), 'utf8');
   const spawn = body.indexOf('Run `node <sai-state-path> spawn');
   const reset = body.indexOf('reset --note "reset the slice machine" <id> explore-slice@1');
   const chat = body.indexOf('get explore.chatPublicLanguage --json');
   assert.ok(spawn > 0 && reset > spawn && chat > reset, 'the chat language read follows the spawn and its resets');
-  assert.match(body, /let's talk in <value>/);
+  assert.match(body, /public-chat\.md` § Chat language/);
   assert.match(body, /only the user's explicit request for another language replaces it/);
+});
+
+test('I7: the shared public-chat policy owns the chat-language rule and names the setting', () => {
   const policy = fs.readFileSync(path.join(root, 'sai/policies/public-chat.md'), 'utf8');
-  assert.equal(policy.includes('chatPublicLanguage'), false);
+  assert.match(policy, /^## Chat language$/m);
+  assert.match(policy, /explore\.chatPublicLanguage/);
+  assert.match(policy, /Chat language: <value>/);
+  assert.match(policy, /Write the user-facing question, message, and summary fields in this language\./, 'workers that do not load the policy still get the rule');
+  assert.match(policy, /subagent whose task message carries a `Chat language:` line/, 'the Plan route subagent inherits instead of reading again');
+  assert.match(policy, /The user's language is then the resolved chat language\./);
+});
+
+test('I8: the thirteen unnumbered commands read the chat language and the numbered cards do not', () => {
+  const unnumbered = [
+    'sai/commands/explore/body.md', 'sai/commands/plan/coordinator.md', 'sai/commands/build/coordinator.md',
+    'sai/commands/deep-review/coordinator.md', 'sai/commands/direct-build/coordinator.md', 'sai/commands/merge/coordinator.md',
+    'sai/commands/commit/coordinator.md', 'sai/commands/archive/coordinator.md', 'sai/commands/backfill/coordinator.md',
+    'sai/commands/status/body.md', 'sai/commands/retrospective/body.md', 'sai/commands/retire-docs/body.md',
+    'sai/commands/worktree/body.md',
+  ];
+  const numbered = [
+    'sai/commands/spec/coordinator.md', 'sai/commands/design/coordinator.md', 'sai/commands/implement/coordinator.md',
+    'sai/commands/review/coordinator.md', 'sai/commands/audit/coordinator.md',
+  ];
+  for (const card of unnumbered) {
+    assert.match(fs.readFileSync(path.join(root, card), 'utf8'), /get explore\.chatPublicLanguage/, card);
+  }
+  for (const card of numbered) {
+    assert.equal(fs.readFileSync(path.join(root, card), 'utf8').includes('chatPublicLanguage'), false, card);
+  }
 });
 
 // The `warming` setting and its resolver (E1, E2, E15, I3, I4).

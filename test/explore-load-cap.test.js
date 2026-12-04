@@ -10,6 +10,9 @@
 // The number was last updated by `lazy-build-coordinator-loads`, which moved the explore
 // sections of the stage machine into `stage-machine-explore.md` (a file header and one
 // fetch line of overhead) and left the explore load unchanged otherwise.
+// The number was last updated by `honor-project-chat-language`: the chat-language rule that
+// every unnumbered command reads lives in `public-chat.md`, which the explore card fetches, so
+// the unconditional explore load grows by that section.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +26,7 @@ const root = path.join(__dirname, '..');
 const fetch = require(path.join(root, 'skills/universal/fetch/fetch.js'));
 
 const CARD = 'sai/commands/explore/body.md';
-const CAP = 92059;
+const CAP = 95091;
 
 // `fetch.js` resolves the project-local root of the working directory first, so the
 // closure is measured from this repository's sources through a symlinked root.
