@@ -143,7 +143,7 @@ The issue format definition SHALL live at `sai/policies/issue-format.md`, read b
 
 ### Requirement: The Change section carries the change metadata as visible lines
 
-The `## Change` section SHALL hold the change metadata as visible `Key: value` lines, a list marker before the key accepted, in any order: `Change name:` (required, kebab-case), `Depends on:` (optional, comma-separated change names or `None`, never the change itself and never a name twice), `Specs:` (optional, `none — <reason>` with a non-empty reason), `Explore origin:` (optional, `<harness> <sessionID>` entries with harness `opencode` or `claude`), and `Backlog origin:` (optional, a canonical GitHub, GitLab, or Azure DevOps issue URL). An unknown key, a repeated key, or a value of an invalid form SHALL make the document not dispatchable.
+The `## Change` section SHALL hold the change metadata as visible `Key: value` lines, a list marker before the key accepted, in any order: `Change name:` (required, kebab-case), `Depends on:` (optional, comma-separated change names or `None`, never the change itself and never a name twice), `Specs:` (optional, `none — <reason>` with a non-empty reason), `Explore origin:` (optional, `<harness> <sessionID>` entries with harness `opencode` or `claude`), and `Backlog origin:` (optional, a canonical GitHub, GitLab, or Azure DevOps issue URL). An unknown key, a repeated key, or a value of an invalid form SHALL make the document not dispatchable. A `Depends on:` name whose issue is closed SHALL be removed before the slice set is registered, as the `closed-dependency-removal` capability specifies.
 
 #### Scenario: Metadata is readable text
 
@@ -154,3 +154,8 @@ The `## Change` section SHALL hold the change metadata as visible `Key: value` l
 
 - **WHEN** the `## Change` section carries a key outside the five known keys
 - **THEN** the document is not dispatchable and the validator names the key.
+
+#### Scenario: A closed dependency is removed before registration
+
+- **WHEN** a change document declares a `Depends on:` name outside its set whose issue is closed
+- **THEN** the name is removed from `Depends on:` before registration, `None` is written when no dependency remains, and the removal is reported.

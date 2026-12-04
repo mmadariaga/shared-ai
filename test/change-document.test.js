@@ -154,6 +154,72 @@ test('set rules: unique names, present dependencies, no cycle', () => {
   assert.ok(doc.checkSet([named('first-slice', 'second-slice'), named('second-slice', 'first-slice')]).violations.some((entry) => entry.problem === 'DEPENDENCY_CYCLE'));
 });
 
+test('a dependency whose issue is closed is removed from Depends on and reported; an open one stays with its state', () => {
+  const named = (name, depends) => documentText({ Change: change([`Change name: ${name}`, ...(depends ? [`Depends on: ${depends}`] : [])]) });
+  const closed = doc.checkSet([named('first-slice', 'absent-slice')], new Map([['absent-slice', { state: 'closed', reason: null }]]));
+  assert.equal(closed.ok, true);
+  assert.deepEqual(closed.removed, [{ document: 1, name: 'absent-slice' }]);
+  assert.match(closed.texts[0], /Depends on: None/);
+  const open = doc.checkSet([named('first-slice', 'absent-slice')], new Map([['absent-slice', { state: 'open', reason: null }]]));
+  assert.equal(open.ok, false);
+  assert.deepEqual(open.removed, []);
+  assert.deepEqual(open.dependencies, [{ document: 'first-slice', name: 'absent-slice', state: 'open', reason: null }]);
+  assert.ok(open.violations.some((entry) => entry.problem === 'MISSING_DEPENDENCY'));
+});
+
+test('E4: only the closed dependency is removed; the open one stays in Depends on', () => {
+  const text = documentText({ Change: change(['Change name: first-slice', 'Depends on: done-slice, open-slice']) });
+  const result = doc.checkSet([text], new Map([['done-slice', { state: 'closed', reason: null }], ['open-slice', { state: 'open', reason: null }]]));
+  assert.deepEqual(result.removed, [{ document: 1, name: 'done-slice' }]);
+  assert.match(result.texts[0], /Depends on: open-slice\n/);
+  assert.deepEqual(result.dependencies.map((entry) => entry.name), ['open-slice']);
+});
+
+test('I5/E3/E5: dependency states resolve through the origin correspondence; an unreadable provider is unknown; same-set names are not read', async () => {
+  const origin = 'https://github.com/owner/repo/issues/10';
+  const marker = { version: 1, platform: 'github', role: 'parent', parent: origin, slices: [
+    { change_name: 'done-slice', issue: 'https://github.com/owner/repo/issues/11', depends_on: [] },
+    { change_name: 'open-slice', issue: 'https://github.com/owner/repo/issues/12', depends_on: [] },
+  ] };
+  const identity = require('../sai/tools/backlog-slice-identity');
+  const issues = { 10: { body: identity.encode(marker), state: 'OPEN' }, 11: { body: '', state: 'CLOSED' }, 12: { body: '', state: 'OPEN' } };
+  const read = [];
+  const io = { run: async (command, args, input) => {
+    const { number } = JSON.parse(input).variables;
+    read.push(number);
+    const issue = issues[number];
+    return JSON.stringify({ data: { repository: { nameWithOwner: 'owner/repo', isArchived: false, issueOrPullRequest: { __typename: 'Issue', number, url: `https://github.com/owner/repo/issues/${number}`, title: 't', body: issue.body, state: issue.state } } } });
+  } };
+  const named = (name, depends) => documentText({ Change: change([`Change name: ${name}`, `Depends on: ${depends}`, `Backlog origin: ${origin}`]) });
+  const states = await doc.readDependencyStates([named('first-slice', 'done-slice, open-slice, other-slice'), named('second-slice', 'first-slice')], io);
+  assert.equal(states.get('done-slice').state, 'closed');
+  assert.equal(states.get('open-slice').state, 'open');
+  assert.equal(states.get('other-slice').state, 'unknown');
+  assert.equal(states.has('first-slice'), false);
+  const failing = { run: async () => { throw new Error('gh is not authenticated'); } };
+  const unreadable = await doc.readDependencyStates([named('first-slice', 'done-slice')], failing);
+  assert.deepEqual(unreadable.get('done-slice'), { state: 'unknown', reason: 'gh is not authenticated' });
+  const noOrigin = await doc.readDependencyStates([documentText({ Change: change(['Change name: first-slice', 'Depends on: done-slice']) })], failing);
+  assert.equal(noOrigin.get('done-slice').state, 'unknown');
+  assert.ok(!read.includes(undefined));
+});
+
+test('I6: check-set rewrites the file of a document whose closed dependency it removed', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'change-document-'));
+  try {
+    const file = path.join(dir, 'doc.md');
+    fs.writeFileSync(file, documentText({ Change: change(['Change name: first-slice', 'Depends on: done-slice']) }));
+    const states = path.join(dir, 'states.json');
+    fs.writeFileSync(states, JSON.stringify({ 'done-slice': { state: 'closed', reason: null } }));
+    const result = spawnSync(process.execPath, [toolPath, 'check-set', '--document-file', file, '--dependency-states-file', states], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stdout);
+    assert.deepEqual(JSON.parse(result.stdout).removed, [{ document: 1, name: 'done-slice' }]);
+    assert.match(fs.readFileSync(file, 'utf8'), /Depends on: None/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('E5: a file without a title line, with an empty title, or with two documents fails verify-file naming the reason', () => {
   const transfer = require('../sai/tools/transfer');
   const opened = transfer.open('claude');
