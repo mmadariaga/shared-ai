@@ -41,7 +41,10 @@ crystallization and the document protocols use.
   a whole: a structural violation, a repeated change name, a `Depends on:` that
   names a change outside the set or forms a cycle, a flagged line without a
   verdict, or a `violation` verdict records nothing and leaves the machine
-  untouched. It always returns `received_at` and `validation: {ok,
+  untouched. The emit reads no provider: a dependency whose issue is closed is
+  already gone from the files `change-document.js check-set` rewrote before the
+  emit, as `@sai/policies/issue-format.md` § Change document states. It always
+  returns `received_at` and `validation: {ok,
   structural_ok, profile, documents: [{index, violations, flagged}], violations,
   flagged, judgment: {ok, pending, violations, unknown, invalid}}` (change names
   stay off the wire; `ok` is true only for a dispatchable set), plus the ordinary

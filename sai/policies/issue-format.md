@@ -220,7 +220,10 @@ stays directly after Maturity, ahead of this section.
   depends on itself and lists a dependency once. A slice set is validated as a whole
   before storage, display, amendment, or publication, and the tool returns a stable
   blocker-first order; a contradiction that needs an agreement change goes to the
-  user, and an agreed edge is never invented or deleted to pass validation.
+  user, and an agreed edge is never invented or deleted to pass validation. The one
+  exception: a dependency whose issue is closed is removed from `Depends on:` before
+  registration, and `None` is written when none remains; each removal is reported to
+  the user. A dependency whose issue is open or unreadable stays, with its reason.
 - `Specs:` — optional; `none — <reason>` declares that the change has no
   spec-level behavior (a pure refactor, tooling, or documentation change), with a
   reason after the dash. The crystallization agrees it with the user and no worker
@@ -304,8 +307,13 @@ With Maturity at `Ready to propose`, an absent Edge cases or Implementation note
 section means the set was agreed empty. In a slice set each document also carries
 at least one `I#` in Implementation notes, and `check-set` verifies the set: unique
 change names, every out-of-scope `I#` in scope of one document, and dependencies
-that exist and form no cycle. The validator checks completeness, never
-contradictions inside the prose; the agreement and update boundary above handles
+that exist and form no cycle. Before that check, `check-set` reads the issue state
+of each dependency outside the set through the provider adapter (a name inside the
+set is never read), removes each `closed` one, and rewrites that document's file
+with the new `Depends on:` value. It returns each removal in `removed` and each
+kept dependency, `open` or `unknown`, with its reason in `dependencies`. Report
+both to the user, and send and display the rewritten file. The validator checks
+completeness, never contradictions inside the prose; the agreement and update boundary above handles
 those.
 
 **Hygiene.** A document never asks for planning artifacts, a mutating git command,

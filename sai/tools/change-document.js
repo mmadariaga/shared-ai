@@ -630,13 +630,35 @@ function checkDocument(text, { verdicts = [], sliced = false } = {}) {
 }
 
 /**
+ * The text of a document with the closed dependencies removed from its
+ * `Depends on:` line; `None` when no dependency remains.
+ */
+function removeClosedDependencies(text, closed) {
+  const remaining = checkDocument(text).change.depends_on.filter((name) => !closed.includes(name));
+  return setChangeLine(text, 'Depends on', remaining.length ? remaining.join(', ') : 'None');
+}
+
+/**
  * Check a slice set: each document structurally (as a member of a set when
  * there is more than one), unique change names, every out-of-scope `I#` in scope
  * of one document, and the dependencies (present, acyclic, stable order).
+ *
+ * `states` maps a dependency name outside the set to `{state, reason}` as read by
+ * `readDependencyStates`. A dependency whose state is `closed` is removed from its
+ * document's `Depends on:` before the checks; the rewritten texts come back in
+ * `texts`, and each removal in `removed`. Any other out-of-set dependency stays,
+ * with its state and reason in `dependencies`, and fails `MISSING_DEPENDENCY`.
  */
-function checkSet(texts) {
+function checkSet(texts, states = new Map()) {
   const sliced = texts.length > 1;
-  const checks = texts.map((text) => checkDocument(text, { sliced }));
+  const declared = new Set(texts.map((text) => checkDocument(text, { sliced }).name).filter((name) => name !== null));
+  const removed = [];
+  const rewritten = texts.map((text, index) => {
+    const closed = checkDocument(text, { sliced }).change.depends_on.filter((name) => !declared.has(name) && states.get(name)?.state === 'closed');
+    for (const name of closed) removed.push({ document: index + 1, name });
+    return closed.length ? removeClosedDependencies(text, closed) : text;
+  });
+  const checks = rewritten.map((text) => checkDocument(text, { sliced }));
   const violations = [];
   if (texts.length === 0) violations.push(violation(1, 'NO_DOCUMENT', 'the set holds no document'));
 
@@ -657,9 +679,14 @@ function checkSet(texts) {
   }
 
   const byName = new Map(checks.filter((check) => check.name).map((check) => [check.name, check]));
+  const dependencies = [];
   for (const check of checks) {
     for (const dependency of check.change.depends_on) {
-      if (!byName.has(dependency)) violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}`));
+      if (byName.has(dependency)) continue;
+      const known = states.get(dependency) || { state: 'unknown', reason: 'no state was read' };
+      dependencies.push({ document: check.name, name: dependency, state: known.state, reason: known.reason });
+      const detail = known.reason ? ` (${known.state}: ${known.reason})` : ` (${known.state})`;
+      violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}${detail}`));
     }
   }
   const order = [];
@@ -680,8 +707,55 @@ function checkSet(texts) {
     names,
     order,
     documents,
+    dependencies,
+    removed,
+    texts: rewritten,
     violations,
   };
+}
+
+/**
+ * The state of each out-of-set dependency of a document set, as `{state, reason}`
+ * by change name. A dependency names its issue through the `sai-backlog-slices@1`
+ * correspondence of its document's `Backlog origin:`, read through the provider
+ * adapter. No origin, no correspondence, no name in it, or an unreadable issue
+ * leaves the state `unknown`. A name inside the set is never read.
+ */
+async function readDependencyStates(texts, io) {
+  const github = require('./from-backlog-github');
+  const identity = require('./backlog-slice-identity');
+  const sliced = texts.length > 1;
+  const checks = texts.map((text) => checkDocument(text, { sliced }));
+  const declared = new Set(checks.map((check) => check.name).filter((name) => name !== null));
+  const states = new Map();
+  for (const check of checks) {
+    for (const dependency of check.change.depends_on) {
+      if (declared.has(dependency) || states.has(dependency)) continue;
+      const origin = check.change.backlog_origin;
+      if (!origin) {
+        states.set(dependency, { state: 'unknown', reason: 'the document has no Backlog origin' });
+        continue;
+      }
+      let issue = null;
+      try {
+        const correspondence = identity.decode((await github.readIssue({ url: origin }, io)).description, origin);
+        // A parent origin lists its slices itself; a slice origin lists its siblings in its upper correspondence.
+        for (const marker of [correspondence?.role === 'parent' ? correspondence : null, identity.upper(correspondence)]) {
+          if (issue || !marker) continue;
+          issue = identity.slicesOf(marker, origin).find((slice) => slice.change_name === dependency)?.issue ?? null;
+        }
+      } catch (error) {
+        states.set(dependency, { state: 'unknown', reason: error.message });
+        continue;
+      }
+      if (!issue) {
+        states.set(dependency, { state: 'unknown', reason: `no issue corresponds to ${dependency} in ${origin}` });
+        continue;
+      }
+      states.set(dependency, await github.issueState(issue, io));
+    }
+  }
+  return states;
 }
 
 /** The shape failure of a document file, or null: no title line, an empty title, or more than one document. */
@@ -1163,10 +1237,10 @@ const USAGE = {
       required: ['--document-file'],
     },
     'check-set': {
-      usage: [`${CD} check-set --document-file <path> [--document-file <path> ...]`],
-      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies.'],
+      usage: [`${CD} check-set --document-file <path> [--document-file <path> ...] [--dependency-states-file <path>]`],
+      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies. The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state": "closed|open|unknown", "reason": ...}}). A closed one is removed from its document, whose file is rewritten, and reported in removed; every other one is listed in dependencies with its state and reason.'],
       examples: [`${CD} check-set --document-file slice-1.md --document-file slice-2.md`],
-      flags: { '--document-file': { repeat: true }, '--json': false },
+      flags: { '--document-file': { repeat: true }, '--dependency-states-file': true, '--json': false },
       required: ['--document-file'],
     },
     hash: {
@@ -1234,7 +1308,7 @@ function usage() {
   return usageKit.render(USAGE);
 }
 
-const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness',
+const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
   '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file'];
 
 function parseArgs(argv) {
@@ -1270,7 +1344,7 @@ function readDocument(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
+function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStates = new Map()) {
   const guarded = usageKit.handle(USAGE, argv);
   if (guarded !== null) return guarded;
   const parsed = parseArgs(argv);
@@ -1326,7 +1400,10 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
       return result.dispatchable ? 0 : 1;
     }
     if (opts.command === 'check-set') {
-      const result = checkSet(opts.documents.map(readDocument));
+      const states = opts['dependency-states-file'] ? new Map(Object.entries(JSON.parse(fs.readFileSync(opts['dependency-states-file'], 'utf8')))) : dependencyStates;
+      const result = checkSet(opts.documents.map(readDocument), states);
+      // A document whose closed dependency was removed is rewritten in place, so the file registered next carries the new Depends on.
+      for (const index of new Set(result.removed.map((entry) => entry.document - 1))) fs.writeFileSync(opts.documents[index], result.texts[index]);
       emit(result);
       return result.ok ? 0 : 1;
     }
@@ -1398,6 +1475,31 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
   return 2;
 }
 
+/** The command runner of the GitHub adapter: `gh` with its input on stdin. */
+function githubIo() {
+  const { execFile } = require('child_process');
+  return {
+    run: (command, args, input) => new Promise((resolve, reject) => {
+      const child = execFile(command, args, { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+      child.stdin.end(input ?? '');
+    }),
+  };
+}
+
+/**
+ * The command line: `check-set` without `--dependency-states-file` reads the state of
+ * each out-of-set dependency through the provider adapter before the synchronous check.
+ */
+async function cli(argv) {
+  const { opts } = parseArgs(argv);
+  if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0) {
+    let states = new Map();
+    try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo()); } catch { /* main reports the unreadable file */ }
+    return main(argv, undefined, states);
+  }
+  return main(argv);
+}
+
 module.exports = {
   SECTIONS,
   MANDATORY_SECTIONS,
@@ -1412,6 +1514,8 @@ module.exports = {
   listItems,
   checkDocument,
   checkSet,
+  readDependencyStates,
+  removeClosedDependencies,
   resolveJudgment,
   flagDocument,
   hashDocument,
@@ -1436,5 +1540,5 @@ module.exports = {
 };
 
 if (require.main === module) {
-  process.exitCode = main(process.argv.slice(2));
+  cli(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 }

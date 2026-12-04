@@ -16,12 +16,12 @@ const cards = [
   ['build/coordinator.md', null, { claude: 193454, opencode: 195146 }],
   ['implement/coordinator.md', null, { claude: 174958, opencode: 176650 }],
   ['review/coordinator.md', null, { claude: 104710, opencode: 106415 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 180062, opencode: 183312 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 180279, opencode: 183529 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 53944, opencode: 54085 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 53966, opencode: 54107 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 55723, opencode: 56027 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 75825, opencode: 75966 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 127870, opencode: 128063 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 76261, opencode: 76402 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 128306, opencode: 128499 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 99490, opencode: 99631 }],
 ];
 

@@ -165,9 +165,22 @@ async function readChildren(reference, io) {
   }
 }
 
+/**
+ * The state of a dependency's issue: `closed`, `open`, or `unknown` with the reason
+ * the issue could not be read. The only read of a dependency's state from the provider.
+ */
+async function issueState(url, io) {
+  try {
+    const item = await readIssue({ url }, io);
+    return { state: item.state === 'CLOSED' ? 'closed' : 'open', reason: null };
+  } catch (error) {
+    return { state: 'unknown', reason: error.message };
+  }
+}
+
 // Pure route shape of a full issue URL: the same parsing as `normalize`, with no resolution.
 function issueRoute(value) {
   try { normalize(value); return /^https:\/\//i.test(value); } catch { return false; }
 }
 
-module.exports = { normalize, issueRoute, api, readIssue, read, readSet, readChildren, connection };
+module.exports = { normalize, issueRoute, api, readIssue, issueState, read, readSet, readChildren, connection };
