@@ -92,7 +92,7 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **No AI attribution.** No AI credits in commits, PRs, issues, or comments unless
   the user explicitly asks in the conversation.
 - **English artifacts.** Code, reports, commit messages, and PR bodies are written
-  in English unless the user asks otherwise; chat follows the user's language.
+  in English unless the user asks otherwise; chat follows the project chat language (`explore.chatPublicLanguage`) when it is set, otherwise the user's language; the rule covers the unnumbered `sai-*` commands and the segments they follow (`sai/policies/public-chat.md` § Chat language).
 - **Gated publication.** Commands make local commits. A push, a PR/MR, or an
   issue happens only after an explicit answer: `/sai-archive` asks before its
   push; `/sai-plan` and `/sai-build` publish through their publication gates;

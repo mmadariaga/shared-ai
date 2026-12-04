@@ -92,7 +92,7 @@ When no change document was detected, after the valid diff has been selected, lo
 1. `Provide intent (Recommended)`
 2. `Continue without intent`
 
-Use this canonical English prompt exactly, rendered in the user's language under `remember.md` and falling back to English when no language is available:
+Use this canonical English prompt exactly, rendered in the chat language of `public-chat.md` § Chat language and falling back to English when no language is available:
 
 `Do you have a statement of intent to share below? You can also type it directly in the free-text box.`
 

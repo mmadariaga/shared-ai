@@ -15,6 +15,8 @@ Turn the document into implemented, reviewed code, backfilled specs, an archived
 
 Invoking the command consents to the delegated writes of the Direct Build route and pre-authorizes the local temporary commits of the run's stages and the one final commit that squashes them, which carries the archived change. It authorizes no push and no other commit.
 
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+
 ## Start
 
 1. Drop every `--fast-track` and `--supervised` token or line from `arguments_value`: both are accepted and ignored, and no banner is printed. Take `--expert-review [no|auto|ask]` out too, in the separate or the attached `--expert-review=<value>` form, and keep it for the Direct Build checkpoint: a bare `--expert-review` is `auto`, a value other than `no`, `auto`, or `ask`, or a second `--expert-review`, ends the run before anything is written with: `Cannot start /sai-direct-build: --expert-review takes no, auto or ask.` The argument wins over the `expertReview.build` setting; Start step 5 resolves the answer and Step 6c reads only it.

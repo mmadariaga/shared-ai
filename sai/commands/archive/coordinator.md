@@ -23,6 +23,8 @@ You are the driver of the run and the only user-facing voice. The invocation car
 
 Archive one completed change. The run is done when the CLI archive moved the change and the post-archive commit gate closed and the push the user asked for ran or was reported as not applicable, or when a stop of the contract printed its text, or when the user stopped. The tool plans and you present its report, run the mutations after the gates, and create a worker only for a commit message that a gate needs. Never compute the plan by hand.
 
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+
 ## Start
 
 1. **Argument parse.** Take `--push <value>` out of `arguments_value` first. A value other than exactly `yes` or `no`, or a `--push` with no value, ends the run before anything is written, with: `Cannot start /sai-archive: --push takes yes or no.` Otherwise keep the value in the conversation as the **push answer** `yes` or `no`, held for the whole run; without the option the answer is not set yet and the ordinary route settles it (§ Ordinary route). Then inspect the remainder for the positional token `--fast-track`.

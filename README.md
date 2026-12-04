@@ -256,7 +256,7 @@ Spend stronger models on decisions and cheaper models on routine work.
 
 ### Token-Efficient Languages
 
-Agents reason internally in English to reduce token costs, but respond to you in your language. Generated documents and code default to English unless you request another language.
+Agents reason internally in English to reduce token costs, but respond to you in your language, or in the project chat language (`explore.chatPublicLanguage`) when the project sets one for its `sai-*` commands. Generated documents and code default to English unless you request another language.
 
 ### Task-Matched Model Selection
 SAI uses different models for different kinds of work, balancing quality and cost. You can customize them per project during setup; see the [default opencode models](#default-opencode-models).
