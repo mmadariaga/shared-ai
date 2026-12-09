@@ -15,11 +15,11 @@ const root = path.join(__dirname, '..');
 const cards = [
   ['build/coordinator.md', null, { claude: 197829, opencode: 199521 }],
   ['implement/coordinator.md', null, { claude: 178921, opencode: 180613 }],
-  ['review/coordinator.md', null, { claude: 108045, opencode: 109750 }],
+  ['review/coordinator.md', null, { claude: 108673, opencode: 110378 }],
   ['explore/direct-build-coordinator.md', null, { claude: 183614, opencode: 186864 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 55205, opencode: 55346 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 54371, opencode: 54512 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 57411, opencode: 57715 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 57521, opencode: 57825 }],
   ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 79687, opencode: 79828 }],
   ['backfill/worker.md', 'sai-backfill-worker', { claude: 131655, opencode: 131848 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 102825, opencode: 102966 }],

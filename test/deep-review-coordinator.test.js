@@ -53,7 +53,8 @@ test('E10: triage values other than exactly Yes or No keep the audit out, and a 
   assert.match(coordinator, /A value of exactly `Yes` activates the matching audit\. A value of exactly `No` leaves it inactive\. Any other value is illegible/);
   assert.match(coordinator, /Warnings\*\*: one line for each triage value that was illegible/);
   assert.match(coordinator, /When `review\.md` is missing, or none of the three values is legible, run no audit, no Assessment pass, and no fix segment/);
-  assert.match(coordinator, /With `--full` or `--path`, no triage runs: all three audits are activated/);
+  assert.match(coordinator, /The triage runs on every scope, `--full` and `--path` included/);
+  assert.match(coordinator, /`--full` together with `--parent-branch`/);
 });
 
 test('E11: a failed audit or an exhausted budget does not close the run and its findings stay out of the assessment', () => {

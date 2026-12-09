@@ -9,8 +9,8 @@ options and the same unattended run work in Claude Code and opencode.
 | Option | the review segment | Security | Performance | Accessibility | `/sai-deep-review` |
 |--------|:--------------:|:--------:|:-----------:|:-------------:|:-------------:|
 | `--parent-branch <branch>` | Yes | Yes | Yes | Yes | All segments |
-| `--full` | No | Whole repo | Whole repo | All UI files | All audits |
-| `--path <dir>` | No | One path | One path | One path | All audits |
+| `--full` | Whole tree of the branch, no diff | Whole repo | Whole repo | All UI files | All segments |
+| `--path <dir>` | That directory, no diff (with `--parent-branch`: the diff limited to it) | One path | One path | One path | All segments |
 | `--tier backend\|frontend\|db\|queue` | No | No | One tier | No | Performance only |
 | `--runtime` | No | No | Runs diagnostics | Runs browser checks | Performance and accessibility |
 | `--url <url>` | No | No | No | Dev-server URL | Accessibility |
@@ -49,9 +49,9 @@ The review segment does not perform deep SAST, profiling, or axe analysis. It de
 
 Those recommendations are the three `**Surface touched:**` fields in `review.md`. `/sai-deep-review` always runs review first, then dispatches an audit only when that field is exactly `Yes`. `No` leaves the audit inactive; any other value is illegible, so the audit does not run and the summary carries a warning. When `review.md` is missing or no field is legible, the command reports the gap and ends with no assessment and no fix.
 
-The security, performance, and accessibility segments are diff-scoped vs the parent branch by default. Pass `--full` or `--path {dir}` to expand scope; performance also accepts `--tier` and `--runtime`, accessibility also accepts `--runtime` and `--url`. Every review and audit command accepts the parent branch only as `--parent-branch <branch>`, and runs unattended. The review segment itself takes only a change name and `--parent-branch`: it reviews the diff.
+The review, the triage, and the audits of one `/sai-deep-review` run share one scope. The default is the diff against the parent branch. Pass `--full` for the whole tree of the branch, or `--path {dir}` for that directory, with no diff; `--path` with `--parent-branch` limits the diff to the directory. `--full` with `--parent-branch` is an argument error. Performance also accepts `--tier` and `--runtime`, accessibility also accepts `--runtime` and `--url`. Every review and audit command accepts the parent branch only as `--parent-branch <branch>`, and runs unattended.
 
-`/sai-deep-review` accepts the union of those options and passes each segment only the options its own command declares (in `sai/commands/{review,security,performance,accessibility}/options.md`). `--full` or `--path` skips the triage and runs all three audits, since they ask to look beyond the diff; an empty-diff review (`No changes detected`) still ends the run with no audits and no fix. An option aimed at an audit that did not run has no effect, and the summary says so. An option no segment accepts stops the command before any dispatch.
+`/sai-deep-review` accepts the union of those options and passes each segment only the options its own command declares (in `sai/commands/{review,security,performance,accessibility}/options.md`). The triage runs on every scope and reads the same `Surface touched` values. An empty diff (`No changes detected`) ends the run with no audits and no fix, and only a diff scope can be empty. An option aimed at an audit that did not run has no effect, and the summary says so. An option no segment accepts stops the command before any dispatch.
 
 Audits run concurrently after review. A failed audit, or one that runs out of
 attempts, does not stop the others; the final summary reports each outcome, and

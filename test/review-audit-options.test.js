@@ -9,7 +9,7 @@ const repoRoot = path.join(__dirname, '..');
 const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 
 const DECLARED = {
-  review: ['--parent-branch'],
+  review: ['--full', '--path', '--parent-branch'],
   security: ['--full', '--path', '--parent-branch'],
   performance: ['--full', '--path', '--tier', '--runtime', '--parent-branch'],
   accessibility: ['--full', '--path', '--runtime', '--url', '--parent-branch'],
@@ -33,7 +33,7 @@ test('each review and audit command declares its options in its own options.md',
   }
 });
 
-test('the review command keeps reviewing the diff and retires the positional parent branch', () => {
+test('the review command shares one scope with its audits and retires the positional parent branch', () => {
   const options = read('sai/commands/review/options.md');
   assert.match(options, /unattended/);
   assert.doesNotMatch(read('sai/commands/review/worker.md'), /optional parent branch/);
@@ -54,11 +54,12 @@ test('/sai-deep-review forwards to each segment only the options its command dec
   assert.match(coordinator, /this command keeps no list of its own/);
   assert.match(coordinator, /Cannot start \/sai-deep-review: unknown or malformed argument '\{token\}'/);
   assert.match(coordinator, /`--fast-track` token/);
-  assert.match(coordinator, /never receives `--full` or `--path`/);
+  assert.match(coordinator, /receives the scope options as given \(`--full`, `--path`, `--parent-branch`\)/);
   assert.match(coordinator, /had no effect|stating that it had no effect/);
-  assert.match(coordinator, /even with `--full` or `--path`/);
-  assert.match(coordinator, /With `--full` or `--path`, no triage runs: all three audits are activated/);
-  assert.match(coordinator, /the Error close below does not apply/);
+  assert.match(coordinator, /Only a diff scope yields that outcome \(E8\)/);
+  assert.match(coordinator, /The triage runs on every scope, `--full` and `--path` included/);
+  assert.match(coordinator, /The Error close below does not apply to it/);
+  assert.match(coordinator, /`--full` together with `--parent-branch` \(either order, either form\) ends the run/);
   assert.equal(fs.existsSync(path.join(__dirname, '..', 'sai/commands/deep-review/command-bootstrap.md')), false);
 });
 
@@ -85,4 +86,13 @@ test('both harness wrappers announce the options', () => {
       for (const flag of flags) assert.ok(text.includes(flag), `${harness}/${wrapper} announces ${flag}`);
     }
   }
+});
+
+test('E7 to E10: the review resolves one scope, and only a diff scope can yield no-changes', () => {
+  const scope = read('sai/commands/review/steps/establish-diff-scope.md');
+  assert.match(scope, /`--full` with `--parent-branch` is an argument error/);
+  assert.match(scope, /A scope with no diff is never empty by this rule/);
+  assert.match(read('sai/commands/review/worker.md'), /When the scope is a diff and it is empty/);
+  assert.match(read('sai/commands/review/steps/resolve-review-analysis.md'), /in parts until the whole scope is covered \(E10\)/);
+  assert.match(read('sai/commands/review/review-report.template.md'), /\*\*Scope:\*\*/);
 });
