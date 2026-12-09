@@ -335,14 +335,21 @@ test('implementation start verifies an advance assignment approval instead of as
   }
 });
 
-test('the backlog question is omitted only against a matching local published state', () => {
+test('the backlog question is omitted against a matching published state or an unchanged linked issue', () => {
   const backlog = round1.slice(round1.indexOf('1. **Backlog question:**'), round1.indexOf('2. **Branch question:**'));
   assert.match(backlog, /\*\*Omitted when the context settles it\.\*\*/);
   assert.match(backlog, /record `skip-continue` without preparing or publishing anything/);
-  assert.match(backlog, /a linked issue exists, the published state exists, the set's ordered change names equal the published ones/);
+  assert.match(backlog, /When a published state exists, it alone decides, whether or not a document has a linked issue:/);
+  assert.match(backlog, /the set's ordered change names equal the published ones/);
   assert.match(backlog, /the current hash equals the published hash or `change-document\.js compare --stored-file <published document_file> --document-file <current document file>` reports `amend_kind: metadata`/);
-  assert.match(backlog, /A missing published state \(including a failed or cancelled last publication\), a different set membership or order, or `amend_kind: content` presents the question/);
-  assert.match(backlog, /With no linked issue it is always presented/);
+  assert.match(backlog, /A different set membership or order, or `amend_kind: content`, presents the question, and the linked-issue rule below does not apply/);
+  assert.match(backlog, /Without a published state in the conversation, leave it out only when every document of the set has a linked issue, every section is agreed with source `issue`, and the drift check ended `clean` or `declared-clean`/);
+  assert.match(backlog, /Read these conditions at round 1 of the current crystallized set, from the current section state/);
+  assert.match(backlog, /A failed or cancelled last publication counts as no published state/);
+  assert.match(backlog, /a document with no linked issue, a section that is open or has source `conversation`, a `drift` outcome, or a section state or drift outcome no longer in context \(for example after a compaction\) presents the question/);
+  assert.match(backlog, /`Backlog: skip \(unchanged from the linked issue\)`/);
+  assert.match(backlog, /`Backlog: skip \(unchanged since the last publication\)`/);
+  assert.match(backlog, /An explicit request to publish or to change the backlog before the route answer discards the recorded skip and presents the question/);
   assert.match(backlog, /The comparison never reads the remote issue/);
   assert.match(actions, /\*\*Published state\.\*\*/);
   assert.match(actions, /the ordered change names of the set, the publication correspondence, and per document the re-exported `document_file` and `hash` from step 4 of `backlog-origin-transport\.md`/);
