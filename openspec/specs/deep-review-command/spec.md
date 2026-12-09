@@ -25,16 +25,21 @@ When the review segment's accepted report carries `outcome: no-changes`, `/sai-d
 
 ### Requirement: Recommended audits run after the review
 
-After a completed review segment, `/sai-deep-review` SHALL activate the audits whose triage value in `review.md` is exactly `Yes`, or all three audits with `--full` or `--path`, and SHALL run each activated audit as one cycle of the shared audit coordinator `sai/commands/audit/coordinator.md`, with the change, the options that audit declares, and the report path `openspec/changes/{name}/{audit}.md` in place of that coordinator's own start steps. It SHALL create the activated audit workers in one batch (several `Agent` calls in one turn on Claude Code, several `task` calls on opencode), each creation carrying only the ready prompt, and each cycle SHALL keep its own `sai-state` session keyed `{audit}-{name}` and its own `{audit}-steps@1` machine.
+After a completed review segment, `/sai-deep-review` SHALL activate the audits whose triage value in `review.md` is exactly `Yes`, or all three audits with `--full` or `--path`, SHALL drop from the activated audits every audit the user did not select at Start (under `--unattended` every activated audit counts as selected), and SHALL run each remaining audit as one cycle of the shared audit coordinator `sai/commands/audit/coordinator.md`, with the change, the options that audit declares, and the report path `openspec/changes/{name}/{audit}.md` in place of that coordinator's own start steps. It SHALL create the activated audit workers in one batch (several `Agent` calls in one turn on Claude Code, several `task` calls on opencode), each creation carrying only the ready prompt, and each cycle SHALL keep its own `sai-state` session keyed `{audit}-{name}` and its own `{audit}-steps@1` machine.
 
 #### Scenario: Triage recommends security only
 
-- **WHEN** the triage parse of `review.md` recommends only the security audit
+- **WHEN** the triage parse of `review.md` recommends only the security audit and the user selected security
 - **THEN** only `sai-5-security-worker` runs and the performance and accessibility reports stay untouched
+
+#### Scenario: Triage activates an unselected audit
+
+- **WHEN** the triage recommends security and performance and the user selected only security
+- **THEN** only `sai-5-security-worker` runs and the performance report stays untouched
 
 ### Requirement: /sai-deep-review accepts the union of its segments' options
 
-`/sai-deep-review` SHALL drop every `--fast-track` token silently and SHALL accept exactly the union of the options declared by `sai/commands/review/options.md`, `sai/commands/security/options.md`, `sai/commands/performance/options.md`, and `sai/commands/accessibility/options.md`, including `--full`, `--path`, `--tier`, `--runtime`, `--url`, and `--parent-branch`, plus `--expert-review [no|auto|ask]`, where a bare `--expert-review` is `auto`. It SHALL keep no option list of its own. An unknown option, a second leftover token, an option without its value, or a value outside a declared set SHALL print `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.` and end the run before any dispatch, writing nothing.
+`/sai-deep-review` SHALL drop every `--fast-track` token silently and SHALL accept exactly the union of the options declared by `sai/commands/review/options.md`, `sai/commands/security/options.md`, `sai/commands/performance/options.md`, and `sai/commands/accessibility/options.md`, including `--full`, `--path`, `--tier`, `--runtime`, `--url`, and `--parent-branch`, plus `--expert-review [no|auto|ask]`, where a bare `--expert-review` is `auto`, and the bare flag `--unattended`, which it forwards to no segment. It SHALL keep no option list of its own. An unknown option, a second leftover token, a second `--unattended`, an option without its value, or a value outside a declared set SHALL print `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.` and end the run before any dispatch, writing nothing.
 
 #### Scenario: Undeclared option
 
@@ -52,7 +57,7 @@ When `openspec/changes/{name}/` lacks `proposal.md` or `tasks.md`, or has neithe
 
 ### Requirement: /sai-deep-review runs unattended in the shape of /sai-build
 
-`sai/commands/deep-review/coordinator.md` SHALL be the single card of `/sai-deep-review` and SHALL chain, in one session and in this order, the review segment, the triage, the activated audit cycles, the Assessment pass, the `/sai-3-implement` fix segment, the expert stage, and the decision records with the final verification and the final commit; a segment SHALL start only when the previous one completed. At its start the coordinator SHALL load only `public-chat`, `remember`, `safe-operations`, `tool-resolution`, `finding-state`, `cache-warming`, `stage-machine-steps`, `worker-report-transport`, and `adversarial-expert-review`, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, `bounded-dispatch-retry`, or `composition`. Between its start and its close the run SHALL ask the user only the accessibility dev-server URL, an audit worker question that nothing answers and whose answer would change the report, the escalation of an obstacle in the review or fix segment, the expert review Start question when no other source answers, and the reconciliation questions of `ask`. The run SHALL have no human findings selection mode.
+`sai/commands/deep-review/coordinator.md` SHALL be the single card of `/sai-deep-review` and SHALL chain, in one session and in this order, the review segment, the triage, the activated audit cycles, the Assessment pass, the `/sai-3-implement` fix segment, the expert stage, and the decision records with the final verification and the final commit; a segment SHALL start only when the previous one completed. At its start the coordinator SHALL load only `public-chat`, `remember`, `safe-operations`, `tool-resolution`, `finding-state`, `cache-warming`, `stage-machine-steps`, `worker-report-transport`, and `adversarial-expert-review`, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, `bounded-dispatch-retry`, or `composition`. Without `--unattended`, between its start and its close the run SHALL ask the user only the Start round (the audit selection and, when no other source answers, the expert review Start question), the accessibility dev-server URL, an audit worker question that nothing answers and whose answer would change the report, the escalation of an obstacle in the review or fix segment, and the reconciliation questions of `ask`. With `--unattended` it SHALL ask none of them. The run SHALL have no human findings selection mode.
 
 #### Scenario: A run with findings asks no selection question
 
@@ -66,20 +71,20 @@ When `openspec/changes/{name}/` lacks `proposal.md` or `tasks.md`, or has neithe
 
 ### Requirement: The accessibility URL is asked before the audit batch
 
-When accessibility is activated, the run has `--runtime`, and the run has no `--url`, `/sai-deep-review` SHALL ask the user for the dev-server URL once, before any audit worker exists, in one question that also lets the user decline. A URL answer SHALL join the accessibility options; a decline SHALL hand the accessibility worker `--runtime` without a URL, and the runtime part of its report SHALL be marked unavailable.
+When accessibility is activated, the run has `--runtime`, the run has no `--url`, and the run has no `--unattended`, `/sai-deep-review` SHALL ask the user for the dev-server URL once, before any audit worker exists, in one question that also lets the user decline. A URL answer SHALL join the accessibility options; a decline, and an unattended run, SHALL hand the accessibility worker `--runtime` without a URL, and the runtime part of its report SHALL be marked unavailable.
 
 #### Scenario: Runtime accessibility without a URL
 
-- **WHEN** `/sai-deep-review {name} --runtime` activates accessibility without `--url`
+- **WHEN** `/sai-deep-review {name} --runtime` activates accessibility without `--url` or `--unattended`
 - **THEN** the URL question is asked before the audit workers are created and no runtime question pauses the parallel audits afterwards
 
 ### Requirement: An unanswerable audit question pauses only its own audit
 
-The coordinator SHALL answer an audit worker `needs_input` report's `question` itself when the change, its artifacts, or the repository answer it, and keep the answer as an assumption for the close. When nothing answers it and the answer would change the report, it SHALL put the question to the user through the native picker with options that each name a different way forward, and only that audit's cycle SHALL wait while the other cycles keep running. Several pending questions SHALL be asked one at a time in the fixed order security, performance, accessibility. A question whose answer would not change the report SHALL be answered with the coordinator's best reading and kept as an assumption.
+The coordinator SHALL answer an audit worker `needs_input` report's `question` itself when the change, its artifacts, or the repository answer it, and keep the answer as an assumption for the close. When nothing answers it and the answer would change the report, it SHALL put the question to the user through the native picker with options that each name a different way forward, and only that audit's cycle SHALL wait while the other cycles keep running; with `--unattended` it SHALL instead answer with its best reading and keep it as an assumption. Several pending questions SHALL be asked one at a time in the fixed order security, performance, accessibility. A question whose answer would not change the report SHALL be answered with the coordinator's best reading and kept as an assumption.
 
 #### Scenario: A report-changing question escalates
 
-- **WHEN** the security worker returns a `needs_input` report whose question nothing in the change or repository answers and whose answer would change its report, while performance is also running
+- **WHEN** the security worker returns a `needs_input` report whose question nothing in the change or repository answers and whose answer would change its report, while performance is also running, in a run without `--unattended`
 - **THEN** the question reaches the user through the native picker and only the security cycle waits for the answer
 
 ### Requirement: A failed audit does not close the run
@@ -112,7 +117,7 @@ When the review segment completed, the change can start `/sai-3-implement`, and 
 
 ### Requirement: The close reports every segment
 
-After the last segment that ran, the coordinator SHALL re-read `review.md` and print its `Summary:` counts by category and its `## Recommended Audits` block, then, each only when it has entries, the expert answer with its source and the stages the expert ran with their rounds, the per-audit status lines with their counts, report path, and commit state, the illegible-triage warnings, the unused-options lines, the recorded assumptions, the fixed findings, the excluded findings with their reasons and the way to reopen them, the findings the fix segment left open, and the note that Questions stay open, and SHALL end with exactly `Deep review done.`. A review or fix segment that ends blocked, stopped, or with a failed precondition SHALL print its report and end the run without a closing line.
+After the last segment that ran, the coordinator SHALL re-read `review.md` and print its `Summary:` counts by category and its `## Recommended Audits` block, then, each only when it has entries, the expert answer with its source and the stages the expert ran with their rounds, the per-audit status lines with their counts, report path, and commit state, the illegible-triage warnings, the unused-options lines, the recorded assumptions, the audits not selected at Start apart from the audits the triage left inactive, the defaults `--unattended` applied, the fixed findings, the excluded findings with their reasons and the way to reopen them, the findings the fix segment left open, and the note that Questions stay open, and SHALL end with exactly `Deep review done.`. A review or fix segment that ends blocked, stopped, or with a failed precondition SHALL print its report and end the run without a closing line.
 
 #### Scenario: Completed run closes with the deep-review line
 
@@ -196,7 +201,7 @@ Under `ask`, `/sai-deep-review` SHALL ask the user at most twice. The first ques
 
 ### Requirement: The expert answer is resolved once at Start
 
-`/sai-deep-review` SHALL resolve the expert answer once at Start, after its change name resolves and before the review segment commits anything. The sources, in order, are the `--expert-review` argument, the recorded `expert_review` value, the `expertReview.deepReview` setting, and the Start question, with the refusal of an undeliverable question of `sai/policies/adversarial-expert-review.md` § The answer. The answer SHALL be recorded in the `implement-run@1` state of key `implement-{name}`, and a rerun SHALL reuse the recorded answer without asking again.
+`/sai-deep-review` SHALL resolve the expert answer once at Start, after its change name resolves and before the review segment commits anything. The sources, in order, are the `--expert-review` argument, the recorded `expert_review` value, the `expertReview.deepReview` setting, and the expert review question of the Start round; with `--unattended` the last source is `auto` instead of the question. The answer SHALL be recorded in the `implement-run@1` state of key `implement-{name}`, after the audit selection and only when it is not empty, and a rerun SHALL reuse the recorded answer without asking again.
 
 #### Scenario: Argument wins over the setting
 
@@ -205,5 +210,5 @@ Under `ask`, `/sai-deep-review` SHALL ask the user at most twice. The first ques
 
 #### Scenario: Undeliverable Start question
 
-- **WHEN** no source yields an answer and the harness question tool is unavailable
-- **THEN** the command ends before the review segment writes anything, with `Cannot start /sai-deep-review: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.deepReview.`
+- **WHEN** the run has no `--unattended` and the harness question tool cannot present the Start round
+- **THEN** the command ends before anything is written, with `Cannot start /sai-deep-review: the Start questions cannot be asked; pass --unattended to run without them.`

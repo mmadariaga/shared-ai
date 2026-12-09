@@ -168,3 +168,63 @@ test('the ADR records the retirement and supersedes ADR 0187, and the docs descr
     assert.match(deepReviewPage, new RegExp(`${audit} segment`), `the deep review page names the ${audit} segment`);
   }
 });
+
+test('I1 and E6: --unattended is a command option, and it cannot combine with an explicit --expert-review ask', () => {
+  const coordinator = read('sai/commands/deep-review/coordinator.md');
+  const start = coordinator.slice(coordinator.indexOf('## Start'), coordinator.indexOf('## Triage'));
+  assert.match(start, /plus `--expert-review \[no\|auto\|ask\]` and `--unattended`, a bare flag this command owns/);
+  assert.match(start, /Cannot start \/sai-deep-review: --unattended takes no --expert-review ask\.`, writing nothing/);
+});
+
+test('I2, E2: the Start round asks the expert and audit questions together, and an empty selection stops before the answer is recorded', () => {
+  const coordinator = read('sai/commands/deep-review/coordinator.md');
+  const start = coordinator.slice(coordinator.indexOf('## Start'), coordinator.indexOf('## Triage'));
+  assert.match(start, /ask one round of `sai\/policies\/question-rounds\.md` with two independent questions/);
+  assert.match(start, /the audit question, always: a multi-select of `Security` \(`security`\)/);
+  assert.match(start, /`AskUserQuestion` with `multiSelect: true` on Claude Code/);
+  assert.match(start, /the multiple-selection form of `question` on opencode/);
+  const stop = start.indexOf('Nothing to review for /sai-deep-review {name}: no audit was selected.');
+  const record = start.indexOf('--set kind=expert_review --set value=<no|auto|ask>');
+  assert.ok(stop !== -1 && record !== -1 && stop < record, 'the empty-selection stop comes before the emit');
+  assert.match(start, /before anything is written and before the answer is recorded/);
+});
+
+test('E3, E4, E5, E6: --unattended asks nothing, applies auto to an absent answer and to ask, and keeps only triaged audits', () => {
+  const coordinator = read('sai/commands/deep-review/coordinator.md');
+  assert.match(coordinator, /With `--unattended`\*\*, no round is asked: an expert answer that no source resolved is `auto`/);
+  assert.match(coordinator, /Under `--unattended` the selection is every audit this section activates/);
+  assert.match(coordinator, /only the audits selected at Start step 3 run: an audit the user did not select is dropped from the activated set/);
+  assert.match(coordinator, /Under `--unattended` no question is asked and the run takes the decline path/);
+  assert.match(coordinator, /under `--unattended` an `ask` is applied as `auto` and asks nothing/);
+  assert.match(coordinator, /Under `--unattended` an `ask` is applied as `auto`, and this question is not asked/);
+});
+
+test('E12 and I7: the Close lists the unselected audits and, under --unattended, each default and assumption', () => {
+  const coordinator = read('sai/commands/deep-review/coordinator.md');
+  const close = coordinator.slice(coordinator.indexOf('## Close'), coordinator.indexOf('## Re-entry'));
+  assert.match(close, /\*\*Not selected\*\*: each audit the user did not select at Start/);
+  assert.match(close, /\*\*Defaults\*\* \(only with `--unattended`\)/);
+  assert.match(close, /\*\*Assumptions\*\*: the assumptions you recorded for audit worker questions\./);
+});
+
+test('I8 and I9: the wrappers and the command page name --unattended', () => {
+  assert.match(read('commands/claude/sai-deep-review.md'), /^description: .*--unattended/m);
+  assert.match(read('commands/claude/sai-deep-review.md'), /^argument-hint: .*\[optional: --unattended\]/m);
+  assert.match(read('commands/opencode/sai-deep-review.md'), /^description: .*--unattended/m);
+  assert.match(read('docs/commands/sai-deep-review.md'), /`--unattended`/);
+  assert.match(read('docs/project-settings.md'), /Under `--unattended` the command asks nothing, an absent key becomes `auto`/);
+});
+
+test('E11: a rerun that reuses review.md marks the triaged audits as recommended, and an unselected audit keeps its report', () => {
+  const coordinator = read('sai/commands/deep-review/coordinator.md');
+  const start = coordinator.slice(coordinator.indexOf('## Start'), coordinator.indexOf('## Triage'));
+  assert.match(start, /On a rerun that reuses `review\.md`[^\n]*append ` \(Recommended\)` to the label of each audit whose value is exactly `Yes`; a new run marks none/);
+  const reentry = coordinator.slice(coordinator.indexOf('## Re-entry'));
+  assert.match(reentry, /An audit not selected at Start is not activated, so its existing report stays untouched\./);
+});
+
+test('E5: under --unattended a segment escalation stops the run instead of asking, and an inherited ask is applied as auto', () => {
+  const coordinator = read('sai/commands/deep-review/coordinator.md');
+  assert.match(coordinator, /Under `--unattended` no escalation of segment 1 or segment 5 reaches the user/);
+  assert.match(coordinator, /an `ask` that the setting or the rerun's record gave stays the recorded answer and is applied as `auto`/);
+});
