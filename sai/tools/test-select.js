@@ -4,7 +4,7 @@
 
 /**
  * test-select — which tests a step must run, and the base check of the Close
- * suite of `/sai-3-implement`.
+ * suite of the implement segment.
  *
  * Terms.
  * - selection: the test files `codegraph affected` reports for the files a step
@@ -44,7 +44,9 @@
  * declaration yields that one root group and behaves as before; a package that
  * resolves no command of its own carries the root group's `command` and
  * `cache_bypass` with a null idiom, so a group never yields an unrunnable line
- * unless the whole project resolved `none`), and `reason`:
+ * unless the whole project resolved `none`; a package whose own answer is
+ * `ambiguous` takes the same fallback and its group adds that answer's
+ * `candidates` and `reason`), and `reason`:
  * null on `selected`, else one of `no-binary`
  * (no `codegraph` on PATH), `no-index` (no `.codegraph/` or an uninitialized
  * one), `sync-failed` (`codegraph sync` exited non-zero), `stale-index`
@@ -559,10 +561,14 @@ function selectGroups(cwd, tests, change = null) {
       // E3: a package with no test script and no recognised marker runs its suite once from its own directory. It
       // carries the root command and its cache bypass, with no idiom, so the group never yields an unrunnable line
       // unless the whole project resolved `none`.
+      // A package whose own answer is `ambiguous` takes the same root fallback, and its group keeps the package's
+      // `candidates` and `reason`, so the substitution is visible instead of silent.
       const answer = resolved.command === null
         ? { command: root.command, scoping_idiom: null, cache_bypass: root.cache_bypass }
         : resolved;
-      groups.set(key, { dir: key, command: answer.command, scoping_idiom: answer.scoping_idiom, cache_bypass: answer.cache_bypass, tests: [] });
+      const group = { dir: key, command: answer.command, scoping_idiom: answer.scoping_idiom, cache_bypass: answer.cache_bypass, tests: [] };
+      if (resolved.verdict === 'ambiguous') Object.assign(group, { candidates: resolved.candidates || [], reason: resolved.reason || 'the package test command is ambiguous' });
+      groups.set(key, group);
     }
     groups.get(key).tests.push(dir ? path.posix.relative(dir, file) : file);
   }

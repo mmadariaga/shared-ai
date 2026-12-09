@@ -171,6 +171,11 @@ The closing report of each test-running command SHALL list every test run with i
 - **WHEN** a listed package has no test script and no recognised project marker
 - **THEN** its group carries the root group's `command` and `cache_bypass` with a `null` idiom, and that group's run is its command once with the reason `no scoping idiom`
 
+#### Scenario: A package with an ambiguous command names its candidates
+
+- **WHEN** a listed package's own test command resolves `ambiguous`, such as a test script under a package manager the tool does not know
+- **THEN** its group carries the root group's `command` and `cache_bypass` with a `null` idiom, adds the package's `candidates` and `reason`, and the run's report names that package with its candidates
+
 ### Requirement: Close-only runner cache bypass
 
 At the `/sai-3-implement` Close run only, every command line for a group whose `cache_bypass` is set SHALL carry that option, and so SHALL the full-suite line of a `full` selection when the resolver's `command` answer carries one, passed where the runner receives it: after `--` when the command is an npm script (`npm test -- --force`), and appended to the line otherwise (`turbo run test --force`). No other run of the tests SHALL bypass a runner cache: a step run, Direct Build's suite gate, `/sai-merge` verification, and the `/sai-build` expert review check keep the current command.

@@ -1,4 +1,4 @@
-# Spec worker (`/sai-1-spec`)
+# Spec worker (`/sai-plan`)
 
 Fetch `@sai/commands/plan/worker-common.md` and follow it exactly.
 Fetch `@sai/policies/bounded-dispatch-retry.md` and follow it for every delegated subagent dispatch.

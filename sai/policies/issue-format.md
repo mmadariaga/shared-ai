@@ -309,9 +309,10 @@ at least one `I#` in Implementation notes, and `check-set` verifies the set: uni
 change names, every out-of-scope `I#` in scope of one document, and dependencies
 that exist and form no cycle. Before that check, `check-set` reads the issue state
 of each dependency outside the set through the provider adapter (a name inside the
-set is never read), removes each `closed` one, and rewrites that document's file
-with the new `Depends on:` value. It returns each removal in `removed` and each
-kept dependency, `open` or `unknown`, with its reason in `dependencies`. Report
+set is never read), removes each `closed` one (closed as completed), and rewrites that
+document's file with the new `Depends on:` value. It returns each removal in `removed` and each
+kept dependency, `open`, `closed-undelivered` (closed as not planned or as a duplicate), or
+`unknown`, with its reason in `dependencies`. Report
 both to the user, and send and display the rewritten file. The validator checks
 completeness, never contradictions inside the prose; the agreement and update boundary above handles
 those.

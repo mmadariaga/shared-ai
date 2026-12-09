@@ -22,12 +22,17 @@ When a change document's `Depends on:` names a change outside its slice set whos
 
 ### Requirement: Open or unreadable dependency issues stay with their reason
 
-A dependency outside the set whose issue is open, or whose issue state cannot be read, SHALL remain in `Depends on:`, and the validation result SHALL report the reason it was kept.
+A dependency outside the set whose issue is open, whose issue was closed without delivering its change (closed as not planned or as a duplicate, state `closed-undelivered`), or whose issue state cannot be read, SHALL remain in `Depends on:`, and the validation result SHALL report the reason it was kept. Only an issue closed as completed, or closed with no reason the provider reports, counts as closed.
 
 #### Scenario: Open dependency is kept
 
 - **WHEN** a change document declares a dependency outside its set whose issue is open
 - **THEN** the dependency stays in `Depends on:`, the reason is reported, and the missing-dependency violation applies.
+
+#### Scenario: Dependency closed as not planned is kept
+
+- **WHEN** a change document declares a dependency outside its set whose issue was closed as not planned
+- **THEN** the dependency stays in `Depends on:` with the state `closed-undelivered`, the reason is reported, and the missing-dependency violation applies.
 
 #### Scenario: Provider cannot be read
 

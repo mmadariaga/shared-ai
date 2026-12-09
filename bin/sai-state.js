@@ -355,7 +355,7 @@ function withWarnings(payload, warnings) {
 // Machine-authored observability fields carried verbatim onto the emit wire.
 // The set is closed: budget tallies, the name of the exhausted budget, scope
 // entry outcomes, the apply-only authorized retry grant/history, and the
-// apply-only worker veto record/override outcomes, the `/sai-3-implement`
+// apply-only worker veto record/override outcomes, the implement segment
 // run view (identifiers and paths only), the unknown step ids of a rejected
 // step report, the absent sections and the stage to resume at of a rejected
 // `goto` (`missing`, `resume_at`), and the machine warnings (`warnings`, a list of identifiers such

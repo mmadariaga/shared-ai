@@ -68,8 +68,10 @@ The documents are composed inside the document emit, never printed first. The ma
 Place `Depends on: <comma-separated immediate change names or None>` inside
 the `## Change` section of each new slice document, never in an external
 annotation. Before the document emit, write each document to its own file and run
-`change-document.js check-set` with one `--document-file <path>` per document. Require `ok: true`; arrange unchanged document texts by
-returned `order` before storage and display. This is stable blocker-first order
+`change-document.js check-set` with one `--document-file <path>` per document. Require `ok: true`; arrange the document files as
+`check-set` left them by returned `order` before storage and display. `check-set` rewrites only the
+`Depends on:` line of a document whose dependency outside the set is a closed issue; report its
+`removed` and `dependencies` entries to the user as `@sai/policies/issue-format.md` § Change document says. This is stable blocker-first order
 and adds no dependencies from branch ancestry. Correct syntax without changing
 agreements; contradictory agreed dependencies require a user decision before
 delivery. `sai-state` runs the same complete-set validator before storage and

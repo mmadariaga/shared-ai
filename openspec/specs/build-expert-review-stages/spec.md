@@ -127,7 +127,12 @@ When the expert stage relays its first expert-change list, the coordinator SHALL
 
 ### Requirement: The build state survives a stopped run
 
-The coordinator SHALL record the run base, the last temporary commit, the build directory with its dirty baseline, and the handled stages in `implement-run@1`, in fields that survive a fresh start of the implement run. A retry SHALL reuse the recorded run base, SHALL skip the stages when they are recorded as handled, and SHALL start over, saying so, when the run base is no longer an ancestor of `HEAD` or `HEAD` moved after the stages closed.
+The coordinator SHALL record the run base, the last temporary commit, the build directory with its dirty baseline, and the handled stages in `implement-run@1`, in fields that survive a fresh start of the implement run. A retry SHALL reuse the recorded run base, SHALL skip the stages when they are recorded as handled, and SHALL start over, saying so, when the run base is no longer an ancestor of `HEAD` or `HEAD` moved after the stages closed. The composing command owns these fields and the `expert_review` answer, so `implement-run@1` SHALL accept them in every stage of the implement run: an idle session before the implement segment's first `start` (`/sai-deep-review` records them at Start, segments before its implement segment), a running or completed run, and a stopped one that a rerun takes up. The publication answer SHALL keep needing a running or completed run.
+
+#### Scenario: Deep review records its build state before its implement segment starts
+
+- **WHEN** `/sai-deep-review` emits `expert_review`, `build_base`, `build_dir`, and `build_head` on an `implement-run@1` session that no `start` has opened yet
+- **THEN** the machine records each of them, the session stays idle, and the build fields survive the `start` of the implement segment
 
 #### Scenario: Retry after a failed verification resumes at the final verification
 

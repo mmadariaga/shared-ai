@@ -186,7 +186,7 @@ test('the policy defines the closed schema, the file-plus-hash return, and the i
   assert.match(policy, /Return only `\{path, sha256\}`/);
   assert.match(policy, /A message that carries its result inline is an invalid report/);
   assert.match(policy, /`event: ready` handshake reply, the wake and stop literals of `@sai\/policies\/cache-warming\.md`, and the `warming:` line beside the reference\./);
-  assert.match(policy, /`implement-run@1` for `\/sai-3-implement`/);
+  assert.match(policy, /`implement-run@1` for the implement segment/);
   assert.match(policy, /The coordinator receives every report before it reads any field/);
   assert.match(policy, /never interprets a report by reading it/);
   const invalid = policy.slice(policy.indexOf('## Invalid reports'), policy.indexOf('## Recovery and lifetime'));
@@ -265,7 +265,7 @@ test('the policy covers the plan and review workers, the progress kind, and the 
   assert.match(policy, /the spec and design workers of the plan segments, the review worker of the review segment/);
   assert.match(policy, /\| `spec` \| spec \| `step_ids`, `warnings`, `notes`, `research_files` \|/);
   assert.match(policy, /\| `review` \| review \| `review_path`, `counts`, `recommended_audits` \|/);
-  assert.match(policy, /`plan-run@1` for the plan commands, the conversation for `\/sai-4-review`, the audit cycles, `\/sai-commit`, `\/sai-archive`, `\/sai-backfill`, and `\/sai-direct-build`, `direct-build-run@1` for Direct Build on the `\/sai-explore` route, and `merge-run@1` for `\/sai-merge`/);
+  assert.match(policy, /`plan-run@1` for the plan commands, the conversation for the review segment, the audit cycles, `\/sai-commit`, `\/sai-archive`, `\/sai-backfill`, and `\/sai-direct-build`, `direct-build-run@1` for Direct Build on the `\/sai-explore` route, and `merge-run@1` for `\/sai-merge`/);
   assert.match(policy, /`spec` or `design` for the plan workers; `review` for the review worker/);
   const progress = policy.slice(policy.indexOf('### Progress reports'), policy.indexOf('## Author boundary'));
   assert.match(progress, /event: progress\nstep_ids: string\[\]\nchanged_files: string\[\]/);

@@ -1261,7 +1261,7 @@ const USAGE = {
     },
     'check-set': {
       usage: [`${CD} check-set --document-file <path> [--document-file <path> ...] [--dependency-states-file <path>]`],
-      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies. The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state": "closed|open|unknown", "reason": ...}}). A closed one is removed from its document, whose file is rewritten, and reported in removed; every other one is listed in dependencies with its state and reason.'],
+      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies. The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state": "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten, and reported in removed; every other one is listed in dependencies with its state and reason.'],
       examples: [`${CD} check-set --document-file slice-1.md --document-file slice-2.md`],
       flags: { '--document-file': { repeat: true }, '--dependency-states-file': true, '--json': false },
       required: ['--document-file'],

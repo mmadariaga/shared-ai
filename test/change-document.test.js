@@ -180,20 +180,22 @@ test('I5/E3/E5: dependency states resolve through the origin correspondence; an 
   const marker = { version: 1, platform: 'github', role: 'parent', parent: origin, slices: [
     { change_name: 'done-slice', issue: 'https://github.com/owner/repo/issues/11', depends_on: [] },
     { change_name: 'open-slice', issue: 'https://github.com/owner/repo/issues/12', depends_on: [] },
+    { change_name: 'dropped-slice', issue: 'https://github.com/owner/repo/issues/13', depends_on: [] },
   ] };
   const identity = require('../sai/tools/backlog-slice-identity');
-  const issues = { 10: { body: identity.encode(marker), state: 'OPEN' }, 11: { body: '', state: 'CLOSED' }, 12: { body: '', state: 'OPEN' } };
+  const issues = { 10: { body: identity.encode(marker), state: 'OPEN' }, 11: { body: '', state: 'CLOSED', stateReason: 'COMPLETED' }, 12: { body: '', state: 'OPEN' }, 13: { body: '', state: 'CLOSED', stateReason: 'NOT_PLANNED' } };
   const read = [];
   const io = { run: async (command, args, input) => {
     const { number } = JSON.parse(input).variables;
     read.push(number);
     const issue = issues[number];
-    return JSON.stringify({ data: { repository: { nameWithOwner: 'owner/repo', isArchived: false, issueOrPullRequest: { __typename: 'Issue', number, url: `https://github.com/owner/repo/issues/${number}`, title: 't', body: issue.body, state: issue.state } } } });
+    return JSON.stringify({ data: { repository: { nameWithOwner: 'owner/repo', isArchived: false, issueOrPullRequest: { __typename: 'Issue', number, url: `https://github.com/owner/repo/issues/${number}`, title: 't', body: issue.body, state: issue.state, stateReason: issue.stateReason ?? null } } } });
   } };
   const named = (name, depends) => documentText({ Change: change([`Change name: ${name}`, `Depends on: ${depends}`, `Backlog origin: ${origin}`]) });
-  const states = await doc.readDependencyStates([named('first-slice', 'done-slice, open-slice, other-slice'), named('second-slice', 'first-slice')], io);
+  const states = await doc.readDependencyStates([named('first-slice', 'done-slice, open-slice, dropped-slice, other-slice'), named('second-slice', 'first-slice')], io);
   assert.equal(states.get('done-slice').state, 'closed');
   assert.equal(states.get('open-slice').state, 'open');
+  assert.deepEqual(states.get('dropped-slice'), { state: 'closed-undelivered', reason: 'the issue was closed as not planned' }, 'a not-planned close delivered nothing, so the dependency stays');
   assert.equal(states.get('other-slice').state, 'unknown');
   assert.equal(states.has('first-slice'), false);
   const failing = { run: async () => { throw new Error('gh is not authenticated'); } };

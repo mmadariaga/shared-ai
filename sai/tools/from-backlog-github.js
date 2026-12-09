@@ -18,12 +18,12 @@ async function api(io, query, variables) {
 async function readIssue(reference, io) {
   const checked = normalize(reference.url);
   const [owner, name] = checked.repository.split('/');
-  const repo = (await api(io, 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){nameWithOwner isArchived issueOrPullRequest(number:$number){__typename ... on Issue{number url title body state}}}}', { owner, name, number: checked.number })).repository;
+  const repo = (await api(io, 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){nameWithOwner isArchived issueOrPullRequest(number:$number){__typename ... on Issue{number url title body state stateReason}}}}', { owner, name, number: checked.number })).repository;
   const issue = repo?.issueOrPullRequest;
   if (!issue) throw fault('inaccessible-issue', 'Issue is missing or not readable; check authentication and repository access');
   if (issue.__typename === 'PullRequest') throw fault('not-an-issue', 'This number identifies a pull request, not an issue');
   if (issue.__typename !== 'Issue' || issue.number !== checked.number || typeof issue.url !== 'string' || typeof issue.title !== 'string' || typeof issue.body !== 'string' || !['OPEN', 'CLOSED'].includes(issue.state) || typeof repo.isArchived !== 'boolean' || typeof repo.nameWithOwner !== 'string') throw fault('incomplete-response', 'GitHub issue response is incomplete');
-  return { provider: 'github', repository: repo.nameWithOwner, repository_archived: repo.isArchived, number: issue.number, url: issue.url, title: issue.title, description: issue.body, state: issue.state, description_missing: issue.body.trim().length === 0 };
+  return { provider: 'github', repository: repo.nameWithOwner, repository_archived: repo.isArchived, number: issue.number, url: issue.url, title: issue.title, description: issue.body, state: issue.state, state_reason: typeof issue.stateReason === 'string' ? issue.stateReason : null, description_missing: issue.body.trim().length === 0 };
 }
 
 async function read(reference, io) {
@@ -169,10 +169,16 @@ async function readChildren(reference, io) {
  * The state of a dependency's issue: `closed`, `open`, or `unknown` with the reason
  * the issue could not be read. The only read of a dependency's state from the provider.
  */
+// A closed issue counts as `closed` only when it was completed (or its provider gives no reason): an issue closed
+// as not planned or as a duplicate did not deliver its change, so its dependency is kept with that reason.
+const UNDELIVERED_CLOSE = Object.freeze({ NOT_PLANNED: 'the issue was closed as not planned', DUPLICATE: 'the issue was closed as a duplicate' });
+
 async function issueState(url, io) {
   try {
     const item = await readIssue({ url }, io);
-    return { state: item.state === 'CLOSED' ? 'closed' : 'open', reason: null };
+    if (item.state !== 'CLOSED') return { state: 'open', reason: null };
+    const undelivered = UNDELIVERED_CLOSE[item.state_reason];
+    return undelivered ? { state: 'closed-undelivered', reason: undelivered } : { state: 'closed', reason: null };
   } catch (error) {
     return { state: 'unknown', reason: error.message };
   }

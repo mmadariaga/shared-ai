@@ -1032,6 +1032,17 @@ test('E3 I6: a package with no scoping idiom or no test script keeps its group, 
   ], 'a package that resolves no command of its own carries the root command and no idiom');
 });
 
+test('a package whose own test command is ambiguous takes the root fallback and names its candidates', (t) => {
+  const f = selectFixture(t);
+  write(f.project, 'package.json', JSON.stringify({ scripts: { test: 'node --test' } }));
+  write(f.project, 'pnpm-workspace.yaml', 'packages:\n  - packages/*\n');
+  write(f.project, 'packages/e/package.json', JSON.stringify({ packageManager: 'deno@2.0.0', scripts: { test: 'deno test' } }));
+  const config = { ...HAPPY, affected: answerFor(['packages/e/src/e.test.js'], 1) };
+  assert.deepEqual(f.select(['src/a.js'], config).report.groups, [
+    { dir: 'packages/e', command: 'npm test', scoping_idiom: null, cache_bypass: null, tests: ['src/e.test.js'], candidates: ['deno run test'], reason: 'unsupported package manager: deno' },
+  ]);
+});
+
 test('I6: the command answer reports the cache-bypass option of turbo and nx, and null otherwise', (t) => {
   const f = commandFixture(t);
   write(f.root, 'package.json', JSON.stringify({ scripts: { test: 'turbo run test' } }));

@@ -55,7 +55,7 @@ const IMPLEMENT_ROLES = Object.freeze([
   }),
 ]);
 
-// Closed plan RED role identity of `/sai-2-design`, appended after the review
+// Closed plan RED role identity of the design segment of `/sai-plan`, appended after the review
 // role. The plan RED writes the stubs and the failing tests of the whole change
 // inside the design command; it keeps its own contract, model, and binding stem
 // apart from the fix RED of the implement command.

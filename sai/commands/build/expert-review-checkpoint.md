@@ -29,7 +29,7 @@ Skip both stages when the run state already holds `expert_review_checkpoint` (a 
 3. Run the out-of-product check.
 4. Relay the changes to the build worker as **one expert-change list** (`sai/commands/implement/green-worker.md` § Expert-change list): one entry per change with its identifier and paths, the stage diff command `git diff <build_head> -- <product>`, the change name, the test command of segment 1, and the report name. The build worker answers each entry `<identifier>: accept|reject — <reason>` in `summary` and adds no change of its own. A rejected change is left as the expert made it.
 5. Continue the same expert with the build worker's answers (§ Expert procedures, feedback round), then repeat from step 2. At most three feedback rounds run. After the third, the expert's version stands.
-6. When a pass changes no file, the stage closes at once: no further round and no temporary commit.
+6. When a pass changes no file, no further round runs. The stage makes no temporary commit only when no pass of it changed a file; changes of earlier passes get step 8's commit.
 7. Under `ask`, apply § Decision when a rejection is still open.
 8. When the stage closed with changes, make its temporary commit: `git add` the product paths the stage changed, untracked ones included, each checked with `git check-ignore -q` first, then `git commit -m "chore(build): temporary commit of expert stage" -- <paths>`. Emit `build_head` with the new `HEAD` (§ Build state of the coordinator). No push.
 

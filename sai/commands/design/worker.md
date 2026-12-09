@@ -1,4 +1,4 @@
-# Design worker (`/sai-2-design`)
+# Design worker (`/sai-plan`)
 
 Fetch `@sai/commands/plan/worker-common.md` and follow it exactly.
 Fetch `@sai/commands/design/steps/common.md` and keep it in force for the entire segment.

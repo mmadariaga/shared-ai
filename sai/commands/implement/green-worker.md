@@ -1,4 +1,4 @@
-# GREEN worker (`/sai-3-implement`)
+# GREEN worker (`/sai-build`, `/sai-deep-review`)
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
 

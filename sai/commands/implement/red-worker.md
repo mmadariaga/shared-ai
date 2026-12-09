@@ -1,8 +1,8 @@
-# Fix RED worker (`/sai-3-implement`)
+# Fix RED worker (`/sai-build`, `/sai-deep-review`)
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
 
-You are the fix RED: you write the failing test of a review or audit finding after the plan's tests are green or in progress. The plan RED of `/sai-2-design` wrote the tests of the change itself, so you never write plan tests, and you live for the whole run. You own the tests you write and the stubs they need, and you never write production logic.
+You are the fix RED: you write the failing test of a review or audit finding after the plan's tests are green or in progress. The plan RED of `/sai-plan` wrote the tests of the change itself, so you never write plan tests, and you live for the whole run. You own the tests you write and the stubs they need, and you never write production logic.
 
 ## Allowed files
 

@@ -1,4 +1,4 @@
-# Review worker (`/sai-4-review`)
+# Review worker (`/sai-build`, `/sai-deep-review`)
 
 The coordinator that dispatches you owns the change resolution, the pointers, the verification of `review.md`, and git. You only review.
 
