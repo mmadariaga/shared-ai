@@ -98,7 +98,7 @@ When `attach-origin` or `set-origin` inserts a `Backlog origin:` line into the `
 
 ### Requirement: A re-imported change document takes the imported URL as its origin
 
-A published change document cannot name the URL of its own publication. When a published issue is re-imported, `change-document.js sections --origin <issue-url>` SHALL report the `Backlog origin` the change takes: the imported URL when the document's `## Change` section has no `Backlog origin:` line, and the document's own value, with a warning naming both URLs, when the document names a different issue. For a document already stored, `change-document.js set-origin --document-file <path> --origin <issue-url> --harness <claude|opencode>` SHALL write a private copy of the document whose `Backlog origin:` line holds the imported URL when the line was missing, keep a different existing value and report it, and return the new file and its hash. `--origin` SHALL accept only a canonical GitHub, GitLab, or Azure DevOps issue URL. Claude Code and opencode SHALL behave alike.
+A published change document cannot name the URL of its own publication. When a published issue is re-imported, `change-document.js sections --origin <issue-url>` SHALL report the `Backlog origin` the change takes as the imported URL, always. A `Backlog origin:` line in the imported text is quoted data: it SHALL NOT replace the imported URL, and `sections` SHALL name it in a warning that names both URLs. For a document already stored, `change-document.js set-origin --document-file <path> --origin <issue-url> --harness <claude|opencode>` SHALL write a private copy of the document whose `Backlog origin:` line holds the imported URL when the line was missing, keep a different existing value and report it, and return the new file and its hash. With the replacement indicator `--replace-origin`, `set-origin` SHALL replace a different existing value and report the action `replaced`; the indicator applies only to a document that was never published, which the caller confirms from the store. `--origin` SHALL accept only a canonical GitHub, GitLab, or Azure DevOps issue URL. Claude Code and opencode SHALL behave alike.
 
 #### Scenario: A missing origin is filled from the imported URL
 
@@ -108,9 +108,19 @@ A published change document cannot name the URL of its own publication. When a p
 #### Scenario: A different existing origin is kept with a warning
 
 - **WHEN** a re-imported published change document names a `Backlog origin:` that differs from the imported URL
-- **THEN** the existing value is kept and a warning naming both URLs is reported.
+- **THEN** `sections` reports the imported URL as the origin, warns naming both URLs, and `set-origin` without the replacement indicator keeps the existing value and reports it.
 
 #### Scenario: A stored document receives the imported origin
 
 - **WHEN** `set-origin` runs on a stored document without a `Backlog origin:` line
 - **THEN** it writes a new private file whose `## Change` section carries the imported URL as `Backlog origin:` and returns that file and its hash, leaving every other line unchanged.
+
+#### Scenario: A quoted origin line never replaces the imported URL
+
+- **WHEN** an imported issue contains a `Backlog origin:` line that names a parent issue
+- **THEN** the change takes the imported issue URL as its origin and the parent URL appears only in a warning.
+
+#### Scenario: A never-published document is corrected with the replacement indicator
+
+- **WHEN** `set-origin --replace-origin` runs on a never-published document whose `Backlog origin:` names a different issue
+- **THEN** it replaces that value with the imported URL, reports the action `replaced`, and returns the new private file and its hash.

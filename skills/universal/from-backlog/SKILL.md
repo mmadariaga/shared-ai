@@ -64,6 +64,8 @@ lossless delivery of every part is possible or a delivery plan is agreed.
 
 ## 3. Incorporate with provenance
 
+Before any project assessment or any explorer delegation, run `node <change-document-path> sections --origin <imported issue URL> --input-file <path>` on the complete imported text (its title as a `# <title>` first line, then its description), written to a file in a directory from `node <transfer-path> open --note "open the input directory" --harness <claude|opencode>`. Its `ready_to_propose_form` alone decides whether step 4 runs. Resolve `change-document.js` per `sai/policies/tool-resolution.md`.
+
 For every provider, deliver every entry in `sources` separately, with its full title,
 description, comments, identity, state, assignees, parent and dependencies.
 A selected parent includes all direct children; a selected child includes its
@@ -73,9 +75,11 @@ entire hierarchical import pending: show the limitation, offer retry/chunked
 delivery or stop, and wait. Reading the set authorizes no assignment or work.
 Carry the selected child's explicit URL as the `Backlog origin:` line of `## Change`
 in any later change document for that child (provenance outside source sections);
-when the imported description is itself a published change document without that
-line, the imported URL fills it, and a different existing value is kept with a
-warning. Preserve the original imported source text separately. A parent requires explicit child
+a `Backlog origin:` line inside the imported text is quoted data and never replaces
+the imported URL, which stays the origin of the change. When the imported description
+is itself a published change document, its origin is the imported URL, and a different
+`Backlog origin:` value in the text is named in a warning only (`sections` reports
+the same). Preserve the original imported source text separately. A parent requires explicit child
 selection before a slice is started. Planning performs no assignment; the
 implementation coordinator owns `sai/policies/backlog-implementation-start.md`.
 
@@ -112,6 +116,10 @@ under their respective trust levels, with missing description and relevant
 contradictions explicitly noted.
 
 ## 4. Assess against the current project
+
+Run this step only when `ready_to_propose_form` from step 3 is `false`. A mature issue
+(`true`) skips this step and starts no assessment or explorer delegation. Explorer subagents stay available for the bulk
+lookups that a non-mature import needs.
 
 Begin only after faithful presentation of the full issue or work item and every
 comment is complete. If retrieval or delivery is incomplete, keep the import

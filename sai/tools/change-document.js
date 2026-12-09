@@ -40,7 +40,7 @@
  *   node sai/tools/change-document.js sections [--origin <issue-url>] [--input-file <path>]  (issue description on stdin without a file)
  *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>" ...] [--specs <value>] [--declared-clean]
  *   node sai/tools/change-document.js split --document-file <path> [--document-hash <sha256>]
- *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--harness <claude|opencode>]
+ *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]
  *   node sai/tools/change-document.js attach-origin [--harness <claude|opencode>] --input-file <path>
  *
  * Publication: the title line of a document is the issue title and the rest is the
@@ -914,9 +914,33 @@ function resolveImportedOrigin(documentOrigin, imported) {
   };
 }
 
-/** Add the imported URL to a stored document as `Backlog origin:`, keeping a different existing value. */
-function applyImportedOrigin(text, imported) {
+/**
+ * The origin `sections --origin` reports for an imported issue: the imported URL always, so the change keeps
+ * its own issue. A different `Backlog origin:` named in the imported text is quoted data, named in a warning only.
+ */
+function reportedImportedOrigin(documentOrigin, imported) {
+  if (!imported) return { value: documentOrigin || null, source: documentOrigin ? 'document' : null, warning: null };
+  if (!canonicalBacklogOrigin(imported)) throw Object.assign(new Error('--origin must be a canonical GitHub, GitLab or Azure DevOps issue URL'), { usage: true });
+  if (!documentOrigin || documentOrigin === imported) return { value: imported, source: 'imported', warning: null };
+  return {
+    value: imported,
+    source: 'imported',
+    warning: `The imported text names ${documentOrigin} as its Backlog origin; the origin stays the imported issue ${imported}.`,
+  };
+}
+
+/**
+ * Add a URL to a stored document as `Backlog origin:`. Without `replace`, a different existing value is kept.
+ * With `replace` (never-published documents only, the caller's confirmation), a different existing value is replaced.
+ */
+function applyImportedOrigin(text, imported, { replace = false } = {}) {
   const { change } = checkStructure(text);
+  if (replace) {
+    if (!canonicalBacklogOrigin(imported)) throw Object.assign(new Error('--origin must be a canonical GitHub, GitLab or Azure DevOps issue URL'), { usage: true });
+    const origin = { value: imported, source: 'imported', warning: null };
+    if (change.backlog_origin === imported) return { text, action: 'unchanged', origin };
+    return { text: setChangeLine(text, 'Backlog origin', imported), action: change.backlog_origin ? 'replaced' : 'inserted', origin };
+  }
   const origin = resolveImportedOrigin(change.backlog_origin, imported);
   if (origin.source !== 'imported' || change.backlog_origin === origin.value) return { text, action: origin.warning ? 'kept' : 'unchanged', origin };
   return { text: setChangeLine(text, 'Backlog origin', origin.value), action: 'inserted', origin };
@@ -1129,8 +1153,7 @@ function readChangeLines(lines) {
 /**
  * Read an issue description (Markdown or HTML) of any Maturity: its Maturity value and its section reading.
  * A re-imported published change document also reports its `## Change` lines (`change`) and the
- * `Backlog origin` the change takes: the imported URL fills a missing one, a different existing one is kept
- * with a warning.
+ * `Backlog origin` the change takes: the imported URL, always; a different `Backlog origin:` in the text is named in a warning.
  */
 function readIssue(text, { origin = null } = {}) {
   const parsed = parseIssueSections(issueToMarkdown(text), { lenient: true });
@@ -1145,7 +1168,7 @@ function readIssue(text, { origin = null } = {}) {
     proposed_change_name: change.name || (isEmptySource(goalText) ? null : proposeChangeName(goalText)),
     declared_clean_note: DECLARED_CLEAN_NOTE,
     change,
-    backlog_origin: resolveImportedOrigin(change.backlog_origin, origin),
+    backlog_origin: reportedImportedOrigin(change.backlog_origin, origin),
   }, analyzeIssueSections(map));
 }
 
@@ -1266,7 +1289,7 @@ const USAGE = {
     },
     sections: {
       usage: [`${CD} sections [--origin <issue-url>] [--input-file <path>]`],
-      notes: ['Reads the sections of an issue description (from the input file, or stdin) for the issue intake; --origin is the imported issue URL a missing Backlog origin takes.'],
+      notes: ['Reads the sections of an issue description (from the input file, or stdin) for the issue intake; --origin is the imported issue URL, which the reported backlog_origin always takes (a different Backlog origin named in the text is warned about, not taken).'],
       examples: [`${CD} sections --origin https://github.com/owner/repo/issues/12 --input-file issue.md`],
       flags: { '--origin': true, '--input-file': true, '--json': false },
     },
@@ -1288,10 +1311,16 @@ const USAGE = {
       required: ['--document-file'],
     },
     'set-origin': {
-      usage: [`${CD} set-origin --document-file <path> --origin <issue-url> [--harness <claude|opencode>]`],
-      notes: ['Writes a copy of a stored document whose Backlog origin is the given issue URL, from a completed single publication or an imported issue; a different existing value is kept and reported.'],
-      examples: [`${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --harness claude`],
-      flags: { '--document-file': true, '--origin': true, '--harness': HARNESSES, '--json': false },
+      usage: [`${CD} set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]`],
+      notes: [
+        'Writes a copy of a stored document whose Backlog origin is the given issue URL, from a completed single publication or an imported issue; a different existing value is kept and reported.',
+        '--replace-origin replaces a different existing Backlog origin with the given URL (action "replaced"). It applies only to a document that was never published; the caller confirms that from the store, the tool does not.',
+      ],
+      examples: [
+        `${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --harness claude`,
+        `${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --replace-origin --harness claude`,
+      ],
+      flags: { '--document-file': true, '--origin': true, '--replace-origin': false, '--harness': HARNESSES, '--json': false },
       required: ['--document-file', '--origin'],
     },
     'attach-origin': {
@@ -1323,6 +1352,8 @@ function parseArgs(argv) {
       opts.slice = true;
     } else if (arg === '--declared-clean') {
       opts.declaredClean = true;
+    } else if (arg === '--replace-origin') {
+      opts.replaceOrigin = true;
     } else if (VALUE_FLAGS.includes(arg)) {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) return { error: `${arg} requires a value` };
       const value = argv[++i];
@@ -1438,7 +1469,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     }
     if (opts.command === 'set-origin') {
       if (!opts.origin) throw Object.assign(new Error('set-origin requires --origin'), { usage: true });
-      const result = applyImportedOrigin(readDocument(single()), opts.origin);
+      const result = applyImportedOrigin(readDocument(single()), opts.origin, { replace: opts.replaceOrigin === true });
       const transfer = require('./transfer');
       const { dir } = transfer.open(opts.harness);
       const reference = transfer.put(dir, 'document.md', Buffer.from(result.text, 'utf8'));
