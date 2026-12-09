@@ -16,7 +16,7 @@ Define `/sai-deep-review`, the composition that reviews a change with `/sai-4-re
 
 ### Requirement: An empty diff stops the run cleanly
 
-When the review segment's accepted report carries `outcome: no-changes`, `/sai-deep-review` SHALL run no triage, no audit, no Assessment pass, no expert stage, and no fix segment, even with `--full` or `--path`, SHALL say that no review ran because there was nothing to review, SHALL print the unused-options lines, SHALL make no final commit, and SHALL end with exactly `Deep review done.`. It SHALL read the empty-diff case from that `outcome` field, never from the summary text, and the Error close for a missing or illegible `review.md` SHALL NOT apply to it.
+When the review segment's accepted report carries `outcome: no-changes`, `/sai-deep-review` SHALL run no triage, no audit, no Assessment pass, no expert stage, and no fix segment, SHALL say that no review ran because there was nothing to review, SHALL print the unused-options lines, SHALL make no final commit, and SHALL end with exactly `Deep review done.`. That outcome occurs only for a diff scope; with `--full` or `--path` the review reviews the tree or directory and the run continues to the triage. It SHALL read the empty-diff case from that `outcome` field, never from the summary text, and the Error close for a missing or illegible `review.md` SHALL NOT apply to it.
 
 #### Scenario: No changes against the parent branch
 
@@ -25,7 +25,7 @@ When the review segment's accepted report carries `outcome: no-changes`, `/sai-d
 
 ### Requirement: Recommended audits run after the review
 
-After a completed review segment, `/sai-deep-review` SHALL activate the audits whose triage value in `review.md` is exactly `Yes`, or all three audits with `--full` or `--path`, SHALL drop from the activated audits every audit the user did not select at Start (under `--unattended` every activated audit counts as selected), and SHALL run each remaining audit as one cycle of the shared audit coordinator `sai/commands/audit/coordinator.md`, with the change, the options that audit declares, and the report path `openspec/changes/{name}/{audit}.md` in place of that coordinator's own start steps. It SHALL create the activated audit workers in one batch (several `Agent` calls in one turn on Claude Code, several `task` calls on opencode), each creation carrying only the ready prompt, and each cycle SHALL keep its own `sai-state` session keyed `{audit}-{name}` and its own `{audit}-steps@1` machine.
+After a completed review segment, `/sai-deep-review` SHALL activate the audits whose triage value in `review.md` is exactly `Yes`, on every scope, including `--full` and `--path`, SHALL drop from the activated audits every audit the user did not select at Start (under `--unattended` every activated audit counts as selected), and SHALL run each remaining audit as one cycle of the shared audit coordinator `sai/commands/audit/coordinator.md`, with the change, the options that audit declares, and the report path `openspec/changes/{name}/{audit}.md` in place of that coordinator's own start steps. It SHALL create the activated audit workers in one batch (several `Agent` calls in one turn on Claude Code, several `task` calls on opencode), each creation carrying only the ready prompt, and each cycle SHALL keep its own `sai-state` session keyed `{audit}-{name}` and its own `{audit}-steps@1` machine.
 
 #### Scenario: Triage recommends security only
 

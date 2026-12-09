@@ -3,6 +3,8 @@
 
 **Reviewed:** `{parent-branch}` {first-sha}..{last-sha} · {YYYY-MM-DD}
 
+**Scope:** {one of: `diff against {parent-branch}`, `diff against {parent-branch}, limited to {dir}`, `whole tree of {branch}` (`--full`), `directory {dir}` (`--path`, no diff)} {for a scope with no diff, the Reviewed line names `{branch}` in place of `{parent-branch}` and {head-sha} in place of the range}
+
 ## Security Surface Triage
 
 - **Surface touched:** {Yes / No}

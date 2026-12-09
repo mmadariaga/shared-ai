@@ -7,8 +7,8 @@ Runs a general review and, based on what it finds, runs the relevant specialized
 ## Flags and behavior modifiers
 
 - `--parent-branch <branch>`: the branch the review and the audits compare the change against.
-- `--full`: audits the whole repository instead of only the diff.
-- `--path <dir>`: audits one path instead of only the diff.
+- `--full`: reviews, triages, and audits the whole tree of the branch instead of only the diff. Not combined with `--parent-branch`.
+- `--path <dir>`: reviews, triages, and audits one path instead of only the diff; with `--parent-branch`, the diff limited to that path.
 - `--tier backend|frontend|db|queue`: limits the performance audit to one tier.
 - `--runtime`: lets the performance and accessibility audits run their read-only diagnostics and browser checks. The flag is the whole authorization: no question asks for it.
 - `--expert-review [no|auto|ask]`: how the adversarial expert takes part. `no` runs the coordinator's own Assessment and no expert stage. `auto` runs the expert Assessment and the expert stage without asking. `ask` runs both and asks you once after the Assessment, and once more after the expert stage only when a disagreement is left. A bare `--expert-review` is `auto`. Without the flag, the project setting `expertReview.deepReview` answers, and when that is absent, the command asks at Start. The answer is resolved once and reused on a rerun.
@@ -17,13 +17,13 @@ Runs a general review and, based on what it finds, runs the relevant specialized
 
 At Start, without `--unattended`, the command asks one round of up to two questions: the expert review answer, only when no flag, rerun record, or setting gives one, and a multi-select of the audits to run (`security`, `performance`, `accessibility`); on a rerun that reuses `review.md`, the audits its triage activates are marked recommended. Only the audits you select run, even when the triage activates others. Selecting none ends the command at Start with nothing written.
 
-Write the change name first, then the options, or omit the name to use the only change that has a `proposal.md`; with none or several, the command prints the candidates and stops. Each step receives only the options its own command accepts: the general review takes just `--parent-branch` and always reviews the diff. With `--full` or `--path`, the selected audits run after review without consulting its recommendations. If the review finds no changes, the command ends with no audits and no fix even then. An option meant for an audit that did not run has no effect, and the final summary says so. An option that no step accepts stops the command before anything runs. Write the comparison branch as `--parent-branch <branch>`.
+Write the change name first, then the options, or omit the name to use the only change that has a `proposal.md`; with none or several, the command prints the candidates and stops. Each step receives only the options its own command accepts, and the review, the triage, and the audits share the scope that `--full`, `--path`, and `--parent-branch` define. If a diff scope has no changes, the command ends with no audits and no fix. An option meant for an audit that did not run has no effect, and the final summary says so. An option that no step accepts stops the command before anything runs. Write the comparison branch as `--parent-branch <branch>`.
 
 ## In detail
 
-The command first performs a general review of the complete set of modifications with the review segment, which writes and commits `review.md`. It then checks which areas are actually affected and decides which additional audits make sense.
+The command first performs a general review of the scope of the run (the diff by default, or the whole tree or the directory with `--full` or `--path`) with the review segment, which writes and commits `review.md`. It then checks which areas are actually affected and decides which additional audits make sense.
 
-By default, sensitive data, identity, or permissions may activate security; queries, rendering, and growing workloads may activate performance; interface changes may activate accessibility. `--full` and `--path` override that filtering and activate all three audits, while general review remains diff-scoped.
+Sensitive data, identity, or permissions may activate security; queries, rendering, and growing workloads may activate performance; interface changes may activate accessibility. The triage reads the same values for every scope, so `--full` and `--path` change what is reviewed and audited, not which audits the triage activates.
 
 The general review completes before the specialized audits begin. The activated audits then run in parallel, each as the same cycle that the security segment, the performance segment, and the accessibility segment run on their own. Each audit regenerates its report and commits only that report. If an audit fails or runs out of attempts, the others finish, the summary shows each audit's status, and the findings of the failed audit are not judged or fixed. A question from an audit worker is answered from the change, its artifacts, or the repository when they answer it, and is listed as an assumption in the summary. When nothing answers it and the answer would change the report, the command asks you through the picker; only that audit waits while the others continue. A question whose answer would not change the report is answered with the best reading and listed as an assumption.
 
