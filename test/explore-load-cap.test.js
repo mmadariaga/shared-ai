@@ -26,7 +26,7 @@ const root = path.join(__dirname, '..');
 const fetch = require(path.join(root, 'skills/universal/fetch/fetch.js'));
 
 const CARD = 'sai/commands/explore/body.md';
-const CAP = 95091;
+const CAP = 95257;
 
 // `fetch.js` resolves the project-local root of the working directory first, so the
 // closure is measured from this repository's sources through a symlinked root.

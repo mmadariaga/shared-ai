@@ -23,14 +23,13 @@ value, warn, and continue without assigning new closing intent.
 For a published slice set, use `backlog-origin-transport.md`'s validated
 `change-document.js attach-origin` and amendment protocol with the verified child
 correspondence. For an imported single issue, include its verified URL when creating
-the document. A published change document holds no URL of its own publication, so
-when the imported issue is a change document, `change-document.js sections --origin
-<url>` reports the `Backlog origin:` the change takes: the imported URL when the
-document has none, the existing value with a warning when it names a different
-issue. If the document was already prepared, export it from the store, run
-`change-document.js set-origin --document-file <path> --origin <url> --harness
-<claude|opencode>` (it adds only its `Backlog origin:` line, keeps a different
-existing value, and returns a new private file and its hash), run the existing
+the document. A `Backlog origin:` line in the imported issue is quoted data and never
+replaces that URL; `change-document.js sections --origin <url>` reports the imported
+URL and warns only. If the document was already prepared, export it from the store and
+run `change-document.js set-origin --document-file <path> --origin <url> --harness
+<claude|opencode>`, which keeps a different existing value. `--replace-origin` replaces
+it (action `replaced`) only for a never-published document, which the caller confirms
+from the store. Then run the existing
 dispatchable check and bounded hygiene judgment on that file, then submit it through
 `sai-state emit`'s existing `--amend <name> --document-file <path>` operation.
 Re-read the amended document with `node <sai-state-path> block --note "export the amended document" <id> <change-name> --export

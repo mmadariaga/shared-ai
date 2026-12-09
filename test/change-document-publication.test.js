@@ -117,7 +117,7 @@ test('readIssue reports the Change lines of a re-imported change document and th
   assert.equal(filled.ready_to_propose_form, true);
   assert.deepEqual(filled.backlog_origin, { value: CHILD(5), source: 'imported', warning: null });
   const kept = doc.readIssue(document('greeting-banner', { origin: CHILD(4) }), { origin: CHILD(5) });
-  assert.equal(kept.backlog_origin.value, CHILD(4));
+  assert.equal(kept.backlog_origin.value, CHILD(5));
   assert.match(kept.backlog_origin.warning, new RegExp(CHILD(4).replace(/[/.]/g, '\\$&')));
   assert.equal(doc.readIssue(published).backlog_origin.value, null);
   const html = doc.readIssue('<h2>Problem</h2><p>x</p><h2>Change</h2><p>Change name: html-change</p>', { origin: CHILD(5) });
