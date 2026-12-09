@@ -531,7 +531,7 @@ test('the shared policies lose only their Plan branches', () => {
   }
   assert.doesNotMatch(selector, /diagnosis_rounds = \{ spec/);
   assert.doesNotMatch(selector, /Plan Diagnosis Round|Diagnosis Round/);
-  for (const kept of ['tracked_changes', 'last_crystallization_set', 'completed_changes', 'active_change']) {
+  for (const kept of ['tracked crystallized set', 'last_crystallization_set', 'completed_changes', 'active_change']) {
     assert.ok(selector.includes(kept), `pipeline-selector.md keeps ${kept}`);
   }
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`attempts`, one budget of 3 per step/);

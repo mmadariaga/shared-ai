@@ -44,7 +44,7 @@ const definitions = [
   ['implementation-details.md', 'Only after the established edge-case text question'],
   // Already-complete definitions must remain covered without rewriting them.
   ['poc-entry.md', 'When the trigger fires, present the go/no-go'],
-  ['poc-lane.md', '- **`<Cn> wins` (E4).**'],
+  ['poc-lane.md', '- **`<Cn> wins`.**'],
 ];
 
 for (const [file, marker] of definitions) {

@@ -121,15 +121,15 @@ function assertInstalledSelectorContract(source) {
   assert.match(source, /missing capability response, `available: false`, or `supportsFreeText: false`[\s\S]{0,180}text-only fallback[\s\S]{0,120}cannot advance/i);
   assert.match(source, /Revisar edge cases[\s\S]{0,180}Seguir iterando/);
   assert.match(source, /Selecting `review-edge-cases` enters the existing edge-case writing prompt/);
-  assert.match(source, /records `ask_mode: false` for that interaction/);
-  assert.match(source, /Selecting `keep-iterating` or submitting maturity-selector free text keeps `ask_mode: true`/);
+  assert.match(source, /enters the existing edge-case writing prompt for the current idea, and waits there/);
+  assert.match(source, /Selecting `keep-iterating` or submitting maturity-selector free text keeps the conversation in discussion/);
   assert.match(source, /does not agree the proposed list, run implementation details, crystallize, or advance beyond that prompt/);
   assert.ok(edgeCaseQuestion >= 0, 'the installed contract must retain the edge-case text question');
   assert.ok(implementationQuestion > edgeCaseQuestion, 'implementation details must follow edge cases');
   assert.ok(laterSelector > implementationQuestion, 'the later selector must follow both list questions');
   assert.match(source, /Ir al siguiente step/);
   assert.match(source, /Discutir ideas \/ dar feedback/);
-  assert.match(source, /The discussion value and later-selector free text remain in ask mode and do not advance, agree a list, or crystallize/);
+  assert.match(source, /The discussion value and later-selector free text stay in discussion and do not advance, agree a list, or crystallize/);
   assert.match(source, /The later response value `next-step` follows the existing literal `next-step` intent-recognition path exactly/);
   assert.match(source, /non-empty and empty edge-case branches/);
   assert.match(source, /non-empty and empty implementation-detail branches/);

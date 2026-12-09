@@ -110,9 +110,9 @@ test('maturity selector responses preserve staged ask mode and review-entry gate
   const source = explore();
 
   assert.match(source, /Selecting `review-edge-cases` enters the existing edge-case writing prompt/);
-  assert.match(source, /records `ask_mode: false` for that interaction/);
+  assert.match(source, /enters the existing edge-case writing prompt for the current idea, and waits there/);
   assert.match(source, /does not agree the proposed list, run implementation details, crystallize, or advance beyond that prompt/);
-  assert.match(source, /Selecting `keep-iterating` or submitting maturity-selector free text keeps `ask_mode: true`/);
+  assert.match(source, /Selecting `keep-iterating` or submitting maturity-selector free text keeps the conversation in discussion/);
   assert.match(source, /preserves the current stage and agreed lists/);
   assert.match(source, /performs no automatic progression/);
   assert.match(source, /advances only on a later explicit `next-step` request or equivalent natural-language advancement/);

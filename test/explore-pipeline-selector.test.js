@@ -133,7 +133,7 @@ test('the native selector follows the authoritative shared close after inventory
   const source = exploreContract();
   const sharedCloseSpec = spec('openspec/specs/explore-crystallization-block/spec.md');
 
-  assert.match(source, /\*\*Crystallization-turn close \(shared, owns B6\)\.\*\*/);
+  assert.match(source, /\*\*Crystallization-turn close \(shared\)\.\*\*/);
   assert.match(source, /Only after that checkpoint succeeds does its `next\.follow` load this selector/i);
   assert.match(source, /Present the native three-option picker \(round 3\) only after rounds 1 and 2 have finished or been skipped/i);
   assert.match(source, /Opening the picker exposes no route and authorizes no work/i);
@@ -179,7 +179,7 @@ test('optional actions preserve skill ownership, negative answers, and free text
 test('the shared crystallization close records inventory before presenting route choice', () => {
   const protocol = spec('sai/commands/explore/steps/crystallization-protocol.md');
   const selector = spec('sai/commands/explore/steps/route-selector.md');
-  const closeStart = protocol.indexOf('**Crystallization-turn close (shared, owns B6).**');
+  const closeStart = protocol.indexOf('**Crystallization-turn close (shared).**');
   assert.ok(closeStart >= 0, 'the shared close should exist');
   const close = protocol.slice(closeStart);
 
@@ -210,7 +210,7 @@ test('the shared crystallization close records inventory before presenting route
   const single = protocol.slice(singleStart, slicedStart);
   const sliced = protocol.slice(slicedStart, closeStart);
   for (const [name, branch] of [['single-change', single], ['sliced', sliced]]) {
-    assert.ok(branch.includes('invoke **Crystallization-turn close (shared, owns B6)**'),
+    assert.ok(branch.includes('invoke **Crystallization-turn close (shared)**'),
       `${name} should invoke the shared close`);
     assert.doesNotMatch(branch, /clear the stage TODO|emit the `recordedList`|present the crystallization-close route selector/i,
       `${name} should not repeat the close procedure`);
@@ -258,7 +258,7 @@ test('the change document format carries no post-document close cue; the documen
 
 test('the close records one or many names in order before exposing the native route picker', () => {
   const protocol = spec('sai/commands/explore/steps/crystallization-protocol.md');
-  const closeStart = protocol.indexOf('**Crystallization-turn close (shared, owns B6).**');
+  const closeStart = protocol.indexOf('**Crystallization-turn close (shared).**');
   const close = protocol.slice(closeStart);
   assert.match(close, /extracts the change names, and records them as the ordered inventory in one step/i);
   assert.match(close, /The set is validated as a whole: when any document fails/i);
@@ -296,7 +296,7 @@ test('validation, delivery, store, and step-load failures stop before the picker
   const protocol = spec('sai/commands/explore/steps/crystallization-protocol.md');
   const stageMachine = spec('sai/policies/stage-machine.md');
   const stageMachineDocuments = spec('sai/policies/stage-machine-documents.md');
-  const closeStart = protocol.indexOf('**Crystallization-turn close (shared, owns B6).**');
+  const closeStart = protocol.indexOf('**Crystallization-turn close (shared).**');
   const close = protocol.slice(closeStart);
   const emitIndex = close.indexOf('**Document emit.**');
   const pointerIndex = close.indexOf('**Load the pointer.**');
@@ -369,9 +369,18 @@ test('the crystallization closing recommendation names review-loop and no pipeli
   assert.match(source, /The recommendation names no pipeline token/);
   assert.match(source, /names the literal token `review-loop` exactly once/);
   assert.doesNotMatch(source, /Inline-refusal path|Creating a proposal opens a new context/);
-  assert.match(source, /selector remains a three-option \*\*Plan \(unattended\)\*\*\s*\/\s*\*\*Direct Build \(unattended\)\*\*\s*\/\s*\*\*Manual\*\* choice/i,
+  assert.match(source, /selector remains a three-option \*\*Plan - Unattended\*\*\s*\/\s*\*\*Direct Build - Unattended\*\*\s*\/\s*\*\*Manual\*\* choice/i,
     'the review-loop description should name all three selector options');
   assert.doesNotMatch(source, /selector remains a two-option \*\*Auto\*\* \/ \*\*Manual\*\* choice/i);
+  assert.match(source, /\(items 5\/6\) and the route picker of `route-selector\.md`\./);
+  assert.doesNotMatch(source, /crystallization-close pipeline selector \(item 10\)/);
+});
+
+test('the slicing assessment cites poc-entry.md for the late explicit POC entry', () => {
+  const slicing = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/slicing-assessment.md'), 'utf8');
+
+  assert.match(slicing, /\(`poc-entry\.md`, \*\*Late explicit POC entry\*\*\)/);
+  assert.doesNotMatch(slicing, /`common\.md`, \*\*Late explicit POC entry\*\*/);
 });
 
 test('the selector prompt and descriptions localize while option titles and command literals stay English', () => {
@@ -385,7 +394,7 @@ test('supervision tracks ordered unique changes and dispatches only eligible wor
   const source = exploreContract();
 
   for (const term of [
-    /tracked_changes/,
+    /tracked crystallized set/,
     /completed_changes/,
     /active_change/,
     /ordered unique|duplicate[- ]free|first[- ]emission order/i,
@@ -495,7 +504,7 @@ test('Claude Code and opencode consume the same shared closure contract', () => 
     /crystallized/,
     /discarded/,
     /crystallize/,
-    /\/sai-1-spec/,
+    /\/sai-plan/,
   ]) {
     assert.match(shared, literal);
     assert.doesNotMatch(claude, literal);
@@ -595,7 +604,7 @@ test('stage selectors preserve Spanish ordering and later placement after both t
 test('discussion and free-text selector answers do not advance while next-step is exactly the existing path', () => {
   const shared = exploreContract();
 
-  assert.match(shared, /The discussion value and later-selector free text remain in ask mode and do not advance, agree a list, or crystallize/);
+  assert.match(shared, /The discussion value and later-selector free text stay in discussion and do not advance, agree a list, or crystallize/);
   assert.match(shared, /Arbitrary free text is never treated as advancement merely because a selector was displayed/);
   assert.match(shared, /The later response value `next-step` follows the existing literal `next-step` intent-recognition path exactly/);
   for (const branch of [
@@ -604,7 +613,7 @@ test('discussion and free-text selector answers do not advance while next-step i
     'stage transitions',
     'entry into `Crystallize`',
   ]) assert.match(shared, new RegExp(branch.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')));
-  assert.match(shared, /The existing text questions, semantic agreement gates, `ask_mode` transitions, material-change reset/);
+  assert.match(shared, /The existing text questions, semantic agreement gates, material-change reset/);
 });
 
 test('selector semantics remain shared and are not duplicated in harness wrappers or renderers', () => {
@@ -803,7 +812,7 @@ test('the Plan route creates the plan coordinator and keeps the plan family out 
     assert.ok(!plan.includes(retired), `the Plan step must not mention ${retired}`);
     assert.ok(!selector.includes(retired), `the selector state must not mention ${retired}`);
   }
-  for (const kept of ['tracked_changes', 'last_crystallization_set', 'completed_changes', 'active_change']) {
+  for (const kept of ['tracked crystallized set', 'last_crystallization_set', 'completed_changes', 'active_change']) {
     assert.ok(selector.includes(kept), `the selector state keeps ${kept}`);
   }
   assert.doesNotMatch(selector, /diagnosis_rounds = \{ spec/, 'the spec and design diagnosis counters are retired');

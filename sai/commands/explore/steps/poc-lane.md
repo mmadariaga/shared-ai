@@ -35,7 +35,7 @@ Only the verdict survives the lane. The POC code is discarded only by the confir
 
 **Stop 3 — verdict menu.** Report the verdict with the concrete observation that produced it, then take exactly one of two branches.
 
-- **`<Cn> wins` (E4).** Present the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` — `AskUserQuestion` on Claude Code, the `question` tool on opencode — with exactly two options in this order:
+- **`<Cn> wins`.** Present the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` — `AskUserQuestion` on Claude Code, the `question` tool on opencode — with exactly two options in this order:
   - `Continue with <Cn>` — ask the destroy question and take its answer, then advance to `Review edge cases`. What enters stage 2 is the **proven change** when the winning candidate was a strategy (viability motive), or the **proposed fix** for the confirmed root cause when it was a theory (diagnosis motive). Emit `--set intent=next-step` to `explore-idea@1` per `@sai/policies/stage-machine.md` and follow the returned `next.follow`.
   - `Stay here` — do not advance; keep discussing the verdict in the lane. The idea is not discarded and no crystallization runs.
 - **`none` (E5).** Present no advancement option. Stop the lane, ask the destroy question, report what was learned — including any cause or strategy the POC revealed that was not among the agreed candidates — and wait for instructions. No auto-advance, no progression reset, and no crystallization happen on this branch.
