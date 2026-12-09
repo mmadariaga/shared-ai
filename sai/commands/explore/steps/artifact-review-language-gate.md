@@ -1,6 +1,6 @@
 # Item 3: Language gate for artifact reviews
 
-When a turn's primary deliverable is a review of an existing OpenSpec artifact and neither an explicit language statement nor an English turn settles it, ask a single 2-option language question before producing any review content. For artifact-review turns, this gate refines the `sai/policies/remember.md` default of answering in the user's input language.
+When a turn's primary deliverable is a review of an existing OpenSpec artifact and neither an explicit language statement nor an English turn settles it, ask a single 2-option language question before producing any review content. For artifact-review turns, this gate refines the `sai/policies/public-chat.md` § Chat language default of answering in the chat language.
 
 **Trigger.** The gate fires **only** when reviewing one of the following artifacts is the turn's **primary deliverable**: `proposal.md`, `design.md`, `tasks.md`, `specs/**/*.md`, `review.md`, `security.md`, `performance.md`, or `accessibility.md` under `openspec/changes/{name}/`, `openspec/specs/`, or `openspec/changes/archive/`. The artifact may be referenced by literal path, bare filename, or change-name plus artifact mention. Free-form debate of the original idea, and turns that only cite an artifact as supporting evidence, do **not** trigger the gate.
 
@@ -21,7 +21,7 @@ You're about to review an OpenSpec artifact. Which language should the review be
 
 **Persistence**: The gate fires once per **review of a given artifact or set of artifacts**. Track the artifact(s) referenced in the most recent review turn (by filename or path). A new turn that references a *different* artifact or set → re-ask the gate. A follow-up turn about the *same* artifact(s) → reuse the previously chosen language, no re-ask. A new `/sai-explore` invocation starts with no tracked target → re-fires on its first non-English review turn. The choice and the tracked target live in the conversation only, never in a file or config. The crystallization language gate (item 8) inherits this rule and additionally reads `explore.readyToProposeLanguage` as read-only input; this gate reads no project setting.
 
-**Decline / non-committal / unclear language**: If the user declines or answers non-committally, fall back to the `sai/policies/remember.md` policy (chat output in the user's input language). If the dominant natural language of the turn cannot be determined with reasonable confidence, skip the question and fall back to `remember.md`.
+**Decline / non-committal / unclear language**: If the user declines or answers non-committally, fall back to the `sai/policies/public-chat.md` § Chat language policy (chat output in the chat language). If the dominant natural language of the turn cannot be determined with reasonable confidence, skip the question and fall back to `sai/policies/public-chat.md` § Chat language.
 
 **Change document invariant**: This gate sets only the review's language. The change document's content and prose language belong solely to the crystallization language gate (item 8), and every artifact file keeps its format and content.
 

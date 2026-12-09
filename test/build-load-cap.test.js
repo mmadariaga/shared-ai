@@ -16,7 +16,7 @@ const cards = [
   ['build/coordinator.md', null, { claude: 198034, opencode: 199726 }],
   ['implement/coordinator.md', null, { claude: 179126, opencode: 180818 }],
   ['review/coordinator.md', null, { claude: 108670, opencode: 110375 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 183611, opencode: 186861 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 183607, opencode: 186857 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 55398, opencode: 55539 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 54560, opencode: 54701 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 57720, opencode: 58024 }],

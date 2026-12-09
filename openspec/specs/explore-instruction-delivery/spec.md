@@ -55,7 +55,7 @@ The startup delivery SHALL total 42,407 bytes, consisting of the 14,188-byte nuc
 
 ### Requirement: Boot keeps minimal guard with deferred exception detail
 
-The explore boot in `sai/commands/explore/instructions.md` SHALL keep only the minimal resident guard and pointer lines for B1-partial, B5, B6, B7, and B8, and SHALL defer full exception and pipeline detail to `steps/pipeline-plan-unattended.md`, `steps/pipeline-direct-build.md`, and the owning step files with no restatement in boot.
+The explore boot in `sai/commands/explore/instructions.md` SHALL keep only the minimal resident guard and pointer lines for B1-partial, B5, and B8, and SHALL defer full exception and pipeline detail to `steps/pipeline-plan-unattended.md`, `steps/pipeline-direct-build.md`, and the owning step files with no restatement in boot.
 
 #### Scenario: Boot loads without pipeline detail
 
