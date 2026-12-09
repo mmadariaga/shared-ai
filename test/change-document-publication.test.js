@@ -146,6 +146,35 @@ test('E10: set-origin writes a copy of a stored document with the imported URL, 
   assert.equal(cli(['set-origin', '--document-file', own, '--harness', 'claude']).status, 2);
 });
 
+test('E8: set-origin --replace-origin replaces a different existing origin, validated and hashed', t => {
+  const { put } = withDirectory(t);
+  const text = document('greeting-banner', { origin: CHILD(4) });
+  const own = put('own.md', text);
+  const run = cli(['set-origin', '--document-file', own, '--origin', CHILD(5), '--replace-origin', '--harness', 'claude']);
+  assert.equal(run.status, 0, run.stderr);
+  const replaced = JSON.parse(run.stdout);
+  t.after(() => transfer.close(replaced.transfer_dir));
+  assert.equal(replaced.action, 'replaced');
+  assert.deepEqual(replaced.origin, { value: CHILD(5), source: 'imported', warning: null });
+  const written = fs.readFileSync(replaced.document_file, 'utf8');
+  assert.equal(replaced.hash, doc.hashDocument(written));
+  assert.equal(doc.checkDocument(written).change.backlog_origin, CHILD(5));
+  assert.equal(written, text.replace(CHILD(4), CHILD(5)), 'only the origin value changes');
+
+  const same = JSON.parse(cli(['set-origin', '--document-file', replaced.document_file, '--origin', CHILD(5), '--replace-origin', '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(same.transfer_dir));
+  assert.equal(same.action, 'unchanged');
+
+  const missing = put('missing.md', document('greeting-banner', { explore: EXPLORE }));
+  const inserted = JSON.parse(cli(['set-origin', '--document-file', missing, '--origin', CHILD(5), '--replace-origin', '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(inserted.transfer_dir));
+  assert.equal(inserted.action, 'inserted');
+
+  const invalid = cli(['set-origin', '--document-file', own, '--origin', 'not a url', '--replace-origin', '--harness', 'claude']);
+  assert.equal(invalid.status, 2);
+  assert.match(invalid.stderr, /canonical/);
+});
+
 test('a completed single publication transports one document origin without a parent correspondence', t => {
   const { put } = withDirectory(t);
   const text = document('greeting-banner', { explore: EXPLORE });
