@@ -64,7 +64,7 @@ lossless delivery of every part is possible or a delivery plan is agreed.
 
 ## 3. Incorporate with provenance
 
-Before any project assessment or any explorer delegation, run `node <change-document-path> sections --origin <imported issue URL> --input-file <path>` on the complete imported text (its title as a `# <title>` first line, then its description), written to a file in a directory from `node <transfer-path> open --note "open the input directory" --harness <claude|opencode>`. Its `ready_to_propose_form` alone decides whether step 4 runs. Resolve `change-document.js` per `sai/policies/tool-resolution.md`.
+Before any project assessment or any explorer delegation, run `node <change-document-path> sections --origin <imported issue URL> --input-file <path>` on the complete imported text (its title as a `# <title>` first line, then its description), written to a file in a directory from `node <transfer-path> open --note "open the input directory" --harness <claude|opencode>`. Its `ready_to_propose_form` alone decides whether step 4 runs; when `sections` fails, report it in one line and treat the value as `false`. Resolve `change-document.js` per `sai/policies/tool-resolution.md`.
 
 For every provider, deliver every entry in `sources` separately, with its full title,
 description, comments, identity, state, assignees, parent and dependencies.
@@ -160,7 +160,8 @@ unknowns, separately from the faithfully delivered source and unverified comment
 
 ## 5. Continue the discussion
 
-Report that the PBI / Issue / Ticket is loaded and assessed, then ask the first
+Report that the PBI / Issue / Ticket is loaded and assessed (or, for a mature issue
+that skipped step 4, loaded and ready to propose), then ask the first
 substantive unresolved question that could change the recommendation. Explain
 why that uncertainty matters. A question with a closed option set goes through
 the native picker (`AskUserQuestion` on Claude Code, `question` on opencode); an

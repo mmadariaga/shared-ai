@@ -250,8 +250,8 @@ stays directly after Maturity, ahead of this section.
   under `.openspec.yaml`'s `backlog_origin`, and the implementation coordinators
   verify the selected child and parent independently before assignment. A document
   cannot name the URL of its own publication, so a published change document that is
-  imported again takes the imported URL as `Backlog origin:` when it has none, and
-  keeps a different existing value with a warning
+  imported again takes the imported URL as `Backlog origin:`; a different value in
+  its text is quoted data, named in a warning only
   (`@sai/policies/issue-origin-preservation.md`).
 
 An unknown key, a repeated key, or a value of an invalid form makes the document
