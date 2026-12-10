@@ -19,7 +19,8 @@ test('E2 to E9, E13: one policy is the single source of how the three commands c
   for (const part of ['## Resolve the command once', '## Select', '## Run', '## Classify a failing test', '## Obstacles', '## Closing report']) {
     assert.ok(policy.includes(part), part);
   }
-  assert.match(policy, /the routine full-suite run belongs to CI/);
+  assert.doesNotMatch(policy, /the routine full-suite run belongs to CI/);
+  assert.match(policy, /## Final verification/);
   assert.match(policy, /`test-command`/);
   assert.match(policy, /None — no test runner in this project/);
   assert.match(policy, /> Suite gate: skipped — no test suite found/);
@@ -32,7 +33,7 @@ test('E2 to E9, E13: one policy is the single source of how the three commands c
 });
 
 test('E13: each command reports every test run with its selection result and that the full-suite run belongs to CI', () => {
-  assert.match(read('sai/commands/implement/coordinator.md'), /`selected` with the number of tests, or `full` with the reason[\s\S]{0,120}a statement that the routine full-suite run belongs to CI/);
+  assert.match(read('sai/commands/implement/coordinator.md'), /`selected` with the number of tests, or `full` with the reason[\s\S]{0,120}a statement that the full suite runs in the calling command's final verification/);
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`selected N` or `full <reason>`[\s\S]{0,700}the routine full-suite run belongs to CI/);
   assert.match(read('sai/commands/merge/coordinator.md'), /`selected N` or `full <reason>`[\s\S]{0,200}the routine full-suite run belongs to CI/);
 });
@@ -43,7 +44,7 @@ test('I7, E1: the commands hand the executor exact command lines and keep their 
   assert.match(direct, /the diff since `base_sha`/);
   assert.match(direct, /untracked and unstaged files included/);
   assert.doesNotMatch(direct, /run the project's full test suite|temporary detached `git worktree`/);
-  assert.match(read('sai/commands/implement/coordinator.md'), /every plan test of the change \(the `\*\*Tests\*\*` of every step, regression guards included\) plus the tests related to the whole change diff/);
+  assert.match(read('sai/commands/implement/coordinator.md'), /After the last step, this segment runs no test\./);
   assert.match(read('sai/commands/merge/coordinator.md'), /the tests related to the files that differ between the pre-launch `HEAD` and the final tree/);
 });
 
@@ -52,10 +53,10 @@ test('I1 I3 I6 I7 E1 E3 E5 E7: the policy groups the selection per package, runs
   assert.match(policy, /It prints `verdict`, `tests`, `groups`, and `reason`/);
   assert.match(policy, /`cache_bypass` names the option that skips a runner cache/);
   assert.match(policy, /Build one exact command line per group of the selection from that group's `command`, `scoping_idiom`, and `tests`, and run it from the group's `dir`/);
-  assert.match(policy, /a group whose `scoping_idiom` is `null` runs its `command` once with the reason `no scoping idiom`/);
-  assert.match(policy, /At the implement segment Close only, every line for a group whose `cache_bypass` is set carries that option/);
+  assert.match(policy, /A group whose `scoping_idiom` is `null` runs no test in a step/);
+  assert.match(policy, /No run bypasses a runner cache except the full-suite line of the final verification/);
   assert.match(policy, /after `--` when the command is an npm script \(`npm test -- --force`\)/);
-  assert.match(read('sai/commands/implement/coordinator.md'), /built into one exact command line per group of the selection from that group's command and scoping idiom/);
+  assert.match(read('sai/commands/build/coordinator.md'), /`@sai\/policies\/test-execution\.md` § Final verification/);
   assert.match(read('sai/commands/merge/coordinator.md'), /repeating `--command` once per group: it runs every line and fails when any line fails/);
 });
 

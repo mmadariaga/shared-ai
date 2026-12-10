@@ -168,7 +168,7 @@ test('E2: pending changes after the sync run the full suite with stale-index', (
   assert.deepEqual(f.select(['src/a.js'], config).report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index' });
 });
 
-test('E3: a changed file of an indexed type that the index lacks runs the full suite and names it', (t) => {
+test('E3: a changed file of an indexed type that the index lacks runs the full suite and names it, with the tests of the resolved files', (t) => {
   const f = selectFixture(t);
   write(f.project, 'src/new.js', '');
   write(f.project, 'test/new.test.js', '');
@@ -176,8 +176,10 @@ test('E3: a changed file of an indexed type that the index lacks runs the full s
   assert.equal(report.verdict, 'full');
   assert.equal(report.reason, 'unindexed-file');
   assert.deepEqual(report.files, ['src/new.js', 'test/new.test.js']);
-  assert.deepEqual(report.tests, []);
-  assert.equal(f.calls().some((call) => call.args[0] === 'affected'), false);
+  // I3: the indexed file still resolves, so its dependents form the degraded set.
+  assert.deepEqual(report.tests, ['test/a.test.js', 'test/b.test.js']);
+  const affected = f.calls().filter((call) => call.args[0] === 'affected');
+  assert.deepEqual(affected.map((call) => call.stdin.trim()), ['src/a.js'], 'only the indexed file is asked about');
 });
 
 test('E3 I4: a file of a type the index never holds stays out of the selection and never causes unindexed-file', (t) => {
@@ -407,7 +409,8 @@ test('E4: a changed non-test file without dependents runs the full suite with no
   };
   const { status, report } = f.select(['src/a.js', 'src/b.js', 'src/c.js'], config);
   assert.equal(status, 0);
-  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'no-dependents', files: ['src/b.js', 'src/c.js'] });
+  // I3: the resolved file a.js keeps its test as the degraded set; the bare files name none.
+  assert.deepEqual(report, { verdict: 'full', tests: ['test/a.test.js'], groups: rootGroup(['test/a.test.js']), reason: 'no-dependents', files: ['src/b.js', 'src/c.js'] });
 });
 
 test('E5 I5: a test file is the one whose own call lists it, so it never triggers no-dependents and a fixture does', (t) => {
@@ -871,6 +874,7 @@ test('I1 E5: the command comes from tasks.md first, with the scoping idiom in it
     scoping_idiom: 'dotnet test tests/Api --filter FullyQualifiedName~<TestName>',
     source: 'tasks.md',
     cache_bypass: null,
+    build_command: null,
   });
   assert.equal(f.run().report.source, 'SAI_LEARNINGS.md', 'without a change, tasks.md is not a source');
 });
@@ -890,13 +894,13 @@ test('I1 E5: SAI_LEARNINGS.md gives its keyless command without the provenance l
   write(f.root, 'package.json', JSON.stringify({ scripts: { test: 'node --test' } }));
   write(f.root, 'SAI_LEARNINGS.md', '# Learnings\n\n## Stack\n\n- **node**: 22\n\n## Test Command\n\nnpm test (runs node --test from the repo root)\n*Observed:* earlier\n\n## Avoid\n');
   const found = f.run().report;
-  assert.deepEqual(found, { verdict: 'found', command: 'npm test', scoping_idiom: 'append `-- <test files>` to the command', source: 'SAI_LEARNINGS.md', cache_bypass: null });
+  assert.deepEqual(found, { verdict: 'found', command: 'npm test', scoping_idiom: 'append `-- <test files>` to the command', source: 'SAI_LEARNINGS.md', cache_bypass: null, build_command: null });
 });
 
 test('E5: AGENTS.md then README.md name the command; a general command with narrower variants wins, and unrelated ones are ambiguous', (t) => {
   const f = commandFixture(t);
   write(f.root, 'AGENTS.md', 'Run `npm test` before a push; `npm test -- --watch` while editing; `npm run test:e2e` is for CI.\n');
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'npm test', scoping_idiom: null, source: 'AGENTS.md', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'npm test', scoping_idiom: null, source: 'AGENTS.md', cache_bypass: null, build_command: null });
   write(f.root, 'AGENTS.md', 'Nothing about tests here.\n');
   write(f.root, 'README.md', '```sh\n$ pytest\n$ make test\n```\n');
   const ambiguous = f.run().report;
@@ -908,13 +912,13 @@ test('E5: AGENTS.md then README.md name the command; a general command with narr
 
 test('I1: the project markers give the command and the idiom that merge.js used to detect, and the .NET solutions are ambiguous when several', (t) => {
   const f = commandFixture(t);
-  assert.deepEqual(f.run().report, { verdict: 'none', command: null, scoping_idiom: null, source: 'marker', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'none', command: null, scoping_idiom: null, source: 'marker', cache_bypass: null, build_command: null });
   write(f.root, 'pyproject.toml', '[tool.pytest]\n');
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'pytest', scoping_idiom: 'append the test files as path arguments', source: 'marker:pyproject.toml', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'pytest', scoping_idiom: 'append the test files as path arguments', source: 'marker:pyproject.toml', cache_bypass: null, build_command: null });
   write(f.root, 'package.json', JSON.stringify({ scripts: { test: 'vitest run' }, packageManager: 'pnpm@9.0.0' }));
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'pnpm test', scoping_idiom: 'append the test files as path arguments', source: 'marker:package.json', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'pnpm test', scoping_idiom: 'append the test files as path arguments', source: 'marker:package.json', cache_bypass: null, build_command: null });
   write(f.root, 'package.json', JSON.stringify({ scripts: { test: 'tsc && node --test' } }));
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'npm test', scoping_idiom: null, source: 'marker:package.json', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'npm test', scoping_idiom: null, source: 'marker:package.json', cache_bypass: null, build_command: null });
   fs.rmSync(path.join(f.root, 'package.json'));
   fs.rmSync(path.join(f.root, 'pyproject.toml'));
   write(f.root, 'src/App.csproj', '<Project/>');
@@ -932,6 +936,7 @@ test('E5: the command is always runnable: a placeholder never reaches it, and a 
   assert.deepEqual(f.run('--change', 'demo').report, {
     verdict: 'found', command: 'dotnet test App.sln', scoping_idiom: 'dotnet test App.sln --filter FullyQualifiedName~<TestName>', source: 'tasks.md',
     cache_bypass: null,
+    build_command: null,
   });
   field('`npm test -- <test files>`');
   assert.deepEqual([f.run('--change', 'demo').report.command, f.run('--change', 'demo').report.scoping_idiom], ['npm test', 'npm test -- <test files>']);
@@ -944,7 +949,7 @@ test('E5: the command is always runnable: a placeholder never reaches it, and a 
   assert.deepEqual([unusable.verdict, unusable.command, unusable.candidates], ['ambiguous', null, ['<runner> <files>']]);
   fs.rmSync(path.join(f.root, 'openspec'), { recursive: true });
   write(f.root, 'README.md', 'Run `pytest` or one file with `pytest <path>`.\n');
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'pytest', scoping_idiom: 'pytest <path>', source: 'README.md', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'pytest', scoping_idiom: 'pytest <path>', source: 'README.md', cache_bypass: null, build_command: null });
 });
 
 test('E5: dropping a placeholder keeps the flags that shape the run, drops quoted text whole, and never leaves a non-test command', (t) => {
@@ -978,7 +983,7 @@ test('E5: a shell redirection and an environment variable are part of a runnable
 test('E5: a bun project runs its test script, and a test script under an unknown manager is ambiguous, never none', (t) => {
   const f = commandFixture(t);
   write(f.root, 'package.json', JSON.stringify({ scripts: { test: 'bun test' }, packageManager: 'bun@1.1.0' }));
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'bun run test', scoping_idiom: 'append the test files as path arguments', source: 'marker:package.json', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'bun run test', scoping_idiom: 'append the test files as path arguments', source: 'marker:package.json', cache_bypass: null, build_command: null });
   write(f.root, 'package.json', JSON.stringify({ scripts: { test: 'vitest run' } }));
   write(f.root, 'bun.lock', '');
   assert.equal(f.run().report.command, 'bun run test', 'bun.lock alone selects bun');
@@ -989,7 +994,7 @@ test('E5: a bun project runs its test script, and a test script under an unknown
   assert.deepEqual([unknown.verdict, unknown.command, unknown.candidates], ['ambiguous', null, ['deno run test']]);
   fs.rmSync(path.join(f.root, 'package.json'));
   write(f.root, 'AGENTS.md', 'Run `bun test` for the unit tests.\n');
-  assert.deepEqual(f.run().report, { verdict: 'found', command: 'bun test', scoping_idiom: 'append the test files as path arguments', source: 'AGENTS.md', cache_bypass: null });
+  assert.deepEqual(f.run().report, { verdict: 'found', command: 'bun test', scoping_idiom: 'append the test files as path arguments', source: 'AGENTS.md', cache_bypass: null, build_command: null });
 });
 
 test('E1 E2 E6 I1 I2: select groups the selected tests by workspace package, with each package command and package-relative paths', (t) => {

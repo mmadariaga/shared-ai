@@ -273,6 +273,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0173b — Build composition inherits pointer delivery with no opt-out special case](./0173b-build-composition-inherits-pointer-delivery.md) — Refs 0172c, Refs 0163, Refs 0156
 - [0187 — Composition rules live in their own orchestration file](./0187-composition-rules-live-in-their-own-orchestration-file.md) — Supersedes 0147a, Refs 0083, Refs 0152b — Superseded by 0200
 - [0244 — The build expert reviewer writes production files only](./0244-build-expert-reviewer-writes-production-files-only.md)
+- [0261 — Run the full suite once, at the end of each SAI command](./0261-run-full-suite-once-at-command-end.md) — **Reverses** 0233
 
 ### `/sai-build-new`, `/sai-3-implement-new`, and `/sai-4-review-new`
 

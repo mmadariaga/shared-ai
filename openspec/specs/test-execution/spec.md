@@ -22,7 +22,7 @@ The SAI commands that run project tests (`/sai-3-implement`, and through it `/sa
 
 ### Requirement: Shared test-command resolver
 
-`sai/tools/test-select.js` SHALL provide a `command` subcommand that resolves the project's test command and its scoping idiom and prints `verdict` (`found`, `none`, or `ambiguous`), `command`, `scoping_idiom`, `cache_bypass`, `source`, and `candidates` when the verdict is `ambiguous`. `cache_bypass` SHALL name the option that skips a runner's own cache: `--force` when the command, or the `package.json` test script it runs, invokes `turbo`, `--skip-nx-cache` when it invokes `nx`, and `null` otherwise. It SHALL read the sources in this order: the `**Test Command**` of `## Implementation Context` in the change's `tasks.md` (when `--change` names a change that has one), the `## Test Command` of `SAI_LEARNINGS.md`, `AGENTS.md`, `README.md`, and then the project markers. A source level that names several different commands, none of which is clearly the general one, SHALL yield `ambiguous`. The sentinel `None — no test runner in this project`, or no source and no marker, SHALL yield `none`. A `null` scoping idiom SHALL mean the command takes no list of test files. The coordinators SHALL resolve the command once at the start of the run and reuse the answer for every run of the tests.
+`sai/tools/test-select.js` SHALL provide a `command` subcommand that resolves the project's test command and its scoping idiom and prints `verdict` (`found`, `none`, or `ambiguous`), `command`, `scoping_idiom`, `cache_bypass`, `source`, `candidates` when the verdict is `ambiguous`, and `build_command`. `cache_bypass` SHALL name the option that skips a runner's own cache: `--force` when the command, or the `package.json` test script it runs, invokes `turbo`, `--skip-nx-cache` when it invokes `nx`, and `null` otherwise. `build_command` SHALL be the whole-solution compile line, resolved from the same project markers, or `null` when the project has no build step. It SHALL read the sources in this order: the `**Test Command**` of `## Implementation Context` in the change's `tasks.md` (when `--change` names a change that has one), the `## Test Command` of `SAI_LEARNINGS.md`, `AGENTS.md`, `README.md`, and then the project markers. A source level that names several different commands, none of which is clearly the general one, SHALL yield `ambiguous`. The sentinel `None — no test runner in this project`, or no source and no marker, SHALL yield `none`. A `null` scoping idiom SHALL mean the command takes no list of test files. The coordinators SHALL resolve the command once at the start of the run and reuse the answer for every run of the tests.
 
 #### Scenario: The command comes from the first source that names one
 
@@ -44,6 +44,11 @@ The SAI commands that run project tests (`/sai-3-implement`, and through it `/sa
 - **WHEN** the resolved command, or the `package.json` test script it runs, invokes turbo
 - **THEN** `command` prints `cache_bypass` `--force`, and it prints `--skip-nx-cache` for nx and `null` for a runner without its own cache
 
+#### Scenario: The compile command comes from the project markers
+
+- **WHEN** the project's `package.json` has a `build` script under a known package manager
+- **THEN** `command` prints `build_command` as that manager's build run, and prints `build_command` `null` when no build script or .NET marker exists
+
 ### Requirement: Project markers belong to the shared resolver
 
 The marker detection that `merge.js` used to run SHALL live in `test-select.js command`, as its last source. It SHALL keep recognizing .NET projects: every `*.sln` file at the project root or one level below it, outside dot-directories, and, only when no such solution exists, every `*.csproj` file at the project root. Exactly one .NET candidate SHALL resolve to `dotnet test <candidate>`; several candidates SHALL yield `ambiguous` with the candidates listed.
@@ -60,7 +65,7 @@ The marker detection that `merge.js` used to run SHALL live in `test-select.js c
 
 ### Requirement: Indicated and related tests per run
 
-Each run of the tests SHALL execute the indicated tests of the run plus the tests that `test-select.js select` reports for the files changed in that run's scope, and the run SHALL be handed over as one exact command line per group of the selection, built from that group's `command`, its `scoping_idiom`, and the group's `tests`, and run from the group's `dir`, with a `cd <dir> && ` prefix when the runner starts at the project root, never as a generic goal such as "run the project's full test suite". A group whose `scoping_idiom` is `null` SHALL run its `command` once with the reason `no scoping idiom`. The run SHALL fail when any line fails. When `select` answers `full`, that run SHALL execute the full suite (unit and integration) once and record the reason; the next run SHALL compute the selection again. When the selection is `selected` with an empty list and the run has no indicated tests, no test SHALL run, and the closing report SHALL state that no test is related to the changes, without an obstacle.
+Each run of the tests SHALL execute the indicated tests of the run plus the tests that `test-select.js select` reports for the files changed in that run's scope, and the run SHALL be handed over as one exact command line per group of the selection, built from that group's `command`, its `scoping_idiom`, and the group's `tests`, and run from the group's `dir`, with a `cd <dir> && ` prefix when the runner starts at the project root, never as a generic goal such as "run the project's full test suite". A group whose `scoping_idiom` is `null` SHALL run its `command` once with the reason `no scoping idiom` only in the final verification; in a step it SHALL compile and report. The run SHALL fail when any line fails. When `select` answers `full`, the verdict and its reason are unchanged and the policy decides what the run executes: inside a build the degraded set of the `full` selection runs and no full suite runs before the final verification, as § Degraded set of an untrusted selection requires. When the selection is `selected` with an empty list and the run has no indicated tests, no test SHALL run, and the closing report SHALL state that no test is related to the changes, without an obstacle.
 
 #### Scenario: A trustworthy selection runs only the selected tests
 
@@ -69,8 +74,8 @@ Each run of the tests SHALL execute the indicated tests of the run plus the test
 
 #### Scenario: An untrusted selection falls back to the full suite once
 
-- **WHEN** `select` answers `full` with reason `stale-index`
-- **THEN** that run executes the full suite once, records `full stale-index`, and the next run selects again
+- **WHEN** `select` answers `full` with reason `stale-index` during a build step
+- **THEN** that step runs the degraded set, reports the unresolved files and the reason, and runs no full suite; the full suite runs once in the final verification of the command
 
 #### Scenario: Nothing related and nothing indicated
 
@@ -145,12 +150,12 @@ An ambiguous test command and a runner that fails before running any test SHALL 
 
 ### Requirement: Test runs in the closing report
 
-The closing report of each test-running command SHALL list every test run with its selection result (`selected N` or `full <reason>`), the flaky tests, the pre-existing failures, and a statement that the routine full-suite run belongs to CI.
+The closing report of each test-running command SHALL list every test run with its selection result (`selected N` or `full <reason>`), the flaky tests, and the pre-existing failures, and SHALL state the result of the final verification's full suite, or why no full suite ran: the tree-hash skip, no production file changed, or no test suite.
 
 #### Scenario: The report names each run's selection
 
 - **WHEN** a run closes after one selected run and one full-suite fallback
-- **THEN** its closing report lists `selected N` and `full <reason>` for those runs and states that the routine full-suite run belongs to CI
+- **THEN** its closing report lists `selected N` and `full <reason>` for those runs and states the final verification result of the full suite
 
 ### Requirement: Workspace package groups in the selection
 
@@ -178,24 +183,66 @@ The closing report of each test-running command SHALL list every test run with i
 
 ### Requirement: Close-only runner cache bypass
 
-At the `/sai-3-implement` Close run only, every command line for a group whose `cache_bypass` is set SHALL carry that option, and so SHALL the full-suite line of a `full` selection when the resolver's `command` answer carries one, passed where the runner receives it: after `--` when the command is an npm script (`npm test -- --force`), and appended to the line otherwise (`turbo run test --force`). No other run of the tests SHALL bypass a runner cache: a step run, Direct Build's suite gate, `/sai-merge` verification, and the `/sai-build` expert review check keep the current command.
+Only the full-suite line of the final verification SHALL bypass a runner cache. On that line every command line for a group whose `cache_bypass` is set SHALL carry that option, and so SHALL the full-suite line of a `full` selection when the resolver's `command` answer carries one, passed where the runner receives it: after `--` when the command is an npm script (`npm test -- --force`), and appended to the line otherwise (`turbo run test --force`). No other run of the tests SHALL bypass a runner cache: a step run, Direct Build's suite gate, `/sai-merge` verification, and the `/sai-build` expert review check keep the current command.
 
 #### Scenario: The Close line for a turbo group carries its bypass option
 
-- **WHEN** the Close run selects tests in a group whose resolved command runs through turbo with `cache_bypass` `--force`
-- **THEN** that group's Close line carries `--force`, and every other group's line is unchanged
+- **WHEN** the final verification's full suite runs a group whose resolved command runs through turbo with `cache_bypass` `--force`
+- **THEN** that group's full-suite line carries `--force`, and every other group's line is unchanged
 
 #### Scenario: The Close full-suite line carries the resolver's bypass option
 
-- **WHEN** the Close selection answers `full` and the resolver's `command` answer carries `cache_bypass` `--force`
-- **THEN** the full-suite line of the Close run carries `--force`, passed where the runner receives it
+- **WHEN** the final verification's selection answers `full` and the resolver's `command` answer carries `cache_bypass` `--force`
+- **THEN** the full-suite line of the final verification carries `--force`, passed where the runner receives it
 
 #### Scenario: An npm script receives the option after the separator
 
-- **WHEN** the Close line of a turbo group is the npm script `npm test`
+- **WHEN** the full-suite line of a turbo group is the npm script `npm test`
 - **THEN** the option is passed after `--`, as `npm test -- --force`
 
 #### Scenario: A step run keeps the current command
 
 - **WHEN** a `/sai-3-implement` step, Direct Build's suite gate, or `/sai-merge` verification runs tests for a group whose `cache_bypass` is set
 - **THEN** its command line carries no cache-bypass option
+
+### Requirement: Degraded set of an untrusted selection in a build
+
+Inside a build, an untrusted selection SHALL run the degraded set and SHALL NOT run the full suite before the final verification. The degraded set SHALL be the indicated tests, the regression guards, the compile line of `build_command` when it is not `null`, and the `tests` and `groups` of the selection. A `null` build command SHALL be skipped with a note and SHALL NOT be an error. The run SHALL report the unresolved `files` and the `reason` of the selection.
+
+#### Scenario: An untrusted selection runs the degraded set
+
+- **WHEN** a build step's selection answers `full` with reason `no-dependents` and names unresolved files
+- **THEN** the step runs the degraded set, reports the unresolved files and the reason, and runs no full suite
+
+#### Scenario: A project without a build step skips the compile
+
+- **WHEN** the resolver's `build_command` is `null`
+- **THEN** the degraded set runs without a compile line and the run records a note, not an error
+
+### Requirement: Final verification runs the full suite once
+
+The final verification of `/sai-build` SHALL run the full suite once on the final tree, even when every earlier selection was trusted. It SHALL skip the full suite when the tree of `HEAD` equals the tree of an earlier green full-suite run of the same run, recorded in the build state. A failing test of the final verification SHALL be classified as flaky, pre-existing, or new, and only new failures SHALL enter the correction rounds; each round SHALL rerun the failed tests plus the tests related to the files the correction changed, and SHALL NOT repeat the full suite. `/sai-deep-review` SHALL run the full suite in its final verification only when the run changed a production file. A project with no test suite SHALL run no test in the final verification.
+
+#### Scenario: The final verification runs the full suite on the final tree
+
+- **WHEN** `/sai-build` reaches its final verification with a tree that differs from every earlier green full-suite run
+- **THEN** the full suite runs once, and a correction round reruns only the failed and related tests
+
+#### Scenario: A resumed build skips a green final verification
+
+- **WHEN** a resumed `/sai-build` reaches its final verification on the tree of an earlier green full-suite run of the same run
+- **THEN** the full suite does not run again
+
+#### Scenario: A deep review without production changes runs no full suite
+
+- **WHEN** `/sai-deep-review` reaches its final verification after a fix and expert stage that changed no production file
+- **THEN** no full suite runs and the closing report states that no production file changed
+
+### Requirement: Executor run output contract
+
+Every run of a command line SHALL return, per line, its exit code, its summary line (passed, failed, skipped, duration) or an explicit statement that the summary is missing, and its failing tests. A run whose process was killed, whose output was truncated, or whose runner prints no summary SHALL state that the summary is missing and give the exit code, and SHALL NOT invent counts.
+
+#### Scenario: A run without a summary line reports it missing
+
+- **WHEN** a test run's process is killed before its runner prints a summary
+- **THEN** its report states that the summary is missing, gives the exit code, and reports no counts

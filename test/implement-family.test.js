@@ -142,7 +142,7 @@ test('step commits default to no AI attribution and the all-checked case runs th
   const start = source.indexOf('## Start');
   const section = source.slice(start, source.indexOf('## The step cycle'));
   assert.equal(section.split('every task is already checked').length - 1, 1);
-  assert.match(section, /run the Close tests once through the executor, report their result, and close/);
+  assert.match(section, /report that this segment runs no test at Close, and close/);
   assert.match(section, /8\. Run no other tests at Start/);
   assert.doesNotMatch(section, /failure baseline|baseline-failures/);
 });
@@ -153,8 +153,8 @@ test('the implement coordinator selects each step\'s tests with test-select.js a
   assert.match(cycle, /\*\*Test selection\.\*\*/);
   assert.match(cycle, /`test-select\.js` \(resolved per `tool-resolution\.md`\)/);
   assert.match(cycle, /select --input-file <file> --base HEAD --cwd <project root>/);
-  assert.match(source.slice(source.indexOf('## Close')), /with `--base` set to the change base/);
   const policy = read('sai/policies/test-execution.md');
+  assert.match(source.slice(source.indexOf('## Close')), /this segment runs no test/);
   for (const reason of ['no-binary', 'no-index', 'sync-failed', 'stale-index', 'unindexed-file', 'no-dependents', 'deleted-file', 'base-index-failed', 'codegraph-error', 'timeout', 'invalid-output']) {
     assert.match(policy, new RegExp(`\`${reason}\``), reason);
   }
@@ -163,12 +163,13 @@ test('the implement coordinator selects each step\'s tests with test-select.js a
   assert.match(cycle, /Compute the selection again after each fix round/);
   assert.doesNotMatch(cycle, /tests of every earlier step|earlier steps' tests stay green/);
   const close = source.slice(source.indexOf('## Close'));
-  assert.match(close, /swap --record <run directory>\/swap\.json --dirty-baseline <run directory>\/baseline-dirty\.txt/);
-  assert.match(close, /restore --record <run directory>\/swap\.json/);
-  assert.match(close, /flaky/);
-  assert.match(close, /pre-existing/);
-  assert.match(close, /the failures count as new/);
-  assert.match(close, /end-to-end suites are never run here/);
+  // The classification moved with the final verification to the shared policy (I6).
+  assert.match(policy, /swap --record <run directory>\/swap\.json --dirty-baseline <run directory>\/baseline-dirty\.txt/);
+  assert.match(policy, /restore --record <run directory>\/swap\.json/);
+  assert.match(policy, /flaky/);
+  assert.match(policy, /pre-existing/);
+  assert.match(policy, /the failures count as new/);
+  assert.match(close, /end-to-end suites are never run here/i);
   assert.match(source, /When the state holds a `swap` record, run `restore` with it before anything else/);
   assert.doesNotMatch(source, /baseline-failures\.txt/);
 });
