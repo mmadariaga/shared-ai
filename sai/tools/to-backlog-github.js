@@ -132,7 +132,9 @@ async function inspect(request, io) {
   const repo = data.repository;
   if (!repo || !repo.hasIssuesEnabled || repo.isArchived) throw new Error('Repository is inaccessible, archived, or has issues disabled');
   let projects;
-  if (request.project) {
+  // `none` is an explicit request for no Project: nothing is listed or parsed.
+  if (request.project === 'none') projects = [];
+  else if (request.project) {
     const project = projectAddress(request.project);
     const data = await api(io, `query($owner:String!,$number:Int!){${project.type}(login:$owner){projectV2(number:$number){${PROJECT_FIELDS}}}}`, { owner: project.owner, number: project.number });
     const found = data[project.type]?.projectV2;
@@ -154,10 +156,15 @@ function digest(proposal) {
   return crypto.createHash('sha256').update(JSON.stringify(proposal)).digest('hex');
 }
 
+// A receipt or proposal without a Project carries `project: null`; `none` names that destination in requests.
+function projectRequest(proposal) {
+  return proposal.project ? proposal.project.url : 'none';
+}
+
 async function query(request, io) {
   const { repo, projects } = await inspect(request, io);
-  if (projects.length !== 1) return { status: 'needs_input', reason: projects.length ? 'project-ambiguous' : 'project-required', repository: repo.nameWithOwner, projects };
-  const proposal = { provider: 'github', repository: repo.nameWithOwner, repositoryId: repo.id, visibility: repo.visibility, project: projects[0], ...content(request), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
+  if (projects.length > 1) return { status: 'needs_input', reason: 'project-ambiguous', repository: repo.nameWithOwner, projects };
+  const proposal = { provider: 'github', repository: repo.nameWithOwner, repositoryId: repo.id, visibility: repo.visibility, project: projects[0] || null, ...content(request), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
   return { status: 'ready', proposal, confirmation: digest(proposal) };
 }
 
@@ -183,22 +190,29 @@ function save(file, receipt) {
 }
 
 function report(receipt, message) {
-  return { status: receipt.stage === 'complete' ? 'complete' : receipt.issue ? 'partial_failure' : 'uncertain', issue: receipt.issue || null, project: receipt.proposal.project.url, message };
+  return { status: receipt.stage === 'complete' ? 'complete' : receipt.issue ? 'partial_failure' : 'uncertain', issue: receipt.issue || null, project: receipt.proposal.project ? receipt.proposal.project.url : null, message };
+}
+
+// The identity check compares the Project only when the receipt has one.
+function sameDestination(receipt, state) {
+  return state.actor === receipt.actor && state.repo.id === receipt.proposal.repositoryId && (!receipt.proposal.project || state.projects[0].id === receipt.proposal.project.id);
 }
 
 async function insert(receipt, file, io) {
   try {
     file = receiptPath(file);
-    const state = await inspect({ repository: receipt.proposal.repository, project: receipt.proposal.project.url }, io);
-    if (state.actor !== receipt.actor || state.repo.id !== receipt.proposal.repositoryId || state.projects[0].id !== receipt.proposal.project.id) throw new Error('Recovery identity or destination changed');
+    const state = await inspect({ repository: receipt.proposal.repository, project: projectRequest(receipt.proposal) }, io);
+    if (!sameDestination(receipt, state)) throw new Error('Recovery identity or destination changed');
     if (state.repo.visibility !== receipt.proposal.visibility) throw new Error('Repository visibility changed; fresh review is required before insertion');
     const current = (await issues(receipt, io)).find(issue => issue.id === receipt.issue.id && issue.url === receipt.issue.url);
     if (!current) throw new Error('Created issue could not be verified');
     if (current.title !== receipt.proposal.title || current.body !== receipt.proposal.description) throw new Error('Issue content changed; fresh review is required before insertion');
-    await ensureMembership(io, receipt.proposal.project.id, receipt.issue.id, () => {
-      receipt.stage = 'insertion_pending';
-      save(file, receipt);
-    });
+    if (receipt.proposal.project) {
+      await ensureMembership(io, receipt.proposal.project.id, receipt.issue.id, () => {
+        receipt.stage = 'insertion_pending';
+        save(file, receipt);
+      });
+    }
     receipt.stage = 'complete';
     save(file, receipt);
     return report(receipt);
@@ -238,8 +252,8 @@ async function recover(request, io) {
     receipt = JSON.parse(fs.readFileSync(request.receipt, 'utf8'));
     if (receipt.proposal?.provider !== 'github' || !Array.isArray(receipt.baseline)) throw new Error('Invalid publication receipt');
     // Recovery performs queries first and never creates an issue.
-    const state = await inspect({ repository: receipt.proposal.repository, project: receipt.proposal.project.url }, io);
-    if (state.actor !== receipt.actor || state.repo.id !== receipt.proposal.repositoryId || state.projects[0].id !== receipt.proposal.project.id) throw new Error('Recovery identity or destination changed');
+    const state = await inspect({ repository: receipt.proposal.repository, project: projectRequest(receipt.proposal) }, io);
+    if (!sameDestination(receipt, state)) throw new Error('Recovery identity or destination changed');
     if (state.repo.visibility !== receipt.proposal.visibility) throw new Error('Repository visibility changed; fresh review is required before recovery');
     const all = await issues(receipt, io);
     if (!receipt.issue) {
@@ -254,6 +268,11 @@ async function recover(request, io) {
       if (current.title !== receipt.proposal.title || current.body !== receipt.proposal.description) throw new Error('Issue content changed; fresh review is required before recovery');
     }
     save(request.receipt, receipt);
+    if (!receipt.proposal.project) {
+      receipt.stage = 'complete';
+      save(request.receipt, receipt);
+      return report(receipt);
+    }
     const present = !!await membership(io, receipt.proposal.project.id, receipt.issue.id);
     receipt.stage = present ? 'complete' : 'insertion_pending';
     save(request.receipt, receipt);
@@ -366,7 +385,7 @@ async function lookupSlice(request, io) {
   });
   return { status: candidates.length === 1 ? 'complete' : 'needs_input', candidates };
 }
-module.exports = { query, publish, recover, pages, membership, verifyMembership, ensureMembership, inspect, digest, receiptPath, save, api, 'read-update': readUpdate, 'read-origin': readOrigin, 'query-update': queryUpdate, update, 'recover-update': recoverUpdate,
+module.exports = { query, publish, recover, pages, membership, verifyMembership, ensureMembership, inspect, digest, receiptPath, save, api, projectRequest, 'read-update': readUpdate, 'read-origin': readOrigin, 'query-update': queryUpdate, update, 'recover-update': recoverUpdate,
   'lookup-slice': lookupSlice,
   'query-set': set.query, 'publish-set': set.publish, 'recover-set': set.recover, 'continue-set': set.continueSet,
   'inspect-assignment': assignment.inspect, 'propose-assignment': assignment.propose, assign: assignment.assign, 'verify-assignment': assignment.verify };

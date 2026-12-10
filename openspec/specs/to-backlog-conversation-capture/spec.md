@@ -31,7 +31,7 @@ The to-backlog skill SHALL retain relevant conversation decisions, prioritize re
 
 ### Requirement: Exact publication confirmation
 
-The skill SHALL show the complete final title, description, destination and visibility, warn about public content, and offer confirm, edit and cancel. GitHub creation SHALL retain "Create this exact issue and add it to this Project?" with Project name and link; GitLab SHALL retain "Create this exact issue in this GitLab project?". Updates SHALL show canonical issue URL, baseline and exact changes, apply provider review requirements and ordinarily ask "Update only this issue's title and description to this exact content?". Ordinary Azure Boards publication SHALL instead show all returned planning changes and ask "Apply this exact work-item content and these planning changes?". Approval SHALL bind the complete current proposal, planning changes, destination and update baseline. Editing content, planning input or destination SHALL require renewed inspection and full confirmation. Invocation, unattended mode and general prior grants SHALL NOT replace explicit approval.
+The skill SHALL show the complete final title, description, destination and visibility, warn about public content, and offer confirm, edit and cancel. GitHub creation with a Project SHALL retain "Create this exact issue and add it to this Project?" with Project name and link; GitHub creation of a proposal without a Project (`project: null`) SHALL ask "Create this exact issue?", name no Project and show no Project link; GitLab SHALL retain "Create this exact issue in this GitLab project?". Updates SHALL show canonical issue URL, baseline and exact changes, apply provider review requirements and ordinarily ask "Update only this issue's title and description to this exact content?". Ordinary Azure Boards publication SHALL instead show all returned planning changes and ask "Apply this exact work-item content and these planning changes?". Approval SHALL bind the complete current proposal, planning changes, destination and update baseline. Editing content, planning input or destination SHALL require renewed inspection and full confirmation. Invocation, unattended mode and general prior grants SHALL NOT replace explicit approval.
 
 #### Scenario: Approved proposal
 
@@ -60,8 +60,13 @@ The skill SHALL show the complete final title, description, destination and visi
 
 #### Scenario: GitHub creation retains Project confirmation
 
-- **WHEN** the selected provider prepares GitHub issue creation
+- **WHEN** the selected provider prepares GitHub issue creation with a Project
 - **THEN** the skill still shows the Project name and link and requests confirmation of both issue creation and Project insertion.
+
+#### Scenario: GitHub creation without a Project
+
+- **WHEN** the selected provider prepares GitHub issue creation from a proposal with `project: null`
+- **THEN** the skill asks "Create this exact issue?", names no Project, and shows no Project link.
 
 ### Requirement: Single workflow ownership
 

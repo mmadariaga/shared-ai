@@ -134,6 +134,9 @@ async function resolve({ explicit = {}, config = {}, remotes = [] }, registry, i
     const result = await (io.loadAdapter || loadAdapter)(entry).resolve({ explicit, config, remotes }, io);
     return { ...result, provider, instructions: entry.instructions, adapter: entry.adapter };
   }
+  // On GitHub `none` asks for no Project per request; the configured destination never means that.
+  // Provider-resolved destinations (GitLab, Azure DevOps) keep their own `project` handling.
+  if (provider === 'github' && config.project === 'none') throw new Error('backlog.project does not accept none; request no Project with project: none');
   if (!repository) {
     const repos = candidates.filter(item => item.provider === provider);
     if (repos.length !== 1) return { status: 'needs_input', reason: 'repository-ambiguous', provider, candidates: repos };

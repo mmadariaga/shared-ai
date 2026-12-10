@@ -10,7 +10,8 @@ setting. Resolution applies explicit input, then those settings, then Git
 remotes; hosting never overrides a backlog choice. Print the tool's `warnings`
 and `notices` verbatim, one line each.
 For `needs_input`, ask for the missing choice using returned candidates and
-resolve again. On `unsupported`, keep the draft and stop. On errors, request
+resolve again. When the user asks in the conversation for no GitHub Project, add
+`"project":"none"` to `explicit`. On `unsupported`, keep the draft and stop. On errors, request
 correction of missing tools, access or destination rather than inventing one.
 Read the returned `instructions` relative to this skill's directory.
 **Complete when:** one provider and repository are resolved and creation
@@ -20,6 +21,12 @@ mechanics are loaded.
 
 Run the provider's read-only query with the draft. Follow clarification until
 one verified destination, visibility, exact proposal and token are available.
+For GitHub `project-ambiguous`, ask which Project and offer a "no Project" choice
+next to the returned Projects; the picker is Claude Code's `AskUserQuestion` or
+opencode's `question`, and when the Projects plus "no Project" exceed its 4
+options, list each Project's title and URL and "no Project" as a numbered
+plain-text list and take the answer as text. A chosen Project queries again with
+its URL as `project`; a "no Project" answer queries again with `project: none`.
 Linked destinations are candidates only; explicit or configured choices take
 precedence. **Complete when:** query returns `ready`.
 
