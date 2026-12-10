@@ -49,11 +49,16 @@ A stop that the card's contract defines (a literal stop text, an approval or aut
 
 ### Requirement: Force majeure escalates at once
 
-Force majeure SHALL escalate at once without spending an attempt: a change of intent for the request the user made; an operation that needs human authorization (push, deletion, shared-system change, a missing credential, or an unavailable external service); an exhausted budget; and any further case the card names.
+Force majeure SHALL escalate at once without spending an attempt: a change of intent for the request the user made; an operation that needs human authorization (push, deletion, shared-system change, a missing credential, or an unavailable external service); an exhausted budget; and any further case the card names. A shared-system change SHALL include edits to agent files, permission rules, and `model` lines, whether or not a permission denial preceded them.
 
 #### Scenario: An operation needs human authorization
 
 - **WHEN** an obstacle can only be resolved by a push the user did not authorize
+- **THEN** the card escalates at once and spends no attempt
+
+#### Scenario: A shared-system change to agent files escalates
+
+- **WHEN** an obstacle can only be resolved by editing an installed agent file, a permission rule, or a `model` line
 - **THEN** the card escalates at once and spends no attempt
 
 ### Requirement: Escalation gives a stop report and options
@@ -73,3 +78,32 @@ A free-text reply SHALL be treated as the user's own instruction, not an invalid
 
 - **WHEN** the user picks a way to continue at an escalation
 - **THEN** that obstacle's counter resets and the card carries out the chosen approach within its existing gates
+
+### Requirement: Permission denials spend no attempt
+
+A permission denial SHALL spend no attempt of the budget and SHALL be handled by the permission-denial rules, not as an obstacle. A non-essential denied action SHALL NOT be repeated with the same tool or another; the card SHALL continue without it and name it as skipped in its closing report, and MAY try another path only inside the write scope its contract already allows. An essential denied action with no allowed path left SHALL escalate at once per the escalation requirement. When a worker reports a denial, the card SHALL apply the same rules, MAY point the worker to another allowed path, and SHALL NOT ask the worker to reach the same effect through another tool or route. On an unattended route, a denied essential action SHALL close the run through the escalation or failure exit its card defines. A denial from a configured deny rule SHALL be handled like a user's "no", and the card SHALL NOT edit permission rules, agent files, or `model` lines to lift it. A failure that is not a denial (a missing tool, an execution error, a failed check) SHALL keep the ordinary obstacle handling.
+
+#### Scenario: A non-essential denied action is skipped
+
+- **WHEN** a permission prompt for an action the step can close without is answered "no" and no allowed path remains
+- **THEN** the run continues without that action and its closing report names it as skipped
+
+#### Scenario: An essential denied action escalates at once
+
+- **WHEN** a configured deny rule blocks an action the step cannot close without and no allowed path offers it
+- **THEN** the card escalates at once with a stop report and options, and spends no attempt
+
+#### Scenario: A denial is not lifted by editing configuration
+
+- **WHEN** a denied action could be allowed by editing a permission rule, an agent file, or a `model` line
+- **THEN** the card does not make that edit and reports the denial through the escalation rules
+
+#### Scenario: A worker's denial is not routed around
+
+- **WHEN** a worker reports that a write it attempted was denied and no other allowed path remains
+- **THEN** the card does not ask the worker to make that write through another tool or route
+
+#### Scenario: An unattended route closes on a denied essential action
+
+- **WHEN** an action the step cannot close without is denied on a route where nobody can answer
+- **THEN** the run closes through the escalation or failure exit its card defines
