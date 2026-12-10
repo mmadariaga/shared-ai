@@ -252,7 +252,7 @@ test('each checkpoint sits where its command can keep or revert before settling'
   assert.match(build, /Fetch\? `@sai\/commands\/build\/expert-review-checkpoint\.md`/);
   assert.match(buildCheckpoint, /after segment 1 completed/);
   assert.match(buildCheckpoint, /test paths/);
-  assert.match(build, /test-select\.js/);
+  assert.match(build, /`@sai\/policies\/test-execution\.md` § Final verification/);
   assert.match(buildCheckpoint, /one local temporary commit/);
   assert.match(buildCheckpoint, /expert stage/);
   assert.ok(build.indexOf('expert-review-checkpoint.md') < build.indexOf('## Decision records'),

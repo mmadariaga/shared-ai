@@ -577,10 +577,19 @@ function selectGroups(cwd, tests, change = null) {
     .map((group) => ({ ...group, tests: group.tests.sort() }));
 }
 
+/** The tests the per-file calls name for the files that resolved: a bare file (no dependents, not a test) names none. */
+function resolvedTests(results) {
+  return results
+    .filter((result) => !result.error && !(result.noDependents && !result.tests.includes(result.file)))
+    .flatMap((result) => result.tests);
+}
+
 async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null) {
   if (allFiles.length === 0) return { verdict: 'selected', tests: [], groups: [], reason: null };
   const options = { cwd, timeoutMs };
   let files = allFiles;
+  // The degraded set of a `full` verdict (I3): the tests of the files that resolved before the fallback.
+  let resolved = [];
   try {
     if (!findCodegraph()) throw new Fallback('no-binary');
     if (!fs.existsSync(path.join(cwd, '.codegraph'))) throw new Fallback('no-index');
@@ -609,9 +618,17 @@ async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null)
       && (indexedTypes.has(extensionOf(file)) || !NEVER_CODE.has(extensionOf(file))));
     files = allFiles.filter((file) => indexedTypes.has(extensionOf(file)) && (indexed.has(file) || present(cwd, file)));
     const unindexed = files.filter((file) => /[\r\n]/.test(file) || !indexed.has(file));
-    if (unindexed.length) throw new Fallback('unindexed-file', { files: unindexed });
     // One deadline for the work that follows: the base's export, index, and calls, then the per-file calls here.
     const deadline = Date.now() + timeoutMs;
+    if (unindexed.length) {
+      const indexedFiles = files.filter((file) => !unindexed.includes(file));
+      try {
+        if (indexedFiles.length) resolved = resolvedTests(await affectedPerFile(indexedFiles, { cwd, deadline }));
+      } catch (error) {
+        resolved = []; // a failed per-file call leaves no resolved set: the degraded run names no test of it
+      }
+      throw new Fallback('unindexed-file', { files: unindexed });
+    }
     const fromBase = deleted.length ? await deletedFileTests(deleted, { cwd, base, deadline }) : [];
     if (files.length === 0) {
       const tests = [...new Set(fromBase)].sort();
@@ -623,12 +640,17 @@ async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null)
     if (failed) throw failed.error;
     // A test file is one whose own call lists it; every other file, fixtures and mocks included, is code.
     const bare = results.filter((result) => result.noDependents && !result.tests.includes(result.file)).map((result) => result.file);
-    if (bare.length) throw new Fallback('no-dependents', { files: bare });
-    const tests = [...new Set([...results.flatMap((result) => result.tests), ...fromBase])].sort();
+    if (bare.length) {
+      resolved = [...resolvedTests(results), ...fromBase];
+      throw new Fallback('no-dependents', { files: bare });
+    }
+    const tests = [...new Set([...resolvedTests(results), ...fromBase])].sort();
     return { verdict: 'selected', tests, groups: selectGroups(cwd, tests, change), reason: null };
   } catch (error) {
     if (!(error instanceof Fallback)) throw error;
-    return { verdict: 'full', tests: [], groups: [], reason: error.reason, ...(error.extra.files ? { files: error.extra.files } : {}) };
+    // The verdict stays `full` with its reason; the tests of the resolved files are the degraded set the policy runs.
+    const degraded = [...new Set(resolved)].sort();
+    return { verdict: 'full', tests: degraded, groups: selectGroups(cwd, degraded, change), reason: error.reason, ...(error.extra.files ? { files: error.extra.files } : {}) };
   }
 }
 
@@ -1137,9 +1159,23 @@ function cacheBypassOf(answer, cwd) {
   return { ...answer, cache_bypass: commandCacheBypass(answer.command, cwd) };
 }
 
-/** The command answer of the shared resolver, with the cache-bypass option of the runner it names. */
+/**
+ * The whole-solution compile command (I5), from the same project markers: a `package.json` build script first, then the
+ * one .NET solution or project. `null` means no build step (E6).
+ */
+function buildCommand(cwd) {
+  const pkg = packageJson(cwd);
+  if (typeof pkg?.scripts?.build === 'string') {
+    const manager = packageManager(cwd, pkg, cwd);
+    return ['npm', 'pnpm', 'yarn', 'bun'].includes(manager) ? `${manager} run build` : null;
+  }
+  const dotnet = dotnetMarkers(cwd);
+  return dotnet.length === 1 ? `dotnet build ${dotnet[0]}` : null;
+}
+
+/** The command answer of the shared resolver, with the cache-bypass option of the runner it names and the build command. */
 function resolveCommand(cwd, change) {
-  return cacheBypassOf(resolveCommandBase(cwd, change), cwd);
+  return { ...cacheBypassOf(resolveCommandBase(cwd, change), cwd), build_command: buildCommand(cwd) };
 }
 
 // ---- command line ---------------------------------------------------------
