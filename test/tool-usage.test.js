@@ -23,7 +23,7 @@ const TOOLS = [
   { name: 'file-manifest', file: 'sai/tools/file-manifest.js', kind: 'text', subcommands: ['fold', 'verify', 'format', 'writeback'] },
   { name: 'check-delta-headers', file: 'sai/tools/check-delta-headers.js', kind: 'text', subcommands: [] },
   { name: 'scenario-coverage', file: 'sai/tools/scenario-coverage.js', kind: 'text', subcommands: ['step', 'change'] },
-  { name: 'test-select', file: 'sai/tools/test-select.js', kind: 'text', subcommands: ['select', 'swap', 'restore', 'command'] },
+  { name: 'test-select', file: 'sai/tools/test-select.js', kind: 'text', subcommands: ['select', 'swap', 'restore', 'command', 'classify'] },
   { name: 'validate-backfill-drafts', file: 'sai/tools/validate-backfill-drafts.js', kind: 'json', keep: { ok: false }, subcommands: ['validate', 'check', 'order'] },
   { name: 'backfill-no-specs', file: 'sai/tools/backfill-no-specs.js', kind: 'json', keep: { ok: false }, subcommands: ['compose'] },
   { name: 'worker-report-validator', file: 'sai/tools/worker-report-validator.js', kind: 'text', subcommands: ['validate'] },

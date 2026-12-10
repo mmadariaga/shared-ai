@@ -18,6 +18,8 @@
 //                                                     path of the dirty git state recorded before the launch (the
 //                                                     uncommitted paths the run never owns, which `swap` honors)
 //   stop       {stop}                                 names the conflict stop now in progress (a positive integer)
+//   full-suite {tree}                                 records the tree hash of the last green full suite of the final
+//                                                     verification (E2 skip); a later run on the same tree skips it
 //   attempt    {obstacle}                             spends one of the obstacle's attempts
 //   escalate   {obstacle}                             the run waits for the user's answer
 //   answer     {obstacle, choice}                     `continue` resets the obstacle, `stop` stops the run
@@ -67,6 +69,13 @@ function handleEvent(ctx, current, sig) {
       return ctx.outcome(current);
     }
 
+    case 'full-suite': {
+      if (typeof sig.tree !== 'string' || !COMMIT_ID.test(sig.tree)) return ctx.reject('tree hash required');
+      if (!ctx.running) return ctx.reject('run is not running');
+      current.full_suite_tree = sig.tree;
+      return ctx.outcome(current);
+    }
+
     default:
       return null;
   }
@@ -76,7 +85,7 @@ module.exports = createRunMachine({
   machineId,
   hint: 'merge run state — no fetch',
   refs: REFS,
-  extraState: { method: '', branch: '', head: '', baseline: '', stop: '' },
+  extraState: { method: '', branch: '', head: '', baseline: '', stop: '', full_suite_tree: '' },
   handleEvent,
   onClose(current) {
     current.stop = '';

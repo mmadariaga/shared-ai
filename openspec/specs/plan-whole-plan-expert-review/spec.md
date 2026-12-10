@@ -31,7 +31,7 @@ The plan stage SHALL make a temporary commit of the plan paths before the expert
 
 ### Requirement: A failed final verification stops the run and keeps the temporary commits
 
-The plan stage SHALL run the final verification on the complete state. When the expert review is on, the expert SHALL correct a failing verification in at most three rounds. A failure after the last round SHALL stop the run with a stopped closing report that names the temporary commits, and SHALL make no final commit. With `--expert-review no`, a failing verification SHALL stop the run at once.
+The plan stage SHALL run the final verification on the complete state: the plan test acceptance and a whole-solution compile with the resolved `build_command`, skipped when that command is `null`. When the expert review is on, the expert SHALL correct a failing verification in at most three rounds. A failure after the last round SHALL stop the run with a stopped closing report that names the temporary commits, and SHALL make no final commit. With `--expert-review no`, a failing verification SHALL stop the run at once.
 
 #### Scenario: a failure after the expert's last round keeps the temporary commits
 

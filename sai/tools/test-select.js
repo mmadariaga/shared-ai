@@ -168,6 +168,12 @@ const USAGE = {
       examples: ['node sai/tools/test-select.js command --change my-change --cwd /path/to/project'],
       flags: { '--change': true, '--cwd': true },
     },
+    classify: {
+      usage: ['node sai/tools/test-select.js classify --input-file <path>'],
+      examples: ['node sai/tools/test-select.js classify --input-file conflicted-files.json'],
+      flags: { '--input-file': true },
+      required: ['--input-file'],
+    },
   },
 };
 
@@ -1173,6 +1179,34 @@ function buildCommand(cwd) {
   return dotnet.length === 1 ? `dotnet build ${dotnet[0]}` : null;
 }
 
+// ---- classify -------------------------------------------------------------
+
+// The build or dependency files of the closed list of `/sai-merge` (E12): a wrong resolution there can break the whole solution.
+// Names compare lowercased, because Windows and macOS file systems match them case-insensitively (`nuget.config`).
+const BUILD_NAMES = new Set(['package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'directory.build.props',
+  'directory.packages.props', 'global.json', 'nuget.config']);
+const BUILD_EXTENSIONS = new Set(['.lock', '.csproj', '.sln']);
+const TEST_PATH = /(^|\/)(test|tests|__tests__)\/|(^|\/)[^/]*\.tests?\/|\.(test|spec)\.[^/]+$|(^|\/)test_[^/]*$/i;
+// The suffix is case-sensitive, so `FooTests.cs` and `foo_test.go` are tests and `latest.js` or `contest.py` are not.
+const TEST_SUFFIX = /(Tests?|_test)\.[^/.]+$/;
+const CLASS_RANK = Object.freeze({ production: 3, build: 2, test: 1, other: 0 });
+
+/** The class of one repository path, in the order build, test, other (the NEVER_CODE types), production. */
+function classifyPath(file) {
+  const normalized = normalizePath(file);
+  if (BUILD_NAMES.has(path.posix.basename(normalized).toLowerCase()) || BUILD_EXTENSIONS.has(extensionOf(normalized))) return 'build';
+  if (TEST_PATH.test(normalized) || TEST_SUFFIX.test(normalized)) return 'test';
+  if (NEVER_CODE.has(extensionOf(normalized))) return 'other';
+  return 'production';
+}
+
+/** The classes of the listed paths, and the strongest one as `verdict` (production > build > test > other). */
+function classifyFiles(files) {
+  const classified = files.map((file) => ({ path: file, class: classifyPath(file) }));
+  const verdict = classified.reduce((best, entry) => (CLASS_RANK[entry.class] > CLASS_RANK[best] ? entry.class : best), 'other');
+  return { verdict, files: classified };
+}
+
 /** The command answer of the shared resolver, with the cache-bypass option of the runner it names and the build command. */
 function resolveCommand(cwd, change) {
   return { ...cacheBypassOf(resolveCommandBase(cwd, change), cwd), build_command: buildCommand(cwd) };
@@ -1226,6 +1260,9 @@ async function main(argv) {
     } else if (name === 'command') {
       if (inputFile) throw new UsageError('command takes no --input-file');
       result = resolveCommand(options.cwd, options.change);
+    } else if (name === 'classify') {
+      if (!inputFile) throw new UsageError('classify takes --input-file');
+      result = classifyFiles(readFileList(inputFile));
     } else if (name === 'swap' || name === 'restore') {
       if (inputFile) throw new UsageError(`${name} takes no --input-file`);
       result = name === 'swap' ? runSwap(options) : runRestore(options);
@@ -1245,4 +1282,4 @@ async function main(argv) {
 const discoveredAsTest = Boolean(process.env.NODE_TEST_CONTEXT) && process.argv.length <= 2;
 if (require.main === module && !discoveredAsTest) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 
-module.exports = { main, selectTests, dirtyBaselinePaths, resolveCommand, USAGE };
+module.exports = { main, selectTests, dirtyBaselinePaths, resolveCommand, classifyFiles, USAGE };
