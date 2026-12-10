@@ -162,15 +162,54 @@ test('queries exhaust pages, omit closed Projects, respect explicit independent 
   assert.equal(ready.proposal.project.id, 'P');
   assert.equal(ready.proposal.visibility, 'PUBLIC');
   assert.equal((await github.query(request, mock({ twoProjects: true }))).reason, 'project-ambiguous');
-  assert.equal((await github.query(request, mock({ noProjects: true }))).reason, 'project-required');
   await assert.rejects(async () => await github.query(request, mock({ projectError: true })), /query failed/);
   assert.equal((await github.query({ ...request, project: ready.proposal.project.url }, mock({ projectError: true }))).status, 'ready');
   await assert.rejects(async () => await github.query(request, mock({ disabled: true })), /issues disabled/);
   await assert.rejects(async () => await github.query(request, mock({ unauthenticated: true })), /not authenticated/);
   await assert.rejects(async () => await github.query(request, mock({ unavailable: true })), /unavailable/);
-  assert.equal((await github.query(request, mock({ readOnlyProject: true }))).reason, 'project-required');
+  assert.equal((await github.query(request, mock({ readOnlyProject: true }))).proposal.project, null);
   await assert.rejects(async () => await github.query({ ...request, project: ready.proposal.project.url }, mock({ closed: true })), /closed/);
   await assert.rejects(async () => await github.query({ ...request, project: ready.proposal.project.url }, mock({ readOnlyProject: true })), /not writable/);
+});
+
+test('the GitHub Project is optional: zero, one, several or declined Projects (E1-E5, E10)', async () => {
+  const none = await github.query(request, mock({ noProjects: true }));
+  assert.equal(none.status, 'ready');
+  assert.equal(none.proposal.project, null);
+  const several = await github.query(request, mock({ twoProjects: true }));
+  assert.equal(several.status, 'needs_input');
+  assert.equal(several.reason, 'project-ambiguous');
+  assert.equal(several.projects.length, 2);
+  const declinedSeveral = await github.query({ ...request, project: 'none' }, mock({ twoProjects: true }));
+  assert.equal(declinedSeveral.status, 'ready');
+  assert.equal(declinedSeveral.proposal.project, null);
+  const single = await github.query(request, mock());
+  assert.equal(single.proposal.project.id, 'P');
+  const declinedSingle = await github.query({ ...request, project: 'none' }, mock());
+  assert.equal(declinedSingle.proposal.project, null);
+  assert.notEqual(single.confirmation, declinedSingle.confirmation);
+  await assert.rejects(async () => await github.query({ ...request, project: 'none' }, mock({ disabled: true })), /issues disabled/);
+});
+
+test('publication and recovery without a Project create and verify the issue only (E7, E8, E10)', async () => {
+  const state = { noProjects: true };
+  const { input, io } = await approved(state);
+  const result = await github.publish(input, io);
+  assert.equal(result.status, 'complete');
+  assert.equal(result.project, null);
+  assert.equal(state.creations, 1);
+  assert.equal(state.insertions, undefined);
+  const withProject = await github.query(request, mock());
+  assert.equal((await github.publish({ ...input, confirmation: withProject.confirmation }, mock({ noProjects: true }))).status, 'failure_before_publication');
+  const lost = { noProjects: true, loseCreation: true };
+  const partial = await approved(lost);
+  assert.equal((await github.publish(partial.input, partial.io)).status, 'uncertain');
+  delete lost.loseCreation;
+  const recovered = await github.recover({ receipt: partial.receipt, issueUrl: 'https://github.com/code/repo/issues/5' }, partial.io);
+  assert.equal(recovered.status, 'complete');
+  assert.equal(recovered.project, null);
+  assert.equal(lost.insertions, undefined);
+  assert.equal(lost.creations, 1);
 });
 
 test('confirmation binds content, destination and visibility; absence and edits cause no mutation', async () => {
@@ -613,4 +652,17 @@ test('E11 E13: to-backlog.js reads publication.autoApprove from the project sett
   assert.equal(read('{ "publication": { "autoApprove": false } }').autoApprove, false);
   assert.equal(read('{ "publication": { "autoApprove": "yes" } }').autoApprove, false);
   assert.equal(read('{ "publication": { "autoApprove": true } }').run, 'kept');
+});
+
+test('backlog.project does not accept none; an explicit none overrides the configured Project (I1)', async () => {
+  const configured = { provider: 'github', repository: 'code/repo', project: 'https://github.com/orgs/board/projects/7' };
+  await assert.rejects(async () => await resolve({ config: { ...configured, project: 'none' } }, registry), /does not accept none/);
+  const declined = await resolve({ explicit: { project: 'none' }, config: configured }, registry);
+  assert.equal(declined.status, 'resolved');
+  assert.equal(declined.project, 'none');
+  // Only the GitHub adapter gives `none` its meaning: a provider-resolved destination keeps its own `project` handling.
+  const entry = { id: 'example', resolution: 'provider', capabilities: ['publish'], instructions: 'providers/example.md', adapter: 'to-backlog-example.js' };
+  const delegated = await resolve({ config: { provider: 'example', project: 'none' } }, { providers: [...registry.providers, entry] }, { loadAdapter: () => ({ resolve: input => ({ status: 'resolved', project: input.config.project }) }) });
+  assert.equal(delegated.status, 'resolved');
+  assert.equal(delegated.project, 'none');
 });

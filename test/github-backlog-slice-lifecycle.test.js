@@ -69,7 +69,7 @@ function fake({ native = false } = {}) {
       else if (query.includes('subIssues(first')) data = { repository: { issue: { subIssues: page(state.issues.filter(row => state.parents.get(row.number) === v.number).map(row => ({ url: row.url }))) } } };
       else if (query.includes('blockedBy(first')) data = { repository: { issue: { blockedBy: page(state.issues.filter(row => state.blockers.get(v.number)?.includes(row.number)).map(row => ({ url: row.url }))) } } };
       else if (query.includes('projectV2(number')) data = { user: { projectV2: project } };
-      else data = { viewer: { login: 'actor' }, repository: { ...repo, projectsV2: page([project]) } };
+      else data = { viewer: { login: 'actor' }, repository: { ...repo, projectsV2: page(state.noProjects ? [] : [project]) } };
       return JSON.stringify({ data });
     }
     const endpoint = args[args.indexOf('github.com') + 1];
@@ -185,6 +185,18 @@ test('partial creation has read-only recovery and approved continuation without 
   assert.equal(fixture.state.issues.length, 3);
 });
 const adds = fixture => fixture.state.calls.filter(call => call.input?.includes('addProjectV2ItemById(')).length;
+test('set publication without a Project has no project step; a Project linked later does not block recovery (E9)', async t => {
+  const fixture = fake(); fixture.request.project = 'none'; fixture.state.noProjects = true; fixture.state.lostCreation = true;
+  const { result, file } = await publish(t, fixture);
+  assert.equal(result.status, 'partial_failure');
+  assert.equal(result.pending.some(step => step.startsWith('project:')), false);
+  fixture.state.noProjects = false;
+  let recovered = await github['recover-set']({ receipt: file, identified: { 0: fixture.state.issues[0].url } }, fixture.io);
+  assert.equal(recovered.candidates.length, 0);
+  assert.equal((await github['continue-set']({ receipt: file, confirmation: recovered.continuation }, fixture.io)).status, 'complete');
+  assert.equal(fixture.state.issues.length, 3);
+  assert.equal(adds(fixture), 0);
+});
 test('one durable automatic retry covers the complete set and exhaustion survives recovery', async t => {
   const fixture = fake(); fixture.state.insertionError = 'Permission denied';
   const { file } = await publish(t, fixture);

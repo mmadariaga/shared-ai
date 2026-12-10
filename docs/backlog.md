@@ -15,7 +15,7 @@ provider CLI. They never install tools or change authentication for you.
 
 | Provider | CLI | Import reference | New publication |
 |----------|-----|------------------|-----------------|
-| GitHub.com | `gh` | `https://github.com/owner/repo/issues/123` or `/owner/repo/issues/123` | Repository issue plus insertion into a writable GitHub Project |
+| GitHub.com | `gh` | `https://github.com/owner/repo/issues/123` or `/owner/repo/issues/123` | Repository issue, plus insertion into a writable GitHub Project when one is chosen (optional) |
 | GitLab, including self-hosted | `glab` | Full project `/-/issues/123` or `/-/work_items/123` URL | Project issue, without board insertion |
 | Azure DevOps Services | Azure CLI + azure-devops extension | `https://dev.azure.com/org/project/_workitems/edit/123` or the legacy `https://org.visualstudio.com/project/_workitems/edit/123` | Azure Boards work item of a type selected for this invocation |
 
@@ -159,6 +159,12 @@ remotes. Git hosting does not override an explicit backlog provider. For example
 {"provider":"github","repository":"owner/repo","project":"https://github.com/orgs/board-owner/projects/1"}
 ```
 
+On GitHub the Project is optional. Without an explicit Project, a repository with
+no writable Project creates the issue without one; with several, the proposal
+offers a "no Project" choice next to them. Request no Project explicitly with
+`"project":"none"`, which overrides `backlog.project`; that setting does not accept
+`none`. The proposal shows when the issue will have no Project.
+
 GitLab uses its project address as `repository`. Azure can use `provider:
 "azuredevops"`, an HTTPS Services `organization` URL, and a team `project` name;
 the work-item type is selected per invocation, not stored as a default. Required
@@ -185,5 +191,6 @@ and approval.
 Keep the local receipt and item link when publication is partial or uncertain.
 Recovery verifies existing outcomes and never recreates an item automatically.
 For GitHub, a created issue with failed Project insertion is retained, and only
-the pending insertion may be retried. Linux publication uses a private temporary
+the pending insertion may be retried. An issue created without a Project has no
+insertion step to retry. Linux publication uses a private temporary
 directory; receipts contain the approved content and should be kept private.

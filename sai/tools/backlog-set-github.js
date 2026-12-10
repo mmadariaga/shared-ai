@@ -34,8 +34,8 @@ async function allIssues(receipt, io) {
   return await adapter().pages(async cursor => await adapter().api(io, 'query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor){nodes{id number url title body author{login}} pageInfo{hasNextPage endCursor}}}}', { owner, name, cursor }), data => data.repository?.issues);
 }
 async function checkDestination(receipt, io) {
-  const current = await adapter().inspect({ repository: receipt.proposal.repository, project: receipt.proposal.project.url }, io);
-  if (current.actor !== receipt.actor || current.repo.id !== receipt.proposal.repositoryId || current.repo.visibility !== receipt.proposal.visibility || current.projects[0]?.id !== receipt.proposal.project.id) throw new Error('Publication identity, destination or visibility changed; stop for renewed review');
+  const current = await adapter().inspect({ repository: receipt.proposal.repository, project: adapter().projectRequest(receipt.proposal) }, io);
+  if (current.actor !== receipt.actor || current.repo.id !== receipt.proposal.repositoryId || current.repo.visibility !== receipt.proposal.visibility || (receipt.proposal.project && current.projects[0]?.id !== receipt.proposal.project.id)) throw new Error('Publication identity, destination or visibility changed; stop for renewed review');
 }
 function relationBody(receipt, index) {
   const upper = index ? null : receipt.proposal.origin?.child_of;
@@ -47,7 +47,7 @@ function relationBody(receipt, index) {
   return `${receipt.items[index].description}\n\n${links.join('\n')}\n${identity.encode(value)}`;
 }
 function report(receipt, message) {
-  const pending = receipt.items.flatMap((item, index) => [!item.issue && `create:${index}`, !item.project && `project:${index}`, !item.relations && `references:${index}`, index && receipt.proposal.hierarchy === 'native' && !item.hierarchy && `hierarchy:${index}`, ...(index && receipt.proposal.dependencies === 'native' ? receipt.proposal.slices[index - 1].depends_on.filter(name => !item.dependencies?.includes(name)).map(name => `dependency:${index}:${name}`) : [])].filter(Boolean));
+  const pending = receipt.items.flatMap((item, index) => [!item.issue && `create:${index}`, !item.project && receipt.proposal.project && `project:${index}`, !item.relations && `references:${index}`, index && receipt.proposal.hierarchy === 'native' && !item.hierarchy && `hierarchy:${index}`, ...(index && receipt.proposal.dependencies === 'native' ? receipt.proposal.slices[index - 1].depends_on.filter(name => !item.dependencies?.includes(name)).map(name => `dependency:${index}:${name}`) : [])].filter(Boolean));
   const adopted = receipt.items.find(item => item.origin);
   return { status: pending.length || message ? 'partial_failure' : 'complete', created: receipt.items.filter(item => item.issue && !item.origin).map(item => item.issue), ...(adopted ? { origin: adopted.issue } : {}), pending, representation: { hierarchy: receipt.proposal.hierarchy, dependencies: receipt.proposal.dependencies }, correspondence: pending.length || message ? null : identity.decode(relationBody(receipt, 0)), ...(message ? { message } : {}) };
 }
@@ -69,7 +69,7 @@ async function perform(receipt, file, io) {
         const found = (await allIssues(receipt, io)).find(issue => issue.id === created.id);
         if (!found || found.title !== item.title || found.body !== item.description) throw new Error('Created issue content could not be verified');
       }
-      if (!item.project) {
+      if (!item.project && receipt.proposal.project) {
         const { project } = receipt.proposal;
         await adapter().ensureMembership(io, project.id, item.issue.id);
         item.project = true; save(file, receipt);
@@ -172,7 +172,7 @@ async function recover(request, io) {
       if (!current || current.title !== item.title || !origin.bodies(item, expected).includes(current.body)) throw new Error('Existing result diverged; no continuation is authorized');
       item.relations = current.body === expected && expected !== item.description;
       // An existing origin keeps its own Project membership; only published children are added.
-      item.project = item.origin || !!await adapter().membership(io, receipt.proposal.project.id, item.issue.id);
+      item.project = item.origin || !receipt.proposal.project || !!await adapter().membership(io, receipt.proposal.project.id, item.issue.id);
       if (index && receipt.proposal.hierarchy === 'native') {
         try { item.hierarchy = (await subIssues(`repos/${receipt.proposal.repository}/issues/${receipt.items[0].issue.number}/sub_issues`, io)).some(issue => issue.html_url === item.issue.url); }
         catch (error) {
