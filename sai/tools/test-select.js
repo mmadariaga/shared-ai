@@ -30,7 +30,7 @@
  *   `git status --porcelain` printed them. The run never owns them.
  *
  * Usage:
- *   node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--cwd <project-root>]
+ *   node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--index-timeout-ms <n>] [--cwd <project-root>]
  *   node sai/tools/test-select.js swap --record <path> --dirty-baseline <path> [--parent-branch <branch> | --base <sha>] [--paths-file <path>] [--cwd <project-root>]
  *   node sai/tools/test-select.js restore --record <path> [--cwd <project-root>]
  *   node sai/tools/test-select.js command [--change <name>] [--cwd <project-root>]
@@ -64,6 +64,20 @@
  * one more `--timeout-ms` deadline. It uses only the public codegraph CLI and
  * never opens `.codegraph/codegraph.db`. Paths under `openspec/` are plan
  * artifacts, not code, and are left out of the list.
+ *
+ * Recovery. A transient fallback (`sync-failed`, `codegraph-error`, `timeout`,
+ * `invalid-output`, `unindexed-file`) is attempted once more, the whole selection
+ * again with its own `--timeout-ms` deadline; the result then carries `retried:
+ * true` and `first_reason`. A `stale-index` verdict is remedied by its cause,
+ * only when `.codegraph/` exists: a rebuild in progress is waited out, an index
+ * that needs a rebuild (an older extractor, a reindex, incomplete files, a state
+ * other than complete) is rebuilt with `codegraph index`, and pending changes are
+ * synced. The `index` and the wait share one budget, `--index-timeout-ms`
+ * (600000 by default). The selection then runs once more, and the result carries
+ * `remediation: {action, outcome}`, outcome `done` or the reason the remedy failed.
+ * A remedy that does not finish leaves the selection `full`, with the first run's
+ * degraded set. A selection runs at most twice: a run after a retry or a remedy
+ * reports its own result. No index is ever created.
  *
  * A file the run deleted (absent from the working tree and from the codegraph
  * index) lost its place in the graph at the sync, so its tests come from the
@@ -131,7 +145,11 @@ const usageKit = require('./usage');
 const { makeTempDir, removeInside, TempRootError, harnessFromInstalledPath } = require('./temp-root.js');
 
 const DEFAULT_TIMEOUT_MS = 60000;
+const DEFAULT_INDEX_TIMEOUT_MS = 600000;
+const REMEDY_POLL_MS = 2000;
 const AFFECTED_DEPTH = 2;
+// The reasons one internal retry recovers from; the other fallbacks are final.
+const TRANSIENT_REASONS = new Set(['sync-failed', 'codegraph-error', 'timeout', 'invalid-output', 'unindexed-file']);
 const AFFECTED_CONCURRENCY = 4;
 const RECORD_VERSION = 1;
 
@@ -146,9 +164,9 @@ class Fallback extends Error {
 const USAGE = {
   subcommands: {
     select: {
-      usage: ['node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--cwd <project-root>]'],
+      usage: ['node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--index-timeout-ms <n>] [--cwd <project-root>]'],
       examples: ['node sai/tools/test-select.js select --input-file changed-files.json --cwd /path/to/project'],
-      flags: { '--input-file': true, '--change': true, '--base': true, '--timeout-ms': true, '--cwd': true },
+      flags: { '--input-file': true, '--change': true, '--base': true, '--timeout-ms': true, '--index-timeout-ms': true, '--cwd': true },
       required: ['--input-file'],
     },
     swap: {
@@ -590,8 +608,72 @@ function resolvedTests(results) {
     .flatMap((result) => result.tests);
 }
 
-async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null) {
+/**
+ * The remedy a `stale-index` status calls for, by its cause, or null when none applies. A rebuild in progress is waited
+ * out; an index that needs a rebuild (an older extractor, a reindex, incomplete files, a non-complete state) is rebuilt;
+ * pending changes are synced.
+ */
+function remedyOf(status) {
+  if (status.rebuildInProgress === true) return 'wait';
+  const index = status.index && typeof status.index === 'object' ? status.index : null;
+  if (index && (index.reindexRecommended === true || index.builtWithExtractionVersion !== index.currentExtractionVersion
+    || index.state !== 'complete' || Number(index.filesNeedingReindex) > 0)) return 'index';
+  if (Object.values(status.pendingChanges || {}).some((count) => Number(count) > 0)) return 'sync';
+  return null;
+}
+
+/**
+ * Remedies a `stale-index` selection by its cause. `codegraph index` and the rebuild wait share one budget of
+ * `indexTimeoutMs`; the sync keeps `timeoutMs`. Only a `.codegraph/` that already exists reaches this (the first run
+ * checked it before its `stale-index` verdict), so no index is ever created. Returns `{action, outcome}`, outcome `done` or the reason the remedy failed.
+ */
+async function remediate(status, cwd, { timeoutMs, indexTimeoutMs }) {
+  const action = remedyOf(status);
+  if (!action) return null;
+  const deadline = Date.now() + indexTimeoutMs;
+  try {
+    if (action === 'sync') {
+      codegraph(['sync'], { cwd, timeoutMs, failure: 'sync-failed' });
+    } else if (action === 'index') {
+      codegraph(['index'], { cwd, timeoutMs: indexTimeoutMs, failure: 'index-failed' });
+    } else {
+      for (;;) {
+        const current = codegraphJson(['status', '--json'], { cwd, timeoutMs: remaining(deadline) });
+        if (!current || typeof current !== 'object') throw new Fallback('invalid-output');
+        if (current.rebuildInProgress !== true) break;
+        await new Promise((resolve) => setTimeout(resolve, Math.min(REMEDY_POLL_MS, Math.max(0, deadline - Date.now()))));
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof Fallback)) throw error;
+    return { action, outcome: error.reason };
+  }
+  return { action, outcome: 'done' };
+}
+
+/**
+ * The selection with its recovery: one retry for a transient fallback, and one remedy for a `stale-index` one. The run
+ * after a retry or a remedy reports its own result and triggers nothing further.
+ */
+async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null, indexTimeoutMs = DEFAULT_INDEX_TIMEOUT_MS) {
   if (allFiles.length === 0) return { verdict: 'selected', tests: [], groups: [], reason: null };
+  const probe = {};
+  const first = await runSelection(allFiles, cwd, timeoutMs, base, change, probe);
+  if (first.verdict === 'selected') return first;
+  if (TRANSIENT_REASONS.has(first.reason)) {
+    const second = await runSelection(allFiles, cwd, timeoutMs, base, change, {});
+    return { ...second, retried: true, first_reason: first.reason };
+  }
+  if (first.reason !== 'stale-index' || !probe.status) return first;
+  const remediation = await remediate(probe.status, cwd, { timeoutMs, indexTimeoutMs });
+  if (!remediation) return first;
+  // A remedy that does not finish within its budget leaves the selection untrusted, with the degraded set of the first run.
+  if (remediation.outcome !== 'done') return { ...first, remediation };
+  return { ...(await runSelection(allFiles, cwd, timeoutMs, base, change, {})), remediation };
+}
+
+/** One selection run: `codegraph sync`, then the graph's answer, or the fallback that makes the verdict `full`. */
+async function runSelection(allFiles, cwd, timeoutMs, base, change, probe) {
   const options = { cwd, timeoutMs };
   let files = allFiles;
   // The degraded set of a `full` verdict (I3): the tests of the files that resolved before the fallback.
@@ -603,6 +685,7 @@ async function selectTests(allFiles, cwd, timeoutMs, base = null, change = null)
 
     const status = codegraphJson(['status', '--json'], options);
     if (!status || typeof status !== 'object') throw new Fallback('invalid-output');
+    probe.status = status;
     if (status.initialized === false) throw new Fallback('no-index');
     const pending = status.pendingChanges;
     if (!pending || typeof pending !== 'object') throw new Fallback('invalid-output');
@@ -1217,7 +1300,7 @@ function resolveCommand(cwd, change) {
 function parse(argv) {
   const { argv: rest, inputFile } = extractInputFile(argv);
   const positional = [];
-  const options = { cwd: process.cwd(), record: null, dirtyBaseline: null, parentBranch: null, base: null, pathsFile: null, change: null, timeoutMs: DEFAULT_TIMEOUT_MS };
+  const options = { cwd: process.cwd(), record: null, dirtyBaseline: null, parentBranch: null, base: null, pathsFile: null, change: null, timeoutMs: DEFAULT_TIMEOUT_MS, indexTimeoutMs: DEFAULT_INDEX_TIMEOUT_MS };
   const value = (i, flag) => {
     if (!rest[i + 1] || rest[i + 1].startsWith('--')) throw new UsageError(`value required for ${flag}`);
     return rest[i + 1];
@@ -1235,6 +1318,13 @@ function parse(argv) {
         const ms = Number(value(i, '--timeout-ms'));
         if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--timeout-ms takes a positive integer');
         options.timeoutMs = ms;
+        i += 1;
+        break;
+      }
+      case '--index-timeout-ms': {
+        const ms = Number(value(i, '--index-timeout-ms'));
+        if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--index-timeout-ms takes a positive integer');
+        options.indexTimeoutMs = ms;
         i += 1;
         break;
       }
@@ -1256,7 +1346,7 @@ async function main(argv) {
     let result;
     if (name === 'select') {
       if (options.parentBranch || options.pathsFile || options.record || options.dirtyBaseline) throw new UsageError('select takes --base, not --parent-branch, --paths-file, --record, or --dirty-baseline');
-      result = await selectTests(readFileList(inputFile), options.cwd, options.timeoutMs, options.base ? resolveBase(options.cwd, options.base) : null, options.change);
+      result = await selectTests(readFileList(inputFile), options.cwd, options.timeoutMs, options.base ? resolveBase(options.cwd, options.base) : null, options.change, options.indexTimeoutMs);
     } else if (name === 'command') {
       if (inputFile) throw new UsageError('command takes no --input-file');
       result = resolveCommand(options.cwd, options.change);

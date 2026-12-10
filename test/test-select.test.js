@@ -40,12 +40,17 @@ if (!process.stdin.isTTY) { try { stdin = fs.readFileSync(0, 'utf8'); } catch (e
 const walk = (dir, prefix = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
   ? walk(dir + '/' + entry.name, prefix + entry.name + '/') : [prefix + entry.name]));
 const seen = name === 'init' ? walk(process.cwd()).sort() : undefined;
+// A list answers the calls of one command in turn: the Nth call of that command takes the Nth entry, the last one repeats.
+const earlier = process.env.FAKE_CODEGRAPH_LOG && fs.existsSync(process.env.FAKE_CODEGRAPH_LOG)
+  ? fs.readFileSync(process.env.FAKE_CODEGRAPH_LOG, 'utf8').split('\\n').filter(Boolean).filter((line) => JSON.parse(line).args[0] === name).length
+  : 0;
+const turn = (value) => (Array.isArray(value) ? value[Math.min(earlier, value.length - 1)] : value);
 if (process.env.FAKE_CODEGRAPH_LOG) fs.appendFileSync(process.env.FAKE_CODEGRAPH_LOG, JSON.stringify({ args, stdin, cwd: process.cwd(), seen }) + '\\n');
 // Outside the project (the base export), files answers config.baseFiles when there is one.
 const atBase = process.env.FAKE_PROJECT && require('path').resolve(process.cwd()) !== require('path').resolve(process.env.FAKE_PROJECT);
 // An affected call answers per file (config.perFile, keyed by the file on stdin) before it falls back to config.affected.
 const answer = (name === 'affected' && config.perFile && config.perFile[stdin.trim()])
-  || (name === 'files' && atBase && config.baseFiles) || config[name] || {};
+  || (name === 'files' && atBase && config.baseFiles) || turn(config[name]) || {};
 const started = Date.now();
 if (answer.sleep) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, answer.sleep);
 if (name === 'affected' && process.env.FAKE_CODEGRAPH_TIMES) fs.appendFileSync(process.env.FAKE_CODEGRAPH_TIMES, JSON.stringify({ started, ended: Date.now() }) + '\\n');
@@ -158,14 +163,16 @@ test('E2: a failing sync runs the full suite with sync-failed', (t) => {
   const f = selectFixture(t);
   const { status, report } = f.select(['src/a.js'], { ...HAPPY, sync: { exit: 1 } });
   assert.equal(status, 0);
-  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'sync-failed' });
-  assert.deepEqual(f.calls().map((call) => call.args[0]), ['sync']);
+  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'sync-failed', retried: true, first_reason: 'sync-failed' });
+  assert.deepEqual(f.calls().map((call) => call.args[0]), ['sync', 'sync']);
 });
 
-test('E2: pending changes after the sync run the full suite with stale-index', (t) => {
+test('E2: pending changes after the sync run are synced once and the selection runs again, with stale-index when still pending', (t) => {
   const f = selectFixture(t);
-  const config = { ...HAPPY, status: { json: { initialized: true, pendingChanges: { added: 0, modified: 2, removed: 0 } } } };
-  assert.deepEqual(f.select(['src/a.js'], config).report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index' });
+  const pending = { json: { initialized: true, pendingChanges: { added: 0, modified: 2, removed: 0 } } };
+  const config = { ...HAPPY, status: pending };
+  assert.deepEqual(f.select(['src/a.js'], config).report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index', remediation: { action: 'sync', outcome: 'done' } });
+  assert.equal(f.calls().filter((call) => call.args[0] === 'sync').length, 3, 'one sync per run, and one remedy sync');
 });
 
 test('E3: a changed file of an indexed type that the index lacks runs the full suite and names it, with the tests of the resolved files', (t) => {
@@ -175,11 +182,12 @@ test('E3: a changed file of an indexed type that the index lacks runs the full s
   const { report } = f.select(['src/a.js', 'src/new.js', 'test/new.test.js']);
   assert.equal(report.verdict, 'full');
   assert.equal(report.reason, 'unindexed-file');
+  assert.equal(report.first_reason, 'unindexed-file');
   assert.deepEqual(report.files, ['src/new.js', 'test/new.test.js']);
   // I3: the indexed file still resolves, so its dependents form the degraded set.
   assert.deepEqual(report.tests, ['test/a.test.js', 'test/b.test.js']);
   const affected = f.calls().filter((call) => call.args[0] === 'affected');
-  assert.deepEqual(affected.map((call) => call.stdin.trim()), ['src/a.js'], 'only the indexed file is asked about');
+  assert.deepEqual(affected.map((call) => call.stdin.trim()), ['src/a.js', 'src/a.js'], 'only the indexed file is asked about, in the run and its retry');
 });
 
 test('E3 I4: a file of a type the index never holds stays out of the selection and never causes unindexed-file', (t) => {
@@ -329,8 +337,8 @@ test('E4: a call that exceeds its timeout runs the full suite with timeout', (t)
   const f = selectFixture(t);
   const started = Date.now();
   const { report } = f.select(['src/a.js'], { ...HAPPY, affected: { sleep: 5000 } }, ['--timeout-ms', '400']);
-  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'timeout' });
-  assert.ok(Date.now() - started < 4500, 'the call was cut at its timeout');
+  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'timeout', retried: true, first_reason: 'timeout' });
+  assert.ok(Date.now() - started < 4500 * 2, 'each run was cut at its timeout');
 });
 
 test('E4: output that is not valid JSON runs the full suite with invalid-output', (t) => {
@@ -373,16 +381,16 @@ test('E1 I1: select always asks affected at depth 2, and no option or environmen
 test('E2: each stale-index signal of the status index block runs the full suite with stale-index', (t) => {
   const f = selectFixture(t);
   const stale = [
-    ['reindexRecommended', { ...INDEX, reindexRecommended: true }, {}],
-    ['older extractor', { ...INDEX, builtWithExtractionVersion: 24 }, {}],
-    ['state null', { ...INDEX, state: null }, {}],
-    ['state other than complete', { ...INDEX, state: 'rebuilding' }, {}],
-    ['filesNeedingReindex', { ...INDEX, filesNeedingReindex: 3 }, {}],
-    ['rebuildInProgress', INDEX, { rebuildInProgress: true }],
+    ['reindexRecommended', { ...INDEX, reindexRecommended: true }, {}, { action: 'index', outcome: 'done' }],
+    ['older extractor', { ...INDEX, builtWithExtractionVersion: 24 }, {}, { action: 'index', outcome: 'done' }],
+    ['state null', { ...INDEX, state: null }, {}, { action: 'index', outcome: 'done' }],
+    ['state other than complete', { ...INDEX, state: 'rebuilding' }, {}, { action: 'index', outcome: 'done' }],
+    ['filesNeedingReindex', { ...INDEX, filesNeedingReindex: 3 }, {}, { action: 'index', outcome: 'done' }],
+    ['rebuildInProgress', INDEX, { rebuildInProgress: true }, { action: 'wait', outcome: 'timeout' }],
   ];
-  for (const [label, index, extra] of stale) {
-    const { report } = f.select(['src/a.js'], { ...HAPPY, ...statusWith(index, extra) });
-    assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index' }, label);
+  for (const [label, index, extra, remediation] of stale) {
+    const { report } = f.select(['src/a.js'], { ...HAPPY, ...statusWith(index, extra) }, ['--index-timeout-ms', '300']);
+    assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index', remediation }, label);
   }
   assert.equal(f.select(['src/a.js'], { ...HAPPY, ...statusWith(INDEX) }).report.verdict, 'selected');
 });
@@ -505,10 +513,87 @@ test('E8 I4: --timeout-ms is one deadline for the whole set of per-file calls, a
   };
   const started = Date.now();
   const { report } = f.select(names, config, ['--timeout-ms', '1100']);
-  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'timeout' });
+  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'timeout', retried: true, first_reason: 'timeout' });
   assert.ok(Date.now() - started < 5000, 'the run ended at its deadline');
   // Each call alone is shorter than the timeout: a per-call timeout would have let all of them finish.
   assert.equal(f.select(names.slice(0, 2), config, ['--timeout-ms', '1100']).report.verdict, 'selected');
+});
+
+test('R1: a transient failure is retried once, and the retry that succeeds is trusted and records its first reason', (t) => {
+  const f = selectFixture(t);
+  const { report } = f.select(['src/a.js'], { ...HAPPY, sync: [{ exit: 1 }, {}] });
+  assert.equal(report.verdict, 'selected');
+  assert.equal(report.retried, true);
+  assert.equal(report.first_reason, 'sync-failed');
+  assert.deepEqual(f.calls().map((call) => call.args[0]), ['sync', 'sync', 'status', 'files', 'affected']);
+});
+
+test('R1: a retry that fails again stays untrusted, and the selection runs at most twice', (t) => {
+  const f = selectFixture(t);
+  const { report } = f.select(['src/a.js'], { ...HAPPY, affected: { exit: 3 } });
+  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'codegraph-error', retried: true, first_reason: 'codegraph-error' });
+  assert.equal(f.calls().filter((call) => call.args[0] === 'affected').length, 2);
+});
+
+test('R2: a stale index remedied by a sync that clears the cause runs the selection again and is trusted', (t) => {
+  const f = selectFixture(t);
+  const pending = { json: { initialized: true, pendingChanges: { added: 0, modified: 1, removed: 0 } } };
+  const { report } = f.select(['src/a.js'], { ...HAPPY, status: [pending, HAPPY.status] });
+  assert.equal(report.verdict, 'selected');
+  assert.deepEqual(report.remediation, { action: 'sync', outcome: 'done' });
+  assert.equal(report.retried, undefined, 'a remedy is not a retry');
+});
+
+test('R2: an index that needs a rebuild is rebuilt with codegraph index, and never created when .codegraph is absent', (t) => {
+  const f = selectFixture(t);
+  const stale = { json: { initialized: true, pendingChanges: { added: 0, modified: 0, removed: 0 }, index: { ...INDEX, builtWithExtractionVersion: 24 } } };
+  const { report } = f.select(['src/a.js'], { ...HAPPY, status: [stale, HAPPY.status] });
+  assert.equal(report.verdict, 'selected');
+  assert.deepEqual(report.remediation, { action: 'index', outcome: 'done' });
+  assert.equal(f.calls().filter((call) => call.args[0] === 'index').length, 1);
+  const absent = selectFixture(t, { indexed: false });
+  assert.equal(absent.select(['src/a.js'], { ...HAPPY, status: stale }).report.reason, 'no-index');
+  assert.equal(absent.calls().filter((call) => call.args[0] === 'index').length, 0);
+});
+
+test('R2: a rebuild in progress is waited out within --index-timeout-ms, and a wait that ends untrusted is not retried', (t) => {
+  const f = selectFixture(t);
+  const started = Date.now();
+  const busy = { json: { initialized: true, pendingChanges: { added: 0, modified: 0, removed: 0 }, rebuildInProgress: true, index: INDEX } };
+  const { report } = f.select(['src/a.js'], { ...HAPPY, status: busy }, ['--index-timeout-ms', '700']);
+  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index', remediation: { action: 'wait', outcome: 'timeout' } });
+  assert.ok(Date.now() - started < 4000, 'the wait stopped at its budget');
+});
+
+test('R2: a rebuild that finishes within the budget lets the selection run again and be trusted', (t) => {
+  const f = selectFixture(t);
+  const busy = { json: { initialized: true, pendingChanges: { added: 0, modified: 0, removed: 0 }, rebuildInProgress: true, index: INDEX } };
+  const { report } = f.select(['src/a.js'], { ...HAPPY, status: [busy, HAPPY.status] }, ['--index-timeout-ms', '10000']);
+  assert.equal(report.verdict, 'selected');
+  assert.deepEqual(report.remediation, { action: 'wait', outcome: 'done' });
+});
+
+test('R2 E8: a codegraph index that fails or outlasts --index-timeout-ms leaves the selection untrusted, without a second run', (t) => {
+  const stale = { json: { initialized: true, pendingChanges: { added: 0, modified: 0, removed: 0 }, index: { ...INDEX, builtWithExtractionVersion: 24 } } };
+  for (const [label, index, flags, outcome] of [
+    ['failed', { exit: 1 }, [], 'index-failed'],
+    ['over budget', { sleep: 5000 }, ['--index-timeout-ms', '400'], 'timeout'],
+  ]) {
+    const f = selectFixture(t);
+    const started = Date.now();
+    const { report } = f.select(['src/a.js'], { ...HAPPY, status: [stale, HAPPY.status], index }, flags);
+    assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index', remediation: { action: 'index', outcome } }, label);
+    assert.equal(f.calls().filter((call) => call.args[0] === 'status').length, 1, `${label}: no second run`);
+    assert.ok(Date.now() - started < 4500, `${label}: the index stopped at its budget`);
+  }
+});
+
+test('R2: a stale index that a remedy leaves stale is reported by the second run and not remedied again', (t) => {
+  const f = selectFixture(t);
+  const stale = { json: { initialized: true, pendingChanges: { added: 0, modified: 0, removed: 0 }, index: { ...INDEX, reindexRecommended: true } } };
+  const { report } = f.select(['src/a.js'], { ...HAPPY, status: stale });
+  assert.deepEqual(report, { verdict: 'full', tests: [], groups: [], reason: 'stale-index', remediation: { action: 'index', outcome: 'done' } });
+  assert.equal(f.calls().filter((call) => call.args[0] === 'index').length, 1);
 });
 
 test('I1: plan artifacts under openspec/ are not code and never force the full suite', (t) => {
