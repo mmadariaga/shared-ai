@@ -46,7 +46,7 @@ test('the coordinator is one goal-driven card that loads only eight policies and
   for (const heading of ['## Goal', '## Start', '## A conflict stop', '## Final', '## Obstacles', '## Run state', '## Resuming', '## Close']) {
     assert.ok(card.includes(heading), heading);
   }
-  assert.ok(card.length < 33500, 'the coordinator stays a short goal-driven card');
+  assert.ok(card.length < 36000, 'the coordinator stays a short goal-driven card');
 });
 
 test('the wrappers load the harness fetch skill and the coordinator directly, with no boot adapter or bootstrap', () => {

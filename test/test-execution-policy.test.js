@@ -32,10 +32,26 @@ test('E2 to E9, E13: one policy is the single source of how the three commands c
   }
 });
 
-test('E13: each command reports every test run with its selection result and that the full-suite run belongs to CI', () => {
+test('E13: each command reports every test run with its selection result and the full-suite result or why none ran', () => {
   assert.match(read('sai/commands/implement/coordinator.md'), /`selected` with the number of tests, or `full` with the reason[\s\S]{0,120}a statement that the full suite runs in the calling command's final verification/);
-  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`selected N` or `full <reason>`[\s\S]{0,700}the routine full-suite run belongs to CI/);
-  assert.match(read('sai/commands/merge/coordinator.md'), /`selected N` or `full <reason>`[\s\S]{0,200}the routine full-suite run belongs to CI/);
+  const direct = read('sai/commands/explore/direct-build-coordinator.md');
+  const merge = read('sai/commands/merge/coordinator.md');
+  assert.match(direct, /`selected N` or `full <reason>`[\s\S]{0,700}the Step 6d full-suite result, or why none ran/);
+  assert.match(merge, /`selected N` or `full <reason>`[\s\S]{0,200}the full-suite result or why none ran/);
+  for (const card of [direct, merge]) assert.doesNotMatch(card, /the routine full-suite run belongs to CI/);
+});
+
+test('I9, E12: classify sorts each conflicted file as build, test, other, or production, and the strongest class is the verdict', () => {
+  const { classifyFiles } = require('../sai/tools/test-select.js');
+  const classes = (files) => classifyFiles(files).files.map((entry) => entry.class);
+  assert.deepEqual(classes(['package.json', 'yarn.lock', 'App.csproj', 'NuGet.Config']), ['build', 'build', 'build', 'build']);
+  assert.deepEqual(classes(['src/app.test.js', 'tests/x.py', 'App.Tests/Foo.cs', 'FooTests.cs', 'foo_test.go']), ['test', 'test', 'test', 'test', 'test']);
+  assert.deepEqual(classes(['docs/a.md', 'openspec/changes/x/specs/y/spec.md']), ['other', 'other']);
+  assert.deepEqual(classes(['src/latest.js', 'src/contest.py', 'src/a.ts']), ['production', 'production', 'production']);
+  assert.equal(classifyFiles(['tests/x.py', 'docs/a.md']).verdict, 'test');
+  assert.equal(classifyFiles(['tests/x.py', 'yarn.lock']).verdict, 'build');
+  assert.equal(classifyFiles(['yarn.lock', 'src/a.ts']).verdict, 'production');
+  assert.equal(classifyFiles([]).verdict, 'other');
 });
 
 test('I7, E1: the commands hand the executor exact command lines and keep their own scope', () => {
@@ -45,7 +61,7 @@ test('I7, E1: the commands hand the executor exact command lines and keep their 
   assert.match(direct, /untracked and unstaged files included/);
   assert.doesNotMatch(direct, /run the project's full test suite|temporary detached `git worktree`/);
   assert.match(read('sai/commands/implement/coordinator.md'), /After the last step, this segment runs no test\./);
-  assert.match(read('sai/commands/merge/coordinator.md'), /the tests related to the files that differ between the pre-launch `HEAD` and the final tree/);
+  assert.match(read('sai/commands/merge/coordinator.md'), /the tests related to the conflicted files/);
 });
 
 test('I1 I3 I6 I7 E1 E3 E5 E7: the policy groups the selection per package, runs one line per group, and bypasses a cache only at Close', () => {

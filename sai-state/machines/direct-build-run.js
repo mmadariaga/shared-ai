@@ -17,7 +17,8 @@
 //                                           step-6c, step-6d, step-7, step-8
 //   field        {field, value}             field: base_sha | slice_snapshot | route (no-specs | worker) |
 //                                           temp_head (the last temporary commit) | squash_from (HEAD before
-//                                           the final squash) | fix_rounds (Step 6c feedback rounds) |
+//                                           the final squash) | full_suite_tree (the tree hash of the last green
+//                                           full suite of Step 6d) | fix_rounds (Step 6c feedback rounds) |
 //                                           verify_rounds (Step 6d correction rounds) | gate_rounds
 //   expert_review {value}                   closed choice: no | auto | ask ('' until answered); an explicit
 //                                           later value replaces the recorded one
@@ -66,8 +67,8 @@ const ORDER_RESULTS = Object.freeze(['done', 'no-effect', 'uncertain']);
 const GRANTS = Object.freeze(['stage-one-commit', 'stage-two-commit', 'final-commit']);
 const ROUTES = Object.freeze(['no-specs', 'worker']);
 const COUNTERS = Object.freeze(['fix_rounds', 'verify_rounds', 'gate_rounds']);
-const COMMIT_FIELDS = Object.freeze(['base_sha', 'temp_head', 'squash_from']);
-const FIELDS = Object.freeze(['base_sha', 'slice_snapshot', 'route', 'temp_head', 'squash_from'].concat(COUNTERS));
+const COMMIT_FIELDS = Object.freeze(['base_sha', 'temp_head', 'squash_from', 'full_suite_tree']);
+const FIELDS = Object.freeze(['base_sha', 'slice_snapshot', 'route', 'temp_head', 'squash_from', 'full_suite_tree'].concat(COUNTERS));
 const COMMIT_ID = /^[0-9a-f]{7,64}$/;
 const NOT_APPLICABLE = 'n/a';
 
@@ -232,6 +233,7 @@ const machine = createRunMachine({
     route: '',
     temp_head: '',
     squash_from: '',
+    full_suite_tree: '',
     fix_rounds: '0',
     verify_rounds: '0',
     gate_rounds: '0',

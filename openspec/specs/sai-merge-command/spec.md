@@ -796,11 +796,11 @@ The merge coordinator SHALL resolve the test command once, before the launch, wi
 
 ### Requirement: Merge verification runs related tests on the final tree
 
-The tests SHALL run once on the final tree, after the resolution is staged for a merge and after the last stop for a rebase, never per stop, and after the final-tree review. The test set SHALL be the tests related to the files that differ between the pre-launch `HEAD` and the final tree, deletions included, selected with `test-select.js select`, and the coordinator SHALL build one exact command line per group of the selection from that group's `command`, its `scoping_idiom`, and the group's `tests`, prefixing `cd <dir> && ` for a group whose `dir` is not `.`, and SHALL run them with `merge.js verify --command '<line>' --record <file>`, repeating `--command` once per group: every line runs and the verification fails when any line fails. An `unavailable` verify result SHALL be the obstacle `test-command`. Each failing test SHALL be classified under `sai/policies/test-execution.md` against the pre-launch `HEAD`: rerun once with `merge.js verify`, then run at the pre-launch `HEAD` through `test-select.js swap --base <pre-launch HEAD> --paths-file <the changed paths>` and `restore`, leaving the index that holds the resolution unchanged; a `restore` that answers `failed` SHALL block the run. Flaky and pre-existing failures SHALL be reported and SHALL NOT block. Only a new failure SHALL block: it SHALL be the obstacle `new-failure`, corrected through the worker's test-correction and `resolve` steps and verified again with the selection computed again; on a merge the correction SHALL join the merge commit, and on a rebase it SHALL be one additional local commit on top of the rebased branch.
+The tests SHALL run once on the final tree, after the resolution is staged for a merge and after the last stop for a rebase, never per stop, and after the final-tree review. The test set SHALL be the tests related to the conflicted files and to the files that the final-tree review or a test correction changed, selected with `test-select.js select` on a list of only those conflicted and corrected files, with the conflicted test files as indicated tests; a merge with no conflict and no correction SHALL run no test. An untrusted selection SHALL run the degraded set: the `build_command` line when it is not `null`, the conflicted test files, and the related tests of the resolved files, with no regression guards and never the full suite. The coordinator SHALL build one exact command line per group of the selection from that group's `command`, its `scoping_idiom`, and the group's `tests`, prefixing `cd <dir> && ` for a group whose `dir` is not `.`, and SHALL run them with `merge.js verify --command '<line>' --record <file>`, repeating `--command` once per group: every line runs and the verification fails when any line fails. An `unavailable` verify result SHALL be the obstacle `test-command`. Each failing test SHALL be classified under `sai/policies/test-execution.md` against the pre-launch `HEAD`: rerun once with `merge.js verify`, then run at the pre-launch `HEAD` through `test-select.js swap --base <pre-launch HEAD> --paths-file <the files that differ between the pre-launch HEAD and the final tree, deletions included>` and `restore`, leaving the index that holds the resolution unchanged; a `restore` that answers `failed` SHALL block the run. Flaky and pre-existing failures SHALL be reported and SHALL NOT block. Only a new failure SHALL block: it SHALL be the obstacle `new-failure`, corrected through the worker's test-correction and `resolve` steps and verified again with the selection computed again; on a merge the correction SHALL join the merge commit, and on a rebase it SHALL be one additional local commit on top of the rebased branch.
 
 #### Scenario: Only tests related to the integration run
 
-- **WHEN** the integration changed two source files and `select` reports three related test files
+- **WHEN** the conflicted and corrected files together touch two source files and `select` reports three related test files
 - **THEN** `merge.js verify` runs the command line of each group over that group's files on the final tree
 
 #### Scenario: A failure the pre-launch HEAD already had does not block
@@ -836,3 +836,22 @@ The tests SHALL run once on the final tree, after the resolution is staged for a
 
 - **WHEN** `merge.js verify` receives `--command` twice and the second line fails
 - **THEN** both lines run once, `verification_result` is `failed`, `commands` lists both lines, and `failing` names the failing test of the second line
+
+### Requirement: Merge runs one final full suite only after a production or build conflict
+
+After the test set of the merge verification has run, `test-select.js classify` SHALL decide whether the final tree runs the full suite. The classifier SHALL assign each conflicted file one class in this order: `build` for a build or dependency file of the closed list (`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `*.lock`, `*.csproj`, `*.sln`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `NuGet.config`), `test` for a test file, `other` for a file of a type in `NEVER_CODE`, and `production` for the rest. A `production` or `build` verdict SHALL run the full suite once on the final tree, unless the final tree's hash (`git write-tree` of the staged resolution for a merge, the tree of `HEAD` for a finished rebase) equals the `full_suite_tree` of `merge-run@1`, and a green run SHALL record that hash with the `full-suite` event; a correction round SHALL NOT repeat the full suite. A `test` or `other` verdict, or no conflicted file, SHALL run no full suite. The closing report SHALL state the full-suite result or why none ran, and SHALL NOT refer the full suite to CI.
+
+#### Scenario: A production conflict runs the full suite once
+
+- **WHEN** a conflicted file is production code
+- **THEN** `classify` answers `production` and the final tree runs the full suite once
+
+#### Scenario: A test-only conflict runs no full suite
+
+- **WHEN** every conflicted file is a test, documentation, or `openspec/` file
+- **THEN** `classify` answers `test` or `other` and no full suite runs
+
+#### Scenario: A clean merge runs no test
+
+- **WHEN** the merge has no conflict and no correction
+- **THEN** no test and no full suite run

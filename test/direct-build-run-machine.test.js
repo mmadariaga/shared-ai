@@ -80,8 +80,10 @@ test('fields hold identifiers only and reject a free-text or malformed value', (
   assert.equal(set('temp_head', BASE).run.temp_head, BASE);
   assert.equal(set('squash_from', BASE).run.squash_from, BASE);
   assert.equal(set('squash_from', 'HEAD').rejected, 'value is not valid for squash_from');
+  assert.equal(set('full_suite_tree', BASE).run.full_suite_tree, BASE);
+  assert.equal(set('full_suite_tree', 'tree').rejected, 'value is not valid for full_suite_tree');
   assert.equal(set('verify_rounds', '3').run.verify_rounds, '3');
-  assert.equal(set('order_snapshot', 'x').rejected, 'field must be base_sha, slice_snapshot, route, temp_head, squash_from, fix_rounds, verify_rounds, gate_rounds');
+  assert.equal(set('order_snapshot', 'x').rejected, 'field must be base_sha, slice_snapshot, route, temp_head, squash_from, full_suite_tree, fix_rounds, verify_rounds, gate_rounds');
   assert.equal(machine.transition(machine.initialState, { kind: 'field', field: 'route', value: 'worker' }).rejected, 'run is not running');
 });
 

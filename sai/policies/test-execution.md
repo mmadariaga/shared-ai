@@ -50,7 +50,7 @@ No run bypasses a runner cache except the full-suite line of the final verificat
 
 ## Final verification
 
-The final verification is the one full-suite run of a command, on the final tree. `/sai-build` runs it as its final verification, `/sai-deep-review` reuses it, and Direct Build runs it at its final step. It runs even when every earlier selection was trusted (E1).
+The final verification is the one full-suite run of a command, on the final tree. `/sai-build` runs it as its final verification, `/sai-deep-review` reuses it, Direct Build runs it at its final step, and `/sai-merge` runs it on the final tree only after a conflict in production code or in a build or dependency file. It runs even when every earlier selection was trusted (E1).
 
 1. **Skip rule (E2).** Skip the full suite when the final tree equals the tree of an earlier green full-suite run of the same run: the tree of `HEAD` equals the `full_suite_tree` stored in the build state, and no path changed outside the dirty baseline. A resumed run whose final verification passed but did not reach the commit takes this skip. Record the tree hash after each green full-suite run.
 2. **Full suite.** Otherwise run the full suite once as one command line: the project's unit and integration command from the resolver, with its `cache_bypass` option when set. When `scoping_idiom` is `null`, the command is the full suite itself. When `command` is `none`, no test runs (E7).
