@@ -20,12 +20,24 @@ A card names its own obstacles, its identifiers, the approaches that suit it, an
 
 A stop that the card's contract defines is not an obstacle: a literal stop text, an approval or authorization gate, and a stop the user chose, such as a declined confirmation. Each keeps its own text and gets no options and no escalation.
 
+## Permission denial
+
+A permission denial is a call the harness refuses, either because the user answered "no" to a permission prompt or because a configured `deny` rule blocks it. It is not an obstacle: it spends no attempt of the budget, and the rules below decide its handling. A failure that is not a denial, such as a missing tool, an execution error, or a failed check, keeps the ordinary obstacle handling.
+
+When the denial concerns a path, the same tool may try another path that the contract's write scope already allows. Beyond that, the denied action is not repeated, with the same tool or another, and once no allowed path remains the rules below apply.
+
+- **Non-essential action.** For an action without which the step can still close, the run continues without the action, and its closing report names the action as skipped.
+- **Essential action.** An action without which the step cannot close escalates at once, per § Escalate to the user, with a stop report and options. The action runs again only when the user picks an option that authorizes it.
+- **Worker report.** When a worker reports a denial, the card applies the rules above. It may point the worker to another allowed path, and it never asks the worker to reach the same effect through another tool or route.
+- **Configured deny rule.** A denial from a `deny` rule is handled like the user's "no". The run never edits permission rules, agent files, or `model` lines to lift it.
+- **Unattended route.** When nobody can answer, a denied essential action closes the run through the escalation or failure exit its card defines. A denied non-essential action follows the non-essential rule.
+
 ## Force majeure
 
 Force majeure escalates at once, without spending an attempt:
 
 - a change of intent for the request the user made;
-- an operation that needs human authorization: push, deletion, shared-system change, a missing credential, or an unavailable external service;
+- an operation that needs human authorization: push, deletion, shared-system change, a missing credential, or an unavailable external service. A shared-system change includes edits to agent files, permission rules, and `model` lines, whether or not a denial preceded them;
 - an exhausted budget;
 - any further case the card names.
 
