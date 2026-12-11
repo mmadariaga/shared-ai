@@ -12,7 +12,12 @@ const { checkValue, readStored, storedValue, saveSettings } = require('./project
 const { BACK } = require('./install-flow.js');
 
 const LANGUAGE_IDS = Object.freeze(['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language']);
-const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'publication.autoApprove', 'pr.publishAfterRun', 'archive.pushAfterRun']);
+const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'pr.publishAfterRun', 'publication.autoApprove', 'archive.pushAfterRun']);
+// A help line shown under a row: a non-selectable option (the cursor skips it) that carries no value.
+const HELP_PREFIX = 'help:';
+const HELP_LINES = Object.freeze({
+  'pr.publishAfterRun': 'affects sai-plan (draft), sai-build (ready for review), and sai-explore',
+});
 // The keys with three values, `ask`, `yes`, and `no`: `ask` is the absent-key answer and saves as the string `ask`.
 const THREE_VALUE_IDS = Object.freeze(['pr.publishAfterRun', 'archive.pushAfterRun']);
 // The adversarial expert review mode per offering command; its rows show the effective behavior.
@@ -221,10 +226,13 @@ function createSettingsEditor({
     if (state.unreadable) return reportUnreadable(state.unreadable);
     warn(state, ids);
     let last;
+    // Option values are the setting ids, which are unique, plus one non-selectable help option under each row that has
+    // a help line; the visible text travels beside them, because two rows may show the same value.
+    const options = ids.flatMap(id => (HELP_LINES[id] ? [id, `${HELP_PREFIX}${id}`] : [id]));
+    const groupHeaders = options.filter(option => option.startsWith(HELP_PREFIX));
     for (;;) {
-      // Option values are the setting ids, which are unique; the visible text travels beside them, because
-      // two rows may show the same value.
-      const action = await promptChoice(title, [...ids], undefined, undefined, { displayOptions: ids.map(id => rowText(id, state)), initial: last });
+      const displayOptions = options.map(option => (option.startsWith(HELP_PREFIX) ? HELP_LINES[option.slice(HELP_PREFIX.length)] : rowText(option, state)));
+      const action = await promptChoice(title, options, undefined, undefined, { displayOptions, initial: last, ...(groupHeaders.length ? { groupHeaders } : {}) });
       if (action === null) return INTERRUPTED;
       if (action === BACK) return { status: 'back' };
       const id = ids.find(candidate => candidate === action);

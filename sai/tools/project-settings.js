@@ -164,14 +164,14 @@ const CATALOGUE = {
   'pr.publishAfterRun': {
     validate: value => (typeof value === 'string' && ['yes', 'no'].some(answer => isKeyword(value, answer)) ? null : 'must be yes, no, or ask'),
     normalize: value => value.trim().toLowerCase(),
-    label: 'Publication answer',
+    label: 'Auto-publish PR/MR',
   },
   // The push answer of `/sai-archive` after its archive commit; `ask` and an absent key keep the push question. `--push` on the
   // command line wins over it. The Backlog and PR settings menu lists it as a three-value row.
   'archive.pushAfterRun': {
     validate: value => (typeof value === 'string' && ['yes', 'no'].some(answer => isKeyword(value, answer)) ? null : 'must be yes, no, or ask'),
     normalize: value => value.trim().toLowerCase(),
-    label: 'Push after archive',
+    label: 'Push after archiving',
   },
   // The language of the PR/MR title subject and the SAI-drafted description. Like `pr.publishAfterRun`, it is not a destination
   // field of `/to-pr`, so `readPr` never returns it; `to-pr.js collect` reads it. `none` has no meaning for a request language.
@@ -188,7 +188,7 @@ const CATALOGUE = {
   // An absent key reads as false, and a non-boolean value is dropped with a warning that names the key.
   'publication.autoApprove': {
     validate: value => (typeof value === 'boolean' ? null : 'must be true or false'),
-    label: 'Auto-approve publication',
+    label: 'Publish without human review of the PR message',
     absent: 'off',
     fallback: 'it reads as false and every publication approval is asked',
   },

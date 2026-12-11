@@ -366,8 +366,8 @@ Restart Claude Code or opencode after installation to load the commands and agen
 ### Project settings
 
 Run `setup` on a project to pre-answer questions from the post-setup menu:
-**Language settings**, **Backlog and PR settings** (including **Auto-approve
-publication**), **Expert review** for each
+**Language settings**, **Backlog and PR settings** (including **Publish without human
+review of the PR message**), **Expert review** for each
 [expert agent](#expert-agent) checkpoint, and **Cache warming** per
 harness. Each value is saved at once. See [project settings](docs/project-settings.md).
 

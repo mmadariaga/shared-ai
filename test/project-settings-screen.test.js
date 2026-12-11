@@ -152,8 +152,9 @@ test('E4: the Backlog and PR settings submenu names its two provider rows, the a
   const seen = [];
   await editor(project(COMMENTED), [BACK], [], { seen }).runSection(BACKLOG_PR);
   assert.equal(seen[0].question, 'Backlog and PR settings:');
-  assert.deepEqual(seen[0].options, ['backlog.provider', 'pr.provider', 'publication.autoApprove', 'pr.publishAfterRun', 'archive.pushAfterRun']);
-  assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-approve publication: off', 'Publication answer: ask', 'Push after archive: ask']);
+  assert.deepEqual(seen[0].options, ['backlog.provider', 'pr.provider', 'pr.publishAfterRun', 'help:pr.publishAfterRun', 'publication.autoApprove', 'archive.pushAfterRun']);
+  assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
+  assert.deepEqual(seen[0].navigator.groupHeaders, ['help:pr.publishAfterRun'], 'the help line is a non-selectable row the cursor skips');
 });
 
 test('E16: provider choices are ask plus the registry ids; language choices differ by id', async () => {
@@ -687,8 +688,8 @@ test('E4 and E5: a value chosen in a submenu is saved at once and the user stays
   const answers = ['Backlog and PR settings', pick('backlog.provider'), 'github', () => { onDisk.push(read(directory)); return BACK; }, 'Exit'];
   await runMenu(directory, answers, seen);
   assert.deepEqual(seen.map(call => call.question), [MAIN_QUESTION, 'Backlog and PR settings:', 'Backlog provider:', 'Backlog and PR settings:', MAIN_QUESTION]);
-  assert.deepEqual(texts(seen[1]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-approve publication: off', 'Publication answer: ask', 'Push after archive: ask']);
-  assert.deepEqual(texts(seen[3]), ['Backlog provider: github', 'Pull requests provider: ask', 'Auto-approve publication: off', 'Publication answer: ask', 'Push after archive: ask']);
+  assert.deepEqual(texts(seen[1]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
+  assert.deepEqual(texts(seen[3]), ['Backlog provider: github', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
   assert.equal(onDisk[0], COMMENTED.replace('"gitlab"', '"github"'));
   assert.equal(seen[3].navigator.initial, 'backlog.provider');
 });
@@ -734,10 +735,10 @@ test('E9: Cache warming opens the warming flow from the main menu, and Back retu
 });
 
 test('E12: the menus show the listed settings, and none of the repository, project, or organization keys', async () => {
-  assert.deepEqual([...screen.SETTING_IDS], ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language', 'backlog.provider', 'pr.provider', 'publication.autoApprove', 'pr.publishAfterRun', 'archive.pushAfterRun', 'expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview', 'experimental.changeTelemetry']);
+  assert.deepEqual([...screen.SETTING_IDS], ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language', 'backlog.provider', 'pr.provider', 'pr.publishAfterRun', 'publication.autoApprove', 'archive.pushAfterRun', 'expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview', 'experimental.changeTelemetry']);
   const seen = [];
   await runMenu(project(), ['Language settings', BACK, 'Backlog and PR settings', BACK, 'Expert review', BACK, 'Exit'], seen);
-  assert.deepEqual([...seen[1].options, ...seen[3].options, ...seen[5].options], screen.SETTING_IDS.filter(id => id !== 'experimental.changeTelemetry'));
+  assert.deepEqual([...seen[1].options, ...seen[3].options, ...seen[5].options].filter(id => !id.startsWith('help:')), screen.SETTING_IDS.filter(id => id !== 'experimental.changeTelemetry'));
 });
 
 // The telemetry boolean through its own picker.
@@ -802,13 +803,13 @@ const AUTO_APPROVE = 'publication.autoApprove';
 const autoApproveOf = directory => writer.parseText(read(directory)).root.publication?.autoApprove;
 
 test('E12: the auto-approve row reads on for true and off for false or an absent key, and offers On and Off', async () => {
-  assert.equal(CATALOGUE[AUTO_APPROVE].label, 'Auto-approve publication');
+  assert.equal(CATALOGUE[AUTO_APPROVE].label, 'Publish without human review of the PR message');
   for (const [text, shown] of [['{"publication":{"autoApprove":true}}', 'on'], ['{"publication":{"autoApprove":false}}', 'off'], ['{}', 'off']]) {
-    assert.equal(editor(project(text), []).rowText(AUTO_APPROVE), `Auto-approve publication: ${shown}`, text);
+    assert.equal(editor(project(text), []).rowText(AUTO_APPROVE), `Publish without human review of the PR message: ${shown}`, text);
   }
   const seen = [];
   await editor(project('{}'), [pick(AUTO_APPROVE), BACK, BACK], [], { seen }).runSection(BACKLOG_PR);
-  assert.equal(seen[1].question, 'Auto-approve publication:');
+  assert.equal(seen[1].question, 'Publish without human review of the PR message:');
   assert.deepEqual(seen[1].options, ['On', 'Off']);
 });
 
@@ -818,7 +819,7 @@ test('E12: On saves true at once, the user stays in the submenu, and Off removes
   const onDisk = [];
   await editor(directory, [pick(AUTO_APPROVE), 'On', (question, options) => { onDisk.push(autoApproveOf(directory)); return BACK; }], [], { seen }).runSection(BACKLOG_PR);
   assert.deepEqual(onDisk, [true]);
-  assert.equal(texts(seen[2]).find(text => text.startsWith('Auto-approve publication')), 'Auto-approve publication: on');
+  assert.equal(texts(seen[2]).find(text => text.startsWith('Publish without human review of the PR message')), 'Publish without human review of the PR message: on');
   assert.equal((await editor(directory, ['Off']).editSetting(AUTO_APPROVE)).status, 'saved');
   assert.equal(Object.hasOwn(writer.parseText(read(directory)).root.publication, 'autoApprove'), false);
   assert.equal(writer.parseText(read(directory)).root.other, 1);
@@ -830,7 +831,7 @@ test('E11: the screen refuses a non-boolean auto-approve value, and a hand-writt
   assert.equal(writer.saveSettings(project('{}'), { [AUTO_APPROVE]: 'yes' }, { providerIds }).ok, false);
   const text = '{ "publication": { "autoApprove": "yes" } }';
   const messages = [];
-  assert.equal(editor(project(text), []).rowText(AUTO_APPROVE), 'Auto-approve publication: "yes" (invalid)');
+  assert.equal(editor(project(text), []).rowText(AUTO_APPROVE), 'Publish without human review of the PR message: "yes" (invalid)');
   await editor(project(text), [BACK], [], { log: message => messages.push(message) }).runSection(BACKLOG_PR);
   assert.match(messages[0], /Setting publication\.autoApprove in \.sai\/settings\.jsonc must be true or false; it reads as false/);
 });
@@ -943,7 +944,7 @@ test('E12: the Expert review section sits between Backlog and PR settings and Te
 });
 
 test('E12: the two three-value rows offer ask, yes, and no; yes saves "yes", and ask writes the string "ask"', async () => {
-  for (const [id, label] of [['pr.publishAfterRun', 'Publication answer'], ['archive.pushAfterRun', 'Push after archive']]) {
+  for (const [id, label] of [['pr.publishAfterRun', 'Auto-publish PR/MR'], ['archive.pushAfterRun', 'Push after archiving']]) {
     const directory = project('// top\n{\n  "other": 1\n}\n');
     const seen = [];
     await editor(directory, [pick(id), 'yes', BACK], [], { seen }).runSection(BACKLOG_PR);

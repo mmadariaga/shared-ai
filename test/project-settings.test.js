@@ -674,7 +674,7 @@ test('E11 E13: publication.autoApprove is a boolean that reads as false until se
     assert.match(invalid.warnings.join('\n'), /Setting publication\.autoApprove in \.sai\/settings\.jsonc must be true or false; it reads as false/, value);
     assert.equal(flag(file(`{ "publication": { "autoApprove": ${value} } }`)), false, value);
   }
-  assert.deepEqual({ ...settings.CATALOGUE['publication.autoApprove'], validate: undefined, fallback: undefined }, { validate: undefined, fallback: undefined, label: 'Auto-approve publication', absent: 'off' });
+  assert.deepEqual({ ...settings.CATALOGUE['publication.autoApprove'], validate: undefined, fallback: undefined }, { validate: undefined, fallback: undefined, label: 'Publish without human review of the PR message', absent: 'off' });
 });
 
 test('I4 E3: pr.publishAfterRun reads yes or no, leaves ask, an absent key and an invalid value as the question, and is no destination field', () => {
@@ -690,7 +690,7 @@ test('I4 E3: pr.publishAfterRun reads yes or no, leaves ask, an absent key and a
   }
   // The key is not a destination field: `/to-pr` still reads only its own keys, and the Backlog and PR screen lists it as a row.
   assert.deepEqual(settings.readPr({ cwd: file('"yes"'), providerIds: ['github'] }).config, { provider: 'github' });
-  assert.equal(settings.CATALOGUE['pr.publishAfterRun'].label, 'Publication answer');
+  assert.equal(settings.CATALOGUE['pr.publishAfterRun'].label, 'Auto-publish PR/MR');
   const local = project({ '.sai/settings.jsonc': '{ "pr": { "publishAfterRun": "yes" } }', '.sai/settings.local.jsonc': '{ "pr": { "publishAfterRun": "no" } }' });
   assert.equal(settings.get('pr.publishAfterRun', { cwd: local }).value, 'no');
   const row = fs.readFileSync(path.join(__dirname, '../docs/project-settings.md'), 'utf8').split('\n').find(line => line.startsWith('| `pr.publishAfterRun`'));
@@ -708,7 +708,7 @@ test('archive.pushAfterRun reads yes or no, leaves ask, an absent key and an inv
     assert.equal(result.value, null, value);
     assert.deepEqual(result.warnings, ['Setting archive.pushAfterRun in .sai/settings.jsonc must be yes, no, or ask; its question stays normal.'], value);
   }
-  assert.equal(settings.CATALOGUE['archive.pushAfterRun'].label, 'Push after archive');
+  assert.equal(settings.CATALOGUE['archive.pushAfterRun'].label, 'Push after archiving');
   const local = project({ '.sai/settings.jsonc': '{ "archive": { "pushAfterRun": "yes" } }', '.sai/settings.local.jsonc': '{ "archive": { "pushAfterRun": "no" } }' });
   assert.equal(settings.get('archive.pushAfterRun', { cwd: local }).value, 'no');
   assert.deepEqual(settings.readPr({ cwd: file('"yes"'), providerIds: ['github'] }).config, { provider: 'github' });
