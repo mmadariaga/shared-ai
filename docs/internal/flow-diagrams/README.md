@@ -20,6 +20,7 @@ file.
 | `coordinators/` | A card that drives workers, run in the main session or as a coordinator subagent | `sai/commands/**/coordinator.md`, `sai/commands/explore/direct-build-coordinator.md` |
 | `workers/` | A routed worker or budget subagent: envelope, work, report | `sai/commands/**/*worker*.md`, `agents/{harness}/` |
 | `skills/` | A skill a card loads | `skills/{universal,claude,opencode}/{name}/SKILL.md` |
+| `architecture/` | A cross-cutting contract several nodes follow (no Load tree) | the `sai/policies/` files it names |
 | `shared/` | A satellite flow with its own steps that more than one caller runs, and that is none of the kinds above | `sai/commands/**/*.md`, `sai/policies/*.md` |
 
 ## Page template
@@ -31,7 +32,8 @@ Every page has the same sections, in this order:
 3. **Diagrams** — Mermaid. Flowcharts for control flow, `stateDiagram-v2` for
    `sai-state` machines, `sequenceDiagram` for coordinator ↔ worker exchanges.
 4. **Load tree** — generated, never written by hand (§ Load tree and sizes).
-   Every page has one.
+   Every page has one, except `architecture/` pages, which draw a contract
+   rather than a node and list their source policies in the header.
 5. **Links** — at the foot of every section, a `> **Links:**` line with each
    node that section cites; at the end of the page, a table indexing them all.
    A node that has no page yet is written in code font with *(not yet diagrammed)*.
@@ -154,7 +156,7 @@ when:
   not open with 🔗, or a box opens with 🔗 and links nowhere;
 - the section of a 🔗 box does not link the page that box names, or the anchor
   of the `section N` it points to;
-- a page has no Load tree root, or a root has no page;
+- a page outside `architecture/` has no Load tree root, or a root has no page;
 - a page differs from what the writer generates: its Load tree, a file size, or
   a 🔗 mark is stale (the failure names the writer command);
 - a `lazy`, `subagent`, or `lazysub` class definition differs from the legend;
@@ -200,6 +202,9 @@ when:
 - [safe-operations](skills/safe-operations.md)
 - [budget](skills/budget.md) (with `budget-ro`)
 - [token-efficient-languages](skills/token-efficient-languages.md)
+
+### Architecture
+- [agent ↔ subagent protocol](architecture/agent-subagent-protocol.md)
 
 ### Shared
 - [build publication](shared/build-publication.md)

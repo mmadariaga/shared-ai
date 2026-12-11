@@ -142,8 +142,9 @@ test('the section of every 🔗 box links the page or the section that box names
   assert.deepEqual([...new Set(unlinked)], []);
 });
 
-test('every page except the README has a Load tree root, and every root has a page', () => {
-  const withPages = pages.map(rel).filter((page) => page !== 'README.md').sort();
+test('every page except the README and architecture/ has a Load tree root, and every root has a page', () => {
+  const withPages = pages.map(rel)
+    .filter((page) => page !== 'README.md' && !page.startsWith(`${helper.ARCHITECTURE_DIR}/`)).sort();
   assert.deepEqual(Object.keys(PAGE_ROOTS).sort(), withPages);
 });
 
@@ -151,7 +152,7 @@ test('every page is current: Load tree, file sizes, and link marks match the ins
   t.after(() => helper.disposeMirror());
   const stale = [];
   const problems = [];
-  for (const page of Object.keys(PAGE_ROOTS)) {
+  for (const page of helper.renderedPages()) {
     const result = helper.render(page);
     problems.push(...result.problems);
     if (result.text !== fs.readFileSync(path.join(DIAGRAMS, page), 'utf8')) stale.push(page);

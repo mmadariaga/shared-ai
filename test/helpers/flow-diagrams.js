@@ -89,6 +89,21 @@ const PAGE_ROOTS = {
   'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
 };
 
+// Pages of architecture/ draw a cross-cutting contract, not a node: they have no Load tree root, and the
+// writer refreshes only their file sizes and link marks.
+const ARCHITECTURE_DIR = 'architecture';
+
+function architecturePages() {
+  const dir = path.join(DIAGRAMS, ARCHITECTURE_DIR);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((name) => name.endsWith('.md')).sort().map((name) => `${ARCHITECTURE_DIR}/${name}`);
+}
+
+// Every page the writer renders: the pages with a Load tree root, then the architecture pages.
+function renderedPages() {
+  return [...Object.keys(PAGE_ROOTS), ...architecturePages()];
+}
+
 // Card folder of a command page, where its bare file names (body.md, steps/common.md) resolve.
 const PAGE_DIRS = {
   'commands/sai-explore.md': 'sai/commands/explore',
@@ -598,18 +613,19 @@ function withLoadSection(page, text) {
 function render(page) {
   const original = fs.readFileSync(path.join(DIAGRAMS, page), 'utf8');
   const sized = sizeFileNames(page, original);
-  return { text: markLinks(page, withLoadSection(page, sized.text)), problems: sized.problems };
+  const withTree = PAGE_ROOTS[page] ? withLoadSection(page, sized.text) : sized.text;
+  return { text: markLinks(page, withTree), problems: sized.problems };
 }
 
 module.exports = {
-  DIAGRAMS, PAGE_NAMES, PAGE_ROOTS, OWN_SECTION, flowchartBoxLabels, linkTargets, markLinks, loadSection, sizeFileNames, sectionBounds, render, mirror, disposeMirror,
+  DIAGRAMS, PAGE_NAMES, PAGE_ROOTS, ARCHITECTURE_DIR, renderedPages, OWN_SECTION, flowchartBoxLabels, linkTargets, markLinks, loadSection, sizeFileNames, sectionBounds, render, mirror, disposeMirror,
 };
 
 if (require.main === module) {
   const write = process.argv.includes('--write');
   let problems = [];
   try {
-    for (const page of Object.keys(PAGE_ROOTS)) {
+    for (const page of renderedPages()) {
       const result = render(page);
       problems = problems.concat(result.problems.filter((p) => p.includes('cannot resolve')));
       if (write) fs.writeFileSync(path.join(DIAGRAMS, page), result.text);
