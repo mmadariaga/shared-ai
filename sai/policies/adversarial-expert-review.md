@@ -51,11 +51,13 @@ In `auto` mode the coordinator decides the fate of each finding and asks nothing
 - **The `Recommended:` line.** `Recommended: <ids>`, where `<ids>` are the identifiers of the corrections the coordinator recommends keeping, so `Keep the recommended corrections` has concrete content; the line reads `Recommended: none` when it recommends none.
 - **The findings list.** Every finding, ordered `High` → `Medium` → `Low` and by ascending identifier, rendered with the five fields and their order of `@sai/policies/artifact-review-contract.md` § Finding shape — `Identifier`, `Severity`, `Artifact location`, `Issue`, `Recommended correction` — in the conversation language, with identifiers, paths, and severities literal. A finding without a correction appears in the list and stays outside the decision (E6).
 
-The list lives only in the chat: the checkpoint writes no findings file, and the closing report keeps the per-finding detail. Then state the product, the number of findings per severity, and the coordinator's recommendation. Options, in this order:
+The list lives only in the chat: the checkpoint writes no findings file, and the closing report keeps the per-finding detail. Then state the product, the number of findings per severity, and the coordinator's recommendation. Only the findings that carry a correction count toward the option set. Options, in this order, each offered only when it differs in result from the others:
 
-- `Keep the recommended corrections` (`recommended`) — the corrections the coordinator would keep, and no others. This is the recommendation.
-- `Keep all corrections` (`keep-all`) — every correction a finding carries.
-- `Discard all corrections` (`discard-all`) — no correction is kept.
+- `Keep the recommended corrections` (`recommended`) — the corrections the coordinator would keep, and no others. This is the recommendation. Offered only when some but not every correction is recommended.
+- `Keep all corrections` (`keep-all`) — every correction a finding carries. When every correction is recommended, this is the recommendation and `recommended` is not offered.
+- `Discard all corrections` (`discard-all`) — no correction is kept. When no correction is recommended, this is the recommendation and `recommended` is not offered.
+
+When every correction is recommended, the question offers only `keep-all` (recommended) and `discard-all`. When no correction is recommended, it offers only `keep-all` and `discard-all` (recommended). In every other case it offers all three options in the order above, with `recommended` as the recommendation. A free-text answer works the same in every case.
 
 A free-text answer names identifiers, and the coordinator keeps exactly the corrections it names. A dismissed question keeps no correction: in mutations mode revert every worker change, in document mode leave the stored documents unchanged, and continue as after `no` (E12). When every finding comes without a correction, ask nothing and report them (E13). A review with no findings is reported in one line, with no findings list, no reconciliation question, no summary line, and no commit (E2).
 

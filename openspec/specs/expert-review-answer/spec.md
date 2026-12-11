@@ -58,12 +58,27 @@ In `auto` mode the coordinator SHALL decide the fate of each finding itself; in 
 
 ### Requirement: Reconciliation question options
 
-The reconciliation question SHALL offer `Keep the recommended corrections`, `Keep all corrections`, and `Discard all corrections`, in that order, with the stable values `recommended`, `keep-all`, and `discard-all`; a free-text answer SHALL request exactly the corrections its identifiers name.
+The reconciliation question SHALL offer `Keep the recommended corrections`, `Keep all corrections`, and `Discard all corrections`, in that order, with the stable values `recommended`, `keep-all`, and `discard-all`, and SHALL offer only the options that differ in result. Only the findings that carry a correction count toward the option set. When every correction is recommended, the question SHALL offer only `keep-all`, marked as the recommendation, and `discard-all`. When no correction is recommended, the question SHALL offer only `keep-all` and `discard-all`, with `discard-all` marked as the recommendation. In every other case it SHALL offer all three options, with `recommended` marked as the recommendation. A free-text answer SHALL request exactly the corrections its identifiers name, in every case.
 
 #### Scenario: Findings sharing a path
 
 - **WHEN** two findings' corrections change the same path
 - **THEN** they SHALL be kept or reverted together, and the closing report SHALL name them together.
+
+#### Scenario: Every correction recommended
+
+- **WHEN** every correction of the review is recommended
+- **THEN** the question SHALL offer only `Keep all corrections`, marked as the recommendation, and `Discard all corrections`.
+
+#### Scenario: No correction recommended
+
+- **WHEN** no correction is recommended
+- **THEN** the question SHALL offer only `Keep all corrections` and `Discard all corrections`, with `Discard all corrections` marked as the recommendation.
+
+#### Scenario: Some corrections recommended
+
+- **WHEN** some but not every correction is recommended
+- **THEN** the question SHALL offer `Keep the recommended corrections`, `Keep all corrections`, and `Discard all corrections`, in that order, with `Keep the recommended corrections` marked as the recommendation.
 
 ### Requirement: Dismissed reconciliation question
 
