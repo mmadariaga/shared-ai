@@ -1,0 +1,253 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const issueImport = require('../sai/tools/issue-import');
+const { encode } = require('../sai/tools/backlog-slice-identity');
+
+// GitHub is the only provider with a fixture here: every read goes through a fake `gh`, so no test touches the network.
+const registry = { providers: require('../skills/universal/from-backlog/providers/registry.json').providers.filter(entry => entry.id === 'github') };
+const ISSUE = 'https://github.com/owner/repo/issues/123';
+const CHILD = 'https://github.com/owner/repo/issues/124';
+const PULL = 'https://github.com/owner/repo/pull/123';
+const CANNOT_PLAN = 'Cannot start /sai-plan: pass a change document';
+
+const READY_BODY = `## Problem
+The greeting is easy to miss.
+
+## Goal
+Show the greeting in a banner.
+
+## Scope
+- The banner shows the greeting text.
+
+## Non-goals
+None.
+
+## Edge cases
+- E1: An empty greeting shows no banner.
+
+## Open questions
+None.
+
+## Maturity
+Ready to propose
+
+## Change
+- Change name: greeting-banner
+- Depends on: None
+`;
+
+// One issue per number: `state` describes the selected issue (123), `state.extra[number]` any other issue.
+function fakeGithub(state, command, args, input) {
+  const { query, variables } = JSON.parse(input);
+  if (state.errors) return JSON.stringify({ data: {}, errors: [{ message: 'denied' }] });
+  if (query.includes('__type(')) return JSON.stringify({ data: { __type: { fields: [] } } });
+  const issue = variables.number === 123 ? state : state.extra[variables.number];
+  if (!issue) return JSON.stringify({ data: { repository: null } });
+  const none = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
+  if (query.includes('issueOrPullRequest')) return JSON.stringify({ data: { repository: {
+    nameWithOwner: 'owner/repo', isArchived: false,
+    issueOrPullRequest: { __typename: 'Issue', number: variables.number, url: `https://github.com/owner/repo/issues/${variables.number}`, title: issue.title, body: issue.description, state: issue.state || 'OPEN' },
+  } } });
+  if (query.includes('comments(first')) return JSON.stringify({ data: { repository: { issue: { comments: { nodes: issue.comments || [], pageInfo: none.pageInfo } } } } });
+  if (query.includes('assignees(first')) return JSON.stringify({ data: { repository: { issue: { assignees: none } } } });
+  throw new Error(`unexpected query: ${query}`);
+}
+
+function harness(state = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-import-dir-'));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-import-cwd-'));
+  return { dir, cwd, io: { run: (command, args, input) => fakeGithub({ extra: {}, ...state }, command, args, input), dir, cwd } };
+}
+
+const withBody = (description, extra = {}) => ({ title: 'Show the greeting in a banner', description, ...extra });
+
+test('explore delivers the selected issue text with its comments and author', async () => {
+  const { io } = harness(withBody('Problem only.', { comments: [{ id: 'c1', url: `${ISSUE}#issuecomment-1`, author: { login: 'alice' }, body: 'A comment.' }] }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.equal(result.closed, false);
+  assert.equal(result.sources[0].role, 'selected');
+  const text = fs.readFileSync(result.sources[0].files[0], 'utf8');
+  assert.match(text, /^# Show the greeting in a banner\n\nProblem only\./);
+  assert.match(text, /\[Comment 1 by alice \(https:\/\/github\.com\/owner\/repo\/issues\/123#issuecomment-1\)\]\n\nA comment\./);
+  assert.equal(result.reading.ready_to_propose_form, false);
+});
+
+test('explore reports a closed issue and keeps importing it', async () => {
+  const { io } = harness(withBody('Closed body.', { state: 'CLOSED' }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.equal(result.closed, true);
+});
+
+test('explore hands a pull request back as ordinary content and writes nothing', async () => {
+  const { io, dir } = harness(withBody('Unused.'));
+  const result = await issueImport.explore({ reference: PULL }, registry, io);
+  assert.equal(result.status, 'not-issue');
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test('explore refuses an incomplete read with its message and no partial text', async () => {
+  const { io, dir } = harness({ errors: true, ...withBody('Unused.') });
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'read-failed');
+  assert.match(result.message, /GitHub retrieval failed/);
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test('explore delivers a long issue in complete ordered parts', async () => {
+  const long = 'x'.repeat(45000);
+  const { io } = harness(withBody('Short.', { comments: [{ id: 'c1', url: `${ISSUE}#c1`, author: { login: 'bob' }, body: long }] }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  const files = result.sources[0].files;
+  assert.ok(files.length > 1, 'a text over the part limit is split');
+  const joined = files.map(file => fs.readFileSync(file, 'utf8')).join('');
+  assert.ok(joined.includes(long), 'no part loses or truncates the comment');
+  assert.match(path.basename(files[0]), /-part-001\.md$/);
+});
+
+test('plan refuses a closed issue with the current message', async () => {
+  const { io } = harness(withBody(READY_BODY, { state: 'CLOSED' }));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'closed');
+  assert.equal(result.message, `Cannot start /sai-plan: issue ${ISSUE} is closed.`);
+});
+
+test('plan refuses a pull request URL with the change-document message', async () => {
+  const { io } = harness(withBody(READY_BODY));
+  const result = await issueImport.plan({ reference: PULL }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'not-issue');
+  assert.match(result.message, new RegExp(`^${CANNOT_PLAN}`));
+});
+
+test('plan refuses an issue that is not Ready to propose and names its Maturity', async () => {
+  const body = READY_BODY.replace('Ready to propose', 'Idea');
+  const { io } = harness(withBody(body));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'not-ready');
+  assert.equal(result.message, `Cannot start /sai-plan: issue ${ISSUE} reads Maturity "Idea", not "Ready to propose". Run /sai-explore ${ISSUE} to mature it.`);
+});
+
+test('plan refuses a parent issue and lists its child issues', async () => {
+  const correspondence = encode({ version: 1, platform: 'github', role: 'parent', parent: ISSUE, slices: [{ change_name: 'greeting-banner', issue: CHILD, depends_on: [] }] });
+  const childCorrespondence = encode({ version: 1, platform: 'github', role: 'child', parent: ISSUE, change_name: 'greeting-banner', slices: [{ change_name: 'greeting-banner', issue: CHILD, depends_on: [] }] });
+  const { io } = harness(withBody(`${READY_BODY}\n${correspondence}\n`, { extra: { 124: { title: 'Child', description: `${READY_BODY}\n${childCorrespondence}\n` } } }));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'parent');
+  assert.deepEqual(result.children, [CHILD]);
+  assert.match(result.message, /is a parent issue\. Child issues: https:\/\/github\.com\/owner\/repo\/issues\/124\./);
+});
+
+test('plan refuses references the project does not contain', async () => {
+  const body = READY_BODY.replace('The banner shows the greeting text.', 'The banner reads `sai/tools/no-such-file.js`.');
+  const { io } = harness(withBody(body));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'missing-references');
+  assert.equal(result.missing[0].ref, 'sai/tools/no-such-file.js');
+});
+
+test('plan composes a ready issue into a verified change document and hashes it', async () => {
+  const { io, dir } = harness(withBody(READY_BODY));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'composed');
+  assert.equal(result.change_name, 'greeting-banner');
+  assert.equal(result.backlog_origin, ISSUE);
+  assert.equal(result.document_file, path.join(dir, 'document.md'));
+  const document = fs.readFileSync(result.document_file, 'utf8');
+  assert.match(document, /^# Show the greeting in a banner\n/);
+  assert.match(document, new RegExp(`Backlog origin: ${ISSUE}`));
+  assert.equal(result.hash, crypto.createHash('sha256').update(document).digest('hex'));
+  assert.equal(fs.readFileSync(path.join(dir, 'issue.md'), 'utf8'), `# Show the greeting in a banner\n\n${READY_BODY}`);
+});
+
+test('splitParts keeps every character in order and never exceeds the limit', () => {
+  const text = `${'a'.repeat(issueImport.PART_LIMIT - 1)}\n${'😀'.repeat(issueImport.PART_LIMIT)}\nend`;
+  const parts = issueImport.splitParts(text);
+  assert.ok(parts.length > 1);
+  assert.equal(parts.join(''), text);
+  for (const part of parts) assert.ok(part.length <= issueImport.PART_LIMIT);
+});
+
+test('a short text stays one part', () => {
+  assert.deepEqual(issueImport.splitParts('short'), ['short']);
+});
+
+test('main prints a usage error with exit code 2 for an unknown mode', async () => {
+  const { dir, cwd } = harness();
+  const request = path.join(dir, 'request.json');
+  fs.writeFileSync(request, JSON.stringify({ reference: ISSUE }));
+  const code = await issueImport.main(['sideways', path.join(cwd, 'registry.json'), '--input-file', request, '--dir', dir]);
+  assert.equal(code, 2);
+});
+
+test('explore writes the intake file with the title and description alone', async () => {
+  const { io, dir } = harness(withBody(READY_BODY, { comments: [{ id: 'c1', url: `${ISSUE}#c1`, author: { login: 'carol' }, body: 'A comment.' }] }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.equal(result.intake_file, path.join(dir, 'intake.md'));
+  assert.equal(fs.readFileSync(result.intake_file, 'utf8'), `# Show the greeting in a banner\n\n${READY_BODY}`);
+  assert.equal(result.reading.ready_to_propose_form, true);
+});
+
+test('explore imports a parent issue together with its direct child', async () => {
+  const correspondence = encode({ version: 1, platform: 'github', role: 'parent', parent: ISSUE, slices: [{ change_name: 'greeting-banner', issue: CHILD, depends_on: [] }] });
+  const childCorrespondence = encode({ version: 1, platform: 'github', role: 'child', parent: ISSUE, change_name: 'greeting-banner', slices: [{ change_name: 'greeting-banner', issue: CHILD, depends_on: [] }] });
+  const { io } = harness(withBody(`${READY_BODY}\n${correspondence}\n`, { extra: { 124: { title: 'Child', description: `Child body.\n${childCorrespondence}\n` } } }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.deepEqual(result.sources.map(source => source.role), ['selected', 'child']);
+  assert.match(fs.readFileSync(result.sources[1].files[0], 'utf8'), /^# Child\n\nChild body\./);
+});
+
+test('explore reports a detect that cannot run as detect-failed', async () => {
+  const { io, dir } = harness(withBody('Unused.'));
+  const result = await issueImport.explore({ reference: ' ' }, registry, io);
+  assert.equal(result.status, 'detect-failed');
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test('explore refuses a missing issue with its message and no text', async () => {
+  const { io, dir } = harness({ ...withBody('Unused.'), extra: {} });
+  const result = await issueImport.explore({ reference: 'https://github.com/owner/repo/issues/999' }, registry, io);
+  assert.equal(result.status, 'read-failed');
+  assert.ok(result.message);
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test('plan refuses a missing issue with the read message', async () => {
+  const { io } = harness(withBody(READY_BODY));
+  const result = await issueImport.plan({ reference: 'https://github.com/owner/repo/issues/999' }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.ok(result.message);
+  assert.ok(!fs.existsSync(path.join(io.dir, 'document.md')));
+});
+
+test('plan refuses an issue that names no change', async () => {
+  const body = READY_BODY.replace('Show the greeting in a banner.', '').replace(/## Change[\s\S]*$/, '');
+  const { io } = harness(withBody(body));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'no-change-name');
+  assert.equal(result.message, `Cannot start /sai-plan: issue ${ISSUE} names no change. Add a Change name line, then run /sai-plan ${ISSUE} again.`);
+});
+
+test('plan refuses symbols that git cannot check', async () => {
+  const body = READY_BODY.replace('The banner shows the greeting text.', 'The banner calls `renderGreetingBanner`.');
+  const { io } = harness(withBody(body));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'refused');
+  assert.equal(result.reason, 'unchecked-references');
+  assert.match(result.message, /^Cannot start \/sai-plan: 1 symbols could not be checked/);
+});
