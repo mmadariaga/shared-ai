@@ -445,12 +445,12 @@ test('receipt parent must remain private', { skip: process.platform === 'win32' 
 
 test('explicit unsupported provider takes precedence over incompatible destination without Git or gh probing', async () => {
   const explicit = { provider: 'jira', repository: 'https://github.com/code/repo' };
-  assert.deepEqual(await resolve({ explicit }, registry), { status: 'unsupported', provider: 'jira' });
+  assert.deepEqual(await resolve({ explicit }, registry), { status: 'unsupported', provider: 'jira', reason: 'provider-not-registered' });
   const directory = temp();
   // An empty PATH makes even accidental Git/gh calls fail instead of passing.
   const result = spawnSync(process.execPath, [path.join(root, 'sai/tools/to-backlog.js'), 'resolve', path.join(root, 'skills/universal/to-backlog/providers/registry.json')], { cwd: directory, input: JSON.stringify({ explicit }), encoding: 'utf8', env: { ...process.env, PATH: '' } });
   assert.equal(result.status, 1);
-  assert.deepEqual(JSON.parse(result.stdout), { status: 'unsupported', provider: 'jira' });
+  assert.deepEqual(JSON.parse(result.stdout), { status: 'unsupported', provider: 'jira', reason: 'provider-not-registered' });
 });
 
 test('recovery blocks visibility drift and known-issue edits before receipt writes or insertion', async () => {
