@@ -93,17 +93,6 @@ The `design`, `tasks`, and `interfaces` artifact entries in `openspec/schemas/sa
 - **WHEN** the design-related artifact entries are read
 - **THEN** each non-empty instruction pointer names the corresponding active step-owned authority.
 
-### Requirement: design contract checks follow the live authoring authority
-`test/change-overview-contract.test.js` and `test/design-coordinator-worker.test.js` SHALL assert the no-step-contracts sentinel, the Target State section, the File Manifest heading, and the absence of the Architecture Snapshot heading and the Provenance marker against the existing live routed worker and step-owned authoring sources, including `sai/commands/design/worker.md` and the relevant files under `sai/commands/design/steps/`. This test-placement requirement does not redefine the normative ownership of the Target State contract. Schema and template checks SHALL be limited to the retained pointer and structural-skeleton contract rather than copying those semantic assertions.
-
-#### Scenario: semantic assertions target the command instruction
-- **WHEN** the design contract tests for the no-step sentinel, Target State, the retired snapshot, and file manifest are run
-- **THEN** each assertion reads the corresponding live rule from the routed worker or relevant design step-owned source, and no assertion requires the reduced schema or template bodies to carry the detailed rule text
-
-#### Scenario: contract-tests-read-active-sources
-- **WHEN** design contract tests check semantic authoring rules
-- **THEN** they read the active routed sources rather than the deleted monolithic instruction.
-
 ### Requirement: the design description does not advertise an Endpoint Map artifact section
 The `design` artifact description in `openspec/schemas/sai-workflow/schema.yaml` SHALL describe the live design contract without promising an Endpoint Map.
 

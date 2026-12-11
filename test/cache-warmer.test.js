@@ -245,24 +245,6 @@ test('CLI arm and warm JSON transports carry the same reminder without changing 
   assert.equal(Object.hasOwn(run(['arm', '--chain', began.chain]), 'wake_local'), false, 'the arm JSON carries no wake time');
 });
 
-test('E1–E7 behavioral scenarios are instruction checks, not evidence of model compliance', () => {
-  const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/cache-warming.md'), 'utf8');
-  const handoff = fs.readFileSync(path.resolve(__dirname, '../sai/commands/explore/steps/handoff-warming.md'), 'utf8');
-  const scenarios = [
-    ['E1 response and notification together', /including when a user response arrives with a warming notification/],
-    ['E2 authorized work remains', /Handle that response or continue that work[\s\S]*reminder grants no permission and confirms no decision/],
-    ['E3 waiting for input or running work', /preserve that wait: invent no response, repeat no already-answered question, and duplicate no running work/],
-    ['E4 command completed before a later notification', /a notification never reopens them or repeats completed actions/],
-    ['E5 subagent wakes and termination', /A subagent wake performs no work\.[\s\S]*repeat of the last result[\s\S]*answer every wake with the stop literal and arm nothing again/],
-    ['E6 finished wait with unfinished command', /`finished` ends that wait, not necessarily the command's work/],
-    ['E7 human action still required', /A wake never supplies the required action, such as `next-slice`/],
-  ];
-  for (const [scenario, instruction] of scenarios) assert.match(policy, instruction, scenario);
-  assert.match(handoff, /notification does not supply `next-slice`/);
-  assert.match(handoff, /real message other than `next-slice` re-arms nothing/);
-  assert.match(handoff, /tool ends the wait at the deadline/);
-});
-
 test('warmState opens a window of max minutes and refuses unusable timings', () => {
   assert.deepEqual(warmer.warmState({ interval: 4, max: 30 }, 1000), { interval_ms: 240000, closing_ms: 1000 + 1800000 });
   for (const bad of [{}, { interval: 0, max: 5 }, { interval: 5, max: 4 }, { interval: 'x', max: 5 }]) assert.throws(() => warmer.warmState(bad, 0), /Warming/);
@@ -837,136 +819,6 @@ test('E6 the explore command allows the wait script on both harnesses', () => {
 });
 
 
-test('the policy keeps the reduced rule set: switch, begin, arm after every response, wake, dispose, diagnostic', () => {
-  const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/cache-warming.md'), 'utf8');
-  assert.match(policy, /`Warming: on, agent \{agent\}\. Resolve sai\/policies\/cache-warming\.md with the fetch tool in path mode\. Read the opening Terms paragraph and § Begin as a subagent; read § Arm, wake, and window and § Warming diagnostic only when begin returns a chain; skip main-session-only rules\.`/);
-  assert.match(policy, /`budget-executor` never does: it never arms/);
-  assert.match(policy, /ready-only dispatch[\s\S]{0,120}no switch/);
-  assert.match(policy, /A dispatcher that cannot dispose[\s\S]{0,160}never arm/);
-  assert.match(policy, /begin --agent <agent> --harness <claude\|opencode>/);
-  assert.match(policy, /begin --role agent --provider <provider> \[--model <model>\] --harness <claude\|opencode>/);
-  assert.match(policy, /Arm after every response: a result, a question, and a step report all keep the wait armed until the agent is disposed/);
-  assert.match(policy, /arm --chain <chain>/, 'the foreground arm check is stated');
-  assert.match(policy, /when `launch` is `true`, launch one wait in the background/, 'the check decides, not the model');
-  assert.match(policy, /When `launch` is `false`, launch nothing/);
-  assert.match(policy, /warm --chain <chain>/);
-  assert.match(policy, /warm --state <state_token>/);
-  assert.match(policy, /Wake acknowledgement\.\*\* A subagent message that is the wake literal, the stop literal, or the legacy alias `ok`[\s\S]{0,700}not a real message/);
-  assert.match(policy, /Claude Code `Bash` with `run_in_background: true`[\s\S]*opencode shell with `background: true`/);
-  assert.match(policy, /`max` minutes have passed since your last real message, whether or not anyone disposed you/);
-  assert.match(policy, /answer every wake with the stop literal and arm nothing again/, 'after a dispose every wake replies with the stop literal');
-  assert.match(policy, /replies to a `continue` wake with that message instead of the wake literal/, 'an unconfirmed result is repeated on a wake');
-  assert.match(policy, /Once the dispatcher sends the worker a real message, the worker's wakes reply with the wake literal again/);
-  assert.match(policy, /A subagent wake performs no work\./, 'subagents retain their no-work wake protocol');
-  assert.match(policy, /## Warming diagnostic[\s\S]*It gates no stop and no dispatch/);
-  assert.match(policy, /except, on opencode, the one of each worker's last real message, which decides whether a `none` listing still needs the `dispose` message/);
-  assert.match(policy, /`budget-subagent` receives it only on a continuation/);
-  assert.match(policy, /A main-session `begin` without a session id exits non-zero with a message that names the variable and arms nothing/);
-  assert.match(policy, /supersedes nothing: an earlier wait of its chain keeps re-arming at each wake until its window closes or the agent is disposed/);
-  assert.match(policy, /## Dispose[\s\S]*`@sai\/policies\/worker-lifecycle\.md` owns the dispose points[\s\S]*No `dispose` message is sent first/);
-  assert.match(policy, /The main session is never disposed[\s\S]*continues the same chain/);
-  assert.match(policy, /beside that path in the message and never inside the report file/);
-  assert.match(policy, /never in the `sai-state` store/);
-  for (const retired of [/final response/i, /Warm-up/, /`warm-up`/, /--interval \{interval\}/, /node "<wait-path>" chain/]) assert.doesNotMatch(policy, retired);
-});
-
-test('the lifecycle policy disposes unconditionally, names the Claude Code stop and the opencode dispose-shells tool', () => {
-  const lifecycle = fs.readFileSync(path.resolve(__dirname, '../sai/policies/worker-lifecycle.md'), 'utf8');
-  assert.match(lifecycle, /unconditional action that ends a worker or helper[\s\S]*whatever the warming setting/);
-  assert.match(lifecycle, /spends no attempt and triggers no retry/);
-  assert.match(lifecycle, /TaskStop\(task_id: "<captured agent ID>"\)/);
-  assert.match(lifecycle, /node <tool-path> --session <sessionID> \[--session <sessionID> \.\.\.\] --cwd <project-root>[\s\S]*`dispose-shells\.js`/);
-  assert.match(lifecycle, /`removed`, `none`, `failed`, or `unavailable`|"removed" \| "none" \| "failed" \| "unavailable"/);
-  assert.match(lifecycle, /- `removed`: send none\./);
-  assert.match(lifecycle, /- `none`: send `dispose` only when the `warming:` line of the worker's last real message was `true`/);
-  assert.match(lifecycle, /- `failed` or `unavailable`: print a one-line notice, then send `dispose` whatever the `warming:` value was/);
-  assert.match(lifecycle, /a worker that never sent the line[\s\S]{0,120}receives none/);
-  assert.match(lifecycle, /`removed` is a complete dispose and prints no notice/);
-  assert.match(lifecycle, /No `session\.interrupt` call exists/);
-  assert.doesNotMatch(lifecycle, /api\/session\/:sessionID\/interrupt/);
-  assert.match(lifecycle, /answer each later wake of a wait you armed with the stop literal alone/);
-});
-
-test('E14 E16 the lifecycle policy batches the stops and closes of a point and re-issues a cancelled call alone', () => {
-  const lifecycle = fs.readFileSync(path.resolve(__dirname, '../sai/policies/worker-lifecycle.md'), 'utf8');
-  assert.match(lifecycle, /## Same-turn batch/);
-  assert.match(lifecycle, /`transfer\.js close`, `temp-root\.js remove`/);
-  assert.match(lifecycle, /`No task found` counts as a result/);
-  assert.match(lifecycle, /re-issues that call alone in the next turn[\s\S]*A cancellation is not an obstacle attempt/);
-  assert.match(lifecycle, /envelope `\{"status", "results"/);
-  const direct = fs.readFileSync(path.resolve(__dirname, '../sai/commands/explore/direct-build-coordinator.md'), 'utf8');
-  assert.match(direct, /dispose every worker and helper still alive under `worker-lifecycle\.md` in one same-turn batch/);
-});
-
-test('helper contracts and budget skills send the switch only to agents their coordinator disposes, and never to the executor', () => {
-  const read = relative => fs.readFileSync(path.resolve(__dirname, '..', relative), 'utf8');
-  assert.match(read('sai/policies/explore-agent.md'), /`ladder_discards`, `out_of_root_requests`, and `warming`/);
-  assert.doesNotMatch(read('sai/policies/explore-agent.md'), /warm-up/);
-  assert.match(read('sai/policies/explore-agent.md'), /`begin`, the foreground arm check, and the background `warm`/);
-  assert.match(read('sai/policies/executor-agent.md'), /`warming: false`/);
-  assert.match(read('sai/policies/budget-agent.md'), /`warming: true` or `warming: false`/);
-  for (const harness of ['claude', 'opencode']) {
-    const explorer = read(`skills/${harness}/budget-explorer/SKILL.md`);
-    assert.match(explorer, /warming switch of `@sai\/policies\/cache-warming\.md` § The switch is added[\s\S]*only by a dispatcher that disposes the explorer/, `${harness} explorer sends the switch only when its dispatcher disposes it`);
-    assert.match(explorer, /whatever its `warming` diagnostic/, `${harness} explorer disposes whatever the diagnostic`);
-    const subagent = read(`skills/${harness}/budget-subagent/SKILL.md`);
-    assert.match(subagent, /A one-shot task message carries no warming switch/, `${harness} subagent one-shot`);
-    assert.match(subagent, /Fetch\? `@sai\/policies\/worker-lifecycle\.md`/, `${harness} subagent fetches the lifecycle policy before a dispatch`);
-    for (const helper of [explorer, subagent]) {
-      assert.match(helper, /Fetch\? `@sai\/policies\/worker-lifecycle\.md`/);
-      assert.doesNotMatch(helper, /`warm-up`/);
-    }
-    assert.match(read(`skills/${harness}/budget-executor/SKILL.md`), /never arms[\s\S]*never sent the warming switch[\s\S]*still disposes it after its report/);
-  }
-});
-
-test('worker bindings send the switch and dispose whatever the warming diagnostic, on both harnesses', () => {
-  for (const harness of ['claude', 'opencode']) {
-    const binding = fs.readFileSync(path.resolve(__dirname, `../sai/orchestration/workers/bindings/${harness}/standalone-worker-template.md`), 'utf8');
-    assert.match(binding, /End every task message and continuation to it with the switch/, harness);
-    assert.match(binding, /diagnostic line `warming: true\|false`/, harness);
-    assert.match(binding, /disposes the worker whatever the warming setting/, harness);
-    assert.match(binding, /The `warming` diagnostic gates no dispose/, harness);
-    assert.doesNotMatch(binding, /disposes nothing|Resolve its\s+timings/, harness);
-  }
-});
-
-test('coordinator cards end each worker message with the switch and resolve no timings', () => {
-  for (const card of ['implement/coordinator', 'review/coordinator', 'plan/cycle', 'audit/coordinator', 'explore/direct-build-coordinator']) {
-    const text = fs.readFileSync(path.resolve(__dirname, `../sai/commands/${card}.md`), 'utf8');
-    assert.match(text, /with the warming switch the policy defines/, card);
-    assert.doesNotMatch(text, /resolve (?:each|the) worker's timings|warming line the policy defines/i, card);
-  }
-});
-
-test('explore hand-off warming: the step file, its two loaders, and the stops are single-sourced', () => {
-  const root = path.resolve(__dirname, '..');
-  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-  const step = read('sai/commands/explore/steps/handoff-warming.md');
-  assert.match(step, /--role agent/);
-  assert.match(step, /`30 min \(Recommended\)`, `4 min`, `No`/);
-  assert.match(step, /`4h \(Recommended\)`, `2h`, `1h`/);
-  assert.match(step, /A compound such as `1h30` is not accepted/);
-  assert.match(step, /`30 min`, `4 min`, `4h`, `2h`, and `1h` and free text such as `20`, `20 min`/);
-  assert.match(step, /1 hour with a Claude subscription and 5 minutes with pay-per-token/);
-  assert.match(step, /\/sai-context-cache-ttl-benchmark/);
-  assert.match(step, /§ Stop your own wait/);
-  assert.match(step, /Run `begin` in the foreground as `cache-warming\.md` § Begin states for the main session[\s\S]*--interval <interval> --max <max> --fixed-deadline/);
-  assert.doesNotMatch(step, /Only a wake re-arms|moves the deadline/, 'the step file describes no variant of its own');
-  assert.match(step, /Run `wait\.js arm --chain <chain>` in the foreground, and launch `wait\.js warm --chain <chain>` in the background only when it prints `launch: true`/);
-  assert.match(read('sai/policies/cache-warming.md'), /## Hand-off wait[\s\S]*--interval <interval> --max <max> --fixed-deadline[\s\S]*no arm or wake moves it/);
-  assert.match(read('sai/policies/cache-warming.md'), /The timings stay as passed to `begin`/);
-  assert.match(read('sai/policies/cache-warming.md'), /Each re-arm launches a new background task, so replace the task id[\s\S]{0,120}chain stays the same/);
-  assert.match(step, /Every wake re-arm launches a new background task: replace the task id in `handoff_wait`/);
-  assert.match(step, /updates the task id in `handoff_wait`/);
-  assert.match(step, /task id currently held in `handoff_wait`/);
-  for (const loader of ['sai/commands/explore/steps/pipeline-plan-unattended.md', 'sai/commands/explore/steps/route-selector.md']) {
-    assert.match(read(loader), /Fetch\? `@sai\/commands\/explore\/steps\/handoff-warming\.md`/, loader);
-  }
-  assert.match(read('sai/commands/explore/steps/slice.md'), /stop the hand-off wait first/);
-  assert.match(read('sai/commands/explore/body.md'), /hand-off wait of an earlier invocation/);
-});
-
 test('the explore command may stop its own background task: TaskStop on Claude Code, no new opencode rule', () => {
   const manifest = require('../sai/install-manifest.json');
   const { translate } = require('../bin/capabilities');
@@ -1123,19 +975,6 @@ test('I1 the CLI retires a chain, reports its status as JSON, and exits 2 withou
   assert.deepEqual(JSON.parse(run(['arm', '--chain', began.chain]).stdout).launch, false);
   assert.equal(run(['retire']).status, 2);
   assert.equal(run(['retire', '--chain', '../x']).status, 2);
-});
-
-test('I2 cache-warming.md single-sources the retire rule and remember.md points to it without restating it', () => {
-  const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/cache-warming.md'), 'utf8');
-  assert.match(policy, /## Retire at terminal output/);
-  assert.match(policy, /runs `node "<wait-path>" retire --chain <chain>` in the foreground/);
-  assert.match(policy, /On a retired chain `arm` returns `launch: false` and `warm --state` returns `finished`/);
-  assert.match(policy, /The `\/sai-explore` hand-off close arms its fixed-deadline hand-off wait[\s\S]{0,120}does not retire/);
-  assert.match(policy, /Claude Code and opencode run the same call/);
-  assert.doesNotMatch(policy, /keeps arming until `max` minutes have passed since its last real message/);
-  const remember = fs.readFileSync(path.resolve(__dirname, '../sai/policies/remember.md'), 'utf8');
-  assert.match(remember, /\*\*Terminal output\.\*\*[^\n]*`@sai\/policies\/cache-warming\.md` § Retire at terminal output/);
-  assert.doesNotMatch(remember, /retire --chain/);
 });
 
 test('I4 the --state decoder is the inverse of the token encoder and rejects what is not a state', () => {

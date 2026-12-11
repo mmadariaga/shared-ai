@@ -159,36 +159,3 @@ test('both harnesses install the same skill-owned script and declare only its co
     assert.deepEqual(translate(manifest.capabilities, 'to-backlog-command', harness).profile.shell, ['*']);
   }
 });
-
-test('confirmation precedes preparation on every platform, recovery reuses receipts and Explore remains repository read-only', () => {
-  const skill = fs.readFileSync(path.join(repoRoot, 'skills/universal/to-backlog/SKILL.md'), 'utf8');
-  assert.ok(skill.indexOf('## 3. Review and confirm') < skill.indexOf('read `prepare-temp.md`'));
-  assert.match(skill, /Recovery uses the\s+saved receipt/);
-  assert.doesNotMatch(skill, /on Linux|Activate the new script only/i);
-  const explore = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/instructions.md'), 'utf8');
-  assert.match(explore, /user-invoked `to-backlog`/);
-  // Rule 1 keeps the base read-only rule and points at the file that runs the exception.
-  assert.match(explore, /steps\/route-selector\.md` § Optional pre-route actions/);
-  const selector = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/route-selector.md'), 'utf8');
-  assert.match(selector, /user-invoked `to-backlog` capture/);
-  assert.match(selector, /never repository edits or omission of publication confirmation/);
-});
-
-test('the read-only reminder points at rule 1 and the route selector carries the exact confirmed to-backlog exception', () => {
-  const instructions = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/instructions.md'), 'utf8');
-  const common = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/common.md'), 'utf8');
-  const selector = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/route-selector.md'), 'utf8');
-  const reminder = common.split('\n').find(line => line.startsWith('**Read-only reminder.**'));
-  assert.match(reminder, /^\*\*Read-only reminder\.\*\* Exploration is read-only:/);
-  assert.match(reminder, /creates, modifies, and deletes no repository files and implements no code/);
-  assert.match(reminder, /repository writes happen only inside a route the user explicitly selects/i);
-  assert.match(reminder, /rule 1 names each scoped exception and the file that runs it/);
-  assert.doesNotMatch(reminder, /deletes no files|\. Writes happen only inside a route/);
-  // Rule 1 names the moved exception and its file; the exception text itself lives where the action runs.
-  assert.match(instructions, /user-invoked `to-backlog` capture/);
-  assert.match(instructions, /steps\/route-selector\.md` § Optional pre-route actions/);
-  assert.match(selector, /user-invoked `to-backlog` capture/);
-  assert.match(selector, /after that skill's explicit publication confirmation/);
-  assert.match(selector, /permits private temporary preparation and receipt retention outside the repository/);
-  assert.match(selector, /never repository edits or omission of publication confirmation/);
-});

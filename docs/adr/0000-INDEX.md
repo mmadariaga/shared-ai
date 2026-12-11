@@ -199,7 +199,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0146a — A two-option crystallization-close selector replaces the literal `start-pipeline` token](./0146a-crystallization-close-selector-replaces-the-pipeline-token.md) — **Reverses** ddr:0053, **Reverses** 0058, Refs 0140b
 - [0147b — Supervised mode auto-executes next-action exactly once](./0147b-supervised-mode-auto-executes-next-action-once.md) — Refs ddr:0150, Refs 0028
 - [0148b — Mode-qualify every user-facing gate surface; leave standalone fetch sites untouched](./0148b-mode-qualify-every-user-facing-gate-surface.md) — Refs ddr:0150, Refs 0028, Refs 0147b
-- [0149b — Structural tests co-land with the instruction sources they pin](./0149b-structural-tests-co-land-with-instruction-sources.md) — Refs 0070
+- [0149b — Structural tests co-land with the instruction sources they pin](./0149b-structural-tests-co-land-with-instruction-sources.md) — Refs 0070 — Superseded by 0262
 - [0150b — Supervised visible reports stay post-proceed (fetching-body order)](./0150b-supervised-visible-reports-stay-post-proceed.md) — Refs 0147b, Refs ddr:0150
 - [0158a — Single shared crystallization-turn close definition consumed by items 5, 6, and 7](./0158a-single-shared-crystallization-turn-close.md) — Refs 0146a
 - [0158c — Delete the worker-owned planning-artifact review loop](./0158c-delete-worker-owned-planning-artifact-review-loop.md) — Supersedes 0139a, Refs ddr:0133b, Refs ddr:0134a
@@ -594,9 +594,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0064 — Instruction-file-only Steps are classified non-testable](./0064-instruction-only-steps-classified-non-testable.md)
 - [0070 — Test Command carries the project's parameterised scoping idiom, not a bare suite command](./0070-test-command-carries-parameterised-scoping-idiom.md)
 - [0115 — Three-part dispatch-routing condition (RED block, Step Contract, AND production surface)](./0115-three-part-dispatch-routing-condition.md) — Supersedes 0071
-- [0149b — Structural tests co-land with the instruction sources they pin](./0149b-structural-tests-co-land-with-instruction-sources.md) — Refs 0070
+- [0149b — Structural tests co-land with the instruction sources they pin](./0149b-structural-tests-co-land-with-instruction-sources.md) — Refs 0070 — Superseded by 0262
 - [0227a — Design leaves the test oracle in code](./0227a-design-leaves-the-test-oracle-in-code.md)
 - [0229 — Design artifacts record only what the plan tests do not express](./0229-design-artifacts-record-only-what-plan-tests-do-not-express.md) — Amends 0227a
+- [0262 — Tests do not pin instruction prose](./0262-tests-do-not-pin-instruction-prose.md) — Supersedes 0149b, Refs 0064
 
 ### The `interfaces.md` contract
 
@@ -747,6 +748,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0258](./0258-direct-build-commits-one-final-commit-after-squash.md) | supersedes (commit clauses) | [0251](./0251-review-the-direct-build-change-before-archive.md) |
 | [0259](./0259-expert-owns-direct-build-review-with-bounded-feedback-rounds.md) | supersedes (review-ownership clauses) | [0251](./0251-review-the-direct-build-change-before-archive.md) |
 | [0260](./0260-expert-marks-deep-review-findings.md) | scopes (ADR 0244 write set) | [0244](./0244-build-expert-reviewer-writes-production-files-only.md) |
+| [0262](./0262-tests-do-not-pin-instruction-prose.md) | supersedes | [0149b](./0149b-structural-tests-co-land-with-instruction-sources.md) |
 
 ## Superseded ADRs (historical)
 
@@ -793,3 +795,4 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0145 — Routed coordinators receive panel tools with non-blocking runtime degradation](./0145-routed-coordinators-receive-panel-tools-with-runtime-degradation.md) — *Superseded by [0255](./0255-retire-the-native-task-panel.md)*
 - [0137b — Put non-worker idea-list glue at the harness adapter seam](./0137b-non-worker-idea-list-glue-at-harness-adapter-seam.md) — *Superseded by [0255](./0255-retire-the-native-task-panel.md)*
 - [0169b — Idea-list treats Diagnosis Round as recovery, not review](./0169b-idea-list-diagnosis-round-is-recovery-not-review.md) — *Superseded by [0255](./0255-retire-the-native-task-panel.md)*
+- [0149b — Structural tests co-land with the instruction sources they pin](./0149b-structural-tests-co-land-with-instruction-sources.md) — *Superseded by [0262](./0262-tests-do-not-pin-instruction-prose.md)*

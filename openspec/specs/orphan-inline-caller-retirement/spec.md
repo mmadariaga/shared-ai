@@ -74,18 +74,3 @@ The `sai-commands` projection's `exclude` array SHALL contain exactly `["spec/co
 - **WHEN** the active-reference audit runs against archived changes and ADRs that reference the five bodies
 - **THEN** it SHALL NOT report those historical references
 
-### Requirement: Spec and accessibility suites stop asserting the orphaned bodies
-
-`test/spec-coordinator-worker.test.js` and `test/accessibility-coordinator-worker.test.js` SHALL NOT read or assert the existence of any of the five deleted bodies. The contracts those suites cover — spec completion ownership staying outside the invocation core, and complete arguments reaching the accessibility invocation core — SHALL be re-anchored on the surviving routed surfaces (coordinator, invocation core, wrappers) and SHALL keep passing.
-
-#### Scenario: The two re-anchored suites pass
-
-- **WHEN** `node --test test/spec-coordinator-worker.test.js test/accessibility-coordinator-worker.test.js` runs
-- **THEN** both suites pass
-- **AND** neither suite contains any of the five deleted body paths
-
-#### Scenario: The complete suite passes
-
-- **WHEN** `node --test` runs the full test suite
-- **THEN** it passes with no new failures beyond the pre-existing baseline (the stale model-pin assertions documented in SAI_LEARNINGS)
-- **AND** no other suite references the five deleted body paths

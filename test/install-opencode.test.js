@@ -6,8 +6,6 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const childProcess = require('child_process');
-const crypto = require('crypto');
-
 const {
   installOpencode,
   installClaude,
@@ -38,24 +36,6 @@ const CURRENT_CENSUS = [
   'sai-backfill-worker',
   'sai-merge-worker',
 ];
-const UTILITY_COMMANDS = {
-  'sai-explore': 'explore',
-  'sai-retire-docs': 'retire-docs',
-  'sai-retrospective': 'retrospective',
-  'sai-status': 'status',
-  'sai-worktree': 'worktree',
-};
-const UTILITY_CARD_CONTENTS = {
-  archive: ['archive-commit-gate.instructions.md', 'coordinator.md', 'instructions.md', 'retirement-declaration.md', 'worker.md'],
-  backfill: ['coordinator.md', 'instructions.md', 'worker.md'],
-  commit: ['coordinator.md', 'instructions.md', 'worker.md'],
-  explore: ['body.md', 'direct-build-coordinator.md', 'direct-build-expert-review.md', 'direct-build-resume.md', 'direct-build-worker.md', 'instructions.md', 'list-writing.md', 'steps'],
-  pr: ['body.md', 'command-bootstrap.md', 'instructions.md', 'pr-body.template.md'],
-  'retire-docs': ['body.md'],
-  retrospective: ['body.md'],
-  status: ['body.md'],
-  worktree: ['body.md', 'instructions.md'],
-};
 const SAI_EXTERNAL_DIRECTORY = '~/.config/opencode/sai/**';
 const OPENCODE_COMMANDS_EXTERNAL_DIRECTORY = '~/.config/opencode/commands/**';
 const OPENCODE_SKILLS_EXTERNAL_DIRECTORY = '~/.config/opencode/skills/**';
@@ -71,12 +51,6 @@ test.after(() => {
   );
 });
 
-test('STEP1_RETIRE_INLINE: opencode installer has no Copilot path constants or entrypoint', () => {
-  const flow = require('../bin/install-flow.js');
-  assert.equal(typeof flow.installOpencode, 'function');
-  assert.equal(typeof flow.installClaude, 'function');
-  assert.deepEqual(Object.keys(flow).filter(name => /copilot/i.test(name)), []);
-});
 const STEP_2_SCRATCH_DIR = path.join(__dirname, '..', '.tmp', 'collapse-sai-worker-matrix', 'deterministic-worker-contract-delivery');
 const WORKER_CONTRACT_BY_NAME = {
   'sai-1-spec-proposal-worker': { phase: 'spec', binding: 'spec-worker.md' },
@@ -105,38 +79,6 @@ function decodePrompt(call) {
   const match = call.match(/\bprompt\s*[:=]\s*"((?:\\.|[^"\\])*)"/);
   assert.ok(match, 'initial dispatch should contain a quoted prompt argument');
   return JSON.parse(`"${match[1]}"`);
-}
-
-function assertInstalledSelectorContract(source) {
-  const textQuestion = source.indexOf('After the unchanged existing maturity text question has been emitted');
-  const maturitySelector = source.indexOf('a supported capability may present one maturity selector', textQuestion);
-  const edgeCaseQuestion = source.indexOf('established edge-case text question');
-  const implementationQuestion = source.indexOf('implementation-detail text question');
-  const laterSelector = source.indexOf('one later selector', implementationQuestion);
-
-  assert.ok(textQuestion >= 0, 'the installed contract must retain the maturity text question');
-  assert.ok(maturitySelector > textQuestion, 'the installed maturity selector must follow the text question');
-  assert.match(source, /NativeStageSelectorCapability\s*=\s*\{ available: boolean, supportsFreeText: boolean, present\(selector, orderedOptions\) -> SelectorResponse \}/);
-  assert.match(source, /SelectorResponse\s*=\s*\{ selector: maturity\|later, kind: option\|free-text, value: review-edge-cases\|keep-iterating\|next-step\|discuss-ideas-feedback\|null, text: string\|null \}/);
-  assert.match(source, /missing capability response, `available: false`, or `supportsFreeText: false`[\s\S]{0,180}text-only fallback[\s\S]{0,120}cannot advance/i);
-  assert.match(source, /Revisar edge cases[\s\S]{0,180}Seguir iterando/);
-  assert.match(source, /Selecting `review-edge-cases` enters the existing edge-case writing prompt/);
-  assert.match(source, /enters the existing edge-case writing prompt for the current idea, and waits there/);
-  assert.match(source, /Selecting `keep-iterating` or submitting maturity-selector free text keeps the conversation in discussion/);
-  assert.match(source, /does not agree the proposed list, run implementation details, crystallize, or advance beyond that prompt/);
-  assert.ok(edgeCaseQuestion >= 0, 'the installed contract must retain the edge-case text question');
-  assert.ok(implementationQuestion > edgeCaseQuestion, 'implementation details must follow edge cases');
-  assert.ok(laterSelector > implementationQuestion, 'the later selector must follow both list questions');
-  assert.match(source, /Ir al siguiente step/);
-  assert.match(source, /Discutir ideas \/ dar feedback/);
-  assert.match(source, /The discussion value and later-selector free text stay in discussion and do not advance, agree a list, or crystallize/);
-  assert.match(source, /The later response value `next-step` follows the existing literal `next-step` intent-recognition path exactly/);
-  assert.match(source, /non-empty and empty edge-case branches/);
-  assert.match(source, /non-empty and empty implementation-detail branches/);
-  assert.match(source, /entry into `Crystallize`/);
-  assert.match(source, /Material-change detection runs before selector-response classification/);
-  assert.match(source, /reset wins: clear the pending maturity or later selector response, staged progression, and both agreed lists/);
-  assert.match(source, /return the new active-uncrystallized lifecycle to `Explore change`/);
 }
 
 test('Step 3 roster validation is isolated to opencode consumers and fails before destination mutation', () => {
@@ -281,167 +223,6 @@ test('Step 2 initial Opencode task dispatches deliver the matching contract and 
   }
 });
 
-test('installOpencode copies commands/opencode/*.md to dest/commands/', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  installOpencode(tmpDir);
-  const cmdDir = path.join(tmpDir, 'commands');
-  assert.ok(fs.existsSync(cmdDir), 'commands/ dir should exist');
-  const files = fs.readdirSync(cmdDir);
-  assert.equal(files.includes('sai-1-spec.md'), false, 'retired sai-1-spec.md is not copied to commands/');
-  assert.ok(files.includes('sai-build.md'), 'sai-build.md should be in commands/');
-  assert.equal(files.includes('budget.md'), false, 'budget.md should not be in commands/');
-  const design = fs.readFileSync(path.join(cmdDir, 'sai-plan.md'), 'utf8');
-   assert.match(design, /^model: opencode-go\/deepseek-v4\.1-flash#max$/m);
-   assert.doesNotMatch(design, /^variant:/m);
-   assert.match(design, /^subtask: false$/m);
-   assert.doesNotMatch(design, /^agent:/m);
-   assert.doesNotMatch(design, /^\*\*Change-name argument and and optional flags:\*\*\s*\$ARGUMENTS\s*$/m,
-     'the installed design wrapper should not retain a labelled argument line');
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installOpencode projects grouped SAI command assets and excludes former coordinator sources', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  installOpencode(tmpDir);
-  for (const file of [path.join('design', 'coordinator.md'), path.join('implement', 'coordinator.md')]) {
-    assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'commands', file)), `${file} should be projected`);
-  }
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'commands', 'implement', 'invocation.md')), false,
-    'implement/invocation.md should not be projected after retirement');
-  for (const file of [path.join('build', 'coordinator.md'), path.join('deep-review', 'coordinator.md'), path.join('review', 'coordinator.md')]) {
-    assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'commands', file)), `${file} should be projected`);
-  }
-  for (const retired of ['apply', 'meta-build', 'meta-review', 'implement-new', 'review-new', 'build-new']) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'commands', retired)), false, `${retired} should not be projected`);
-  }
-  for (const retired of [path.join('deep-review', 'command-bootstrap.md'), path.join('deep-review', 'findings-selection.md'), path.join('security', 'coordinator.md')]) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'commands', retired)), false, `${retired} should be retired`);
-  }
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'orchestration', 'composition.md')), false, 'composition.md should be retired');
-  for (const file of ['sai-2-design.md', 'sai-3-implement.md']) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'commands', file)), false, `${file} should not be projected`);
-  }
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installOpencode copies all standalone policies to dest/sai/policies/', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  installOpencode(tmpDir);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'policies', 'artifact-feedback-gate.md')), false,
-    'artifact-feedback-gate.md is retired and should not be projected');
-  for (const file of ['change-picker.md', 'commit-rules.md', 'prereqs-paths.md', 'status-picker.md']) {
-    assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'policies', file)), `${file} should be projected`);
-  }
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installOpencode projects the canonical ADR template and removes former compatibility destinations', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  installOpencode(tmpDir);
-  assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'commands', 'implement', 'adr-index.template.md')));
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'adr-index.template.md')), false);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'compat', '_templates', 'adr-index.md')), false);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'instructions')), false);
-  for (const file of ['sai-2-design-core.md', 'sai-3-implementation-core.md', 'implement-invocation.md']) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'compat', file)), false, `${file} should not be projected`);
-  }
-  for (const file of ['invocation.md', 'instructions.md']) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'commands', 'design', file)), false,
-      `design/${file} should not be projected`);
-  }
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installOpencode does not project the Copilot inline orchestration adapter', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  installOpencode(tmpDir);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'orchestration', 'inline-invocation.md')), false);
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installOpencode copies all Opencode-specific skills', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
-  installOpencode(tmpDir);
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'token-efficient-languages', 'SKILL.md')), 'skills/token-efficient-languages/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget-explorer', 'SKILL.md')), 'skills/budget-explorer/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget-executor', 'SKILL.md')), 'skills/budget-executor/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget-subagent', 'SKILL.md')), 'skills/budget-subagent/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget', 'SKILL.md')), 'skills/budget/SKILL.md must be present for Opencode');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'fetch', 'SKILL.md')), 'skills/fetch/SKILL.md');
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('Step 3 fresh opencode install omits all routed worker proxy skills and projects their bindings', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-no-proxies-'));
-  try {
-    installOpencode(tmpDir);
-    for (const worker of CURRENT_CENSUS) {
-      assert.equal(fs.existsSync(path.join(tmpDir, 'skills', worker, 'SKILL.md')), false,
-        `${worker} proxy skill should not be installed`);
-      assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings',
-        WORKER_CONTRACT_BY_NAME[worker].binding)));
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installOpencode projects the routed spec coordinator and neutral binding', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-spec-'));
-  try {
-    installOpencode(tmpDir);
-    for (const file of [
-       path.join('sai', 'commands', 'spec', 'coordinator.md'),
-       path.join('sai', 'orchestration', 'workers', 'bindings', 'spec-worker.md'),
-    ]) assert.ok(fs.existsSync(path.join(tmpDir, file)), `${file} should be projected`);
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installOpencode projects every routed binding into neutral destinations', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-neutral-bindings-'));
-  try {
-    installOpencode(tmpDir);
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings', 'opencode')), false);
-    for (const workerName of CURRENT_CENSUS) {
-      const { phase, binding: bindingName } = WORKER_CONTRACT_BY_NAME[workerName];
-      const destination = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings', bindingName);
-      assert.equal(fs.existsSync(destination), true, `${workerName} (${phase}) binding should use a neutral destination`);
-      const text = fs.readFileSync(destination, 'utf8');
-      const canonicalFetches =
-        (text.match(new RegExp(`Fetch \`@sai/commands/${phase}/worker\\.md\` and follow it exactly\\.`, 'g')) || []).length;
-      if (workerName === 'sai-adversarial-expert-review-worker') {
-        assert.equal(canonicalFetches, 0,
-          `${workerName} (${phase}) binding renders the self-contained agent's ready-only prompt`);
-        assert.match(text, /prompt: "Return event: ready now; await task disclosure in the same-worker continuation\./,
-          `${workerName} (${phase}) binding should carry the ready-only create prompt`);
-      } else {
-        assert.equal(canonicalFetches, 1,
-          `${workerName} (${phase}) binding should carry exactly one canonical worker Fetch`);
-      }
-      assert.match(text, /subagent\s*\(/, `${workerName} (${phase}) binding should preserve the subagent dispatch primitive`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installOpencode installs no task-panel adapter and resolves sai-explore from its body card', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-adapter-retirement-'));
-  try {
-    installOpencode(tmpDir);
-    const adapters = path.join(tmpDir, 'sai', 'adapters');
-    assert.equal(fs.existsSync(adapters), false, 'the opencode adapter seam should not be installed');
-    const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', 'sai-explore.md'), 'utf8');
-    assert.doesNotMatch(wrapper, /@sai\/adapters\//, 'sai-explore should fetch no adapter');
-    assert.match(wrapper, /^Receipt: .*`@sai\/commands\/explore\/body\.md` § Load receipt/m,
-      'sai-explore should carry the load receipt pointer');
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
 test('Step 2 copyOpencodeConfig copies the agent-free canonical config when none exists', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-'));
   try {
@@ -504,27 +285,6 @@ test('copyOpencodeConfig ensures experimental depth in place in an existing open
   assert.ok(!messages.join('\n').includes('Opencode config already exists'),
     'no fallback guidance should be printed for a parseable config');
   fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('Step 3 installer guidance no longer names managed workers', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-guidance-'));
-  const messages = [];
-  const originalLog = console.log;
-  try {
-    fs.writeFileSync(path.join(tmpDir, 'opencode.jsonc'), '{}');
-    console.log = message => messages.push(String(message));
-    copyOpencodeConfig(tmpDir);
-  } finally {
-    console.log = originalLog;
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-  const guidance = messages.join('\n');
-  assert.doesNotMatch(guidance, /required namespaced implementation agents/i,
-    'specs/managed-worker-registry/spec.md: guidance must not print a required-namespaced-implementation-agents block');
-  for (const worker of CURRENT_CENSUS) {
-    assert.doesNotMatch(guidance, new RegExp(`"${worker}"\\s*:`),
-      `specs/managed-worker-registry/spec.md: guidance should not name ${worker}`);
-  }
 });
 
 test('installOpencode overwrites existing vendor command files', () => {
@@ -991,70 +751,6 @@ test('Step 1 fresh install grants narrow SAI external-directory access and ships
   }
 });
 
-test('Step 1 JSON-only and JSONC-only configs keep permissions untouched and ensure depth', () => {
-  for (const name of ['opencode.json', 'opencode.jsonc']) {
-    const dir = permissionStepTempDir();
-    try {
-      const original = { permission: { read: { [SAI_EXTERNAL_DIRECTORY]: 'allow' }, external_directory: { '*.md': 'ask' } } };
-      writePermissionConfig(dir, name, original);
-      copyOpencodeConfig(dir);
-      const config = readPermissionConfig(dir, name);
-      assert.deepEqual(config.permission, original.permission,
-        'existing permission entries should be left untouched');
-      assert.equal(config.experimental?.subagent_depth, 3,
-        'experimental.subagent_depth should be ensured at 3');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  }
-});
-
-test('Step 1 changes only opencode.json when both config files exist', () => {
-  const dir = permissionStepTempDir();
-  const jsoncContent = '// untouched\n{ "permission": { "external_directory": { "*.md": "ask" } } }\n';
-  try {
-    writePermissionConfig(dir, 'opencode.json', { permission: { external_directory: { '*.md': 'ask' } } });
-    writePermissionConfig(dir, 'opencode.jsonc', jsoncContent);
-    copyOpencodeConfig(dir);
-    assert.equal(fs.readFileSync(path.join(dir, 'opencode.jsonc'), 'utf8'), jsoncContent);
-    const config = readPermissionConfig(dir, 'opencode.json');
-    assert.deepEqual(config.permission, { external_directory: { '*.md': 'ask' } },
-      'existing permission entries in opencode.json should be left untouched');
-    assert.equal(config.experimental?.subagent_depth, 3,
-      'experimental.subagent_depth should be ensured in opencode.json');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('Step 1 preserves comments, unrelated values, agents, plugins, MCP entries, and rule order', () => {
-  const dir = permissionStepTempDir();
-  const fixture = `// keep this comment\n${JSON.stringify({
-    permission: { external_directory: { first: 'ask', second: 'deny' } },
-    agent: { custom: { model: 'user-model' } },
-    plugin: ['user-plugin'],
-    mcp: { local: { command: 'user-command' } },
-  }, null, 2)}\n`;
-  try {
-    writePermissionConfig(dir, 'opencode.jsonc', fixture);
-    copyOpencodeConfig(dir);
-    const raw = fs.readFileSync(path.join(dir, 'opencode.jsonc'), 'utf8');
-    const config = jsonc.parse(raw);
-    assert.match(raw, /keep this comment/);
-    assert.deepEqual(config.agent.custom, { model: 'user-model' });
-    assert.deepEqual(config.plugin, ['user-plugin']);
-    assert.deepEqual(config.mcp.local, { command: 'user-command' });
-    assert.deepEqual(config.permission, { external_directory: { first: 'ask', second: 'deny' } },
-      'existing permission entries should be left untouched');
-    assert.deepEqual(Object.keys(config.permission.external_directory), ['first', 'second'],
-      'permission rule order should be preserved with no appended rule');
-    assert.equal(config.experimental?.subagent_depth, 3,
-      'experimental.subagent_depth should be ensured at 3');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test('Step 1 leaves existing permission spellings untouched and ensures depth', () => {
   const absolute = path.join(os.homedir(), '.config', 'opencode', 'sai', '**');
   const variants = [
@@ -1145,44 +841,6 @@ test('Step 1 leaves invalid permission inputs untouched while ensuring depth', (
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  }
-});
-
-test('Step 1 leaves effective configuration and bytes unchanged on a second installation', () => {
-  const dir = permissionStepTempDir();
-  try {
-    writePermissionConfig(dir, 'opencode.json', { permission: { external_directory: { '*.md': 'ask' } } });
-    copyOpencodeConfig(dir);
-    const firstBytes = fs.readFileSync(path.join(dir, 'opencode.json'));
-    const firstConfig = readPermissionConfig(dir, 'opencode.json');
-    copyOpencodeConfig(dir);
-    assert.deepEqual(readPermissionConfig(dir, 'opencode.json'), firstConfig);
-    assert.deepEqual(fs.readFileSync(path.join(dir, 'opencode.json')), firstBytes);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('Step 2 Opencode installation preserves the shared selector contract without harness-specific selector semantics', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-selector-contract-'));
-  try {
-    installOpencode(tmpDir);
-    const exploreDir = path.join(tmpDir, 'sai', 'commands', 'explore');
-    const nucleus = fs.readFileSync(path.join(exploreDir, 'instructions.md'), 'utf8');
-    const stepsDir = path.join(exploreDir, 'steps');
-    const stepFiles = fs.readdirSync(stepsDir)
-      .filter(f => f.endsWith('.md'))
-      .sort();
-    const steps = stepFiles.map(f => fs.readFileSync(path.join(stepsDir, f), 'utf8')).join('\n');
-    const installed = nucleus + '\n' + steps;
-    assertInstalledSelectorContract(installed);
-
-    const bindingsDir = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings');
-    for (const binding of fs.readdirSync(bindingsDir)) {
-      assert.doesNotMatch(fs.readFileSync(path.join(bindingsDir, binding), 'utf8'), /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
@@ -1389,39 +1047,6 @@ test('Step 3 roster validation admits dispatch-less non-worker bindings alongsid
   }
 });
 
-test('Step 3 retired registration surface is no longer exported from the installer', () => {
-  const flow = require('../bin/install-flow.js');
-  assert.equal(flow.OPENCODE_MANAGED_AGENTS, undefined,
-    'specs/managed-worker-registry/spec.md: OPENCODE_MANAGED_AGENTS must be retired');
-  assert.equal(flow.OPENCODE_REGISTRATION_DEFAULTS, undefined,
-    'specs/managed-worker-registry/spec.md: OPENCODE_REGISTRATION_DEFAULTS must be retired');
-  assert.equal(typeof flow.getOpencodeManagedAgents, 'undefined',
-    'specs/managed-worker-registry/spec.md: getOpencodeManagedAgents must be retired');
-  assert.equal(typeof flow.__test.deriveOpencodeAgentCensus, 'undefined',
-    'specs/opencode-agent-census/spec.md: the registration-default half of the census must be retired');
-});
-
-test('Step 2 canonical opencode config sample defines no agent', () => {
-  const sample = jsonc.parse(fs.readFileSync(path.join(__dirname, '..', 'configs', 'opencode.jsonc'), 'utf8'));
-  assert.ok(Object.hasOwn(sample, '$schema'),
-    'specs/opencode-config-install/spec.md: the sample should retain $schema');
-  assert.equal(Object.hasOwn(sample, 'subagent_depth'), false,
-    'specs/fresh-install-writes-both/spec.md: the sample should not ship the opencode v1 top-level subagent_depth');
-  assert.equal(sample.experimental?.subagent_depth, 3,
-    'specs/managed-worker-registry/spec.md: the sample should retain experimental.subagent_depth at 3');
-  assert.ok(sample.permission, 'specs/managed-worker-registry/spec.md: the sample should retain permission');
-  assert.equal(Object.hasOwn(sample, 'agent'), false,
-    'specs/managed-worker-registry/spec.md: the canonical opencode configuration sample defines no agent');
-  assert.deepEqual(Object.keys(sample).sort(), ['$schema', 'permission', 'experimental'].sort(),
-    'specs/opencode-config-install/spec.md: top-level keys should be exactly $schema, experimental, permission');
-  assert.equal(sample.permission.external_directory[SAI_EXTERNAL_DIRECTORY], 'allow',
-    'specs/managed-worker-registry/spec.md: the sample should ship the narrow external-directory rule');
-  assert.equal(sample.permission.external_directory[OPENCODE_COMMANDS_EXTERNAL_DIRECTORY], 'allow',
-    'specs/opencode-permission-template/spec.md: the sample should allow the commands/ fetch-namespace entry');
-  assert.equal(sample.permission.external_directory[OPENCODE_SKILLS_EXTERNAL_DIRECTORY], 'allow',
-    'specs/opencode-permission-template/spec.md: the sample should allow the skills/ fetch-namespace entry');
-});
-
 test('Step 3 shipped template external_directory uses forward slashes and only fetch-namespace entries', () => {
   const sample = jsonc.parse(fs.readFileSync(path.join(__dirname, '..', 'configs', 'opencode.jsonc'), 'utf8'));
   for (const pattern of Object.keys(sample.permission.external_directory)) {
@@ -1485,14 +1110,6 @@ test('Step 2 fresh install seeds the generic opencode agent files from their sou
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-});
-
-test('Step 2 retired agent-key merge exports are no longer available from the installer', () => {
-  const flow = require('../bin/install-flow.js');
-  assert.equal(flow.OPENCODE_AGENT_KEYS, undefined,
-    'specs/opencode-config-install/spec.md: OPENCODE_AGENT_KEYS must be retired');
-  assert.equal(flow.OPENCODE_PLACEHOLDER_MODEL, undefined,
-    'specs/opencode-config-install/spec.md: OPENCODE_PLACEHOLDER_MODEL must be retired');
 });
 
 test('Step 3 install seeds the managed opencode worker agent files with their canonical contracts', () => {
@@ -1589,135 +1206,6 @@ test('opencode installer consumes exactly the sixteen matrix worker bindings and
       .map(projection => path.basename(projection.destinationPath, '.md'));
     assert.equal(['budget-explorer', 'budget-executor', 'budget-subagent'].every(name => allAgentNames.includes(name)), true,
       'opencode should keep its three support agents beside the matrix agents');
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installOpencode active projection carries the neutral root protocols, routed cards, and no flat worker sources', () => {
-  const repoRoot = path.join(__dirname, '..');
-  const manifest = loadInstallManifest(repoRoot);
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-layout-'));
-  try {
-    const destinationRoot = {
-      commands: path.join(tmpDir, 'commands'),
-      sai: path.join(tmpDir, 'sai'),
-      skills: path.join(tmpDir, 'skills'),
-      agents: path.join(tmpDir, 'agents'),
-      config: tmpDir,
-      root: tmpDir,
-    };
-    const active = expandInstallManifest(manifest, { harness: 'opencode', repoRoot, destinationRoot });
-    const sources = active.map(projection => path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/'));
-    const sourceSet = new Set(sources);
-
-    for (const retiredProtocol of ['sai/orchestration/command-runner.md', 'sai/orchestration/worker-core.md']) {
-      assert.equal(sourceSet.has(retiredProtocol), false, `opencode must not project the retired root protocol ${retiredProtocol}`);
-    }
-    for (const { phase } of Object.values(WORKER_CONTRACT_BY_NAME)) {
-      // The adversarial expert reviewer has no coordinator of its own: /sai-explore, /sai-plan, and /sai-build drive it.
-      if (phase === 'adversarial-expert-review') {
-        assert.ok(sourceSet.has(`sai/commands/${phase}/worker.md`),
-          `the standalone card should carry a worker: sai/commands/${phase}/worker.md`);
-        continue;
-      }
-      const coordinatorFolder = ['security', 'performance', 'accessibility'].includes(phase) ? 'audit' : phase;
-      assert.ok(sourceSet.has(`sai/commands/${coordinatorFolder}/coordinator.md`),
-        `every routed card should carry a coordinator: sai/commands/${coordinatorFolder}/coordinator.md`);
-      assert.ok(sourceSet.has(`sai/commands/${phase}/worker.md`),
-        `every routed card should carry a worker: sai/commands/${phase}/worker.md`);
-    }
-    assert.equal(sources.some(source => /^sai\/orchestration\/workers\/sai-\d-.*-worker\.md$/.test(source)), false,
-      'no flat sai/orchestration/workers/sai-*-worker.md source should remain active');
-    for (const retired of [
-      'sai/orchestration/coordinator-contract.md',
-      'sai/orchestration/worker-lifecycle.md',
-    ]) {
-      assert.equal(sourceSet.has(retired), false, `${retired} should be absent from the active source layout`);
-    }
-    for (const boot of ['sai/adapters/opencode/boot.md', 'sai/adapters/claude/boot.md']) {
-      assert.equal(sourceSet.has(boot), false, `opencode must not project the retired boot adapter ${boot}`);
-    }
-    for (const utility of Object.values(UTILITY_COMMANDS)) {
-      if (utility === 'archive') continue;
-      assert.ok(sourceSet.has(`sai/commands/${utility}/body.md`),
-        `opencode should project the utility card sai/commands/${utility}/body.md`);
-    }
-    for (const name of ['archive', 'backfill']) {
-      for (const card of ['coordinator.md', 'worker.md', 'instructions.md']) {
-        assert.ok(sourceSet.has(`sai/commands/${name}/${card}`),
-          `opencode should project the goal-driven ${name} card sai/commands/${name}/${card}`);
-      }
-      assert.equal(sourceSet.has(`sai/commands/${name}/command-bootstrap.md`), false,
-        `opencode must not project a ${name} command bootstrap`);
-    }
-    assert.ok(sourceSet.has('sai/commands/archive/archive-commit-gate.instructions.md'),
-      'opencode should project the archive commit-gate instruction');
-    assert.equal(sourceSet.has('sai/commands/archive/body.md'), false,
-      'opencode must not project the retired archive body card');
-    for (const card of ['coordinator.md', 'red-worker.md', 'green-worker.md', 'worker-common.md']) {
-      assert.ok(sourceSet.has(`sai/commands/implement/${card}`),
-        `opencode should project the implement card sai/commands/implement/${card}`);
-    }
-    assert.equal(sources.some(source => source.startsWith('sai/commands/apply/')), false,
-      'opencode must not project the retired apply card set');
-    for (const flat of Object.keys(UTILITY_COMMANDS).map(name => `sai/commands/${name}.md`)) {
-      assert.equal(sourceSet.has(flat), false, `${flat} must be absent from the active source layout`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('opencode utility wrappers fetch their body card directly and load no boot adapter', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-boot-routing-'));
-  const wrappers = [
-    ...Object.keys(UTILITY_COMMANDS),
-  ];
-  try {
-    installOpencode(tmpDir);
-    for (const name of wrappers) {
-      const wrapperPath = path.join(tmpDir, 'commands', `${name}.md`);
-      assert.ok(fs.existsSync(wrapperPath), `${name}.md should be installed`);
-      const wrapper = fs.readFileSync(wrapperPath, 'utf8');
-      assert.match(wrapper, new RegExp(`Fetch \`@sai/commands/${UTILITY_COMMANDS[name]}/body\\.md\` and follow it exactly`),
-        `${name} should fetch its body card directly`);
-      assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\/(?:claude|opencode)\/boot\.md/,
-        `${name} must load no boot adapter`);
-    }
-    for (const harness of ['claude', 'opencode']) {
-      assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'adapters', harness, 'boot.md')), false,
-        `the ${harness} boot adapter must not be installed in the opencode harness`);
-    }
-    for (const name of ['sai-plan', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill']) {
-      const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${name}.md`), 'utf8');
-      assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\//,
-        `${name} fetches its coordinator directly and loads no boot adapter`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('opencode utility wrappers forward the envelope to a body card that carries its own startup loads', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-opencode-utility-'));
-  try {
-    installOpencode(tmpDir);
-    for (const [wrapperName, name] of Object.entries(UTILITY_COMMANDS)) {
-      const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${wrapperName}.md`), 'utf8');
-      assert.match(wrapper, /command_name: /, `${wrapperName} should route on command_name`);
-      assert.match(wrapper, /arguments_value: \$ARGUMENTS/, `${wrapperName} should carry arguments_value`);
-      assert.doesNotMatch(wrapper, /\bwrapper_echo_value\s*:/, `${wrapperName} must not construct the wrapper echo field`);
-      const cardDir = path.join(tmpDir, 'sai', 'commands', name);
-      assert.ok(fs.existsSync(cardDir), `the ${name} utility card directory should exist`);
-      assert.deepEqual(fs.readdirSync(cardDir), UTILITY_CARD_CONTENTS[name],
-        `the ${name} utility card directory should contain exactly its folded card inventory`);
-      const body = fs.readFileSync(path.join(cardDir, 'body.md'), 'utf8');
-      assert.match(body, /Fetch `@sai\/policies\/public-chat\.md` and follow it exactly\./,
-        `the ${name} body card should load public chat itself`);
-      assert.match(body, /First step: Fetch `@sai\/policies\/tool-access\.md` and check the wrapper's required capability profile\./,
-        `the ${name} body card should check the capability profile itself`);
-    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

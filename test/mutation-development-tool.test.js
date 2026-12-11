@@ -48,13 +48,3 @@ test('Stryker remains an independent deterministic development workflow', () => 
   assert.match(fs.readFileSync(path.join(repoRoot, '.gitignore'), 'utf8'), /reports\/mutation\//);
   assert.doesNotMatch(fs.readFileSync(path.join(repoRoot, 'stryker.config.js'), 'utf8'), /Review invocations/);
 });
-
-test('review-specific mutation smoke machinery is retired', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
-  assert.equal(manifest.scripts['test:mutation:smoke'], undefined);
-  for (const retired of ['mutation-smoke.js', 'test/fixtures/stryker-smoke.config.js',
-    'test/fixtures/mutation-target.js', 'test/fixtures/mutation-target.test.js',
-    'sai/commands/review/steps/resolve-mutation-analysis.md']) {
-    assert.equal(fs.existsSync(path.join(repoRoot, retired)), false, `${retired} must stay retired`);
-  }
-});

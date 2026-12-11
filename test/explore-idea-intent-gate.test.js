@@ -2,9 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-
 const idea = require('../sai-state/machines/explore-idea.js');
 
 test('idea intent allowlist: banana and missing intent do not advance', () => {
@@ -206,16 +203,6 @@ test('an empty recorded list does not turn an unrecognized intent into an advanc
     assert.equal(late.state.pocLane, true);
     assert.ok(!('rejected' in late));
   }
-});
-
-test('caller-side next-step recognition lives in common.md and slice.md points at it', () => {
-  const common = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'common.md'), 'utf8');
-  const slice = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'slice.md'), 'utf8');
-  assert.match(common, /bare token/);
-  assert.match(common, /dominant intent/);
-  assert.match(common, /Mere containment of the string `next-step` SHALL NOT fire the token/);
-  assert.match(common, /negates, defers, quotes, or discusses the token SHALL NOT advance/);
-  assert.match(slice, /stage-progression rule in `common\.md`/);
 });
 
 const SEED = {

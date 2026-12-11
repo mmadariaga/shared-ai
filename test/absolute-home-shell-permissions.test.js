@@ -179,14 +179,3 @@ test('a project-local refresh names the global install root, not the project roo
     fs.rmSync(project, { recursive: true, force: true });
   }
 });
-
-test('the instructions tell the agent to run the global copy as the absolute path the fetch tool returned', () => {
-  const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
-  const resolution = read('sai/policies/tool-resolution.md');
-  assert.match(resolution, /absolute path/);
-  assert.match(resolution, /node "<absolute path>"/);
-  assert.match(read('sai/policies/prereqs-check.md'), /@sai\/policies\/tool-resolution\.md/);
-  assert.match(read('sai/policies/tool-resolution.md'), /never a path you composed/);
-  assert.match(read('sai/policies/cache-warming.md'), /absolute path that root line printed/);
-  assert.match(read('sai/policies/tool-resolution.md'), /fetch tool in path mode/, 'tools resolve through the fetch tool, with no ~ candidate list');
-});

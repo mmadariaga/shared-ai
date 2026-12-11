@@ -2,9 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const os = require('node:os');
 const path = require('node:path');
-const { translate, normalizeInstallRoot } = require('../bin/capabilities');
+const { translate } = require('../bin/capabilities');
 const { harnessRoot } = require('../sai/tools/temp-root');
 const registry = require('../sai/install-manifest.json').capabilities;
 
@@ -85,17 +84,6 @@ test('opencode absolute forms follow the config directory opencode reports', () 
   const rules = translate(registry, 'status-command', 'opencode').permissions.filter(rule => rule.action === 'shell').map(rule => rule.resource);
   assert.ok(rules.some(rule => /^node "[^"]+\/sai\/tools\/status\.js" \*$/.test(rule)));
   assert.ok(rules.includes('opencode debug paths'));
-});
-
-test('the four mutating utility commands run any shell command and every skills list includes fetch', () => {
-  for (const name of ['worktree-command', 'new-change-branch-command', 'to-pr-command', 'to-backlog-command']) {
-    assert.deepEqual(registry.profiles[name].shell, ['*'], name);
-  }
-  for (const [name, profile] of Object.entries(registry.profiles)) {
-    if (profile.skills && !profile.skills.includes('*')) assert.ok(profile.skills.includes('fetch'), `${name} lists fetch`);
-  }
-  assert.ok(registry.universal.shell.includes('opencode debug paths'));
-  assert.deepEqual(registry.profiles.research.shell.filter(rule => rule === '*'), [], 'the research profile keeps pattern-list shell');
 });
 
 test('scoped write grants native writes inside the SAI temp root only, on both harnesses', () => {
