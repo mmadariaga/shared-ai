@@ -122,7 +122,7 @@ What changes standalone:
 sequenceDiagram
     actor U as User
     participant C as /sai-plan (coordinator card)
-    box rgb(219,234,254) Subagents
+    box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker
         participant D as sai-2-design-worker
         participant R as sai-2-red-worker

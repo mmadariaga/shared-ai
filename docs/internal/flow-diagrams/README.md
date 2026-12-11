@@ -101,7 +101,8 @@ flowchart LR
   subagent is not enough: the box must dispatch or continue it. Boxes that only
   load or bind an agent stay unmarked, and a worker's own page marks only the
   subagents that worker dispatches. In a `sequenceDiagram`, the subagent
-  participants sit in a `box rgb(219,234,254) Subagents` band.
+  participants sit in a `box rgba(37,99,235,0.12) Subagents` band: a
+  translucent tint, so the text stays readable in light and dark mode.
 - The `lazy`, `subagent`, and `lazysub` class definitions are always the ones
   in the legend above, character for character.
 - **Sizes:** every instruction file a box or frame names carries its size as

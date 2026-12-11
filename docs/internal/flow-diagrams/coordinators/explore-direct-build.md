@@ -142,7 +142,7 @@ Route-step mapping for explore:
 ```mermaid
 sequenceDiagram
     participant C as coordinator (explore session)
-    box rgb(219,234,254) Subagents
+    box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker
         participant X as budget-executor
         participant B as sai-backfill-worker

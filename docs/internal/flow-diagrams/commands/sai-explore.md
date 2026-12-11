@@ -340,7 +340,7 @@ coordinator owns workers, checks, review rounds, and commits.
 sequenceDiagram
     participant E as explore session
     participant S as sai-state (explore-slice@1)
-    box rgb(219,234,254) Subagents
+    box rgba(37,99,235,0.12) Subagents
         participant P as sai-plan-coordinator (subagent)
     end
     Note over E,S: Dispatch

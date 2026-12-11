@@ -134,7 +134,7 @@ sequenceDiagram
     participant E as /sai-explore (route)
     participant S as spec segment
     participant D as design segment
-    box rgb(219,234,254) Subagents
+    box rgba(37,99,235,0.12) Subagents
         participant P as sai-plan-coordinator
     end
     E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert-review
