@@ -201,6 +201,7 @@ when:
 - [sai-direct-build](commands/sai-direct-build.md)
 - [sai-backfill](commands/sai-backfill.md)
 - [sai-archive](commands/sai-archive.md)
+- [sai-merge](commands/sai-merge.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)
@@ -227,6 +228,7 @@ when:
 - [sai-7-accessibility-worker](workers/sai-7-accessibility-worker.md)
 - [sai-backfill-worker](workers/sai-backfill-worker.md)
 - [sai-archive-worker](workers/sai-archive-worker.md)
+- [sai-merge-worker](workers/sai-merge-worker.md)
 - [sai-adversarial-expert-review-worker](workers/sai-adversarial-expert-review-worker.md)
 - [budget-explorer](workers/budget-explorer.md)
 - [budget-executor](workers/budget-executor.md)
@@ -255,5 +257,5 @@ agent side.
 
 ### Not yet diagrammed
 
-Referenced from the pages above: the commands `/sai-merge`, `/from-next-backlog-item`, and
+Referenced from the pages above: the command `/from-next-backlog-item` and
 their own coordinators.

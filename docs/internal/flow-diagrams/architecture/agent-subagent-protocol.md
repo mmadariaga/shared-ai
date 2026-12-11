@@ -221,6 +221,7 @@ Every routed worker page follows this protocol:
 [sai-direct-build-worker](../workers/sai-direct-build-worker.md),
 [sai-backfill-worker](../workers/sai-backfill-worker.md),
 [sai-archive-worker](../workers/sai-archive-worker.md),
+[sai-merge-worker](../workers/sai-merge-worker.md),
 [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md),
 and the [`/sai-plan` coordinator](../coordinators/sai-plan.md) as the subagent of
 [`/sai-explore`](../commands/sai-explore.md). The budget agents use § 2's

@@ -1,0 +1,301 @@
+# `/sai-merge`
+
+| | |
+|---|---|
+| Kind | Command (main session follows its coordinator card) |
+| Size | Always loaded: 110.5k; with every on-demand file: 184.9k. |
+| Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
+| Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
+| Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
+| Worker | [`sai-merge-worker`](../workers/sai-merge-worker.md) (`merge/worker.md` → `steps/*.md`), created at the first judgment step, one per run |
+| State machine | `merge-run@1` (key `merge-{worktree_id}-{branch}`) |
+| User page | [`docs/commands/sai-merge.md`](../../../commands/sai-merge.md) |
+
+## Role
+
+Integrates a branch into the current one by merge, rebase, or squash-rebase and
+finalizes locally. It asks only at the start (branch, method, autostash, in one
+picker call) and on escalation. `merge.js` supplies the mechanical evidence
+(preflight, simulation, conflict records, containment indicators, write and
+resolution checks, duplicates, collisions); the coordinator decides shortcuts,
+reviews every written resolution, runs every test and git mutation, and the one
+merge worker judges by commit intent and writes resolution text through
+`merge.js write`. Nothing is pushed.
+
+## 1. Invocation and Start
+
+**Prompts:** Always loaded: 51.5k; with every on-demand file: 51.5k.
+
+```mermaid
+flowchart TD
+    subgraph WR["commands/{harness}/sai-merge.md (0.8k)"]
+        W["<b>Wrapper</b><br/>InvocationEnvelope: command_name merge, arguments_value"]
+    end
+    W --> F[["🔗 fetch skill"]] --> S1
+    subgraph ST["merge/coordinator.md (35.3k) › § Start"]
+        S1{"1. Parse arguments<br/>[&lt;branch&gt;] [--rebase or --squash] (--fast-track ignored)"}
+        S1 -->|"second branch, unknown option"| E1["Cannot start /sai-merge: … Usage: … (end)"]
+        S1 --> S2>"2. merge.js preflight"]
+        S2 -->|"operation in progress, same branch,<br/>running or escalated run"| RES[["🔗 § Resuming (section 4)"]]
+        S2 -->|"in progress, not ours"| E2["Print why and who owns it (end)"]
+        S2 --> S3(["3. One picker call: Branch · Method · Autostash<br/>(only the open questions)"])
+        S3 -->|"cancelled, or rebase/squash refused autostash"| E3["End, nothing launched"]
+        S3 --> S4{"4. Staged content?"}
+        S4 -->|yes| E4["End, naming the staged paths"]
+        S4 -->|no| S5>"5. merge.js simulate (advisory)<br/>mechanics.md (15.5k) § Simulation"]
+        S5 --> S6[("6. spawn merge-run@1 · start (run dir) ·<br/>transfer.js open → record report-dir · simulation")]
+        S6 --> S7>"7. merge.js provenance → provenance.json"]
+        S7 -->|"source already an ancestor of HEAD"| E5["Close with no changes"]
+        S7 --> S8>"8. test-select.js command → assumptions.md"]
+        S8 --> S9[("9. baseline-dirty.txt · launch event · merge.js valid")]
+        S9 --> S10>"10. Launch<br/>merge --no-ff --no-commit · rebase · squash: reset --soft + commit, then rebase"]
+    end
+    S10 -->|"unmerged index"| STOP[["🔗 § A conflict stop (section 2)"]]
+    S10 -->|"clean launch"| FIN[["🔗 § Final (section 3)"]]
+```
+
+`mechanics.md` (§ Simulation, § Calls) says what each `merge.js` call returns.
+On Claude Code a branch question with fewer than 2 candidates is asked first in
+plain text, because `AskUserQuestion` needs at least 2 options. Without a native
+picker the method is a merge and no autostash is asked.
+
+> **Links:** [fetch](../skills/fetch.md) ·
+> [section 2](#2-a-conflict-stop) ·
+> [section 3](#3-final) ·
+> [section 4](#4-run-state-resuming-and-close)
+
+## 2. A conflict stop
+
+**Prompts:** Always loaded: 40.0k; with every on-demand file: 42.6k.
+
+```mermaid
+flowchart TD
+    subgraph CS["merge/coordinator.md (35.3k) › § A conflict stop"]
+        C1>"1. Capture<br/>stop event · merge.js conflicts --record stop-{n}.json"]
+        C1 --> C2{"2. Shortcut<br/>stage 3 already contained in stage 2?<br/>(safety check + commit and line indicators)"}
+        C2 -->|yes| SC>"git checkout --ours · resolution --phase materialized --partial<br/>stop-{n}-shortcuts.md · git add"]
+        C2 -->|"no, or check rejected"| REST
+        SC --> REST{"Files left?"}
+        REST -->|none| C8
+        REST -->|yes| C3{"3. Reuse<br/>signature.id in recipes.md?"}
+        C3 -->|yes| RU["🔗 Active step: reuse → sai-merge-worker<br/>check --partial · one review, no fix rounds"]
+        RU -->|"failed, rejected, or finding"| C4
+        RU -->|passed| C7
+        C3 -->|no| C4["🔗 4. Resolve<br/>create sai-merge-worker if none<br/>bindings/merge-worker.md (2.6k)<br/>Active step: resolve"]
+        C4 --> ESC{"Report lists escalations?"}
+        ESC -->|yes| C5(["5. Escalation<br/>current behavior / selected behavior / leave in progress / abort"])
+        C5 -->|"chosen resolution"| C4
+        ESC -->|no| CHK>"merge.js resolution --phase authored ·<br/>git checkout --ours/--theirs → --phase materialized<br/>record recipes"]
+        CHK --> C6{"6. Review (≤ 3 rounds)<br/>incremental-review.md (4.7k)<br/>merge.js bundle · review-delta.js snapshot"}
+        C6 -->|"findings"| FX["🔗 Findings → sai-merge-worker (resolve pointer)"]
+        FX --> C6
+        C6 -->|"clean, or open after round 3 → findings.md"| C7["7. Stage: git add"]
+        C7 --> C8{"8. Continue"}
+    end
+    C8 -->|merge| FIN[["🔗 § Final (section 3)"]]
+    C8 -->|"rebase: GIT_EDITOR=true git rebase --continue"| NX{"Unmerged again?"}
+    NX -->|yes| C1
+    NX -->|"finished"| FIN
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class RU,FX subagent
+    classDef lazysub stroke:#2563eb,stroke-width:2px,stroke-dasharray: 2 3
+    class C4 lazysub
+```
+
+The merge-worker binding is a `Fetch?` of step 4, loaded only when the first
+judgment step needs a worker. Escalation (step 5) spends no attempt and accepts
+no recipe from that stop. A merge has at most one stop; a rebase may have
+several, all with the same worker.
+
+> **Links:** [sai-merge-worker](../workers/sai-merge-worker.md) ·
+> [section 3](#3-final)
+
+## 3. Final
+
+**Prompts:** Always loaded: 50.7k; with every on-demand file: 50.7k.
+
+```mermaid
+flowchart TD
+    subgraph FN["merge/coordinator.md (35.3k) › § Final"]
+        F1>"1. Final-tree review<br/>diff vs source over every touched file ·<br/>merge.js duplicates → final-review.md"]
+        F1 -->|findings| FC["🔗 Active step: final-correction → sai-merge-worker<br/>merge.js correction → resolve with the snapshot"]
+        FC --> F1
+        F1 --> F2>"2. Verify<br/>test-execution.md (15.4k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
+        F2 -->|"new failure"| TC["🔗 Active step: test-correction → sai-merge-worker<br/>merge.js correction → resolve · verify again"]
+        TC --> F2
+        F2 --> FS{"classify conflicted files:<br/>production or build?"}
+        FS -->|"yes, tree ≠ full_suite_tree"| FULL>"One full suite · merge.js verify → full-suite event"]
+        FS -->|"no, or same tree"| F3
+        FULL --> F3>"3. Collision<br/>merge.js collision"]
+        F3 -->|"needs-judgment"| RP["🔗 Active step: renumbering-plan → sai-merge-worker"]
+        RP --> AP["Apply old_h1 → new_h1, index labels, references · git mv"]
+        F3 -->|"no collision"| F4
+        AP --> F4["4. Finalize<br/>dispose the worker · merge commit, or correction / repair commits ·<br/>merge.js status · stash check"]
+    end
+    F4 --> CL[["🔗 § Close (section 4)"]]
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class FC,TC,RP subagent
+```
+
+Tests run once, on the final tree, after the review so its corrections are
+tested too; a merge with no conflict and no correction runs no test. Failures
+are classified with `merge.js verify` reruns and `test-select.js swap` /
+`restore` at the pre-launch `HEAD`; only a new failure blocks (obstacle
+`new-failure`). An untrusted selection runs the degraded set, never the full
+suite. On a rebase the corrections go into one extra local commit.
+
+> **Links:** [sai-merge-worker](../workers/sai-merge-worker.md) ·
+> [section 4](#4-run-state-resuming-and-close)
+
+## 4. Run state, resuming, and close
+
+**Prompts:** Always loaded: 35.3k; with every on-demand file: 35.3k.
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> running: start {dir}
+    running --> running: launch · stop · full-suite · attempt · record
+    running --> escalated: escalate {obstacle}
+    escalated --> running: answer choice=continue
+    escalated --> stopped: answer choice=stop
+    running --> completed: close outcome=completed
+    running --> stopped: close outcome=stopped
+    escalated --> escalated: close outcome=escalated (dismissed)
+    completed --> [*]
+    stopped --> [*]
+    note right of running: merge/coordinator.md (35.3k) § Run state · § Resuming
+```
+
+**§ Resuming:** after a compaction, or when Start finds this branch's run in
+progress, the coordinator emits `status`, reads the files the state references,
+and lets the git state (`MERGE_HEAD`, rebase directory, unmerged and staged
+paths) win over the store. It continues at the first unfinished part of the
+stop; a shortcut listed in `stop-{n}-shortcuts.md` is not decided again. A lost
+worker handle gets a new worker with `handover-{k}.md`, spending no attempt.
+
+**§ Close:** dispose any live worker; on a completed run remove the run and
+simulation directories and close the report directory in one same-turn batch
+(a stopped or escalated run keeps them). The closing report names the method,
+branches, `HEAD` and commits, the simulation against the real stops, every
+resolution, the final-tree review, the verification, pending findings, collision
+repairs, assumptions, escalations, the restore command `git reset --hard <sha>`,
+a needed force push, and a stash left behind; then `close` is emitted.
+
+| Outcome | Last lines |
+|---|---|
+| Integration finalized | Closing report, then `Merge done.` |
+| Already integrated, left in progress, aborted, escalation dismissed, stop | Closing report with the blocker, the options, and the answer; no closing line |
+
+## Obstacles
+
+Named `stop-{n}`, `final-review`, `test-command`, `new-failure`, or `collision`,
+each with 3 attempts under `obstacle-escalation.md`, recorded with `attempt`.
+Approaches: a corrected instruction to the same worker (a second consecutive
+invalid report replaces it), a different correction (other region text, or a
+whole-side choice), or a new worker with `handover-{k}.md` and the same
+`--report-dir` line. Commit intent that cannot decide is force majeure. The
+escalation options include a different approach, accepting a `new-failure` and
+finalizing, leaving everything as it is, and aborting the operation in progress.
+
+## Load tree
+
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.5k; with every on-demand file: 184.9k.
+
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 184.8k chars
+commands/sai-merge.md  (0.8k)
+  [skill] fetch
+  sai/commands/merge/coordinator.md  (35.3k)
+    sai/policies/public-chat.md  (7.1k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    [skill] safe-operations
+    sai/policies/tool-resolution.md  (7.7k)
+      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/obstacle-escalation.md  (6.4k)
+    sai/policies/incremental-review.md  (4.7k)
+    sai/policies/test-execution.md  (15.4k)
+    sai/policies/worker-report-transport.md  (12.1k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-author.md  (2.6k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
+    sai/commands/merge/mechanics.md  (15.5k)
+    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/orchestration/workers/bindings/merge-worker.md  (2.6k)
+      ? sai/policies/worker-lifecycle.md  (17.1k)
+      ? sai/policies/opencode-dispatch.md  (6.8k)
+```
+
+```mermaid
+flowchart LR
+    N0["commands/sai-merge.md (0.8k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["🔗 fetch skill"]
+        N2["commands/merge/coordinator.md (35.3k)<br/>merge card"]
+        N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/remember.md (2.8k)<br/>standing session rules"]
+        N5["🔗 token-efficient-languages skill"]
+        N6["🔗 safe-operations skill"]
+        N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N10["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
+        N11["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N12["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N18["commands/merge/mechanics.md (15.5k)<br/>merge.js evidence"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N13["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N14["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N15["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N16["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N17["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N20["🔗 orchestration/workers/bindings/merge-worker.md (2.6k)<br/>binding: creates sai-merge-worker"]
+        N21["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N22["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N2 --> N4
+    N4 --> N5
+    N2 --> N6
+    N2 --> N7
+    N7 --> N8
+    N2 --> N9
+    N2 --> N10
+    N2 --> N11
+    N2 --> N12
+    N12 -.->|"progress report to a step machine"| N13
+    N13 --> N14
+    N12 -.->|"saving a report as a routed worker"| N15
+    N12 -.->|"subagent operation or report receipt"| N16
+    N12 -.->|"dispatching a budget agent"| N17
+    N2 --> N18
+    N2 -.->|"before reading a tool result"| N19
+    N2 -.->|"first judgment step needs the worker"| N20
+    N20 --> N21
+    N20 -.->|"route query answers opencode"| N22
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N13,N14,N15,N16,N17,N19,N20,N21,N22 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [fetch](../skills/fetch.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md) ·
+> [sai-merge-worker](../workers/sai-merge-worker.md)
+
+## Links
+
+| Node | Page |
+|---|---|
+| `sai-merge-worker` | [workers/sai-merge-worker.md](../workers/sai-merge-worker.md) |
+| fetch | [skills/fetch.md](../skills/fetch.md) |
+| `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
