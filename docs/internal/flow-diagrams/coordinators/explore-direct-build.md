@@ -88,7 +88,11 @@ flowchart TD
         PUB --> REP["Dispose workers → report:<br/>What you need to know · Next step · Execution details"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class S1,G,BF,S4,S5,DR,S6C,TEL,PUB lazy
+    class S4,S5,S6C,TEL,PUB lazy
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class GR,S6,S6D,S8,SQ subagent
+    classDef lazysub fill:#dbeafe,color:#1e3a8a,stroke:#d97706,stroke-width:2px,stroke-dasharray: 5 5
+    class S1,G,BF,DR lazysub
 ```
 
 Step 1 assigns the linked issue through `backlog-implementation-start.md`
@@ -118,6 +122,8 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style ER stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class FR subagent
 ```
 
 > **Links:** [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
@@ -136,11 +142,13 @@ Route-step mapping for explore:
 ```mermaid
 sequenceDiagram
     participant C as coordinator (explore session)
-    participant I as sai-direct-build-worker
-    participant X as budget-executor
-    participant B as sai-backfill-worker
-    participant E as sai-adversarial-expert-review-worker
-    participant A as sai-archive-worker
+    box rgb(219,234,254) Subagents
+        participant I as sai-direct-build-worker
+        participant X as budget-executor
+        participant B as sai-backfill-worker
+        participant E as sai-adversarial-expert-review-worker
+        participant A as sai-archive-worker
+    end
     C->>I: ready prompt
     I-->>C: event: ready
     C->>I: --direct-build + document ref

@@ -204,6 +204,8 @@ flowchart TD
     class LSS lazy
     style INTAKE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style POCE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class EX subagent
 ```
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md)
@@ -308,6 +310,8 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style HWF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class XR subagent
 ```
 
 How the rounds drive the skills:
@@ -336,7 +340,9 @@ coordinator owns workers, checks, review rounds, and commits.
 sequenceDiagram
     participant E as explore session
     participant S as sai-state (explore-slice@1)
-    participant P as sai-plan-coordinator (subagent)
+    box rgb(219,234,254) Subagents
+        participant P as sai-plan-coordinator (subagent)
+    end
     Note over E,S: Dispatch
     E->>S: block --export (first pending slice)
     Note over E: Expert review: read expertReview.plan

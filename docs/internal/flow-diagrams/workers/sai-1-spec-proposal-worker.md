@@ -37,6 +37,8 @@ flowchart TD
     RS -.-> RH["§ Research hand-over<br/>explorer reports + annotations → research_files"]
     VA --> DN["§ Done<br/>decision summary as summary,<br/>consistency warnings as warnings"]
     M -.->|"fix round / answer<br/>(no pointer)"| FX["Correct exactly the listed findings"]
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class RS subagent
 ```
 
 `steps/common.md` stays in force throughout: § Verification with **Rule #1 —

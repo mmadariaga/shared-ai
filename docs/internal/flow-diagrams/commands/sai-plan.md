@@ -122,10 +122,12 @@ What changes standalone:
 sequenceDiagram
     actor U as User
     participant C as /sai-plan (coordinator card)
-    participant S as sai-1-spec-proposal-worker
-    participant D as sai-2-design-worker
-    participant R as sai-2-red-worker
-    participant X as expert reviewer
+    box rgb(219,234,254) Subagents
+        participant S as sai-1-spec-proposal-worker
+        participant D as sai-2-design-worker
+        participant R as sai-2-red-worker
+        participant X as expert reviewer
+    end
     U->>C: /sai-plan <document | name | URL>
     C->>U: start-up, expert review, publication questions (only unresolved ones)
     U-->>C: answers

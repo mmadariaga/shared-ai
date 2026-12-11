@@ -55,6 +55,8 @@ flowchart TD
     CHK>"🔗 § Mechanical checks<br/>through budget-executor"]
     CHK -->|fail| FIX["Fix message with the failing lines<br/>(an attempt of obstacle 'checks')"] --> CHK
     CHK -->|pass| CL["§ Closing the run<br/>dispose worker → segment-done"]
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class CHK subagent
 ```
 
 - **¶ Warm and dispose:** every message ends with the warming switch; the worker

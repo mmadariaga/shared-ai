@@ -50,11 +50,17 @@ flowchart LR
     linked["🔗 Box that links: a node with its own page, or a section of this page"]
     tool>"Deterministic tool (sai/tools/*.js)"]
     od["On-demand load (Fetch?)"]
+    sa["Runs in a subagent"]
+    sl["Runs in a subagent, loaded on demand"]
     subgraph lazyfile["on-demand file (Fetch?)"]
         x["…"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class od lazy
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class sa subagent
+    classDef lazysub fill:#dbeafe,color:#1e3a8a,stroke:#d97706,stroke-width:2px,stroke-dasharray: 5 5
+    class sl lazysub
     style lazyfile stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -86,6 +92,17 @@ flowchart LR
   dashed `-.->` when the condition is the edge itself.
 - Steps reached through a state machine's `next.follow` are not marked: the
   machine, not a `Fetch?` line, loads them.
+- **Subagents:** a box whose work runs in a subagent of the session the page
+  draws (a routed worker, a budget agent, or the plan coordinator created by
+  `/sai-explore`) has a light-blue fill and a dashed blue border
+  (`classDef subagent`). A box that is both on demand and in a subagent keeps the
+  blue fill with the dashed orange border (`classDef lazysub`). Naming a
+  subagent is not enough: the box must dispatch or continue it. Boxes that only
+  load or bind an agent stay unmarked, and a worker's own page marks only the
+  subagents that worker dispatches. In a `sequenceDiagram`, the subagent
+  participants sit in a `box rgb(219,234,254) Subagents` band.
+- The `lazy`, `subagent`, and `lazysub` class definitions are always the ones
+  in the legend above, character for character.
 - **Sizes:** every instruction file a box or frame names carries its size as
   `fetch.js` prints it: `steps/issue-url-import.md (3.6k)`, thousands of
   characters. Names of runtime artifacts (`assumptions.md`, `document.md`)
@@ -134,6 +151,7 @@ when:
 - a page has no Load tree root, or a root has no page;
 - a page differs from what the writer generates: its Load tree, a file size, or
   a 🔗 mark is stale (the failure names the writer command);
+- a `lazy`, `subagent`, or `lazysub` class definition differs from the legend;
 - a Mermaid diagram does not parse (`mermaid` + `jsdom`, devDependencies).
 
 ## Index

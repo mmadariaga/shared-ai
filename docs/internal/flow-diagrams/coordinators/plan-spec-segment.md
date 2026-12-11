@@ -40,6 +40,8 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class HJ lazy
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class SEG,MC subagent
 ```
 
 **¶ Plan paths:** `proposal.md`, `specs/**`, `.openspec.yaml`, and

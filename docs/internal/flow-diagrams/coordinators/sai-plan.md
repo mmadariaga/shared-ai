@@ -112,6 +112,8 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class SPEC,DES,X,CL,PP lazy
+    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class XR,REL,V subagent
 ```
 
 Segments exchange only the artifacts on disk. The spec worker is disposed when
@@ -130,9 +132,11 @@ closes, because the expert's feedback goes to the design worker.
 ```mermaid
 sequenceDiagram
     participant E as /sai-explore (route)
-    participant P as sai-plan-coordinator
     participant S as spec segment
     participant D as design segment
+    box rgb(219,234,254) Subagents
+        participant P as sai-plan-coordinator
+    end
     E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert-review
     P->>S: run (sai-1-spec-proposal-worker)
     S-->>P: artifacts on disk

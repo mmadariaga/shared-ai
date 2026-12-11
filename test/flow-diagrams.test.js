@@ -205,6 +205,21 @@ test('every § marker names a heading and every ¶ marker a bold lead of an inst
   assert.deepEqual(wrong, []);
 });
 
+test('the lazy, subagent, and lazysub class definitions match the README legend', () => {
+  const legend = new Map([...fs.readFileSync(path.join(DIAGRAMS, 'README.md'), 'utf8')
+    .matchAll(/^\s*classDef (lazy|subagent|lazysub) (.+)$/gm)].map((m) => [m[1], m[2].trim()]));
+  assert.deepEqual([...legend.keys()].sort(), ['lazy', 'lazysub', 'subagent']);
+  const drift = [];
+  for (const page of pages) {
+    for (const block of mermaidBlocks(fs.readFileSync(page, 'utf8'))) {
+      for (const [, name, style] of block.matchAll(/^\s*classDef (lazy|subagent|lazysub) (.+)$/gm)) {
+        if (style.trim() !== legend.get(name)) drift.push(`${rel(page)}: classDef ${name}`);
+      }
+    }
+  }
+  assert.deepEqual(drift, []);
+});
+
 test('every Mermaid diagram of the flow diagrams parses', async () => {
   const { JSDOM } = require('jsdom');
   const { window } = new JSDOM('<!doctype html><html><body></body></html>');
@@ -212,6 +227,7 @@ test('every Mermaid diagram of the flow diagrams parses', async () => {
   globalThis.document = window.document;
   globalThis.DOMParser = window.DOMParser;
   globalThis.Element = window.Element;
+  globalThis.Option = window.Option; // sequenceDiagram box colors are validated through new Option()
   const { default: mermaid } = await import('mermaid');
   mermaid.initialize({ startOnLoad: false });
 
