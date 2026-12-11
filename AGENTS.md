@@ -76,7 +76,8 @@ docs/
 ├── backlog.md                   backlog concepts; backlog-commands.md for usage
 ├── benchmark.md                 outcome benchmark (repository-only)
 ├── measurements/                committed cost and token baselines
-├── internal/flow-diagrams/      maintainer flow diagrams of commands, coordinators, workers, skills
+├── internal/flow-diagrams/      flow map, entry README.md — read first to learn how a command,
+│                                coordinator, worker, or skill loads, dispatches, and reports
 ├── adr/0000-INDEX.md            ADR index — read before an architecture change
 └── ddr/0000-INDEX.md            DDR index — read before a domain change
 ```
