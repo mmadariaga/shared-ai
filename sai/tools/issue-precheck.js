@@ -15,7 +15,11 @@
  *   - a `path:line` (or `path:start-end`) must exist and its last line must
  *     fall inside the file;
  *   - a symbol is checked for existence only, as an exact word
- *     (`git grep -w -F -l` in `--cwd`).
+ *     (`git grep -w -F -l` in `--cwd`); a dotted `Class.Method` is found by
+ *     its exact form, or by a declaration of `Class` with `Method` as a word
+ *     in the same file from that line on;
+ *   - a bare filename that git cannot locate, because git cannot list the
+ *     tracked files, is counted in `unchecked`, never in `missing`.
  *
  * The precheck informs and never decides: `missing` lists what was not found,
  * and the exit code stays 0 whether or not anything is missing (E7). A symbol
@@ -25,8 +29,8 @@
  * mixed-case identifier is. A path that leads outside `--cwd` (absolute, or
  * climbing with `..`) is not read: the issue text is untrusted, so such a path
  * is reported missing from the project. When `git` cannot search the tree, the
- * symbols it could not examine are counted in `unchecked`, never in `checked`
- * or `missing`, so an absent symbol check is never read as "every reference
+ * symbols and bare filenames it could not examine are counted in `unchecked`,
+ * never in `checked` or `missing`, so an absent symbol check is never read as "every reference
  * was found".
  *
  * Usage:
@@ -34,7 +38,7 @@
  *
  * It prints one JSON object `{checked, unchecked, missing}`: `checked` is the
  * number of distinct references examined, `unchecked` the number of distinct
- * symbols git could not search, and each `missing` entry is
+ * symbols and bare filenames git could not search, and each `missing` entry is
  * `{kind, ref, section}`, once per reference and section, with `kind` `path`,
  * `path-line`, or `symbol` and `section` the heading the reference appears in.
  * Exit codes: 0 = the check ran, whatever it found; 2 = usage or I/O error.
@@ -104,53 +108,95 @@ function trackedFiles(context) {
 }
 
 /**
- * The file a reference names under `cwd`: its path as written, or, for a bare
- * filename, the first tracked file with exactly that name. A path that leads
- * outside `cwd` resolves to nothing and is never read.
+ * The verdict of a path or path-line reference under `cwd`: `found`,
+ * `missing`, or `unchecked`. A path as written is read directly; a bare
+ * filename is found through the tracked files, and when git cannot list them
+ * it is `unchecked`, never `missing`. A path that leads outside `cwd` is
+ * `missing` and never read.
  */
-function resolveReferencePath(context, file) {
+function pathVerdict(context, entry) {
   const root = path.resolve(context.cwd);
-  const direct = path.resolve(root, file);
-  if (!isInside(root, direct)) return null;
-  if (fs.existsSync(direct)) return direct;
-  if (file.includes('/')) return null;
-  const tracked = trackedFiles(context);
-  if (tracked === null) return null;
-  const match = tracked.find((entry) => path.posix.basename(entry) === file);
-  return match === undefined ? null : path.join(root, match);
-}
-
-/** Whether the path (or the file of its line reference) is missing under `cwd`. */
-function pathIsMissing(context, entry) {
-  const target = resolveReferencePath(context, entry.file);
-  if (target === null) return true;
-  if (entry.kind === 'path') return false;
-  let stat;
-  try {
-    stat = fs.statSync(target);
-  } catch {
-    return true;
+  const direct = path.resolve(root, entry.file);
+  if (!isInside(root, direct)) return 'missing';
+  let target = fs.existsSync(direct) ? direct : null;
+  if (target === null) {
+    if (entry.file.includes('/')) return 'missing';
+    const tracked = trackedFiles(context);
+    if (tracked === null) return 'unchecked';
+    const match = tracked.find((tracked) => path.posix.basename(tracked) === entry.file);
+    if (match === undefined) return 'missing';
+    target = path.join(root, match);
   }
-  if (!stat.isFile()) return true;
+  if (entry.kind === 'path') return 'found';
+  let stat;
   let lineCount;
   try {
+    stat = fs.statSync(target);
+    if (!stat.isFile()) return 'missing';
     lineCount = fs.readFileSync(target, 'utf8').replace(/\n$/, '').split('\n').length;
   } catch {
-    return true;
+    return 'missing';
   }
-  return entry.line < 1 || (entry.endLine ?? entry.line) > lineCount;
+  return entry.line >= 1 && (entry.endLine ?? entry.line) <= lineCount ? 'found' : 'missing';
+}
+
+const DECLARATION_KEYWORDS = 'class|interface|struct|def|function|type';
+const IDENTIFIER_BOUNDARY = '[^A-Za-z0-9_$]';
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Whether the word occurs in `text` as an exact identifier. */
+function containsWord(text, word) {
+  return new RegExp(`(^|${IDENTIFIER_BOUNDARY})${escapeRegExp(word)}(${IDENTIFIER_BOUNDARY}|$)`).test(text);
+}
+
+/**
+ * The E4 rule for `Class.Method`: the tree holds a declaration of `Class` (a
+ * `class`, `interface`, `struct`, `def`, `function`, or `type` followed by the
+ * name), and `Method` appears as an exact word in that same file from the
+ * declaration line on. Returns true, false, or null when git cannot search.
+ */
+function declaredMemberExists(cwd, owner, member) {
+  const declaration = `(^|${IDENTIFIER_BOUNDARY})(${DECLARATION_KEYWORDS})[[:space:]]+${escapeRegExp(owner)}(${IDENTIFIER_BOUNDARY}|$)`;
+  const search = spawnSync('git', ['-C', cwd, 'grep', '-n', '-z', '-E', '-e', declaration, '--'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (search.error || (search.status !== 0 && search.status !== 1)) return null;
+  if (search.status === 1) return false;
+  const declarations = new Map();
+  for (const line of search.stdout.split('\n')) {
+    const hit = /^([^\0]*)\0(\d+)\0/.exec(line);
+    if (hit === null) continue;
+    if (!declarations.has(hit[1])) declarations.set(hit[1], []);
+    declarations.get(hit[1]).push(Number(hit[2]));
+  }
+  for (const [file, lines] of declarations) {
+    let sourceLines;
+    try {
+      sourceLines = fs.readFileSync(path.join(cwd, file), 'utf8').split('\n');
+    } catch {
+      continue;
+    }
+    const start = Math.min(...lines) - 1;
+    if (sourceLines.slice(start).some((text) => containsWord(text, member))) return true;
+  }
+  return false;
 }
 
 /**
  * Whether the symbol is findable: true, false, or null when git cannot search
- * the tree. A dotted name is searched as a fixed string, because the word
- * boundary of `-w` does not apply to it.
+ * the tree. A dotted name is first searched as the exact form; a `Class.Method`
+ * name is also found through the E4 declaration rule. Whole words are matched
+ * with `-w`, which does not apply to a dotted name.
  */
 function symbolExists(cwd, symbol) {
   const flags = symbol.includes('.') ? ['grep', '-q', '-F'] : ['grep', '-q', '-w', '-F'];
   const result = spawnSync('git', ['-C', cwd, ...flags, '--', symbol], { encoding: 'utf8' });
   if (result.error || (result.status !== 0 && result.status !== 1)) return null;
-  return result.status === 0;
+  if (result.status === 0) return true;
+  const parts = symbol.split('.');
+  if (parts.length !== 2) return false;
+  return declaredMemberExists(cwd, parts[0], parts[1]);
 }
 
 /**
@@ -177,7 +223,7 @@ function checkIssue(text, { cwd }) {
         if (found === null) symbolsCheckable = false;
         verdict = found === null ? 'unchecked' : (found ? 'found' : 'missing');
       } else {
-        verdict = pathIsMissing(context, entry) ? 'missing' : 'found';
+        verdict = pathVerdict(context, entry);
       }
       verdicts.set(key, verdict);
       if (verdict === 'unchecked') unchecked += 1;
@@ -201,7 +247,7 @@ const USAGE = {
       notes: [
         'Checks every backticked path, path:line, and symbol of an issue against the working tree.',
         'It informs and never decides: it exits 0 whether or not references are missing, and 2 only on a usage or I/O error.',
-        'It prints {checked, unchecked, missing}: unchecked counts the symbols git could not search; a path outside --cwd is reported missing and never read.',
+        'It prints {checked, unchecked, missing}: unchecked counts the symbols and bare filenames git could not search; a path outside --cwd is reported missing and never read.',
       ],
       examples: [`${IP} check --input-file issue.md --cwd .`],
       flags: { '--input-file': true, '--cwd': true, '--json': false },
