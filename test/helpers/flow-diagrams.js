@@ -1,0 +1,587 @@
+'use strict';
+
+// Shared by test/flow-diagrams.test.js and its writer (node test/helpers/flow-diagrams.js --write).
+// The Load tree of every page comes from skills/universal/fetch/fetch.js itself, run against an installed
+// mirror of this checkout, so the tree and every size are the harness's own view of the instructions.
+// Conventions: docs/internal/flow-diagrams/README.md.
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const fetchTool = require('../../skills/universal/fetch/fetch.js');
+
+const ROOT = path.join(__dirname, '..', '..');
+const DIAGRAMS = path.join(ROOT, 'docs', 'internal', 'flow-diagrams');
+const HARNESS = 'claude';
+
+// Names that identify a node with its own page. A flowchart box whose label names one of them (other than
+// the page it is drawn on) opens with 🔗 (README § Diagram legend). A new page adds its names here.
+const PAGE_NAMES = [
+  [/sai-direct-build-worker/, 'workers/sai-direct-build-worker.md'],
+  [/sai-1-spec-proposal-worker/, 'workers/sai-1-spec-proposal-worker.md'],
+  [/sai-2-design-worker/, 'workers/sai-2-design-worker.md'],
+  [/sai-2-red-worker/, 'workers/sai-2-red-worker.md'],
+  [/sai-backfill-worker/, 'workers/sai-backfill-worker.md'],
+  [/sai-archive-worker/, 'workers/sai-archive-worker.md'],
+  [/sai-adversarial-expert-review-worker/, 'workers/sai-adversarial-expert-review-worker.md'],
+  [/budget-explorer/, 'workers/budget-explorer.md'],
+  [/budget-executor/, 'workers/budget-executor.md'],
+  [/budget-subagent/, 'workers/budget-subagent.md'],
+  [/sai-plan-coordinator|plan\/coordinator\.md/, 'coordinators/sai-plan.md'],
+  [/direct-build-coordinator\.md/, 'coordinators/explore-direct-build.md'],
+  [/spec\/coordinator\.md/, 'coordinators/plan-spec-segment.md'],
+  [/design\/coordinator\.md/, 'coordinators/plan-design-segment.md'],
+  [/plan segment cycle|plan-cycle|plan\/cycle\.md/, 'coordinators/plan-cycle.md'],
+  [/fetch skill/, 'skills/fetch.md'],
+  [/from-backlog/, 'skills/from-backlog.md'],
+  [/to-backlog/, 'skills/to-backlog.md'],
+  [/to-pr\b/, 'skills/to-pr.md'],
+  [/new-change-branch/, 'skills/new-change-branch.md'],
+  [/safe-operations/, 'skills/safe-operations.md'],
+  [/token-efficient-languages/, 'skills/token-efficient-languages.md'],
+  [/(?<![\w-])budget(?:-ro)?(?![\w.-])/, 'skills/budget.md'],
+  [/\/sai-explore\b|explore\/body\.md/, 'commands/sai-explore.md'],
+  [/\/sai-plan\b/, 'commands/sai-plan.md'],
+];
+
+// The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
+const PAGE_ROOTS = {
+  'commands/sai-explore.md': 'commands/claude/sai-explore.md',
+  'commands/sai-plan.md': 'commands/claude/sai-plan.md',
+  'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
+  'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
+  'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
+  'coordinators/plan-spec-segment.md': 'sai/commands/spec/coordinator.md',
+  'coordinators/plan-design-segment.md': 'sai/commands/design/coordinator.md',
+  'workers/sai-direct-build-worker.md': 'sai/commands/explore/direct-build-worker.md',
+  'workers/sai-1-spec-proposal-worker.md': 'sai/commands/spec/worker.md',
+  'workers/sai-2-design-worker.md': 'sai/commands/design/worker.md',
+  'workers/sai-2-red-worker.md': 'sai/commands/design/red-worker.md',
+  'workers/sai-backfill-worker.md': 'sai/commands/backfill/worker.md',
+  'workers/sai-archive-worker.md': 'sai/commands/archive/worker.md',
+  'workers/sai-adversarial-expert-review-worker.md': 'sai/commands/adversarial-expert-review/worker.md',
+  'workers/budget-explorer.md': 'agents/claude/budget-explorer.md',
+  'workers/budget-executor.md': 'agents/claude/budget-executor.md',
+  'workers/budget-subagent.md': 'agents/claude/budget-subagent.md',
+  'skills/fetch.md': 'skills/claude/fetch/SKILL.md',
+  'skills/from-backlog.md': 'skills/universal/from-backlog/SKILL.md',
+  'skills/to-backlog.md': 'skills/universal/to-backlog/SKILL.md',
+  'skills/to-pr.md': 'skills/universal/to-pr/SKILL.md',
+  'skills/new-change-branch.md': 'skills/universal/new-change-branch/SKILL.md',
+  'skills/safe-operations.md': 'skills/universal/safe-operations/SKILL.md',
+  'skills/budget.md': 'skills/universal/budget/SKILL.md',
+  'skills/token-efficient-languages.md': 'skills/universal/token-efficient-languages/SKILL.md',
+};
+
+// Card folder of a command page, where its bare file names (body.md, steps/common.md) resolve.
+const PAGE_DIRS = {
+  'commands/sai-explore.md': 'sai/commands/explore',
+  'commands/sai-plan.md': 'sai/commands/plan',
+};
+
+// Worker agent each materialized binding creates.
+const BINDING_WORKERS = {
+  'spec-worker.md': 'sai-1-spec-proposal-worker',
+  'design-worker.md': 'sai-2-design-worker',
+  'design-red-worker.md': 'sai-2-red-worker',
+  'direct-build-worker.md': 'sai-direct-build-worker',
+  'backfill-worker.md': 'sai-backfill-worker',
+  'archive-worker.md': 'sai-archive-worker',
+  'adversarial-expert-review-worker.md': 'sai-adversarial-expert-review-worker',
+};
+
+// One line on what each always-loaded instruction file is for.
+const ROLES = {
+  'policies/verified-precondition-handback.md': 'no improvised hand-backs',
+  'policies/public-chat.md': 'chat voice and language',
+  'policies/tool-access.md': 'capability profile check',
+  'policies/prereqs-paths.md': 'OpenSpec path table',
+  'policies/prereqs-check.md': 'prereqs.js verdict literals',
+  'policies/remember.md': 'standing session rules',
+  'policies/question-context.md': 'question shape',
+  'policies/tool-resolution.md': 'locate sai/tools copies',
+  'policies/tool-call-notes.md': '--note on tool calls',
+  'policies/stage-machine.md': 'sai-state store and verbs',
+  'policies/stage-machine-explore.md': 'explore machines',
+  'policies/stage-machine-documents.md': 'document emit and export',
+  'policies/stage-machine-steps.md': 'step machines',
+  'policies/stage-machine-direct-build.md': 'direct-build-run@1',
+  'policies/explore-agent.md': 'explorer contract',
+  'policies/executor-agent.md': 'executor contract',
+  'policies/budget-agent.md': 'single-task contract',
+  'policies/worker-report-transport.md': 'report file + hash transport',
+  'policies/worker-report-author.md': 'worker side of reports',
+  'policies/worker-report-receiver.md': 'coordinator side of reports',
+  'policies/worker-report-budget.md': 'explorer, executor, subagent reports',
+  'policies/tool-results.md': 'meaning of tool outputs',
+  'policies/obstacle-escalation.md': 'obstacles and escalation',
+  'policies/investigation-batch.md': 'executor batches before crystallization',
+  'policies/worker-lifecycle.md': 'dispose workers and helpers',
+  'policies/issue-origin-preservation.md': 'Backlog and Explore origin',
+  'policies/command-execution.md': 'command mutation points',
+  'policies/no-commit-guard.md': 'HEAD-immobility guard',
+  'policies/repository-artifact-scope.md': 'protected surfaces',
+  'policies/opencode-dispatch.md': 'opencode-routed agents',
+  'policies/slice-path-scope.md': 'slice path coverage',
+  'policies/test-execution.md': 'choose, run, classify tests',
+  'policies/implementation-closing-report.md': 'closing report format',
+  'policies/adr-ddr-criteria.md': 'decision-record routing',
+  'policies/decision-record-creation.md': 'write ADR and DDR',
+  'policies/change-telemetry.md': 'telemetry.md',
+  'policies/cache-warming.md': 'prompt-cache warming',
+  'policies/backlog-implementation-start.md': 'assignment at implementation start',
+  'policies/bounded-dispatch-retry.md': 'subagent dispatch retries',
+  'policies/glossary-format.md': 'GLOSSARY.md format',
+  'policies/code-quality-priority-stack.md': 'quality rule priority',
+  'policies/issue-format.md': 'change document format',
+  'policies/block-hygiene-judgment.md': 'flagged-line verdicts',
+  'policies/commit-rules.md': 'commit message rules',
+  'policies/foreign-index-preservation.md': 'keep foreign staged entries',
+  'policies/scenario-preservation.md': 'MODIFIED scenario completeness',
+  'policies/backfill-draft-validation.md': 'draft CLI validation',
+  'policies/adversarial-expert-review.md': 'expert review checkpoint',
+  'commands/explore/body.md': 'explore card',
+  'commands/explore/instructions.md': 'explore contract, step loading',
+  'commands/explore/steps/common.md': 'stage rules',
+  'commands/explore/steps/issue-intake.md': 'issue intake',
+  'commands/explore/steps/resume.md': 'resume-explore',
+  'commands/explore/steps/stage-selectors.md': 'native stage selectors',
+  'commands/explore/steps/poc-entry.md': 'POC go/no-go',
+  'commands/explore/steps/explorer-dispatch.md': 'two-phase explorer startup',
+  'commands/explore/steps/issue-url-import.md': 'issue URL import',
+  'commands/explore/direct-build-resume.md': 'resume a parked slice',
+  'commands/explore/direct-build-expert-review.md': 'Step 6c expert stage',
+  'commands/plan/coordinator.md': 'plan card',
+  'commands/plan/cycle.md': 'segment cycle',
+  'commands/plan/issue-import.md': 'issue URL import',
+  'commands/plan/publication.md': 'draft PR publication',
+  'commands/build/publication.md': 'PR publication',
+  'commands/spec/coordinator.md': 'spec segment',
+  'commands/design/coordinator.md': 'design segment',
+  'commands/implement/worker-common.md': 'shared worker rules',
+  'commands/plan/worker-common.md': 'plan worker rules',
+  'commands/spec/steps/common.md': 'spec step rules',
+  'commands/design/steps/common.md': 'design step rules',
+  'commands/backfill/instructions.md': 'backfill phases',
+  'commands/archive/instructions.md': 'archive plan tool',
+  'commands/archive/retirement-declaration.md': 'retirement declaration',
+};
+
+// The trigger of a conditional (Fetch?) edge, keyed "parent|child" by display name; "*|child" applies to
+// every parent. A Fetch? edge with no entry is labeled "on demand".
+const TRIGGERS = {
+  '*|policies/tool-results.md': 'before reading a tool result',
+  '*|policies/stage-machine-steps.md': 'progress report to a step machine',
+  '*|policies/stage-machine-documents.md': 'document registration, amendment, or export',
+  '*|policies/opencode-dispatch.md': 'route query answers opencode',
+  '*|policies/worker-report-author.md': 'saving a report as a routed worker',
+  '*|policies/worker-report-receiver.md': 'subagent operation or report receipt',
+  '*|policies/worker-report-budget.md': 'dispatching a budget agent',
+  'commands/explore/body.md|policies/obstacle-escalation.md': 'a stop on an error',
+  'commands/explore/body.md|policies/investigation-batch.md': 'first executor dispatch',
+  'commands/explore/body.md|commands/explore/steps/explorer-dispatch.md': 'first explorer dispatch',
+  'commands/explore/body.md|policies/worker-lifecycle.md': 'live workers of a parked slice',
+  'commands/explore/body.md|commands/explore/steps/issue-url-import.md': 'request is one https URL',
+  'commands/explore/instructions.md|policies/explore-agent.md': 'explorer result has ladder_discards',
+  'commands/explore/steps/common.md|commands/explore/steps/issue-intake.md': 'an issue enters',
+  'commands/explore/steps/common.md|commands/explore/steps/resume.md': 'resume-explore',
+  'commands/explore/steps/common.md|commands/explore/steps/stage-selectors.md': 'maturity question selector',
+  'commands/explore/steps/common.md|commands/explore/steps/poc-entry.md': 'POC trigger or poc-lane',
+  'commands/explore/direct-build-coordinator.md|policies/test-execution.md': 'Step 2b test runs',
+  'commands/explore/direct-build-coordinator.md|policies/implementation-closing-report.md': 'terminal close',
+  'commands/explore/direct-build-coordinator.md|policies/worker-lifecycle.md': 'first dispose',
+  'commands/explore/direct-build-coordinator.md|commands/explore/direct-build-resume.md': 'intent=resume-direct-build',
+  'commands/explore/direct-build-coordinator.md|policies/adversarial-expert-review.md': 'Start 3b answer',
+  'commands/explore/direct-build-coordinator.md|policies/obstacle-escalation.md': 'first obstacle',
+  'commands/explore/direct-build-coordinator.md|policies/backlog-implementation-start.md': 'Step 1',
+  'commands/explore/direct-build-coordinator.md|policies/issue-origin-preservation.md': 'Step 3',
+  'commands/explore/direct-build-coordinator.md|orchestration/workers/bindings/backfill-worker.md': 'Step 3, worker route',
+  'commands/explore/direct-build-coordinator.md|policies/scenario-preservation.md': 'Step 4',
+  'commands/explore/direct-build-coordinator.md|policies/backfill-draft-validation.md': 'Step 4',
+  'commands/explore/direct-build-coordinator.md|policies/adr-ddr-criteria.md': 'Step 5',
+  'commands/explore/direct-build-coordinator.md|policies/decision-record-creation.md': 'Step 5, a decision qualifies',
+  'commands/explore/direct-build-coordinator.md|commands/explore/direct-build-expert-review.md': 'Step 6c',
+  'commands/explore/direct-build-coordinator.md|policies/change-telemetry.md': 'clean archive',
+  'commands/explore/direct-build-coordinator.md|commands/build/publication.md': 'set answer yes',
+  'commands/explore/direct-build-expert-review.md|orchestration/workers/bindings/adversarial-expert-review-worker.md': 'creating the expert',
+  'commands/implement/worker-common.md|policies/worker-report-transport.md': 'Direct Build, fix RED, GREEN reports',
+  'commands/plan/coordinator.md|policies/worker-report-author.md': 'subagent mode',
+  'commands/plan/coordinator.md|commands/plan/issue-import.md': 'request is one https URL',
+  'commands/plan/coordinator.md|policies/adversarial-expert-review.md': 'expert review answer, plan stage',
+  'commands/plan/coordinator.md|commands/spec/coordinator.md': 'spec segment runs',
+  'commands/plan/coordinator.md|commands/design/coordinator.md': 'design segment starts',
+  'commands/plan/coordinator.md|policies/change-telemetry.md': 'close',
+  'commands/plan/coordinator.md|commands/plan/publication.md': 'answer yes, both segments done',
+  'commands/plan/issue-import.md|policies/backlog-implementation-start.md': 'assign or replace answer',
+  'commands/spec/coordinator.md|policies/block-hygiene-judgment.md': 'check flags lines',
+};
+
+// --- installed mirror -------------------------------------------------------------------------------
+
+let mirrorCache = null;
+
+function bindingNames() {
+  const names = new Set();
+  const scan = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) scan(full);
+      else if (entry.name.endsWith('.md')) {
+        for (const m of fs.readFileSync(full, 'utf8').matchAll(/sai\/orchestration\/workers\/bindings\/([\w-]+\.md)/g)) names.add(m[1]);
+      }
+    }
+  };
+  scan(path.join(ROOT, 'sai'));
+  return names;
+}
+
+// A Claude Code root built from this checkout: commands/, sai/ (bindings materialized from the standalone
+// template), skills/ (claude copies win over universal ones), agents/.
+function mirror() {
+  if (mirrorCache) return mirrorCache;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-diagrams-mirror-'));
+  const root = path.join(dir, 'root');
+  fs.cpSync(path.join(ROOT, 'sai'), path.join(root, 'sai'), { recursive: true });
+  const template = fs.readFileSync(path.join(ROOT, 'sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), 'utf8');
+  for (const name of bindingNames()) {
+    const target = path.join(root, 'sai/orchestration/workers/bindings', name);
+    if (!fs.existsSync(target)) fs.writeFileSync(target, template);
+  }
+  for (const source of ['universal', 'claude']) {
+    const base = path.join(ROOT, 'skills', source);
+    for (const name of fs.readdirSync(base)) {
+      fs.cpSync(path.join(base, name), path.join(root, 'skills', name), { recursive: true, force: true });
+    }
+  }
+  fs.cpSync(path.join(ROOT, 'commands', HARNESS), path.join(root, 'commands'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'agents', HARNESS), path.join(root, 'agents'), { recursive: true });
+  mirrorCache = { dir, root };
+  return mirrorCache;
+}
+
+function disposeMirror() {
+  if (mirrorCache) fs.rmSync(mirrorCache.dir, { recursive: true, force: true });
+  mirrorCache = null;
+}
+
+// The installed subpath of a repository path.
+function installed(repoPath) {
+  return repoPath
+    .replace(/^commands\/(claude|opencode)\//, 'commands/')
+    .replace(/^agents\/(claude|opencode)\//, 'agents/')
+    .replace(/^skills\/(universal|claude|opencode)\//, 'skills/');
+}
+
+function runFetch(subpaths) {
+  const { dir, root } = mirror();
+  const result = fetchTool.evaluate({
+    harness: HARNESS,
+    subpaths,
+    cwd: dir,
+    home: dir,
+    env: { ...process.env, CLAUDE_CONFIG_DIR: root },
+  });
+  const prefix = `${root.split(path.sep).join('/')}/`;
+  return result.text.split('\n').map((line) => line.split('\\').join('/').split(prefix).join(''));
+}
+
+const size = (chars) => `${(chars / 1000).toFixed(1)}k`;
+
+function fileSize(installedPath) {
+  return size(fs.readFileSync(path.join(mirror().root, installedPath), 'utf8').length);
+}
+
+// --- Load tree --------------------------------------------------------------------------------------
+
+// Tree lines of one root, as fetch.js prints them (already-listed repeats dropped). A root fetch.js does
+// not take as an entry (an agent file, a skill) is printed by itself and its directives become entries.
+function loadTree(repoRoot) {
+  const sub = installed(repoRoot);
+  const accepted = /^(sai|commands)\//.test(sub);
+  if (accepted) {
+    const out = runFetch([sub]);
+    if (!out[0].startsWith('graph:')) return { summary: null, lines: [`${sub}  (${fileSize(sub)})`] };
+    return { summary: out[0], lines: out.slice(2).filter((line) => line.trim() && !line.includes('(already listed)')) };
+  }
+  const text = fs.readFileSync(path.join(mirror().root, sub), 'utf8');
+  const directives = fetchTool.parseDirectives(text);
+  const lines = [`${sub}  (${size(text.length)})`];
+  const skills = directives.filter((d) => d.skill);
+  for (const d of skills) lines.push(`  ${d.conditional ? '? ' : ''}[skill] ${d.skill}`);
+  const files = [...new Set(directives.filter((d) => !d.skill).map((d) => d.subpath))];
+  if (files.length) {
+    const out = runFetch(files);
+    for (const line of out.slice(2)) {
+      if (line.trim() && !line.includes('(already listed)')) lines.push(`  ${line}`);
+    }
+  }
+  return { summary: null, lines };
+}
+
+function parseTreeLine(line) {
+  const depth = (line.match(/^ */)[0].length) / 2;
+  let rest = line.trim();
+  const conditional = rest.startsWith('? ');
+  if (conditional) rest = rest.slice(2);
+  const skill = rest.match(/^\[skill\] (\S+)/);
+  if (skill) return { depth, conditional, kind: 'skill', name: skill[1], key: `skill:${skill[1]}` };
+  const file = rest.match(/^(\S+)\s+\(([\d.]+k)\)/);
+  return { depth, conditional, kind: 'file', path: file[1], size: file[2], key: file[1] };
+}
+
+function display(installedPath) {
+  return installedPath.replace(/^sai\//, '');
+}
+
+function nodeLabel(node) {
+  if (node.kind === 'skill') return `${node.name} skill`;
+  const name = display(node.path);
+  const binding = name.match(/^orchestration\/workers\/bindings\/([\w-]+\.md)$/);
+  if (binding) {
+    const worker = BINDING_WORKERS[binding[1]];
+    return `${name} (${node.size})${worker ? `<br/>binding: creates ${worker}` : '<br/>binding'}`;
+  }
+  const role = ROLES[name];
+  return `${name} (${node.size})${role ? `<br/>${role}` : ''}`;
+}
+
+function edgeConditional(parent, child) {
+  if (!parent || parent.kind !== 'file') return child.conditional;
+  const text = fs.readFileSync(path.join(mirror().root, parent.path), 'utf8');
+  const target = child.kind === 'skill' ? `skills/${child.name}/SKILL.md` : child.path;
+  const found = fetchTool.parseDirectives(text).filter((d) => d.subpath === target);
+  if (!found.length) return child.conditional && !parent.conditional;
+  return found.every((d) => d.conditional);
+}
+
+function trigger(parent, child) {
+  const p = parent.kind === 'file' ? display(parent.path) : parent.key;
+  const c = child.kind === 'file' ? display(child.path) : `skills/${child.name}`;
+  return TRIGGERS[`${p}|${c}`] || TRIGGERS[`*|${c}`] || 'on demand';
+}
+
+function linkTargets(label, page) {
+  return [...new Set(PAGE_NAMES.filter(([name, target]) => target !== page && name.test(label)).map(([, t]) => t))];
+}
+
+function relLink(page, target) {
+  return path.posix.relative(path.posix.dirname(page), target);
+}
+
+const LAZY_STYLE = 'stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px';
+
+// The full "## Load tree" section of a page.
+function loadSection(page) {
+  const repoRoot = PAGE_ROOTS[page];
+  const { summary, lines } = loadTree(repoRoot);
+  const nodes = lines.map(parseTreeLine);
+  const always = nodes.filter((n) => !n.conditional && n.kind === 'file').reduce((sum, n) => sum + Number(n.size.slice(0, -1)), 0);
+  const all = nodes.filter((n) => n.kind === 'file').reduce((sum, n) => sum + Number(n.size.slice(0, -1)), 0);
+
+  const ids = new Map();
+  nodes.forEach((n, i) => ids.set(i, `N${i}`));
+  const label = (n, i) => {
+    const text = nodeLabel(n);
+    return i > 0 && linkTargets(text, page).length ? `🔗 ${text}` : text;
+  };
+  const out = ['```mermaid', 'flowchart LR'];
+  out.push(`    N0["${label(nodes[0], 0)}"]`);
+  const frame = (title, id, pick) => {
+    const members = nodes.map((n, i) => [n, i]).filter(([n, i]) => i > 0 && pick(n));
+    if (!members.length) return;
+    out.push(`    subgraph ${id}["${title}"]`);
+    for (const [n, i] of members) out.push(`        ${ids.get(i)}["${label(n, i)}"]`);
+    out.push('    end');
+  };
+  frame('Always loaded', 'ALWAYS', (n) => !n.conditional);
+  frame('On demand (Fetch?)', 'ONDEMAND', (n) => n.conditional);
+  const stack = [];
+  nodes.forEach((n, i) => {
+    stack[n.depth] = i;
+    if (n.depth === 0 || i === 0) return;
+    const parentIndex = stack[n.depth - 1];
+    const parent = nodes[parentIndex];
+    if (edgeConditional(parent, n)) out.push(`    ${ids.get(parentIndex)} -.->|"${trigger(parent, n)}"| ${ids.get(i)}`);
+    else out.push(`    ${ids.get(parentIndex)} --> ${ids.get(i)}`);
+  });
+  const lazy = nodes.map((n, i) => [n, i]).filter(([n, i]) => i > 0 && n.conditional).map(([, i]) => ids.get(i));
+  if (nodes.some((n, i) => i > 0 && n.conditional)) {
+    out.push(`    classDef lazy ${LAZY_STYLE}`);
+    out.push(`    class ${lazy.join(',')} lazy`);
+    out.push(`    style ONDEMAND ${LAZY_STYLE}`);
+  }
+  out.push('```');
+
+  const targets = [...new Set(nodes.flatMap((n, i) => (i > 0 ? linkTargets(nodeLabel(n), page) : [])))].sort();
+  const section = [
+    '## Load tree',
+    '',
+    `Root: \`${repoRoot}\`, installed as \`${installed(repoRoot)}\`. Always loaded: ${always.toFixed(1)}k;`
+      + ` with every on-demand file: ${all.toFixed(1)}k.`,
+    '',
+    ...out,
+  ];
+  if (targets.length) {
+    section.push('', `> **Links:** ${targets.map((t) => `[${path.posix.basename(t, '.md')}](${relLink(page, t)})`).join(' ·\n> ')}`);
+  }
+  section.push(
+    '',
+    '<details><summary>Generated tree (<code>fetch.js</code>)</summary>',
+    '',
+    '```text',
+    ...(summary ? [summary] : []),
+    ...lines,
+    '```',
+    '',
+    '</details>',
+  );
+  return `${section.join('\n')}\n`;
+}
+
+// --- file sizes in diagrams ----------------------------------------------------------------------------
+
+let instructionFiles = null;
+
+function allInstructionFiles() {
+  if (instructionFiles) return instructionFiles;
+  const { root } = mirror();
+  const list = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.md')) list.push(path.relative(root, full).split(path.sep).join('/'));
+    }
+  };
+  walk(root);
+  instructionFiles = list;
+  return list;
+}
+
+// The installed file a diagram token names: a path suffix, narrowed by the word before it and the page root.
+function resolveToken(token, before, page) {
+  const wanted = installed(token.replace('{harness}/', 'claude/'));
+  let candidates = allInstructionFiles().filter((f) => f === wanted || f.endsWith(`/${wanted}`));
+  if (candidates.length > 1 && before) {
+    const narrowed = candidates.filter((f) => f.includes(`/${before}/`));
+    if (narrowed.length) candidates = narrowed;
+  }
+  if (candidates.length > 1) {
+    const rootDir = PAGE_DIRS[page] || path.posix.dirname(installed(PAGE_ROOTS[page] || ''));
+    const narrowed = candidates.filter((f) => f.startsWith(`${rootDir}/`));
+    if (narrowed.length) candidates = narrowed;
+  }
+  if (candidates.length === 0) return undefined; // not an instruction file: a runtime artifact
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+const FILE_TOKEN = /([\w{}.-]+(?:\/[\w{}.-]+)*\.md)(?: \((\d+\.\dk)\))?/g;
+
+// Rewrites (or checks) every instruction-file name in the flow diagrams of a page so it carries its size.
+// Returns { text, problems }.
+function sizeFileNames(page, text) {
+  const problems = [];
+  const parts = text.split('```');
+  for (let i = 1; i < parts.length; i += 2) {
+    if (!parts[i].startsWith('mermaid')) continue;
+    parts[i] = parts[i].split('\n').map((line) => line.replace(FILE_TOKEN, (whole, token, current, offset) => {
+      if (token.includes('*')) return whole;
+      const before = (line.slice(0, offset).match(/([\w-]+)[ /]*$/) || [])[1];
+      const file = resolveToken(token, before, page);
+      if (file === undefined) return whole;
+      if (!file) {
+        problems.push(`${page}: cannot resolve "${token}" to one instruction file`);
+        return whole;
+      }
+      const real = fileSize(file);
+      if (current !== real) problems.push(`${page}: "${token}" is ${real}, diagram says ${current || 'nothing'}`);
+      return `${token} (${real})`;
+    })).join('\n');
+  }
+  return { text: parts.join('```'), problems };
+}
+
+// --- link marks ---------------------------------------------------------------------------------------
+
+// "section N" in a box label points to a numbered section of the same page ("its section N" is another
+// page's section, linked through that page's name).
+const OWN_SECTION = /(?<!its )\bsection (\d+(?:\.\d+)?)\b/;
+const BOX_LABEL = /(?<=[[({>])"([^"]*)"/g;
+const NOT_A_BOX = /^\s*(subgraph|classDef|class |style )/;
+
+// Quoted node labels of a flowchart; edge labels (|"…"|) and frame titles are not boxes.
+function flowchartBoxLabels(block) {
+  if (!/^\s*flowchart\b/.test(block)) return [];
+  return block.split('\n').filter((line) => !NOT_A_BOX.test(line))
+    .flatMap((line) => [...line.matchAll(BOX_LABEL)].map((m) => m[1]));
+}
+
+function boxLinks(label, page) {
+  return linkTargets(label, page).length > 0 || OWN_SECTION.test(label);
+}
+
+// Opens with 🔗 exactly the flowchart boxes that link somewhere (README § Diagram legend).
+function markLinks(page, text) {
+  if (page === 'README.md') return text;
+  const parts = text.split('```');
+  for (let i = 1; i < parts.length; i += 2) {
+    if (!/^mermaid\s*\n\s*flowchart\b/.test(parts[i])) continue;
+    parts[i] = parts[i].split('\n').map((line) => (NOT_A_BOX.test(line) ? line : line.replace(BOX_LABEL, (whole, label) => {
+      const marked = label.startsWith('🔗 ');
+      const bare = marked ? label.slice(3) : label;
+      return `"${boxLinks(bare, page) ? '🔗 ' : ''}${bare}"`;
+    }))).join('\n');
+  }
+  return parts.join('```');
+}
+
+// --- page rewrite --------------------------------------------------------------------------------------
+
+function sectionBounds(text, heading) {
+  const lines = text.split('\n');
+  let fence = false;
+  let start = -1;
+  let end = lines.length;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i].startsWith('```')) fence = !fence;
+    if (fence) continue;
+    if (start < 0 && lines[i] === heading) start = i;
+    else if (start >= 0 && /^## /.test(lines[i])) { end = i; break; }
+  }
+  return { lines, start, end };
+}
+
+function withLoadSection(page, text) {
+  const section = loadSection(page).trimEnd().split('\n');
+  const { lines, start, end } = sectionBounds(text, '## Load tree');
+  if (start >= 0) return [...lines.slice(0, start), ...section, '', ...lines.slice(end)].join('\n');
+  const links = sectionBounds(text, '## Links');
+  if (links.start >= 0) return [...lines.slice(0, links.start), ...section, '', ...lines.slice(links.start)].join('\n');
+  return `${text.trimEnd()}\n\n${section.join('\n')}\n`;
+}
+
+function render(page) {
+  const original = fs.readFileSync(path.join(DIAGRAMS, page), 'utf8');
+  const sized = sizeFileNames(page, original);
+  return { text: markLinks(page, withLoadSection(page, sized.text)), problems: sized.problems };
+}
+
+module.exports = {
+  DIAGRAMS, PAGE_NAMES, PAGE_ROOTS, OWN_SECTION, flowchartBoxLabels, linkTargets, markLinks, loadSection, sizeFileNames, sectionBounds, render, mirror, disposeMirror,
+};
+
+if (require.main === module) {
+  const write = process.argv.includes('--write');
+  let problems = [];
+  try {
+    for (const page of Object.keys(PAGE_ROOTS)) {
+      const result = render(page);
+      problems = problems.concat(result.problems.filter((p) => p.includes('cannot resolve')));
+      if (write) fs.writeFileSync(path.join(DIAGRAMS, page), result.text);
+    }
+  } finally {
+    disposeMirror();
+  }
+  for (const p of problems) process.stderr.write(`${p}\n`);
+  process.exitCode = problems.length ? 1 : 0;
+}

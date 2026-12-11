@@ -9,8 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const helper = require('./helpers/flow-diagrams');
+
+const { DIAGRAMS, PAGE_NAMES, PAGE_ROOTS, OWN_SECTION, flowchartBoxLabels } = helper;
 const ROOT = path.join(__dirname, '..');
-const DIAGRAMS = path.join(ROOT, 'docs', 'internal', 'flow-diagrams');
 const INSTRUCTION_ROOTS = ['sai', 'skills', 'commands', 'agents'];
 
 function walk(dir, filter) {
@@ -68,49 +70,6 @@ function titleMatches(candidate, titles) {
     && titles.some((title) => title.startsWith(option) || (title.length >= 4 && option.startsWith(title)));
 }
 
-// Names that identify a node with its own page. A flowchart box whose label names one of them
-// (other than the page it is drawn on) opens with 🔗; no other box does (README § Diagram legend).
-const PAGE_NAMES = [
-  [/sai-direct-build-worker/, 'workers/sai-direct-build-worker.md'],
-  [/sai-1-spec-proposal-worker/, 'workers/sai-1-spec-proposal-worker.md'],
-  [/sai-2-design-worker/, 'workers/sai-2-design-worker.md'],
-  [/sai-2-red-worker/, 'workers/sai-2-red-worker.md'],
-  [/sai-backfill-worker/, 'workers/sai-backfill-worker.md'],
-  [/sai-archive-worker/, 'workers/sai-archive-worker.md'],
-  [/sai-adversarial-expert-review-worker/, 'workers/sai-adversarial-expert-review-worker.md'],
-  [/budget-explorer/, 'workers/budget-explorer.md'],
-  [/budget-executor/, 'workers/budget-executor.md'],
-  [/budget-subagent/, 'workers/budget-subagent.md'],
-  [/sai-plan-coordinator/, 'coordinators/sai-plan.md'],
-  [/direct-build-coordinator\.md/, 'coordinators/explore-direct-build.md'],
-  [/spec\/coordinator\.md/, 'coordinators/plan-spec-segment.md'],
-  [/design\/coordinator\.md/, 'coordinators/plan-design-segment.md'],
-  [/plan segment cycle|plan-cycle/, 'coordinators/plan-cycle.md'],
-  [/fetch skill/, 'skills/fetch.md'],
-  [/from-backlog/, 'skills/from-backlog.md'],
-  [/to-backlog/, 'skills/to-backlog.md'],
-  [/to-pr\b/, 'skills/to-pr.md'],
-  [/new-change-branch/, 'skills/new-change-branch.md'],
-  [/safe-operations/, 'skills/safe-operations.md'],
-  [/token-efficient-languages/, 'skills/token-efficient-languages.md'],
-  [/\bbudget(?:-ro)?\b(?!-)/, 'skills/budget.md'],
-  [/\/sai-explore\b/, 'commands/sai-explore.md'],
-  [/\/sai-plan\b/, 'commands/sai-plan.md'],
-];
-
-// "section N" in a box label points to a numbered section of the same page ("its section N" is
-// another page's section, linked through that page's name).
-const OWN_SECTION = /(?<!its )\bsection (\d+(?:\.\d+)?)\b/;
-
-// Quoted node labels of flowchart lines; edge labels (|"…"|) and frame titles are not boxes.
-function flowchartBoxLabels(block) {
-  if (!/^\s*flowchart\b/.test(block)) return [];
-  return block
-    .split('\n')
-    .filter((line) => !/^\s*(subgraph|classDef|class |style )/.test(line))
-    .flatMap((line) => [...line.matchAll(/(?<=[[({>])"([^"]*)"/g)].map((m) => m[1]));
-}
-
 test('every page a 🔗 name points to exists', () => {
   const missing = PAGE_NAMES.map(([, page]) => page).filter((page) => !fs.existsSync(path.join(DIAGRAMS, page)));
   assert.deepEqual(missing, []);
@@ -123,8 +82,7 @@ test('a flowchart box opens with 🔗 exactly when it names another page', () =>
       for (const label of flowchartBoxLabels(block)) {
         const marked = label.startsWith('🔗 ');
         const text = marked ? label.slice(3) : label;
-        const linksOut = PAGE_NAMES.some(([name, target]) => target !== rel(page) && name.test(text))
-          || OWN_SECTION.test(text);
+        const linksOut = helper.linkTargets(text, rel(page)).length > 0 || OWN_SECTION.test(text);
         if (marked !== linksOut) wrong.push(`${rel(page)}: ${marked ? 'unneeded' : 'missing'} 🔗 on "${text}"`);
       }
     }
@@ -182,6 +140,25 @@ test('the section of every 🔗 box links the page or the section that box names
     }
   }
   assert.deepEqual([...new Set(unlinked)], []);
+});
+
+test('every page except the README has a Load tree root, and every root has a page', () => {
+  const withPages = pages.map(rel).filter((page) => page !== 'README.md').sort();
+  assert.deepEqual(Object.keys(PAGE_ROOTS).sort(), withPages);
+});
+
+test('every page is current: Load tree, file sizes, and link marks match the instruction files', (t) => {
+  t.after(() => helper.disposeMirror());
+  const stale = [];
+  const problems = [];
+  for (const page of Object.keys(PAGE_ROOTS)) {
+    const result = helper.render(page);
+    problems.push(...result.problems);
+    if (result.text !== fs.readFileSync(path.join(DIAGRAMS, page), 'utf8')) stale.push(page);
+  }
+  const hint = 'regenerate with: node test/helpers/flow-diagrams.js --write';
+  assert.deepEqual(problems, [], hint);
+  assert.deepEqual(stale, [], hint);
 });
 
 test('every relative link and anchor in the flow diagrams resolves', () => {
