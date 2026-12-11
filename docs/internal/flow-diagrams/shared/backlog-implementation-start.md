@@ -9,7 +9,7 @@
 | Tool | `to-backlog.js` with the installed `to-backlog/providers/registry.json` ([to-backlog](../skills/to-backlog.md), tool only, no skill flow) |
 | Guardrail | [safe-operations](../skills/safe-operations.md) before a remote mutation |
 | Callers | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 1 (with the set-level answer of [`/sai-explore`](../commands/sai-explore.md)); [`/sai-plan`](../commands/sai-plan.md) `issue-import.md` ¶ Assignment (¶ Advance approval) |
-| Not a caller | `/sai-direct-build` *(not yet diagrammed)*: its card skips it (¶ No assignment); `/sai-build`: never loads it |
+| Not a caller | [`/sai-direct-build`](../commands/sai-direct-build.md): its card skips it (¶ No assignment); `/sai-build`: never loads it |
 
 ## Role
 
@@ -105,4 +105,4 @@ flowchart LR
 | `/sai-plan` (`issue-import.md`) | [commands/sai-plan.md](../commands/sai-plan.md) |
 | `/sai-explore` (set-level answer) | [commands/sai-explore.md](../commands/sai-explore.md) |
 | to-backlog (tool), safe-operations | [to-backlog](../skills/to-backlog.md) · [safe-operations](../skills/safe-operations.md) |
-| `/sai-direct-build` | *(not yet diagrammed)* |
+| `/sai-direct-build` | [commands/sai-direct-build.md](../commands/sai-direct-build.md) |

@@ -6,7 +6,7 @@
 | Size | Always loaded: 166.9k; with every on-demand file: 328.3k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert-review.md` (same folder) |
-| Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also `/sai-direct-build` *(not yet diagrammed)* |
+| Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
 | Input | `--document-file <path>` + `--document-hash <sha256>` from `sai-state block --export` |
 | State machine | `direct-build-run@1` (beside `explore-slice@1`, same session id) |
 
@@ -240,7 +240,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-coordinator.md (66.6k)"]
+    N0["commands/explore/direct-build-coordinator.md (66.6k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -353,4 +353,4 @@ flowchart LR
 | `sai-archive-worker` | [workers/sai-archive-worker.md](../workers/sai-archive-worker.md) |
 | `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
 | `safe-operations`, `budget` (executor binding) | [safe-operations](../skills/safe-operations.md) · [budget](../skills/budget.md) |
-| `/sai-direct-build` (other caller) | *(not yet diagrammed)* |
+| `/sai-direct-build` (other caller) | [commands/sai-direct-build.md](../commands/sai-direct-build.md) |

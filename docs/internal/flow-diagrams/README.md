@@ -171,6 +171,7 @@ when:
 - [sai-plan](commands/sai-plan.md)
 - [sai-build](commands/sai-build.md)
 - [sai-deep-review](commands/sai-deep-review.md)
+- [sai-direct-build](commands/sai-direct-build.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)
@@ -225,6 +226,5 @@ agent side.
 
 ### Not yet diagrammed
 
-Referenced from the pages above: the commands `/sai-direct-build`,
-`/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
+Referenced from the pages above: the commands `/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
 their own coordinators.
