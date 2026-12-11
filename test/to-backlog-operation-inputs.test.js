@@ -48,3 +48,12 @@ test('verify-assignment requires expected_parent, which an absent value never ve
   assert.ok(notes.some(line => line.startsWith('  required expected_parent: ')));
   assert.ok(notes.some(line => line.includes('"expected_parent":null')));
 });
+
+test('a single-item request names its content as title and description or as a document', () => {
+  for (const operation of ['query', 'publish', 'query-update', 'update']) {
+    const notes = help(operation).notes;
+    assert.ok(notes.some(line => line.startsWith('  optional title: ')), operation);
+    assert.ok(notes.some(line => line.startsWith('  optional document: ')), operation);
+    assert.ok(notes.includes('Content: either `title` and `description`, or `document`, never both.'), operation);
+  }
+});

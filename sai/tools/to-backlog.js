@@ -17,8 +17,8 @@ const FIELD = {
   reference: 'URL or reference of one work item or issue',
   provider: 'registered provider id, such as `github`',
   repository: 'resolved destination from `resolve`: a repository URL, or an Azure DevOps project URL',
-  title: 'one-line title; with `description`, unless `document` is given',
-  description: 'Markdown body; with `title`, unless `document` is given',
+  title: 'one-line title, given with `description`',
+  description: 'Markdown body, given with `title`',
   document: '`{document_file, document_hash}` of a verified change document; replaces `title` and `description`',
   documents: 'list of `{document_file, document_hash}` change documents of one slice set',
   baseline: 'baseline returned by the read or query step of the same item',
@@ -45,16 +45,17 @@ const FIELD = {
 };
 
 const PUBLISH_CONTENT = ['title', 'description'];
+const CONTENT_NOTE = 'Content: either `title` and `description`, or `document`, never both.';
 const PLANNING = ['type', 'team', 'iteration', 'parent', 'assignToMe'];
 const INPUT = {
   resolve: { required: [], optional: ['explicit'], example: { explicit: { repository: 'https://github.com/owner/repo' } } },
   'resolve-origin': { required: ['reference'], optional: ['provider'], example: { reference: 'https://github.com/owner/repo/issues/7' } },
-  query: { required: ['provider', 'repository', ...PUBLISH_CONTENT], optional: ['document', 'project', ...PLANNING, 'description_format'], example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
-  publish: { required: ['provider', 'repository', ...PUBLISH_CONTENT, 'receipt', 'confirmation'], optional: ['document', 'project', ...PLANNING], example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
+  query: { required: ['provider', 'repository'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING, 'description_format'], note: CONTENT_NOTE, example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
+  publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: CONTENT_NOTE, example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
   recover: { required: ['provider', 'receipt'], optional: ['issueUrl', 'automatic_retry', 'confirmation', 'approved'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'read-update': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
-  'query-update': { required: ['provider', 'reference', 'baseline', ...PUBLISH_CONTENT], optional: ['document'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: 'baseline-from-read', title: 'Add export', description: 'Describe the outcome.' } },
-  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation', ...PUBLISH_CONTENT], optional: ['document'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: 'baseline-from-read', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
+  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: 'baseline-from-read', title: 'Add export', description: 'Describe the outcome.' } },
+  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: 'baseline-from-read', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
   'recover-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [{ document_file: '/absolute/document.md', document_hash: 'sha256-of-document' }] } },
   'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [{ document_file: '/absolute/document.md', document_hash: 'sha256-of-document' }], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
