@@ -21,7 +21,7 @@ the calling command's final verification does.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
+**Prompts:** Always loaded: 55.2k; with every on-demand file: 55.2k.
 
 ```mermaid
 flowchart TD
@@ -54,7 +54,7 @@ both answers between steps 4 and 5, and records them right after step 5 (see
 
 ## 2. The step cycle
 
-**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
+**Prompts:** Always loaded: 52.6k; with every on-demand file: 52.6k.
 
 One step is normally one `## Step N` of `tasks.md`: brief → (fix RED) → GREEN →
 review → commit.
@@ -103,7 +103,7 @@ are read only through `transfer.js receive`.
 
 ## 3. Audit findings and workers
 
-**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
+**Prompts:** Always loaded: 52.6k; with every on-demand file: 52.6k.
 
 ```mermaid
 flowchart TD
@@ -131,7 +131,7 @@ flowchart TD
 
 ## 4. Close
 
-**Prompts:** Always loaded: 165.6k; with every on-demand file: 217.9k.
+**Prompts:** Always loaded: 52.6k; with every on-demand file: 57.6k.
 
 ```mermaid
 flowchart TD
@@ -157,7 +157,7 @@ flowchart TD
 
 ## 5. Resuming and obstacles
 
-**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
+**Prompts:** Always loaded: 52.6k; with every on-demand file: 52.6k.
 
 ```mermaid
 flowchart TD

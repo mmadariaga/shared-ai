@@ -19,7 +19,7 @@ A missing tool or scanner is recorded as unavailable, never an obstacle.
 
 ## Flow
 
-**Prompts:** Always loaded: 32.6k; with every on-demand file: 77.5k.
+**Prompts:** Always loaded: 2.1k; with every on-demand file: 2.1k.
 
 ```mermaid
 flowchart TD

@@ -122,9 +122,23 @@ flowchart LR
   shares the name: write `steps/tasks.md` to mean the step file. The writer
   below fills and refreshes the sizes.
 - **Prompts line:** each section opens with `**Prompts:** Always loaded: Xk;
-  with every on-demand file: Yk.`, the load of every prompt its own diagrams
-  name, resolved together by `fetch.js` so a shared file counts once. The page
-  header's `Size` row gives the same totals for the page's root.
+  with every on-demand file: Yk.`, the sum of the instruction files that the
+  section's own boxes name, and nothing else: no Load tree of those files is
+  expanded, and a file the section does not draw does not count. A box counts
+  when its label names a sized file; so do a `subgraph` frame title, a
+  `sequenceDiagram` participant label, and a note. Edge labels do not count.
+  - *Always loaded* sums the files of the boxes with no on-demand border.
+    *With every on-demand file* adds the files of the boxes and frames with the
+    `lazy` or `lazysub` border (a box inside an on-demand frame is on demand).
+  - A file named by several boxes of the section counts once, and counts as
+    always loaded when any of those boxes is.
+  - The sum uses exact character counts and rounds once, to 0.1k.
+  - A section of a subsection heading (`### 3.1`) gets its own line, from its
+    own boxes; the parent section counts only the boxes before its first
+    subsection.
+
+  The header's `Size` row measures something else: the whole `fetch.js` Load
+  tree of the page's root (§ Load tree and sizes).
 
 ## Load tree and sizes
 

@@ -42,7 +42,7 @@ flowchart TD
 
 ## Two ways SAI uses it
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 26.7k.
+**Prompts:** Always loaded: 15.1k; with every on-demand file: 15.1k.
 
 ```mermaid
 flowchart LR

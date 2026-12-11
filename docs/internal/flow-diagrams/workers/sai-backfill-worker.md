@@ -17,7 +17,7 @@ the repository only on an explicit execute order.
 
 ## Flow
 
-**Prompts:** Always loaded: 84.3k; with every on-demand file: 142.2k.
+**Prompts:** Always loaded: 45.3k; with every on-demand file: 45.3k.
 
 ```mermaid
 flowchart TD

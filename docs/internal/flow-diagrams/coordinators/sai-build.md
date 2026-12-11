@@ -21,7 +21,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
-**Prompts:** Always loaded: 182.3k; with every on-demand file: 313.3k.
+**Prompts:** Always loaded: 21.7k; with every on-demand file: 21.7k.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
@@ -50,7 +50,7 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 192.1k; with every on-demand file: 313.3k.
+**Prompts:** Always loaded: 74.2k; with every on-demand file: 84.0k.
 
 ```mermaid
 flowchart TD
@@ -84,7 +84,7 @@ dispatches the review worker directly, in patch mode.
 
 ## 3. Expert and review stages
 
-**Prompts:** Always loaded: 9.8k; with every on-demand file: 36.3k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 9.8k.
 
 `expert-review-checkpoint.md` runs only when the answer is `auto` or `ask` and no
 `expert_review_checkpoint` is recorded. The **product** is the build's changed
@@ -137,7 +137,7 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 188.0k; with every on-demand file: 313.3k.
+**Prompts:** Always loaded: 21.7k; with every on-demand file: 27.4k.
 
 ```mermaid
 flowchart TD

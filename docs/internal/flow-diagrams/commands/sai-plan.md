@@ -22,7 +22,7 @@ only the standalone command does.
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 122.5k; with every on-demand file: 305.1k.
+**Prompts:** Always loaded: 26.3k; with every on-demand file: 32.9k.
 
 ```mermaid
 flowchart TD
@@ -63,7 +63,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 121.7k; with every on-demand file: 304.3k.
+**Prompts:** Always loaded: 32.1k; with every on-demand file: 32.1k.
 
 Standalone is the only mode that asks. Every question comes before the first
 worker, so nothing after it waits for a human except force majeure.
@@ -112,7 +112,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 178.7k; with every on-demand file: 379.9k.
+**Prompts:** Always loaded: 71.2k; with every on-demand file: 71.2k.
 
 The run itself is the coordinator's, identical in both modes:
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage).

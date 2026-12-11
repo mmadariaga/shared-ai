@@ -20,7 +20,7 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 193.5k; with every on-demand file: 347.7k.
+**Prompts:** Always loaded: 77.0k; with every on-demand file: 81.6k.
 
 ```mermaid
 flowchart TD
@@ -51,7 +51,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 166.9k; with every on-demand file: 328.3k.
+**Prompts:** Always loaded: 66.6k; with every on-demand file: 66.6k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -114,7 +114,7 @@ Step 1 assigns the linked issue through the
 
 ## 3. Expert review stage (Step 6c)
 
-**Prompts:** Always loaded: 5.3k; with every on-demand file: 31.8k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 5.3k.
 
 ```mermaid
 flowchart TD
@@ -147,7 +147,7 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 298.8k; with every on-demand file: 446.9k.
+**Prompts:** Always loaded: 114.3k; with every on-demand file: 114.3k.
 
 ```mermaid
 sequenceDiagram

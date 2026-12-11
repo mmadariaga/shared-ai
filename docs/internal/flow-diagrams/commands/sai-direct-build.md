@@ -21,7 +21,7 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 200.6k; with every on-demand file: 362.0k.
+**Prompts:** Always loaded: 33.7k; with every on-demand file: 33.7k.
 
 ```mermaid
 flowchart TD
@@ -52,7 +52,7 @@ dismissed question is `no`.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 180.6k; with every on-demand file: 337.5k.
+**Prompts:** Always loaded: 97.4k; with every on-demand file: 97.4k.
 
 ```mermaid
 flowchart TD
@@ -87,7 +87,7 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 308.0k; with every on-demand file: 456.1k.
+**Prompts:** Always loaded: 123.4k; with every on-demand file: 123.4k.
 
 The workers are the Direct Build coordinator's, unchanged:
 

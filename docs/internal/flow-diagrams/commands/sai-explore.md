@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 119.7k; with every on-demand file: 227.8k.
+**Prompts:** Always loaded: 32.6k; with every on-demand file: 56.1k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -86,7 +86,7 @@ and handled after the receipt, in order. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 93.2k; with every on-demand file: 226.9k.
+**Prompts:** Always loaded: 41.8k; with every on-demand file: 43.3k.
 
 ```mermaid
 flowchart TD
@@ -132,7 +132,7 @@ scoped write exception of rule 1.
 
 ### 3.1 State machine
 
-**Prompts:** Always loaded: 40.6k; with every on-demand file: 177.6k.
+**Prompts:** Always loaded: 25.3k; with every on-demand file: 25.3k.
 
 ```mermaid
 stateDiagram-v2
@@ -161,7 +161,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 70.0k; with every on-demand file: 199.5k.
+**Prompts:** Always loaded: 41.0k; with every on-demand file: 66.2k.
 
 ```mermaid
 flowchart TD
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 202.2k; with every on-demand file: 250.6k.
+**Prompts:** Always loaded: 117.5k; with every on-demand file: 120.2k.
 
 ```mermaid
 flowchart TD
@@ -284,7 +284,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 327.6k; with every on-demand file: 500.2k.
+**Prompts:** Always loaded: 108.9k; with every on-demand file: 115.9k.
 
 ```mermaid
 flowchart TD
@@ -347,7 +347,7 @@ How the rounds drive the skills:
 
 ## 6. Plan - Unattended route
 
-**Prompts:** Always loaded: 169.5k; with every on-demand file: 326.0k.
+**Prompts:** Always loaded: 37.7k; with every on-demand file: 37.7k.
 
 `steps/pipeline-plan-unattended.md`. Explore only supervises: the plan
 coordinator owns workers, checks, review rounds, and commits.
@@ -392,7 +392,7 @@ With `--publish yes`, the plan coordinator publishes a draft request through
 
 ## 7. Direct Build - Unattended route
 
-**Prompts:** Always loaded: 278.6k; with every on-demand file: 485.4k.
+**Prompts:** Always loaded: 163.3k; with every on-demand file: 163.3k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.

@@ -16,7 +16,7 @@ the caller. Each execution segment has a ceiling of 40 tool calls.
 
 ## Dispatcher side (binding skill)
 
-**Prompts:** Always loaded: 55.9k; with every on-demand file: 55.9k.
+**Prompts:** Always loaded: 4.7k; with every on-demand file: 4.7k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ creation carries only a ready prompt; goal and contract go in the continuation.
 
 ## Agent side
 
-**Prompts:** Always loaded: 47.3k; with every on-demand file: 95.2k.
+**Prompts:** Always loaded: 15.4k; with every on-demand file: 15.4k.
 
 ```mermaid
 flowchart TD

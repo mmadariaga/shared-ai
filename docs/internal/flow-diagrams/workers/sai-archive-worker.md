@@ -17,7 +17,7 @@ commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 74.9k; with every on-demand file: 132.8k.
+**Prompts:** Always loaded: 12.6k; with every on-demand file: 12.6k.
 
 ```mermaid
 flowchart TD

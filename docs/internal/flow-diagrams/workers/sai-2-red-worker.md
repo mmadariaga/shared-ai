@@ -17,7 +17,7 @@ reviewer's view of the plan.
 
 ## Flow
 
-**Prompts:** Always loaded: 21.3k; with every on-demand file: 75.7k.
+**Prompts:** Always loaded: 4.5k; with every on-demand file: 4.5k.
 
 ```mermaid
 flowchart TD

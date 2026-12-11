@@ -18,7 +18,7 @@ never reviews its own work, never talks to the user.
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 36.1k; with every on-demand file: 90.5k.
+**Prompts:** Always loaded: 10.4k; with every on-demand file: 10.4k.
 
 ```mermaid
 flowchart TD
@@ -45,7 +45,7 @@ flowchart TD
 
 ## 2. Implementation scope
 
-**Prompts:** Always loaded: 36.1k; with every on-demand file: 90.5k.
+**Prompts:** Always loaded: 10.4k; with every on-demand file: 10.4k.
 
 ```mermaid
 flowchart LR

@@ -19,7 +19,7 @@ becomes the **build worker** that answers the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 21.5k; with every on-demand file: 83.8k.
+**Prompts:** Always loaded: 10.3k; with every on-demand file: 10.3k.
 
 ```mermaid
 flowchart TD

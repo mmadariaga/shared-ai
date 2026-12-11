@@ -17,7 +17,7 @@ Invoking the segment approves the specs. No review round and no commit.
 
 ## Flow
 
-**Prompts:** Always loaded: 148.4k; with every on-demand file: 158.2k.
+**Prompts:** Always loaded: 20.7k; with every on-demand file: 20.7k.
 
 ```mermaid
 flowchart TD

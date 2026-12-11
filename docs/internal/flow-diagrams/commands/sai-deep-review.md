@@ -20,7 +20,7 @@ commit of the run into one local commit. It asks only at Start (one round), and
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 283.7k; with every on-demand file: 367.6k.
+**Prompts:** Always loaded: 53.5k; with every on-demand file: 53.5k.
 
 ```mermaid
 flowchart TD
@@ -46,7 +46,7 @@ flowchart TD
 
 ## 2. Start round
 
-**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+**Prompts:** Always loaded: 38.0k; with every on-demand file: 38.0k.
 
 ```mermaid
 flowchart TD
@@ -73,7 +73,7 @@ A rerun that reuses `review.md` marks each audit whose triage value is `Yes` as
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 349.9k; with every on-demand file: 431.2k.
+**Prompts:** Always loaded: 61.3k; with every on-demand file: 61.3k.
 
 ```mermaid
 sequenceDiagram

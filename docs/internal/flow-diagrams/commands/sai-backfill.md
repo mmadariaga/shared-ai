@@ -21,7 +21,7 @@ only transfer-file references do. It ends with the `## Ready to Archive` block.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 104.9k; with every on-demand file: 169.6k.
+**Prompts:** Always loaded: 21.9k; with every on-demand file: 21.9k.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ dispatch.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 104.3k; with every on-demand file: 169.0k.
+**Prompts:** Always loaded: 21.3k; with every on-demand file: 21.3k.
 
 ```mermaid
 flowchart TD
@@ -78,7 +78,7 @@ An unattended envelope (a detected change document, a diff-source token, and
 
 ## 3. Validation and execution
 
-**Prompts:** Always loaded: 104.3k; with every on-demand file: 169.0k.
+**Prompts:** Always loaded: 24.9k; with every on-demand file: 24.9k.
 
 ```mermaid
 flowchart TD

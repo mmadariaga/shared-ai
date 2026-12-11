@@ -20,8 +20,8 @@ and prints the dependency tree of every unconditional and conditional fetch.
 
 ```mermaid
 flowchart TD
-    D["Directive in a card"] --> K{"Path kind"}
-    K -->|"@skills/&lt;name&gt;/SKILL.md (11.7k)"| SK["Load with the skill tool"]
+    D["Directive in a card<br/>read as skills/claude/fetch/SKILL.md (11.7k) says"] --> K{"Path kind"}
+    K -->|"@skills/{name}/SKILL.md"| SK["Load with the skill tool"]
     K -->|"@&lt;subpath&gt;"| C{"Fetch or Fetch?"}
     C -->|"Fetch"| B["Batch unconditional directives<br/>into one fetch.js call"]
     C -->|"Fetch? (conditional)"| W["Wait until the stated condition holds"] --> B

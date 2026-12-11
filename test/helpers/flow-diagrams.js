@@ -627,40 +627,72 @@ function sizeFileNames(page, text) {
 const NO_PROMPTS = new Set(['## Load tree', '## Links']);
 const PROMPTS_LINE = /^\*\*Prompts:\*\* /;
 
-// The instruction files the flow diagrams of one section name, first-seen order.
-function sectionPromptFiles(page, lines) {
-  const found = [];
-  let inMermaid = false;
+// Node labels of one Mermaid line: the box id and its quoted label ("id" null for a participant or a note).
+const NODE_DEF = /(\w+)\s*(?:\[\[|\[\(|\(\[|\[|\(|\{|>)"([^"]*)"/g;
+
+// The files the boxes, frames, participants, and notes of one section name, each with whether it is on demand:
+// a box or frame whose border is lazy or lazysub, or a box inside a lazy frame. Edge labels are not boxes.
+function sectionBoxFiles(page, lines) {
+  const files = new Map(); // file -> on demand (true only when every box naming it is)
+  const blocks = [];
+  let current = null;
   for (const line of lines) {
-    if (line.startsWith('```')) { inMermaid = !inMermaid && line.startsWith('```mermaid'); continue; }
-    if (!inMermaid) continue;
-    for (const m of line.matchAll(FILE_TOKEN)) {
+    if (line.startsWith('```')) {
+      if (current) { blocks.push(current); current = null; } else if (line.startsWith('```mermaid')) current = [];
+      continue;
+    }
+    if (current) current.push(line);
+  }
+  const add = (text, lazy, line) => {
+    for (const m of text.matchAll(FILE_TOKEN)) {
       if (!m[2] || m[1].includes('*')) continue;
-      const before = (line.slice(0, m.index).match(/([\w-]+)[ /]*$/) || [])[1];
+      const before = (line.slice(0, line.indexOf(m[0])).match(/([\w-]+)[ /]*$/) || [])[1];
       const file = resolveToken(m[1], before, page);
-      if (file && !found.includes(file)) found.push(file);
+      if (!file) continue;
+      files.set(file, files.has(file) ? files.get(file) && lazy : lazy);
+    }
+  };
+  for (const block of blocks) {
+    const lazyIds = new Set();
+    for (const line of block) {
+      const cls = line.match(/^\s*class\s+([\w,]+)\s+(lazy|lazysub)\s*$/);
+      if (cls) cls[1].split(',').forEach((id) => lazyIds.add(id));
+      const style = line.match(/^\s*style\s+(\w+)\s+(.*)$/);
+      if (style && style[2].includes('stroke:#d97706')) lazyIds.add(style[1]);
+    }
+    const frames = [];
+    for (const line of block) {
+      const frame = line.match(/^\s*subgraph\s+(\w+)\s*\["([^"]*)"\]/);
+      if (frame) {
+        const lazy = lazyIds.has(frame[1]) || frames.some((f) => f.lazy);
+        frames.push({ id: frame[1], lazy });
+        add(frame[2], lazy, line);
+        continue;
+      }
+      if (/^\s*end\s*$/.test(line)) { frames.pop(); continue; }
+      const seq = line.match(/^\s*(?:participant|actor)\s+\w+\s+as\s+(.*)$/) || line.match(/^\s*note\s+[^:]*:\s*(.*)$/i);
+      if (seq) { add(seq[1], false, line); continue; }
+      const inLazyFrame = frames.some((f) => f.lazy);
+      for (const m of line.matchAll(NODE_DEF)) add(m[2], inLazyFrame || lazyIds.has(m[1]), line);
     }
   }
-  return found;
+  return files;
 }
 
-// The load of a set of prompts, each with its fetch.js tree, a file shared by several counted once:
-// always loaded when any path reaches it without a Fetch?, else on demand.
+// The load of the boxes of one section: always loaded (boxes with no on-demand border) and every file.
 function promptsLine(files) {
-  const seen = new Map();
-  for (const file of files) {
-    for (const node of loadTree(file).lines.map(parseTreeLine)) {
-      if (node.kind !== 'file') continue;
-      const prior = seen.get(node.key);
-      seen.set(node.key, { ...node, conditional: prior ? prior.conditional && node.conditional : node.conditional });
-    }
+  let always = 0;
+  let all = 0;
+  for (const [file, lazy] of files) {
+    const chars = fs.readFileSync(path.join(mirror().root, file), 'utf8').length;
+    all += chars;
+    if (!lazy) always += chars;
   }
-  const { always, all } = totals([...seen.values()]);
-  return `**Prompts:** Always loaded: ${always.toFixed(1)}k; with every on-demand file: ${all.toFixed(1)}k.`;
+  return `**Prompts:** Always loaded: ${size(always)}; with every on-demand file: ${size(all)}.`;
 }
 
-// Opens every section (any heading below the title) whose own diagrams name a prompt with a "**Prompts:**" line: the
-// load totals of those prompts, so the reader sees the cost of a section before its diagrams. Generated, never by hand.
+// Opens every section (any heading below the title) whose own diagrams name a prompt with a "**Prompts:**" line: the sum
+// of the files its boxes name, so the reader sees the cost of a section before its diagrams. Generated, never by hand.
 function withPromptLines(page, text) {
   const lines = text.split('\n');
   const heads = [];
@@ -676,8 +708,8 @@ function withPromptLines(page, text) {
     out.push(...lines.slice(cursor, start + 1));
     let body = lines.slice(start + 1, end);
     if (body[0] === '' && PROMPTS_LINE.test(body[1] || '')) body = body.slice(2);
-    const files = NO_PROMPTS.has(lines[start]) ? [] : sectionPromptFiles(page, body);
-    if (files.length) out.push('', promptsLine(files));
+    const files = NO_PROMPTS.has(lines[start]) ? new Map() : sectionBoxFiles(page, body);
+    if (files.size) out.push('', promptsLine(files));
     out.push(...body);
     cursor = end;
   });

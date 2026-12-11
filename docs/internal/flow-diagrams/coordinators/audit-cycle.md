@@ -19,7 +19,7 @@ commits. It fixes nothing.
 
 ## 1. Start and dispatch
 
-**Prompts:** Always loaded: 69.3k; with every on-demand file: 102.5k.
+**Prompts:** Always loaded: 15.3k; with every on-demand file: 15.3k.
 
 ```mermaid
 flowchart TD
@@ -51,7 +51,7 @@ flowchart TD
 
 ## 2. Close and obstacles
 
-**Prompts:** Always loaded: 69.3k; with every on-demand file: 102.5k.
+**Prompts:** Always loaded: 15.3k; with every on-demand file: 15.3k.
 
 ```mermaid
 flowchart TD

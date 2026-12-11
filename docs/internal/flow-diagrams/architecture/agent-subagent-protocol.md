@@ -30,7 +30,7 @@ schema. Only the dispatcher calls differ per harness.
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 41.3k; with every on-demand file: 59.4k.
+**Prompts:** Always loaded: 38.5k; with every on-demand file: 38.5k.
 
 ```mermaid
 sequenceDiagram
@@ -68,7 +68,7 @@ continuation.
 
 ## 2. Report transport
 
-**Prompts:** Always loaded: 24.2k; with every on-demand file: 42.3k.
+**Prompts:** Always loaded: 21.5k; with every on-demand file: 21.5k.
 
 ```mermaid
 flowchart TD
@@ -102,7 +102,7 @@ invalid report.
 
 ## 3. Invalid and undelivered reports
 
-**Prompts:** Always loaded: 21.6k; with every on-demand file: 39.7k.
+**Prompts:** Always loaded: 18.9k; with every on-demand file: 18.9k.
 
 ```mermaid
 flowchart TD

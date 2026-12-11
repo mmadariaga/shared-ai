@@ -22,7 +22,7 @@ is needed only for force majeure.
 
 ## 1. Modes
 
-**Prompts:** Always loaded: 115.1k; with every on-demand file: 304.3k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 25.5k.
 
 ```mermaid
 flowchart TD
@@ -45,7 +45,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 121.7k; with every on-demand file: 304.3k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 32.1k.
 
 ```mermaid
 flowchart TD
@@ -82,7 +82,7 @@ and nothing is asked.
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 214.3k; with every on-demand file: 304.3k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 55.0k.
 
 ```mermaid
 flowchart TD
@@ -136,7 +136,7 @@ closes, because the expert's feedback goes to the design worker.
 
 ## 4. Subagent exchange with `/sai-explore`
 
-**Prompts:** Always loaded: 234.1k; with every on-demand file: 326.0k.
+**Prompts:** Always loaded: 62.3k; with every on-demand file: 62.3k.
 
 ```mermaid
 sequenceDiagram

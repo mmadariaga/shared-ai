@@ -17,7 +17,7 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
-**Prompts:** Always loaded: 51.3k; with every on-demand file: 76.8k.
+**Prompts:** Always loaded: 21.3k; with every on-demand file: 21.3k.
 
 ```mermaid
 flowchart TD

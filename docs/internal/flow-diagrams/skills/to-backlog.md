@@ -19,7 +19,7 @@ never redrafted. The skill never names its caller: a workflow drives it through
 
 ## Flow
 
-**Prompts:** Always loaded: 57.9k; with every on-demand file: 86.1k.
+**Prompts:** Always loaded: 12.6k; with every on-demand file: 57.8k.
 
 ```mermaid
 flowchart TD

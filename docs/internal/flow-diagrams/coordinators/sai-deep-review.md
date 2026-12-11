@@ -20,7 +20,7 @@ from the reports and temporary commits it already has (§ Re-entry).
 
 ## 1. Segments
 
-**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+**Prompts:** Always loaded: 104.1k; with every on-demand file: 104.1k.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ temporary commits.
 
 ## 2. Triage and audits
 
-**Prompts:** Always loaded: 297.0k; with every on-demand file: 380.9k.
+**Prompts:** Always loaded: 53.2k; with every on-demand file: 53.2k.
 
 ```mermaid
 flowchart TD
@@ -82,7 +82,7 @@ flowchart TD
 
 ## 3. Assessment pass
 
-**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+**Prompts:** Always loaded: 38.0k; with every on-demand file: 38.0k.
 
 The reports of the run are `review.md` plus each audit that completed (or whose
 report a rerun reused). Fixable, open, Question, and the marks mean what
@@ -119,7 +119,7 @@ commit; the coordinator never falls back to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+**Prompts:** Always loaded: 127.1k; with every on-demand file: 127.1k.
 
 ```mermaid
 flowchart TD
@@ -153,7 +153,7 @@ to the squashed product paths and decision records.
 
 ## 5. Re-entry
 
-**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+**Prompts:** Always loaded: 38.0k; with every on-demand file: 38.0k.
 
 ```mermaid
 flowchart TD

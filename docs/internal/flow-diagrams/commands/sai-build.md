@@ -22,7 +22,7 @@ page covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 183.1k; with every on-demand file: 314.1k.
+**Prompts:** Always loaded: 75.1k; with every on-demand file: 75.1k.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ flowchart TD
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 182.3k; with every on-demand file: 313.3k.
+**Prompts:** Always loaded: 21.7k; with every on-demand file: 21.7k.
 
 The answers are resolved between the implement segment's Start step 4 and step 5,
 so a run that ends at a prerequisite asks nothing, and no worker exists yet.
@@ -91,7 +91,7 @@ publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 233.5k; with every on-demand file: 352.1k.
+**Prompts:** Always loaded: 51.6k; with every on-demand file: 51.6k.
 
 ```mermaid
 sequenceDiagram

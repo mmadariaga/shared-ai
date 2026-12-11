@@ -19,7 +19,7 @@ holds a recorded publication answer.
 
 ## Interactive flow (§ 1–4)
 
-**Prompts:** Always loaded: 26.4k; with every on-demand file: 26.4k.
+**Prompts:** Always loaded: 26.5k; with every on-demand file: 26.5k.
 
 ```mermaid
 flowchart TD

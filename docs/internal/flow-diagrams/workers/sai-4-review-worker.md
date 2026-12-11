@@ -19,7 +19,7 @@ patches defects in the expert's diff and writes no `review.md`. It may dispatch
 
 ## Flow
 
-**Prompts:** Always loaded: 25.9k; with every on-demand file: 70.8k.
+**Prompts:** Always loaded: 8.3k; with every on-demand file: 8.3k.
 
 ```mermaid
 flowchart TD

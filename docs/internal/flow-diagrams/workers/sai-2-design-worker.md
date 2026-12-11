@@ -18,7 +18,7 @@ expert's change list.
 
 ## Flow
 
-**Prompts:** Always loaded: 70.0k; with every on-demand file: 167.8k.
+**Prompts:** Always loaded: 35.7k; with every on-demand file: 35.7k.
 
 ```mermaid
 flowchart TD

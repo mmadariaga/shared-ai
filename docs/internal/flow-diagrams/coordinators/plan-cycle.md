@@ -18,7 +18,7 @@ The worker only writes artifacts; it never runs git.
 
 ## 1. Run state
 
-**Prompts:** Always loaded: 47.5k; with every on-demand file: 65.6k.
+**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ it and each segment only emits `segment-start` and `segment-done`.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 47.5k; with every on-demand file: 65.6k.
+**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD
@@ -78,7 +78,7 @@ flowchart TD
 
 ## 3. Obstacles
 
-**Prompts:** Always loaded: 47.5k; with every on-demand file: 65.6k.
+**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD

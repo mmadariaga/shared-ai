@@ -20,7 +20,7 @@ cannot produce a valid report.
 
 ## 1. Start and dispatch
 
-**Prompts:** Always loaded: 97.1k; with every on-demand file: 130.7k.
+**Prompts:** Always loaded: 16.9k; with every on-demand file: 16.9k.
 
 ```mermaid
 flowchart TD
@@ -55,7 +55,7 @@ The worker's three steps (`establish-diff-scope` â†’ `resolve-review-analysis` â
 
 ## 2. Close and obstacles
 
-**Prompts:** Always loaded: 97.1k; with every on-demand file: 130.7k.
+**Prompts:** Always loaded: 13.5k; with every on-demand file: 13.5k.
 
 ```mermaid
 flowchart TD

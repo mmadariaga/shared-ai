@@ -15,7 +15,7 @@ caller. One-shot: disposed after its result.
 
 ## Flow
 
-**Prompts:** Always loaded: 72.2k; with every on-demand file: 117.1k.
+**Prompts:** Always loaded: 6.2k; with every on-demand file: 6.2k.
 
 ```mermaid
 flowchart TD
