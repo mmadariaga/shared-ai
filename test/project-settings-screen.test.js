@@ -148,12 +148,12 @@ test('E4: the Language settings submenu lists its three rows with today\'s value
   assert.equal(fs.existsSync(path.join(directory, FILE)), true);
 });
 
-test('E4: the Backlog and PR settings submenu names its two provider rows and the auto-approve row', async () => {
+test('E4: the Backlog and PR settings submenu names its two provider rows, the auto-approve row, and the two three-value rows', async () => {
   const seen = [];
   await editor(project(COMMENTED), [BACK], [], { seen }).runSection(BACKLOG_PR);
   assert.equal(seen[0].question, 'Backlog and PR settings:');
-  assert.deepEqual(seen[0].options, ['backlog.provider', 'pr.provider', 'publication.autoApprove']);
-  assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-approve publication: off']);
+  assert.deepEqual(seen[0].options, ['backlog.provider', 'pr.provider', 'publication.autoApprove', 'pr.publishAfterRun', 'archive.pushAfterRun']);
+  assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-approve publication: off', 'Publication answer: ask', 'Push after archive: ask']);
 });
 
 test('E16: provider choices are ask plus the registry ids; language choices differ by id', async () => {
@@ -687,8 +687,8 @@ test('E4 and E5: a value chosen in a submenu is saved at once and the user stays
   const answers = ['Backlog and PR settings', pick('backlog.provider'), 'github', () => { onDisk.push(read(directory)); return BACK; }, 'Exit'];
   await runMenu(directory, answers, seen);
   assert.deepEqual(seen.map(call => call.question), [MAIN_QUESTION, 'Backlog and PR settings:', 'Backlog provider:', 'Backlog and PR settings:', MAIN_QUESTION]);
-  assert.deepEqual(texts(seen[1]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-approve publication: off']);
-  assert.deepEqual(texts(seen[3]), ['Backlog provider: github', 'Pull requests provider: ask', 'Auto-approve publication: off']);
+  assert.deepEqual(texts(seen[1]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-approve publication: off', 'Publication answer: ask', 'Push after archive: ask']);
+  assert.deepEqual(texts(seen[3]), ['Backlog provider: github', 'Pull requests provider: ask', 'Auto-approve publication: off', 'Publication answer: ask', 'Push after archive: ask']);
   assert.equal(onDisk[0], COMMENTED.replace('"gitlab"', '"github"'));
   assert.equal(seen[3].navigator.initial, 'backlog.provider');
 });
@@ -733,8 +733,8 @@ test('E9: Cache warming opens the warming flow from the main menu, and Back retu
   assert.deepEqual(warmingOf(directory), { claude: { rules: [{ provider: 'anthropic', model: 'opus', role: 'agent', interval: 4, max: 30 }] } });
 });
 
-test('E12: the menus show only the ten settings, none of the repository, project, organization, or publish-after-run keys', async () => {
-  assert.deepEqual([...screen.SETTING_IDS], ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language', 'backlog.provider', 'pr.provider', 'publication.autoApprove', 'expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview', 'experimental.changeTelemetry']);
+test('E12: the menus show the listed settings, and none of the repository, project, or organization keys', async () => {
+  assert.deepEqual([...screen.SETTING_IDS], ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language', 'backlog.provider', 'pr.provider', 'publication.autoApprove', 'pr.publishAfterRun', 'archive.pushAfterRun', 'expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview', 'experimental.changeTelemetry']);
   const seen = [];
   await runMenu(project(), ['Language settings', BACK, 'Backlog and PR settings', BACK, 'Expert review', BACK, 'Exit'], seen);
   assert.deepEqual([...seen[1].options, ...seen[3].options, ...seen[5].options], screen.SETTING_IDS.filter(id => id !== 'experimental.changeTelemetry'));
@@ -818,7 +818,7 @@ test('E12: On saves true at once, the user stays in the submenu, and Off removes
   const onDisk = [];
   await editor(directory, [pick(AUTO_APPROVE), 'On', (question, options) => { onDisk.push(autoApproveOf(directory)); return BACK; }], [], { seen }).runSection(BACKLOG_PR);
   assert.deepEqual(onDisk, [true]);
-  assert.equal(texts(seen[2]).at(-1), 'Auto-approve publication: on');
+  assert.equal(texts(seen[2]).find(text => text.startsWith('Auto-approve publication')), 'Auto-approve publication: on');
   assert.equal((await editor(directory, ['Off']).editSetting(AUTO_APPROVE)).status, 'saved');
   assert.equal(Object.hasOwn(writer.parseText(read(directory)).root.publication, 'autoApprove'), false);
   assert.equal(writer.parseText(read(directory)).root.other, 1);
@@ -940,4 +940,20 @@ test('E12: the Expert review section sits between Backlog and PR settings and Te
   const entry = seen[0].options.indexOf('Expert review');
   assert.equal(entry, seen[0].options.indexOf('Backlog and PR settings') + 1);
   assert.equal(entry, seen[0].options.findIndex(option => option.startsWith('Telemetry')) - 1);
+});
+
+test('E12: the two three-value rows offer ask, yes, and no; yes saves "yes", and ask writes the string "ask"', async () => {
+  for (const [id, label] of [['pr.publishAfterRun', 'Publication answer'], ['archive.pushAfterRun', 'Push after archive']]) {
+    const directory = project('// top\n{\n  "other": 1\n}\n');
+    const seen = [];
+    await editor(directory, [pick(id), 'yes', BACK], [], { seen }).runSection(BACKLOG_PR);
+    assert.equal(seen[1].question, `${label}:`);
+    assert.deepEqual(seen[1].options, ['ask', 'yes', 'no']);
+    assert.equal(writer.storedValue(writer.parseText(read(directory)).root, id), 'yes');
+    assert.equal(texts(seen[2]).find(text => text.startsWith(label)), `${label}: yes`);
+    assert.equal((await editor(directory, ['ask']).editSetting(id)).status, 'saved');
+    assert.match(read(directory), new RegExp(`"${id.split('.')[1]}": "ask"`));
+    assert.equal(editor(directory, []).rowText(id), `${label}: ask`);
+    assert.equal(writer.parseText(read(directory)).root.other, 1);
+  }
 });

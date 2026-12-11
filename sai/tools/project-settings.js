@@ -159,11 +159,19 @@ const CATALOGUE = {
     ...(field === 'provider' ? { label: 'Provider' } : {}),
   }])),
   // The answer to the publication question of `/sai-plan` and `/sai-build`; `ask` and an absent key leave the question normal. It is
-  // not a destination field of `/to-pr`, so `readPr` never returns it. The screen does not list it: it stays hand-edited.
+  // not a destination field of `/to-pr`, so `readPr` never returns it. The Backlog and PR settings menu lists it as a three-value row.
   // A `yes` from either file is the answer; the local file wins key by key.
   'pr.publishAfterRun': {
     validate: value => (typeof value === 'string' && ['yes', 'no'].some(answer => isKeyword(value, answer)) ? null : 'must be yes, no, or ask'),
     normalize: value => value.trim().toLowerCase(),
+    label: 'Publication answer',
+  },
+  // The push answer of `/sai-archive` after its archive commit; `ask` and an absent key keep the push question. `--push` on the
+  // command line wins over it. The Backlog and PR settings menu lists it as a three-value row.
+  'archive.pushAfterRun': {
+    validate: value => (typeof value === 'string' && ['yes', 'no'].some(answer => isKeyword(value, answer)) ? null : 'must be yes, no, or ask'),
+    normalize: value => value.trim().toLowerCase(),
+    label: 'Push after archive',
   },
   // The language of the PR/MR title subject and the SAI-drafted description. Like `pr.publishAfterRun`, it is not a destination
   // field of `/to-pr`, so `readPr` never returns it; `to-pr.js collect` reads it. `none` has no meaning for a request language.
