@@ -20,7 +20,7 @@ from the reports and temporary commits it already has (§ Re-entry).
 
 ## 1. Segments
 
-**Prompts:** Always loaded: 104.1k; with every on-demand file: 104.1k.
+**Prompts:** Always loaded: 104.0k; with every on-demand file: 104.0k.
 
 ```mermaid
 flowchart TD
@@ -99,7 +99,7 @@ flowchart TD
         ANS{"Expert review answer"}
         ANS -->|no| SELF["¶ Under no<br/>coordinator judges each unmarked fixable finding"]
         ANS -->|"auto / ask"| E1["1. Copy ignored reports into the build dir"]
-        E1 --> E2["🔗 2. sai-adversarial-expert-review-worker<br/>Mode: assessment, Product = Allowed write paths = the reports"]
+        E1 --> E2["🔗 2. sai-expert-worker<br/>Mode: assessment, Product = Allowed write paths = the reports"]
         E2 --> E3["3. Check the changes: only EXCLUDED marks the findings name<br/>(undo anything else = obstacle)"]
         E3 --> E4["4. Verify each finding against the reports"]
         E4 --> E6(["6. Under ask: keep / lift all / name identifiers"])
@@ -115,11 +115,11 @@ flowchart TD
 A missing, invalid, or failed expert report (E13) stops the run with no final
 commit; the coordinator never falls back to its own pass.
 
-> **Links:** [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> **Links:** [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 127.1k; with every on-demand file: 127.1k.
+**Prompts:** Always loaded: 127.0k; with every on-demand file: 127.0k.
 
 ```mermaid
 flowchart TD
@@ -180,7 +180,7 @@ Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 11 conditional, 4 skills, 0 unresolved, 365.3k chars
+graph: 1 entries, 37 nodes, 11 conditional, 4 skills, 0 unresolved, 365.2k chars
 sai/commands/deep-review/coordinator.md  (38.0k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)
@@ -196,7 +196,7 @@ sai/commands/deep-review/coordinator.md  (38.0k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.3k)
   sai/policies/adversarial-expert-review.md  (27.1k)
-    sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+    sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
     ? sai/policies/stage-machine-documents.md  (10.0k)
@@ -239,7 +239,7 @@ flowchart LR
         N9["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N10["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
         N14["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N15["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N15["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N16["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N20["🔗 commands/review/coordinator.md (13.5k)<br/>review segment"]
         N21["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -327,7 +327,7 @@ flowchart LR
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -337,4 +337,4 @@ flowchart LR
 | Review segment, audit cycle, implement segment | [review-segment](review-segment.md) · [audit-cycle](audit-cycle.md) · [implement-segment](implement-segment.md) |
 | `/sai-build` coordinator (build state, expert stage, final verification) | [coordinators/sai-build.md](sai-build.md) |
 | Audit workers | [sai-5-security-worker](../workers/sai-5-security-worker.md) · [sai-6-performance-worker](../workers/sai-6-performance-worker.md) · [sai-7-accessibility-worker](../workers/sai-7-accessibility-worker.md) |
-| `sai-adversarial-expert-review-worker`, `sai-3-green-worker` | [expert](../workers/sai-adversarial-expert-review-worker.md) · [sai-3-green-worker](../workers/sai-3-green-worker.md) |
+| `sai-expert-worker`, `sai-3-green-worker` | [expert](../workers/sai-expert-worker.md) · [sai-3-green-worker](../workers/sai-3-green-worker.md) |

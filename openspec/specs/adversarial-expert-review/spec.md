@@ -8,12 +8,12 @@ Provide an independent, adversarial review of a product at the one checkpoint wh
 
 ### Requirement: Pinned adversarial expert reviewer worker
 
-The system SHALL provide the routed worker `sai-adversarial-expert-review-worker`, with its contract at `sai/commands/adversarial-expert-review/worker.md`, pinned in the worker matrix under the phase `expert-review` with the binding stem `adversarial-expert-review`, and materialized for Claude Code and opencode.
+The system SHALL provide the routed worker `sai-expert-worker`, with its contract at `sai/commands/adversarial-expert-review/worker.md`, pinned in the worker matrix under the phase `expert-review` with the binding stem `expert`, and materialized for Claude Code and opencode.
 
 #### Scenario: Managed roster materialization
 
 - **WHEN** the installer expands the worker matrix for either harness
-- **THEN** it SHALL produce sixteen worker bindings and sixteen managed agent files, including the adversarial expert reviewer binding and agent.
+- **THEN** it SHALL produce sixteen worker bindings and sixteen managed agent files, including the expert reviewer binding and agent.
 
 ### Requirement: Expert capability profile without delegation
 

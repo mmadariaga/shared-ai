@@ -35,7 +35,7 @@
     "model": "opencode-go/deepseek-v4.1-flash",
     "variant": "max"
   },
-  "worker:sai-adversarial-expert-review-worker": {
+  "worker:sai-expert-worker": {
     "model": "opencode-go/glm-5.3",
     "variant": "max"
   },

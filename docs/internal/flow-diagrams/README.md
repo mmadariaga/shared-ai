@@ -235,7 +235,7 @@ when:
 - [sai-archive-worker](workers/sai-archive-worker.md)
 - [sai-merge-worker](workers/sai-merge-worker.md)
 - [sai-commit-worker](workers/sai-commit-worker.md)
-- [sai-adversarial-expert-review-worker](workers/sai-adversarial-expert-review-worker.md)
+- [sai-expert-worker](workers/sai-expert-worker.md)
 - [budget-explorer](workers/budget-explorer.md)
 - [budget-executor](workers/budget-executor.md)
 - [budget-subagent](workers/budget-subagent.md)

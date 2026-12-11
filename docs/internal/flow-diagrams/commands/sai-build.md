@@ -88,7 +88,7 @@ is a no:** a run that fails, stops, or ends on an unanswered escalation
 publishes nothing.
 
 > **Links:** [`/sai-build` coordinator](../coordinators/sai-build.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [`/sai-deep-review`](sai-deep-review.md) (owner of an interrupted build state)
 
 ## 3. Run and close
@@ -160,7 +160,7 @@ sequenceDiagram
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [budget-executor](../workers/budget-executor.md) ·
 > [build publication](../shared/build-publication.md)
 
@@ -171,7 +171,7 @@ Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Alwa
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.9k chars
+graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.8k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (21.7k)
@@ -204,7 +204,7 @@ commands/sai-build.md  (0.8k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/adversarial-expert-review.md  (27.1k)
-      ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+      ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
     ? sai/commands/build/expert-review-checkpoint.md  (9.8k)
@@ -251,7 +251,7 @@ flowchart LR
         N29["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N31["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N32["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N32["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N33["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N34["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
         N35["🔗 commands/build/expert-review-checkpoint.md (9.8k)<br/>expert and review stages"]
@@ -315,7 +315,7 @@ flowchart LR
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -326,7 +326,7 @@ Index of every node this page cites; each section also links its own at its foot
 | `/sai-build` coordinator (the card) | [coordinators/sai-build.md](../coordinators/sai-build.md) |
 | Implement segment | [coordinators/implement-segment.md](../coordinators/implement-segment.md) |
 | Build workers | [sai-3-red-worker](../workers/sai-3-red-worker.md) · [sai-3-green-worker](../workers/sai-3-green-worker.md) · [sai-4-review-worker](../workers/sai-4-review-worker.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | Build publication | [shared/build-publication.md](../shared/build-publication.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |

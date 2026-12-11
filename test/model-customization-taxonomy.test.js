@@ -145,5 +145,5 @@ test('every routed worker in the matrix has a profile row, and the reviewer carr
   const workers = manifest['worker-matrix'].entries.map(entry => `worker:${entry.workerName}`).sort();
   const profiled = Object.keys(customization.TARGET_PROFILE).filter(value => value.startsWith('worker:')).sort();
   assert.deepEqual(profiled, workers, 'every routed worker needs a TARGET_PROFILE row');
-  assert.deepEqual(customization.TARGET_PROFILE['worker:sai-adversarial-expert-review-worker'], { context: 'Medium', difficulty: '↑↑↑' });
+  assert.deepEqual(customization.TARGET_PROFILE['worker:sai-expert-worker'], { context: 'Medium', difficulty: '↑↑↑' });
 });

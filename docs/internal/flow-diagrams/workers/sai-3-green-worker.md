@@ -58,7 +58,7 @@ its own.
 
 > **Links:** [implement segment](../coordinators/implement-segment.md) ·
 > [`/sai-build` coordinator](../coordinators/sai-build.md) ·
-> [sai-adversarial-expert-review-worker](sai-adversarial-expert-review-worker.md) (author of the changes it answers)
+> [sai-expert-worker](sai-expert-worker.md) (author of the changes it answers)
 
 ## Report
 
@@ -137,5 +137,5 @@ flowchart LR
 |---|---|
 | Implement segment (dispatcher) | [coordinators/implement-segment.md](../coordinators/implement-segment.md) |
 | `/sai-build` coordinator (expert stage) | [coordinators/sai-build.md](../coordinators/sai-build.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](sai-expert-worker.md) |
 | `/sai-deep-review` coordinator (expert stage) | [coordinators/sai-deep-review.md](../coordinators/sai-deep-review.md) |

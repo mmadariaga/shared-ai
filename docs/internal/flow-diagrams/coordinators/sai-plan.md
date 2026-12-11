@@ -101,7 +101,7 @@ flowchart TD
         T1["1. Temporary commit T1<br/>docs(plan): temporary commit of the plan"]
         T1 --> X{"2. Expert review of the whole plan<br/>answer auto / ask?"}
         X -->|no| V
-        X -->|yes| XR["🔗 sai-adversarial-expert-review-worker<br/>mutations mode over the plan paths"]
+        X -->|yes| XR["🔗 sai-expert-worker<br/>mutations mode over the plan paths"]
         XR --> OOP["¶ Out-of-path check (after every pass)<br/>undo changes outside the plan paths"]
         OOP --> REL["Changes → design worker: accept / reject"]
         REL --> RND{"round < 3 and<br/>rejected changes?"}
@@ -110,7 +110,7 @@ flowchart TD
         AQ --> T2["3. Temporary commit T2<br/>(only if the expert changed files)"]
         T2 --> V>"4. Final verification<br/>openspec validate · check-delta-headers ·<br/>scenario-coverage · plan tests red by assertion"]
         V -->|"fails, answer no"| STOPV["6. Stop on a failed verification<br/>temporary commits stay"]
-        V -->|"fails, auto or ask"| VX["🔗 Expert correction, ≤ 3 rounds<br/>sai-adversarial-expert-review-worker · out-of-path check<br/>· test changes relayed to the design worker"]
+        V -->|"fails, auto or ask"| VX["🔗 Expert correction, ≤ 3 rounds<br/>sai-expert-worker · out-of-path check<br/>· test changes relayed to the design worker"]
         VX -->|"passes"| FC
         VX -->|"fails after the last round"| STOPV
         V -->|passes| FC["5. Final commit<br/>reset --soft base → docs(plan): add the plan for {name}"]
@@ -135,7 +135,7 @@ closes, because the expert's feedback goes to the design worker.
 
 > **Links:** [spec segment](plan-spec-segment.md) ·
 > [design segment](plan-design-segment.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [budget-executor](../workers/budget-executor.md) (final verification) ·
 > [to-pr](../skills/to-pr.md) · [`/sai-build`](../commands/sai-build.md) (build hint)
@@ -172,7 +172,7 @@ Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 24 conditional, 3 skills, 0 unresolved, 304.3k chars
+graph: 1 entries, 29 nodes, 24 conditional, 3 skills, 0 unresolved, 304.2k chars
 sai/commands/plan/coordinator.md  (25.5k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/tool-resolution.md  (7.7k)
@@ -185,7 +185,7 @@ sai/commands/plan/coordinator.md  (25.5k)
   ? sai/commands/plan/issue-import.md  (6.6k)
     ? sai/policies/backlog-implementation-start.md  (11.5k)
   ? sai/policies/adversarial-expert-review.md  (27.1k)
-    ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
     ? sai/policies/stage-machine-documents.md  (10.0k)
@@ -224,7 +224,7 @@ flowchart LR
         N9["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
         N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N11["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N12["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N12["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N13["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N14["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N15["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
@@ -291,7 +291,7 @@ flowchart LR
 > [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [sai-2-red-worker](../workers/sai-2-red-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -302,7 +302,7 @@ flowchart LR
 | Plan segment cycle | [coordinators/plan-cycle.md](plan-cycle.md) |
 | Spec segment | [coordinators/plan-spec-segment.md](plan-spec-segment.md) |
 | Design segment | [coordinators/plan-design-segment.md](plan-design-segment.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `sai-2-design-worker` | [workers/sai-2-design-worker.md](../workers/sai-2-design-worker.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | from-backlog, to-backlog, to-pr | [from-backlog](../skills/from-backlog.md) · [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) |

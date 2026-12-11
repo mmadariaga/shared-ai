@@ -35,7 +35,7 @@
     "model": "openai/gpt-6-luna",
     "variant": "max"
   },
-  "worker:sai-adversarial-expert-review-worker": {
+  "worker:sai-expert-worker": {
     "model": "openai/gpt-6.2-sol",
     "variant": "medium"
   },

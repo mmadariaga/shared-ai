@@ -574,7 +574,7 @@ const REQUIRED_DIRECTIVES = {
   'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/worker-report-transport.md'],
   'sai/commands/merge/steps/resolve.md': ['sai/commands/merge/steps/strategy.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md'],
-  'sai/policies/adversarial-expert-review.md': ['sai/orchestration/workers/bindings/adversarial-expert-review-worker.md'],
+  'sai/policies/adversarial-expert-review.md': ['sai/orchestration/workers/bindings/expert-worker.md'],
   'sai/commands/design/steps/tasks.md': ['sai/policies/tool-resolution.md', 'sai/policies/tool-resolution.md'],
 };
 

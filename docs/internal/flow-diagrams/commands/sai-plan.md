@@ -111,7 +111,7 @@ escalation publishes nothing.
 > [new-change-branch](../skills/new-change-branch.md) ·
 > [backlog implementation start](../shared/backlog-implementation-start.md) ·
 > [to-backlog](../skills/to-backlog.md) (`inspect-assignment`, tool only) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## 3. Run and close
 
@@ -180,7 +180,7 @@ Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 305.1k chars
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 305.0k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (25.5k)
@@ -195,7 +195,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/commands/plan/issue-import.md  (6.6k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
     ? sai/policies/adversarial-expert-review.md  (27.1k)
-      ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+      ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
@@ -236,7 +236,7 @@ flowchart LR
         N11["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
         N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N13["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N14["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N14["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N16["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N17["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
@@ -307,7 +307,7 @@ flowchart LR
 > [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [sai-2-red-worker](../workers/sai-2-red-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -319,7 +319,7 @@ Index of every node this page cites; each section also links its own at its foot
 | Plan segment cycle | [coordinators/plan-cycle.md](../coordinators/plan-cycle.md) |
 | Spec segment, design segment | [plan-spec-segment.md](../coordinators/plan-spec-segment.md) · [plan-design-segment.md](../coordinators/plan-design-segment.md) |
 | Plan workers | [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md) · [sai-2-design-worker](../workers/sai-2-design-worker.md) · [sai-2-red-worker](../workers/sai-2-red-worker.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | fetch, from-backlog, to-backlog, to-pr, new-change-branch | [fetch](../skills/fetch.md) · [from-backlog](../skills/from-backlog.md) · [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) · [new-change-branch](../skills/new-change-branch.md) |
 | `/sai-explore` | [commands/sai-explore.md](sai-explore.md) |
 | `/sai-build` (build hint target) | [commands/sai-build.md](sai-build.md) |

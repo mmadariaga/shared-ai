@@ -160,7 +160,7 @@ test('install and uninstall inventories are exact and deterministic for every su
        assert.equal(activeWorkerBindings.length, 16,
          `${harness} should project exactly sixteen active worker bindings`);
       const activeWorkers = normalizedActive
-         .filter(destination => /^agents\/(?:sai-(?:\d-.*|commit|archive|backfill|merge|direct-build|adversarial-expert-review)-worker|sai-plan-coordinator)\.md$/.test(destination));
+         .filter(destination => /^agents\/(?:sai-(?:\d-.*|commit|archive|backfill|merge|direct-build|expert)-worker|sai-plan-coordinator)\.md$/.test(destination));
        assert.equal(activeWorkers.length, 16,
          `${harness} should project exactly sixteen active managed agents`);
        const entries = enumerate(base, destinationRoot);

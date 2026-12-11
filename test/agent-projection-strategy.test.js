@@ -203,7 +203,7 @@ test('OpenCode worker generation omits optional variant without changing Claude 
     opencodeAgent: fs.readFileSync(path.join(__dirname, '..', 'agents/opencode/worker-template.md'), 'utf8'),
   };
   const contracts = {
-    'sai-adversarial-expert-review-worker': fs.readFileSync(
+    'sai-expert-worker': fs.readFileSync(
       path.join(__dirname, '..', 'sai/commands/adversarial-expert-review/worker.md'), 'utf8'),
   };
   const outputs = materializeWorkerMatrix(defineWorkerMatrix(entries), templates, contracts);

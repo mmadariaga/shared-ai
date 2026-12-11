@@ -223,7 +223,7 @@ Every routed worker page follows this protocol:
 [sai-archive-worker](../workers/sai-archive-worker.md),
 [sai-merge-worker](../workers/sai-merge-worker.md),
 [sai-commit-worker](../workers/sai-commit-worker.md),
-[sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md),
+[sai-expert-worker](../workers/sai-expert-worker.md),
 and the [`/sai-plan` coordinator](../coordinators/sai-plan.md) as the subagent of
 [`/sai-explore`](../commands/sai-explore.md). The budget agents use § 2's
 transport without the schema (`worker-report-budget.md`).

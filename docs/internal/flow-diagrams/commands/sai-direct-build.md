@@ -120,7 +120,7 @@ sequenceDiagram
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
 > [sai-archive-worker](../workers/sai-archive-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [budget-executor](../workers/budget-executor.md)
 
 ## Load tree
@@ -130,7 +130,7 @@ Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-b
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 338.0k chars
+graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 337.8k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (9.2k)
@@ -173,7 +173,7 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/commands/build/publication.md  (5.7k)
     ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/adversarial-expert-review.md  (27.1k)
-      ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+      ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
 ```
 
@@ -224,7 +224,7 @@ flowchart LR
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
         N40["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N41["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N42["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N42["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N43["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
     end
     N0 --> N1
@@ -282,17 +282,17 @@ flowchart LR
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [budget-executor](../workers/budget-executor.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
 > [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
-> [sai-direct-build-worker](../workers/sai-direct-build-worker.md)
+> [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
 | Node | Page |
 |---|---|
 | Direct Build coordinator (the run) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
-| Workers | [sai-direct-build-worker](../workers/sai-direct-build-worker.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) · [sai-archive-worker](../workers/sai-archive-worker.md) · [expert](../workers/sai-adversarial-expert-review-worker.md) · [budget-executor](../workers/budget-executor.md) |
+| Workers | [sai-direct-build-worker](../workers/sai-direct-build-worker.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) · [sai-archive-worker](../workers/sai-archive-worker.md) · [expert](../workers/sai-expert-worker.md) · [budget-executor](../workers/budget-executor.md) |
 | Shared flows it skips | [backlog implementation start](../shared/backlog-implementation-start.md) · [build publication](../shared/build-publication.md) |
 | `/sai-explore` (the route it runs headless) | [commands/sai-explore.md](sai-explore.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |

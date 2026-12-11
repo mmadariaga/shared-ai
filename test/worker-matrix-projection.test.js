@@ -50,7 +50,7 @@ const WORKER_ROSTER = [
   ...Object.keys(IMPLEMENT_WORKER_NAME),
   'sai-4-review-worker',
   'sai-2-red-worker',
-  'sai-adversarial-expert-review-worker',
+  'sai-expert-worker',
   'sai-plan-coordinator',
 ];
 
@@ -135,7 +135,7 @@ function fullMatrixEntries() {
     roleMatrixEntry('green', 'sai-3-green-worker', 'sai/commands/implement/green-worker.md'),
     roleMatrixEntry('review', 'sai-4-review-worker', 'sai/commands/review/worker.md'),
     roleMatrixEntry('design-red', 'sai-2-red-worker', 'sai/commands/design/red-worker.md'),
-    roleMatrixEntry('expert-review', 'sai-adversarial-expert-review-worker', 'sai/commands/adversarial-expert-review/worker.md'),
+    roleMatrixEntry('expert-review', 'sai-expert-worker', 'sai/commands/adversarial-expert-review/worker.md'),
     roleMatrixEntry('plan-coordinator', 'sai-plan-coordinator', 'sai/commands/plan/coordinator.md'),
   ];
 }
@@ -548,7 +548,7 @@ test('the canonical manifest declares the sixteen-entry matrix with the direct-b
     'the canonical worker identities should be unchanged');
   const roleEntries = entries.slice(PHASE_ORDER.length);
   assert.deepEqual(roleEntries.map(entry => entry.workerName),
-    ['sai-direct-build-worker', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-adversarial-expert-review-worker', 'sai-plan-coordinator'],
+    ['sai-direct-build-worker', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-expert-worker', 'sai-plan-coordinator'],
     'the direct-build implementer should precede the RED, GREEN, review, plan RED, expert review, and plan coordinator roles');
   assert.deepEqual(roleEntries.map(entry => entry.phase), ['direct-build', 'red', 'green', 'review', 'design-red', 'expert-review', 'plan-coordinator'],
     'each role entry should declare its own phase');

@@ -104,7 +104,7 @@ expert and of the review worker.
 ```mermaid
 flowchart TD
     subgraph XS["expert-review-checkpoint.md (9.8k) › § Expert stage"]
-        X1["🔗 1. Create the expert<br/>sai-adversarial-expert-review-worker, mode mutations,<br/>Product = Allowed write paths"]
+        X1["🔗 1. Create the expert<br/>sai-expert-worker, mode mutations,<br/>Product = Allowed write paths"]
         X1 --> X2["2. Receive its report<br/>(missing or invalid → bring the product back, no commit)"]
         X2 --> X3["3. Out-of-product check"]
         X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker)"]
@@ -142,7 +142,7 @@ flowchart TD
 review worker when the review stage closes, the expert when the final
 verification ends.
 
-> **Links:** [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> **Links:** [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md)
 
@@ -154,7 +154,7 @@ verification ends.
 flowchart TD
     subgraph FV["coordinator.md (21.7k) › § Final verification and final commit"]
         F1["🔗 1. Final verification (I4)<br/>full suite once (skip rule E2) via budget-executor ·<br/>openspec validate · check-delta-headers"]
-        F1 -->|"fails, answer auto or ask"| F2["🔗 2. Expert correction on failure<br/>sai-adversarial-expert-review-worker, ≤ 3 rounds<br/>(¶ Verification failure)"]
+        F1 -->|"fails, answer auto or ask"| F2["🔗 2. Expert correction on failure<br/>sai-expert-worker, ≤ 3 rounds<br/>(¶ Verification failure)"]
         F1 -->|"fails, answer no (no expert)"| F3
         F2 -->|passes| F4
         F2 -->|"still fails after the last round"| F3["3. Stop on failure (I5)<br/>no squash, temporary commits stay"]
@@ -181,7 +181,7 @@ The archive hint is `/sai-archive {name} --push yes` only when the publication
 step reports the branch pushed; otherwise `--push no`.
 
 > **Links:** [budget-executor](../workers/budget-executor.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [build publication](../shared/build-publication.md) ·
 > [`/sai-build`](../commands/sai-build.md) (stopped retry)
 
@@ -223,7 +223,7 @@ sai/commands/build/coordinator.md  (21.7k)
     ? sai/policies/sai-learnings-format.md  (7.9k)
   ? sai/policies/tool-results.md  (3.0k)
   ? sai/policies/adversarial-expert-review.md  (27.1k)
-    ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
     ? sai/policies/stage-machine-documents.md  (10.0k)
   ? sai/commands/build/expert-review-checkpoint.md  (9.8k)
@@ -268,7 +268,7 @@ flowchart LR
         N27["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N28["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N29["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N30["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N30["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N31["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N32["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
         N33["commands/build/expert-review-checkpoint.md (9.8k)<br/>expert and review stages"]
@@ -328,7 +328,7 @@ flowchart LR
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -336,7 +336,7 @@ flowchart LR
 |---|---|
 | `/sai-build` (command) | [commands/sai-build.md](../commands/sai-build.md) |
 | Implement segment | [coordinators/implement-segment.md](implement-segment.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `sai-3-green-worker` (build worker), `sai-4-review-worker` | [sai-3-green-worker](../workers/sai-3-green-worker.md) · [sai-4-review-worker](../workers/sai-4-review-worker.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | Build publication | [shared/build-publication.md](../shared/build-publication.md) |

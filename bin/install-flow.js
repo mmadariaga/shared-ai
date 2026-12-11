@@ -246,7 +246,7 @@ const MANAGED_WORKER_ORDER = Object.freeze([
   'sai-3-green-worker',
   'sai-direct-build-worker',
   'sai-2-red-worker',
-  'sai-adversarial-expert-review-worker',
+  'sai-expert-worker',
   'sai-plan-coordinator',
 ]);
 
@@ -1582,7 +1582,7 @@ function refreshProjectOverrides(harness, projectPath, { notices, installRoot } 
     emitInstallerNotice(notices, `Skipped project-local definitions: ${base} is a symbolic link or other non-regular path.`);
     return;
   }
-  if (baseStat) cleanupRetiredProjections(harness, { base }, { notices });
+  const retired = baseStat ? cleanupRetiredProjections(harness, { base }, { notices }) : [];
   for (const projection of projectOverrideProjections(harness, projectPath, REPOSITORY_ROOT, installRoot)) {
     if (projection.scope === 'project') {
       if (projectWriteIsSafe(base, projection.destinationPath, notices)) installProjection(projection, base, notices);
@@ -1606,6 +1606,7 @@ function refreshProjectOverrides(harness, projectPath, { notices, installRoot } 
     if (projection.strategy === 'tunable-seed') tunableSeedInstaller(projection);
     else installProjection(projection, base, notices);
   }
+  carryRetiredCustomizations(retired, { notices });
 }
 
 function assertProjectionInputsUseOneStringEnvelope(projections, harness) {
@@ -1652,12 +1653,53 @@ function cleanupRetiredProjections(harness, roots, { notices } = {}) {
       }
     }
     if (!action) {
+      // A retirement that names its replacement keeps the customizations below
+      // the marker line: the file stays until carryRetiredCustomizations has
+      // copied them into the replacement, then that function deletes it.
+      const customizations = retirement.customizationsTo ? readRetiredCustomizations(destination) : '';
+      if (customizations.trim() !== '') {
+        results.push({ ...retirement, action: 'pending-carry', customizations });
+        continue;
+      }
       fs.unlinkSync(destination);
       action = 'deleted';
     }
     results.push({ ...retirement, action });
   }
   return results;
+}
+
+// A retired link that leads to no readable file (dangling, looping, or to a
+// directory) holds no customizations to carry; it is deleted like any other
+// retired file. Any other read failure aborts, so no customization is lost.
+function readRetiredCustomizations(destination) {
+  try {
+    return splitCustomizations(fs.readFileSync(destination, 'utf8')).suffix;
+  } catch (error) {
+    if (['ENOENT', 'ELOOP', 'EISDIR'].includes(error.code)) return '';
+    throw error;
+  }
+}
+
+// Copies the customizations of each retired file still pending its carry into
+// the replacement the install has just written, then deletes the retired file.
+// Runs after the projections of the same install.
+function carryRetiredCustomizations(results, { notices } = {}) {
+  for (const result of results) {
+    if (result.action !== 'pending-carry') continue;
+    const target = path.join(path.dirname(result.destinationPath), result.customizationsTo);
+    const current = fs.existsSync(target) ? splitCustomizations(fs.readFileSync(target, 'utf8')) : { hasMarker: false };
+    if (!current.hasMarker) {
+      emitInstallerNotice(notices, `Customizations of retired ${result.destinationPath} were not carried: ${target} has no customization marker.`);
+    } else {
+      const suffix = current.suffix.trim() === ''
+        ? result.customizations
+        : `${current.suffix.endsWith('\n') ? current.suffix : `${current.suffix}\n`}${result.customizations}`;
+      fs.writeFileSync(target, current.managed + suffix);
+    }
+    fs.unlinkSync(result.destinationPath);
+    result.action = 'deleted';
+  }
 }
 
 function listMdFiles(dir) {
@@ -1718,8 +1760,9 @@ function installClaude(destBase, { projectPath, notices } = {}) {
   assertInstalledMarkdownSourcesUseOneStringEnvelope();
   const targetPath = destBase || CLAUDE_BASE;
   require('./audit-name-migration').prepare(targetPath);
-  cleanupRetiredProjections('claude', { base: targetPath }, { notices });
+  const retired = cleanupRetiredProjections('claude', { base: targetPath }, { notices });
   for (const projection of expandForInstall('claude', { base: targetPath })) installProjection(projection, targetPath);
+  carryRetiredCustomizations(retired, { notices });
   retireProjectOnlyUserRootFiles(targetPath, notices);
   if (projectPath) refreshProjectOverrides('claude', projectPath, { notices, installRoot: targetPath });
 
@@ -1737,8 +1780,9 @@ function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, p
   const projections = expandForInstall('opencode', { base: targetPath });
   assertProjectionInputsUseOneStringEnvelope(projections, 'Opencode');
   require('./audit-name-migration').prepare(targetPath);
-  cleanupRetiredProjections('opencode', { base: targetPath }, { notices });
+  const retired = cleanupRetiredProjections('opencode', { base: targetPath }, { notices });
   for (const projection of projections) installProjection(projection, targetPath, notices);
+  carryRetiredCustomizations(retired, { notices });
   if (projectPath) refreshProjectOverrides('opencode', projectPath, { notices, installRoot: targetPath });
 
   writeVersionMarker(targetPath);
@@ -2219,6 +2263,7 @@ module.exports = {
   CLAUDE_SPEC_WORKER_AGENT,
   CLAUDE_REVIEW_WORKER_AGENT,
   cleanupRetiredProjections,
+  carryRetiredCustomizations,
   installProjection,
   sha256Buffer,
   CLAUDE_TUNABLE_KEYS,

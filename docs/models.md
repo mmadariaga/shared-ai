@@ -35,7 +35,7 @@ Sonnet/high for `/sai-plan` and the design worker and Opus/medium for `/sai-buil
 rather than treating model families and effort levels as one ordered scale.
 
 The recommended setup puts low-cost models on every role and an advanced model only
-on `sai-adversarial-expert-review-worker`, the expert agent that takes ownership of
+on `sai-expert-worker`, the expert agent that takes ownership of
 the result at the end of explore, plan, and build (see the
 [cost strategy](../README.md#cheap-draft-expert-finish)). The distributed
 `[sai-default]-` presets follow it; the shipped defaults below and the Claude Code
@@ -63,7 +63,7 @@ defaults do not.
       WORKER        sai-3-red-worker             Medium   ↑           opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-green-worker           Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/gpt-5.6-luna (max)
-      WORKER        sai-adversarial-expert-review-worker  Medium  ↑↑↑  opencode-go/gpt-5.6-luna (max)
+      WORKER        sai-expert-worker  Medium  ↑↑↑  opencode-go/gpt-5.6-luna (max)
 
       ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-5-security-worker        Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)

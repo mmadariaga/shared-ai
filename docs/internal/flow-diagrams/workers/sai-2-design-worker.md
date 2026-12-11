@@ -48,7 +48,7 @@ flowchart TD
 > **Links:** [budget-explorer](budget-explorer.md) ·
 > [budget-subagent](budget-subagent.md) (loaded through the `budget` skill) ·
 > [sai-2-red-worker](sai-2-red-worker.md) (consumes the Target State) ·
-> [sai-adversarial-expert-review-worker](sai-adversarial-expert-review-worker.md) (source of the change list)
+> [sai-expert-worker](sai-expert-worker.md) (source of the change list)
 
 ## Load tree
 

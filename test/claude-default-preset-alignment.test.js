@@ -19,7 +19,7 @@ const preset = {
   'command:sai-plan': { model: 'sonnet', effort: 'high' },
   'worker:sai-2-design-worker': { model: 'sonnet', effort: 'high' },
   'worker:sai-2-red-worker': { model: 'sonnet', effort: 'high' },
-  'worker:sai-adversarial-expert-review-worker': { model: 'opus', effort: 'high' },
+  'worker:sai-expert-worker': { model: 'opus', effort: 'high' },
   'worker:sai-plan-coordinator': { model: 'sonnet', effort: 'high' },
   'command:sai-build': { model: 'opus', effort: 'medium' },
   'command:sai-direct-build': { model: 'opus', effort: 'medium' },
@@ -117,5 +117,5 @@ test('generated opencode agents, command wrappers, and configuration match the c
   ]).filter(([name]) => /^(agents|commands|config)\//.test(name))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   assert.equal(output.length, 39);
-  assert.equal(hash(JSON.stringify(output)), 'f00640835b8d99124da31330e57a903a770519e62cb413a474b74fe1ee955954');
+  assert.equal(hash(JSON.stringify(output)), '0d223dd58f41a24a80cf91995af281346140e3d150978f36b40ee41f15d1548d');
 });

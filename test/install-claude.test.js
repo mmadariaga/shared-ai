@@ -92,7 +92,7 @@ test('managed worker registry defines every Claude compatibility export', () => 
     'sai-3-green-worker',
     'sai-direct-build-worker',
     'sai-2-red-worker',
-    'sai-adversarial-expert-review-worker',
+    'sai-expert-worker',
     'sai-plan-coordinator',
   ];
   assert.deepEqual(Object.keys(MANAGED_WORKERS), expectedNames,
