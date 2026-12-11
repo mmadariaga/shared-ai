@@ -84,7 +84,7 @@ A setting that `.sai/settings.local.jsonc` holds SHALL render as an override row
 - **THEN** the first key is saved to `.sai/settings.local.jsonc`, the second to `.sai/settings.jsonc`, and the local file keeps its comments
 
 #### Scenario: Local file is never created
-- **WHEN** no local file exists and the user chooses a value for any setting, `Auto-approve publication` included
+- **WHEN** no local file exists and the user chooses a value for any setting, `Publish without human review of the PR message` included
 - **THEN** only `.sai/settings.jsonc` is written and `.sai/settings.local.jsonc` does not exist afterwards
 
 #### Scenario: No local file means no override rows
@@ -121,12 +121,17 @@ The `Telemetry` row of the post-setup main menu SHALL edit `experimental.changeT
 
 ### Requirement: Section submenu contents
 
-`bin/project-settings-screen.js` SHALL provide the `Language settings`, `Backlog and PR settings`, and `Expert review` section submenus of the post-setup menu, under the prompt titles `Language settings:`, `Backlog and PR settings:`, and `Expert review:`. The `Language settings` submenu SHALL list exactly `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, in that order, and SHALL NOT list `explore.overviewLanguage`; the `Backlog and PR settings` submenu SHALL list exactly `backlog.provider`, `pr.provider`, `publication.autoApprove`, `pr.publishAfterRun`, and `archive.pushAfterRun`, in that order; the `Expert review` submenu SHALL list exactly `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, in that order. Each row SHALL read `<label>: <current value>`, where the label is the catalogue label, except that `backlog.provider` reads `Backlog provider` and `pr.provider` reads `Pull requests provider`. A submenu SHALL show no section header row and no `Done` row. The current value SHALL be read from the settings files each time the submenu is drawn: the reader's normalized value, which for a stored expert review mode is that mode's behavior label (`No, never run it`, `Run it, then ask which corrections to keep`, or `Run it and apply corrections automatically`); the key's absence text (`ask`, `follow my language` for `explore.chatPublicLanguage`, `English` for `pr.language`, `off` for `publication.autoApprove`, and `Ask me before running (default)` for an unset expert review key) when the id is unset or, for a key whose catalogue entry declares no `askIsValue`, set to `ask`; or the stored value in JSON form followed by ` (invalid)` when the stored value is outside its allowed set. `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.repository`, `pr.organization`, and `pr.project` SHALL NOT appear in any submenu. The value prompt title SHALL be `<row label>:`. The submenus SHALL read the settings files of the project path they were given, without the git top-level or main-worktree lookup.
+`bin/project-settings-screen.js` SHALL provide the `Language settings`, `Backlog and PR settings`, and `Expert review` section submenus of the post-setup menu, under the prompt titles `Language settings:`, `Backlog and PR settings:`, and `Expert review:`. The `Language settings` submenu SHALL list exactly `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, in that order, and SHALL NOT list `explore.overviewLanguage`; the `Backlog and PR settings` submenu SHALL list exactly `backlog.provider`, `pr.provider`, `pr.publishAfterRun`, `publication.autoApprove`, and `archive.pushAfterRun`, in that order; the `Expert review` submenu SHALL list exactly `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, in that order. Each row SHALL read `<label>: <current value>`, where the label is the catalogue label, except that `backlog.provider` reads `Backlog provider` and `pr.provider` reads `Pull requests provider`. The `pr.publishAfterRun` row SHALL be followed by one help line, `affects sai-plan (draft), sai-build (ready for review), and sai-explore`, which is not a row: the cursor SHALL skip it, it carries no value, and no other row of any submenu has a help line. A submenu SHALL show no section header row and no `Done` row. The current value SHALL be read from the settings files each time the submenu is drawn: the reader's normalized value, which for a stored expert review mode is that mode's behavior label (`No, never run it`, `Run it, then ask which corrections to keep`, or `Run it and apply corrections automatically`); the key's absence text (`ask`, `follow my language` for `explore.chatPublicLanguage`, `English` for `pr.language`, `off` for `publication.autoApprove`, and `Ask me before running (default)` for an unset expert review key) when the id is unset or, for a key whose catalogue entry declares no `askIsValue`, set to `ask`; or the stored value in JSON form followed by ` (invalid)` when the stored value is outside its allowed set. `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.repository`, `pr.organization`, and `pr.project` SHALL NOT appear in any submenu. The value prompt title SHALL be `<row label>:`. The submenus SHALL read the settings files of the project path they were given, without the git top-level or main-worktree lookup.
 
 #### Scenario: Submenu rows show current values
 
 - **WHEN** a settings file sets only `backlog.provider` to `gitlab` and the user opens `Backlog and PR settings`, then `Language settings`, then `Expert review`
-- **THEN** the first submenu rows are `Backlog provider: gitlab`, `Pull requests provider: ask`, `Auto-approve publication: off`, `Publication answer: ask`, and `Push after archive: ask`, the second are `Ready to Propose language: ask`, `Chat language: follow my language`, and `PR/MR language: English`, and the third are `Explore: Ask me before running (default)`, `Plan: Ask me before running (default)`, and `Build: Ask me before running (default)`
+- **THEN** the first submenu rows are `Backlog provider: gitlab`, `Pull requests provider: ask`, `Auto-publish PR/MR: ask`, `Publish without human review of the PR message: off`, and `Push after archiving: ask`, the second are `Ready to Propose language: ask`, `Chat language: follow my language`, and `PR/MR language: English`, and the third are `Explore: Ask me before running (default)`, `Plan: Ask me before running (default)`, and `Build: Ask me before running (default)`
+
+#### Scenario: Help line sits under the publication answer row
+
+- **WHEN** the user opens `Backlog and PR settings`
+- **THEN** the help line `affects sai-plan (draft), sai-build (ready for review), and sai-explore` appears directly below the `Auto-publish PR/MR` row, and moving the cursor skips it
 
 ### Requirement: Immediate saving of each value choice
 
@@ -171,30 +176,6 @@ An unparseable `.sai/settings.jsonc` or `.sai/settings.local.jsonc` SHALL be rep
 - **WHEN** saving a chosen value fails with a write error
 - **THEN** the submenu reports that the project settings were not saved, names the error, leaves the file unchanged, and presents the same submenu again with the previous value
 
-### Requirement: Auto-approve publication row under the ordinary base and local rules
-
-The `Auto-approve publication` row of the `Backlog and PR settings` submenu SHALL edit `publication.autoApprove` as a boolean. Its row SHALL read `on` when the merged value is `true`, from either settings file, and `off` when the key is absent or `false`; a key that `.sai/settings.local.jsonc` holds SHALL render as an override row. Selecting the row SHALL open a picker titled `Auto-approve publication:` that offers exactly the choices `On` and `Off`, and every choice SHALL be saved at once, with the user staying in the submenu. When the local file does not hold the key, `On` SHALL save `true` to `.sai/settings.jsonc` and `Off` SHALL remove the key from `.sai/settings.jsonc`; when the local file holds the key, `On` SHALL save `true` and `Off` SHALL save `false` to `.sai/settings.local.jsonc`. The editor SHALL NOT create the local file for this key, SHALL NOT edit any `.gitignore`, and SHALL print no warning that the base file grants nothing or that git does not ignore the local file. The settings writer SHALL refuse to save a value that is not a boolean, with a problem that says `publication.autoApprove` must be true or false. A stored non-boolean value SHALL show its JSON form followed by ` (invalid)`, and opening the submenu SHALL print the reader's warning. The `pr.publishAfterRun` and `archive.pushAfterRun` rows are governed by the section submenu contents requirement and do not change this row.
-
-#### Scenario: Auto-approve row reads the merged value
-
-- **WHEN** the submenu is drawn with `.sai/settings.jsonc` setting `publication.autoApprove` to `true`, `false`, or not at all and no local file
-- **THEN** the rows read `Auto-approve publication: on`, `Auto-approve publication: off`, and `Auto-approve publication: off` respectively, and no consent warning is printed
-
-#### Scenario: On saves true to the base file and Off removes it
-
-- **WHEN** the user chooses `On` for the row in a project whose `.sai/settings.jsonc` holds other keys and no local file exists, and then chooses `Off`
-- **THEN** the first choice writes `publication.autoApprove: true` to `.sai/settings.jsonc` and the row reads `Auto-approve publication: on`, the second removes the key from that file and the row reads `Auto-approve publication: off`, and no `.sai/settings.local.jsonc` exists afterwards
-
-#### Scenario: Local key saves to the local file
-
-- **WHEN** `.sai/settings.local.jsonc` holds `publication.autoApprove` and the user chooses `Off`
-- **THEN** `false` is written to `.sai/settings.local.jsonc` and `.sai/settings.jsonc` keeps its exact content
-
-#### Scenario: Non-boolean value is refused and shown as invalid
-
-- **WHEN** the writer is asked to save `"yes"` for `publication.autoApprove`, and a settings file holds `"yes"` for it
-- **THEN** the save is refused with a problem matching `publication.autoApprove must be true or false`, the row reads `Auto-approve publication: "yes" (invalid)`, and opening the submenu prints a warning matching `Setting publication.autoApprove in .sai/settings.jsonc must be true or false; it reads as false`
-
 ### Requirement: Expert review row values and saving
 
 Each expert review row SHALL show the mode's behavior label for a stored value: `No, never run it` for `no`, `Run it, then ask which corrections to keep` for `ask`, and `Run it and apply corrections automatically` for `auto`. A row whose key is absent SHALL show `Ask me before running (default)`, and a key that `.sai/settings.local.jsonc` holds SHALL show the override with behavior labels on both sides. A stored invalid value SHALL show its JSON form followed by ` (invalid)` and SHALL be replaceable. Choosing the row's unset text SHALL remove the key from the file that holds it; choosing one of the three behavior labels SHALL save `no`, `ask`, or `auto` at once, including `ask` as a real value.
@@ -225,5 +206,29 @@ The `pr.publishAfterRun` and `archive.pushAfterRun` rows of the `Backlog and PR 
 
 #### Scenario: Choosing ask writes the string ask
 
-- **WHEN** the user opens the `Push after archive` row and chooses `ask`
-- **THEN** `.sai/settings.jsonc` holds `"ask"` for `archive.pushAfterRun` and the row reads `Push after archive: ask`
+- **WHEN** the user opens the `Push after archiving` row and chooses `ask`
+- **THEN** `.sai/settings.jsonc` holds `"ask"` for `archive.pushAfterRun` and the row reads `Push after archiving: ask`
+
+### Requirement: Publish without human review of the PR message row under the ordinary base and local rules
+
+The `Publish without human review of the PR message` row of the `Backlog and PR settings` submenu SHALL edit `publication.autoApprove` as a boolean. Its row SHALL read `on` when the merged value is `true`, from either settings file, and `off` when the key is absent or `false`; a key that `.sai/settings.local.jsonc` holds SHALL render as an override row. Selecting the row SHALL open a picker titled `Publish without human review of the PR message:` that offers exactly the choices `On` and `Off`, and every choice SHALL be saved at once, with the user staying in the submenu. When the local file does not hold the key, `On` SHALL save `true` to `.sai/settings.jsonc` and `Off` SHALL remove the key from `.sai/settings.jsonc`; when the local file holds the key, `On` SHALL save `true` and `Off` SHALL save `false` to `.sai/settings.local.jsonc`. The editor SHALL NOT create the local file for this key, SHALL NOT edit any `.gitignore`, and SHALL print no warning that the base file grants nothing or that git does not ignore the local file. The settings writer SHALL refuse to save a value that is not a boolean, with a problem that says `publication.autoApprove` must be true or false. A stored non-boolean value SHALL show its JSON form followed by ` (invalid)`, and opening the submenu SHALL print the reader's warning. The `pr.publishAfterRun` and `archive.pushAfterRun` rows are governed by the section submenu contents requirement and do not change this row.
+
+#### Scenario: Auto-approve row reads the merged value
+
+- **WHEN** the submenu is drawn with `.sai/settings.jsonc` setting `publication.autoApprove` to `true`, `false`, or not at all and no local file
+- **THEN** the rows read `Publish without human review of the PR message: on`, `Publish without human review of the PR message: off`, and `Publish without human review of the PR message: off` respectively, and no consent warning is printed
+
+#### Scenario: On saves true to the base file and Off removes it
+
+- **WHEN** the user chooses `On` for the row in a project whose `.sai/settings.jsonc` holds other keys and no local file exists, and then chooses `Off`
+- **THEN** the first choice writes `publication.autoApprove: true` to `.sai/settings.jsonc` and the row reads `Publish without human review of the PR message: on`, the second removes the key from that file and the row reads `Publish without human review of the PR message: off`, and no `.sai/settings.local.jsonc` exists afterwards
+
+#### Scenario: Local key saves to the local file
+
+- **WHEN** `.sai/settings.local.jsonc` holds `publication.autoApprove` and the user chooses `Off`
+- **THEN** `false` is written to `.sai/settings.local.jsonc` and `.sai/settings.jsonc` keeps its exact content
+
+#### Scenario: Non-boolean value is refused and shown as invalid
+
+- **WHEN** the writer is asked to save `"yes"` for `publication.autoApprove`, and a settings file holds `"yes"` for it
+- **THEN** the save is refused with a problem matching `publication.autoApprove must be true or false`, the row reads `Publish without human review of the PR message: "yes" (invalid)`, and opening the submenu prints a warning matching `Setting publication.autoApprove in .sai/settings.jsonc must be true or false; it reads as false`
