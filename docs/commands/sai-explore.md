@@ -54,7 +54,7 @@ warns once (`Warning: the writing-for-agents skill is unavailable, so the list
 is shown without its review.`), skips the review pass, and continues with its
 own rules; the skill adds no requirements or permissions.
 Direct Build also consults existing `SAI_LEARNINGS.md` as repository context.
-Direct Build also creates the ADR or DDR records of the document's qualifying decisions, written by the implementer on the coordinator's order, inside the archived-change commit.
+Direct Build also creates the ADR or DDR records of the document's qualifying decisions, written by the implementer on the coordinator's order, inside the run's final commit.
 
 In Claude Code and opencode, each E/I list question explains that a bare
 `next-step` confirms the displayed list and advances. Confirmation applies only
@@ -102,7 +102,10 @@ whose every document has a linked issue whose only assignee is you is also left
 out: the set records `keep` and nothing is assigned. A set with a linked issue
 whose change names and documents are unchanged since the last completed
 publication in this conversation, or changed only in their origin lines, skips
-the backlog question and records `skip-continue`; without a linked issue the
+the backlog question and records `skip-continue`. With no publication in this
+conversation, the question is also skipped when every document has a linked
+issue, every section was agreed from that issue, and the drift check ended clean (or you declared it clean)
+(for example, an imported issue you did not change). Without a linked issue the
 question is always asked, and the comparison is local and never re-reads the
 issue. When the context settled either decision, one line before the rounds names
 it, and an explicit request to publish or to change the assignment reopens its
@@ -219,15 +222,15 @@ standalone [`new-change-branch`](new-change-branch.md), while preserving exact
 Git references internally.
 
 After rounds 1 and 2 finish or are skipped (and unless you chose `Publish and stop`), choose how to continue. `Manual` hands you the
-change document for the spec segment. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
+change document to paste into `/sai-plan` in a new chat. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
 for the first pending slice as a subagent of this chat: the plan coordinator starts from
 the stored document and the route answers and never reads the exploration, then spec and
-design run with up to three review rounds per
-segment, one local commit per segment (plus one for `telemetry.md` when
+design run, the expert review of the whole plan runs when `expertReview.plan` is
+`auto`, and the plan is squashed into one local commit (plus one for `telemetry.md` when
 [change telemetry](../project-settings.md#change-telemetry) is on), then it stops for your review before `/sai-build`.
 A worker question that nothing in the change document, the artifacts, or the repository settles
 still escalates; this chat relays it and returns your answer to the same coordinator. `Direct Build - Unattended` authorizes
-implementation, review/fix, retroactive specs, archive, and one final local commit
+implementation, the optional expert review, retroactive specs, archive, and one final local commit
 (the archived change and its change telemetry); it pushes and publishes a request only when
 the set's publication answer is yes. It resolves the expert review answer once at Start (the
 `expertReview.build` setting, else a question with `No`, `Yes, decide the corrections`, and

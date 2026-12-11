@@ -27,11 +27,11 @@ delegated tasks.
 - **DIFFICULTY:** reasoning demand, from `↑` to `↑↑↑`.
 - **SETTING:** provider/model and reasoning variant.
 
-Choose design models for planning quality and the implement coordinator for
-orchestration, test arbitration, and evidence-based corrections to the plan.
-GREEN needs to follow the resulting contracts. These roles do not imply a strict
-capability ranking: Claude Code's defaults use Sonnet/high for design and
-Opus/medium for the implement coordinator. Validate a model mix on your project
+Choose the `/sai-plan` and design-worker models for planning quality and the
+`/sai-build` coordinator for orchestration, test arbitration, and evidence-based
+corrections to the plan. GREEN needs to follow the resulting contracts. These
+roles do not imply a strict capability ranking: Claude Code's defaults use
+Sonnet/high for `/sai-plan` and the design worker and Opus/medium for `/sai-build`. Validate a model mix on your project
 rather than treating model families and effort levels as one ordered scale.
 
 ## Full opencode defaults
@@ -78,8 +78,8 @@ rather than treating model families and effort levels as one ordered scale.
       UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
-Claude Code's shipped defaults match the OPUS preset: Sonnet for spec and design
-roles and audit coordinators; Opus for demanding coordination and review roles,
+Claude Code's shipped defaults match the OPUS preset: Sonnet for `/sai-plan` and
+the spec and design workers; Opus for demanding coordination and review roles,
 including the technical audit workers; and Haiku for the generic helpers, RED
 and GREEN workers, commit and archive workers, and status and worktree utilities.
 These are starting points, not a guarantee for every project; test alternatives

@@ -1,5 +1,5 @@
 ---
-description: Review a change, run the security / performance / accessibility audits the review recommends, and fix the findings the expert Assessment keeps through the implement segment, with no human in the loop, ending in one local commit. Accepts --full, --path <dir>, --tier <tier>, --runtime, --url <url>, --parent-branch <branch>, --expert-review [no|auto|ask], --unattended.
+description: Review a change, run the security / performance / accessibility audits you select at its start that the review finds relevant, and fix the findings the Assessment keeps through the implement segment, ending in one local commit. Accepts --full, --path <dir>, --tier <tier>, --runtime, --url <url>, --parent-branch <branch>, --expert-review [no|auto|ask], --unattended.
 argument-hint: "[change-name] [optional: --full | --path <dir>] [optional: --tier backend|frontend|db|queue] [optional: --runtime] [optional: --url <url>] [optional: --parent-branch <branch>] [optional: --expert-review [no|auto|ask]] [optional: --unattended]"
 model: opus
 effort: medium
