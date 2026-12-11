@@ -68,6 +68,122 @@ function titleMatches(candidate, titles) {
     && titles.some((title) => title.startsWith(option) || (title.length >= 4 && option.startsWith(title)));
 }
 
+// Names that identify a node with its own page. A flowchart box whose label names one of them
+// (other than the page it is drawn on) opens with 🔗; no other box does (README § Diagram legend).
+const PAGE_NAMES = [
+  [/sai-direct-build-worker/, 'workers/sai-direct-build-worker.md'],
+  [/sai-1-spec-proposal-worker/, 'workers/sai-1-spec-proposal-worker.md'],
+  [/sai-2-design-worker/, 'workers/sai-2-design-worker.md'],
+  [/sai-2-red-worker/, 'workers/sai-2-red-worker.md'],
+  [/sai-backfill-worker/, 'workers/sai-backfill-worker.md'],
+  [/sai-archive-worker/, 'workers/sai-archive-worker.md'],
+  [/sai-adversarial-expert-review-worker/, 'workers/sai-adversarial-expert-review-worker.md'],
+  [/budget-explorer/, 'workers/budget-explorer.md'],
+  [/budget-executor/, 'workers/budget-executor.md'],
+  [/budget-subagent/, 'workers/budget-subagent.md'],
+  [/sai-plan-coordinator/, 'coordinators/sai-plan.md'],
+  [/direct-build-coordinator\.md/, 'coordinators/explore-direct-build.md'],
+  [/spec\/coordinator\.md/, 'coordinators/plan-spec-segment.md'],
+  [/design\/coordinator\.md/, 'coordinators/plan-design-segment.md'],
+  [/plan segment cycle|plan-cycle/, 'coordinators/plan-cycle.md'],
+  [/fetch skill/, 'skills/fetch.md'],
+  [/from-backlog/, 'skills/from-backlog.md'],
+  [/to-backlog/, 'skills/to-backlog.md'],
+  [/to-pr\b/, 'skills/to-pr.md'],
+  [/new-change-branch/, 'skills/new-change-branch.md'],
+  [/safe-operations/, 'skills/safe-operations.md'],
+  [/token-efficient-languages/, 'skills/token-efficient-languages.md'],
+  [/\bbudget(?:-ro)?\b(?!-)/, 'skills/budget.md'],
+  [/\/sai-explore\b/, 'commands/sai-explore.md'],
+  [/\/sai-plan\b/, 'commands/sai-plan.md'],
+];
+
+// "section N" in a box label points to a numbered section of the same page ("its section N" is
+// another page's section, linked through that page's name).
+const OWN_SECTION = /(?<!its )\bsection (\d+(?:\.\d+)?)\b/;
+
+// Quoted node labels of flowchart lines; edge labels (|"…"|) and frame titles are not boxes.
+function flowchartBoxLabels(block) {
+  if (!/^\s*flowchart\b/.test(block)) return [];
+  return block
+    .split('\n')
+    .filter((line) => !/^\s*(subgraph|classDef|class |style )/.test(line))
+    .flatMap((line) => [...line.matchAll(/(?<=[[({>])"([^"]*)"/g)].map((m) => m[1]));
+}
+
+test('every page a 🔗 name points to exists', () => {
+  const missing = PAGE_NAMES.map(([, page]) => page).filter((page) => !fs.existsSync(path.join(DIAGRAMS, page)));
+  assert.deepEqual(missing, []);
+});
+
+test('a flowchart box opens with 🔗 exactly when it names another page', () => {
+  const wrong = [];
+  for (const page of pages.filter((file) => rel(file) !== 'README.md')) {
+    for (const block of mermaidBlocks(fs.readFileSync(page, 'utf8'))) {
+      for (const label of flowchartBoxLabels(block)) {
+        const marked = label.startsWith('🔗 ');
+        const text = marked ? label.slice(3) : label;
+        const linksOut = PAGE_NAMES.some(([name, target]) => target !== rel(page) && name.test(text))
+          || OWN_SECTION.test(text);
+        if (marked !== linksOut) wrong.push(`${rel(page)}: ${marked ? 'unneeded' : 'missing'} 🔗 on "${text}"`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+// Sections of a page: the text between one Markdown heading (outside fences) and the next.
+function sections(text) {
+  const parts = text.split('```');
+  const result = [];
+  let current = { heading: '(top)', body: '' };
+  parts.forEach((part, index) => {
+    if (index % 2 === 1) {
+      current.body += '```' + part + '```';
+      return;
+    }
+    for (const line of part.split('\n')) {
+      const heading = line.match(/^#+ (.*)$/);
+      if (heading) {
+        result.push(current);
+        current = { heading: heading[1], body: '' };
+      } else {
+        current.body += line + '\n';
+      }
+    }
+  });
+  result.push(current);
+  return result;
+}
+
+test('the section of every 🔗 box links the page or the section that box names', () => {
+  const unlinked = [];
+  for (const page of pages.filter((file) => rel(file) !== 'README.md')) {
+    const text = fs.readFileSync(page, 'utf8');
+    const headingAnchors = sections(text).map(({ heading }) => slug(heading));
+    for (const { heading, body } of sections(text)) {
+      const links = new Set([...body.matchAll(/\]\(([^)#\s]+)/g)]
+        .map((m) => path.relative(DIAGRAMS, path.resolve(path.dirname(page), m[1])).split(path.sep).join('/')));
+      const anchors = new Set([...body.matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]));
+      for (const block of mermaidBlocks(body)) {
+        for (const label of flowchartBoxLabels(block).filter((l) => l.startsWith('🔗 '))) {
+          for (const [name, target] of PAGE_NAMES) {
+            if (target !== rel(page) && name.test(label) && !links.has(target)) {
+              unlinked.push(`${rel(page)} § ${heading}: ${target}`);
+            }
+          }
+          const own = label.match(OWN_SECTION);
+          if (own) {
+            const wanted = headingAnchors.find((anchor) => anchor.startsWith(`${own[1].replace('.', '')}-`));
+            if (!wanted || !anchors.has(wanted)) unlinked.push(`${rel(page)} § ${heading}: #section ${own[1]}`);
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(unlinked)], []);
+});
+
 test('every relative link and anchor in the flow diagrams resolves', () => {
   const broken = [];
   for (const page of pages) {
