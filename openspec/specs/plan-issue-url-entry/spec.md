@@ -71,3 +71,27 @@ After a successful import, `/sai-plan` SHALL continue as if it had received `--d
 
 - **WHEN** the issue's `## Change` section already names a `Backlog origin:` different from the imported URL
 - **THEN** the composed document keeps the existing origin and `/sai-plan` shows a warning
+
+### Requirement: The URL path asks the branch and assignment questions before planning
+
+After a successful import from a URL, `/sai-plan` SHALL ask the branch question and the assignment question before the spec segment starts, through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options on both. A `yes` branch answer SHALL create and switch to a local change branch through the installed `new-change-branch` skill before the spec segment starts, so that every plan commit and the publication question name that branch, and the plan stage SHALL reset to the base recorded after that branch creation. A `no`, cancelled, or missing answer SHALL keep the current branch. The assignment question SHALL offer `assign`, `keep` (only when the issue has assignees), `replace` (only when the issue has assignees), and `skip`; an `assign` or `replace` answer SHALL run before the spec segment starts, and a `skip`, cancelled, or missing answer SHALL assign nothing. When the issue is already assigned only to the authenticated user, the assignment question SHALL be omitted and `keep` SHALL be recorded without asking. When the assignment inspection fails, the assignment question SHALL be omitted, its cause printed in one line, and nothing assigned. A run in subagent mode or a resumed run SHALL ask neither question. A failed branch creation or assignment SHALL print its cause in one line, and the run SHALL continue on the current branch with nothing assigned.
+
+#### Scenario: Direct URL run asks both questions
+- **WHEN** the user runs `/sai-plan <url>` and the import succeeds, and the issue is assigned to another user
+- **THEN** the branch question and the assignment question are asked before the spec segment starts, and the publication question names the branch answered `yes`
+
+#### Scenario: Issue already assigned only to the authenticated user
+- **WHEN** the import succeeds and the issue is assigned only to the authenticated user
+- **THEN** no assignment question is asked, `keep` is recorded, and the branch question is still asked
+
+#### Scenario: Run started by the explore Plan route asks nothing
+- **WHEN** `/sai-explore` invokes `/sai-plan` with a `--document-file` and `--document-hash`, or with a change name
+- **THEN** neither the branch question nor the assignment question is asked
+
+#### Scenario: Refused import asks nothing
+- **WHEN** the import refuses the issue
+- **THEN** neither the branch question nor the assignment question is asked, and the run ends before any worker starts
+
+#### Scenario: A created branch becomes the plan base
+- **WHEN** a fresh URL run answers `yes` to the branch question and the branch is created
+- **THEN** the run's recorded base is the HEAD of the new branch, and the plan stage's final squash resets to it
