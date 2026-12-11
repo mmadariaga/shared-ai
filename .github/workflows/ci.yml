@@ -35,7 +35,10 @@ jobs:
           bash --noprofile --norc -c 'exit 0'
           pwsh -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion.Major -lt 7) { exit 1 }; exit 0'
       - run: npm ci
-      - run: npm test
+      # node --test defaults to availableParallelism() - 1 files at a time, which is one on
+      # a 2-vCPU runner. The suite waits mostly on child processes (git, node, installs), so
+      # at least two at a time cut a 2-core run by about 30 %; larger runners keep their default.
+      - run: npm test -- --test-concurrency="$(node -p 'Math.max(2, require("os").availableParallelism() - 1)')"
 
   package:
     name: Package contents

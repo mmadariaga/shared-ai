@@ -22,7 +22,7 @@ test('CI keeps both Node 22 platforms, interpreter preflight, tests, and package
   assert.equal((workflow.match(/node-version: '22'/g) || []).length, 2);
   assert.match(workflow, /bash --noprofile --norc -c 'exit 0'/);
   assert.match(workflow, /pwsh -NoProfile -NonInteractive -Command .*PSVersion\.Major -lt 7/);
-  assert.match(workflow, /- run: npm ci\s+- run: npm test/);
+  assert.match(workflow, /- run: npm ci\s+(?:#.*\s+)*- run: npm test -- --test-concurrency="\$\(node -p 'Math\.max\(2, require\("os"\)\.availableParallelism\(\) - 1\)'\)"\n/);
   assert.match(workflow, /npm pack --dry-run --json \| node \.github\/scripts\/verify-package\.cjs/);
 });
 
