@@ -38,10 +38,10 @@ flowchart TD
         RES["<b>1.</b> Recheck evidence · <b>2.</b> continue retained handles<br/><b>3.</b> deliver reports · <b>4.</b> No-effect check"]
     end
     V -->|no| FM["<b>§ Obstacles</b>: force majeure"]
-    RDY -->|no| FM
+    RDY -->|no| OBR["<b>§ Obstacles</b>: ordinary obstacle (3 attempts)"]
     RDY -->|yes| S1[["🔗 § The run (section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class FM lazy
+    class FM,OBR lazy
     style RSM stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -66,17 +66,21 @@ flowchart TD
         G -->|"none: no test suite"| S3
         G -->|"<b>¶ Green</b>"| S3
         G -->|failures| CLS{"<b>¶ Classification</b><br/>flaky / pre-existing / new?"}
+        CLS -->|"all flaky or pre-existing"| S3
         CLS -->|"new, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         CLS -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
         S3{"<b>3. Sibling backfill preparation</b><br/>compose: no-specs eligible?"}
         S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md"]
         S3 -->|no| BF["🔗 sai-backfill-worker prepares drafts"]
-        NSP --> S4
+        NSP --> S4N["<b>4. Spec review</b> (no-specs route)<br/>transfer.js verify + schema of the two drafts,<br/>no scenario-preservation"]
+        S4N --> S5
         BF --> S4>"<b>4. Spec review</b><br/>transfer.js verify, schema, scenario-preservation,<br/>backfill-draft-validation"]
         S4 --> S5{"<b>5. ADR/DDR pass</b><br/>routing test over Decisions"}
-        S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> S6
-        S5 -->|none| S6["<b>6. Backfill execution</b><br/>backfill writes the validated drafts"]
-        S6 --> T1["<b>¶ Temporary commits</b>: stage one"]
+        S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> NSQ
+        S5 -->|none| NSQ{"No-specs route?"}
+        NSQ -->|no| S6["<b>6. Backfill execution</b><br/>backfill writes the validated drafts"]
+        NSQ -->|yes| S6N["<b>6. Backfill execution</b><br/>no worker, nothing written: references pass to Step 7"]
+        S6 & S6N --> T1["<b>¶ Temporary commits</b>: stage one"]
         T1 --> S6C[["🔗 <b>6c. Expert review</b> (section 3)"]]
         S6C --> T2["<b>¶ Temporary commits</b>: stage two<br/>only if the expert changed files"]
         T2 --> S6D>"<b>6d. Final verification</b><br/>related tests + one full suite"]
@@ -125,7 +129,8 @@ flowchart TD
         RL --> NR{"<b>4. Next round</b><br/>rejected changes and round < 3?"}
         NR -->|yes| FR
         NR -->|no| CLS["<b>5. Close</b>"]
-        CLS --> FV["<b>§ Final verification</b><br/>failures → same expert"]
+        CLS --> ASK(["Under ask: keep or revert the expert's final corrections"])
+        ASK --> FV["<b>§ Final verification</b><br/>failures → same expert"]
         FV --> RP["<b>§ Report</b>: findings, corrected_documents"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px

@@ -49,10 +49,11 @@ flowchart TD
         LI --> SP[("sai-state spawn --key &lt;stable-key&gt;")]
         SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>stop; next turn retries"]
         SP --> INV{"Invocation turn?"}
-        INV -->|yes| RST[("reset explore-idea@1<br/>reset explore-slice@1<br/>reset direct-build-run@1")]
+        INV -->|yes| HOW["Stop an earlier hand-off wait (discard its answers) ·<br/>dispose live workers of a parked Direct Build slice"]
+        HOW --> RST[("reset explore-idea@1<br/>reset explore-slice@1<br/>reset direct-build-run@1")]
         INV -->|"no (recovery load)"| LANG
         RST --> LANG>"<b>Chat language</b><br/>project-settings.js get explore.chatPublicLanguage"]
-        LANG --> URL{"<b>§ Issue URL import</b><br/>invocation turn and request = one https URL?"}
+        LANG --> URL{"<b>Issue URL import</b><br/>invocation turn and request = one https URL?"}
         URL -->|no| RUN["<b>§ Run</b><br/>handle the cleaned request"]
     end
     URL -.->|yes| D1
@@ -61,7 +62,13 @@ flowchart TD
         D2 --> D3>"<b>3. Import</b><br/>issue-import.js explore"]
         D3 --> D4{"<b>4. Outcome</b><br/>status"}
     end
-    D4 -->|"not-issue / continue without import"| RUN
+    D4 -->|"not-issue"| RUN
+    D4 -->|"detect-failed, tool error"| DF(["retry / continue without import"])
+    DF -->|retry| D3
+    DF -->|"continue without import"| RUN
+    D4 -->|"read-failed"| RF(["retry / stop"])
+    RF -->|retry| D3
+    RF -->|stop| RFS["Exploration stays active, no candidate idea"]
     D4 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (19.9k) (section 3)"]]
     INTAKE --> RUN
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -167,9 +174,12 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 flowchart TD
     subgraph INTAKE["steps/issue-intake.md (19.9k) (when an issue enters)"]
         IR["<b>¶ Intake reading</b>"] --> MAT{"<b>¶ Mature issue</b><br/>ready_to_propose_form?"}
-        MAT -->|yes| FAST["<b>1. Precheck · 2. Summary · 3. One round · 4. Outcome</b>"]
+        MAT -->|yes| FAST["<b>1. Precheck · 2. Summary</b>"]
+        FAST --> FR3(["<b>3. One round</b><br/>work question + drift check"])
+        FR3 --> FO["<b>4. Outcome</b>"]
+        FO -->|work| SEED
+        FO -->|context| CTX
         MAT -->|no| WQ(["<b>¶ Work question</b><br/>work / context"])
-        FAST --> WQ
         WQ -->|work| SEED["<b>§ Seeding</b> → <b>§ Drift check</b><br/>→ <b>§ Resume at the first open section</b>"]
         WQ -->|context| CTX["<b>¶ On context</b>: reference only"]
     end
@@ -193,8 +203,11 @@ flowchart TD
         C2(["<b>¶ Stop 2 — candidate list agreement</b><br/>C1..Cn"]) --> ISO["<b>¶ Reversible isolation</b><br/>worktree.js create (sibling worktree)"]
         ISO --> EX[["🔗 <b>¶ POC execution (pinned profile)</b><br/>sai-direct-build-worker --no-specs"]]
         EX --> V{"<b>¶ Verdict</b><br/>Cn wins / none"}
-        V --> M3(["<b>¶ Stop 3 — verdict menu</b><br/>Continue with Cn / Stay here"])
-        M3 --> DQ(["<b>¶ Destroy question (every lane exit)</b><br/>Destroy / Keep the POC"])
+        V -->|"Cn wins"| M3(["<b>¶ Stop 3 — verdict menu</b><br/>Continue with Cn / Stay here"])
+        M3 -->|"Stay here"| STAY["Keep discussing the verdict in the lane<br/>(nothing asked)"]
+        M3 -->|"Continue with Cn"| DQ(["<b>¶ Destroy question (every lane exit)</b><br/>Destroy / Keep the POC"])
+        V -->|"none (no advancement option)"| DQN(["Destroy question"])
+        DQN --> WAIT["Report what was learned, wait for instructions"]
     end
     MQ -->|next-step| E2
     DQ -->|Continue| E2
@@ -232,7 +245,12 @@ flowchart TD
     E["Enter crystallize"] --> FP
     subgraph CP["steps/crystallization-protocol.md (24.4k)"]
         FP{"<b>¶ Tool-composed intake (fast path)</b><br/>mature issue, all sections from issue?"}
-        FP -->|yes| CMP>"change-document.js compose"]
+        FP -->|yes| FPS{"intake reading has change.name?"}
+        FPS -->|no| FSA{"slicing assessment fires?"}
+        FSA -->|yes| OD
+        FPS -->|yes| FNS
+        FSA -->|no| FNS["change.specs present, else ¶ No-specs question"]
+        FNS --> CMP>"change-document.js compose"]
         FP -->|no| OD{"<b>¶ Open decisions first</b><br/>undefined behaviors left?"}
         NS(["<b>¶ No-specs question</b><br/>per candidate: Specs: none?"])
         EO>"<b>¶ Explore origin</b><br/>change-telemetry.js explore-origin"]
@@ -270,6 +288,7 @@ flowchart TD
     end
     LG --> EO --> CLOSE
     CMP --> CLOSE
+    CMP -->|"compose, check, or emit rejected"| OD
     CLOSE --> PRE --> HY
     HY -->|"ok, flagged lines"| HJ["<b>¶ Hygiene judgment</b><br/>verdicts file"] --> EM
     HY -->|ok| EM
@@ -301,11 +320,12 @@ flowchart TD
         R1(["<b>§ Optional pre-route actions › ¶ Round 1</b><br/>1. Backlog question · 2. Branch question · 3. Assignment question"])
         R1 --> R2C{"<b>¶ Round 2</b> applies?<br/>backlog = publish and no auto_approve"}
         R2C -->|yes| R2(["<b>1. Publication approval</b><br/>confirm / edit / cancel"])
-        R2C -->|no| AR2
-        R2 --> AR2["🔗 <b>¶ After round 2, in dependency order</b><br/>1. Publication (to-backlog) · 2. Branch name<br/>3. Base preparation (new-change-branch) · 4. Assignment"]
-        AR2 --> PS{"backlog = publish-stop?"}
-        PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route"]
-        PS -->|no| GATE["<b>¶ Completion gate</b>"]
+        R2C -->|no| AR1
+        R2 --> AR1["🔗 <b>¶ After round 2, in dependency order</b><br/>1. Publication (to-backlog)"]
+        AR1 --> PS{"backlog = publish-stop?"}
+        PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route<br/>(no branch, no assignment)"]
+        PS -->|no| AR2["🔗 2. Branch name · 3. Base preparation (new-change-branch)<br/>· 4. Assignment"]
+        AR2 --> GATE["<b>¶ Completion gate</b>"]
         GATE --> R3(["<b>§ Native route picker</b> (round 3)<br/>+ <b>§ Branch base question</b><br/>+ <b>§ Publication question</b><br/>+ <b>§ Direct Build continuation</b>"])
         R3 -->|"invalid / cancelled"| R3
         R3 --> AVA["<b>§ After a valid answer</b>"]
@@ -347,7 +367,7 @@ How the rounds drive the skills:
 
 ## 6. Plan - Unattended route
 
-**Prompts:** Always loaded: 37.7k; with every on-demand file: 37.7k.
+**Prompts:** Always loaded: 44.7k; with every on-demand file: 44.7k.
 
 `steps/pipeline-plan-unattended.md`. Explore only supervises: the plan
 coordinator owns workers, checks, review rounds, and commits.
@@ -362,6 +382,8 @@ sequenceDiagram
     Note over E,S: Dispatch
     E->>S: block --export (first pending slice)
     Note over E: Expert review: read expertReview.plan
+    E->>P: ready prompt
+    P-->>E: event: ready
     E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert-review
     Note over E,P: Coordinator reports
     P-->>E: progress-sai-1.yaml
@@ -376,7 +398,7 @@ sequenceDiagram
         E->>P: answer
     end
     P-->>E: completed (closing_report, build_command)
-    Note over E: Close: print report, review → build → next-slice
+    Note over E: Close: print report, review → build → next-slice<br/>design completed: steps/handoff-warming.md (6.9k) arms the hand-off wait
     E->>S: next-slice on Implement: intent=next-slice
 ```
 
@@ -413,6 +435,9 @@ stateDiagram-v2
     backfill --> waiting: fail / cancel (parked)
     archive --> waiting: fail / cancel (parked)
     waiting --> build_implement: auto-continue
+    waiting --> build_implement: resume-direct-build (parked stage)
+    waiting --> backfill: resume-direct-build (parked stage)
+    waiting --> archive: resume-direct-build (parked stage)
 ```
 
 ```mermaid
@@ -424,6 +449,7 @@ flowchart TD
         CARD --> TR["<b>¶ Terminal report</b>"]
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
+        SSC -->|"yes, no uncompleted slice"| EXH["No selector: terminal report and navigation once"]
         SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.2k) § Native route picker"]]
         SSC -->|no| PARK[("intent=fail → parked")]
     end
