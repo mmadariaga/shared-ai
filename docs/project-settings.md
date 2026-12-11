@@ -232,9 +232,9 @@ Every reader looks for `.sai/settings.jsonc` in the git top-level directory of t
 Run `npx --allow-git=all github:mmadariaga/shared-ai setup`. When `setup` finishes in an interactive terminal, the `Post-setup customization:` menu lists these entries, in this order:
 
 - **Model customization**: opens a submenu with `Customize models`, `Reset to default models`, `Save preset`, and `Load preset`; see [Model customization](models.md). When an action finishes or is cancelled, the menu returns to the main menu.
-- **Language settings**: opens a submenu with `Ready to Propose language`, `Chat language`, and `PR/MR language`.
+- **Language settings**: opens a submenu with `Ready to Propose language`, `Chat language`, and `PR/MR language`. Each row has a help line under it that states what the language governs and what it reads when absent (for example, `Chat language`: "Language of the messages SAI shows you. Absent: your own language."). The help lines are not selectable; the cursor skips them.
 - **Backlog and PR settings**: opens a submenu with `Backlog provider`, `Pull requests provider`, `Auto-publish PR/MR`, `Publish without human review of the PR message`, and `Push after archiving`.
-- **Expert review**: opens a submenu with `Explore`, `Plan`, `Build`, and `Deep review`.
+- **Expert review**: opens a submenu with `Explore`, `Plan`, `Build`, and `Deep review`. Each row has a help line under it that states where the review runs and what happens when the key is absent (for example, `Plan`: "Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes."). The help lines are not selectable; the cursor skips them.
 - **Telemetry: on|off**: a value row that opens the `On`/`Off` picker and returns to the main menu with the new value.
 - **Cache warming**: opens the [cache warming screen](#cache-warming-screen); leaving it returns to the main menu.
 - **Exit**: closes the menu.

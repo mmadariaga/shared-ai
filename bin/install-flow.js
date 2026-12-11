@@ -1061,6 +1061,30 @@ function rowsFor(line, width) {
   }, 0);
 }
 
+// A help line sits at the label column of its row (five columns: the cursor column, a space, the two-column
+// marker, and a space). A line wider than the terminal wraps at word boundaries, and each continuation row
+// starts at the same column. A single word wider than the room left is cut at that width.
+const HELP_LINE_INDENT = '     ';
+function wrapHelpLine(text, width) {
+  const available = Math.max(1, width - HELP_LINE_INDENT.length);
+  const rows = [];
+  let current = '';
+  const words = String(text).split(/\s+/).filter(Boolean)
+    .flatMap(word => word.match(new RegExp(`.{1,${available}}`, 'g')));
+  for (const word of words) {
+    if (current === '') {
+      current = word;
+    } else if (current.length + 1 + word.length <= available) {
+      current += ` ${word}`;
+    } else {
+      rows.push(current);
+      current = word;
+    }
+  }
+  rows.push(current);
+  return rows.map(row => `${HELP_LINE_INDENT}${row}`).join('\n');
+}
+
 // An option can itself be taller than the window. Keep its arrow and leading
 // text visible without allowing the remainder to scroll the frame off screen.
 function clipToRows(line, width, budget) {
@@ -1184,6 +1208,7 @@ async function runNavigator({
   header,
   toggleAll = false,
   groupHeaders = [],
+  helpLines = [],
   initial,
 }) {
   if (!input.isTTY) {
@@ -1193,7 +1218,9 @@ async function runNavigator({
   // A group header is an option whose own text is shown as a non-selectable row: the cursor skips it
   // like a blank separator, and it never joins a selection.
   const isGroupHeader = option => groupHeaders.includes(option);
-  const isFixedRow = option => isChecklistSeparator(option) || isGroupHeader(option);
+  // A help line is a non-selectable row under a setting row, indented to the label column.
+  const isHelpLine = option => helpLines.includes(option);
+  const isFixedRow = option => isChecklistSeparator(option) || isGroupHeader(option) || isHelpLine(option);
 
   return new Promise((resolve) => {
     const selected = options.map(option => !isFixedRow(option) && defaultSelected.includes(option));
@@ -1217,6 +1244,7 @@ async function runNavigator({
         const label = Array.isArray(displayOptions) && displayOptions[i] !== undefined
           ? displayOptions[i]
           : option;
+        if (isHelpLine(option)) return wrapHelpLine(label, width);
         if (isGroupHeader(option)) return `  ${label}`;
         if (isFixedRow(option)) {
           return '';
@@ -1384,12 +1412,13 @@ function promptChecklist(items, defaultSelected, input, footer, navigatorOptions
 }
 
 // `navigatorOptions.groupHeaders` lists options that render as non-selectable group header rows;
+// `navigatorOptions.helpLines` lists options that render as non-selectable help lines at the label column;
 // `navigatorOptions.displayOptions` gives each option's visible text, index-aligned with `options`;
 // `navigatorOptions.initial` names the option the cursor starts on.
 async function promptSelect(question, options, input, footer = DEFAULT_SINGLE_SELECT_LEGEND, distinguishClosedInput = false, navigatorOptions = undefined) {
   const outcome = await runNavigator({
     mode: 'single', question, options, defaultSelected: [], input, footer,
-    groupHeaders: navigatorOptions?.groupHeaders, displayOptions: navigatorOptions?.displayOptions,
+    groupHeaders: navigatorOptions?.groupHeaders, helpLines: navigatorOptions?.helpLines, displayOptions: navigatorOptions?.displayOptions,
     header: navigatorOptions?.header, initial: navigatorOptions?.initial,
   });
   if (outcome.status === 'back') return BACK;

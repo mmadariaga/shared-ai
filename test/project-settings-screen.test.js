@@ -135,15 +135,27 @@ test('writer: CRLF files keep CRLF in inserted text', () => {
   assert.equal(read(directory).replace(/\r\n/g, '').includes('\n'), false);
 });
 
-test('E4: the Language settings submenu lists its three rows with today\'s value texts and no headers', async () => {
+test('E4: the Language settings submenu lists its three rows, each followed by its help line, and no headers', async () => {
   const directory = project('{"pr":{"language":"English"}}');
   const seen = [];
   const result = await editor(directory, [BACK], [], { seen }).runSection(LANGUAGE);
   assert.equal(result.status, 'back');
   assert.equal(seen[0].question, 'Language settings:');
-  assert.deepEqual(seen[0].options, ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language']);
-  assert.deepEqual(texts(seen[0]), ['Ready to Propose language: ask', 'Chat language: follow my language', 'PR/MR language: English']);
+  assert.deepEqual(seen[0].options, [
+    'explore.readyToProposeLanguage', 'help:explore.readyToProposeLanguage',
+    'explore.chatPublicLanguage', 'help:explore.chatPublicLanguage',
+    'pr.language', 'help:pr.language',
+  ]);
+  assert.deepEqual(texts(seen[0]), [
+    'Ready to Propose language: ask',
+    'Language of the change document in /sai-explore. Absent: the command asks.',
+    'Chat language: follow my language',
+    'Language of the messages SAI shows you. Absent: your own language.',
+    'PR/MR language: English',
+    'Language of PR/MR titles and descriptions. Absent: English.',
+  ]);
   assert.equal(texts(seen[0]).some(text => /overview/i.test(text)), false, 'the retired overview setting is no editable row');
+  assert.deepEqual(seen[0].navigator.helpLines, ['help:explore.readyToProposeLanguage', 'help:explore.chatPublicLanguage', 'help:pr.language']);
   assert.equal(seen[0].navigator.groupHeaders, undefined);
   assert.equal(fs.existsSync(path.join(directory, FILE)), true);
 });
@@ -154,7 +166,7 @@ test('E4: the Backlog and PR settings submenu names its two provider rows, the a
   assert.equal(seen[0].question, 'Backlog and PR settings:');
   assert.deepEqual(seen[0].options, ['backlog.provider', 'pr.provider', 'pr.publishAfterRun', 'help:pr.publishAfterRun', 'publication.autoApprove', 'archive.pushAfterRun']);
   assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
-  assert.deepEqual(seen[0].navigator.groupHeaders, ['help:pr.publishAfterRun'], 'the help line is a non-selectable row the cursor skips');
+  assert.deepEqual(seen[0].navigator.helpLines, ['help:pr.publishAfterRun'], 'the help line is a non-selectable row the cursor skips');
 });
 
 test('E16: provider choices are ask plus the registry ids; language choices differ by id', async () => {
@@ -936,7 +948,12 @@ test('E12: the Expert review section sits between Backlog and PR settings and Te
   const seen = [];
   await runMenu(project('{"expertReview":{"explore":"auto"}}'), ['Expert review', BACK, 'Exit'], seen);
   assert.deepEqual(seen.map(call => call.question), [MAIN_QUESTION, 'Expert review:', MAIN_QUESTION]);
-  assert.deepEqual(texts(seen[1]), [`Explore: ${AUTO_REVIEW}`, `Plan: ${DEFAULT_REVIEW}`, `Build: ${DEFAULT_REVIEW}`, `Deep review: ${DEFAULT_REVIEW}`]);
+  assert.deepEqual(texts(seen[1]), [
+    `Explore: ${AUTO_REVIEW}`, 'Independent review of crystallized /sai-explore sets. Absent: asks each time.',
+    `Plan: ${DEFAULT_REVIEW}`, 'Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes.',
+    `Build: ${DEFAULT_REVIEW}`, 'Independent review in /sai-build and Direct Build. Absent: asks before running.',
+    `Deep review: ${DEFAULT_REVIEW}`, 'Independent review in /sai-deep-review. Absent: asks at Start; auto when unattended.',
+  ]);
   assert.equal(seen[2].navigator.initial, 'Expert review', 'the cursor returns to the Expert review section');
   const entry = seen[0].options.indexOf('Expert review');
   assert.equal(entry, seen[0].options.indexOf('Backlog and PR settings') + 1);
