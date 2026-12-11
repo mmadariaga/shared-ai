@@ -206,6 +206,7 @@ when:
 - [sai-worktree](commands/sai-worktree.md)
 - [sai-status](commands/sai-status.md)
 - [sai-retire-docs](commands/sai-retire-docs.md)
+- [sai-retrospective](commands/sai-retrospective.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)

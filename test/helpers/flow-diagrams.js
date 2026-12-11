@@ -68,6 +68,7 @@ const PAGE_NAMES = [
   [/\/sai-worktree(?![\w-])|worktree\/body\.md/, 'commands/sai-worktree.md'],
   [/\/sai-status(?![\w-])|status\/body\.md/, 'commands/sai-status.md'],
   [/\/sai-retire-docs(?![\w-])|retire-docs\/body\.md/, 'commands/sai-retire-docs.md'],
+  [/\/sai-retrospective(?![\w-])|retrospective\/body\.md/, 'commands/sai-retrospective.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -84,6 +85,7 @@ const PAGE_ROOTS = {
   'commands/sai-worktree.md': 'commands/claude/sai-worktree.md',
   'commands/sai-status.md': 'commands/claude/sai-status.md',
   'commands/sai-retire-docs.md': 'commands/claude/sai-retire-docs.md',
+  'commands/sai-retrospective.md': 'commands/claude/sai-retrospective.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
@@ -154,6 +156,7 @@ const PAGE_DIRS = {
   'commands/sai-worktree.md': 'sai/commands/worktree',
   'commands/sai-status.md': 'sai/commands/status',
   'commands/sai-retire-docs.md': 'sai/commands/retire-docs',
+  'commands/sai-retrospective.md': 'sai/commands/retrospective',
 };
 
 // Worker agent each materialized binding creates.
@@ -285,6 +288,7 @@ const ROLES = {
   'commands/status/body.md': 'status card',
   'policies/status-picker.md': 'change name or See all',
   'commands/retire-docs/body.md': 'retire-docs card',
+  'commands/retrospective/body.md': 'retrospective card',
 };
 
 // The trigger of a conditional (Fetch?) edge, keyed "parent|child" by display name; "*|child" applies to
@@ -352,6 +356,7 @@ const TRIGGERS = {
   'commands/worktree/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/status/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/retire-docs/body.md|policies/obstacle-escalation.md': 'a stop on an error',
+  'commands/retrospective/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/worktree/body.md|policies/tool-resolution.md': 'chat language read',
   'commands/retire-docs/body.md|policies/tool-resolution.md': 'chat language read',
 };
