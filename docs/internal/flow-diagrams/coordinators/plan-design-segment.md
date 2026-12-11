@@ -48,7 +48,7 @@ flowchart TD
         MC>"¶ Mechanical checks<br/>openspec validate · check-delta-headers ·<br/>check-cited-paths sai-2 · …"]
     end
     MC --> CL["§ Close<br/>design summary, plan tests per step,<br/>modified tests, closure-criterion steps"]
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class P1,P2,ACC,COV,MC subagent
 ```
 

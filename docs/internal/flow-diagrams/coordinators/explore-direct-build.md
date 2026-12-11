@@ -89,9 +89,9 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class S4,S5,S6C,TEL,PUB lazy
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class GR,S6,S6D,S8,SQ subagent
-    classDef lazysub fill:#dbeafe,color:#1e3a8a,stroke:#d97706,stroke-width:2px,stroke-dasharray: 5 5
+    classDef lazysub stroke:#2563eb,stroke-width:2px,stroke-dasharray: 2 3
     class S1,G,BF,DR lazysub
 ```
 
@@ -122,7 +122,7 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style ER stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class FR subagent
 ```
 

@@ -204,7 +204,7 @@ flowchart TD
     class LSS lazy
     style INTAKE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style POCE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class EX subagent
 ```
 
@@ -310,7 +310,7 @@ flowchart TD
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style HWF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class XR subagent
 ```
 

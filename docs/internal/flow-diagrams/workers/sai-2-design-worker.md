@@ -35,7 +35,7 @@ flowchart TD
     CPG --> DN["§ Done"]
     DN -.->|"fix: step untestable"| CC["§ Closure criteria on request<br/>Scenarios → Closure criterion"]
     DN -.->|"plan stage"| EF["§ Expert feedback (plan stage)<br/>accept / reject per change, edit nothing"]
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class RS subagent
 ```
 

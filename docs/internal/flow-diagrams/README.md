@@ -57,9 +57,9 @@ flowchart LR
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class od lazy
-    classDef subagent fill:#dbeafe,color:#1e3a8a,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class sa subagent
-    classDef lazysub fill:#dbeafe,color:#1e3a8a,stroke:#d97706,stroke-width:2px,stroke-dasharray: 5 5
+    classDef lazysub stroke:#2563eb,stroke-width:2px,stroke-dasharray: 2 3
     class sl lazysub
     style lazyfile stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
@@ -94,9 +94,10 @@ flowchart LR
   machine, not a `Fetch?` line, loads them.
 - **Subagents:** a box whose work runs in a subagent of the session the page
   draws (a routed worker, a budget agent, or the plan coordinator created by
-  `/sai-explore`) has a light-blue fill and a dashed blue border
-  (`classDef subagent`). A box that is both on demand and in a subagent keeps the
-  blue fill with the dashed orange border (`classDef lazysub`). Naming a
+  `/sai-explore`) has a dashed blue border (`classDef subagent`). A box that is
+  both in a subagent and loaded on demand has a dotted blue border
+  (`classDef lazysub`). Borders only, no fill: a fill hides the label text in
+  GitHub's dark mode. Naming a
   subagent is not enough: the box must dispatch or continue it. Boxes that only
   load or bind an agent stay unmarked, and a worker's own page marks only the
   subagents that worker dispatches. In a `sequenceDiagram`, the subagent
