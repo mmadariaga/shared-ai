@@ -183,7 +183,7 @@ test('L2 update-only review requires the user-facing race note before approval',
 
 test('E1/E3 instruction selection preserves manual creation and explicit origin provenance', () => {
   const skill = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/SKILL.md'), 'utf8');
-  for (const pattern of [/disable-model-invocation: true/, /not a link cited later/, /Using from-backlog is\nnot mandatory/, /several origins/, /With no\norigin, select/, /preserving unrelated description content\nverbatim/, /baseline version/, /new explicit approval/, /read `create.md`/, /read `update.md`/]) assert.match(skill, pattern);
+  for (const pattern of [/not a link cited later/, /Using from-backlog is\nnot mandatory/, /several origins/, /With no\norigin, select/, /preserving unrelated description content\nverbatim/, /baseline version/, /new explicit approval/, /read `create.md`/, /read `update.md`/]) assert.match(skill, pattern);
   const update = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/update.md'), 'utf8');
   assert.match(update, /without creating a replacement/);
   assert.match(update, /Pending\ncontent requires fresh review and explicit approval/);

@@ -1,7 +1,6 @@
 ---
 name: to-backlog
 description: Create or update a backlog work item after confirmation, including supported Azure Boards planning fields.
-disable-model-invocation: true
 ---
 
 # Publish to backlog
