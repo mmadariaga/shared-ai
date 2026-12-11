@@ -36,6 +36,38 @@ flowchart LR
 | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) | `budget-ro` |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md) | `budget-executor` binding only |
 
+## Load tree
+
+Root: `skills/universal/budget/SKILL.md`, installed as `skills/budget/SKILL.md`. Always loaded: 0.6k; with every on-demand file: 0.6k.
+
+```mermaid
+flowchart LR
+    N0["skills/budget/SKILL.md (0.6k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["🔗 budget-explorer skill"]
+        N2["🔗 budget-executor skill"]
+        N3["🔗 budget-subagent skill"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N0 --> N3
+```
+
+> **Links:** [budget-executor](../workers/budget-executor.md) ·
+> [budget-explorer](../workers/budget-explorer.md) ·
+> [budget-subagent](../workers/budget-subagent.md)
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/budget/SKILL.md  (0.6k)
+  [skill] budget-explorer
+  [skill] budget-executor
+  [skill] budget-subagent
+```
+
+</details>
+
 ## Links
 
 | Node | Page |

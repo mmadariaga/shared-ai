@@ -18,9 +18,9 @@ reviewer's view of the plan.
 
 ```mermaid
 flowchart TD
-    R["ready"] --> T["Task: every tasks.md step that lists **Scenarios**"]
+    R["ready"] --> T["Task: every tasks.md (15.7k) step that lists **Scenarios**"]
     T --> AF
-    subgraph RW["design/red-worker.md"]
+    subgraph RW["design/red-worker.md (4.5k)"]
         AF["§ Allowed files<br/>new tests + fixtures · stubs at Target State paths ·<br/>existing tests only for changed signatures / MODIFIED-REMOVED scenarios"]
         AF --> W["Write one test per scenario<br/>(name carries the scenario title)"]
         W --> RUN["Run each step's test command"]
@@ -47,7 +47,50 @@ modified_tests: [{path, reason}]
 
 ## Load tree
 
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.3k; with every on-demand file: 75.7k.
+
+```mermaid
+flowchart LR
+    N0["commands/design/red-worker.md (4.5k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["commands/implement/worker-common.md (5.5k)<br/>shared worker rules"]
+        N2["policies/remember.md (2.8k)<br/>standing session rules"]
+        N3["🔗 token-efficient-languages skill"]
+        N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
+        N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
+        N6["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N8["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N12["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+    end
+    N0 --> N1
+    N1 --> N2
+    N2 --> N3
+    N1 --> N4
+    N1 --> N5
+    N1 --> N6
+    N6 --> N7
+    N1 -.->|"Direct Build, fix RED, GREEN reports"| N8
+    N8 -.->|"progress report to a step machine"| N9
+    N9 --> N10
+    N8 -.->|"subagent operation or report receipt"| N11
+    N8 -.->|"dispatching a budget agent"| N12
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N8,N9,N10,N11,N12 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
 ```text
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 75.6k chars
 sai/commands/design/red-worker.md  (4.5k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
@@ -55,8 +98,15 @@ sai/commands/design/red-worker.md  (4.5k)
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
+      sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/worker-report-transport.md  (12.1k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
 ```
+
+</details>
 
 ## Links
 

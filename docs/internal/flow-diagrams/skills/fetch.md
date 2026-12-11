@@ -18,7 +18,7 @@ and prints the dependency tree of every unconditional and conditional fetch.
 ```mermaid
 flowchart TD
     D["Directive in a card"] --> K{"Path kind"}
-    K -->|"@skills/&lt;name&gt;/SKILL.md"| SK["Load with the skill tool"]
+    K -->|"@skills/&lt;name&gt;/SKILL.md (11.7k)"| SK["Load with the skill tool"]
     K -->|"@&lt;subpath&gt;"| C{"Fetch or Fetch?"}
     C -->|"Fetch"| B["Batch unconditional directives<br/>into one fetch.js call"]
     C -->|"Fetch? (conditional)"| W["Wait until the stated condition holds"] --> B
@@ -31,16 +31,30 @@ flowchart TD
 
 ## Using it for these diagrams
 
-The **Load tree** section of every page is the output of this tool run from the
-checkout, with the root prefix stripped:
+`test/helpers/flow-diagrams.js` calls this tool's `evaluate` against an
+installed mirror of the checkout to build the Load tree of every page and the
+size of every file the diagrams name (README § Load tree and sizes). The tool
+follows `Fetch` lines only; flows reached through a state machine's
+`next.follow` are drawn by hand in each page's diagrams.
 
-```bash
-node skills/universal/fetch/fetch.js --harness claude <card path>
+> **Links:** [README § Load tree and sizes](../README.md#load-tree-and-sizes)
+
+## Load tree
+
+Root: `skills/claude/fetch/SKILL.md`, installed as `skills/fetch/SKILL.md`. Always loaded: 11.7k; with every on-demand file: 11.7k.
+
+```mermaid
+flowchart LR
+    N0["skills/fetch/SKILL.md (11.7k)"]
 ```
 
-It resolves against the **installed** roots, so run it after an install of the
-current checkout. It follows `Fetch` lines only; flows reached through a state
-machine's `next.follow` are drawn by hand in the page's diagrams.
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/fetch/SKILL.md  (11.7k)
+```
+
+</details>
 
 ## Links
 

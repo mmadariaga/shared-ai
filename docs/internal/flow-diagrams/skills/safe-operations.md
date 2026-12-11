@@ -32,6 +32,23 @@ flowchart TD
 [to-backlog](to-backlog.md), [to-pr](to-pr.md),
 [new-change-branch](new-change-branch.md).
 
+## Load tree
+
+Root: `skills/universal/safe-operations/SKILL.md`, installed as `skills/safe-operations/SKILL.md`. Always loaded: 2.0k; with every on-demand file: 2.0k.
+
+```mermaid
+flowchart LR
+    N0["skills/safe-operations/SKILL.md (2.0k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/safe-operations/SKILL.md  (2.0k)
+```
+
+</details>
+
 ## Links
 
 | Node | Page |

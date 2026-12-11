@@ -124,6 +124,9 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **Prompt flow change:** when a prompt change alters a flow (a step, a branch,
   a section title, a dispatch, a load), update the affected pages under
   `docs/internal/flow-diagrams/` in the same change, following its `README.md`.
+  Any change to an instruction file then runs
+  `node test/helpers/flow-diagrams.js --write`, which refreshes the generated
+  Load trees and sizes; `test/flow-diagrams.test.js` fails until it runs.
 
 ## Installation
 

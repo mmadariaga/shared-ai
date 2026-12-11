@@ -20,10 +20,10 @@ holds a recorded publication answer.
 
 ```mermaid
 flowchart TD
-    subgraph SK["skills/universal/to-pr/SKILL.md"]
+    subgraph SK["skills/universal/to-pr/SKILL.md (21.1k)"]
         C>"<b>§ 1. Resolve the destination</b><br/>collect → resolve → destination"]
         C -->|needs_input / ambiguous| CQ(["Ask provider, remote or target"]) --> C
-        C --> P2>"<b>§ 2. Prepare the title and description</b><br/>description-format.md, ratings block → query"]
+        C --> P2>"<b>§ 2. Prepare the title and description</b><br/>description-format.md (5.3k), ratings block → query"]
         P2 --> P3>"<b>§ 3. Review and authorize</b><br/>push-query"]
         P3 --> AA{"auto_approve: true?"}
         AA -->|yes| P4
@@ -41,18 +41,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph PUBP["sai/commands/plan/publication.md"]
+    subgraph PUBP["sai/commands/plan/publication.md (5.0k)"]
         PL1["<b>1. Destination</b>"] --> PL2>"<b>2. Plan inclusion</b><br/>plan-query → plan-commit --unattended"]
         PL2 --> PL3["<b>3. Request content</b><br/>publish_pr_as_draft: true, no closing fields"]
         PL3 --> PL4["<b>4. Push and publish</b>"]
     end
-    subgraph PUBB["sai/commands/build/publication.md"]
+    subgraph PUBB["sai/commands/build/publication.md (5.7k)"]
         B1["<b>1. Destination</b>"] --> B2["<b>2. Request content</b><br/>closing_change / closing_line"]
         B2 --> B3["<b>3. Push and publish</b>"]
         B3 --> B4["<b>4. Request state</b><br/>draft or ready readback"]
     end
     PL4 & B3 --> U
-    subgraph SK5["to-pr SKILL.md § 5. Unattended publication"]
+    subgraph SK5["to-pr SKILL.md (21.1k) § 5. Unattended publication"]
         U>"push --unattended → prepare → publish --unattended<br/>no questions"]
         U --> RF{"refusal?"}
         RF -->|"force-push / default-branch / detached-head /<br/>not-published / request-merged / request-closed"| SKIP["Skip publication, report the cause"]
@@ -72,3 +72,20 @@ flowchart TD
 The publication answer itself is collected upstream: for `/sai-explore`, by
 `steps/route-selector.md` § Publication question (round 3), or by the
 `pr.publishAfterRun` setting.
+
+## Load tree
+
+Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 21.1k; with every on-demand file: 21.1k.
+
+```mermaid
+flowchart LR
+    N0["skills/to-pr/SKILL.md (21.1k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/to-pr/SKILL.md  (21.1k)
+```
+
+</details>

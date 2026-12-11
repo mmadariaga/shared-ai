@@ -14,7 +14,7 @@ in English. The project setting `explore.chatPublicLanguage` and
 
 ```mermaid
 flowchart LR
-    RM["policies/remember.md"] --> TL["token-efficient-languages"]
+    RM["policies/remember.md (2.8k)"] --> TL["token-efficient-languages"]
     BRO["🔗 budget-ro"] --> TL
     TL --> R1["1. Reason in English"]
     TL --> R2["2. Respond in user's language"]
@@ -29,6 +29,23 @@ Every card that fetches `remember.md`: [`/sai-explore`](../commands/sai-explore.
 the [Direct Build coordinator](../coordinators/explore-direct-build.md), the plan
 [segments](../coordinators/plan-spec-segment.md), and the plan and backfill
 workers.
+
+## Load tree
+
+Root: `skills/universal/token-efficient-languages/SKILL.md`, installed as `skills/token-efficient-languages/SKILL.md`. Always loaded: 0.9k; with every on-demand file: 0.9k.
+
+```mermaid
+flowchart LR
+    N0["skills/token-efficient-languages/SKILL.md (0.9k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/token-efficient-languages/SKILL.md  (0.9k)
+```
+
+</details>
 
 ## Links
 

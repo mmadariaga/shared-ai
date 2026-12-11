@@ -17,7 +17,7 @@ deletion; its only remote operation is the fetch of `inspect`.
 
 ```mermaid
 flowchart TD
-    subgraph SK["new-change-branch SKILL.md"]
+    subgraph SK["new-change-branch SKILL.md (8.3k)"]
         S1>"§ 1. Inspect and resolve the name<br/>inspect (fetch --prune) → name {type,name,id?}"]
         S1 -->|"invalid / occupied"| S1Q(["Ask for a correction"]) --> S1
         S1 --> MODE{"Caller mode?"}
@@ -38,6 +38,23 @@ flowchart TD
 | User | `/new-change-branch` | standalone |
 | [`/sai-explore`](../commands/sai-explore.md) | After round 2: **Prepare for a caller** (bases); round 3 base answer → supplied base at the branch creation point | `steps/route-selector.md` § Branch creation point, § Slice branch chain (`require_clean: true`) |
 | [`/sai-plan`](../commands/sai-plan.md) | Start-up questions of an issue URL run | `sai/commands/plan/issue-import.md` |
+
+## Load tree
+
+Root: `skills/universal/new-change-branch/SKILL.md`, installed as `skills/new-change-branch/SKILL.md`. Always loaded: 8.3k; with every on-demand file: 8.3k.
+
+```mermaid
+flowchart LR
+    N0["skills/new-change-branch/SKILL.md (8.3k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/new-change-branch/SKILL.md  (8.3k)
+```
+
+</details>
 
 ## Links
 

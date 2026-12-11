@@ -20,16 +20,16 @@ never redrafted. The skill never names its caller: a workflow drives it through
 
 ```mermaid
 flowchart TD
-    subgraph SK["skills/universal/to-backlog/SKILL.md"]
+    subgraph SK["skills/universal/to-backlog/SKILL.md (12.6k)"]
         S1{"<b>§ 1. Select create or origin-issue update</b><br/>originating issue?"}
-        S1 -->|none| CR[["create.md<br/>destination selection"]]
-        S1 -->|one| UP[["update.md<br/>origin resolution, baseline"]]
+        S1 -->|none| CR[["create.md (2.6k)<br/>destination selection"]]
+        S1 -->|one| UP[["update.md (3.2k)<br/>origin resolution, baseline"]]
         S1 -->|ambiguous| AQ(["Ask which origin"]) --> S1
         CR & UP --> SS{"<b>§ 2. Prepare one item</b><br/>crystallized slice set?"}
-        SS -->|yes| SET[["slice-set.md"]]
+        SS -->|yes| SET[["slice-set.md (11.2k)"]]
         SS -->|no| DOC{"Stored change document?"}
         DOC -->|yes| PD>"Pass document_file + hash<br/>tool fills title / description"]
-        DOC -->|no| DR["Draft from issue-format.md"]
+        DOC -->|no| DR["Draft from issue-format.md (23.8k)"]
         PD & DR --> PR>"read-only proposal operation<br/>ready (token) / no_changes"]
         PR -->|no_changes| END0["End, nothing written"]
         PR -->|ready| MODE{"Caller mode?"}
@@ -45,12 +45,12 @@ flowchart TD
         CQ -->|confirm| S4
         CQ -->|edit| PR
         CQ -->|cancel| END1
-        S4["<b>§ 4. Publish and report</b><br/>prepare-temp.md → publish once"]
-        S4 -->|"failed / uncertain"| REC[["publication-recovery.md<br/>verify, single retry"]]
+        S4["<b>§ 4. Publish and report</b><br/>prepare-temp.md (2.0k) → publish once"]
+        S4 -->|"failed / uncertain"| REC[["publication-recovery.md (2.5k)<br/>verify, single retry"]]
         S4 -->|ok| LINK["Verified issue link"]
     end
     SET --> SETF
-    subgraph SLS["slice-set.md"]
+    subgraph SLS["slice-set.md (11.2k)"]
         SETF{"Origin carries a<br/>sai-backlog-slices@1 parent marker?"}
         SETF -->|yes| PSU["<b>§ Published set update</b><br/>query-set-update (composition must match)"]
         SETF -->|no| NEW["New set: query-set<br/>(<b>§ Originating issue</b> becomes the parent)"]
@@ -70,3 +70,20 @@ flowchart TD
 | [`/sai-explore`](../commands/sai-explore.md) | After publication, the issue URLs return into the stored documents | `sai/policies/backlog-origin-transport.md` |
 | [`/sai-explore`](../commands/sai-explore.md) | Before round 1, read-only `inspect-assignment` / `propose-assignment` (tool only) | `steps/route-selector.md` § Optional pre-route actions › ¶ Before round 1 |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md), [`/sai-plan`](../commands/sai-plan.md) (`issue-import.md`), `/sai-build` *(not yet diagrammed)* | Assignment at implementation start (tool only) | `sai/policies/backlog-implementation-start.md` |
+
+## Load tree
+
+Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 12.6k; with every on-demand file: 12.6k.
+
+```mermaid
+flowchart LR
+    N0["skills/to-backlog/SKILL.md (12.6k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/to-backlog/SKILL.md  (12.6k)
+```
+
+</details>

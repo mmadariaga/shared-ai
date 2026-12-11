@@ -20,16 +20,16 @@ expert's change list.
 ```mermaid
 flowchart TD
     R["ready"] --> IN
-    subgraph DW["design/worker.md"]
+    subgraph DW["design/worker.md (5.2k)"]
         IN["§ Intake (design-intake)<br/>¶ Approve the specs → .openspec.yaml"]
     end
     IN --> RS
     subgraph STEPS["design/steps/*.md (one per pointer)"]
-        RS["research.md<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
-        RS --> DS["design.md<br/>§ Target State (authored first) · § Generate design.md"]
+        RS["research.md (5.2k)<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
+        RS --> DS["design.md (9.5k)<br/>§ Target State (authored first) · § Generate design.md (9.5k)"]
         DS -.-> SPP{"§ Spec-problem handling during design<br/>contradiction in proposal/specs?"}
         SPP -->|"coordinator answers in-place"| AM["Amend proposal / specs + audit entry"]
-        DS --> TK["tasks.md<br/>§ Open Questions gate → § Generate tasks.md<br/>§ File Manifest fold · § Commit atomicity"]
+        DS --> TK["tasks.md (15.7k)<br/>§ Open Questions gate → § Generate tasks.md (15.7k)<br/>§ File Manifest fold · § Commit atomicity"]
         TK --> CPG["§ Cited-path existence gate (blocking)"]
     end
     CPG --> DN["§ Done"]
@@ -47,16 +47,50 @@ flowchart TD
 
 ## Load tree
 
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 24.9k; with every on-demand file: 24.9k.
+
+```mermaid
+flowchart LR
+    N0["commands/design/worker.md (5.2k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["commands/plan/worker-common.md (5.4k)<br/>plan worker rules"]
+        N2["policies/remember.md (2.8k)<br/>standing session rules"]
+        N3["🔗 token-efficient-languages skill"]
+        N4["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["commands/design/steps/common.md (3.8k)<br/>design step rules"]
+        N7["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
+        N8["🔗 budget skill"]
+    end
+    N0 --> N1
+    N1 --> N2
+    N2 --> N3
+    N1 --> N4
+    N4 --> N5
+    N0 --> N6
+    N6 --> N7
+    N6 --> N8
+```
+
+> **Links:** [budget](../skills/budget.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md)
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
 ```text
+graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 25.1k chars
 sai/commands/design/worker.md  (5.2k)
   sai/commands/plan/worker-common.md  (5.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-author.md  (2.6k)
+      sai/policies/tool-call-notes.md  (2.7k)
   sai/commands/design/steps/common.md  (3.8k)
     sai/policies/glossary-format.md  (2.4k)
     [skill] budget
 ```
+
+</details>
 
 ## Links
 

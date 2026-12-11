@@ -23,11 +23,11 @@ only the standalone command does.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-plan.md"]
+    subgraph WR["commands/{harness}/sai-plan.md (0.8k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["plan/coordinator.md › § Start"]
+    subgraph ST["plan/coordinator.md (25.5k) › § Start"]
         S1["1. Drop --fast-track / --supervised<br/>reject --overview-lang · take --publish,<br/>--build-publish, --expert-review"]
         S1 --> IN{"Input form?"}
         IN -->|"pasted document"| DOC["Change document"]
@@ -37,7 +37,7 @@ flowchart TD
         IN -->|"other token with ://"| BAD["Cannot start /sai-plan … (end)"]
     end
     IMP --> D1
-    subgraph II["plan/issue-import.md"]
+    subgraph II["plan/issue-import.md (6.6k)"]
         D1["<b>1. Directory</b><br/>transfer.js open"] --> D2["<b>2. Request</b>"]
         D2 --> D3>"🔗 <b>3. Import</b><br/>issue-import.js plan &lt;from-backlog registry&gt;<br/>detect · read · check · compose · verify"]
         D3 --> D4{"<b>4. Outcome</b><br/>status"}
@@ -71,7 +71,7 @@ flowchart TD
     RESUME -->|no| URLQ{"Fresh run from a URL?"}
     URLQ -->|yes| SUQ
     URLQ -->|no| ER
-    subgraph SU["plan/issue-import.md › § Start-up questions"]
+    subgraph SU["plan/issue-import.md (6.6k) › § Start-up questions"]
         SUQ(["¶ Branch<br/>Create and switch branch / Keep current branch"])
         SUQ -->|yes| NCB[["🔗 new-change-branch<br/>→ base.txt rewritten"]]
         SUQ -->|no| ASG
@@ -80,7 +80,7 @@ flowchart TD
     end
     ASG --> ER
     BIS --> ER
-    subgraph ANS["plan/coordinator.md"]
+    subgraph ANS["plan/coordinator.md (25.5k)"]
         ER{"§ Expert review answer<br/>--expert-review → recorded → expertReview.plan"}
         ER -->|unresolved| ERQ(["Start question<br/>(adversarial-expert-review § The answer)<br/>No / auto / ask"])
         ER --> PA
@@ -130,9 +130,9 @@ sequenceDiagram
     C->>U: start-up, expert review, publication questions (only unresolved ones)
     U-->>C: answers
     C->>S: spec segment (pointers, reports)
-    S-->>C: proposal.md + specs/
+    S-->>C: proposal.md (1.9k) + specs/
     C->>D: design segment
-    D-->>C: design.md + tasks.md
+    D-->>C: design.md (9.5k) + tasks.md (15.7k)
     C->>R: plan tests and stubs
     R-->>C: plan_tests
     C->>C: T1 temporary commit
@@ -155,8 +155,140 @@ sequenceDiagram
 
 ## Load tree
 
-The wrapper fetches only the coordinator card: its tree is on the
-[coordinator page](../coordinators/sai-plan.md#load-tree).
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.9k; with every on-demand file: 305.1k.
+
+```mermaid
+flowchart LR
+    N0["commands/sai-plan.md (0.8k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["🔗 fetch skill"]
+        N2["🔗 commands/plan/coordinator.md (25.5k)<br/>plan card"]
+        N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["policies/cache-warming.md (27.3k)<br/>prompt-cache warming"]
+        N7["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+        N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N10["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N11["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
+        N12["policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
+        N13["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
+        N14["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N16["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+        N17["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N18["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N20["🔗 commands/spec/coordinator.md (9.0k)<br/>spec segment"]
+        N21["policies/remember.md (2.8k)<br/>standing session rules"]
+        N22["🔗 token-efficient-languages skill"]
+        N23["🔗 safe-operations skill"]
+        N24["🔗 budget skill"]
+        N25["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N26["policies/issue-format.md (23.8k)<br/>change document format"]
+        N27["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
+        N28["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]
+        N29["🔗 commands/design/coordinator.md (15.6k)<br/>design segment"]
+        N30["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
+        N31["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
+        N32["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
+        N33["commands/plan/publication.md (5.0k)<br/>draft PR publication"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N2 --> N4
+    N4 --> N5
+    N2 --> N6
+    N2 --> N7
+    N7 --> N8
+    N7 --> N9
+    N2 -.->|"subagent mode"| N10
+    N2 -.->|"request is one https URL"| N11
+    N11 -.->|"assign or replace answer"| N12
+    N2 -.->|"expert review answer, plan stage"| N13
+    N13 --> N14
+    N14 --> N15
+    N14 -.->|"route query answers opencode"| N16
+    N13 -.->|"document registration, amendment, or export"| N17
+    N17 --> N18
+    N17 -.->|"before reading a tool result"| N19
+    N2 -.->|"spec segment runs"| N20
+    N20 --> N21
+    N21 --> N22
+    N20 --> N23
+    N20 --> N24
+    N20 --> N25
+    N20 --> N26
+    N20 --> N27
+    N20 -.->|"check flags lines"| N28
+    N2 -.->|"design segment starts"| N29
+    N29 --> N30
+    N29 --> N31
+    N2 -.->|"close"| N32
+    N2 -.->|"answer yes, both segments done"| N33
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [plan-cycle](../coordinators/plan-cycle.md) ·
+> [plan-design-segment](../coordinators/plan-design-segment.md) ·
+> [plan-spec-segment](../coordinators/plan-spec-segment.md) ·
+> [sai-plan](../coordinators/sai-plan.md) ·
+> [budget](../skills/budget.md) ·
+> [fetch](../skills/fetch.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md) ·
+> [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md) ·
+> [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
+> [sai-2-red-worker](../workers/sai-2-red-worker.md) ·
+> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 305.1k chars
+commands/sai-plan.md  (0.8k)
+  [skill] fetch
+  sai/commands/plan/coordinator.md  (25.5k)
+    sai/policies/public-chat.md  (7.1k)
+    sai/policies/tool-resolution.md  (7.7k)
+      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/cache-warming.md  (27.3k)
+    sai/commands/plan/cycle.md  (19.5k)
+      sai/policies/obstacle-escalation.md  (6.4k)
+      sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/commands/plan/issue-import.md  (6.6k)
+      ? sai/policies/backlog-implementation-start.md  (11.5k)
+    ? sai/policies/adversarial-expert-review.md  (27.1k)
+      ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+        ? sai/policies/worker-lifecycle.md  (17.1k)
+        ? sai/policies/opencode-dispatch.md  (6.8k)
+      ? sai/policies/stage-machine-documents.md  (10.0k)
+        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/tool-results.md  (3.0k)
+    ? sai/commands/spec/coordinator.md  (9.0k)
+      ? sai/policies/remember.md  (2.8k)
+        ? [skill] token-efficient-languages
+      ? [skill] safe-operations
+      ? [skill] budget
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/issue-format.md  (23.8k)
+      ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
+      ? sai/policies/block-hygiene-judgment.md  (3.9k)
+    ? sai/commands/design/coordinator.md  (15.6k)
+      ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
+      ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
+    ? sai/policies/change-telemetry.md  (15.9k)
+    ? sai/commands/plan/publication.md  (5.0k)
+```
+
+</details>
 
 ## Links
 

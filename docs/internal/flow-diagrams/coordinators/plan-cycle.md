@@ -19,7 +19,7 @@ The worker only writes artifacts; it never runs git.
 
 ```mermaid
 flowchart TD
-    subgraph RS["cycle.md › § Run state › ¶ Opening the run"]
+    subgraph RS["cycle.md (19.5k) › § Run state › ¶ Opening the run"]
         SP[("spawn key plan-{name} → status")]
         SP --> K{"stage"}
         K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)"]]
@@ -36,7 +36,7 @@ it and each segment only emits `segment-start` and `segment-done`.
 
 ```mermaid
 flowchart TD
-    subgraph W["cycle.md › § The worker"]
+    subgraph W["cycle.md (19.5k) › § The worker"]
         CR["Create the segment's worker once<br/>(binding named by the segment card), ready prompt only"]
         CR --> RDY{"event: ready?"}
         RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
@@ -73,7 +73,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph OB["cycle.md › § Obstacles"]
+    subgraph OB["cycle.md (19.5k) › § Obstacles"]
         O["Obstacle: checks · worker · report-{k} · segment's own"]
         O --> A[("emit attempt")]
         A --> AP{"Approach"}
@@ -93,13 +93,43 @@ gone, rebuild from disk and start the counters at zero.
 
 ## Load tree
 
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.5k; with every on-demand file: 65.6k.
+
+```mermaid
+flowchart LR
+    N0["commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+    subgraph ALWAYS["Always loaded"]
+        N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N2["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N4["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N5["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N2 -.->|"progress report to a step machine"| N4
+    N4 --> N5
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N4,N5 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
 ```text
+graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.7k chars
 sai/commands/plan/cycle.md  (19.5k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)
     sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/stage-machine.md  (12.5k)
 ```
+
+</details>
 
 ## Links
 

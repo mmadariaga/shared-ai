@@ -20,7 +20,7 @@ Runs only on explicit user invocation, or as the import continuation of
 
 ```mermaid
 flowchart TD
-    subgraph SK["skills/universal/from-backlog/SKILL.md"]
+    subgraph SK["skills/universal/from-backlog/SKILL.md (5.0k)"]
         R1>"<b>§ 1. Identify the reference</b><br/>from-backlog.js resolve &lt;registry&gt; --input-file"]
         R1 --> RS{"status"}
         RS -->|needs_input| ASK(["Ask for the missing components"]) --> R1
@@ -42,12 +42,12 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph SKILL["Skill flow (this page)"]
-        U["User: /from-backlog &lt;ref&gt;"] --> FB["from-backlog SKILL.md"]
+        U["User: /from-backlog &lt;ref&gt;"] --> FB["from-backlog SKILL.md (5.0k)"]
         NX["/from-next-backlog-item"] --> FB
     end
     subgraph TOOL["Tool and providers only (no skill flow)"]
-        IUI["explore steps/issue-url-import.md"] --> II>"issue-import.js explore<br/>require('./from-backlog')"]
-        PII["plan/issue-import.md"] --> II2>"issue-import.js<br/>registry skills/from-backlog/providers"]
+        IUI["explore steps/issue-url-import.md (3.6k)"] --> II>"issue-import.js explore<br/>require('./from-backlog')"]
+        PII["plan/issue-import.md (6.6k)"] --> II2>"issue-import.js<br/>registry skills/from-backlog/providers"]
     end
     FB --> REG[("providers/registry.json")]
     II --> REG
@@ -65,3 +65,20 @@ flowchart LR
 
 The loaded item then enters `/sai-explore` through `steps/issue-intake.md`
 (section 3.2 of the explore page).
+
+## Load tree
+
+Root: `skills/universal/from-backlog/SKILL.md`, installed as `skills/from-backlog/SKILL.md`. Always loaded: 5.0k; with every on-demand file: 5.0k.
+
+```mermaid
+flowchart LR
+    N0["skills/from-backlog/SKILL.md (5.0k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+skills/from-backlog/SKILL.md  (5.0k)
+```
+
+</details>

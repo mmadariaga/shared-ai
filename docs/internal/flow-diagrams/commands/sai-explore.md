@@ -29,20 +29,20 @@ From the wrapper to the load receipt. Runs on every invocation, and again as a
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-explore.md"]
+    subgraph WR["commands/{harness}/sai-explore.md (0.9k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope:<br/>command_name, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]]
     F --> TA
-    subgraph BODY["sai/commands/explore/body.md"]
-        TA["<b>First step</b><br/>tool-access.md: check capability profile"]
+    subgraph BODY["sai/commands/explore/body.md (9.6k)"]
+        TA["<b>First step</b><br/>tool-access.md (4.2k): check capability profile"]
         TA --> PR>"<b>§ Prerequisite checks</b><br/>prereqs.js inline, never delegated"]
         PR -->|verdict: halt| HALT["<b>§ Load receipt › ¶ Prerequisite halt</b><br/>print failed_check literal, close"]
         PR -->|verdict: pass| BH["🔗 <b>§ Behaviors</b><br/>skills safe-operations, budget<br/>research → budget-explorer"]
         BH --> FT["<b>§ Fast-track token</b><br/>strip --fast-track"]
         FT --> OV{"<b>§ Retired overview option</b><br/>--overview-lang present?"}
         OV -->|yes| OVE["Validation error, stop"]
-        OV -->|no| LI["<b>§ Load instructions (in order)</b><br/>instructions.md, remember.md, question-context.md"]
+        OV -->|no| LI["<b>§ Load instructions (in order)</b><br/>instructions.md (13.1k), remember.md (2.8k), question-context.md (2.0k)"]
         LI --> SP[("sai-state spawn --key &lt;stable-key&gt;")]
         SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>stop; next turn retries"]
         SP --> INV{"Invocation turn?"}
@@ -53,13 +53,13 @@ flowchart TD
         URL -->|no| RUN["<b>§ Run</b><br/>handle the cleaned request"]
     end
     URL -.->|yes| D1
-    subgraph IUI["steps/issue-url-import.md"]
+    subgraph IUI["steps/issue-url-import.md (3.6k)"]
         D1["<b>1. Directory</b><br/>transfer.js open"] --> D2["<b>2. Request</b><br/>request.json"]
         D2 --> D3>"<b>3. Import</b><br/>issue-import.js explore"]
         D3 --> D4{"<b>4. Outcome</b><br/>status"}
     end
     D4 -->|"not-issue / continue without import"| RUN
-    D4 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (section 3)"]]
+    D4 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (19.9k) (section 3)"]]
     INTAKE --> RUN
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class INTAKE lazy
@@ -75,66 +75,27 @@ flowchart TD
 > [budget-executor](../workers/budget-executor.md) (`investigation-batch.md`) ·
 > [section 3](#3-idea-stages-explore-idea1)
 
-### Load tree
-
-Static `Fetch` graph of the card, generated with
-`node skills/universal/fetch/fetch.js --harness claude sai/commands/explore/body.md`
-(root prefix stripped, already-listed repeats removed). It shows only `Fetch`
-lines: the step files reached through `next.follow` (sections 3–7) do not appear here.
-
-```text
-sai/commands/explore/body.md  (9.6k)
-  sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/public-chat.md  (7.1k)
-  sai/policies/tool-access.md  (4.2k)
-  sai/policies/prereqs-paths.md  (0.8k)
-  sai/policies/prereqs-check.md  (1.9k)
-  [skill] safe-operations
-  [skill] budget
-  sai/commands/explore/instructions.md  (13.1k)
-    sai/commands/explore/steps/common.md  (19.1k)
-      ? sai/commands/explore/steps/issue-intake.md  (19.9k)
-        ? sai/policies/issue-origin-preservation.md  (3.7k)
-          ? sai/policies/stage-machine-documents.md  (10.0k)
-      ? sai/commands/explore/steps/resume.md  (1.6k)
-      ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
-      ? sai/commands/explore/steps/poc-entry.md  (5.4k)
-    sai/policies/stage-machine.md  (12.5k)
-      sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/stage-machine-explore.md  (6.3k)
-    ? sai/policies/explore-agent.md  (11.2k)
-      ? sai/policies/worker-report-transport.md  (12.1k)
-        ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/worker-report-author.md  (2.6k)
-        ? sai/policies/worker-report-receiver.md  (18.9k)
-        ? sai/policies/worker-report-budget.md  (5.3k)
-      ? sai/policies/tool-results.md  (3.0k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  sai/policies/question-context.md  (2.0k)
-  sai/policies/tool-resolution.md  (7.7k)
-  ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/investigation-batch.md  (2.4k)
-  ? sai/commands/explore/steps/explorer-dispatch.md  (3.2k)
-  ? sai/policies/worker-lifecycle.md  (17.1k)
-  ? sai/commands/explore/steps/issue-url-import.md  (3.6k)
-```
+Load receipt (`body.md` § Load receipt) = the `verdict: pass` of `prereqs.js`
+plus the id `sai-state spawn` returns, both after the latest `/sai-explore`
+invocation. Messages that arrive during the load are acknowledged in one line
+and handled after the receipt, in order. The full load is drawn in
+[Load tree](#load-tree).
 
 ## 2. Turn check
 
 ```mermaid
 flowchart TD
     T["New turn"] --> S
-    subgraph BODY["body.md"]
+    subgraph BODY["body.md (9.6k)"]
         S{"<b>§ Load receipt › ¶ Turn check</b><br/>run.exploration state"}
         S -->|active| R{"Receipt present?"}
         R -->|no| L["🔗 Recovery load (section 1, no resets)"]
     end
     S -->|paused / closed| NX["Not an explore turn:<br/>no contract, no load"]
-    NX -.->|resume-explore| RES[["steps/resume.md<br/><b>§ Resume</b>: recovery load + intent=resume"]]
+    NX -.->|resume-explore| RES[["steps/resume.md (1.6k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md"]
+    subgraph INS["instructions.md (13.1k)"]
         H["Handle the message"] --> R3{"<b>3. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>4. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -146,7 +107,7 @@ flowchart TD
     LV -->|no| CL
     IDEA --> CL
     STAY --> CL
-    subgraph COM["steps/common.md"]
+    subgraph COM["steps/common.md (19.1k)"]
         CL["<b>¶ Pre-crystallization closure</b><br/>one genuine question, or the stage-aware next-step reminder"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -194,7 +155,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ```mermaid
 flowchart TD
-    subgraph INTAKE["steps/issue-intake.md (when an issue enters)"]
+    subgraph INTAKE["steps/issue-intake.md (19.9k) (when an issue enters)"]
         IR["<b>¶ Intake reading</b>"] --> MAT{"<b>¶ Mature issue</b><br/>ready_to_propose_form?"}
         MAT -->|yes| FAST["<b>1. Precheck · 2. Summary · 3. One round · 4. Outcome</b>"]
         MAT -->|no| WQ(["<b>¶ Work question</b><br/>work / context"])
@@ -202,7 +163,7 @@ flowchart TD
         WQ -->|work| SEED["<b>§ Seeding</b> → <b>§ Drift check</b><br/>→ <b>§ Resume at the first open section</b>"]
         WQ -->|context| CTX["<b>¶ On context</b>: reference only"]
     end
-    subgraph COM["steps/common.md — stage 1"]
+    subgraph COM["steps/common.md (19.1k) — stage 1"]
         EC["<b>¶ Explore change stage</b><br/>open discovery"] --> AC{"<b>¶ Approach comparison</b><br/>several defensible approaches?"}
         AC -->|yes| ACQ(["Recommend + alternatives;<br/>user chooses"])
         AC -->|no| POT
@@ -213,12 +174,12 @@ flowchart TD
     SEED --> EC
     MC -->|yes| EC
     POT -.->|yes| GO
-    subgraph POCE["steps/poc-entry.md"]
+    subgraph POCE["steps/poc-entry.md (5.4k)"]
         GO(["<b>¶ Go/no-go (stop 1)</b><br/>run a POC?"])
     end
     GO -->|no| MQ
     GO -.->|yes| C2
-    subgraph POCL["steps/poc-lane.md"]
+    subgraph POCL["steps/poc-lane.md (11.0k)"]
         C2(["<b>¶ Stop 2 — candidate list agreement</b><br/>C1..Cn"]) --> ISO["<b>¶ Reversible isolation</b><br/>worktree.js create (sibling worktree)"]
         ISO --> EX[["🔗 <b>¶ POC execution (pinned profile)</b><br/>sai-direct-build-worker --no-specs"]]
         EX --> V{"<b>¶ Verdict</b><br/>Cn wins / none"}
@@ -227,14 +188,14 @@ flowchart TD
     end
     MQ -->|next-step| E2
     DQ -->|Continue| E2
-    subgraph RE["steps/review-edge-cases.md + list-writing.md"]
+    subgraph RE["steps/review-edge-cases.md (3.2k) + list-writing.md (4.3k)"]
         E2["<b>¶ Edge-case review gate</b><br/>terminology, E list, lightweight probe"] --> E2Q(["<b>¶ Display and question</b><br/>confirm E1..En"])
     end
     E2Q --> PCC{"<b>¶ Presentation currency</b><br/>latest list includes every agreed change?"}
     PCC -->|no| E2
     PCC -->|yes| LST["<b>¶ List stages</b><br/>record list, then advance (two events)"]
     LST --> I3
-    subgraph ID["steps/implementation-details.md + list-writing.md"]
+    subgraph ID["steps/implementation-details.md (3.4k) + list-writing.md (4.3k)"]
         I3["<b>¶ Implementation details stage</b><br/>I list, or proposed '- None'"] --> I3Q(["<b>¶ Display and question</b><br/>confirm I1..In"])
         I3Q --> LSS["<b>¶ Later native stage selector</b> (optional)"]
     end
@@ -255,7 +216,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     E["Enter crystallize"] --> FP
-    subgraph CP["steps/crystallization-protocol.md"]
+    subgraph CP["steps/crystallization-protocol.md (24.4k)"]
         FP{"<b>¶ Tool-composed intake (fast path)</b><br/>mature issue, all sections from issue?"}
         FP -->|yes| CMP>"change-document.js compose"]
         FP -->|no| OD{"<b>¶ Open decisions first</b><br/>undefined behaviors left?"}
@@ -269,17 +230,17 @@ flowchart TD
         PRE>"<b>¶ Reference precheck</b><br/>issue-precheck.js check<br/>missing → Creates: / replace / ask"]
         EM[("<b>1. Document emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         HY{"check result"}
-        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md"]
+        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (81.2k)"]
         PRINT["<b>3. Print the documents</b>"]
         ACT["<b>4. Act on the loaded file</b><br/>route_choice_reply_pending = true"]
     end
     OD -->|yes| ODQ
-    subgraph ODF["steps/open-decisions.md"]
+    subgraph ODF["steps/open-decisions.md (2.7k)"]
         ODQ(["<b>¶ Questions</b>: one per decision"]) --> ODO["<b>¶ Outcomes</b>: Answered → Decisions<br/>Left open → Undecided:"]
     end
     OD -->|no| SA
     ODO --> SA
-    subgraph SAF["steps/slicing-assessment.md"]
+    subgraph SAF["steps/slicing-assessment.md (6.1k)"]
         SA{"<b>¶ Size judgment</b><br/>too big?"} --> FR{"<b>¶ Integration-point friction judgment</b><br/>hostile integration site?"}
         FR --> RT["<b>¶ Routing</b>"]
     end
@@ -290,7 +251,7 @@ flowchart TD
     S0 --> SL
     ONE & SL --> NS
     NS --> LG
-    subgraph LGF["steps/crystallization-language-gates.md"]
+    subgraph LGF["steps/crystallization-language-gates.md (5.8k)"]
         LG["<b>8. Crystallization language gate</b>"]
     end
     LG --> EO --> CLOSE
@@ -311,7 +272,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md"]
+    subgraph RSF["steps/route-selector.md (81.2k)"]
         X{"<b>§ Expert review checkpoint</b><br/>1. The answer: expertReview.explore"}
         X -->|unset| XQ(["<b>2. The question</b>: review with an expert?"])
         X -->|"auto / ask"| XR
@@ -339,10 +300,10 @@ flowchart TD
         RST --> SEL{"<b>§ Selection and route state</b><br/>first pending slice; route?"}
         SEL -->|Manual| MN["🔗 <b>¶ Post-Manual handoff and recommendation</b><br/>/sai-plan in a new chat"]
     end
-    SEL -->|Plan - Unattended| PL[["🔗 steps/pipeline-plan-unattended.md (section 6)"]]
-    SEL -->|Direct Build - Unattended| DB[["🔗 steps/pipeline-direct-build.md (section 7)"]]
+    SEL -->|Plan - Unattended| PL[["🔗 steps/pipeline-plan-unattended.md (12.2k) (section 6)"]]
+    SEL -->|Direct Build - Unattended| DB[["🔗 steps/pipeline-direct-build.md (15.5k) (section 7)"]]
     MN -.->|sliced set| HW
-    subgraph HWF["steps/handoff-warming.md"]
+    subgraph HWF["steps/handoff-warming.md (6.9k)"]
         HW{"<b>§ Whether to warm</b>"} --> HQ(["<b>§ Question</b>: interval, duration"]) --> HA["<b>§ Arm</b>"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -432,14 +393,14 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    subgraph PDB["steps/pipeline-direct-build.md"]
+    subgraph PDB["steps/pipeline-direct-build.md (15.5k)"]
         OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
         DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
-        SME --> CARD[["🔗 direct-build-coordinator.md"]]
+        SME --> CARD[["🔗 direct-build-coordinator.md (66.6k)"]]
         CARD --> TR["<b>¶ Terminal report</b>"]
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
-        SSC -->|"yes, continuation = no"| PICK[["route-selector.md § Native route picker"]]
+        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.2k) § Native route picker"]]
         SSC -->|no| PARK[("intent=fail → parked")]
     end
 ```
@@ -451,6 +412,144 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 > **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
 > [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
 > [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md)
+
+## Load tree
+
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 92.5k; with every on-demand file: 227.8k.
+
+```mermaid
+flowchart LR
+    N0["commands/sai-explore.md (0.9k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["🔗 fetch skill"]
+        N2["commands/explore/body.md (9.6k)<br/>explore card"]
+        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
+        N6["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
+        N7["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
+        N8["🔗 safe-operations skill"]
+        N9["🔗 budget skill"]
+        N10["commands/explore/instructions.md (13.1k)<br/>explore contract, step loading"]
+        N11["commands/explore/steps/common.md (19.1k)<br/>stage rules"]
+        N18["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N19["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N20["policies/stage-machine-explore.md (6.3k)<br/>explore machines"]
+        N28["policies/remember.md (2.8k)<br/>standing session rules"]
+        N29["🔗 token-efficient-languages skill"]
+        N30["policies/question-context.md (2.0k)<br/>question shape"]
+        N31["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N12["commands/explore/steps/issue-intake.md (19.9k)<br/>issue intake"]
+        N13["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N14["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N15["commands/explore/steps/resume.md (1.6k)<br/>resume-explore"]
+        N16["commands/explore/steps/stage-selectors.md (3.3k)<br/>native stage selectors"]
+        N17["commands/explore/steps/poc-entry.md (5.4k)<br/>POC go/no-go"]
+        N21["policies/explore-agent.md (11.2k)<br/>explorer contract"]
+        N22["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N23["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N24["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N25["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N26["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N27["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N32["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N33["policies/investigation-batch.md (2.4k)<br/>executor batches before crystallization"]
+        N34["commands/explore/steps/explorer-dispatch.md (3.2k)<br/>two-phase explorer startup"]
+        N35["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N36["commands/explore/steps/issue-url-import.md (3.6k)<br/>issue URL import"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N2 --> N4
+    N2 --> N5
+    N2 --> N6
+    N2 --> N7
+    N2 --> N8
+    N2 --> N9
+    N2 --> N10
+    N10 --> N11
+    N11 -.->|"an issue enters"| N12
+    N12 --> N13
+    N13 -.->|"document registration, amendment, or export"| N14
+    N11 -.->|"resume-explore"| N15
+    N11 -.->|"maturity question selector"| N16
+    N11 -.->|"POC trigger or poc-lane"| N17
+    N10 --> N18
+    N18 --> N19
+    N10 --> N20
+    N10 -.->|"explorer result has ladder_discards"| N21
+    N21 --> N22
+    N22 -.->|"progress report to a step machine"| N23
+    N22 -.->|"saving a report as a routed worker"| N24
+    N22 -.->|"subagent operation or report receipt"| N25
+    N22 -.->|"dispatching a budget agent"| N26
+    N21 -.->|"before reading a tool result"| N27
+    N2 --> N28
+    N28 --> N29
+    N2 --> N30
+    N2 --> N31
+    N2 -.->|"a stop on an error"| N32
+    N2 -.->|"first executor dispatch"| N33
+    N2 -.->|"first explorer dispatch"| N34
+    N2 -.->|"live workers of a parked slice"| N35
+    N2 -.->|"request is one https URL"| N36
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N12,N13,N14,N15,N16,N17,N21,N22,N23,N24,N25,N26,N27,N32,N33,N34,N35,N36 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [budget](../skills/budget.md) ·
+> [fetch](../skills/fetch.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md)
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.8k chars
+commands/sai-explore.md  (0.9k)
+  [skill] fetch
+  sai/commands/explore/body.md  (9.6k)
+    sai/policies/verified-precondition-handback.md  (1.8k)
+    sai/policies/public-chat.md  (7.1k)
+    sai/policies/tool-access.md  (4.2k)
+    sai/policies/prereqs-paths.md  (0.8k)
+    sai/policies/prereqs-check.md  (1.9k)
+    [skill] safe-operations
+    [skill] budget
+    sai/commands/explore/instructions.md  (13.1k)
+      sai/commands/explore/steps/common.md  (19.1k)
+        ? sai/commands/explore/steps/issue-intake.md  (19.9k)
+          ? sai/policies/issue-origin-preservation.md  (3.7k)
+            ? sai/policies/stage-machine-documents.md  (10.0k)
+        ? sai/commands/explore/steps/resume.md  (1.6k)
+        ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
+        ? sai/commands/explore/steps/poc-entry.md  (5.4k)
+      sai/policies/stage-machine.md  (12.5k)
+        sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/stage-machine-explore.md  (6.3k)
+      ? sai/policies/explore-agent.md  (11.2k)
+        ? sai/policies/worker-report-transport.md  (12.1k)
+          ? sai/policies/stage-machine-steps.md  (5.6k)
+          ? sai/policies/worker-report-author.md  (2.6k)
+          ? sai/policies/worker-report-receiver.md  (18.9k)
+          ? sai/policies/worker-report-budget.md  (5.3k)
+        ? sai/policies/tool-results.md  (3.0k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    sai/policies/question-context.md  (2.0k)
+    sai/policies/tool-resolution.md  (7.7k)
+    ? sai/policies/obstacle-escalation.md  (6.4k)
+    ? sai/policies/investigation-batch.md  (2.4k)
+    ? sai/commands/explore/steps/explorer-dispatch.md  (3.2k)
+    ? sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/commands/explore/steps/issue-url-import.md  (3.6k)
+```
+
+</details>
 
 ## Links
 

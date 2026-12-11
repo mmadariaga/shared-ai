@@ -20,19 +20,19 @@ procedure.
 ```mermaid
 flowchart TD
     R["§ Ready handshake<br/>event: ready, no warming"] --> TM
-    subgraph W["worker.md › § Task message"]
+    subgraph W["worker.md (9.3k) › § Task message"]
         TM["--report-dir + brief:<br/>Mode · Product · Approved scope · Allowed write paths ·<br/>Transfer path · … · Procedure"]
         TM --> MISS{"Field missing?"}
         MISS -->|yes| NI["needs_input naming the field"]
         MISS -->|no| MODE{"Mode"}
     end
-    subgraph B["brief.md"]
+    subgraph B["brief.md (6.3k)"]
         MODE -->|document| DOC["§ Procedure for document mode<br/>verify hashes → corrected copies →<br/>change-document.js check --slice"]
         MODE -->|mutations| MUT["§ Procedure for mutations mode<br/>edit product files in place, within allowed paths"]
         MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
     end
     DOC & MUT & ASM --> FND
-    subgraph W2["worker.md"]
+    subgraph W2["worker.md (9.3k)"]
         FND["§ Findings<br/>H/M/L + ¶ Scope observations (no severity)"]
         FND --> REP["§ Report<br/>findings, corrected_documents"]
     end
@@ -52,7 +52,20 @@ flowchart TD
 
 ## Load tree
 
-The card has no `Fetch` lines: `fetch.js` returns its content as a single node.
+Root: `sai/commands/adversarial-expert-review/worker.md`, installed as `sai/commands/adversarial-expert-review/worker.md`. Always loaded: 9.3k; with every on-demand file: 9.3k.
+
+```mermaid
+flowchart LR
+    N0["commands/adversarial-expert-review/worker.md (9.3k)"]
+```
+
+<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+
+```text
+sai/commands/adversarial-expert-review/worker.md  (9.3k)
+```
+
+</details>
 
 ## Links
 
