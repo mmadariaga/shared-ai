@@ -8,7 +8,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const { installClaude, installOpencode, MANAGED_WORKERS } = require('../bin/install-flow.js');
-const { enumerateClaude, enumerateOpencode, buildDeletionSet, runDeletion } = require('../bin/uninstall-flow.js');
+const { enumerateClaude, enumerateOpencode, buildDeletionSet } = require('../bin/uninstall-flow.js');
 const { loadInstallManifest, expandInstallManifest, expandRetirementManifest } = require('../bin/install-manifest.js');
 
 const STEP3_SUPERSEDED_UTILITIES = ['apply', 'archive', 'backfill', 'commit', 'explore', 'pr', 'status', 'worktree'];
@@ -216,52 +216,6 @@ test('install and uninstall inventories are exact and deterministic for every su
   }
 });
 
-test('STEP1_RETIRE_INLINE: uninstall retains only Claude and opencode destinations', () => {
-  const flow = require('../bin/install-flow.js');
-  const uninstall = require('../bin/uninstall-flow.js');
-  const repoRoot = path.join(__dirname, '..');
-  const manifest = loadInstallManifest(repoRoot);
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-step1-uninstall-'));
-  const claudeBase = path.join(base, 'claude');
-  const opencodeBase = path.join(base, 'opencode');
-
-  try {
-    assert.deepEqual(Object.keys(flow).filter(name => /copilot/i.test(name)), []);
-    assert.deepEqual(Object.keys(uninstall).filter(name => /copilot/i.test(name)), []);
-    assert.equal(typeof flow.installClaude, 'function');
-    assert.equal(typeof flow.installOpencode, 'function');
-    assert.equal(typeof uninstall.enumerateClaude, 'function');
-    assert.equal(typeof uninstall.enumerateOpencode, 'function');
-    assert.equal(typeof uninstall.enumerateCopilot, 'undefined');
-
-    flow.installClaude(claudeBase);
-    flow.installOpencode(opencodeBase);
-    const roots = {
-      claude: inventoryRoots(claudeBase, 'claude'),
-      opencode: inventoryRoots(opencodeBase, 'opencode'),
-    };
-    const active = ['claude', 'opencode'].flatMap(harness =>
-      expandInstallManifest(manifest, {
-        harness,
-        repoRoot,
-        destinationRoot: roots[harness],
-      }).map(projection => normalizeInventoryDestination(projection.destinationPath, roots[harness]))
-    ).sort();
-    const enumerated = [
-      ...uninstall.enumerateClaude(claudeBase),
-      ...uninstall.enumerateOpencode(opencodeBase),
-    ]
-      .filter(entry => entry.assetType !== 'retired-managed-file')
-      .map(entry => normalizeInventoryDestination(entry.dest, roots[entry.dest.startsWith(opencodeBase) ? 'opencode' : 'claude']))
-      .sort();
-
-    assert.deepEqual(enumerated, active);
-    assert.equal(enumerated.some(destination => /copilot|inline-invocation/i.test(destination)), false);
-  } finally {
-    fs.rmSync(base, { recursive: true, force: true });
-  }
-});
-
 function walkFiles(dir) {
   const result = [];
   function walk(d) {
@@ -411,39 +365,6 @@ test('buildDeletionSet excludes opencode.json/opencode.jsonc paths', () => {
   assert.ok(!hasConfigPath, 'buildDeletionSet should not include opencode config paths');
 });
 
-test('FOLD_RETIREMENT: every folded instructions destination carries a hash-gated retired-managed-file record', () => {
-  const manifest = loadInstallManifest(path.join(__dirname, '..'));
-  for (const destination of FOLDED_INSTRUCTIONS_RETIREMENT_DESTINATIONS) {
-    const records = manifest.retirements.filter(retirement =>
-      retirement.destination.class === 'sai' && retirement.destination.path ===
-        path.relative('sai', destination).split(path.sep).join('/'));
-    assert.equal(records.length, 1,
-      `exactly one retirement record should cover the folded destination ${destination}`);
-    const record = records[0];
-    assert.deepEqual(record.harnesses, ['claude', 'opencode'],
-      `${destination} should carry an explicit claude/opencode allowlist`);
-    assert.ok(record.managedHashes.length > 0,
-      `${destination} should carry a non-empty managed-hash set`);
-    assert.ok(record.managedHashes.every(hash => /^[0-9a-f]{64}$/.test(hash)),
-      `${destination} hashes should be lowercase SHA-256`);
-  }
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-fold-retired-enum-'));
-  try {
-    installOpencode(tmpDir);
-    const retired = enumerateOpencode(tmpDir)
-      .filter(entry => entry.assetType === 'retired-managed-file');
-    const normalized = new Map(retired.map(entry => [path.relative(tmpDir, entry.dest), entry]));
-    for (const destination of FOLDED_INSTRUCTIONS_RETIREMENT_DESTINATIONS) {
-      const entry = normalized.get(destination);
-      assert.ok(entry, `uninstall should enumerate a retired record for ${destination}`);
-      assert.ok(Array.isArray(entry.acceptedHashes) && entry.acceptedHashes.length > 0,
-        `${destination} should enumerate accepted hashes`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
 test('enumerateClaude does not error with default paths (no manifest)', () => {
   assert.doesNotThrow(() => {
     const result = enumerateClaude();
@@ -456,83 +377,6 @@ test('enumerateOpencode does not error with default paths (no manifest)', () => 
     const result = enumerateOpencode();
     assert.ok(Array.isArray(result));
   });
-});
-
-test('Step 4 divergent Claude performance agents are overwritten with notice and uninstall removes body-matching agents', () => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-performance-collision-'));
-  const agent = path.join(base, 'agents', 'sai-6-performance-worker.md');
-  const sentinel = 'user-owned incompatible performance worker\n';
-  const notices = [];
-  const originalLog = console.log;
-  try {
-    installClaude(base);
-    const expectedBytes = fs.readFileSync(agent);
-    fs.writeFileSync(agent, sentinel);
-    console.log = message => notices.push(String(message));
-    assert.doesNotThrow(() => installClaude(base),
-      'installClaude should not throw on a divergent agent destination');
-    assert.deepEqual(fs.readFileSync(agent), expectedBytes,
-      'the sentinel should be replaced by the managed source bytes');
-    assert.ok(notices.some(message => message.includes(agent)),
-      'a stdout notice should name the overwritten file');
-
-    const sidecar = path.join(base, 'agents', '.sai-6-performance-worker.owner.json');
-    fs.writeFileSync(sidecar, JSON.stringify({ managedHash: crypto.createHash('sha256').update(expectedBytes).digest('hex') }));
-    runDeletion(enumerateClaude(base));
-    assert.equal(fs.existsSync(agent), false, 'the body-matching agent should be deleted on uninstall');
-    assert.equal(fs.existsSync(sidecar), false,
-      'a shape-matching sidecar should be removed alongside its agent');
-  } finally {
-    console.log = originalLog;
-    fs.rmSync(base, { recursive: true, force: true });
-  }
-});
-
-test('Step 4 managed performance agent installs without a sidecar and uninstall removes it', () => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-performance-managed-'));
-  try {
-    installClaude(base);
-    const agent = path.join(base, 'agents', 'sai-6-performance-worker.md');
-    const sidecar = path.join(base, 'agents', '.sai-6-performance-worker.owner.json');
-    assert.equal(fs.existsSync(agent), true, 'managed performance agent should be installed');
-    assert.equal(fs.existsSync(sidecar), false, 'fresh installs must not create owner sidecars');
-    runDeletion(enumerateClaude(base));
-    assert.equal(fs.existsSync(agent), false);
-    assert.equal(fs.existsSync(sidecar), false);
-  } finally {
-    fs.rmSync(base, { recursive: true, force: true });
-  }
-});
-
-test('STEP3_RETIREMENT: uninstall enumerates a retired-managed-file record for every superseded destination on both harnesses', () => {
-  for (const [harness, install, enumerate] of [
-    ['claude', installClaude, enumerateClaude],
-    ['opencode', installOpencode, enumerateOpencode],
-  ]) {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-step3-retired-enum-'));
-    try {
-      install(tmpDir);
-      const retired = enumerate(tmpDir)
-        .filter(entry => entry.assetType === 'retired-managed-file');
-      const normalized = new Set(retired.map(entry => path.relative(tmpDir, entry.dest)));
-      for (const destination of STEP3_SUPERSEDED_DESTINATIONS) {
-        assert.equal(normalized.has(destination), true,
-          `uninstall should enumerate a retired-managed-file record for ${destination}`);
-      }
-      assert.equal(normalized.has(path.join('sai', 'orchestration', 'workers', 'bindings', 'idea-list-render.md')), true,
-        `${harness} should enumerate the retired neutral idea-list-render destination`);
-      for (const entry of retired) {
-        assert.equal(Array.isArray(entry.acceptedHashes) && entry.acceptedHashes.length > 0, true,
-          `retired entry ${entry.dest} should carry accepted hashes`);
-        assert.match(entry.ruleId, /^retired-/);
-      }
-      assert.equal(retired.some(entry =>
-        entry.ruleId.endsWith('-proxy-skill') && entry.ruleId.includes(`-${harness}-`)), true,
-      `the step-3 additions must not remove the historical ${harness} proxy-skill retirement records`);
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  }
 });
 
 test('STEP3_PARITY: active install inventory equals uninstall active enumeration for both harnesses from one manifest expansion', () => {

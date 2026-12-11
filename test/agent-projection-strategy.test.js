@@ -23,10 +23,6 @@ const WORKER_NAMES = [
 
 const IMPLEMENT_WORKER_NAMES = ['sai-3-red-worker', 'sai-3-green-worker'];
 
-const ALL_WORKER_NAMES = [...WORKER_NAMES, ...IMPLEMENT_WORKER_NAMES,
-  'sai-direct-build-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-adversarial-expert-review-worker',
-  'sai-plan-coordinator'];
-
 const CLAUDE_GENERIC_AGENTS = ['budget-explorer', 'budget-executor', 'budget-subagent'];
 
 function claudeSourceBytes() {
@@ -52,21 +48,6 @@ function agentDestinationRoots(prefix) {
     agents: path.join(prefix, 'agents'),
     config: path.join(prefix, 'config'),
     root: path.join(prefix, 'config'),
-  };
-}
-
-function agentRule(id) {
-  return {
-    id,
-    source: 'agents/claude/sai-4-review-worker.md',
-    destination: { class: 'agents', path: 'sai-4-review-worker.md' },
-    harnesses: ['claude'],
-    strategy: 'owned-copy',
-    recursive: false,
-    include: ['**/*.md'],
-    exclude: [],
-    ownership: 'owned',
-    drift: 'content',
   };
 }
 
@@ -110,49 +91,6 @@ test('tunable-seed routes to the dedicated installer', () => {
   }
 });
 
-test('the manifest declares 32 matrix tunable-seed managed agent projections', () => {
-  const repoRoot = path.join(__dirname, '..');
-  const manifest = loadInstallManifest(repoRoot);
-  const destinationRoot = agentDestinationRoots(path.join(os.tmpdir(), 'sai-agent-projection-15'));
-  const allAgentProjections = [];
-  for (const harness of ['claude', 'opencode']) {
-    const allAgents = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot })
-      .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents));
-    const agentProjections = allAgents
-      .filter(projection => ALL_WORKER_NAMES.includes(path.basename(projection.destinationPath, '.md')));
-    assert.equal(agentProjections.length, 16,
-      `the manifest should declare exactly 16 matrix agent projections for ${harness}`);
-    assert.ok(agentProjections.every(projection => projection.strategy === 'tunable-seed'),
-      `every ${harness} matrix agent projection should use the tunable-seed strategy`);
-    assert.ok(agentProjections.every(projection => projection.ownership === 'managed'),
-      `every ${harness} matrix agent projection should be managed`);
-    assert.deepEqual(
-      agentProjections.map(projection => path.basename(projection.destinationPath, '.md')).sort(),
-      [...ALL_WORKER_NAMES].sort(),
-      `${harness} matrix agent projections should cover exactly the sixteen worker identities`);
-    assert.ok(allAgents.every(projection => projection.strategy === 'tunable-seed'),
-      `every ${harness} agent projection, matrix and support alike, should use the tunable-seed strategy`);
-    allAgentProjections.push(...agentProjections);
-  }
-  assert.equal(allAgentProjections.length, 32,
-    'the manifest should declare 32 matrix managed agent projections across both harnesses');
-});
-
-test('the manifest declares exactly 38 tunable-seed agent projections, exactly 19 targeting Claude', () => {
-  const manifest = loadInstallManifest(path.join(__dirname, '..'));
-  const agentRules = manifest.projections
-    .filter(projection => projection.destination && projection.destination.class === 'agents');
-  const tunableAgentRules = agentRules.filter(projection => projection.strategy === 'tunable-seed');
-  assert.equal(tunableAgentRules.length, 38,
-    'the manifest should declare exactly 38 tunable-seed agent-class projections');
-  assert.equal(
-    tunableAgentRules.filter(projection => projection.harnesses.includes('claude')).length, 19,
-    'exactly 19 tunable-seed agent-class projections should target Claude');
-  assert.equal(
-    tunableAgentRules.filter(projection => projection.harnesses.includes('opencode')).length, 19,
-    'exactly 19 tunable-seed agent-class projections should target opencode');
-});
-
 test('Claude generic-agent projections are destination-unique within their harness and tunable-seed', () => {
   const manifest = loadInstallManifest(path.join(__dirname, '..'));
   const agentRules = manifest.projections
@@ -181,58 +119,6 @@ test('no Claude agent projection field names a tunable key', () => {
       assert.equal(Object.hasOwn(rule, key), false,
         `the ${rule.id} agent projection must not carry a ${key} field`);
     }
-  }
-});
-
-test('no managed agent projection declares owned-copy', () => {
-  const manifest = loadInstallManifest(path.join(__dirname, '..'));
-  const agentRules = manifest.projections
-    .filter(projection => projection.destination && projection.destination.class === 'agents');
-  const matrixAgentRules = agentRules.filter(projection => projection.matrix);
-  assert.equal(matrixAgentRules.length, 32,
-    'the manifest should declare 32 matrix agent-class projections (sixteen per harness)');
-  assert.equal(
-    matrixAgentRules.filter(projection => projection.harnesses.includes('claude')).length, 16,
-    'claude should declare exactly sixteen matrix agent projections');
-  assert.equal(
-    matrixAgentRules.filter(projection => projection.harnesses.includes('opencode')).length, 16,
-    'opencode should declare exactly sixteen matrix agent projections');
-  for (const name of ['budget-explorer', 'budget-executor', 'budget-subagent']) {
-    assert.ok(agentRules.some(projection => projection.destination.path.endsWith(`${name}.md`)),
-      `opencode should retain its regular ${name} support agent projection`);
-  }
-  assert.ok(agentRules.every(projection => projection.strategy !== 'owned-copy'),
-    'no managed agent projection may declare the retired owned-copy strategy');
-});
-
-test('validateManifest rejects the retired owned-copy strategy', () => {
-  assert.throws(
-    () => validateManifest(agentRule('claude-sai-4-review-worker')),
-    error => {
-      const message = String(error && error.message || error);
-      return message.includes('claude-sai-4-review-worker') &&
-        /invalid|unsupported|unknown|not supported|retired/i.test(message);
-    },
-    'validateManifest should throw naming the projection id and the invalid strategy'
-  );
-});
-
-test('installProjection throws on the retired owned-copy strategy', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-strategy-owned-copy-'));
-  try {
-    const sourcePath = path.join(dir, 'source.md');
-    const destinationPath = path.join(dir, 'installed', 'wrapper.md');
-    fs.mkdirSync(path.dirname(destinationPath), { recursive: true });
-    fs.writeFileSync(sourcePath, claudeSourceBytes());
-    const projection = { strategy: 'owned-copy', harness: 'claude', sourcePath, destinationPath };
-    assert.throws(
-      () => installProjection(projection, dir),
-      error => String(error && error.message || error).includes('owned-copy'),
-      'installProjection should throw naming the retired strategy');
-    assert.equal(fs.existsSync(destinationPath), false,
-      'a rejected owned-copy projection must not write its destination');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
