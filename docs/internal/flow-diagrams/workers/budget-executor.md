@@ -47,6 +47,23 @@ final verification, final commit), [plan segment cycle](../coordinators/plan-cyc
 
 Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 40.0k; with every on-demand file: 84.9k.
 
+Raw `fetch.js` output:
+
+```text
+agents/budget-executor.md  (0.5k)
+  [skill] fetch
+  sai/policies/tool-access.md  (4.2k)
+  sai/policies/executor-agent.md  (3.4k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+    sai/policies/worker-report-transport.md  (12.1k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-author.md  (2.6k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
+```
+
 ```mermaid
 flowchart LR
     N0["agents/budget-executor.md (0.5k)"]
@@ -82,25 +99,6 @@ flowchart LR
 ```
 
 > **Links:** [fetch](../skills/fetch.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-agents/budget-executor.md  (0.5k)
-  [skill] fetch
-  sai/policies/tool-access.md  (4.2k)
-  sai/policies/executor-agent.md  (3.4k)
-    sai/policies/worker-lifecycle.md  (17.1k)
-    sai/policies/worker-report-transport.md  (12.1k)
-      sai/policies/tool-call-notes.md  (2.7k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
-```
-
-</details>
 
 ## Links
 

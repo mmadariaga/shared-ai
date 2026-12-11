@@ -95,6 +95,18 @@ gone, rebuild from disk and start the counters at zero.
 
 Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.5k; with every on-demand file: 65.6k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.7k chars
+sai/commands/plan/cycle.md  (19.5k)
+  sai/policies/obstacle-escalation.md  (6.4k)
+  sai/policies/worker-report-receiver.md  (18.9k)
+    sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/stage-machine.md  (12.5k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/plan/cycle.md (19.5k)<br/>segment cycle"]
@@ -116,20 +128,6 @@ flowchart LR
     class N4,N5 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.7k chars
-sai/commands/plan/cycle.md  (19.5k)
-  sai/policies/obstacle-escalation.md  (6.4k)
-  sai/policies/worker-report-receiver.md  (18.9k)
-    sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.5k)
-```
-
-</details>
 
 ## Links
 

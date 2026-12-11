@@ -36,18 +36,16 @@ flowchart TD
 
 Root: `skills/universal/safe-operations/SKILL.md`, installed as `skills/safe-operations/SKILL.md`. Always loaded: 2.0k; with every on-demand file: 2.0k.
 
-```mermaid
-flowchart LR
-    N0["skills/safe-operations/SKILL.md (2.0k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/safe-operations/SKILL.md  (2.0k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/safe-operations/SKILL.md (2.0k)"]
+```
 
 ## Links
 

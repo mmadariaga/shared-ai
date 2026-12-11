@@ -49,6 +49,21 @@ flowchart TD
 
 Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 24.9k; with every on-demand file: 24.9k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 25.1k chars
+sai/commands/design/worker.md  (5.2k)
+  sai/commands/plan/worker-common.md  (5.4k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    sai/policies/worker-report-author.md  (2.6k)
+      sai/policies/tool-call-notes.md  (2.7k)
+  sai/commands/design/steps/common.md  (3.8k)
+    sai/policies/glossary-format.md  (2.4k)
+    [skill] budget
+```
+
 ```mermaid
 flowchart LR
     N0["commands/design/worker.md (5.2k)"]
@@ -74,23 +89,6 @@ flowchart LR
 
 > **Links:** [budget](../skills/budget.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 25.1k chars
-sai/commands/design/worker.md  (5.2k)
-  sai/commands/plan/worker-common.md  (5.4k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    sai/policies/worker-report-author.md  (2.6k)
-      sai/policies/tool-call-notes.md  (2.7k)
-  sai/commands/design/steps/common.md  (3.8k)
-    sai/policies/glossary-format.md  (2.4k)
-    [skill] budget
-```
-
-</details>
 
 ## Links
 

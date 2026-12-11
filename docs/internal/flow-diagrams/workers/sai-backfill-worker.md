@@ -50,6 +50,32 @@ outside the execute order, git reads only.
 
 Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 84.3k; with every on-demand file: 142.2k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 18 nodes, 7 conditional, 2 skills, 0 unresolved, 142.2k chars
+sai/commands/backfill/worker.md  (14.8k)
+  sai/policies/verified-precondition-handback.md  (1.8k)
+  sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/stage-machine.md  (12.5k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.3k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/bounded-dispatch-retry.md  (1.8k)
+  [skill] budget
+  sai/commands/backfill/instructions.md  (30.5k)
+    sai/policies/issue-origin-preservation.md  (3.7k)
+      ? sai/policies/stage-machine-documents.md  (10.0k)
+    ? sai/policies/tool-results.md  (3.0k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  sai/policies/scenario-preservation.md  (3.2k)
+  sai/policies/backfill-draft-validation.md  (3.8k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/backfill/worker.md (14.8k)"]
@@ -102,34 +128,6 @@ flowchart LR
 
 > **Links:** [budget](../skills/budget.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 18 nodes, 7 conditional, 2 skills, 0 unresolved, 142.2k chars
-sai/commands/backfill/worker.md  (14.8k)
-  sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/worker-report-transport.md  (12.1k)
-    sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.5k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.3k)
-  sai/policies/public-chat.md  (7.1k)
-  sai/policies/bounded-dispatch-retry.md  (1.8k)
-  [skill] budget
-  sai/commands/backfill/instructions.md  (30.5k)
-    sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (10.0k)
-    ? sai/policies/tool-results.md  (3.0k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  sai/policies/scenario-preservation.md  (3.2k)
-  sai/policies/backfill-draft-validation.md  (3.8k)
-```
-
-</details>
 
 ## Links
 

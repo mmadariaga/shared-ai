@@ -62,6 +62,31 @@ expert's feedback goes to the design worker.
 
 Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 148.4k; with every on-demand file: 158.2k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 158.2k chars
+sai/commands/design/coordinator.md  (15.6k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  [skill] safe-operations
+  [skill] budget
+  sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/cache-warming.md  (27.3k)
+  sai/policies/stage-machine-steps.md  (5.6k)
+    sai/policies/stage-machine.md  (12.5k)
+  sai/commands/plan/cycle.md  (19.5k)
+    sai/policies/obstacle-escalation.md  (6.4k)
+    sai/policies/worker-report-receiver.md  (18.9k)
+  sai/orchestration/workers/bindings/design-worker.md  (2.6k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/policies/opencode-dispatch.md  (6.8k)
+  sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
+  ? sai/policies/tool-results.md  (3.0k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/design/coordinator.md (15.6k)<br/>design segment"]
@@ -116,33 +141,6 @@ flowchart LR
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [sai-2-red-worker](../workers/sai-2-red-worker.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 158.2k chars
-sai/commands/design/coordinator.md  (15.6k)
-  sai/policies/public-chat.md  (7.1k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  [skill] safe-operations
-  [skill] budget
-  sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/cache-warming.md  (27.3k)
-  sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.5k)
-  sai/commands/plan/cycle.md  (19.5k)
-    sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/worker-report-receiver.md  (18.9k)
-  sai/orchestration/workers/bindings/design-worker.md  (2.6k)
-    sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/policies/opencode-dispatch.md  (6.8k)
-  sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
-  ? sai/policies/tool-results.md  (3.0k)
-```
-
-</details>
 
 ## Links
 

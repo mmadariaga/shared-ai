@@ -43,18 +43,16 @@ flowchart TD
 
 Root: `skills/universal/new-change-branch/SKILL.md`, installed as `skills/new-change-branch/SKILL.md`. Always loaded: 8.3k; with every on-demand file: 8.3k.
 
-```mermaid
-flowchart LR
-    N0["skills/new-change-branch/SKILL.md (8.3k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/new-change-branch/SKILL.md  (8.3k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/new-change-branch/SKILL.md (8.3k)"]
+```
 
 ## Links
 

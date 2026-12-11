@@ -49,6 +49,25 @@ modified_tests: [{path, reason}]
 
 Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.3k; with every on-demand file: 75.7k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 75.6k chars
+sai/commands/design/red-worker.md  (4.5k)
+  sai/commands/implement/worker-common.md  (5.5k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    sai/policies/repository-artifact-scope.md  (1.5k)
+    sai/policies/code-quality-priority-stack.md  (1.7k)
+    sai/policies/worker-report-author.md  (2.6k)
+      sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/policies/worker-report-transport.md  (12.1k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/design/red-worker.md (4.5k)"]
@@ -86,27 +105,6 @@ flowchart LR
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 75.6k chars
-sai/commands/design/red-worker.md  (4.5k)
-  sai/commands/implement/worker-common.md  (5.5k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    sai/policies/repository-artifact-scope.md  (1.5k)
-    sai/policies/code-quality-priority-stack.md  (1.7k)
-    sai/policies/worker-report-author.md  (2.6k)
-      sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (12.1k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
-```
-
-</details>
 
 ## Links
 

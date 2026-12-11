@@ -34,18 +34,16 @@ workers.
 
 Root: `skills/universal/token-efficient-languages/SKILL.md`, installed as `skills/token-efficient-languages/SKILL.md`. Always loaded: 0.9k; with every on-demand file: 0.9k.
 
-```mermaid
-flowchart LR
-    N0["skills/token-efficient-languages/SKILL.md (0.9k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/token-efficient-languages/SKILL.md  (0.9k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/token-efficient-languages/SKILL.md (0.9k)"]
+```
 
 ## Links
 

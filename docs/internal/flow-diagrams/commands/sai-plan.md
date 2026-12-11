@@ -157,6 +157,46 @@ sequenceDiagram
 
 Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.9k; with every on-demand file: 305.1k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 305.1k chars
+commands/sai-plan.md  (0.8k)
+  [skill] fetch
+  sai/commands/plan/coordinator.md  (25.5k)
+    sai/policies/public-chat.md  (7.1k)
+    sai/policies/tool-resolution.md  (7.7k)
+      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/cache-warming.md  (27.3k)
+    sai/commands/plan/cycle.md  (19.5k)
+      sai/policies/obstacle-escalation.md  (6.4k)
+      sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/commands/plan/issue-import.md  (6.6k)
+      ? sai/policies/backlog-implementation-start.md  (11.5k)
+    ? sai/policies/adversarial-expert-review.md  (27.1k)
+      ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+        ? sai/policies/worker-lifecycle.md  (17.1k)
+        ? sai/policies/opencode-dispatch.md  (6.8k)
+      ? sai/policies/stage-machine-documents.md  (10.0k)
+        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/tool-results.md  (3.0k)
+    ? sai/commands/spec/coordinator.md  (9.0k)
+      ? sai/policies/remember.md  (2.8k)
+        ? [skill] token-efficient-languages
+      ? [skill] safe-operations
+      ? [skill] budget
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/issue-format.md  (23.8k)
+      ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
+      ? sai/policies/block-hygiene-judgment.md  (3.9k)
+    ? sai/commands/design/coordinator.md  (15.6k)
+      ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
+      ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
+    ? sai/policies/change-telemetry.md  (15.9k)
+    ? sai/commands/plan/publication.md  (5.0k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/sai-plan.md (0.8k)"]
@@ -247,48 +287,6 @@ flowchart LR
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [sai-2-red-worker](../workers/sai-2-red-worker.md) ·
 > [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 305.1k chars
-commands/sai-plan.md  (0.8k)
-  [skill] fetch
-  sai/commands/plan/coordinator.md  (25.5k)
-    sai/policies/public-chat.md  (7.1k)
-    sai/policies/tool-resolution.md  (7.7k)
-      sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/cache-warming.md  (27.3k)
-    sai/commands/plan/cycle.md  (19.5k)
-      sai/policies/obstacle-escalation.md  (6.4k)
-      sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/commands/plan/issue-import.md  (6.6k)
-      ? sai/policies/backlog-implementation-start.md  (11.5k)
-    ? sai/policies/adversarial-expert-review.md  (27.1k)
-      ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
-        ? sai/policies/worker-lifecycle.md  (17.1k)
-        ? sai/policies/opencode-dispatch.md  (6.8k)
-      ? sai/policies/stage-machine-documents.md  (10.0k)
-        ? sai/policies/stage-machine.md  (12.5k)
-        ? sai/policies/tool-results.md  (3.0k)
-    ? sai/commands/spec/coordinator.md  (9.0k)
-      ? sai/policies/remember.md  (2.8k)
-        ? [skill] token-efficient-languages
-      ? [skill] safe-operations
-      ? [skill] budget
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/issue-format.md  (23.8k)
-      ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
-      ? sai/policies/block-hygiene-judgment.md  (3.9k)
-    ? sai/commands/design/coordinator.md  (15.6k)
-      ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
-      ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
-    ? sai/policies/change-telemetry.md  (15.9k)
-    ? sai/commands/plan/publication.md  (5.0k)
-```
-
-</details>
 
 ## Links
 

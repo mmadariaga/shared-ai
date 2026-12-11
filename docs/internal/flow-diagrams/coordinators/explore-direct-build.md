@@ -181,6 +181,53 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.9k; with every on-demand file: 328.3k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.0k chars
+sai/commands/explore/direct-build-coordinator.md  (66.6k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  [skill] safe-operations
+  [skill] budget-executor
+  sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/command-execution.md  (5.1k)
+  sai/policies/no-commit-guard.md  (11.2k)
+  sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/stage-machine-steps.md  (5.6k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.3k)
+  sai/policies/stage-machine.md  (12.5k)
+  sai/policies/stage-machine-documents.md  (10.0k)
+  sai/policies/stage-machine-direct-build.md  (1.4k)
+  sai/policies/repository-artifact-scope.md  (1.5k)
+  sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+  sai/policies/slice-path-scope.md  (3.9k)
+  sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
+  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/test-execution.md  (15.4k)
+  ? sai/policies/implementation-closing-report.md  (4.5k)
+  ? sai/commands/explore/direct-build-resume.md  (4.6k)
+  ? sai/policies/adversarial-expert-review.md  (27.1k)
+    ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+      ? sai/policies/opencode-dispatch.md  (6.8k)
+  ? sai/policies/obstacle-escalation.md  (6.4k)
+  ? sai/policies/backlog-implementation-start.md  (11.5k)
+  ? sai/policies/issue-origin-preservation.md  (3.7k)
+  ? sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
+  ? sai/policies/scenario-preservation.md  (3.2k)
+  ? sai/policies/backfill-draft-validation.md  (3.8k)
+  ? sai/policies/adr-ddr-criteria.md  (1.9k)
+  ? sai/policies/decision-record-creation.md  (5.0k)
+  ? sai/commands/explore/direct-build-expert-review.md  (5.3k)
+  ? sai/policies/change-telemetry.md  (15.9k)
+  ? sai/commands/build/publication.md  (5.7k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/explore/direct-build-coordinator.md (66.6k)"]
@@ -280,55 +327,6 @@ flowchart LR
 > [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
 > [sai-direct-build-worker](../workers/sai-direct-build-worker.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.0k chars
-sai/commands/explore/direct-build-coordinator.md  (66.6k)
-  sai/policies/public-chat.md  (7.1k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  [skill] safe-operations
-  [skill] budget-executor
-  sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/command-execution.md  (5.1k)
-  sai/policies/no-commit-guard.md  (11.2k)
-  sai/policies/worker-report-transport.md  (12.1k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.3k)
-  sai/policies/stage-machine.md  (12.5k)
-  sai/policies/stage-machine-documents.md  (10.0k)
-  sai/policies/stage-machine-direct-build.md  (1.4k)
-  sai/policies/repository-artifact-scope.md  (1.5k)
-  sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
-    sai/policies/worker-lifecycle.md  (17.1k)
-  sai/policies/slice-path-scope.md  (3.9k)
-  sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
-  ? sai/policies/tool-results.md  (3.0k)
-  ? sai/policies/test-execution.md  (15.4k)
-  ? sai/policies/implementation-closing-report.md  (4.5k)
-  ? sai/commands/explore/direct-build-resume.md  (4.6k)
-  ? sai/policies/adversarial-expert-review.md  (27.1k)
-    ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
-      ? sai/policies/opencode-dispatch.md  (6.8k)
-  ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/backlog-implementation-start.md  (11.5k)
-  ? sai/policies/issue-origin-preservation.md  (3.7k)
-  ? sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
-  ? sai/policies/scenario-preservation.md  (3.2k)
-  ? sai/policies/backfill-draft-validation.md  (3.8k)
-  ? sai/policies/adr-ddr-criteria.md  (1.9k)
-  ? sai/policies/decision-record-creation.md  (5.0k)
-  ? sai/commands/explore/direct-build-expert-review.md  (5.3k)
-  ? sai/policies/change-telemetry.md  (15.9k)
-  ? sai/commands/build/publication.md  (5.7k)
-```
-
-</details>
 
 ## Links
 

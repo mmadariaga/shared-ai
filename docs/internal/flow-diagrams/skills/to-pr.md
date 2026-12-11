@@ -77,15 +77,13 @@ The publication answer itself is collected upstream: for `/sai-explore`, by
 
 Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 21.1k; with every on-demand file: 21.1k.
 
-```mermaid
-flowchart LR
-    N0["skills/to-pr/SKILL.md (21.1k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/to-pr/SKILL.md  (21.1k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/to-pr/SKILL.md (21.1k)"]
+```

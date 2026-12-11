@@ -43,18 +43,16 @@ follows `Fetch` lines only; flows reached through a state machine's
 
 Root: `skills/claude/fetch/SKILL.md`, installed as `skills/fetch/SKILL.md`. Always loaded: 11.7k; with every on-demand file: 11.7k.
 
-```mermaid
-flowchart LR
-    N0["skills/fetch/SKILL.md (11.7k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/fetch/SKILL.md  (11.7k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/fetch/SKILL.md (11.7k)"]
+```
 
 ## Links
 

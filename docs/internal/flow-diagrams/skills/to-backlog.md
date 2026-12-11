@@ -75,15 +75,13 @@ flowchart TD
 
 Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 12.6k; with every on-demand file: 12.6k.
 
-```mermaid
-flowchart LR
-    N0["skills/to-backlog/SKILL.md (12.6k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/to-backlog/SKILL.md  (12.6k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/to-backlog/SKILL.md (12.6k)"]
+```

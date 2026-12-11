@@ -103,11 +103,11 @@ install. The section holds:
 
 - **Root and totals:** the page's root file, what is always loaded, and the
   total with every on-demand file.
+- **Raw tree:** the `fetch.js` text output, already-listed repeats dropped.
 - **Load diagram:** the root, an *Always loaded* frame with every `Fetch`
   file, and an *On demand (Fetch?)* frame, dashed, with every `Fetch?` file.
   Each box carries its size and, for a known file, its role; each conditional
   edge carries its trigger. Every file of the tree appears in it.
-- **Generated tree:** the `fetch.js` text tree, folded in a `<details>` block.
 
 A `Fetch?` load that belongs to one step of the flow is marked at that step too,
 with the on-demand border.

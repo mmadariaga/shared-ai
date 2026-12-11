@@ -54,18 +54,16 @@ flowchart TD
 
 Root: `sai/commands/adversarial-expert-review/worker.md`, installed as `sai/commands/adversarial-expert-review/worker.md`. Always loaded: 9.3k; with every on-demand file: 9.3k.
 
-```mermaid
-flowchart LR
-    N0["commands/adversarial-expert-review/worker.md (9.3k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 sai/commands/adversarial-expert-review/worker.md  (9.3k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["commands/adversarial-expert-review/worker.md (9.3k)"]
+```
 
 ## Links
 

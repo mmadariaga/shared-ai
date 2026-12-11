@@ -53,6 +53,33 @@ flowchart TD
 
 Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 163.0k; with every on-demand file: 186.7k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 186.9k chars
+sai/commands/spec/coordinator.md  (9.0k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  [skill] safe-operations
+  [skill] budget
+  sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/cache-warming.md  (27.3k)
+  sai/policies/stage-machine-steps.md  (5.6k)
+    sai/policies/stage-machine.md  (12.5k)
+  sai/commands/plan/cycle.md  (19.5k)
+    sai/policies/obstacle-escalation.md  (6.4k)
+    sai/policies/worker-report-receiver.md  (18.9k)
+  sai/policies/issue-format.md  (23.8k)
+  sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/policies/opencode-dispatch.md  (6.8k)
+  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/block-hygiene-judgment.md  (3.9k)
+    ? sai/policies/stage-machine-documents.md  (10.0k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/spec/coordinator.md (9.0k)<br/>spec segment"]
@@ -110,35 +137,6 @@ flowchart LR
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 186.9k chars
-sai/commands/spec/coordinator.md  (9.0k)
-  sai/policies/public-chat.md  (7.1k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  [skill] safe-operations
-  [skill] budget
-  sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/cache-warming.md  (27.3k)
-  sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.5k)
-  sai/commands/plan/cycle.md  (19.5k)
-    sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/worker-report-receiver.md  (18.9k)
-  sai/policies/issue-format.md  (23.8k)
-  sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
-    sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/policies/opencode-dispatch.md  (6.8k)
-  ? sai/policies/tool-results.md  (3.0k)
-  ? sai/policies/block-hygiene-judgment.md  (3.9k)
-    ? sai/policies/stage-machine-documents.md  (10.0k)
-```
-
-</details>
 
 ## Links
 

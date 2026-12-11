@@ -70,15 +70,13 @@ The loaded item then enters `/sai-explore` through `steps/issue-intake.md`
 
 Root: `skills/universal/from-backlog/SKILL.md`, installed as `skills/from-backlog/SKILL.md`. Always loaded: 5.0k; with every on-demand file: 5.0k.
 
-```mermaid
-flowchart LR
-    N0["skills/from-backlog/SKILL.md (5.0k)"]
-```
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
+Raw `fetch.js` output:
 
 ```text
 skills/from-backlog/SKILL.md  (5.0k)
 ```
 
-</details>
+```mermaid
+flowchart LR
+    N0["skills/from-backlog/SKILL.md (5.0k)"]
+```

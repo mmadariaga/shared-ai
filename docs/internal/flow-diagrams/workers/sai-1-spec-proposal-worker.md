@@ -59,6 +59,26 @@ plus `research_files` on `completed`.
 
 Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 34.8k; with every on-demand file: 60.3k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 60.4k chars
+sai/commands/spec/worker.md  (7.1k)
+  sai/commands/plan/worker-common.md  (5.4k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    sai/policies/worker-report-author.md  (2.6k)
+      sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/bounded-dispatch-retry.md  (1.8k)
+  sai/commands/spec/steps/common.md  (6.3k)
+    sai/policies/glossary-format.md  (2.4k)
+    [skill] budget-ro
+  sai/policies/issue-origin-preservation.md  (3.7k)
+    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/stage-machine-documents.md  (10.0k)
+      ? sai/policies/stage-machine.md  (12.5k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/spec/worker.md (7.1k)"]
@@ -99,28 +119,6 @@ flowchart LR
 
 > **Links:** [budget](../skills/budget.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 60.4k chars
-sai/commands/spec/worker.md  (7.1k)
-  sai/commands/plan/worker-common.md  (5.4k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    sai/policies/worker-report-author.md  (2.6k)
-      sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/bounded-dispatch-retry.md  (1.8k)
-  sai/commands/spec/steps/common.md  (6.3k)
-    sai/policies/glossary-format.md  (2.4k)
-    [skill] budget-ro
-  sai/policies/issue-origin-preservation.md  (3.7k)
-    ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/stage-machine-documents.md  (10.0k)
-      ? sai/policies/stage-machine.md  (12.5k)
-```
-
-</details>
 
 ## Links
 

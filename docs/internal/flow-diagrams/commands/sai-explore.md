@@ -417,6 +417,49 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 92.5k; with every on-demand file: 227.8k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.8k chars
+commands/sai-explore.md  (0.9k)
+  [skill] fetch
+  sai/commands/explore/body.md  (9.6k)
+    sai/policies/verified-precondition-handback.md  (1.8k)
+    sai/policies/public-chat.md  (7.1k)
+    sai/policies/tool-access.md  (4.2k)
+    sai/policies/prereqs-paths.md  (0.8k)
+    sai/policies/prereqs-check.md  (1.9k)
+    [skill] safe-operations
+    [skill] budget
+    sai/commands/explore/instructions.md  (13.1k)
+      sai/commands/explore/steps/common.md  (19.1k)
+        ? sai/commands/explore/steps/issue-intake.md  (19.9k)
+          ? sai/policies/issue-origin-preservation.md  (3.7k)
+            ? sai/policies/stage-machine-documents.md  (10.0k)
+        ? sai/commands/explore/steps/resume.md  (1.6k)
+        ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
+        ? sai/commands/explore/steps/poc-entry.md  (5.4k)
+      sai/policies/stage-machine.md  (12.5k)
+        sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/stage-machine-explore.md  (6.3k)
+      ? sai/policies/explore-agent.md  (11.2k)
+        ? sai/policies/worker-report-transport.md  (12.1k)
+          ? sai/policies/stage-machine-steps.md  (5.6k)
+          ? sai/policies/worker-report-author.md  (2.6k)
+          ? sai/policies/worker-report-receiver.md  (18.9k)
+          ? sai/policies/worker-report-budget.md  (5.3k)
+        ? sai/policies/tool-results.md  (3.0k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    sai/policies/question-context.md  (2.0k)
+    sai/policies/tool-resolution.md  (7.7k)
+    ? sai/policies/obstacle-escalation.md  (6.4k)
+    ? sai/policies/investigation-batch.md  (2.4k)
+    ? sai/commands/explore/steps/explorer-dispatch.md  (3.2k)
+    ? sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/commands/explore/steps/issue-url-import.md  (3.6k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/sai-explore.md (0.9k)"]
@@ -505,51 +548,6 @@ flowchart LR
 > [fetch](../skills/fetch.md) ·
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.8k chars
-commands/sai-explore.md  (0.9k)
-  [skill] fetch
-  sai/commands/explore/body.md  (9.6k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
-    sai/policies/tool-access.md  (4.2k)
-    sai/policies/prereqs-paths.md  (0.8k)
-    sai/policies/prereqs-check.md  (1.9k)
-    [skill] safe-operations
-    [skill] budget
-    sai/commands/explore/instructions.md  (13.1k)
-      sai/commands/explore/steps/common.md  (19.1k)
-        ? sai/commands/explore/steps/issue-intake.md  (19.9k)
-          ? sai/policies/issue-origin-preservation.md  (3.7k)
-            ? sai/policies/stage-machine-documents.md  (10.0k)
-        ? sai/commands/explore/steps/resume.md  (1.6k)
-        ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
-        ? sai/commands/explore/steps/poc-entry.md  (5.4k)
-      sai/policies/stage-machine.md  (12.5k)
-        sai/policies/tool-call-notes.md  (2.7k)
-      sai/policies/stage-machine-explore.md  (6.3k)
-      ? sai/policies/explore-agent.md  (11.2k)
-        ? sai/policies/worker-report-transport.md  (12.1k)
-          ? sai/policies/stage-machine-steps.md  (5.6k)
-          ? sai/policies/worker-report-author.md  (2.6k)
-          ? sai/policies/worker-report-receiver.md  (18.9k)
-          ? sai/policies/worker-report-budget.md  (5.3k)
-        ? sai/policies/tool-results.md  (3.0k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    sai/policies/question-context.md  (2.0k)
-    sai/policies/tool-resolution.md  (7.7k)
-    ? sai/policies/obstacle-escalation.md  (6.4k)
-    ? sai/policies/investigation-batch.md  (2.4k)
-    ? sai/commands/explore/steps/explorer-dispatch.md  (3.2k)
-    ? sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/commands/explore/steps/issue-url-import.md  (3.6k)
-```
-
-</details>
 
 ## Links
 

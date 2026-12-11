@@ -58,6 +58,24 @@ Also in force: **§ Decision-record index** (current vs. historical ADR/DDR),
 
 Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 47.8k; with every on-demand file: 95.7k.
 
+Raw `fetch.js` output:
+
+```text
+agents/budget-explorer.md  (0.5k)
+  [skill] fetch
+  sai/policies/explore-agent.md  (11.2k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+    sai/policies/worker-report-transport.md  (12.1k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-author.md  (2.6k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
+    sai/policies/tool-access.md  (4.2k)
+    ? sai/policies/tool-results.md  (3.0k)
+```
+
 ```mermaid
 flowchart LR
     N0["agents/budget-explorer.md (0.5k)"]
@@ -95,26 +113,6 @@ flowchart LR
 ```
 
 > **Links:** [fetch](../skills/fetch.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-agents/budget-explorer.md  (0.5k)
-  [skill] fetch
-  sai/policies/explore-agent.md  (11.2k)
-    sai/policies/worker-lifecycle.md  (17.1k)
-    sai/policies/worker-report-transport.md  (12.1k)
-      sai/policies/tool-call-notes.md  (2.7k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
-    sai/policies/tool-access.md  (4.2k)
-    ? sai/policies/tool-results.md  (3.0k)
-```
-
-</details>
 
 ## Links
 

@@ -40,6 +40,15 @@ flowchart LR
 
 Root: `skills/universal/budget/SKILL.md`, installed as `skills/budget/SKILL.md`. Always loaded: 0.6k; with every on-demand file: 0.6k.
 
+Raw `fetch.js` output:
+
+```text
+skills/budget/SKILL.md  (0.6k)
+  [skill] budget-explorer
+  [skill] budget-executor
+  [skill] budget-subagent
+```
+
 ```mermaid
 flowchart LR
     N0["skills/budget/SKILL.md (0.6k)"]
@@ -56,17 +65,6 @@ flowchart LR
 > **Links:** [budget-executor](../workers/budget-executor.md) ·
 > [budget-explorer](../workers/budget-explorer.md) ·
 > [budget-subagent](../workers/budget-subagent.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-skills/budget/SKILL.md  (0.6k)
-  [skill] budget-explorer
-  [skill] budget-executor
-  [skill] budget-subagent
-```
-
-</details>
 
 ## Links
 

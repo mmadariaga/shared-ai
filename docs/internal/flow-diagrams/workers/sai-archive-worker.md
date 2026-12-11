@@ -40,6 +40,32 @@ flowchart TD
 
 Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 74.9k; with every on-demand file: 132.8k.
 
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 19 nodes, 7 conditional, 1 skills, 0 unresolved, 132.9k chars
+sai/commands/archive/worker.md  (12.6k)
+  sai/policies/verified-precondition-handback.md  (1.8k)
+  sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/stage-machine.md  (12.5k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.3k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/commands/archive/instructions.md  (3.6k)
+    sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/issue-origin-preservation.md  (3.7k)
+      ? sai/policies/stage-machine-documents.md  (10.0k)
+    ? sai/policies/tool-results.md  (3.0k)
+  sai/commands/archive/retirement-declaration.md  (5.7k)
+    sai/policies/command-execution.md  (5.1k)
+  [skill] safe-operations
+  sai/policies/commit-rules.md  (10.2k)
+  sai/policies/foreign-index-preservation.md  (2.6k)
+```
+
 ```mermaid
 flowchart LR
     N0["commands/archive/worker.md (12.6k)"]
@@ -91,34 +117,6 @@ flowchart LR
 ```
 
 > **Links:** [safe-operations](../skills/safe-operations.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-graph: 1 entries, 19 nodes, 7 conditional, 1 skills, 0 unresolved, 132.9k chars
-sai/commands/archive/worker.md  (12.6k)
-  sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/worker-report-transport.md  (12.1k)
-    sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.5k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.3k)
-  sai/policies/public-chat.md  (7.1k)
-  sai/commands/archive/instructions.md  (3.6k)
-    sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (10.0k)
-    ? sai/policies/tool-results.md  (3.0k)
-  sai/commands/archive/retirement-declaration.md  (5.7k)
-    sai/policies/command-execution.md  (5.1k)
-  [skill] safe-operations
-  sai/policies/commit-rules.md  (10.2k)
-  sai/policies/foreign-index-preservation.md  (2.6k)
-```
-
-</details>
 
 ## Links
 

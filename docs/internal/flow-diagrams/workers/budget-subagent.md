@@ -39,6 +39,23 @@ flowchart TD
 
 Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 38.9k; with every on-demand file: 83.8k.
 
+Raw `fetch.js` output:
+
+```text
+agents/budget-subagent.md  (0.6k)
+  [skill] fetch
+  sai/policies/tool-access.md  (4.2k)
+  sai/policies/worker-lifecycle.md  (17.1k)
+  sai/policies/budget-agent.md  (2.2k)
+    sai/policies/worker-report-transport.md  (12.1k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-author.md  (2.6k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
+```
+
 ```mermaid
 flowchart LR
     N0["agents/budget-subagent.md (0.6k)"]
@@ -74,25 +91,6 @@ flowchart LR
 ```
 
 > **Links:** [fetch](../skills/fetch.md)
-
-<details><summary>Generated tree (<code>fetch.js</code>)</summary>
-
-```text
-agents/budget-subagent.md  (0.6k)
-  [skill] fetch
-  sai/policies/tool-access.md  (4.2k)
-  sai/policies/worker-lifecycle.md  (17.1k)
-  sai/policies/budget-agent.md  (2.2k)
-    sai/policies/worker-report-transport.md  (12.1k)
-      sai/policies/tool-call-notes.md  (2.7k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
-```
-
-</details>
 
 ## Links
 

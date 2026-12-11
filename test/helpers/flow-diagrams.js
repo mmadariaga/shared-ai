@@ -419,22 +419,18 @@ function loadSection(page) {
     `Root: \`${repoRoot}\`, installed as \`${installed(repoRoot)}\`. Always loaded: ${always.toFixed(1)}k;`
       + ` with every on-demand file: ${all.toFixed(1)}k.`,
     '',
-    ...out,
-  ];
-  if (targets.length) {
-    section.push('', `> **Links:** ${targets.map((t) => `[${path.posix.basename(t, '.md')}](${relLink(page, t)})`).join(' ·\n> ')}`);
-  }
-  section.push(
-    '',
-    '<details><summary>Generated tree (<code>fetch.js</code>)</summary>',
+    'Raw `fetch.js` output:',
     '',
     '```text',
     ...(summary ? [summary] : []),
     ...lines,
     '```',
     '',
-    '</details>',
-  );
+    ...out,
+  ];
+  if (targets.length) {
+    section.push('', `> **Links:** ${targets.map((t) => `[${path.posix.basename(t, '.md')}](${relLink(page, t)})`).join(' ·\n> ')}`);
+  }
   return `${section.join('\n')}\n`;
 }
 
