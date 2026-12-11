@@ -5,7 +5,7 @@
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
 | Size | Always loaded: 160.6k; with every on-demand file: 217.9k. |
 | Card | `sai/commands/implement/coordinator.md` |
-| Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; `/sai-deep-review` *(not yet diagrammed)* as its fix segment (with **Composition reports**) |
+| Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (always), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |
 | State machines | `implement-run@1` (key `implement-{name}`), `red-steps@1`, `green-steps@1` |
 | Step files | `sai/commands/implement/steps/red-step.md`, `green-step.md` (sent as `next.follow` pointers, never fetched here) |
@@ -292,4 +292,4 @@ flowchart LR
 | `/sai-build` (command) | [commands/sai-build.md](../commands/sai-build.md) |
 | `sai-3-green-worker`, `sai-3-red-worker` | [sai-3-green-worker](../workers/sai-3-green-worker.md) · [sai-3-red-worker](../workers/sai-3-red-worker.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
-| `/sai-deep-review` (fix segment caller) | *(not yet diagrammed)* |
+| `/sai-deep-review` coordinator (fix segment caller) | [coordinators/sai-deep-review.md](sai-deep-review.md) |

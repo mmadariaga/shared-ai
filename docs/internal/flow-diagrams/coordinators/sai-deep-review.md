@@ -1,0 +1,330 @@
+# `/sai-deep-review` coordinator
+
+| | |
+|---|---|
+| Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
+| Size | Always loaded: 281.7k; with every on-demand file: 365.6k. |
+| Card | `sai/commands/deep-review/coordinator.md` |
+| Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
+| Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-review-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
+| State machine | `implement-run@1`, session key `implement-{name}`, `build_owner` `deep-review`; closed at the completed Close |
+| Command page | [commands/sai-deep-review.md](../commands/sai-deep-review.md) (wrapper, Start round) |
+
+## Role
+
+Chains seven segments in one session: review, triage, parallel audits,
+Assessment pass, fix segment, expert stage, decision records and final commit.
+Every segment's commit is a temporary commit that advances `build_head`; the
+final commit squashes them all from `build_base`. An interrupted run resumes
+from the reports and temporary commits it already has (§ Re-entry).
+
+## 1. Segments
+
+```mermaid
+flowchart TD
+    subgraph SEG["coordinator.md (38.0k) › § Segments"]
+        G1[["🔗 1. Review segment<br/>review/coordinator.md (13.5k): review.md"]]
+        G1 -->|"outcome: no-changes"| CLOSE
+        G1 --> G2[["🔗 2. Triage (section 2)"]]
+        G2 --> G3[["🔗 3. Audits, in parallel (section 2)"]]
+        G3 --> G4[["🔗 4. Assessment pass (section 3)"]]
+        G4 -->|"no open fixable finding"| G7
+        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (52.6k), Composition reports"]]
+        G5 --> G6[["🔗 6. Expert stage (section 4)"]]
+        G6 --> G7[["🔗 7. Decision records and final verification (section 4)"]]
+        G7 --> CLOSE["§ Close<br/>Deep review done."]
+    end
+```
+
+A segment starts only when the previous one completed. Segment 1 or 5 ending
+blocked, stopped, or with a failed precondition ends the run with no closing
+line; under `--unattended` an escalation takes the stop path and keeps the
+temporary commits.
+
+> **Links:** [review segment](review-segment.md) ·
+> [implement segment](implement-segment.md) ·
+> [section 2](#2-triage-and-audits) · [section 3](#3-assessment-pass) ·
+> [section 4](#4-fix-expert-stage-and-final-commit)
+
+## 2. Triage and audits
+
+```mermaid
+flowchart TD
+    subgraph TR["coordinator.md (38.0k) › § Triage"]
+        T1["Read the three **Surface touched:** values of review.md"]
+        T1 --> T2{"Yes / No / illegible"}
+        T2 -->|"Yes and selected at Start"| ACT["Activated, fixed order:<br/>security → performance → accessibility"]
+        T2 -->|"illegible"| WARN["Warning line, audit does not run"]
+        T1 -->|"review.md missing, none legible"| EC["¶ Error close (end, no closing line)"]
+    end
+    ACT --> URL
+    subgraph AU["coordinator.md (38.0k) › § Audits"]
+        URL(["¶ Accessibility URL<br/>--runtime without --url, not --unattended"])
+        URL --> PC["🔗 ¶ Parallel cycles<br/>audit/coordinator.md (15.3k) read by section · one binding per audit ·<br/>all creations in one same-turn batch"]
+        PC --> WK["🔗 sai-5-security-worker · sai-6-performance-worker ·<br/>sai-7-accessibility-worker run in parallel"]
+        WK --> SER["Coordinator serializes: receive, sai-state emit,<br/>verify, commit, in the fixed order"]
+        SER --> TC[("temporary commit of {audit} · emit build_head")]
+        WK -.->|"needs_input"| DIFF["¶ Differences from the standalone audit<br/>answer from artifacts, ask only that audit,<br/>--unattended: best reading as assumption"]
+        WK -.->|"failed / budget exhausted"| FAIL["Audit recorded failed, others finish"]
+    end
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class PC,WK,DIFF subagent
+```
+
+> **Links:** [audit cycle](audit-cycle.md) ·
+> [sai-5-security-worker](../workers/sai-5-security-worker.md) ·
+> [sai-6-performance-worker](../workers/sai-6-performance-worker.md) ·
+> [sai-7-accessibility-worker](../workers/sai-7-accessibility-worker.md)
+
+## 3. Assessment pass
+
+The reports of the run are `review.md` plus each audit that completed (or whose
+report a rerun reused). Fixable, open, Question, and the marks mean what
+`finding-state.md` says.
+
+```mermaid
+flowchart TD
+    subgraph FX["coordinator.md (38.0k) › § Fixing"]
+        ST{"¶ Startable check<br/>proposal, tasks, specs or skip_specs?"}
+        ST -->|no| CL["No Assessment, no fix: Close names the missing artifacts"]
+    end
+    ST -->|yes| ANS
+    subgraph AP["coordinator.md (38.0k) › § Fixing › § Assessment pass"]
+        ANS{"Expert review answer"}
+        ANS -->|no| SELF["¶ Under no<br/>coordinator judges each unmarked fixable finding"]
+        ANS -->|"auto / ask"| E1["1. Copy ignored reports into the build dir"]
+        E1 --> E2["🔗 2. sai-adversarial-expert-review-worker<br/>Mode: assessment, Product = Allowed write paths = the reports"]
+        E2 --> E3["3. Check the changes: only EXCLUDED marks the findings name<br/>(undo anything else = obstacle)"]
+        E3 --> E4["4. Verify each finding against the reports"]
+        E4 --> E6(["6. Under ask: keep / lift all / name identifiers"])
+        E6 --> E7["7. Dispose the Assessment expert"]
+        SELF --> COM
+        E7 --> COM["¶ Commits<br/>temporary commit of assessment per marked report"]
+        COM --> NX{"¶ Next<br/>unmarked fixable findings > 0?"}
+    end
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class E2 subagent
+```
+
+A missing, invalid, or failed expert report (E13) stops the run with no final
+commit; the coordinator never falls back to its own pass.
+
+> **Links:** [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+
+## 4. Fix, expert stage, and final commit
+
+```mermaid
+flowchart TD
+    subgraph FS["coordinator.md (38.0k) › § Fixing › § Fix segment"]
+        F1["🔗 implement/coordinator.md (52.6k) with --expert-review no<br/>Composition reports = the run's reports"]
+        F1 --> F2["Record expert_review again after its Start 5 ·<br/>FIXED marks · ratings block · no decision records"]
+    end
+    F2 --> XS
+    subgraph EX["coordinator.md (38.0k) › § Expert stage"]
+        XS{"Answer"}
+        XS -->|no| SK[("expert_review_checkpoint skipped")]
+        XS -->|"auto / ask"| XR["🔗 build/expert-review-checkpoint.md (9.8k) § Expert stage<br/>expert vs the kept sai-3-green-worker · no review stage"]
+        XR --> XD[("temporary commit of expert stage ·<br/>expert_review_checkpoint done")]
+    end
+    SK & XD --> D1
+    subgraph DF["coordinator.md (38.0k) › § Decision records and final commit"]
+        D1["1. Decision records<br/>decision-record-creation.md (5.0k), left uncommitted"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (21.7k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
+        D2 --> D3[("3. emit build_reset")]
+    end
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class XR,D2 subagent
+```
+
+The final commit adds every report of the run, the marks, and the ratings block
+to the squashed product paths and decision records.
+
+> **Links:** [implement segment](implement-segment.md) ·
+> [`/sai-build` coordinator](sai-build.md) ·
+> [sai-3-green-worker](../workers/sai-3-green-worker.md)
+
+## 5. Re-entry
+
+```mermaid
+flowchart TD
+    subgraph RE["coordinator.md (38.0k) › § Re-entry"]
+        R1["1. Answer and base<br/>recorded expert_review and build_base reused"]
+        R1 --> R2{"2. Review<br/>review.md legible?"}
+        R2 -->|yes| R3["reuse it, no review"]
+        R2 -->|no| R4["review runs again"]
+        R3 & R4 --> R5["3. Audits<br/>an activated audit with a report keeps it"]
+        R5 --> R6["4. Assessment<br/>only findings with no EXCLUDED or FIXED mark"]
+        R6 --> R7["5. Fix segment and expert stage<br/>implement § Resuming · checkpoint recorded → skip"]
+        R7 --> R8["6. Build state<br/>base no longer an ancestor → start over"]
+    end
+```
+
+A rerun trusts a legible `review.md`; deleting it forces a fresh review.
+
+> **Links:** none beyond this page.
+
+## Load tree
+
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 281.7k; with every on-demand file: 365.6k.
+
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 37 nodes, 11 conditional, 4 skills, 0 unresolved, 365.3k chars
+sai/commands/deep-review/coordinator.md  (38.0k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  [skill] safe-operations
+  sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/finding-state.md  (3.5k)
+  sai/policies/stage-machine-steps.md  (5.6k)
+    sai/policies/stage-machine.md  (12.5k)
+  sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.3k)
+  sai/policies/adversarial-expert-review.md  (27.1k)
+    sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+      sai/policies/worker-lifecycle.md  (17.1k)
+      ? sai/policies/opencode-dispatch.md  (6.8k)
+    ? sai/policies/stage-machine-documents.md  (10.0k)
+      ? sai/policies/tool-results.md  (3.0k)
+  sai/commands/review/coordinator.md  (13.5k)
+    sai/policies/obstacle-escalation.md  (6.4k)
+    sai/commands/review/options.md  (0.8k)
+    sai/policies/prereqs-check.md  (1.9k)
+    sai/policies/prereqs-paths.md  (0.8k)
+    sai/orchestration/workers/bindings/review-worker.md  (2.6k)
+  sai/commands/build/expert-review-checkpoint.md  (9.8k)
+  sai/policies/decision-record-creation.md  (5.0k)
+  sai/commands/build/coordinator.md  (21.7k)
+    sai/commands/implement/coordinator.md  (52.6k)
+      [skill] budget-executor
+      [skill] budget-explorer
+      sai/policies/test-execution.md  (15.4k)
+      sai/policies/incremental-review.md  (4.7k)
+      sai/policies/artifact-review-contract.md  (5.1k)
+      sai/orchestration/workers/bindings/green-worker.md  (2.6k)
+      ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
+      ? sai/policies/inherent-risk.md  (5.2k)
+      ? sai/policies/sai-learnings-format.md  (7.9k)
+    ? sai/policies/change-telemetry.md  (15.9k)
+    ? sai/commands/build/publication.md  (5.7k)
+```
+
+```mermaid
+flowchart LR
+    N0["commands/deep-review/coordinator.md (38.0k)<br/>deep-review card"]
+    subgraph ALWAYS["Always loaded"]
+        N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N2["policies/remember.md (2.8k)<br/>standing session rules"]
+        N3["🔗 token-efficient-languages skill"]
+        N4["🔗 safe-operations skill"]
+        N5["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
+        N8["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N9["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N10["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N14["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
+        N15["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N16["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N20["🔗 commands/review/coordinator.md (13.5k)<br/>review segment"]
+        N21["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N22["commands/review/options.md (0.8k)<br/>review scope options"]
+        N23["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
+        N24["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
+        N25["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
+        N26["🔗 commands/build/expert-review-checkpoint.md (9.8k)<br/>expert and review stages"]
+        N27["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N28["🔗 commands/build/coordinator.md (21.7k)<br/>build card"]
+        N29["🔗 commands/implement/coordinator.md (52.6k)<br/>implement segment"]
+        N30["🔗 budget-executor skill"]
+        N31["🔗 budget-explorer skill"]
+        N32["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N33["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
+        N34["policies/artifact-review-contract.md (5.1k)<br/>finding shape"]
+        N35["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N11["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N12["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N13["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N17["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+        N18["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N36["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
+        N37["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N38["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
+        N39["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
+        N40["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N0 --> N4
+    N0 --> N5
+    N5 --> N6
+    N0 --> N7
+    N0 --> N8
+    N8 --> N9
+    N0 --> N10
+    N10 -.->|"saving a report as a routed worker"| N11
+    N10 -.->|"subagent operation or report receipt"| N12
+    N10 -.->|"dispatching a budget agent"| N13
+    N0 --> N14
+    N14 --> N15
+    N15 --> N16
+    N15 -.->|"route query answers opencode"| N17
+    N14 -.->|"document registration, amendment, or export"| N18
+    N18 -.->|"before reading a tool result"| N19
+    N0 --> N20
+    N20 --> N21
+    N20 --> N22
+    N20 --> N23
+    N20 --> N24
+    N20 --> N25
+    N0 --> N26
+    N0 --> N27
+    N0 --> N28
+    N28 --> N29
+    N29 --> N30
+    N29 --> N31
+    N29 --> N32
+    N29 --> N33
+    N29 --> N34
+    N29 --> N35
+    N29 -.->|"a finding first needs a test"| N36
+    N29 -.->|"Close 1, audit finding fixed"| N37
+    N29 -.->|"Close 2, a deviation qualifies"| N38
+    N28 -.->|"after the final commit"| N39
+    N28 -.->|"answer yes or draft, build completed"| N40
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N11,N12,N13,N17,N18,N19,N36,N37,N38,N39,N40 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [implement-segment](implement-segment.md) ·
+> [review-segment](review-segment.md) ·
+> [sai-build](sai-build.md) ·
+> [build-publication](../shared/build-publication.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md) ·
+> [budget-executor](../workers/budget-executor.md) ·
+> [budget-explorer](../workers/budget-explorer.md) ·
+> [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
+> [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
+> [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
+> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+
+## Links
+
+| Node | Page |
+|---|---|
+| `/sai-deep-review` (command) | [commands/sai-deep-review.md](../commands/sai-deep-review.md) |
+| Review segment, audit cycle, implement segment | [review-segment](review-segment.md) · [audit-cycle](audit-cycle.md) · [implement-segment](implement-segment.md) |
+| `/sai-build` coordinator (build state, expert stage, final verification) | [coordinators/sai-build.md](sai-build.md) |
+| Audit workers | [sai-5-security-worker](../workers/sai-5-security-worker.md) · [sai-6-performance-worker](../workers/sai-6-performance-worker.md) · [sai-7-accessibility-worker](../workers/sai-7-accessibility-worker.md) |
+| `sai-adversarial-expert-review-worker`, `sai-3-green-worker` | [expert](../workers/sai-adversarial-expert-review-worker.md) · [sai-3-green-worker](../workers/sai-3-green-worker.md) |

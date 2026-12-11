@@ -9,7 +9,7 @@
 | Segment | [implement segment](implement-segment.md) |
 | State machine | `implement-run@1`, session key `implement-{name}`, kept open across the segment and closed at § Close |
 | Command page | [commands/sai-build.md](../commands/sai-build.md) (wrapper, start, questions) |
-| Also used by | `/sai-deep-review` *(not yet diagrammed)*: § Build state (`build_owner` `deep-review`) and the expert stage of `expert-review-checkpoint.md` |
+| Also used by | [`/sai-deep-review` coordinator](sai-deep-review.md): § Build state (`build_owner` `deep-review`) and the expert stage of `expert-review-checkpoint.md` |
 
 ## Role
 
@@ -318,4 +318,4 @@ flowchart LR
 | `sai-3-green-worker` (build worker), `sai-4-review-worker` | [sai-3-green-worker](../workers/sai-3-green-worker.md) · [sai-4-review-worker](../workers/sai-4-review-worker.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | Build publication | [shared/build-publication.md](../shared/build-publication.md) |
-| `/sai-deep-review` (shares the build state and the expert stage) | *(not yet diagrammed)* |
+| `/sai-deep-review` coordinator (shares the build state, the expert stage, and the final verification) | [coordinators/sai-deep-review.md](sai-deep-review.md) |

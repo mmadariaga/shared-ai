@@ -27,6 +27,9 @@ const PAGE_NAMES = [
   [/sai-3-red-worker|implement\/red-worker\.md/, 'workers/sai-3-red-worker.md'],
   [/sai-3-green-worker|implement\/green-worker\.md/, 'workers/sai-3-green-worker.md'],
   [/sai-4-review-worker|(?<![\w-])review\/worker\.md/, 'workers/sai-4-review-worker.md'],
+  [/sai-5-security-worker|security\/worker\.md/, 'workers/sai-5-security-worker.md'],
+  [/sai-6-performance-worker|performance\/worker\.md/, 'workers/sai-6-performance-worker.md'],
+  [/sai-7-accessibility-worker|accessibility\/worker\.md/, 'workers/sai-7-accessibility-worker.md'],
   [/budget-explorer/, 'workers/budget-explorer.md'],
   [/budget-executor/, 'workers/budget-executor.md'],
   [/budget-subagent/, 'workers/budget-subagent.md'],
@@ -37,6 +40,9 @@ const PAGE_NAMES = [
   [/plan segment cycle|plan-cycle|plan\/cycle\.md/, 'coordinators/plan-cycle.md'],
   [/(?<![\w-])build\/coordinator\.md|build\/expert-review-checkpoint\.md|sai-build coordinator/, 'coordinators/sai-build.md'],
   [/implement\/coordinator\.md|implement segment/i, 'coordinators/implement-segment.md'],
+  [/deep-review\/coordinator\.md|sai-deep-review coordinator/, 'coordinators/sai-deep-review.md'],
+  [/(?<![\w-])review\/coordinator\.md|review segment/i, 'coordinators/review-segment.md'],
+  [/audit\/coordinator\.md|audit cycle/i, 'coordinators/audit-cycle.md'],
   [/build\/publication\.md|build publication/, 'shared/build-publication.md'],
   [/backlog-implementation-start/, 'shared/backlog-implementation-start.md'],
   [/fetch skill/, 'skills/fetch.md'],
@@ -50,6 +56,7 @@ const PAGE_NAMES = [
   [/\/sai-explore\b|explore\/body\.md/, 'commands/sai-explore.md'],
   [/\/sai-plan\b/, 'commands/sai-plan.md'],
   [/\/sai-build(?![\w-])/, 'commands/sai-build.md'],
+  [/\/sai-deep-review(?![\w-])/, 'commands/sai-deep-review.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -57,6 +64,7 @@ const PAGE_ROOTS = {
   'commands/sai-explore.md': 'commands/claude/sai-explore.md',
   'commands/sai-plan.md': 'commands/claude/sai-plan.md',
   'commands/sai-build.md': 'commands/claude/sai-build.md',
+  'commands/sai-deep-review.md': 'commands/claude/sai-deep-review.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
@@ -64,6 +72,9 @@ const PAGE_ROOTS = {
   'coordinators/plan-design-segment.md': 'sai/commands/design/coordinator.md',
   'coordinators/sai-build.md': 'sai/commands/build/coordinator.md',
   'coordinators/implement-segment.md': 'sai/commands/implement/coordinator.md',
+  'coordinators/sai-deep-review.md': 'sai/commands/deep-review/coordinator.md',
+  'coordinators/review-segment.md': 'sai/commands/review/coordinator.md',
+  'coordinators/audit-cycle.md': 'sai/commands/audit/coordinator.md',
   'workers/sai-direct-build-worker.md': 'sai/commands/explore/direct-build-worker.md',
   'workers/sai-1-spec-proposal-worker.md': 'sai/commands/spec/worker.md',
   'workers/sai-2-design-worker.md': 'sai/commands/design/worker.md',
@@ -74,6 +85,9 @@ const PAGE_ROOTS = {
   'workers/sai-3-red-worker.md': 'sai/commands/implement/red-worker.md',
   'workers/sai-3-green-worker.md': 'sai/commands/implement/green-worker.md',
   'workers/sai-4-review-worker.md': 'sai/commands/review/worker.md',
+  'workers/sai-5-security-worker.md': 'sai/commands/security/worker.md',
+  'workers/sai-6-performance-worker.md': 'sai/commands/performance/worker.md',
+  'workers/sai-7-accessibility-worker.md': 'sai/commands/accessibility/worker.md',
   'workers/budget-explorer.md': 'agents/claude/budget-explorer.md',
   'workers/budget-executor.md': 'agents/claude/budget-executor.md',
   'workers/budget-subagent.md': 'agents/claude/budget-subagent.md',
@@ -109,6 +123,7 @@ const PAGE_DIRS = {
   'commands/sai-explore.md': 'sai/commands/explore',
   'commands/sai-plan.md': 'sai/commands/plan',
   'commands/sai-build.md': 'sai/commands/build',
+  'commands/sai-deep-review.md': 'sai/commands/deep-review',
 };
 
 // Worker agent each materialized binding creates.
@@ -123,6 +138,9 @@ const BINDING_WORKERS = {
   'red-worker.md': 'sai-3-red-worker',
   'green-worker.md': 'sai-3-green-worker',
   'review-worker.md': 'sai-4-review-worker',
+  'security-worker.md': 'sai-5-security-worker',
+  'performance-worker.md': 'sai-6-performance-worker',
+  'accessibility-worker.md': 'sai-7-accessibility-worker',
 };
 
 // One line on what each always-loaded instruction file is for.
@@ -199,6 +217,17 @@ const ROLES = {
   'commands/build/coordinator.md': 'build card',
   'commands/build/expert-review-checkpoint.md': 'expert and review stages',
   'commands/implement/coordinator.md': 'implement segment',
+  'commands/deep-review/coordinator.md': 'deep-review card',
+  'commands/review/coordinator.md': 'review segment',
+  'commands/review/options.md': 'review scope options',
+  'commands/audit/coordinator.md': 'audit cycle',
+  'commands/audit/worker-common.md': 'audit worker rules',
+  'commands/security/steps/common.md': 'security step rules',
+  'commands/performance/steps/common.md': 'performance step rules',
+  'commands/accessibility/steps/common.md': 'accessibility step rules',
+  'commands/security/options.md': 'security options',
+  'commands/performance/options.md': 'performance options',
+  'commands/accessibility/options.md': 'accessibility options',
   'commands/review/steps/common.md': 'review rules',
   'commands/spec/coordinator.md': 'spec segment',
   'commands/design/coordinator.md': 'design segment',
@@ -268,6 +297,7 @@ const TRIGGERS = {
   'commands/implement/coordinator.md|policies/inherent-risk.md': 'Close 1, audit finding fixed',
   'commands/implement/coordinator.md|policies/sai-learnings-format.md': 'Close 2, a deviation qualifies',
   'commands/implement/coordinator.md|policies/decision-record-creation.md': 'Close 3, invoked directly',
+  'commands/audit/coordinator.md|policies/obstacle-escalation.md': 'an obstacle occurs',
 };
 
 // --- installed mirror -------------------------------------------------------------------------------

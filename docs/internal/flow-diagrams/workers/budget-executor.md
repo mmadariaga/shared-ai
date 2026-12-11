@@ -45,7 +45,8 @@ final verification, final commit), [plan segment cycle](../coordinators/plan-cyc
 (`investigation-batch.md`, before crystallization), the
 [implement segment](../coordinators/implement-segment.md) (step tests and
 selection), [`/sai-build` coordinator](../coordinators/sai-build.md) (final
-verification).
+verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md)
+(the same final verification).
 
 ## Load tree
 

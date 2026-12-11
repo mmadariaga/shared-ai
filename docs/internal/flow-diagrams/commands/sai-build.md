@@ -58,7 +58,7 @@ flowchart TD
         R[("1. Read<br/>status of implement-run@1")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
-        DQ -->|stop| END["Cannot start /sai-build: an interrupted /sai-deep-review … (end)"]
+        DQ -->|stop| END["🔗 Cannot start /sai-build: an interrupted /sai-deep-review … (end)"]
         DQ -->|discard| RET["restore swaps · close stopped · build_reset ·<br/>remove its build directory"]
     end
     OWN -->|no| ER
@@ -82,7 +82,8 @@ is a no:** a run that fails, stops, or ends on an unanswered escalation
 publishes nothing.
 
 > **Links:** [`/sai-build` coordinator](../coordinators/sai-build.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [`/sai-deep-review`](sai-deep-review.md) (owner of an interrupted build state)
 
 ## 3. Run and close
 
@@ -311,4 +312,5 @@ Index of every node this page cites; each section also links its own at its foot
 | Build publication | [shared/build-publication.md](../shared/build-publication.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `/sai-plan` (writes the plan this command builds) | [commands/sai-plan.md](sai-plan.md) |
-| `/sai-deep-review`, `/sai-archive` | *(not yet diagrammed)* |
+| `/sai-deep-review` | [commands/sai-deep-review.md](sai-deep-review.md) |
+| `/sai-archive` | *(not yet diagrammed)* |

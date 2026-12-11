@@ -8,7 +8,7 @@
 | Step files | `review/steps/establish-diff-scope.md`, `resolve-review-analysis.md`, `close-review-outcome.md` (pointers from the review step machine; review mode only) |
 | Binding | `sai/orchestration/workers/bindings/review-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
-| Dispatched by | [`/sai-build` coordinator](../coordinators/sai-build.md) § Review stage (patch mode); the review coordinator `sai/commands/review/coordinator.md` of `/sai-deep-review` *(not yet diagrammed)* (review mode) |
+| Dispatched by | [`/sai-build` coordinator](../coordinators/sai-build.md) § Review stage (patch mode); the [review segment](../coordinators/review-segment.md) of [`/sai-deep-review`](../commands/sai-deep-review.md) (review mode) |
 
 ## Role
 
@@ -47,11 +47,12 @@ flowchart TD
     class BE subagent
 ```
 
-The review-mode steps are reached through `next.follow` pointers, so they are not
-marked on demand. Their own flow belongs to the review coordinator, which only
-`/sai-deep-review` runs.
+The review-mode steps are reached through `next.follow` pointers from
+`review-steps@1`, so they are not marked on demand. Only the review segment of
+`/sai-deep-review` runs review mode.
 
 > **Links:** [`/sai-build` coordinator](../coordinators/sai-build.md) ·
+> [review segment](../coordinators/review-segment.md) ·
 > [budget-explorer](budget-explorer.md)
 
 ## Report
@@ -137,4 +138,5 @@ flowchart LR
 |---|---|
 | `/sai-build` coordinator (patch mode) | [coordinators/sai-build.md](../coordinators/sai-build.md) |
 | `budget-explorer` | [workers/budget-explorer.md](budget-explorer.md) |
-| Review coordinator, `/sai-deep-review` (review mode) | *(not yet diagrammed)* |
+| Review segment (review mode) | [coordinators/review-segment.md](../coordinators/review-segment.md) |
+| `/sai-deep-review` | [commands/sai-deep-review.md](../commands/sai-deep-review.md) |

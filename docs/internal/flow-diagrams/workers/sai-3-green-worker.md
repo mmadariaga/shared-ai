@@ -8,7 +8,7 @@
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
-| Dispatched by | [implement segment](../coordinators/implement-segment.md) ¶ GREEN; continued by the [`/sai-build` coordinator](../coordinators/sai-build.md) § Expert stage as the build worker; `/sai-deep-review` *(not yet diagrammed)* |
+| Dispatched by | [implement segment](../coordinators/implement-segment.md) ¶ GREEN; continued by the [`/sai-build` coordinator](../coordinators/sai-build.md) § Expert stage as the build worker; by the [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) § Expert stage the same way |
 
 ## Role
 
@@ -136,4 +136,4 @@ flowchart LR
 | Implement segment (dispatcher) | [coordinators/implement-segment.md](../coordinators/implement-segment.md) |
 | `/sai-build` coordinator (expert stage) | [coordinators/sai-build.md](../coordinators/sai-build.md) |
 | `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](sai-adversarial-expert-review-worker.md) |
-| `/sai-deep-review` | *(not yet diagrammed)* |
+| `/sai-deep-review` coordinator (expert stage) | [coordinators/sai-deep-review.md](../coordinators/sai-deep-review.md) |

@@ -30,7 +30,10 @@ flowchart TD
 [Direct Build coordinator](../coordinators/explore-direct-build.md), the plan
 [segments](../coordinators/plan-spec-segment.md),
 [`sai-archive-worker`](../workers/sai-archive-worker.md), the
-[implement segment](../coordinators/implement-segment.md),
+[implement segment](../coordinators/implement-segment.md), the
+[`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md), the
+[review segment](../coordinators/review-segment.md), the
+[audit cycle](../coordinators/audit-cycle.md),
 the [backlog implementation start](../shared/backlog-implementation-start.md) flow,
 [to-backlog](to-backlog.md), [to-pr](to-pr.md),
 [new-change-branch](new-change-branch.md).

@@ -55,6 +55,9 @@ Also in force: **§ Decision-record index** (current vs. historical ADR/DDR),
 [`sai-2-design-worker`](sai-2-design-worker.md),
 [`sai-backfill-worker`](sai-backfill-worker.md),
 [`sai-4-review-worker`](sai-4-review-worker.md) (review mode, ≤ 8 dispatches),
+the audit workers [`sai-5-security-worker`](sai-5-security-worker.md),
+[`sai-6-performance-worker`](sai-6-performance-worker.md),
+[`sai-7-accessibility-worker`](sai-7-accessibility-worker.md) (≤ 8 each),
 the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree

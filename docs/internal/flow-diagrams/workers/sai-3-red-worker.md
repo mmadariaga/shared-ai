@@ -8,7 +8,7 @@
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
-| Dispatched by | [implement segment](../coordinators/implement-segment.md) ¶ Fix RED, inside [`/sai-build`](../commands/sai-build.md) and `/sai-deep-review` *(not yet diagrammed)* |
+| Dispatched by | [implement segment](../coordinators/implement-segment.md) ¶ Fix RED, inside [`/sai-build`](../commands/sai-build.md) and [`/sai-deep-review`](../commands/sai-deep-review.md) |
 
 ## Role
 
@@ -134,4 +134,4 @@ flowchart LR
 | Implement segment (dispatcher) | [coordinators/implement-segment.md](../coordinators/implement-segment.md) |
 | `/sai-build` | [commands/sai-build.md](../commands/sai-build.md) |
 | `sai-2-red-worker` (plan RED) | [workers/sai-2-red-worker.md](sai-2-red-worker.md) |
-| `/sai-deep-review` | *(not yet diagrammed)* |
+| `/sai-deep-review` | [commands/sai-deep-review.md](../commands/sai-deep-review.md) |

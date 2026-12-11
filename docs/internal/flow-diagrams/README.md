@@ -170,6 +170,7 @@ when:
 - [sai-explore](commands/sai-explore.md)
 - [sai-plan](commands/sai-plan.md)
 - [sai-build](commands/sai-build.md)
+- [sai-deep-review](commands/sai-deep-review.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)
@@ -179,6 +180,9 @@ when:
 - [design segment](coordinators/plan-design-segment.md)
 - [`/sai-build` coordinator](coordinators/sai-build.md) (with its expert and review stages)
 - [implement segment](coordinators/implement-segment.md)
+- [`/sai-deep-review` coordinator](coordinators/sai-deep-review.md)
+- [review segment](coordinators/review-segment.md)
+- [audit cycle](coordinators/audit-cycle.md)
 
 ### Workers
 - [sai-direct-build-worker](workers/sai-direct-build-worker.md)
@@ -188,6 +192,9 @@ when:
 - [sai-3-red-worker](workers/sai-3-red-worker.md)
 - [sai-3-green-worker](workers/sai-3-green-worker.md)
 - [sai-4-review-worker](workers/sai-4-review-worker.md)
+- [sai-5-security-worker](workers/sai-5-security-worker.md)
+- [sai-6-performance-worker](workers/sai-6-performance-worker.md)
+- [sai-7-accessibility-worker](workers/sai-7-accessibility-worker.md)
 - [sai-backfill-worker](workers/sai-backfill-worker.md)
 - [sai-archive-worker](workers/sai-archive-worker.md)
 - [sai-adversarial-expert-review-worker](workers/sai-adversarial-expert-review-worker.md)
@@ -219,5 +226,5 @@ agent side.
 ### Not yet diagrammed
 
 Referenced from the pages above: the commands `/sai-direct-build`,
-`/sai-deep-review` (with the review coordinator), `/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
+`/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
 their own coordinators.

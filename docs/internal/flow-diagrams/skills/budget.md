@@ -37,7 +37,7 @@ flowchart LR
 | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) | `budget-ro` |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md) | `budget-executor` binding only |
 | [implement segment](../coordinators/implement-segment.md) | `budget-executor` and `budget-explorer` bindings |
-| [`sai-4-review-worker`](../workers/sai-4-review-worker.md) | `budget-ro` |
+| [`sai-4-review-worker`](../workers/sai-4-review-worker.md), [`sai-5-security-worker`](../workers/sai-5-security-worker.md), [`sai-6-performance-worker`](../workers/sai-6-performance-worker.md), [`sai-7-accessibility-worker`](../workers/sai-7-accessibility-worker.md) | `budget-ro` (their `steps/common.md`) |
 
 ## Load tree
 
