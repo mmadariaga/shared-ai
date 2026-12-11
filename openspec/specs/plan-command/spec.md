@@ -66,37 +66,35 @@ When both segments completed, or the spec segment counted as done and the design
 
 ### Requirement: /sai-plan resolves its publication answer at the start of the run
 
-`/sai-plan` SHALL resolve a publication answer once, after its input checks pass (block file and hash verification, change resolution, and, when the spec segment runs, its block validation) and before its first worker is created; when the spec segment counts as done, it SHALL resolve the answer right after opening the run. It SHALL take the first value found in this order and ask nothing after it: the `--publish [yes|no|draft]` argument, where a bare `--publish` is `yes` and `draft` is normalized to `yes`; the answer recorded in the `publication` field of the `plan-run@1` run view, which holds `yes` or `no`; the `pr.publishAfterRun` project setting when it returns `yes` or `no`, and last one question. It SHALL record the answer in `plan-run@1`. A `--publish` value that differs from the recorded answer SHALL replace it, and the closing report SHALL say so. The question SHALL be asked through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options, SHALL name the change, the current branch, and its remote, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`); a cancelled question SHALL count as `no`. On a detached HEAD the coordinator SHALL ask nothing, record no answer, and say in the closing report that nothing is published because HEAD is detached. The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request.
+`/sai-plan` SHALL resolve a publication answer once, after its input checks pass (block file and hash verification, change resolution, and, when the spec segment runs, its block validation) and before its first worker is created; when the spec segment counts as done, it SHALL resolve the answer right after the start-up questions of its Start step 5, which SHALL ask nothing for a run that did not take the URL path. It SHALL take the first value found in this order and ask nothing after it: the `--publish [yes|no|draft]` argument, where a bare `--publish` is `yes` and `draft` is normalized to `yes`; the answer recorded in the `publication` field of the `plan-run@1` run view, which holds `yes` or `no`; the `pr.publishAfterRun` project setting when it returns `yes` or `no`, and last one question. It SHALL record the answer in `plan-run@1`. A `--publish` value that differs from the recorded answer SHALL replace it, and the closing report SHALL say so. The question SHALL be asked through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options, SHALL name the change, the current branch, and its remote, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`); a cancelled question SHALL count as `no`. On a detached HEAD the coordinator SHALL ask nothing, record no answer, and say in the closing report that nothing is published because HEAD is detached. The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request.
 
 #### Scenario: Run ending at its input checks asks nothing
-
 - **WHEN** `/sai-plan` ends because its block file does not verify or its change cannot be resolved
 - **THEN** no publication question is asked and no answer is recorded
 
 #### Scenario: The argument wins
-
 - **WHEN** `/sai-plan` is invoked with `--publish no` in a project whose `pr.publishAfterRun` is `yes`
 - **THEN** the answer is `no`, it is recorded in `plan-run@1`, and no question is asked
 
 #### Scenario: A resumed run reuses its recorded answer
-
 - **WHEN** an interrupted run that recorded `yes` resumes without a `--publish` argument
 - **THEN** the run reuses `yes` and asks nothing
 
 #### Scenario: The setting answers the question
-
 - **WHEN** no `--publish` argument and no recorded answer exist and `pr.publishAfterRun` returns `yes`
 - **THEN** the answer is `yes`, the setting's warnings are printed verbatim, and no question is asked
 
 #### Scenario: Ask, absent, or invalid setting leads to the question
-
 - **WHEN** no `--publish` argument and no recorded answer exist and `pr.publishAfterRun` is `ask`, absent, or invalid
 - **THEN** the coordinator asks the question that names the branch and its remote
 
 #### Scenario: Detached HEAD
-
 - **WHEN** the answer would come from the question and HEAD is detached
 - **THEN** no question is asked, no answer is recorded, and the closing report says that nothing is published because HEAD is detached
+
+#### Scenario: Start-up questions come before the publication question
+- **WHEN** `/sai-plan <url>` imports the issue and the publication answer must be asked
+- **THEN** the branch and assignment questions of Start step 5 are asked first, and the publication question names the branch that the branch answer produced
 
 ### Requirement: /sai-plan accepts a --publish argument
 
