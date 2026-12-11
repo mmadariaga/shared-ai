@@ -12,7 +12,9 @@ const { checkValue, readStored, storedValue, saveSettings } = require('./project
 const { BACK } = require('./install-flow.js');
 
 const LANGUAGE_IDS = Object.freeze(['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language']);
-const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'publication.autoApprove']);
+const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'publication.autoApprove', 'pr.publishAfterRun', 'archive.pushAfterRun']);
+// The keys with three values, `ask`, `yes`, and `no`: `ask` is the absent-key answer and saves as the string `ask`.
+const THREE_VALUE_IDS = Object.freeze(['pr.publishAfterRun', 'archive.pushAfterRun']);
 // The adversarial expert review mode per offering command; its rows show the effective behavior.
 const EXPERT_REVIEW_IDS = Object.freeze(['expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview']);
 const TELEMETRY_ID = 'experimental.changeTelemetry';
@@ -73,6 +75,7 @@ function valueChoices(id, providerIds, prProviderIds) {
   if (EXPERT_REVIEW_IDS.includes(id)) return EXPERT_REVIEW_ORDER.map(mode => (mode === 'absent' ? absentText(id) : EXPERT_REVIEW_LABELS[mode]));
   if (id === 'backlog.provider') return [ASK, ...providerIds];
   if (id === 'pr.provider') return [ASK, ...prProviderIds];
+  if (THREE_VALUE_IDS.includes(id)) return [ASK, 'yes', 'no'];
   // `pr.language` reads `English` when absent, so its first choice and `English` are one.
   return [...new Set([absentText(id), 'English', OTHER_LANGUAGE])];
 }

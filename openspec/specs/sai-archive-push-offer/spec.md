@@ -22,11 +22,11 @@ The ordinary `/sai-archive` invocation SHALL accept `[change-name] [--fast-track
 
 ### Requirement: The ordinary route SHALL ask the push question once before the archive
 
-Without a `--push` value, the coordinator SHALL settle the push destination after the archive plan is not refused and before anything is written or moved: the branch's upstream, or `origin/<branch>` when the branch has no upstream and an `origin` remote exists. With a destination it SHALL ask once, on Claude Code through `AskUserQuestion` and on opencode through `question`, with the same text and options. It SHALL first print as plain text the branch, the destination, that the push sends every local commit of the branch and not only the archive commit, that it never uses force, and that nothing asks again; the picker question SHALL be `Push {branch} to {destination} when this archive ends?` with the options `Push the branch` (`yes`) and `Do not push` (`no`). A cancelled question SHALL count as `no`. The default branch SHALL get no special refusal. `--fast-track` SHALL neither skip the question nor count as the answer.
+After the archive plan is not refused and before anything is written or moved, the coordinator SHALL settle the push destination: the branch's upstream, or `origin/<branch>` when the branch has no upstream and an `origin` remote exists. With no destination (a detached `HEAD`, or no upstream and no `origin` remote), it SHALL ask nothing and push nothing, whatever `--push` or `archive.pushAfterRun` says. With a destination and no `--push` value, the coordinator SHALL settle the push answer from `archive.pushAfterRun`, printing the reader's warnings: `no` SHALL make the answer `no` with no question, `yes` SHALL make the answer `yes` with no question, except on a branch with no upstream that is not a change branch (its name starts with none of the type prefixes of `new-change-branch.js classify`), where the question is kept; `ask`, an absent key, an invalid value, an unreadable configuration, and a classification that cannot run SHALL keep the question. A `--push` value SHALL be the answer and SHALL NOT read the setting. When the question is asked, the coordinator SHALL ask once, on Claude Code through `AskUserQuestion` and on opencode through `question`, with the same text and options. It SHALL first print as plain text the branch, the destination, that the push sends every local commit of the branch and not only the archive commit, that it never uses force, and that nothing asks again; the picker question SHALL be `Push {branch} to {destination} when this archive ends?` with the options `Push the branch` (`yes`) and `Do not push` (`no`). A cancelled question SHALL count as `no`. The default branch SHALL get no special refusal. `--fast-track` SHALL neither skip the question nor count as the answer.
 
 #### Scenario: The question names the branch and its destination
 
-- **WHEN** an ordinary run without `--push` reaches a plan that is not refused, on a branch with an upstream
+- **WHEN** an ordinary run without `--push` reaches a plan that is not refused, on a branch with an upstream, and `archive.pushAfterRun` is absent or `ask`
 - **THEN** the context is printed as plain text and the picker asks `Push {branch} to {destination} when this archive ends?` with `Push the branch` and `Do not push`, before `openspec archive` runs
 
 #### Scenario: No destination asks nothing and pushes nothing
@@ -36,8 +36,33 @@ Without a `--push` value, the coordinator SHALL settle the push destination afte
 
 #### Scenario: Fast-track keeps the push question
 
-- **WHEN** `/sai-archive` runs with `--fast-track` and without `--push` on a branch with a push destination
+- **WHEN** `/sai-archive` runs with `--fast-track` and without `--push` on a branch with a push destination, and `archive.pushAfterRun` is absent or `ask`
 - **THEN** the push question is still asked and the commit gate auto-selects `Create a new commit` as before
+
+#### Scenario: A yes setting pushes without asking
+
+- **WHEN** `archive.pushAfterRun` is `yes`, `--push` is absent, and the branch has an upstream or is a change branch
+- **THEN** no push question is asked and the answer is `yes`
+
+#### Scenario: A no setting never pushes
+
+- **WHEN** `archive.pushAfterRun` is `no` and `--push` is absent
+- **THEN** no push question is asked and the answer is `no`
+
+#### Scenario: A yes setting keeps the question on a branch that is not a change branch without an upstream
+
+- **WHEN** `archive.pushAfterRun` is `yes`, `--push` is absent, the branch has no upstream, `origin` exists, and the branch name starts with none of `feat/`, `fix/`, `docs/`, or `chore/`
+- **THEN** the push question is asked as with `ask`, and its answer decides the push
+
+#### Scenario: The --push flag overrides the setting
+
+- **WHEN** `/sai-archive` runs with `--push no` while `archive.pushAfterRun` is `yes`, or with `--push yes` while it is `no`
+- **THEN** the flag's value is the answer, no question is asked, and the setting is not read
+
+#### Scenario: An invalid setting keeps the question and prints the warning
+
+- **WHEN** `archive.pushAfterRun` holds a value other than `ask`, `yes`, or `no`, or the settings file cannot be read, and `--push` is absent on a branch with a destination
+- **THEN** the reader's warning is printed and the push question is asked
 
 ### Requirement: The coordinator SHALL push at close only after an executed pushable commit
 

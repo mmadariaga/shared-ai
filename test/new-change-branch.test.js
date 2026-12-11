@@ -422,3 +422,16 @@ test('instruction checks cover context questions, native pickers, safety and bot
   assert.ok(profile.skills.includes('safe-operations'));
   assert.deepEqual(profile.shell, ['*']);
 });
+
+test('classify: a change branch is one whose name starts with a type prefix, and it reads no repository state', () => {
+  const { CHANGE_BRANCH_TYPES } = require('../sai/tools/new-change-branch');
+  assert.deepEqual(CHANGE_BRANCH_TYPES, ['feat', 'fix', 'docs', 'chore']);
+  const repo = path.join(__dirname, '..');
+  for (const branch of ['feat/698_archive', 'fix/x', 'docs/y', 'chore/z']) {
+    assert.deepEqual(execute('classify', { branch }, repo), { status: 'ready', branch, change_branch: true }, branch);
+  }
+  for (const branch of ['main', 'feature/x', 'featx', 'release/feat/1']) {
+    assert.equal(execute('classify', { branch }, repo).change_branch, false, branch);
+  }
+  assert.equal(execute('classify', {}, repo).status, 'failed');
+});

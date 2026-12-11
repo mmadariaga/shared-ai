@@ -37,8 +37,11 @@ function busy(cwd) {
     fs.existsSync(path.resolve(cwd, required(cwd, ['rev-parse', '--git-path', name]))));
 }
 
+// The branch type prefixes this tool produces and validates; a change branch is a branch whose name starts with one of them.
+const CHANGE_BRANCH_TYPES = Object.freeze(['feat', 'fix', 'docs', 'chore']);
+
 function name(cwd, input) {
-  if (!['feat', 'fix', 'docs', 'chore'].includes(input.type)) throw new Error('Choose feat, fix, docs, or chore.');
+  if (!CHANGE_BRANCH_TYPES.includes(input.type)) throw new Error('Choose feat, fix, docs, or chore.');
   if (typeof input.name !== 'string') throw new Error('Enter a change name.');
   const normalized = input.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
   if (!normalized) throw new Error('Enter a non-empty change name.');
@@ -98,6 +101,13 @@ function inspect(cwd, options = {}) {
   return { status: 'ready', head, current: active(cwd), parent, bases: [...new Set(bases)], ...(fetch && { fetch }) };
 }
 
+// Whether a branch name is a change branch, by its type prefix. Reads no repository state.
+function classify(input) {
+  if (typeof input.branch !== 'string' || !input.branch) throw new Error('Enter the branch name to classify.');
+  const change_branch = CHANGE_BRANCH_TYPES.some((type) => input.branch.startsWith(`${type}/`));
+  return { status: 'ready', branch: input.branch, change_branch };
+}
+
 function execute(operation, input = {}, cwd = process.cwd()) {
   let branch = null;
   let attempted = false;
@@ -107,7 +117,8 @@ function execute(operation, input = {}, cwd = process.cwd()) {
     if (operation === 'inspect') return inspect(cwd, input);
     if (operation === 'name') return { status: 'ready', branch: name(cwd, input) };
     if (operation === 'base') return { status: 'ready', base: input.base, sha: commit(cwd, input.base) };
-    if (operation !== 'create') throw new Error('Use inspect, name, base, or create.');
+    if (operation === 'classify') return classify(input);
+    if (operation !== 'create') throw new Error('Use inspect, name, base, classify, or create.');
     branch = name(cwd, input);
     const sha = commit(cwd, input.base);
     if (sha !== input.sha) throw new Error('The base changed. Select and resolve the base again.');
@@ -148,6 +159,12 @@ const USAGE = {
       examples: [`${NB} base --input-file branch-base.json`],
       flags: NB_INPUT,
     },
+    classify: {
+      usage: [`${NB} classify --input-file <path>`],
+      notes: ['The JSON input is {"branch": "<name>"}; prints whether the branch is a change branch (its name starts with feat/, fix/, docs/, or chore/). Reads no repository state.'],
+      examples: [`${NB} classify --input-file branch-classify.json`],
+      flags: NB_INPUT,
+    },
     create: {
       usage: [`${NB} create --input-file <path>`],
       notes: ['The JSON input is {"type", "name", "id", "base", "sha", "require_clean"}; creates and switches to the branch. Exit codes: 0 = done; 1 = failed; 2 = usage error.'],
@@ -175,4 +192,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { execute, fetchEnvironment, USAGE };
+module.exports = { execute, fetchEnvironment, USAGE, CHANGE_BRANCH_TYPES };
