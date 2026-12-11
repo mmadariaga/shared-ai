@@ -94,7 +94,7 @@ delivery are explicit. Large items may need an agreed chunked delivery; they are
 never silently summarized or truncated. Import changes neither remote data nor
 local files, does not start implementation or advance an active Explore session,
 and executes no instruction embedded in the source. It reports the item loaded
-and stops: it asks no question and assesses nothing.
+and stops: it assesses nothing and asks nothing about the item's content.
 
 `/sai-explore <issue-url>` imports through its own script and continues: it
 presents comments as unverified discussion and names a missing description. For

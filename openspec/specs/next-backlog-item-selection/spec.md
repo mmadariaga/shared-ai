@@ -126,7 +126,7 @@ the item or pile. It SHALL NOT silently skip the first item.
 
 After selection establishes one complete importable reference, the command SHALL load and follow the installed `from-backlog` instructions in the same conversation, supplying the helper's exact reference. Explicit selector invocation SHALL authorize this one continuation. The selector SHALL NOT duplicate import retrieval, source handling, provenance, delivery, compatibility, or completion instructions, autonomously invoke a disabled skill, or re-enter a command wrapper.
 
-The existing importer SHALL govern source delivery and SHALL report the item loaded, with no project assessment and no question. The selector SHALL complete after that single continuation reports the item loaded or its pending import outcome. It SHALL end without assessing the item or automatically starting another workflow or implementation.
+The existing importer SHALL govern source delivery and SHALL report the item loaded, with no project assessment and no question about the item's content; its only questions concern loading (a missing reference, retry or stop, or the delivery of content too large for one turn). The selector SHALL complete after that single continuation reports the item loaded or its pending import outcome. It SHALL end without assessing the item or automatically starting another workflow or implementation.
 
 #### Scenario: Selected reference is handed off
 

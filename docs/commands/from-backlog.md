@@ -35,6 +35,6 @@ Incomplete retrieval or content too large for one turn needs an agreed retry or
 delivery plan; nothing is silently truncated. Import preserves any active
 Explore session and changes no files, remote items, or workflow stage.
 
-When the report is delivered, the skill ends: it asks no question and starts no
-assessment. If the item starts the conversation, its identity is retained as
+When the report is delivered, the skill ends: it starts no assessment and asks
+nothing about the item's content; its only questions concern loading. If the item starts the conversation, its identity is retained as
 the possible update target for [`/to-backlog`](to-backlog.md).
