@@ -651,7 +651,7 @@ Selecting `Model customization` in the main menu MUST open a submenu titled `Mod
 
 ### Requirement: Every routed worker has a target profile row
 
-The shared target profile mapping SHALL hold one row for every routed worker in the `worker-matrix` of `sai/install-manifest.json`, and `docs/models.md` SHALL list the same routed workers with the same context and difficulty. `worker:sai-adversarial-expert-review-worker` SHALL show `Medium` under `CONTEXT` and `↑↑↑` under `DIFFICULTY`. Configured values SHALL stay within `Small`, `Medium`, `Large` and `↑`, `↑↑`, `↑↑↑`.
+The shared target profile mapping SHALL hold one row for every routed worker in the `worker-matrix` of `sai/install-manifest.json`, and `docs/models.md` SHALL list the same routed workers with the same context and difficulty. `worker:sai-expert-worker` SHALL show `Medium` under `CONTEXT` and `↑↑↑` under `DIFFICULTY`. Configured values SHALL stay within `Small`, `Medium`, `Large` and `↑`, `↑↑`, `↑↑↑`.
 
 #### Scenario: Every routed worker has a profile row
 
@@ -660,5 +660,5 @@ The shared target profile mapping SHALL hold one row for every routed worker in 
 
 #### Scenario: Reviewer shows the user choice
 
-- **WHEN** the checklist displays `worker:sai-adversarial-expert-review-worker`
+- **WHEN** the checklist displays `worker:sai-expert-worker`
 - **THEN** its row shows `Medium` under `CONTEXT` and `↑↑↑` under `DIFFICULTY`.

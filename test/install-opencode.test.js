@@ -30,7 +30,7 @@ const CURRENT_CENSUS = [
   'sai-5-security-worker',
   'sai-6-performance-worker',
   'sai-7-accessibility-worker',
-  'sai-adversarial-expert-review-worker',
+  'sai-expert-worker',
   'sai-commit-worker',
   'sai-archive-worker',
   'sai-backfill-worker',
@@ -63,7 +63,7 @@ const WORKER_CONTRACT_BY_NAME = {
   'sai-archive-worker': { phase: 'archive', binding: 'archive-worker.md' },
   'sai-backfill-worker': { phase: 'backfill', binding: 'backfill-worker.md' },
   'sai-merge-worker': { phase: 'merge', binding: 'merge-worker.md' },
-  'sai-adversarial-expert-review-worker': { phase: 'adversarial-expert-review', binding: 'adversarial-expert-review-worker.md' },
+  'sai-expert-worker': { phase: 'adversarial-expert-review', binding: 'expert-worker.md' },
 };
 
 function expectedWorkerPrompt(phase) {
@@ -192,7 +192,7 @@ test('Step 2 initial Opencode task dispatches deliver the matching contract and 
     installOpencode(installDir);
     // The review, spec, design, audit, merge, commit, archive, and backfill workers render from the standalone binding
     // template, which their coordinators drive with their own continuation shape.
-    const STANDALONE_WORKERS = ['sai-4-review-worker', 'sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-5-security-worker', 'sai-6-performance-worker', 'sai-7-accessibility-worker', 'sai-merge-worker', 'sai-commit-worker', 'sai-archive-worker', 'sai-backfill-worker', 'sai-adversarial-expert-review-worker'];
+    const STANDALONE_WORKERS = ['sai-4-review-worker', 'sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-5-security-worker', 'sai-6-performance-worker', 'sai-7-accessibility-worker', 'sai-merge-worker', 'sai-commit-worker', 'sai-archive-worker', 'sai-backfill-worker', 'sai-expert-worker'];
     for (const workerName of CURRENT_CENSUS.filter(name => !STANDALONE_WORKERS.includes(name))) {
       const { phase, binding: bindingName } = WORKER_CONTRACT_BY_NAME[workerName];
       const bindingPath = path.join(installDir, 'sai', 'orchestration', 'workers', 'bindings', bindingName);
@@ -940,7 +940,7 @@ test('Step 1 Claude agent rows remain byte-preserving without ownership sidecars
       const text = fs.readFileSync(agentPath, 'utf8').replaceAll('\r\n', '\n');
       assert.equal((text.match(/^---\r?\n/gm) || []).length, 2,
         `specs/managed-worker-registry/spec.md: ${workerName} should contain exactly one frontmatter block`);
-      if (workerName === 'sai-adversarial-expert-review-worker') {
+      if (workerName === 'sai-expert-worker') {
         assert.equal(
           (text.match(/^Fetch `@sai\/commands\/[^\s`]+\.md` and follow it exactly\.$/gm) || []).length,
           0,
@@ -1134,7 +1134,7 @@ test('Step 3 install seeds the managed opencode worker agent files with their ca
       const text = fs.readFileSync(agentPath, 'utf8').replaceAll('\r\n', '\n');
       assert.equal((text.match(/^---\r?\n/gm) || []).length, 2,
         `specs/managed-worker-registry/spec.md: ${worker} should contain exactly one frontmatter block`);
-      if (worker === 'sai-adversarial-expert-review-worker') {
+      if (worker === 'sai-expert-worker') {
         assert.equal(
           (text.match(/^Fetch `@sai\/commands\/[^\s`]+\.md` and follow it exactly\.$/gm) || []).length,
           0,

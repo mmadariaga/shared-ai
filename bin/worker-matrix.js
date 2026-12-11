@@ -76,9 +76,9 @@ const PLAN_ROLES = Object.freeze([
 const EXPERT_REVIEW_ROLES = Object.freeze([
   Object.freeze({
     phase: 'expert-review',
-    workerName: 'sai-adversarial-expert-review-worker',
+    workerName: 'sai-expert-worker',
     workerContract: 'sai/commands/adversarial-expert-review/worker.md',
-    bindingStem: 'adversarial-expert-review',
+    bindingStem: 'expert',
     tier: 'expert',
   }),
 ]);

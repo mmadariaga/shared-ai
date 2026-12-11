@@ -79,7 +79,7 @@ const TARGET_PROFILE = Object.freeze({
   'worker:sai-3-red-worker':             { context: 'Medium',  difficulty: '↑' },
   'worker:sai-3-green-worker':           { context: 'Medium',  difficulty: '↑↑' },
   'worker:sai-4-review-worker':          { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-adversarial-expert-review-worker': { context: 'Medium', difficulty: '↑↑↑' },
+  'worker:sai-expert-worker': { context: 'Medium', difficulty: '↑↑↑' },
   'worker:sai-plan-coordinator':         { context: 'Large',   difficulty: '↑↑↑' },
   'agent:budget-explorer':               { context: 'Medium',  difficulty: '↑' },
   'agent:budget-executor':               { context: 'Small',   difficulty: '↑' },

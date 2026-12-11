@@ -1,4 +1,4 @@
-# `sai-adversarial-expert-review-worker`
+# `sai-expert-worker`
 
 | | |
 |---|---|
@@ -7,7 +7,7 @@
 | Card | `sai/commands/adversarial-expert-review/worker.md` (its whole standing contract) |
 | Brief | `sai/commands/adversarial-expert-review/brief.md` (what the coordinator sends) |
 | Policy (coordinator side) | `sai/policies/adversarial-expert-review.md` |
-| Binding | `sai/orchestration/workers/bindings/adversarial-expert-review-worker.md` |
+| Binding | `sai/orchestration/workers/bindings/expert-worker.md` |
 
 ## Role
 
@@ -18,7 +18,7 @@ procedure.
 
 ## Flow
 
-**Prompts:** Always loaded: 15.6k; with every on-demand file: 15.6k.
+**Prompts:** Always loaded: 15.5k; with every on-demand file: 15.5k.
 
 ```mermaid
 flowchart TD

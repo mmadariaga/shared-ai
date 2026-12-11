@@ -68,7 +68,7 @@ const IMPLEMENT_ROLE = {
 };
 
 const EXPERT_REVIEW_ROLE = {
-  'sai-adversarial-expert-review-worker': 'expert-review',
+  'sai-expert-worker': 'expert-review',
 };
 
 const PLAN_COORDINATOR_ROLE = {
@@ -110,7 +110,7 @@ function expertReviewEntry(workerName) {
     phase: EXPERT_REVIEW_ROLE[workerName],
     workerName,
     workerContract: 'sai/commands/adversarial-expert-review/worker.md',
-    bindingStem: 'adversarial-expert-review',
+    bindingStem: 'expert',
     claudeAgent: { name: workerName, model: 'claude-expert-model', effort: 'high', keyword: 'claude-expert' },
     opencodeAgent: { name: workerName, model: 'opencode-expert-model', variant: 'max', keyword: 'opencode-expert' },
   };
@@ -135,7 +135,7 @@ function sixteenEntries() {
     implementEntry('sai-3-green-worker'),
     implementEntry('sai-4-review-worker'),
     implementEntry('sai-2-red-worker'),
-    expertReviewEntry('sai-adversarial-expert-review-worker'),
+    expertReviewEntry('sai-expert-worker'),
     planCoordinatorEntry('sai-plan-coordinator'),
   ];
 }
@@ -236,9 +236,9 @@ test('defineWorkerMatrix yields entries with nine phase identities followed by t
   assert.equal(red.workerName, 'sai-3-red-worker', 'the eleventh entry should be the RED worker');
   assert.equal(green.workerName, 'sai-3-green-worker', 'the twelfth entry should be the GREEN worker');
   assert.equal(review.workerName, 'sai-4-review-worker', 'the thirteenth entry should be the review worker');
-  assert.equal(expertReview.workerName, 'sai-adversarial-expert-review-worker', 'the fifteenth entry should be the expert reviewer');
+  assert.equal(expertReview.workerName, 'sai-expert-worker', 'the fifteenth entry should be the expert reviewer');
   assert.equal(expertReview.phase, 'expert-review', 'the expert reviewer should pin its own phase');
-  assert.equal(expertReview.bindingStem, 'adversarial-expert-review', 'the expert reviewer should pin its binding stem');
+  assert.equal(expertReview.bindingStem, 'expert', 'the expert reviewer should pin its binding stem');
   assert.equal(planCoordinator.workerName, 'sai-plan-coordinator', 'the sixteenth entry should be the plan coordinator');
   assert.equal(planCoordinator.phase, 'plan-coordinator', 'the plan coordinator should pin its own phase');
   assert.equal(planCoordinator.bindingStem, 'plan-coordinator', 'the plan coordinator should pin its binding stem');
@@ -676,16 +676,16 @@ test('materializeWorkerMatrix inlines a self-contained contract and renders its 
     opencodeAgent: MARKED_AGENT_TEMPLATE,
   };
   assert.throws(() => materializeWorkerMatrix(matrix, templates),
-    error => String(error && error.message || error).includes('Missing Worker Matrix contract body for self-contained worker sai-adversarial-expert-review-worker'),
+    error => String(error && error.message || error).includes('Missing Worker Matrix contract body for self-contained worker sai-expert-worker'),
     'a self-contained entry without its contract body should be rejected');
   const projections = materializeWorkerMatrix(matrix, templates, {
-    'sai-adversarial-expert-review-worker': contractBody,
+    'sai-expert-worker': contractBody,
   });
   for (const harness of ['claude', 'opencode']) {
     const agent = projections.find(item =>
       item.kind === 'agent' && item.harness === harness && item.phase === 'expert-review');
     assert.equal(agent.text,
-      `---\nname: sai-adversarial-expert-review-worker\n---\n\n${contractBody}\n\n<!-- User customizations below this line -->`,
+      `---\nname: sai-expert-worker\n---\n\n${contractBody}\n\n<!-- User customizations below this line -->`,
       `${harness} should inline the contract between the frontmatter and the customization marker`);
     const binding = projections.find(item =>
       item.kind === 'binding' && item.harness === harness && item.phase === 'expert-review');
@@ -756,7 +756,7 @@ test('defineWorkerMatrix rejects reversed RED and GREEN role order', () => {
     implementEntry('sai-3-red-worker'),
     implementEntry('sai-4-review-worker'),
     implementEntry('sai-2-red-worker'),
-    expertReviewEntry('sai-adversarial-expert-review-worker'),
+    expertReviewEntry('sai-expert-worker'),
     planCoordinatorEntry('sai-plan-coordinator'),
   ];
   assert.throws(

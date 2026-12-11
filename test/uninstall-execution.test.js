@@ -261,7 +261,7 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
   const manifest = loadInstallManifest(repoRoot);
   const phases = ['spec', 'design', 'review', 'security', 'performance', 'accessibility', 'commit', 'archive', 'backfill', 'merge'];
   const applyBindings = ['red-worker.md', 'green-worker.md', 'design-red-worker.md'];
-  const expertReviewBindings = ['adversarial-expert-review-worker.md'];
+  const expertReviewBindings = ['expert-worker.md'];
   const directBuildBindings = ['direct-build-worker.md'];
   const planCoordinatorBindings = ['plan-coordinator-worker.md'];
   const workers = [
@@ -279,7 +279,7 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
     'sai-commit-worker',
     'sai-merge-worker',
     'sai-direct-build-worker',
-    'sai-adversarial-expert-review-worker',
+    'sai-expert-worker',
     'sai-plan-coordinator',
   ];
   for (const harness of ['claude', 'opencode']) {

@@ -165,7 +165,7 @@ const PINNED_CONTRACT_BY_WORKER = Object.freeze({
   'sai-3-green-worker': 'sai/commands/implement/green-worker.md',
   'sai-4-review-worker': 'sai/commands/review/worker.md',
   'sai-2-red-worker': 'sai/commands/design/red-worker.md',
-  'sai-adversarial-expert-review-worker': 'sai/commands/adversarial-expert-review/worker.md',
+  'sai-expert-worker': 'sai/commands/adversarial-expert-review/worker.md',
   'sai-plan-coordinator': 'sai/commands/plan/coordinator.md',
 });
 
@@ -337,6 +337,10 @@ function validateRetirements(manifest, projectionIds) {
           || !Array.isArray(retirement.tunableKeys) || retirement.tunableKeys.length === 0
           || retirement.tunableKeys.some(key => !['model', 'effort', 'variant'].includes(key)))) {
       throw new Error(`Retirement ${retirement.id} has invalid tunable body identity`);
+    }
+    if (retirement.customizationsTo !== undefined
+        && (typeof retirement.customizationsTo !== 'string' || !/^[^/\\]+\.md$/.test(retirement.customizationsTo))) {
+      throw new Error(`Retirement ${retirement.id} customizationsTo must name a sibling .md file`);
     }
   }
 }
@@ -552,6 +556,7 @@ function expandRetirementManifest(manifest, { harness, repoRoot, destinationRoot
           managedBodyHashes: [...retirement.managedBodyHashes],
           tunableKeys: [...retirement.tunableKeys],
         } : {}),
+        ...(retirement.customizationsTo ? { customizationsTo: retirement.customizationsTo } : {}),
       };
     })
     .sort((left, right) => normalizeRelative(left.destinationPath).localeCompare(normalizeRelative(right.destinationPath)) || left.id.localeCompare(right.id));

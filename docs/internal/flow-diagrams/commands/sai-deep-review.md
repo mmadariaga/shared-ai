@@ -130,7 +130,7 @@ sequenceDiagram
 > [sai-5-security-worker](../workers/sai-5-security-worker.md) ·
 > [sai-6-performance-worker](../workers/sai-6-performance-worker.md) ·
 > [sai-7-accessibility-worker](../workers/sai-7-accessibility-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [budget-executor](../workers/budget-executor.md)
@@ -142,7 +142,7 @@ Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-revi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 11 conditional, 5 skills, 0 unresolved, 366.3k chars
+graph: 1 entries, 38 nodes, 11 conditional, 5 skills, 0 unresolved, 366.2k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (38.0k)
@@ -160,7 +160,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.3k)
     sai/policies/adversarial-expert-review.md  (27.1k)
-      sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+      sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
@@ -205,7 +205,7 @@ flowchart LR
         N11["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N12["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
         N16["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N17["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N17["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N22["🔗 commands/review/coordinator.md (13.5k)<br/>review segment"]
         N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -297,7 +297,7 @@ flowchart LR
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -308,6 +308,6 @@ flowchart LR
 | Implement segment (fix), `/sai-build` coordinator (expert stage, final verification) | [implement-segment](../coordinators/implement-segment.md) · [sai-build](../coordinators/sai-build.md) |
 | Review and audit workers | [sai-4-review-worker](../workers/sai-4-review-worker.md) · [sai-5-security-worker](../workers/sai-5-security-worker.md) · [sai-6-performance-worker](../workers/sai-6-performance-worker.md) · [sai-7-accessibility-worker](../workers/sai-7-accessibility-worker.md) |
 | Build workers | [sai-3-green-worker](../workers/sai-3-green-worker.md) · [sai-3-red-worker](../workers/sai-3-red-worker.md) |
-| `sai-adversarial-expert-review-worker`, `budget-executor` | [expert](../workers/sai-adversarial-expert-review-worker.md) · [budget-executor](../workers/budget-executor.md) |
+| `sai-expert-worker`, `budget-executor` | [expert](../workers/sai-expert-worker.md) · [budget-executor](../workers/budget-executor.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `/sai-build` (shares the build state) | [commands/sai-build.md](sai-build.md) |

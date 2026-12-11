@@ -1,6 +1,6 @@
 # Adversarial expert review brief
 
-The coordinator sends one task message to `sai-adversarial-expert-review-worker`: the `--report-dir <dir>` line, then the brief below with the values of this run and the procedure of the product's mode. Send the fields and the one applicable procedure as message text; the `Chat language` field names the language of the worker's summary, question, and findings. The worker reads no SAI policy or command file, so everything it needs beyond its own prompt travels in this message.
+The coordinator sends one task message to `sai-expert-worker`: the `--report-dir <dir>` line, then the brief below with the values of this run and the procedure of the product's mode. Send the fields and the one applicable procedure as message text; the `Chat language` field names the language of the worker's summary, question, and findings. The worker reads no SAI policy or command file, so everything it needs beyond its own prompt travels in this message.
 
 ## The brief
 

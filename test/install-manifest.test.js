@@ -281,21 +281,21 @@ const MANAGED_WORKER_PROJECTIONS = {
       destinationPath: 'sai-2-red-worker.md',
     },
   },
-  'sai-adversarial-expert-review-worker': {
+  'sai-expert-worker': {
     claudeBinding: {
-      id: 'claude-adversarial-expert-review-worker-binding',
-      sourcePath: 'sai/orchestration/workers/bindings/claude/adversarial-expert-review-worker.md',
-       destinationPath: 'orchestration/workers/bindings/adversarial-expert-review-worker.md',
+      id: 'claude-expert-worker-binding',
+      sourcePath: 'sai/orchestration/workers/bindings/claude/expert-worker.md',
+       destinationPath: 'orchestration/workers/bindings/expert-worker.md',
     },
     opencodeBinding: {
-      id: 'opencode-adversarial-expert-review-worker-binding',
-      sourcePath: 'sai/orchestration/workers/bindings/opencode/adversarial-expert-review-worker.md',
-       destinationPath: 'orchestration/workers/bindings/adversarial-expert-review-worker.md',
+      id: 'opencode-expert-worker-binding',
+      sourcePath: 'sai/orchestration/workers/bindings/opencode/expert-worker.md',
+       destinationPath: 'orchestration/workers/bindings/expert-worker.md',
     },
     claudeAgent: {
-      id: 'claude-sai-adversarial-expert-review-worker',
-      sourcePath: 'agents/claude/sai-adversarial-expert-review-worker.md',
-      destinationPath: 'sai-adversarial-expert-review-worker.md',
+      id: 'claude-sai-expert-worker',
+      sourcePath: 'agents/claude/sai-expert-worker.md',
+      destinationPath: 'sai-expert-worker.md',
     },
   },
   'sai-plan-coordinator': {

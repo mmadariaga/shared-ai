@@ -303,7 +303,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 108.9k; with every on-demand file: 115.9k.
+**Prompts:** Always loaded: 108.9k; with every on-demand file: 115.8k.
 
 ```mermaid
 flowchart TD
@@ -311,7 +311,7 @@ flowchart TD
         X{"<b>§ Expert review checkpoint</b><br/>1. The answer: expertReview.explore"}
         X -->|unset| XQ(["<b>2. The question</b>: review with an expert?"])
         X -->|"auto / ask"| XR
-        XQ -->|yes| XR["🔗 <b>3. The product · 4. The review</b><br/>sai-adversarial-expert-review-worker"]
+        XQ -->|yes| XR["🔗 <b>3. The product · 4. The review</b><br/>sai-expert-worker"]
         XR --> XD{"<b>5. The decision</b><br/>keep correction?"}
         XD --> XA["<b>6. The amendment · 7. Close</b>"]
         X -->|no| R1
@@ -360,7 +360,7 @@ How the rounds drive the skills:
   later hand to [to-pr](../skills/to-pr.md) § 5 (sections 6 and 7).
 
 > **Links:** [to-backlog](../skills/to-backlog.md) ·
-> [to-pr](../skills/to-pr.md) · [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [to-pr](../skills/to-pr.md) · [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [new-change-branch](../skills/new-change-branch.md) ·
 > [`/sai-plan`](sai-plan.md) (Manual hand-off) · routes → [section 6](#6-plan---unattended-route),
 > [section 7](#7-direct-build---unattended-route)
@@ -414,7 +414,7 @@ With `--publish yes`, the plan coordinator publishes a draft request through
 
 ## 7. Direct Build - Unattended route
 
-**Prompts:** Always loaded: 163.3k; with every on-demand file: 163.3k.
+**Prompts:** Always loaded: 163.2k; with every on-demand file: 163.2k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -609,7 +609,7 @@ Index of every node this page cites; each section also links its own at its foot
 | Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | `sai-direct-build-worker` (also POC lane) | [workers/sai-direct-build-worker.md](../workers/sai-direct-build-worker.md) |
 | `sai-plan-coordinator` | [coordinators/sai-plan.md](../coordinators/sai-plan.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `budget-explorer` (two-phase ready → task) | [workers/budget-explorer.md](../workers/budget-explorer.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | from-backlog skill | [skills/from-backlog.md](../skills/from-backlog.md) |

@@ -317,7 +317,7 @@ Load a preset with `npx --allow-git=all github:mmadariaga/shared-ai setup` → *
 ### Choosing your models
 
 **Recommended setup:** cheap models for every role except the
-`sai-adversarial-expert-review-worker`, which gets an advanced model. This is the
+`sai-expert-worker`, which gets an advanced model. This is the
 [cheap draft, expert finish](#cheap-draft-expert-finish) strategy, and the
 [example presets](#example-presets) follow it.
 

@@ -123,7 +123,7 @@ Step 1 assigns the linked issue through the
 ```mermaid
 flowchart TD
     subgraph ER["direct-build-expert-review.md (5.3k)"]
-        WS["🔗 <b>§ Worker and scope</b><br/>sai-adversarial-expert-review-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
+        WS["🔗 <b>§ Worker and scope</b><br/>sai-expert-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
         FR --> DC{"<b>2. Diff check</b> + <b>¶ Test check</b><br/>within run paths?"}
         DC --> RL["<b>3. Relay</b><br/>expert-change list → same implementer"]
         RL --> NR{"<b>4. Next round</b><br/>rejected changes and round < 3?"}
@@ -139,7 +139,7 @@ flowchart TD
     class FR subagent
 ```
 
-> **Links:** [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> **Links:** [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [sai-direct-build-worker](../workers/sai-direct-build-worker.md) (answers the expert-change list)
 
 Route-step mapping for explore:
@@ -152,7 +152,7 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 114.3k; with every on-demand file: 114.3k.
+**Prompts:** Always loaded: 114.2k; with every on-demand file: 114.2k.
 
 ```mermaid
 sequenceDiagram
@@ -161,7 +161,7 @@ sequenceDiagram
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.4k)
         participant X as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
-        participant E as sai-adversarial-expert-review-worker<br/>adversarial-expert-review/worker.md (9.3k)
+        participant E as sai-expert-worker<br/>adversarial-expert-review/worker.md (9.3k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
     end
     C->>I: ready prompt
@@ -207,7 +207,7 @@ Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/comm
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.0k chars
+graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 327.9k chars
 sai/commands/explore/direct-build-coordinator.md  (66.6k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)
@@ -236,7 +236,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.6k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
   ? sai/commands/explore/direct-build-resume.md  (4.6k)
   ? sai/policies/adversarial-expert-review.md  (27.1k)
-    ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.6k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
   ? sai/policies/backlog-implementation-start.md  (11.5k)
@@ -284,7 +284,7 @@ flowchart LR
         N25["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
         N26["commands/explore/direct-build-resume.md (4.6k)<br/>resume a parked slice"]
         N27["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
-        N28["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
+        N28["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N29["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N30["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N31["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
@@ -348,10 +348,10 @@ flowchart LR
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [budget-executor](../workers/budget-executor.md) ·
-> [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
 > [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
-> [sai-direct-build-worker](../workers/sai-direct-build-worker.md)
+> [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
+> [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
 
@@ -364,6 +364,6 @@ flowchart LR
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | `sai-backfill-worker` | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
 | `sai-archive-worker` | [workers/sai-archive-worker.md](../workers/sai-archive-worker.md) |
-| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `safe-operations`, `budget` (executor binding) | [safe-operations](../skills/safe-operations.md) · [budget](../skills/budget.md) |
 | `/sai-direct-build` (other caller) | [commands/sai-direct-build.md](../commands/sai-direct-build.md) |
