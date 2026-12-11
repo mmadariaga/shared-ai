@@ -251,6 +251,19 @@ const USAGE = {
   }])),
 };
 
+// Resolves the provider of one reference and, when `read` holds and the reference resolved, reads its issue
+// (or set of issues). Returns the JSON result of `main` with the settings warnings and notices attached.
+async function readReference(reference, registry, io = {}, { read = true } = {}) {
+  const runner = io.run || run;
+  const settings = projectSettings.readBacklog({ cwd: io.cwd || process.cwd(), providerIds: registry.providers.filter(entry => entry.capabilities.includes('read')).map(entry => entry.id) });
+  const { settingApplied, settingOverridden, ...resolved } = await resolve(reference, registry, { run: runner, configuredProvider: settings.config.provider, configuredDestination: settings.config, loadAdapter: io.loadAdapter });
+  const adapter = resolved.status === 'resolved' ? require(path.join(__dirname, resolved.adapter)) : null;
+  const result = !read || resolved.status !== 'resolved' ? resolved : await (adapter.readSet || adapter.read)(resolved, { run: runner });
+  const lines = [...(settings.notices || []), ...(settingApplied ? [projectSettings.notice('provider', settings.config.provider)] : []),
+    ...(settingOverridden ? [`${projectSettings.notice('provider', settings.config.provider)} is overridden by the issue URL, which selects ${resolved.provider}`] : [])];
+  return projectSettings.report(result, { warnings: settings.warnings, notices: lines });
+}
+
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
     json: info => (info.help ? { usage: info.usage, examples: info.examples }
@@ -267,13 +280,8 @@ async function main(rawArgv) {
       process.stdout.write(JSON.stringify(detect(request.reference, registry)) + '\n');
       return 0;
     }
-    const settings = projectSettings.readBacklog({ cwd: process.cwd(), providerIds: registry.providers.filter(entry => entry.capabilities.includes('read')).map(entry => entry.id) });
-    const { settingApplied, settingOverridden, ...resolved } = await resolve(request.reference, registry, { run, configuredProvider: settings.config.provider, configuredDestination: settings.config });
-    const adapter = resolved.status === 'resolved' ? require(path.join(__dirname, resolved.adapter)) : null;
-    const result = operation === 'resolve' || resolved.status !== 'resolved' ? resolved : await (adapter.readSet || adapter.read)(resolved, { run });
-    const lines = [...(settings.notices || []), ...(settingApplied ? [projectSettings.notice('provider', settings.config.provider)] : []),
-      ...(settingOverridden ? [`${projectSettings.notice('provider', settings.config.provider)} is overridden by the issue URL, which selects ${resolved.provider}`] : [])];
-    process.stdout.write(JSON.stringify(projectSettings.report(result, { warnings: settings.warnings, notices: lines })) + '\n');
+    const result = await readReference(request.reference, registry, {}, { read: operation === 'read' });
+    process.stdout.write(JSON.stringify(result) + '\n');
     return ['resolved', 'complete'].includes(result.status) ? 0 : 1;
   } catch (error) {
     process.stdout.write(JSON.stringify({ status: 'error', reason: error.reason || 'retrieval-failed', message: error.message }) + '\n');
@@ -282,4 +290,4 @@ async function main(rawArgv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { resolve, detect, run, main, runAzureSdk, resetAzureMemory, SDK_SCRIPT, USAGE };
+module.exports = { resolve, detect, readReference, run, main, runAzureSdk, resetAzureMemory, SDK_SCRIPT, USAGE };
