@@ -71,4 +71,4 @@ flowchart LR
 
 | Node | Page |
 |---|---|
-| `/sai-context-cache-ttl-benchmark` (the other cache command) | *(not yet diagrammed)* |
+| `/sai-context-cache-ttl-benchmark` (the other cache command) | [skills/sai-context-cache-ttl-benchmark.md](sai-context-cache-ttl-benchmark.md) |

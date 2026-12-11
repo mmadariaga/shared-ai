@@ -65,6 +65,7 @@ const PAGE_NAMES = [
   [/\/sai-merge(?![\w-])|merge\/coordinator\.md/, 'commands/sai-merge.md'],
   [/\/sai-commit(?![\w-])|(?<![\w-])commit\/coordinator\.md/, 'commands/sai-commit.md'],
   [/sai-cache-warmer/, 'skills/sai-cache-warmer.md'],
+  [/sai-context-cache-ttl-benchmark/, 'skills/sai-context-cache-ttl-benchmark.md'],
   [/from-next-backlog-item/, 'skills/from-next-backlog-item.md'],
   [/\/sai-worktree(?![\w-])|worktree\/body\.md/, 'commands/sai-worktree.md'],
   [/\/sai-status(?![\w-])|status\/body\.md/, 'commands/sai-status.md'],
@@ -124,6 +125,7 @@ const PAGE_ROOTS = {
   'skills/budget.md': 'skills/universal/budget/SKILL.md',
   'skills/token-efficient-languages.md': 'skills/universal/token-efficient-languages/SKILL.md',
   'skills/sai-cache-warmer.md': 'skills/universal/sai-cache-warmer/SKILL.md',
+  'skills/sai-context-cache-ttl-benchmark.md': 'skills/universal/sai-context-cache-ttl-benchmark/SKILL.md',
   'skills/from-next-backlog-item.md': 'skills/universal/from-next-backlog-item/SKILL.md',
   'shared/build-publication.md': 'sai/commands/build/publication.md',
   'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
@@ -458,6 +460,11 @@ function loadTree(repoRoot) {
   const files = [...new Set(directives.filter((d) => !d.skill).map((d) => d.subpath))];
   if (files.length) {
     const out = runFetch(files);
+    // A single file with no directives of its own prints its content, not a graph.
+    if (!out[0].startsWith('graph:')) {
+      for (const file of files) lines.push(`  ${file}  (${fileSize(file)})`);
+      return { summary: null, lines };
+    }
     for (const line of out.slice(2)) {
       if (line.trim() && !line.includes('(already listed)')) lines.push(`  ${line}`);
     }

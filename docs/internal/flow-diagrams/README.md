@@ -251,6 +251,7 @@ when:
 - [budget](skills/budget.md) (with `budget-ro`)
 - [token-efficient-languages](skills/token-efficient-languages.md)
 - [sai-cache-warmer](skills/sai-cache-warmer.md)
+- [sai-context-cache-ttl-benchmark](skills/sai-context-cache-ttl-benchmark.md)
 
 ### Architecture
 - [agent ↔ subagent protocol](architecture/agent-subagent-protocol.md)
@@ -265,4 +266,5 @@ agent side.
 
 ### Not yet diagrammed
 
-Referenced from the pages above: the command `/sai-context-cache-ttl-benchmark`.
+Every command of the README's command tables has a page. A node referenced
+from a page without one is written in code font with *(not yet diagrammed)*.
