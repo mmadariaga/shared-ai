@@ -24,6 +24,7 @@ const PAGE_NAMES = [
   [/sai-backfill-worker/, 'workers/sai-backfill-worker.md'],
   [/sai-archive-worker/, 'workers/sai-archive-worker.md'],
   [/sai-merge-worker|merge\/worker\.md/, 'workers/sai-merge-worker.md'],
+  [/sai-commit-worker|(?<![\w-])commit\/worker\.md/, 'workers/sai-commit-worker.md'],
   [/sai-adversarial-expert-review-worker/, 'workers/sai-adversarial-expert-review-worker.md'],
   [/sai-3-red-worker|implement\/red-worker\.md/, 'workers/sai-3-red-worker.md'],
   [/sai-3-green-worker|implement\/green-worker\.md/, 'workers/sai-3-green-worker.md'],
@@ -62,6 +63,7 @@ const PAGE_NAMES = [
   [/\/sai-backfill(?![\w-])|backfill\/coordinator\.md/, 'commands/sai-backfill.md'],
   [/\/sai-archive(?![\w-])|archive\/coordinator\.md/, 'commands/sai-archive.md'],
   [/\/sai-merge(?![\w-])|merge\/coordinator\.md/, 'commands/sai-merge.md'],
+  [/\/sai-commit(?![\w-])|(?<![\w-])commit\/coordinator\.md/, 'commands/sai-commit.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -74,6 +76,7 @@ const PAGE_ROOTS = {
   'commands/sai-backfill.md': 'commands/claude/sai-backfill.md',
   'commands/sai-archive.md': 'commands/claude/sai-archive.md',
   'commands/sai-merge.md': 'commands/claude/sai-merge.md',
+  'commands/sai-commit.md': 'commands/claude/sai-commit.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
@@ -91,6 +94,7 @@ const PAGE_ROOTS = {
   'workers/sai-backfill-worker.md': 'sai/commands/backfill/worker.md',
   'workers/sai-archive-worker.md': 'sai/commands/archive/worker.md',
   'workers/sai-merge-worker.md': 'sai/commands/merge/worker.md',
+  'workers/sai-commit-worker.md': 'sai/commands/commit/worker.md',
   'workers/sai-adversarial-expert-review-worker.md': 'sai/commands/adversarial-expert-review/worker.md',
   'workers/sai-3-red-worker.md': 'sai/commands/implement/red-worker.md',
   'workers/sai-3-green-worker.md': 'sai/commands/implement/green-worker.md',
@@ -138,6 +142,7 @@ const PAGE_DIRS = {
   'commands/sai-backfill.md': 'sai/commands/backfill',
   'commands/sai-archive.md': 'sai/commands/archive',
   'commands/sai-merge.md': 'sai/commands/merge',
+  'commands/sai-commit.md': 'sai/commands/commit',
 };
 
 // Worker agent each materialized binding creates.
@@ -149,6 +154,7 @@ const BINDING_WORKERS = {
   'backfill-worker.md': 'sai-backfill-worker',
   'archive-worker.md': 'sai-archive-worker',
   'merge-worker.md': 'sai-merge-worker',
+  'commit-worker.md': 'sai-commit-worker',
   'adversarial-expert-review-worker.md': 'sai-adversarial-expert-review-worker',
   'red-worker.md': 'sai-3-red-worker',
   'green-worker.md': 'sai-3-green-worker',
@@ -261,6 +267,8 @@ const ROLES = {
   'policies/change-picker.md': 'resolve the change name',
   'commands/merge/coordinator.md': 'merge card',
   'commands/merge/mechanics.md': 'merge.js evidence',
+  'commands/commit/coordinator.md': 'commit card',
+  'commands/commit/instructions.md': 'commit message steps',
 };
 
 // The trigger of a conditional (Fetch?) edge, keyed "parent|child" by display name; "*|child" applies to

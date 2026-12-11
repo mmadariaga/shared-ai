@@ -335,3 +335,4 @@ flowchart LR
 | `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
 | `/sai-backfill` (hands off to this command) | [commands/sai-backfill.md](sai-backfill.md) |
 | `/sai-build` (hands off to this command) | [commands/sai-build.md](sai-build.md) |
+| `/sai-commit` (its Step 1 sensitive-file heuristic, cited by the gate's fast-track) | [commands/sai-commit.md](sai-commit.md) |

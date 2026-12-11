@@ -202,6 +202,7 @@ when:
 - [sai-backfill](commands/sai-backfill.md)
 - [sai-archive](commands/sai-archive.md)
 - [sai-merge](commands/sai-merge.md)
+- [sai-commit](commands/sai-commit.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)
@@ -229,6 +230,7 @@ when:
 - [sai-backfill-worker](workers/sai-backfill-worker.md)
 - [sai-archive-worker](workers/sai-archive-worker.md)
 - [sai-merge-worker](workers/sai-merge-worker.md)
+- [sai-commit-worker](workers/sai-commit-worker.md)
 - [sai-adversarial-expert-review-worker](workers/sai-adversarial-expert-review-worker.md)
 - [budget-explorer](workers/budget-explorer.md)
 - [budget-executor](workers/budget-executor.md)
