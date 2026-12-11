@@ -28,9 +28,6 @@
   ## Fast-track token
   Remove the `--fast-track` token from `arguments_value` and trim surrounding whitespace, silently: no banner, no signal, and no behavioral effect (`@sai/policies/fast-track-flag.md`). What remains is the cleaned request.
 
-  ## Retired overview option
-  After the fast-track strip, inspect the cleaned request for the option `--overview-lang`, which no longer exists: `change-overview.md` retired with it, because the draft pull request is the review surface of a plan. When the option appears anywhere in the request, stop with the clear validation error `Unknown option --overview-lang; the change overview no longer exists.` Do not resolve a change or perform any dispatch.
-
   ## Load instructions (in order)
   Fetch `@sai/commands/explore/instructions.md`
   Fetch `@sai/policies/remember.md`

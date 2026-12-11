@@ -48,7 +48,7 @@ The Direct Build - Unattended route SHALL contain exactly `Build/Implement`, `Ba
 
 ### Requirement: Manual selections expose a handoff only
 
-A Manual or unmapped selection SHALL expose only `Manual handoff`. The handoff MUST complete when the existing path-specific handoff is emitted, MUST dispatch no worker, MUST authorize no delegated work, and MUST inject no supervised, fast-track, or overview-language marker.
+A Manual or unmapped selection SHALL expose only `Manual handoff`. The handoff MUST complete when the existing path-specific handoff is emitted, MUST dispatch no worker, MUST authorize no delegated work, and MUST inject no supervised or fast-track marker.
 
 #### Scenario: Manual handoff completes without delegation
 

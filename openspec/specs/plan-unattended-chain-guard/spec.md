@@ -34,7 +34,7 @@ On store failure, rejected emit, or degraded store, the supervision SHALL hold t
 
 ### Requirement: Chain guard preserves terminal and routing invariants
 
-The chain guard SHALL preserve these invariants: a spec segment that fails, is stopped, or ends on an unanswered escalation SHALL never start the design segment; review findings still pending after the spec segment's third round SHALL continue to the design segment; a design segment that does not complete SHALL leave the specs on disk, and a retry SHALL resume at the design segment because existing `proposal.md` and specs count as a done spec segment; multi-slice completion SHALL occur only via next-slice on implement; sai-3-implement SHALL never be dispatched; no overview-language question SHALL run at emission; and fast-track SHALL never auto-select the close selector.
+The chain guard SHALL preserve these invariants: a spec segment that fails, is stopped, or ends on an unanswered escalation SHALL never start the design segment; review findings still pending after the spec segment's third round SHALL continue to the design segment; a design segment that does not complete SHALL leave the specs on disk, and a retry SHALL resume at the design segment because existing `proposal.md` and specs count as a done spec segment; multi-slice completion SHALL occur only via next-slice on implement; sai-3-implement SHALL never be dispatched; and fast-track SHALL never auto-select the close selector.
 
 #### Scenario: Failed spec phase guides retry without dispatching design
 

@@ -84,40 +84,47 @@ test('the CLI prints value, source and warnings', () => {
   assert.equal(run('get', 'backlog.type', '--json').status, 2);
 });
 
-test('E7: explore language ids accept any language name and normalize English and none', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":" Español ","overviewLanguage":"NONE"}}' });
+test('E7: explore language ids accept any language name and normalize English', () => {
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":" Español ","chatPublicLanguage":" español "}}' });
   assert.deepEqual(settings.get('explore.readyToProposeLanguage', { cwd }), { value: 'Español', source: 'setting', warnings: [] });
-  assert.deepEqual(settings.get('explore.overviewLanguage', { cwd }), { value: 'None', source: 'setting', warnings: [] });
-  const english = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"eNGLISH","overviewLanguage":"english"}}' });
+  assert.deepEqual(settings.get('explore.chatPublicLanguage', { cwd }), { value: 'español', source: 'setting', warnings: [] });
+  const english = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"eNGLISH","chatPublicLanguage":"english"}}' });
   assert.equal(settings.get('explore.readyToProposeLanguage', { cwd: english }).value, 'English');
-  assert.equal(settings.get('explore.overviewLanguage', { cwd: english }).value, 'English');
+  assert.equal(settings.get('explore.chatPublicLanguage', { cwd: english }).value, 'English');
 });
 
 test('E7: none is invalid for the Ready to Propose language and an empty or non-string value is invalid for both', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"none","overviewLanguage":""}}' });
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"none","chatPublicLanguage":""}}' });
   const ready = settings.get('explore.readyToProposeLanguage', { cwd });
   assert.equal(ready.value, null);
   assert.match(ready.warnings.join('\n'), /explore\.readyToProposeLanguage.*not none/);
-  const overview = settings.get('explore.overviewLanguage', { cwd });
-  assert.equal(overview.value, null);
-  assert.match(overview.warnings.join('\n'), /explore\.overviewLanguage.*nonempty string/);
+  const chat = settings.get('explore.chatPublicLanguage', { cwd });
+  assert.equal(chat.value, null);
+  assert.match(chat.warnings.join('\n'), /explore\.chatPublicLanguage.*nonempty string/);
   const number = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":3}}' });
   assert.match(settings.get('explore.readyToProposeLanguage', { cwd: number }).warnings.join('\n'), /nonempty string/);
 });
 
 test('E1: ask matches case-insensitively and counts as an absent setting', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"ASK","overviewLanguage":" Ask "},"backlog":{"provider":"Ask"}}' });
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"ASK","chatPublicLanguage":" Ask "},"backlog":{"provider":"Ask"}}' });
   assert.deepEqual(settings.get('explore.readyToProposeLanguage', { cwd }), { value: null, source: 'absent', warnings: [] });
-  assert.deepEqual(settings.get('explore.overviewLanguage', { cwd }), { value: null, source: 'absent', warnings: [] });
+  assert.deepEqual(settings.get('explore.chatPublicLanguage', { cwd }), { value: null, source: 'absent', warnings: [] });
   assert.deepEqual(settings.readBacklog({ cwd, providerIds }), { config: {}, source: 'absent', warnings: [] });
 });
 
 test('the CLI gets both explore ids with canonical values and rejects an unknown explore id', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"english","overviewLanguage":"none"}}' });
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"english","chatPublicLanguage":"english"}}' });
   const run = (...args) => spawnSync(process.execPath, [path.join(root, 'sai/tools/project-settings.js'), ...args], { encoding: 'utf8' });
   assert.deepEqual(JSON.parse(run('get', 'explore.readyToProposeLanguage', '--json', '--cwd', cwd).stdout), { value: 'English', source: 'setting', warnings: [] });
-  assert.deepEqual(JSON.parse(run('get', 'explore.overviewLanguage', '--json', '--cwd', cwd).stdout), { value: 'None', source: 'setting', warnings: [] });
+  assert.deepEqual(JSON.parse(run('get', 'explore.chatPublicLanguage', '--json', '--cwd', cwd).stdout), { value: 'English', source: 'setting', warnings: [] });
   assert.equal(run('get', 'explore.itemThree', '--json', '--cwd', cwd).status, 2);
+});
+
+test('E3: a retired explore.overviewLanguage key is ignored with the unknown-setting warning and the file keeps loading', () => {
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"overviewLanguage":"Español","chatPublicLanguage":"Euskara"}}' });
+  const result = settings.readSettings({ cwd, providerIds });
+  assert.deepEqual(result.values, { 'explore.chatPublicLanguage': 'Euskara' });
+  assert.ok(result.warnings.includes('Unknown setting id explore.overviewLanguage in .sai/settings.jsonc is ignored.'), result.warnings.join('\n'));
 });
 
 test('to-backlog resolves an unknown host through the configured provider', async () => {
@@ -332,15 +339,15 @@ const LOCAL = '.sai/settings.local.jsonc';
 
 test('I3 and E4: the local file overrides the base file key by key, with each key origin', () => {
   const cwd = project({
-    '.sai/settings.jsonc': '{"backlog":{"provider":"gitlab","project":"p"},"explore":{"overviewLanguage":"English"}}',
+    '.sai/settings.jsonc': '{"backlog":{"provider":"gitlab","project":"p"},"explore":{"readyToProposeLanguage":"English"}}',
     [LOCAL]: '// mine\n{"backlog":{"provider":"github",},"explore":{"chatPublicLanguage":" español "}}',
   });
   const result = settings.readSettings({ cwd, providerIds });
   assert.deepEqual(result.values, {
-    'backlog.provider': 'github', 'backlog.project': 'p', 'explore.overviewLanguage': 'English', 'explore.chatPublicLanguage': 'español',
+    'backlog.provider': 'github', 'backlog.project': 'p', 'explore.readyToProposeLanguage': 'English', 'explore.chatPublicLanguage': 'español',
   });
   assert.deepEqual(result.origins, {
-    'backlog.provider': 'local', 'backlog.project': 'base', 'explore.overviewLanguage': 'base', 'explore.chatPublicLanguage': 'local',
+    'backlog.provider': 'local', 'backlog.project': 'base', 'explore.readyToProposeLanguage': 'base', 'explore.chatPublicLanguage': 'local',
   });
   assert.equal(result.baseValues['backlog.provider'], 'gitlab');
   assert.equal(result.localValues['backlog.provider'], 'github');
@@ -428,15 +435,15 @@ test('E5: a linked worktree reads the local file beside the base file it uses', 
 });
 
 test('I1: the catalogue labels the screen keys, carries no unread section metadata, and the chat language key accepts any language but none', () => {
-  for (const id of ['explore.readyToProposeLanguage', 'explore.overviewLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider']) {
+  for (const id of ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider']) {
     assert.equal(typeof settings.CATALOGUE[id].label, 'string', id);
     assert.equal(settings.CATALOGUE[id].section, undefined, id);
   }
   for (const id of ['backlog.repository', 'pr.project', 'backlog.organization']) assert.equal(settings.CATALOGUE[id].label, undefined, id);
   assert.equal(settings.CATALOGUE['explore.chatPublicLanguage'].label, 'Chat language');
   assert.deepEqual(
-    ['explore.readyToProposeLanguage', 'explore.overviewLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider'].map(id => settings.CATALOGUE[id].label),
-    ['Ready to Propose language', 'Change overview language', 'Chat language', 'Provider', 'Provider'],
+    ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider'].map(id => settings.CATALOGUE[id].label),
+    ['Ready to Propose language', 'Chat language', 'Provider', 'Provider'],
   );
   const cwd = project({ '.sai/settings.jsonc': '{"explore":{"chatPublicLanguage":"english"}}' });
   assert.equal(settings.get('explore.chatPublicLanguage', { cwd }).value, 'English');

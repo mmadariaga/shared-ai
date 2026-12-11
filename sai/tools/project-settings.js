@@ -19,7 +19,7 @@ const nonEmptyString = value => (typeof value === 'string' && value.trim() ? nul
 
 const isKeyword = (value, keyword) => value.trim().toLowerCase() === keyword;
 // Language values are free strings; the two literals reach the gates in canonical form.
-const languageName = value => (isKeyword(value, 'english') ? 'English' : isKeyword(value, 'none') ? 'None' : value.trim());
+const languageName = value => (isKeyword(value, 'english') ? 'English' : value.trim());
 
 // The `warming` setting: how long an agent keeps its prompt cache warm between continuations.
 // `defaults` holds one entry per role; `rules` hold entries keyed by provider, an optional model, and a role.
@@ -214,7 +214,6 @@ const CATALOGUE = {
     normalize: languageName,
     label: 'Ready to Propose language',
   },
-  'explore.overviewLanguage': { validate: nonEmptyString, normalize: languageName, label: 'Change overview language' },
   'explore.chatPublicLanguage': {
     validate: value => nonEmptyString(value) || (isKeyword(value, 'none') ? 'must name a language, not none' : null),
     normalize: languageName,

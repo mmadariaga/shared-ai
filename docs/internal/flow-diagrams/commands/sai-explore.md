@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 92.5k; with every on-demand file: 227.8k. |
+| Size | Always loaded: 92.0k; with every on-demand file: 227.3k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 32.6k; with every on-demand file: 56.1k.
+**Prompts:** Always loaded: 32.2k; with every on-demand file: 55.6k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -37,15 +37,13 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]]
     F --> TA
-    subgraph BODY["sai/commands/explore/body.md (9.6k)"]
+    subgraph BODY["sai/commands/explore/body.md (9.1k)"]
         TA["<b>First step</b><br/>tool-access.md (4.2k): check capability profile"]
         TA --> PR>"<b>§ Prerequisite checks</b><br/>prereqs.js inline, never delegated"]
         PR -->|verdict: halt| HALT["<b>§ Load receipt › ¶ Prerequisite halt</b><br/>print failed_check literal, close"]
         PR -->|verdict: pass| BH["🔗 <b>§ Behaviors</b><br/>skills safe-operations, budget<br/>research → budget-explorer"]
         BH --> FT["<b>§ Fast-track token</b><br/>strip --fast-track"]
-        FT --> OV{"<b>§ Retired overview option</b><br/>--overview-lang present?"}
-        OV -->|yes| OVE["Validation error, stop"]
-        OV -->|no| LI["<b>§ Load instructions (in order)</b><br/>instructions.md (13.1k), remember.md (2.8k), question-context.md (2.0k)"]
+        FT --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (13.1k), remember.md (2.8k), question-context.md (2.0k)"]
         LI --> SP[("sai-state spawn --key &lt;stable-key&gt;")]
         SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>stop; next turn retries"]
         SP --> INV{"Invocation turn?"}
@@ -93,12 +91,12 @@ and handled after the receipt, in order. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 41.8k; with every on-demand file: 43.3k.
+**Prompts:** Always loaded: 41.3k; with every on-demand file: 42.9k.
 
 ```mermaid
 flowchart TD
     T["New turn"] --> S
-    subgraph BODY["body.md (9.6k)"]
+    subgraph BODY["body.md (9.1k)"]
         S{"<b>§ Load receipt › ¶ Turn check</b><br/>run.exploration state"}
         S -->|active| R{"Receipt present?"}
         R -->|no| L["🔗 Recovery load (section 1, no resets)"]
@@ -367,7 +365,7 @@ How the rounds drive the skills:
 
 ## 6. Plan - Unattended route
 
-**Prompts:** Always loaded: 44.7k; with every on-demand file: 44.7k.
+**Prompts:** Always loaded: 44.5k; with every on-demand file: 44.5k.
 
 `steps/pipeline-plan-unattended.md`. Explore only supervises: the plan
 coordinator owns workers, checks, review rounds, and commits.
@@ -377,7 +375,7 @@ sequenceDiagram
     participant E as explore session<br/>steps/pipeline-plan-unattended.md (12.2k)
     participant S as sai-state (explore-slice@1)
     box rgba(37,99,235,0.12) Subagents
-        participant P as sai-plan-coordinator (subagent)<br/>plan/coordinator.md (25.5k)
+        participant P as sai-plan-coordinator (subagent)<br/>plan/coordinator.md (25.3k)
     end
     Note over E,S: Dispatch
     E->>S: block --export (first pending slice)
@@ -465,15 +463,15 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 92.5k; with every on-demand file: 227.8k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 92.0k; with every on-demand file: 227.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.8k chars
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.3k chars
 commands/sai-explore.md  (0.9k)
   [skill] fetch
-  sai/commands/explore/body.md  (9.6k)
+  sai/commands/explore/body.md  (9.1k)
     sai/policies/verified-precondition-handback.md  (1.8k)
     sai/policies/public-chat.md  (7.1k)
     sai/policies/tool-access.md  (4.2k)
@@ -515,7 +513,7 @@ flowchart LR
     N0["commands/sai-explore.md (0.9k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/explore/body.md (9.6k)<br/>explore card"]
+        N2["commands/explore/body.md (9.1k)<br/>explore card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N5["policies/tool-access.md (4.2k)<br/>capability profile check"]

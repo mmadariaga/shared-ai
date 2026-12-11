@@ -314,7 +314,7 @@ test('E18 restore deletes a file that the benchmark created', t => {
 });
 
 test('E19 a record left by an interrupted run is found and restored before the next permission question', t => {
-  const original = '{ "explore": { "overviewLanguage": "none" } }\n';
+  const original = '{ "explore": { "chatPublicLanguage": "English" } }\n';
   const f = warmingFixture(t, { local: original });
   warmingOverride.apply(f.args);
   // The run is interrupted here: nothing restores the file. A later run starts with `status`.
@@ -325,7 +325,7 @@ test('E19 a record left by an interrupted run is found and restored before the n
 });
 
 test('I13 a local file that changed after the override stays in place with a warning', t => {
-  const original = '{ "explore": { "overviewLanguage": "none" } }\n';
+  const original = '{ "explore": { "chatPublicLanguage": "English" } }\n';
   const f = warmingFixture(t, { local: original });
   warmingOverride.apply(f.args);
   const edited = `${fs.readFileSync(f.localFile, 'utf8')}// edited by the user\n`;

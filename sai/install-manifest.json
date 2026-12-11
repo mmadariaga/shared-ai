@@ -368,7 +368,7 @@
           "agentName": "sai-expert-worker",
           "description": "Adversarial expert review worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
           "model": "opus",
-          "effort": "high"
+          "effort": "medium"
         },
         "opencodeAgent": {
           "description": "Adversarial expert review worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",

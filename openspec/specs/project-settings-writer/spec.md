@@ -18,8 +18,8 @@ Saves project settings into `.sai/settings.jsonc` in place, keeping comments, un
 - **THEN** the save fails and nothing is written
 
 #### Scenario: Canonical forms are written
-- **WHEN** a save sets `explore.readyToProposeLanguage` to `english` and `explore.overviewLanguage` to `none`
-- **THEN** the file stores `English` and `None`
+- **WHEN** a save sets `explore.readyToProposeLanguage` to `english` and `explore.chatPublicLanguage` to ` Euskara `
+- **THEN** the file stores `English` and `Euskara`
 
 ### Requirement: In-place edit
 
@@ -66,8 +66,8 @@ The writer SHALL refuse a file for which `jsonc-parser` `parse` reports errors, 
 `saveSettings` SHALL save each key to `.sai/settings.local.jsonc` when that file already holds the key, and to `.sai/settings.jsonc` otherwise, with the same in-place edit and atomic write for both files. The publication consent keys `publication.autoApprove` and `pr.publishAfterRun` SHALL follow this rule like every other key. With the option `baseOnly`, it SHALL save every key to `.sai/settings.jsonc` even when the local file holds the key, SHALL leave the local file unchanged, and SHALL NOT refuse the save because the local file cannot be parsed. It SHALL NOT create the local file for any key; the base file SHALL be created when missing, as on a first save. Without `baseOnly`, it SHALL refuse the whole save, writing neither file, when either file cannot be parsed; with `baseOnly`, it SHALL refuse the save when the base file cannot be parsed. It SHALL prepare every edit before the first write. A value of `undefined` for a catalogue id SHALL remove the key in place. A successful save SHALL return the list of files it wrote and SHALL carry no warning about whether git ignores `.sai/settings.local.jsonc`; the writer SHALL NOT edit any `.gitignore`.
 
 #### Scenario: Keys split between the two files
-- **WHEN** the local file holds `backlog.provider` and a save changes `backlog.provider` and `explore.overviewLanguage`
-- **THEN** `backlog.provider` is written to `.sai/settings.local.jsonc`, `explore.overviewLanguage` to `.sai/settings.jsonc`, and the save returns both files
+- **WHEN** the local file holds `backlog.provider` and a save changes `backlog.provider` and `explore.chatPublicLanguage`
+- **THEN** `backlog.provider` is written to `.sai/settings.local.jsonc`, `explore.chatPublicLanguage` to `.sai/settings.jsonc`, and the save returns both files
 
 #### Scenario: Local-only change leaves the base file untouched
 - **WHEN** a save changes only keys that the local file holds
