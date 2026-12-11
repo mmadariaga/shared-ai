@@ -42,3 +42,9 @@ test('the set operations list the fields their adapters read', () => {
   assert.ok(query.some(line => line.startsWith('  optional origin_baseline: ')));
   assert.ok(help('continue-set').notes.some(line => line.startsWith('  optional automatic_retry: ')));
 });
+
+test('verify-assignment requires expected_parent, which an absent value never verifies', () => {
+  const notes = help('verify-assignment').notes;
+  assert.ok(notes.some(line => line.startsWith('  required expected_parent: ')));
+  assert.ok(notes.some(line => line.includes('"expected_parent":null')));
+});

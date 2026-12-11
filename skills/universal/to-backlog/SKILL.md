@@ -1,11 +1,13 @@
 ---
 name: to-backlog
-description: Create or update a backlog work item after confirmation, including supported Azure Boards planning fields.
+description: Use when the user requests backlog publication, or accepts the backlog action of a /sai-explore question round. Create or update a backlog work item after confirmation, including supported Azure Boards planning fields.
 ---
 
 # Publish to backlog
 
-Run in this conversation, with its existing context. This skill owns the whole
+Run only on the user's request for backlog publication: the `/to-backlog`
+command, a request in their own words, or their acceptance of the backlog action
+of a `/sai-explore` question round. Run in this conversation, with its existing context. This skill owns the whole
 task; provider references supply mechanics only. Load the `safe-operations`
 skill before publication. Use the active harness's native questions (Claude
 Code: `AskUserQuestion`; OpenCode: `question`) for closed choices, and ordinary

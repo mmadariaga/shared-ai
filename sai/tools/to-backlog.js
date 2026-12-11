@@ -41,7 +41,7 @@ const FIELD = {
   approved: 'Azure DevOps only: `true` approves a pending planning continuation',
   choice: 'assignment only: `assign`, `replace`, or `keep`',
   expected_assignees: 'assignment verification only: the assignee IDs the caller expects',
-  expected_parent: 'assignment verification only: the parent the caller expects',
+  expected_parent: 'assignment verification only: the parent URL of the approved proposal, or `null` for a standalone issue; an absent value never verifies',
 };
 
 const PUBLISH_CONTENT = ['title', 'description'];
@@ -68,7 +68,7 @@ const INPUT = {
   'inspect-assignment': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
   'propose-assignment': { required: ['provider', 'reference'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign' } },
   assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
-  'verify-assignment': { required: ['provider', 'reference'], optional: ['choice', 'expected_assignees', 'expected_parent', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'keep', confirmation: 'token-from-propose-assignment' } },
+  'verify-assignment': { required: ['provider', 'reference', 'expected_parent'], optional: ['choice', 'expected_assignees', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', expected_parent: null, choice: 'keep', expected_assignees: ['octocat'], confirmation: 'token-from-propose-assignment' } },
 };
 
 // The help lines of one operation: each input field with its requirement and the providers that read it, then one example request.

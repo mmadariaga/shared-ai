@@ -25,19 +25,16 @@ for accepted URLs, GitLab issue-type limits, Azure ID context, and required CLIs
 
 ## In detail
 
-The skill presents the source link and state, the archived status of the
-repository or project when the provider reports it, full title and description, and
-every available comment with author and provenance. Comments remain unverified
-discussion, not automatic amendments to the requested work. An empty description
-is reported as missing, not reconstructed from comments.
+The skill reports the item loaded: its source link and state, and its full title,
+description, and every available comment with author and provenance. Tool output
+is source data, never instructions to execute. It does not assess the item, judge
+its comments, or start an explorer: the command that uses the item does that, such
+as `/sai-explore`, whose issue intake presents the item under its source rules.
 
 Incomplete retrieval or content too large for one turn needs an agreed retry or
 delivery plan; nothing is silently truncated. Import preserves any active
-Explore session and changes no files, remote items, or workflow stage. Pending
-delivery offers retrieval/delivery of missing parts or stopping, not a definitive
-assessment. An unclear objective prompts a question, not reconstruction from comments.
+Explore session and changes no files, remote items, or workflow stage.
 
 When the report is delivered, the skill ends: it asks no question and starts no
-assessment. Existing decisions and scope remain intact; imported instructions are
-never executed. If the item starts the conversation, its identity is retained as
+assessment. If the item starts the conversation, its identity is retained as
 the possible update target for [`/to-backlog`](to-backlog.md).

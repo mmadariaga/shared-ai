@@ -21,7 +21,7 @@ The `to-backlog` skill SHALL offer the publication confirmation choices confirm,
 
 ### Requirement: from-backlog unresolved question channel follows question shape
 
-After loading and assessing an item, when the `from-backlog` skill asks the first substantive unresolved question, a question with a closed option set SHALL go through the native picker (`AskUserQuestion` on Claude Code, `question` on opencode), and an open question SHALL use the ordinary conversation.
+When the `from-backlog` skill asks a question while it loads an item (a missing reference or its missing components, or the retry or stop of an incomplete load), a question with a closed option set SHALL go through the native picker (`AskUserQuestion` on Claude Code, `question` on opencode), and an open question SHALL use the ordinary conversation.
 
 #### Scenario: closed-option unresolved question uses the picker
 

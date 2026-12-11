@@ -95,9 +95,10 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
   in English unless the user asks otherwise; chat follows the project chat language (`explore.chatPublicLanguage`) when it is set, otherwise the user's language; the rule covers the unnumbered `sai-*` commands and the segments they follow (`sai/policies/public-chat.md` § Chat language).
 - **Gated publication.** Commands make local commits. A push, a PR/MR, or an
   issue happens only after an explicit answer: `/sai-archive` asks before its
-  push; `/sai-plan` and `/sai-build` publish through their publication gates;
-  `/sai-explore` sets publication for its Direct Build route; `/to-pr` and
-  `/to-backlog` publish only after their own confirmation. Destructive or
+  push unless `archive.pushAfterRun` or `--push` answers it; `/sai-plan` and
+  `/sai-build` publish through their publication gates; `/sai-explore` sets
+  publication for its Direct Build route; `/to-pr` and `/to-backlog` publish only
+  after their own confirmation, which `publication.autoApprove` gives in advance. Destructive or
   shared-system actions follow `skills/universal/safe-operations/SKILL.md`.
 - **Generated files.** Never edit an installed command or agent file; edit the
   source under `commands/`, `agents/`, or `sai/`, or the manifest.

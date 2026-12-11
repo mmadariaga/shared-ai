@@ -154,12 +154,17 @@ A rerun of an interrupted `/sai-deep-review`, a run that takes up the squash bas
 
 ### Requirement: Deep review never takes up the build state of `/sai-build`
 
-`/sai-deep-review` and `/sai-build` SHALL keep their build state in the same `implement-run@1` session, and each SHALL record its own name in its `build_owner` field together with the squash base, a start-over included. At Start, before any question and whatever its arguments, `/sai-deep-review` SHALL read that session when it exists; a `build_owner` of `build` SHALL end the run, writing nothing, with `Cannot start /sai-deep-review: an interrupted /sai-build of {name} holds its build state; rerun /sai-build {name} to finish it.` A rerun SHALL take up only a squash base whose `build_owner` is `deep-review`.
+`/sai-deep-review` and `/sai-build` SHALL keep their build state in the same `implement-run@1` session, and each SHALL record its own name in its `build_owner` field together with the squash base, a start-over included. At Start, before any question and whatever its arguments, `/sai-deep-review` SHALL read that session when it exists; a `build_owner` of `build` SHALL first ask, without `--unattended`, whether to discard that state; a `discard` answer SHALL close a running or escalated implement run with outcome `stopped`, emit `build_reset`, read the session again, take neither the recorded `expert_review` nor `publication` answer of the discarded run, and start a new run that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or `--unattended` SHALL end the run, writing nothing, with `Cannot start /sai-deep-review: an interrupted /sai-build of {name} holds its build state; rerun /sai-build {name} to finish it.` A rerun SHALL take up only a squash base whose `build_owner` is `deep-review` or empty, the empty owner of a state recorded before the field existed.
 
 #### Scenario: An interrupted build blocks a deep review of the same change
 
-- **WHEN** `/sai-build {name}` stopped after its first temporary commit and `/sai-deep-review {name} --expert-review auto` runs next
+- **WHEN** `/sai-build {name}` stopped after its first temporary commit and `/sai-deep-review {name} --expert-review auto --unattended` runs next
 - **THEN** the run ends before any question with the refusal naming `/sai-build {name}`, and the build's base, temporary commits, and expert answer stay untouched
+
+#### Scenario: An abandoned build is discarded
+
+- **WHEN** `/sai-build {name}` stopped and the user answers `discard` when `/sai-deep-review {name}` asks
+- **THEN** the deep review retires the build's implement run, emits `build_reset`, starts a new run (never a rerun) with `build_owner` `deep-review` that reuses neither the build's `review.md` triage nor its expert review answer, and its closing report names the build's temporary commits left unsquashed
 
 ### Requirement: Temporary commits squash into one final commit
 

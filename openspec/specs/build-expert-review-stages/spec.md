@@ -136,12 +136,17 @@ The coordinator SHALL record the run base, the last temporary commit, the build 
 
 ### Requirement: The build state names its owning command
 
-`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included. Before any question and whatever its arguments, `/sai-build` SHALL read the session; a `build_owner` of `deep-review` SHALL end the run, asking and writing nothing, with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.`
+`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included. Before any question and whatever its arguments, `/sai-build` SHALL read the session; a `build_owner` of `deep-review` SHALL first ask whether to discard that state; a `discard` answer SHALL close a running or escalated implement run with outcome `stopped`, emit `build_reset`, read the session again, take neither the recorded `expert_review` nor `publication` answer of the discarded run, and start a new build that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or a run that cannot ask SHALL end the run, writing nothing, with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.`
 
 #### Scenario: An interrupted deep review blocks a build of the same change
 
-- **WHEN** `/sai-deep-review {name}` stopped after its review commit and `/sai-build {name} --publish no` runs next
-- **THEN** the run ends before any question with the refusal naming `/sai-deep-review {name}`, and the deep review's base and temporary commits stay untouched
+- **WHEN** `/sai-deep-review {name}` stopped after its review commit, `/sai-build {name} --publish no` runs next, and the user answers `stop` to the discard question
+- **THEN** the run ends with the refusal naming `/sai-deep-review {name}`, and the deep review's base and temporary commits stay untouched
+
+#### Scenario: An abandoned deep review is discarded
+
+- **WHEN** `/sai-deep-review {name}` stopped and the user answers `discard` when `/sai-build {name}` asks
+- **THEN** the build retires the deep review's implement run, emits `build_reset`, starts the implement segment fresh, records its own base with `build_owner` `build`, takes no recorded answer of the deep review, and its closing report names the deep review's temporary commits left unsquashed
 
 #### Scenario: Retry after a failed verification resumes at the final verification
 
