@@ -1,0 +1,64 @@
+# `sai-adversarial-expert-review-worker`
+
+| | |
+|---|---|
+| Kind | Routed worker (subagent) |
+| Card | `sai/commands/adversarial-expert-review/worker.md` (its whole standing contract) |
+| Brief | `sai/commands/adversarial-expert-review/brief.md` (what the coordinator sends) |
+| Policy (coordinator side) | `sai/policies/adversarial-expert-review.md` |
+| Binding | `sai/orchestration/workers/bindings/adversarial-expert-review-worker.md` |
+
+## Role
+
+Independent reviewer of one product at one checkpoint. It finds defects and
+corrects those it may; the coordinator keeps or reverts each correction. The
+card loads no SAI policy: the brief carries the product, the scope, and the
+procedure.
+
+## Flow
+
+```mermaid
+flowchart TD
+    R["§ Ready handshake<br/>event: ready, no warming"] --> TM
+    subgraph W["worker.md › § Task message"]
+        TM["--report-dir + brief:<br/>Mode · Product · Approved scope · Allowed write paths ·<br/>Transfer path · … · Procedure"]
+        TM --> MISS{"Field missing?"}
+        MISS -->|yes| NI["needs_input naming the field"]
+        MISS -->|no| MODE{"Mode"}
+    end
+    subgraph B["brief.md"]
+        MODE -->|document| DOC["§ Procedure for document mode<br/>verify hashes → corrected copies →<br/>change-document.js check --slice"]
+        MODE -->|mutations| MUT["§ Procedure for mutations mode<br/>edit product files in place, within allowed paths"]
+        MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
+    end
+    DOC & MUT & ASM --> FND
+    subgraph W2["worker.md"]
+        FND["§ Findings<br/>H/M/L + ¶ Scope observations (no severity)"]
+        FND --> REP["§ Report<br/>findings, corrected_documents"]
+    end
+    REP -.->|"feedback round"| TM
+```
+
+## Checkpoints that use it
+
+| Checkpoint | Mode | Who relays the feedback |
+|---|---|---|
+| [`/sai-explore`](../commands/sai-explore.md) § Expert review checkpoint | document | the user or `auto` decides; amendments re-registered |
+| [`/sai-plan` coordinator](../coordinators/sai-plan.md) § Plan stage | mutations | [`sai-2-design-worker`](sai-2-design-worker.md) answers accept / reject |
+| [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 6c | mutations | [`sai-direct-build-worker`](sai-direct-build-worker.md) answers accept / reject |
+| `/sai-build`, `/sai-deep-review` *(not yet diagrammed)* | mutations, assessment | — |
+
+> **Links:** see the table above.
+
+## Load tree
+
+The card has no `Fetch` lines: `fetch.js` returns its content as a single node.
+
+## Links
+
+| Node | Page |
+|---|---|
+| `/sai-explore` | [commands/sai-explore.md](../commands/sai-explore.md) |
+| `/sai-plan` coordinator | [coordinators/sai-plan.md](../coordinators/sai-plan.md) |
+| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| `sai-2-design-worker`, `sai-direct-build-worker` | [sai-2-design-worker](sai-2-design-worker.md) · [sai-direct-build-worker](sai-direct-build-worker.md) |

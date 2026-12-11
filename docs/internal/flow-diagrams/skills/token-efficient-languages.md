@@ -1,0 +1,35 @@
+# `token-efficient-languages` skill
+
+| | |
+|---|---|
+| Kind | Skill (contract, no flow) |
+| Source | `skills/universal/token-efficient-languages/SKILL.md` |
+| Loaded by | `sai/policies/remember.md` (so every card that fetches it), [`budget-ro`](budget.md) |
+
+## Role
+
+Three rules: reason in English, reply in the user's language, write artifacts
+in English. The project setting `explore.chatPublicLanguage` and
+`sai/policies/public-chat.md` § Chat language refine the reply language.
+
+```mermaid
+flowchart LR
+    RM["policies/remember.md"] --> TL["token-efficient-languages"]
+    BRO["budget-ro"] --> TL
+    TL --> R1["1. Reason in English"]
+    TL --> R2["2. Respond in user's language"]
+    TL --> R3["3. Artifacts in English"]
+```
+
+## Callers
+
+Every card that fetches `remember.md`: [`/sai-explore`](../commands/sai-explore.md),
+the [Direct Build coordinator](../coordinators/explore-direct-build.md), the plan
+[segments](../coordinators/plan-spec-segment.md), and the plan and backfill
+workers.
+
+## Links
+
+| Node | Page |
+|---|---|
+| `budget-ro` | [skills/budget.md](budget.md) |

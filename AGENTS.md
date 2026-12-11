@@ -76,6 +76,7 @@ docs/
 ├── backlog.md                   backlog concepts; backlog-commands.md for usage
 ├── benchmark.md                 outcome benchmark (repository-only)
 ├── measurements/                committed cost and token baselines
+├── internal/flow-diagrams/      maintainer flow diagrams of commands, coordinators, workers, skills
 ├── adr/0000-INDEX.md            ADR index — read before an architecture change
 └── ddr/0000-INDEX.md            DDR index — read before a domain change
 ```
@@ -117,6 +118,12 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
   entry for any worker, a `docs/commands/` page, and the README row.
 - **Model default:** edit the wrapper frontmatter and the manifest
   `worker-matrix`; no other file pins models.
+- **User-visible prompt change:** when a prompt change alters what the user
+  sees or answers (a question, an option, an output, a stop, a setting), update
+  the README or the `docs/` page it links in the same change.
+- **Prompt flow change:** when a prompt change alters a flow (a step, a branch,
+  a section title, a dispatch, a load), update the affected pages under
+  `docs/internal/flow-diagrams/` in the same change, following its `README.md`.
 
 ## Installation
 

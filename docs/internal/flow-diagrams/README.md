@@ -1,0 +1,135 @@
+# Flow diagrams (internal)
+
+Maintainer-facing flow diagrams of the SAI pipeline. The user-facing pages in
+`docs/commands/` say **what** a command does; these pages show **how** the
+instruction files chain at run time: who loads what, which state machine moves,
+which worker is dispatched, and where the user is asked.
+
+The canonical behavior lives in `sai/`. A diagram is a map of those files, never
+a contract: when a diagram and a card disagree, the card wins and the diagram is
+stale.
+
+## Layout
+
+One file per node, grouped by kind. A node that references another links to its
+file.
+
+| Folder | Node kind | Canonical source |
+|--------|-----------|------------------|
+| `commands/` | A slash command: wrapper, card load, and the main-session flow | `commands/{harness}/sai-*.md`, `sai/commands/{name}/body.md` or `coordinator.md` |
+| `coordinators/` | A card that drives workers, run in the main session or as a coordinator subagent | `sai/commands/**/coordinator.md`, `sai/commands/explore/direct-build-coordinator.md` |
+| `workers/` | A routed worker or budget subagent: envelope, work, report | `sai/commands/**/*worker*.md`, `agents/{harness}/` |
+| `skills/` | A skill a card loads | `skills/{universal,claude,opencode}/{name}/SKILL.md` |
+
+## Page template
+
+Every page has the same sections, in this order:
+
+1. **Header table** — kind, canonical sources, invoked by, harness notes.
+2. **Role** — one paragraph.
+3. **Diagrams** — Mermaid. Flowcharts for control flow, `stateDiagram-v2` for
+   `sai-state` machines, `sequenceDiagram` for coordinator ↔ worker exchanges.
+4. **Links** — at the foot of every section, a `> **Links:**` line with each
+   node that section cites; at the end of the page, a table indexing them all.
+   A node that has no page yet is written in code font with *(not yet diagrammed)*.
+
+Anything used by more than one command (a skill, a worker, a coordinator) gets
+its own page, and every caller links to it. A page lists its callers.
+
+## Diagram legend
+
+```mermaid
+flowchart LR
+    step["Step the session runs"]
+    decision{"Decision"}
+    ask(["User question (native picker)"])
+    store[("sai-state machine / store")]
+    other[["Node with its own page"]]
+    tool>"Deterministic tool (sai/tools/*.js)"]
+    od["On-demand load (Fetch?)"]
+    subgraph lazyfile["on-demand file (Fetch?)"]
+        x["…"]
+    end
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class od lazy
+    style lazyfile stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+- The bold first line of a box is the exact title, in the source file, of the
+  part that owns it. Its marker says what kind of part it is:
+
+  | Marker | Part of the source file | Example |
+  |---|---|---|
+  | `§ Title` | A Markdown heading (`#`, `##`, …) | `§ Native route picker` → `## Native route picker` |
+  | `¶ Title` | A paragraph or list item opened by a bold lead | `¶ Approach comparison` → `**Approach comparison (conditional discovery).**` |
+  | `N. Title` | A numbered step | `2b. Suite gate` → `2b. **Suite gate**` |
+  | *(none)* | Plain prose with no title | `First step`, `Chat language` |
+
+  Parts chain with `›` from outer to inner: `§ Load receipt › ¶ Turn check`. A
+  `subgraph` frame names the file. The same markers apply in prose.
+- `section N` refers to a section of the diagram page itself, never of a card.
+- Edge labels name the condition or the event (`intent=…`, `next.follow`).
+- **On-demand loads:** a box or `subgraph` frame whose file or policy is loaded by
+  a `Fetch?` line (or an equivalent conditional read) has a dashed orange border
+  (`classDef lazy`). It matches the `?` of the Load tree. The edge into it is
+  dashed `-.->` when the condition is the edge itself.
+- Steps reached through a state machine's `next.follow` are not marked: the
+  machine, not a `Fetch?` line, loads them.
+
+## Checks
+
+`npm test -- test/flow-diagrams.test.js` runs in the full suite and CI. It fails
+when:
+
+- a relative link or anchor of a page does not resolve;
+- a page is missing from the index below;
+- a `§` marker names no Markdown heading, or a `¶` marker no bold lead, of any
+  file under `sai/`, `skills/`, `commands/`, or `agents/` (a renamed section);
+- a Mermaid diagram does not parse (`mermaid` + `jsdom`, devDependencies).
+
+It does not check the Load trees: `fetch.js` resolves against the installed
+roots, which CI does not have. Regenerate them by hand after a `Fetch` change.
+
+## Index
+
+### Commands
+- [sai-explore](commands/sai-explore.md)
+
+### Coordinators
+- [explore Direct Build coordinator](coordinators/explore-direct-build.md)
+- [`/sai-plan` coordinator](coordinators/sai-plan.md)
+- [plan segment cycle](coordinators/plan-cycle.md)
+- [spec segment](coordinators/plan-spec-segment.md)
+- [design segment](coordinators/plan-design-segment.md)
+
+### Workers
+- [sai-direct-build-worker](workers/sai-direct-build-worker.md)
+- [sai-1-spec-proposal-worker](workers/sai-1-spec-proposal-worker.md)
+- [sai-2-design-worker](workers/sai-2-design-worker.md)
+- [sai-2-red-worker](workers/sai-2-red-worker.md)
+- [sai-backfill-worker](workers/sai-backfill-worker.md)
+- [sai-archive-worker](workers/sai-archive-worker.md)
+- [sai-adversarial-expert-review-worker](workers/sai-adversarial-expert-review-worker.md)
+- [budget-explorer](workers/budget-explorer.md)
+- [budget-executor](workers/budget-executor.md)
+- [budget-subagent](workers/budget-subagent.md)
+
+### Skills
+- [fetch](skills/fetch.md)
+- [from-backlog](skills/from-backlog.md)
+- [to-backlog](skills/to-backlog.md)
+- [to-pr](skills/to-pr.md)
+- [new-change-branch](skills/new-change-branch.md)
+- [safe-operations](skills/safe-operations.md)
+- [budget](skills/budget.md) (with `budget-ro`)
+- [token-efficient-languages](skills/token-efficient-languages.md)
+
+A budget agent and its binding skill (`skills/{harness}/budget-*/SKILL.md`) share
+one page under `workers/`: the skill is the dispatcher side, the agent file the
+agent side.
+
+### Not yet diagrammed
+
+Referenced from the pages above: the commands `/sai-build`, `/sai-direct-build`,
+`/sai-deep-review`, `/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
+their own coordinators.

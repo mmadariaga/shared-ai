@@ -1,0 +1,240 @@
+# Direct Build - Unattended coordinator
+
+| | |
+|---|---|
+| Kind | Coordinator card, followed **in the main session** (not a subagent) |
+| Card | `sai/commands/explore/direct-build-coordinator.md` |
+| Satellites | `direct-build-resume.md`, `direct-build-expert-review.md` (same folder) |
+| Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also `/sai-direct-build` *(not yet diagrammed)* |
+| Input | `--document-file <path>` + `--document-hash <sha256>` from `sai-state block --export` |
+| State machine | `direct-build-run@1` (beside `explore-slice@1`, same session id) |
+
+## Role
+
+Turns one crystallized change document into implemented code, backfilled
+specs, an archived change, and **one** final local commit, with no human in the
+loop. It owns the workers, the checks, every commit (temporary per stage, then a
+squash), and the terminal report. Explore keeps `active_change`, the three route
+steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
+
+## 1. Start
+
+```mermaid
+flowchart TD
+    subgraph ST["direct-build-coordinator.md › § Start"]
+        N{"<b>1.</b> New slice or<br/>intent=resume-direct-build?"}
+        N -->|new| INIT["<b>1.</b> Init run state, counters = 0"]
+        INIT --> V{"<b>2.</b> Document file matches hash?"}
+        V -->|yes| DIRS>"<b>3.</b> report dir + run dir<br/>(temp-root.js mkdtemp) → store start"]
+        DIRS --> ER["<b>3b.</b> Resolve expert review answer once"]
+        ER --> BIND["<b>4.</b> Binding direct-build-worker.md<br/>ready prompt only"]
+        BIND --> RDY{"event: ready?"}
+    end
+    N -.->|resume| RES
+    subgraph RSM["direct-build-resume.md › § Resume"]
+        RES["<b>1.</b> Recheck evidence · <b>2.</b> continue retained handles<br/><b>3.</b> deliver reports · <b>4.</b> No-effect check"]
+    end
+    V -->|no| FM["<b>§ Obstacles</b>: force majeure"]
+    RDY -->|no| FM
+    RDY -->|yes| S1[["§ The run (section 2)"]]
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class FM lazy
+    style RSM stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
+> caller [`/sai-explore`](../commands/sai-explore.md#7-direct-build---unattended-route)
+
+## 2. The run
+
+Step numbers and titles are the card's (`## The run`). Each worker role lives
+for the whole slice and is continued, never replaced, unless an obstacle forces
+a hand-over.
+
+```mermaid
+flowchart TD
+    subgraph RUN["direct-build-coordinator.md › § The run"]
+        S1["<b>1. Implement</b><br/>backlog-implementation-start → base_sha, slice_snapshot<br/>→ sai-direct-build-worker"]
+        S1 --> S2["<b>2. Functional review</b><br/>not run on this route"]
+        S2 --> G>"<b>2b. Suite gate › ¶ Command · ¶ Test set · ¶ Suite run</b><br/>test-select.js via budget-executor"]
+        G -->|"none: no test suite"| S3
+        G -->|"<b>¶ Green</b>"| S3
+        G -->|failures| CLS{"<b>¶ Classification</b><br/>flaky / pre-existing / new?"}
+        CLS -->|"new, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
+        CLS -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
+        S3{"<b>3. Sibling backfill preparation</b><br/>compose: no-specs eligible?"}
+        S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md"]
+        S3 -->|no| BF["sai-backfill-worker prepares drafts"]
+        NSP --> S4
+        BF --> S4>"<b>4. Spec review</b><br/>transfer.js verify, schema, scenario-preservation,<br/>backfill-draft-validation"]
+        S4 --> S5{"<b>5. ADR/DDR pass</b><br/>routing test over Decisions"}
+        S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> S6
+        S5 -->|none| S6["<b>6. Backfill execution</b><br/>backfill writes the validated drafts"]
+        S6 --> T1["<b>¶ Temporary commits</b>: stage one"]
+        T1 --> S6C[["<b>6c. Expert review</b> (section 3)"]]
+        S6C --> T2["<b>¶ Temporary commits</b>: stage two<br/>only if the expert changed files"]
+        T2 --> S6D>"<b>6d. Final verification</b><br/>related tests + one full suite"]
+        S6D --> S7>"<b>7. Archive preparation</b><br/>archive-plan.js plan"]
+        S7 --> S7B{"<b>7b. Prepare-time coverage check</b><br/>uncovered empty?"}
+        S7B -->|no| FM2["Obstacle: no execute order"]
+        S7B -->|yes| S8["<b>8. Archive execution</b><br/>sai-archive-worker: sync, move, stage"]
+        S8 --> SQ["<b>¶ Final commit (squash)</b><br/>1. squash_from · 2. foreign index aside · 3. reset --soft base_sha<br/>4. message by archive worker · 5. git commit via budget-executor"]
+        SQ --> CF>"<b>¶ Closing footer</b><br/>archive-plan.js footer"]
+    end
+    CF --> CL
+    subgraph CLOSE["direct-build-coordinator.md › § Close"]
+        CL["<b>¶ Run state</b>: store close"] --> TEL["<b>¶ Change telemetry</b>"] --> PUB{"<b>¶ Publication</b><br/>set answer = yes?"}
+        PUB --> REP["Dispose workers → report:<br/>What you need to know · Next step · Execution details"]
+    end
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class S1,G,BF,S4,S5,DR,S6C,TEL,PUB lazy
+```
+
+Step 1 assigns the linked issue through `backlog-implementation-start.md`
+(the [to-backlog](../skills/to-backlog.md) tool, no skill flow). § Close ›
+**Publication** runs `sai/commands/build/publication.md` →
+[to-pr](../skills/to-pr.md) § 5 when the set's answer is `yes`.
+
+> **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
+> [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) ·
+> [budget-executor](../workers/budget-executor.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
+> [sai-archive-worker](../workers/sai-archive-worker.md)
+
+## 3. Expert review stage (Step 6c)
+
+```mermaid
+flowchart TD
+    subgraph ER["direct-build-expert-review.md"]
+        WS["<b>§ Worker and scope</b><br/>sai-adversarial-expert-review-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
+        FR --> DC{"<b>2. Diff check</b> + <b>¶ Test check</b><br/>within run paths?"}
+        DC --> RL["<b>3. Relay</b><br/>expert-change list → same implementer"]
+        RL --> NR{"<b>4. Next round</b><br/>rejected changes and round < 3?"}
+        NR -->|yes| FR
+        NR -->|no| CLS["<b>5. Close</b>"]
+        CLS --> FV["<b>§ Final verification</b><br/>failures → same expert"]
+        FV --> RP["<b>§ Report</b>: findings, corrected_documents"]
+    end
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    style ER stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
+> [sai-direct-build-worker](../workers/sai-direct-build-worker.md) (answers the expert-change list)
+
+Route-step mapping for explore:
+
+| Route step | Card steps | Checkpoint emitted |
+|---|---|---|
+| `Build/Implement` | 1, 2, 2b | `build-implement` |
+| `Backfill` | 3, 4, 5, 6, 6c, 6d | `backfill` |
+| `Archive` | 7, 7b, 8, final commit | `archive` |
+
+## 4. Workers
+
+```mermaid
+sequenceDiagram
+    participant C as coordinator (explore session)
+    participant I as sai-direct-build-worker
+    participant X as budget-executor
+    participant B as sai-backfill-worker
+    participant E as sai-adversarial-expert-review-worker
+    participant A as sai-archive-worker
+    C->>I: ready prompt
+    I-->>C: event: ready
+    C->>I: --direct-build + document ref
+    I-->>C: report ref (changed_files)
+    C->>X: suite gate commands
+    X-->>C: results
+    opt new failures (≤ 3 rounds)
+        C->>I: ordered finding list
+        I-->>C: report ref
+    end
+    C->>B: prepare drafts (worker route only)
+    B-->>C: draft transfer refs
+    C->>B: execute order (validated draft set)
+    B-->>C: written paths
+    C->>E: review product from base_sha
+    E-->>C: corrections in working tree
+    C->>I: expert-change list (accept / reject)
+    I-->>C: verdicts
+    C->>A: archive execute order
+    A-->>C: staged paths
+    C->>A: --archive-commit-message
+    A-->>C: message
+    C->>X: git commit -F -
+```
+
+Every worker stretch runs inside a **no-commit guard window**
+(`sai/policies/no-commit-guard.md`); only the coordinator commits.
+
+## Obstacles
+
+Budget of 3 attempts per blocked step (`step-1` … `step-8`, `step-2b`, `step-6c`,
+`step-6d`), then escalation per `sai/policies/obstacle-escalation.md`. Force
+majeure (unverifiable document, failed export, a correction that would change
+agreed content) escalates at once. A non-clean end emits `intent=fail` to
+`explore-slice@1` and parks the slice at its current step.
+
+## Load tree
+
+Generated with
+`node skills/universal/fetch/fetch.js --harness claude sai/commands/explore/direct-build-coordinator.md`
+(root prefix stripped, already-listed repeats removed).
+
+```text
+sai/commands/explore/direct-build-coordinator.md  (66.6k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  [skill] safe-operations
+  [skill] budget-executor
+  sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/command-execution.md  (5.1k)
+  sai/policies/no-commit-guard.md  (11.2k)
+  sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/stage-machine-steps.md  (5.6k)
+    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.3k)
+  sai/policies/stage-machine.md  (12.5k)
+  sai/policies/stage-machine-documents.md  (10.0k)
+  sai/policies/stage-machine-direct-build.md  (1.4k)
+  sai/policies/repository-artifact-scope.md  (1.5k)
+  sai/orchestration/workers/bindings/direct-build-worker.md  (2.8k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/policies/opencode-dispatch.md  (6.8k)
+  sai/policies/slice-path-scope.md  (3.9k)
+  sai/orchestration/workers/bindings/archive-worker.md  (2.8k)
+  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/test-execution.md  (15.4k)
+  ? sai/policies/implementation-closing-report.md  (4.5k)
+  ? sai/commands/explore/direct-build-resume.md  (4.6k)
+  ? sai/policies/adversarial-expert-review.md  (27.1k)
+    ? sai/orchestration/workers/bindings/adversarial-expert-review-worker.md  (2.8k)
+  ? sai/policies/obstacle-escalation.md  (6.4k)
+  ? sai/policies/backlog-implementation-start.md  (11.5k)
+  ? sai/policies/issue-origin-preservation.md  (3.7k)
+  ? sai/orchestration/workers/bindings/backfill-worker.md  (2.8k)
+  ? sai/policies/scenario-preservation.md  (3.2k)
+  ? sai/policies/backfill-draft-validation.md  (3.8k)
+  ? sai/policies/adr-ddr-criteria.md  (1.9k)
+  ? sai/policies/decision-record-creation.md  (5.0k)
+  ? sai/commands/explore/direct-build-expert-review.md  (5.3k)
+  ? sai/policies/change-telemetry.md  (15.9k)
+  ? sai/commands/build/publication.md  (5.7k)
+```
+
+## Links
+
+| Node | Page |
+|---|---|
+| `/sai-explore` (caller, document provider) | [commands/sai-explore.md](../commands/sai-explore.md) |
+| `sai-direct-build-worker` | [workers/sai-direct-build-worker.md](../workers/sai-direct-build-worker.md) |
+| to-backlog skill (tool only, assignment) | [skills/to-backlog.md](../skills/to-backlog.md) |
+| to-pr skill (§ 5, publication) | [skills/to-pr.md](../skills/to-pr.md) |
+| `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
+| `sai-backfill-worker` | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
+| `sai-archive-worker` | [workers/sai-archive-worker.md](../workers/sai-archive-worker.md) |
+| `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
+| `safe-operations`, `budget` (executor binding) | [safe-operations](../skills/safe-operations.md) · [budget](../skills/budget.md) |
+| `/sai-direct-build` (other caller) | *(not yet diagrammed)* |

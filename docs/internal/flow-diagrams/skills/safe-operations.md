@@ -1,0 +1,39 @@
+# `safe-operations` skill
+
+| | |
+|---|---|
+| Kind | Skill (guardrail, no flow of its own) |
+| Source | `skills/universal/safe-operations/SKILL.md` |
+
+## Role
+
+Weighs reversibility and impact of every action. Local, reversible actions go
+ahead; destructive, hard-to-reverse, or shared-system actions wait for a
+confirmation. A confirmation the running command already holds for that exact
+operation counts: an authorization gate the user answered, or a selection the
+command defines as pre-authorizing it (a Direct Build route choice, a recorded
+publication answer).
+
+```mermaid
+flowchart TD
+    A["Action"] --> K{"Kind"}
+    K -->|"local, reversible"| GO["Go ahead"]
+    K -->|"destructive / hard to reverse /<br/>visible to others"| H{"Confirmation held<br/>for this exact operation?"}
+    H -->|yes| GO
+    H -->|no| ASK(["Ask the user"])
+```
+
+## Callers
+
+[`/sai-explore`](../commands/sai-explore.md) § Behaviors, the
+[Direct Build coordinator](../coordinators/explore-direct-build.md), the plan
+[segments](../coordinators/plan-spec-segment.md),
+[`sai-archive-worker`](../workers/sai-archive-worker.md),
+[to-backlog](to-backlog.md), [to-pr](to-pr.md),
+[new-change-branch](new-change-branch.md).
+
+## Links
+
+| Node | Page |
+|---|---|
+| Callers | see § Callers |
