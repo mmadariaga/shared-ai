@@ -9,6 +9,8 @@
 
 ## Role
 
+**Prompts:** Always loaded: 2.8k; with every on-demand file: 2.8k.
+
 Three rules: reason in English, reply in the user's language, write artifacts
 in English. The project setting `explore.chatPublicLanguage` and
 `sai/policies/public-chat.md` § Chat language refine the reply language.

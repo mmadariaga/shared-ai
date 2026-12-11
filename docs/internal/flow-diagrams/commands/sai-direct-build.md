@@ -21,6 +21,8 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
+**Prompts:** Always loaded: 200.6k; with every on-demand file: 362.0k.
+
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-direct-build.md (0.7k)"]
@@ -49,6 +51,8 @@ dismissed question is `no`.
 > **Links:** [fetch](../skills/fetch.md) · [section 2](#2-the-run)
 
 ## 2. The run
+
+**Prompts:** Always loaded: 180.6k; with every on-demand file: 337.5k.
 
 ```mermaid
 flowchart TD
@@ -83,18 +87,20 @@ flowchart TD
 
 ## 3. Workers
 
+**Prompts:** Always loaded: 308.0k; with every on-demand file: 456.1k.
+
 The workers are the Direct Build coordinator's, unchanged:
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-direct-build (main session)
+    participant C as /sai-direct-build<br/>direct-build/coordinator.md (9.2k)<br/>explore/direct-build-coordinator.md (66.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant I as sai-direct-build-worker
-        participant B as sai-backfill-worker
-        participant X as expert reviewer
-        participant A as sai-archive-worker
-        participant E as budget-executor
+        participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.4k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
+        participant X as expert reviewer<br/>adversarial-expert-review/worker.md (9.3k)
+        participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
+        participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: --document-file, --document-hash [--expert-review]
     C->>C: verify document · resolve the answer

@@ -206,6 +206,18 @@ test('every § marker names a heading and every ¶ marker a bold lead of an inst
   assert.deepEqual(wrong, []);
 });
 
+test('every section with a diagram opens with a Prompts line naming its prompts and sizes', () => {
+  const missing = [];
+  for (const page of pages.filter((file) => rel(file) !== 'README.md')) {
+    for (const { heading, body } of sections(fs.readFileSync(page, 'utf8'))) {
+      if (helper.NO_PROMPTS.has(`## ${heading}`) || !mermaidBlocks(body).length) continue;
+      const first = body.split('\n').find((line) => line.trim() !== '') || '';
+      if (!helper.PROMPTS_LINE.test(first)) missing.push(`${rel(page)} § ${heading}`);
+    }
+  }
+  assert.deepEqual(missing, [], 'name the prompt files in the diagrams, then run node test/helpers/flow-diagrams.js --write');
+});
+
 test('the lazy, subagent, and lazysub class definitions match the README legend', () => {
   const legend = new Map([...fs.readFileSync(path.join(DIAGRAMS, 'README.md'), 'utf8')
     .matchAll(/^\s*classDef (lazy|subagent|lazysub) (.+)$/gm)].map((m) => [m[1], m[2].trim()]));

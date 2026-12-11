@@ -19,6 +19,8 @@ A missing tool or scanner is recorded as unavailable, never an obstacle.
 
 ## Flow
 
+**Prompts:** Always loaded: 30.4k; with every on-demand file: 75.3k.
+
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]

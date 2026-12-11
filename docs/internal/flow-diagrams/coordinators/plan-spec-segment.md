@@ -16,11 +16,13 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
+**Prompts:** Always loaded: 163.0k; with every on-demand file: 186.7k.
+
 ```mermaid
 flowchart TD
     subgraph ST["spec/coordinator.md (9.0k) › § Start"]
         S1["1. Drop --fast-track / --supervised"] --> S2["2. Find the input<br/>--document-file/--document-hash, pasted document,<br/>or change name + feedback"]
-        S2 --> S3{"3. Change already has<br/>proposal.md (1.9k) or specs/?"}
+        S2 --> S3{"3. Change already has<br/>proposal.md or specs/?"}
         S3 -->|"yes, with a document"| STOP["Cannot start … (end)"]
         S3 -->|no| S4[("4. segment-start spec<br/>reset spec-steps@1")]
         S4 --> S5>"5. Validate the document<br/>change-document.js (Dispatchable contract)"]

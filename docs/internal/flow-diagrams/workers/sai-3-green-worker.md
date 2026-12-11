@@ -19,6 +19,8 @@ becomes the **build worker** that answers the expert's changes.
 
 ## Flow
 
+**Prompts:** Always loaded: 21.5k; with every on-demand file: 83.8k.
+
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]

@@ -22,6 +22,8 @@ only the standalone command does.
 
 ## 1. Invocation and input
 
+**Prompts:** Always loaded: 122.5k; with every on-demand file: 305.1k.
+
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-plan.md (0.8k)"]
@@ -60,6 +62,8 @@ refused with a hint to run `/sai-explore {url}` first.
 > immature issue goes)
 
 ## 2. Questions before the first worker
+
+**Prompts:** Always loaded: 121.7k; with every on-demand file: 304.3k.
 
 Standalone is the only mode that asks. Every question comes before the first
 worker, so nothing after it waits for a human except force majeure.
@@ -108,6 +112,8 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
+**Prompts:** Always loaded: 178.7k; with every on-demand file: 379.9k.
+
 The run itself is the coordinator's, identical in both modes:
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage).
 What changes standalone:
@@ -123,20 +129,20 @@ What changes standalone:
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan (coordinator card)
+    participant C as /sai-plan<br/>plan/coordinator.md (25.5k)<br/>plan/cycle.md (19.5k)
     box rgba(37,99,235,0.12) Subagents
-        participant S as sai-1-spec-proposal-worker
-        participant D as sai-2-design-worker
-        participant R as sai-2-red-worker
-        participant X as expert reviewer
+        participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.1k)
+        participant D as sai-2-design-worker<br/>design/worker.md (5.2k)
+        participant R as sai-2-red-worker<br/>design/red-worker.md (4.5k)
+        participant X as expert reviewer<br/>adversarial-expert-review/worker.md (9.3k)
     end
     U->>C: /sai-plan <document | name | URL>
     C->>U: start-up, expert review, publication questions (only unresolved ones)
     U-->>C: answers
     C->>S: spec segment (pointers, reports)
-    S-->>C: proposal.md (1.9k) + specs/
+    S-->>C: proposal.md + specs/
     C->>D: design segment
-    D-->>C: design.md (9.5k) + tasks.md (15.7k)
+    D-->>C: design.md + tasks.md
     C->>R: plan tests and stubs
     R-->>C: plan_tests
     C->>C: T1 temporary commit

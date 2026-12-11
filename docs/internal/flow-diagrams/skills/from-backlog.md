@@ -19,6 +19,8 @@ Runs only on explicit user invocation, or as the import continuation of
 
 ## Flow
 
+**Prompts:** Always loaded: 5.0k; with every on-demand file: 5.0k.
+
 ```mermaid
 flowchart TD
     subgraph SK["skills/universal/from-backlog/SKILL.md (5.0k)"]
@@ -39,6 +41,8 @@ flowchart TD
 ```
 
 ## Two ways SAI uses it
+
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 26.7k.
 
 ```mermaid
 flowchart LR

@@ -19,6 +19,8 @@ patches defects in the expert's diff and writes no `review.md`. It may dispatch
 
 ## Flow
 
+**Prompts:** Always loaded: 25.9k; with every on-demand file: 70.8k.
+
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]

@@ -21,6 +21,8 @@ the calling command's final verification does.
 
 ## 1. Start
 
+**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
+
 ```mermaid
 flowchart TD
     subgraph ST["coordinator.md (52.6k) › § Start"]
@@ -52,6 +54,8 @@ both answers between steps 4 and 5, and records them right after step 5 (see
 
 ## 2. The step cycle
 
+**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
+
 One step is normally one `## Step N` of `tasks.md`: brief → (fix RED) → GREEN →
 review → commit.
 
@@ -76,7 +80,7 @@ flowchart TD
         SCV --> OF{"Open findings<br/>and fix round < 3?"}
         OF -->|"production defect"| GR
         OF -->|"wrong or missing test"| FR
-        OF -->|"none, or after round 3 (→ findings.md)"| COM["¶ Commit<br/>tasks.md (15.7k) checkboxes, **Verified** · one local commit · emit step-done"]
+        OF -->|"none, or after round 3 (→ findings.md)"| COM["¶ Commit<br/>tasks.md checkboxes, **Verified** · one local commit · emit step-done"]
     end
     COM --> NEXT{"Unchecked task left?"}
     NEXT -->|yes| B
@@ -98,6 +102,8 @@ are read only through `transfer.js receive`.
 > [section 3](#3-audit-findings-and-workers)
 
 ## 3. Audit findings and workers
+
+**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
 
 ```mermaid
 flowchart TD
@@ -125,6 +131,8 @@ flowchart TD
 
 ## 4. Close
 
+**Prompts:** Always loaded: 165.6k; with every on-demand file: 217.9k.
+
 ```mermaid
 flowchart TD
     subgraph CL["coordinator.md (52.6k) › § Close"]
@@ -148,6 +156,8 @@ flowchart TD
 > **Links:** [`/sai-build` coordinator](sai-build.md)
 
 ## 5. Resuming and obstacles
+
+**Prompts:** Always loaded: 160.6k; with every on-demand file: 217.9k.
 
 ```mermaid
 flowchart TD

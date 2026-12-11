@@ -570,7 +570,16 @@ function allInstructionFiles() {
 }
 
 // The installed file a diagram token names: a path suffix, narrowed by the word before it and the page root.
+// Bare names of the artifacts a run writes into a change or the repository. A diagram that names one means
+// the artifact, never the instruction file that happens to share its name (design/steps/tasks.md).
+const RUNTIME_ARTIFACTS = new Set([
+  'proposal.md', 'design.md', 'tasks.md', 'review.md', 'security.md', 'performance.md', 'accessibility.md',
+  'document.md', 'assumptions.md', 'telemetry.md', 'deviations.md', 'overrides.md', 'findings.md',
+  'selection.md', 'run-state.md', 'GLOSSARY.md', 'SAI_LEARNINGS.md',
+]);
+
 function resolveToken(token, before, page) {
+  if (RUNTIME_ARTIFACTS.has(token)) return undefined;
   const wanted = installed(token.replace('{harness}/', 'claude/'));
   let candidates = allInstructionFiles().filter((f) => f === wanted || f.endsWith(`/${wanted}`));
   if (candidates.length > 1 && before) {
@@ -599,7 +608,7 @@ function sizeFileNames(page, text) {
       if (token.includes('*')) return whole;
       const before = (line.slice(0, offset).match(/([\w-]+)[ /]*$/) || [])[1];
       const file = resolveToken(token, before, page);
-      if (file === undefined) return whole;
+      if (file === undefined) return token; // a runtime artifact or an unknown name: no size
       if (!file) {
         problems.push(`${page}: cannot resolve "${token}" to one instruction file`);
         return whole;
@@ -610,6 +619,70 @@ function sizeFileNames(page, text) {
     })).join('\n');
   }
   return { text: parts.join('```'), problems };
+}
+
+// --- prompt lines -------------------------------------------------------------------------------------
+
+// Sections that never get a Prompts line: the generated Load tree and the closing link index.
+const NO_PROMPTS = new Set(['## Load tree', '## Links']);
+const PROMPTS_LINE = /^\*\*Prompts:\*\* /;
+
+// The instruction files the flow diagrams of one section name, first-seen order.
+function sectionPromptFiles(page, lines) {
+  const found = [];
+  let inMermaid = false;
+  for (const line of lines) {
+    if (line.startsWith('```')) { inMermaid = !inMermaid && line.startsWith('```mermaid'); continue; }
+    if (!inMermaid) continue;
+    for (const m of line.matchAll(FILE_TOKEN)) {
+      if (!m[2] || m[1].includes('*')) continue;
+      const before = (line.slice(0, m.index).match(/([\w-]+)[ /]*$/) || [])[1];
+      const file = resolveToken(m[1], before, page);
+      if (file && !found.includes(file)) found.push(file);
+    }
+  }
+  return found;
+}
+
+// The load of a set of prompts, each with its fetch.js tree, a file shared by several counted once:
+// always loaded when any path reaches it without a Fetch?, else on demand.
+function promptsLine(files) {
+  const seen = new Map();
+  for (const file of files) {
+    for (const node of loadTree(file).lines.map(parseTreeLine)) {
+      if (node.kind !== 'file') continue;
+      const prior = seen.get(node.key);
+      seen.set(node.key, { ...node, conditional: prior ? prior.conditional && node.conditional : node.conditional });
+    }
+  }
+  const { always, all } = totals([...seen.values()]);
+  return `**Prompts:** Always loaded: ${always.toFixed(1)}k; with every on-demand file: ${all.toFixed(1)}k.`;
+}
+
+// Opens every section (any heading below the title) whose own diagrams name a prompt with a "**Prompts:**" line: the
+// load totals of those prompts, so the reader sees the cost of a section before its diagrams. Generated, never by hand.
+function withPromptLines(page, text) {
+  const lines = text.split('\n');
+  const heads = [];
+  let fence = false;
+  lines.forEach((line, i) => {
+    if (line.startsWith('```')) fence = !fence;
+    if (!fence && /^#{2,} /.test(line)) heads.push(i);
+  });
+  const out = [];
+  let cursor = 0;
+  heads.forEach((start, k) => {
+    const end = k + 1 < heads.length ? heads[k + 1] : lines.length;
+    out.push(...lines.slice(cursor, start + 1));
+    let body = lines.slice(start + 1, end);
+    if (body[0] === '' && PROMPTS_LINE.test(body[1] || '')) body = body.slice(2);
+    const files = NO_PROMPTS.has(lines[start]) ? [] : sectionPromptFiles(page, body);
+    if (files.length) out.push('', promptsLine(files));
+    out.push(...body);
+    cursor = end;
+  });
+  if (!heads.length) return text;
+  return out.join('\n');
 }
 
 // --- link marks ---------------------------------------------------------------------------------------
@@ -674,12 +747,13 @@ function withLoadSection(page, text) {
 function render(page) {
   const original = fs.readFileSync(path.join(DIAGRAMS, page), 'utf8');
   const sized = sizeFileNames(page, original);
-  const withTree = PAGE_ROOTS[page] ? withSizeRow(page, withLoadSection(page, sized.text)) : sized.text;
+  const prompted = withPromptLines(page, sized.text);
+  const withTree = PAGE_ROOTS[page] ? withSizeRow(page, withLoadSection(page, prompted)) : prompted;
   return { text: markLinks(page, withTree), problems: sized.problems };
 }
 
 module.exports = {
-  DIAGRAMS, PAGE_NAMES, PAGE_ROOTS, ARCHITECTURE_DIR, renderedPages, OWN_SECTION, flowchartBoxLabels, linkTargets, markLinks, loadSection, sizeFileNames, sectionBounds, render, mirror, disposeMirror,
+  DIAGRAMS, PAGE_NAMES, PAGE_ROOTS, ARCHITECTURE_DIR, renderedPages, OWN_SECTION, PROMPTS_LINE, NO_PROMPTS, flowchartBoxLabels, linkTargets, markLinks, loadSection, sizeFileNames, sectionBounds, render, mirror, disposeMirror,
 };
 
 if (require.main === module) {

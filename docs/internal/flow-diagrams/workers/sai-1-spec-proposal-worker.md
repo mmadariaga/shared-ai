@@ -17,6 +17,8 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
+**Prompts:** Always loaded: 51.3k; with every on-demand file: 76.8k.
+
 ```mermaid
 flowchart TD
     subgraph WC["plan/worker-common.md (5.4k) › § Lifetime / § Messages"]
@@ -31,7 +33,7 @@ flowchart TD
     end
     OR --> RS
     subgraph STEPS["spec/steps/*.md (one per pointer)"]
-        RS["🔗 research.md (1.8k)<br/>§ Research guide → budget-explorer"] --> PR["proposal.md (1.9k)"]
+        RS["🔗 research.md (1.8k)<br/>§ Research guide → budget-explorer"] --> PR["steps/proposal.md (1.9k)"]
         PR --> SP["specs.md (2.3k)<br/>§ Exact values in scenarios"]
         SP --> VA["validation.md (2.8k)<br/>§ Cited-path gate · § Completion"]
     end

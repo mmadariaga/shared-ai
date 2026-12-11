@@ -20,6 +20,8 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
+**Prompts:** Always loaded: 193.5k; with every on-demand file: 347.7k.
+
 ```mermaid
 flowchart TD
     subgraph ST["direct-build-coordinator.md (66.6k) › § Start"]
@@ -49,6 +51,8 @@ flowchart TD
 
 ## 2. The run
 
+**Prompts:** Always loaded: 166.9k; with every on-demand file: 328.3k.
+
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
 a hand-over.
@@ -65,7 +69,7 @@ flowchart TD
         CLS -->|"new, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         CLS -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
         S3{"<b>3. Sibling backfill preparation</b><br/>compose: no-specs eligible?"}
-        S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md (1.9k)"]
+        S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md"]
         S3 -->|no| BF["🔗 sai-backfill-worker prepares drafts"]
         NSP --> S4
         BF --> S4>"<b>4. Spec review</b><br/>transfer.js verify, schema, scenario-preservation,<br/>backfill-draft-validation"]
@@ -110,6 +114,8 @@ Step 1 assigns the linked issue through the
 
 ## 3. Expert review stage (Step 6c)
 
+**Prompts:** Always loaded: 5.3k; with every on-demand file: 31.8k.
+
 ```mermaid
 flowchart TD
     subgraph ER["direct-build-expert-review.md (5.3k)"]
@@ -141,15 +147,17 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
+**Prompts:** Always loaded: 298.8k; with every on-demand file: 446.9k.
+
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (explore session)
+    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (66.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant I as sai-direct-build-worker
-        participant X as budget-executor
-        participant B as sai-backfill-worker
-        participant E as sai-adversarial-expert-review-worker
-        participant A as sai-archive-worker
+        participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.4k)
+        participant X as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
+        participant E as sai-adversarial-expert-review-worker<br/>adversarial-expert-review/worker.md (9.3k)
+        participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
     end
     C->>I: ready prompt
     I-->>C: event: ready

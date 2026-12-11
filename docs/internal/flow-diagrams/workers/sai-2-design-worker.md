@@ -18,6 +18,8 @@ expert's change list.
 
 ## Flow
 
+**Prompts:** Always loaded: 70.0k; with every on-demand file: 167.8k.
+
 ```mermaid
 flowchart TD
     R["ready"] --> IN
@@ -27,10 +29,10 @@ flowchart TD
     IN --> RS
     subgraph STEPS["design/steps/*.md (one per pointer)"]
         RS["research.md (5.2k)<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
-        RS --> DS["design.md (9.5k)<br/>§ Target State (authored first) · § Generate design.md (9.5k)"]
+        RS --> DS["steps/design.md (9.5k)<br/>§ Target State (authored first) · § Generate design.md"]
         DS -.-> SPP{"§ Spec-problem handling during design<br/>contradiction in proposal/specs?"}
         SPP -->|"coordinator answers in-place"| AM["Amend proposal / specs + audit entry"]
-        DS --> TK["tasks.md (15.7k)<br/>§ Open Questions gate → § Generate tasks.md (15.7k)<br/>§ File Manifest fold · § Commit atomicity"]
+        DS --> TK["steps/tasks.md (15.7k)<br/>§ Open Questions gate → § Generate tasks.md<br/>§ File Manifest fold · § Commit atomicity"]
         TK --> CPG["§ Cited-path existence gate (blocking)"]
     end
     CPG --> DN["§ Done"]

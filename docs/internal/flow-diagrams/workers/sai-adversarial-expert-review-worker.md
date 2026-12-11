@@ -18,6 +18,8 @@ procedure.
 
 ## Flow
 
+**Prompts:** Always loaded: 15.6k; with every on-demand file: 15.6k.
+
 ```mermaid
 flowchart TD
     R["§ Ready handshake<br/>event: ready, no warming"] --> TM

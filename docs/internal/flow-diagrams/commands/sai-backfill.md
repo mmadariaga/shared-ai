@@ -21,6 +21,8 @@ only transfer-file references do. It ends with the `## Ready to Archive` block.
 
 ## 1. Start
 
+**Prompts:** Always loaded: 104.9k; with every on-demand file: 169.6k.
+
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-backfill.md (0.6k)"]
@@ -48,6 +50,8 @@ dispatch.
 
 ## 2. The run
 
+**Prompts:** Always loaded: 104.3k; with every on-demand file: 169.0k.
+
 ```mermaid
 flowchart TD
     subgraph TR["backfill/coordinator.md (21.3k) › § The run"]
@@ -74,10 +78,12 @@ An unattended envelope (a detected change document, a diff-source token, and
 
 ## 3. Validation and execution
 
+**Prompts:** Always loaded: 104.3k; with every on-demand file: 169.0k.
+
 ```mermaid
 flowchart TD
     subgraph VE["backfill/coordinator.md (21.3k) › § The run › § Validation and execution"]
-        V0>"transfer.js verify each reference ·<br/>destinations only .openspec.yaml, proposal.md (1.9k), specs/*/spec.md"]
+        V0>"transfer.js verify each reference ·<br/>destinations only .openspec.yaml, proposal.md, specs/*/spec.md"]
         V0 --> IOP["issue-origin-preservation.md (3.7k) handoff check<br/>(lost origin = warning)"]
         IOP --> V1["1. Schema: .openspec.yaml keys · POST-HOC RECORD proposal ·<br/>sai-workflow delta specs · no design / tasks"]
         V1 --> V2>"2. scenario-preservation · check-delta-headers.js ·<br/>backfill-draft-validation (OpenSpec CLI fingerprint)"]

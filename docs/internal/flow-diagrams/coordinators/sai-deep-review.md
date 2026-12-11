@@ -20,6 +20,8 @@ from the reports and temporary commits it already has (§ Re-entry).
 
 ## 1. Segments
 
+**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+
 ```mermaid
 flowchart TD
     subgraph SEG["coordinator.md (38.0k) › § Segments"]
@@ -47,6 +49,8 @@ temporary commits.
 > [section 4](#4-fix-expert-stage-and-final-commit)
 
 ## 2. Triage and audits
+
+**Prompts:** Always loaded: 297.0k; with every on-demand file: 380.9k.
 
 ```mermaid
 flowchart TD
@@ -77,6 +81,8 @@ flowchart TD
 > [sai-7-accessibility-worker](../workers/sai-7-accessibility-worker.md)
 
 ## 3. Assessment pass
+
+**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
 
 The reports of the run are `review.md` plus each audit that completed (or whose
 report a rerun reused). Fixable, open, Question, and the marks mean what
@@ -113,6 +119,8 @@ commit; the coordinator never falls back to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
+**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
+
 ```mermaid
 flowchart TD
     subgraph FS["coordinator.md (38.0k) › § Fixing › § Fix segment"]
@@ -144,6 +152,8 @@ to the squashed product paths and decision records.
 > [sai-3-green-worker](../workers/sai-3-green-worker.md)
 
 ## 5. Re-entry
+
+**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
 
 ```mermaid
 flowchart TD

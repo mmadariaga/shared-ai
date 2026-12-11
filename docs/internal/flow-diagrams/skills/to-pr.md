@@ -19,6 +19,8 @@ holds a recorded publication answer.
 
 ## Interactive flow (§ 1–4)
 
+**Prompts:** Always loaded: 26.4k; with every on-demand file: 26.4k.
+
 ```mermaid
 flowchart TD
     subgraph SK["skills/universal/to-pr/SKILL.md (21.1k)"]
@@ -39,6 +41,8 @@ flowchart TD
 ```
 
 ## Unattended flow (§ 5)
+
+**Prompts:** Always loaded: 31.8k; with every on-demand file: 31.8k.
 
 ```mermaid
 flowchart TD

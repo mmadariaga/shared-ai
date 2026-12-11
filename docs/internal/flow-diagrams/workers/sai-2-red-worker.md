@@ -17,9 +17,11 @@ reviewer's view of the plan.
 
 ## Flow
 
+**Prompts:** Always loaded: 21.3k; with every on-demand file: 75.7k.
+
 ```mermaid
 flowchart TD
-    R["ready"] --> T["Task: every tasks.md (15.7k) step that lists **Scenarios**"]
+    R["ready"] --> T["Task: every tasks.md step that lists **Scenarios**"]
     T --> AF
     subgraph RW["design/red-worker.md (4.5k)"]
         AF["§ Allowed files<br/>new tests + fixtures · stubs at Target State paths ·<br/>existing tests only for changed signatures / MODIFIED-REMOVED scenarios"]

@@ -18,6 +18,8 @@ The worker only writes artifacts; it never runs git.
 
 ## 1. Run state
 
+**Prompts:** Always loaded: 47.5k; with every on-demand file: 65.6k.
+
 ```mermaid
 flowchart TD
     subgraph RS["cycle.md (19.5k) › § Run state › ¶ Opening the run"]
@@ -34,6 +36,8 @@ Whoever opened the run closes it. Inside `/sai-plan`, the plan coordinator opens
 it and each segment only emits `segment-start` and `segment-done`.
 
 ## 2. The worker
+
+**Prompts:** Always loaded: 47.5k; with every on-demand file: 65.6k.
 
 ```mermaid
 flowchart TD
@@ -73,6 +77,8 @@ flowchart TD
 > [section 3](#3-obstacles)
 
 ## 3. Obstacles
+
+**Prompts:** Always loaded: 47.5k; with every on-demand file: 65.6k.
 
 ```mermaid
 flowchart TD

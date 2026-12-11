@@ -22,6 +22,8 @@ covers later slices.
 
 ## 1. Which path runs
 
+**Prompts:** Always loaded: 11.5k; with every on-demand file: 11.5k.
+
 ```mermaid
 flowchart TD
     IN["Caller resolves the selected issue<br/>(correspondence, Backlog origin:, backlog_origin)"]
@@ -53,6 +55,8 @@ by `inspect-assignment` at the first implementation start, with no new question.
 > [`/sai-plan`](../commands/sai-plan.md) · [`/sai-explore`](../commands/sai-explore.md) (route selector, set-level answer)
 
 ## 2. Steps 1–4
+
+**Prompts:** Always loaded: 11.5k; with every on-demand file: 11.5k.
 
 ```mermaid
 flowchart TD

@@ -20,6 +20,8 @@ commit of the run into one local commit. It asks only at Start (one round), and
 
 ## 1. Invocation and Start
 
+**Prompts:** Always loaded: 283.7k; with every on-demand file: 367.6k.
+
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-deep-review.md (1.0k)"]
@@ -43,6 +45,8 @@ flowchart TD
 > [section 2](#2-start-round)
 
 ## 2. Start round
+
+**Prompts:** Always loaded: 281.7k; with every on-demand file: 365.6k.
 
 ```mermaid
 flowchart TD
@@ -69,16 +73,18 @@ A rerun that reuses `review.md` marks each audit whose triage value is `Yes` as
 
 ## 3. Run and close
 
+**Prompts:** Always loaded: 349.9k; with every on-demand file: 431.2k.
+
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-deep-review (coordinator card)
+    participant C as /sai-deep-review<br/>deep-review/coordinator.md (38.0k)
     box rgba(37,99,235,0.12) Subagents
-        participant RV as sai-4-review-worker
-        participant AU as sai-5/6/7 audit workers
-        participant X as expert reviewer
-        participant G as sai-3-green-worker (+ sai-3-red-worker)
-        participant E as budget-executor
+        participant RV as sai-4-review-worker<br/>review/worker.md (5.9k)
+        participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.4k)<br/>performance/worker.md (1.5k)<br/>accessibility/worker.md (2.1k)
+        participant X as expert reviewer<br/>adversarial-expert-review/worker.md (9.3k)
+        participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (2.6k)
+        participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: /sai-deep-review <name> [options]
     C->>U: Start round (discard, expert answer, audit selection)

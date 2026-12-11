@@ -17,11 +17,13 @@ Invoking the segment approves the specs. No review round and no commit.
 
 ## Flow
 
+**Prompts:** Always loaded: 148.4k; with every on-demand file: 158.2k.
+
 ```mermaid
 flowchart TD
     subgraph ST["design/coordinator.md (15.6k) › § Start"]
         S1["1. Drop --fast-track / --supervised / --expert-review"] --> S2["2. Change name + feedback"]
-        S2 --> S3{"3. proposal.md (1.9k) + specs/<br/>(or skip_specs)?"}
+        S2 --> S3{"3. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
         S3 -->|yes| S4[("4. segment-start design<br/>reset design-steps@1")]
         S4 --> S5["5. Record the dirty baseline"]
@@ -31,9 +33,9 @@ flowchart TD
         P1["🔗 Binding design-worker.md (2.6k)<br/>sai-2-design-worker (brief: research pointers)"]
         P1 --> CYC[["🔗 plan segment cycle"]]
         CYC --> SD{"¶ Spec defects<br/>amend proposal/specs in place?"}
-        SD --> DONE1["design.md (9.5k) + tasks.md (15.7k)"]
+        SD --> DONE1["design.md + tasks.md"]
     end
-    DONE1 --> SC{"Any tasks.md (15.7k) step lists<br/>**Scenarios**?"}
+    DONE1 --> SC{"Any tasks.md step lists<br/>**Scenarios**?"}
     SC -->|no| MC
     SC -->|yes| P2
     subgraph PH2["§ Phase 2: the plan tests"]

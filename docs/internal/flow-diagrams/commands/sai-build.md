@@ -22,6 +22,8 @@ page covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
+**Prompts:** Always loaded: 183.1k; with every on-demand file: 314.1k.
+
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-build.md (0.8k)"]
@@ -47,6 +49,8 @@ flowchart TD
 > [section 2](#2-questions-before-the-first-worker)
 
 ## 2. Questions before the first worker
+
+**Prompts:** Always loaded: 182.3k; with every on-demand file: 313.3k.
 
 The answers are resolved between the implement segment's Start step 4 and step 5,
 so a run that ends at a prerequisite asks nothing, and no worker exists yet.
@@ -87,21 +91,23 @@ publishes nothing.
 
 ## 3. Run and close
 
+**Prompts:** Always loaded: 233.5k; with every on-demand file: 352.1k.
+
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build (coordinator card)
+    participant C as /sai-build<br/>build/coordinator.md (21.7k)<br/>build/expert-review-checkpoint.md (9.8k)
     box rgba(37,99,235,0.12) Subagents
-        participant G as sai-3-green-worker
-        participant R as sai-3-red-worker
-        participant X as expert reviewer
-        participant V as sai-4-review-worker
-        participant E as budget-executor
+        participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
+        participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
+        participant X as expert reviewer<br/>adversarial-expert-review/worker.md (9.3k)
+        participant V as sai-4-review-worker<br/>review/worker.md (5.9k)
+        participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: /sai-build <name> [options]
     C->>U: discard, expert review, publication questions (only unresolved ones)
     U-->>C: answers
-    loop each step of tasks.md (15.7k)
+    loop each step of tasks.md
         opt a finding needs a test
             C->>R: finding brief
             R-->>C: failing test

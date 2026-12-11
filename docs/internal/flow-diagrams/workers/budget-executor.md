@@ -15,6 +15,8 @@ low-output report. It never fixes or retries, and it never arms a warming chain.
 
 ## Flow
 
+**Prompts:** Always loaded: 73.3k; with every on-demand file: 118.2k.
+
 ```mermaid
 flowchart TD
     subgraph BS["budget-executor SKILL.md (3.9k)"]

@@ -30,12 +30,14 @@ schema. Only the dispatcher calls differ per harness.
 
 ## 1. Lifecycle
 
+**Prompts:** Always loaded: 41.3k; with every on-demand file: 59.4k.
+
 ```mermaid
 sequenceDiagram
-    participant C as Coordinator
+    participant C as Coordinator<br/>policies/worker-report-receiver.md (18.9k)<br/>policies/worker-lifecycle.md (17.1k)
     participant T as transfer.js
     box rgba(37,99,235,0.12) Subagents
-        participant W as Routed worker
+        participant W as Routed worker<br/>policies/worker-report-author.md (2.6k)
     end
     C->>T: open (once per run) → report dir
     C->>C: route query (opencode-dispatch.js route)
@@ -65,6 +67,8 @@ continuation.
 > **Links:** none beyond this page.
 
 ## 2. Report transport
+
+**Prompts:** Always loaded: 24.2k; with every on-demand file: 42.3k.
 
 ```mermaid
 flowchart TD
@@ -98,6 +102,8 @@ invalid report.
 
 ## 3. Invalid and undelivered reports
 
+**Prompts:** Always loaded: 21.6k; with every on-demand file: 39.7k.
+
 ```mermaid
 flowchart TD
     subgraph INV["worker-report-receiver.md (18.9k) › § Invalid reports"]
@@ -127,6 +133,8 @@ a running test suite as activity instead of silence.
 
 ## 4. Continuations
 
+**Prompts:** Always loaded: 17.1k; with every on-demand file: 17.1k.
+
 ```mermaid
 flowchart TD
     subgraph CT["worker-lifecycle.md (17.1k) › § Continuation timing"]
@@ -150,6 +158,8 @@ never a result: the coordinator keeps waiting with the watch armed.
 > **Links:** none beyond this page.
 
 ## 5. Dispose
+
+**Prompts:** Always loaded: 17.1k; with every on-demand file: 17.1k.
 
 ```mermaid
 flowchart TD

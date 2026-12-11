@@ -16,6 +16,8 @@ deletion; its only remote operation is the fetch of `inspect`.
 
 ## Flow
 
+**Prompts:** Always loaded: 8.3k; with every on-demand file: 8.3k.
+
 ```mermaid
 flowchart TD
     subgraph SK["new-change-branch SKILL.md (8.3k)"]

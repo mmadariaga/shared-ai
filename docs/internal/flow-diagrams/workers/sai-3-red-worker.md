@@ -19,6 +19,8 @@ logic. Created only when a finding first needs a test; lives for the whole run.
 
 ## Flow
 
+**Prompts:** Always loaded: 22.2k; with every on-demand file: 84.5k.
+
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]

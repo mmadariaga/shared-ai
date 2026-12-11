@@ -17,6 +17,8 @@ commits.
 
 ## Flow
 
+**Prompts:** Always loaded: 74.9k; with every on-demand file: 132.8k.
+
 ```mermaid
 flowchart TD
     R["ready"] --> ENV

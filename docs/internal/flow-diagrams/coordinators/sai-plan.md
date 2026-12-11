@@ -22,6 +22,8 @@ is needed only for force majeure.
 
 ## 1. Modes
 
+**Prompts:** Always loaded: 115.1k; with every on-demand file: 304.3k.
+
 ```mermaid
 flowchart TD
     IN["Invocation: arguments_value"] --> M{"First task line is<br/>--report-dir &lt;path&gt;?"}
@@ -42,6 +44,8 @@ flowchart TD
 > [section 2](#2-start-and-answers)
 
 ## 2. Start and answers
+
+**Prompts:** Always loaded: 121.7k; with every on-demand file: 304.3k.
 
 ```mermaid
 flowchart TD
@@ -77,6 +81,8 @@ and nothing is asked.
 > [section 3](#3-segments-and-plan-stage)
 
 ## 3. Segments and plan stage
+
+**Prompts:** Always loaded: 214.3k; with every on-demand file: 304.3k.
 
 ```mermaid
 flowchart TD
@@ -130,13 +136,15 @@ closes, because the expert's feedback goes to the design worker.
 
 ## 4. Subagent exchange with `/sai-explore`
 
+**Prompts:** Always loaded: 234.1k; with every on-demand file: 326.0k.
+
 ```mermaid
 sequenceDiagram
-    participant E as /sai-explore (route)
-    participant S as spec segment
-    participant D as design segment
+    participant E as /sai-explore (route)<br/>steps/pipeline-plan-unattended.md (12.2k)
+    participant S as spec segment<br/>spec/coordinator.md (9.0k)
+    participant D as design segment<br/>design/coordinator.md (15.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant P as sai-plan-coordinator
+        participant P as sai-plan-coordinator<br/>plan/coordinator.md (25.5k)
     end
     E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert-review
     P->>S: run (sai-1-spec-proposal-worker)

@@ -19,10 +19,12 @@ commits. It fixes nothing.
 
 ## 1. Start and dispatch
 
+**Prompts:** Always loaded: 69.3k; with every on-demand file: 102.5k.
+
 ```mermaid
 flowchart TD
     subgraph ST["coordinator.md (15.3k) › § Start"]
-        S14["1–4. Options, change, proposal.md (1.9k), dev-server URL<br/>(done by the deep-review coordinator in its place)"]
+        S14["1–4. Options, change, proposal.md, dev-server URL<br/>(done by the deep-review coordinator in its place)"]
         S14 --> S5[("5. spawn {audit}-{name} · reset {audit}-steps@1")]
         S5 --> S6>"6. transfer.js open: report dir + scratch folder"]
     end
@@ -48,6 +50,8 @@ flowchart TD
 > [section 2](#2-close-and-obstacles)
 
 ## 2. Close and obstacles
+
+**Prompts:** Always loaded: 69.3k; with every on-demand file: 102.5k.
 
 ```mermaid
 flowchart TD

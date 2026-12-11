@@ -17,6 +17,8 @@ the repository only on an explicit execute order.
 
 ## Flow
 
+**Prompts:** Always loaded: 84.3k; with every on-demand file: 142.2k.
+
 ```mermaid
 flowchart TD
     R["ready"] --> ENV
@@ -30,7 +32,7 @@ flowchart TD
     TP --> PH
     subgraph INS["backfill/instructions.md (30.5k)"]
         PH["§ Phase 1: Diff Source Selection → § Phase 2: Optional Intent Capture<br/>→ § Intent Reconciliation → § Phase 3: Interview<br/>→ § Phase 4: Conflict Detection → § Phase 5: Change Name Confirmation"]
-        PH --> P6["§ Phase 6: Draft Composition<br/>6a .openspec.yaml · 6b proposal.md (1.9k) · 6c capability specs"]
+        PH --> P6["§ Phase 6: Draft Composition<br/>6a .openspec.yaml · 6b proposal.md · 6c capability specs"]
     end
     P6 --> DT
     subgraph BW2["backfill/worker.md (14.8k)"]

@@ -19,6 +19,8 @@ never redrafted. The skill never names its caller: a workflow drives it through
 
 ## Flow
 
+**Prompts:** Always loaded: 57.9k; with every on-demand file: 86.1k.
+
 ```mermaid
 flowchart TD
     subgraph SK["skills/universal/to-backlog/SKILL.md (12.6k)"]

@@ -21,6 +21,8 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
+**Prompts:** Always loaded: 182.3k; with every on-demand file: 313.3k.
+
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
 `build_dir`, `build_owner`, `expert_review_checkpoint`.
@@ -47,6 +49,8 @@ flowchart TD
 > **Links:** [section 2](#2-segments-and-stages) (where segment 1 runs)
 
 ## 2. Segments and stages
+
+**Prompts:** Always loaded: 192.1k; with every on-demand file: 313.3k.
 
 ```mermaid
 flowchart TD
@@ -79,6 +83,8 @@ dispatches the review worker directly, in patch mode.
 > [section 3](#3-expert-and-review-stages) · [section 4](#4-final-verification-and-close)
 
 ## 3. Expert and review stages
+
+**Prompts:** Always loaded: 9.8k; with every on-demand file: 36.3k.
 
 `expert-review-checkpoint.md` runs only when the answer is `auto` or `ask` and no
 `expert_review_checkpoint` is recorded. The **product** is the build's changed
@@ -130,6 +136,8 @@ verification ends.
 > [sai-4-review-worker](../workers/sai-4-review-worker.md)
 
 ## 4. Final verification and close
+
+**Prompts:** Always loaded: 188.0k; with every on-demand file: 313.3k.
 
 ```mermaid
 flowchart TD

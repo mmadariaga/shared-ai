@@ -16,6 +16,8 @@ and prints the dependency tree of every unconditional and conditional fetch.
 
 ## Flow
 
+**Prompts:** Always loaded: 11.7k; with every on-demand file: 11.7k.
+
 ```mermaid
 flowchart TD
     D["Directive in a card"] --> K{"Path kind"}

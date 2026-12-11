@@ -25,6 +25,8 @@ publication reported in one paragraph; the build stays completed.
 
 ## Flow
 
+**Prompts:** Always loaded: 5.7k; with every on-demand file: 5.7k.
+
 ```mermaid
 flowchart TD
     IN["Caller: change name, publish_pr_as_draft,<br/>closing_line (optional), pending findings"] --> L

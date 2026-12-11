@@ -9,16 +9,18 @@
 
 ## Role
 
+**Prompts:** Always loaded: 1.2k; with every on-demand file: 1.2k.
+
 Loads the bindings that tell a card how to dispatch the three cheap subagents.
 `budget-ro` is the read-only variant: the explorer binding plus the language
 contract. Each binding skill is documented on its agent's page.
 
 ```mermaid
 flowchart LR
-    B["budget"] --> BE[["🔗 budget-explorer binding"]]
+    B["budget<br/>skills/budget/SKILL.md (0.6k)"] --> BE[["🔗 budget-explorer binding"]]
     B --> BX[["🔗 budget-executor binding"]]
     B --> BS[["🔗 budget-subagent binding"]]
-    R["budget-ro"] --> BE
+    R["budget-ro<br/>skills/budget-ro/SKILL.md (0.6k)"] --> BE
     R --> TL[["🔗 token-efficient-languages"]]
 ```
 

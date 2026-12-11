@@ -20,14 +20,16 @@ cannot produce a valid report.
 
 ## 1. Start and dispatch
 
+**Prompts:** Always loaded: 97.1k; with every on-demand file: 130.7k.
+
 ```mermaid
 flowchart TD
     subgraph ST["coordinator.md (13.5k) › § Start"]
         S1>"1. prereqs-check.md (1.9k) · prereqs-paths.md (0.8k)"]
         S1 --> S2["2. Options: --full, --path, --parent-branch<br/>(review/options.md (0.8k))"]
         S2 --> S3["3. Resolve the change name"]
-        S3 --> S4{"4. proposal.md (1.9k) exists?"}
-        S4 -->|no| END["Cannot start … missing proposal.md (1.9k) (end)"]
+        S3 --> S4{"4. proposal.md exists?"}
+        S4 -->|no| END["Cannot start … missing proposal.md (end)"]
         S4 --> S5[("5. spawn review-{name} · reset review-steps@1")]
         S5 --> S6>"6. transfer.js open: report dir + scratch folder"]
     end
@@ -52,6 +54,8 @@ The worker's three steps (`establish-diff-scope` → `resolve-review-analysis` �
 > [section 2](#2-close-and-obstacles)
 
 ## 2. Close and obstacles
+
+**Prompts:** Always loaded: 97.1k; with every on-demand file: 130.7k.
 
 ```mermaid
 flowchart TD

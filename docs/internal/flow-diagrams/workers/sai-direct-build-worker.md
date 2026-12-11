@@ -18,9 +18,11 @@ never reviews its own work, never talks to the user.
 
 ## 1. Lifecycle
 
+**Prompts:** Always loaded: 36.1k; with every on-demand file: 90.5k.
+
 ```mermaid
 flowchart TD
-    C["Creation: ready prompt only"] --> R["Return event: ready"]
+    C["Creation: ready prompt only<br/>explore/direct-build-worker.md (10.4k)"] --> R["Return event: ready"]
     R --> T["Continuation: task envelope"]
     T --> M{"First line"}
     M -->|"--direct-build"| VER{"--document-file + --document-hash<br/>verify?"}
@@ -43,11 +45,13 @@ flowchart TD
 
 ## 2. Implementation scope
 
+**Prompts:** Always loaded: 36.1k; with every on-demand file: 90.5k.
+
 ```mermaid
 flowchart LR
-    DOC["Change document"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
+    DOC["Change document<br/>read as explore/direct-build-worker.md (10.4k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
     DOC --> CTX["Context only:<br/>Out-of-scope implementation notes,<br/>Research leads, Additional notes,<br/>SAI_LEARNINGS.md"]
-    DOC --> NO["Never:<br/>design.md (9.5k) / tasks.md (15.7k),<br/>anticipatory code for later slices"]
+    DOC --> NO["Never:<br/>design.md / tasks.md,<br/>anticipatory code for later slices"]
 ```
 
 ## Report

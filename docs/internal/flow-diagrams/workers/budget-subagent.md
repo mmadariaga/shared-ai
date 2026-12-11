@@ -15,6 +15,8 @@ caller. One-shot: disposed after its result.
 
 ## Flow
 
+**Prompts:** Always loaded: 72.2k; with every on-demand file: 117.1k.
+
 ```mermaid
 flowchart TD
     subgraph BS["budget-subagent SKILL.md (4.0k)"]

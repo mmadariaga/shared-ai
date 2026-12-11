@@ -8,6 +8,8 @@
 
 ## Role
 
+**Prompts:** Always loaded: 2.0k; with every on-demand file: 2.0k.
+
 Weighs reversibility and impact of every action. Local, reversible actions go
 ahead; destructive, hard-to-reverse, or shared-system actions wait for a
 confirmation. A confirmation the running command already holds for that exact
@@ -17,7 +19,7 @@ publication answer).
 
 ```mermaid
 flowchart TD
-    A["Action"] --> K{"Kind"}
+    A["Action<br/>skills/universal/safe-operations/SKILL.md (2.0k)"] --> K{"Kind"}
     K -->|"local, reversible"| GO["Go ahead"]
     K -->|"destructive / hard to reverse /<br/>visible to others"| H{"Confirmation held<br/>for this exact operation?"}
     H -->|yes| GO
