@@ -65,6 +65,7 @@ const PAGE_NAMES = [
   [/\/sai-merge(?![\w-])|merge\/coordinator\.md/, 'commands/sai-merge.md'],
   [/\/sai-commit(?![\w-])|(?<![\w-])commit\/coordinator\.md/, 'commands/sai-commit.md'],
   [/sai-cache-warmer/, 'skills/sai-cache-warmer.md'],
+  [/from-next-backlog-item/, 'skills/from-next-backlog-item.md'],
   [/\/sai-worktree(?![\w-])|worktree\/body\.md/, 'commands/sai-worktree.md'],
   [/\/sai-status(?![\w-])|status\/body\.md/, 'commands/sai-status.md'],
   [/\/sai-retire-docs(?![\w-])|retire-docs\/body\.md/, 'commands/sai-retire-docs.md'],
@@ -123,6 +124,7 @@ const PAGE_ROOTS = {
   'skills/budget.md': 'skills/universal/budget/SKILL.md',
   'skills/token-efficient-languages.md': 'skills/universal/token-efficient-languages/SKILL.md',
   'skills/sai-cache-warmer.md': 'skills/universal/sai-cache-warmer/SKILL.md',
+  'skills/from-next-backlog-item.md': 'skills/universal/from-next-backlog-item/SKILL.md',
   'shared/build-publication.md': 'sai/commands/build/publication.md',
   'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
 };

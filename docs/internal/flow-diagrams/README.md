@@ -243,6 +243,7 @@ when:
 ### Skills
 - [fetch](skills/fetch.md)
 - [from-backlog](skills/from-backlog.md)
+- [from-next-backlog-item](skills/from-next-backlog-item.md)
 - [to-backlog](skills/to-backlog.md)
 - [to-pr](skills/to-pr.md)
 - [new-change-branch](skills/new-change-branch.md)
@@ -264,5 +265,4 @@ agent side.
 
 ### Not yet diagrammed
 
-Referenced from the pages above: the commands `/from-next-backlog-item`, `/sai-context-cache-ttl-benchmark`, and
-their own coordinators.
+Referenced from the pages above: the command `/sai-context-cache-ttl-benchmark`.
