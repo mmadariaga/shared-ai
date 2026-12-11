@@ -173,7 +173,7 @@ test('installClaude copies commands/claude/*.md to each project commands/, never
   assert.ok(files.includes('sai-build.md'), 'sai-build.md should be in commands/');
   assert.equal(files.includes('budget.md'), false, 'budget.md should not be in commands/');
   const design = fs.readFileSync(path.join(cmdDir, 'sai-plan.md'), 'utf8');
-  assert.match(design, /^model: sonnet$/m);
+  assert.match(design, /^model: haiku$/m);
   assert.match(design, /^effort: high$/m);
    assert.equal(design.match(/^allowed-tools: (.+)$/m)[1], require('./helpers/capability-source').commandTools('sai-plan'));
   fs.rmSync(tmpDir, { recursive: true, force: true });
