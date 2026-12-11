@@ -24,6 +24,9 @@ const PAGE_NAMES = [
   [/sai-backfill-worker/, 'workers/sai-backfill-worker.md'],
   [/sai-archive-worker/, 'workers/sai-archive-worker.md'],
   [/sai-adversarial-expert-review-worker/, 'workers/sai-adversarial-expert-review-worker.md'],
+  [/sai-3-red-worker|implement\/red-worker\.md/, 'workers/sai-3-red-worker.md'],
+  [/sai-3-green-worker|implement\/green-worker\.md/, 'workers/sai-3-green-worker.md'],
+  [/sai-4-review-worker|(?<![\w-])review\/worker\.md/, 'workers/sai-4-review-worker.md'],
   [/budget-explorer/, 'workers/budget-explorer.md'],
   [/budget-executor/, 'workers/budget-executor.md'],
   [/budget-subagent/, 'workers/budget-subagent.md'],
@@ -32,6 +35,9 @@ const PAGE_NAMES = [
   [/spec\/coordinator\.md/, 'coordinators/plan-spec-segment.md'],
   [/design\/coordinator\.md/, 'coordinators/plan-design-segment.md'],
   [/plan segment cycle|plan-cycle|plan\/cycle\.md/, 'coordinators/plan-cycle.md'],
+  [/(?<![\w-])build\/coordinator\.md|build\/expert-review-checkpoint\.md|sai-build coordinator/, 'coordinators/sai-build.md'],
+  [/implement\/coordinator\.md|implement segment/i, 'coordinators/implement-segment.md'],
+  [/build\/publication\.md|build publication/, 'shared/build-publication.md'],
   [/fetch skill/, 'skills/fetch.md'],
   [/from-backlog/, 'skills/from-backlog.md'],
   [/to-backlog/, 'skills/to-backlog.md'],
@@ -42,17 +48,21 @@ const PAGE_NAMES = [
   [/(?<![\w-])budget(?:-ro)?(?![\w.-])/, 'skills/budget.md'],
   [/\/sai-explore\b|explore\/body\.md/, 'commands/sai-explore.md'],
   [/\/sai-plan\b/, 'commands/sai-plan.md'],
+  [/\/sai-build(?![\w-])/, 'commands/sai-build.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
 const PAGE_ROOTS = {
   'commands/sai-explore.md': 'commands/claude/sai-explore.md',
   'commands/sai-plan.md': 'commands/claude/sai-plan.md',
+  'commands/sai-build.md': 'commands/claude/sai-build.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
   'coordinators/plan-spec-segment.md': 'sai/commands/spec/coordinator.md',
   'coordinators/plan-design-segment.md': 'sai/commands/design/coordinator.md',
+  'coordinators/sai-build.md': 'sai/commands/build/coordinator.md',
+  'coordinators/implement-segment.md': 'sai/commands/implement/coordinator.md',
   'workers/sai-direct-build-worker.md': 'sai/commands/explore/direct-build-worker.md',
   'workers/sai-1-spec-proposal-worker.md': 'sai/commands/spec/worker.md',
   'workers/sai-2-design-worker.md': 'sai/commands/design/worker.md',
@@ -60,6 +70,9 @@ const PAGE_ROOTS = {
   'workers/sai-backfill-worker.md': 'sai/commands/backfill/worker.md',
   'workers/sai-archive-worker.md': 'sai/commands/archive/worker.md',
   'workers/sai-adversarial-expert-review-worker.md': 'sai/commands/adversarial-expert-review/worker.md',
+  'workers/sai-3-red-worker.md': 'sai/commands/implement/red-worker.md',
+  'workers/sai-3-green-worker.md': 'sai/commands/implement/green-worker.md',
+  'workers/sai-4-review-worker.md': 'sai/commands/review/worker.md',
   'workers/budget-explorer.md': 'agents/claude/budget-explorer.md',
   'workers/budget-executor.md': 'agents/claude/budget-executor.md',
   'workers/budget-subagent.md': 'agents/claude/budget-subagent.md',
@@ -71,12 +84,14 @@ const PAGE_ROOTS = {
   'skills/safe-operations.md': 'skills/universal/safe-operations/SKILL.md',
   'skills/budget.md': 'skills/universal/budget/SKILL.md',
   'skills/token-efficient-languages.md': 'skills/universal/token-efficient-languages/SKILL.md',
+  'shared/build-publication.md': 'sai/commands/build/publication.md',
 };
 
 // Card folder of a command page, where its bare file names (body.md, steps/common.md) resolve.
 const PAGE_DIRS = {
   'commands/sai-explore.md': 'sai/commands/explore',
   'commands/sai-plan.md': 'sai/commands/plan',
+  'commands/sai-build.md': 'sai/commands/build',
 };
 
 // Worker agent each materialized binding creates.
@@ -88,6 +103,9 @@ const BINDING_WORKERS = {
   'backfill-worker.md': 'sai-backfill-worker',
   'archive-worker.md': 'sai-archive-worker',
   'adversarial-expert-review-worker.md': 'sai-adversarial-expert-review-worker',
+  'red-worker.md': 'sai-3-red-worker',
+  'green-worker.md': 'sai-3-green-worker',
+  'review-worker.md': 'sai-4-review-worker',
 };
 
 // One line on what each always-loaded instruction file is for.
@@ -156,6 +174,15 @@ const ROLES = {
   'commands/plan/issue-import.md': 'issue URL import',
   'commands/plan/publication.md': 'draft PR publication',
   'commands/build/publication.md': 'PR publication',
+  'policies/finding-state.md': 'open, fixed, excluded findings',
+  'policies/incremental-review.md': 'review passes and deltas',
+  'policies/artifact-review-contract.md': 'finding shape',
+  'policies/inherent-risk.md': 'inherent-risk ratings',
+  'policies/sai-learnings-format.md': 'SAI_LEARNINGS.md format',
+  'commands/build/coordinator.md': 'build card',
+  'commands/build/expert-review-checkpoint.md': 'expert and review stages',
+  'commands/implement/coordinator.md': 'implement segment',
+  'commands/review/steps/common.md': 'review rules',
   'commands/spec/coordinator.md': 'spec segment',
   'commands/design/coordinator.md': 'design segment',
   'commands/implement/worker-common.md': 'shared worker rules',
@@ -214,6 +241,16 @@ const TRIGGERS = {
   'commands/plan/coordinator.md|commands/plan/publication.md': 'answer yes, both segments done',
   'commands/plan/issue-import.md|policies/backlog-implementation-start.md': 'assign or replace answer',
   'commands/spec/coordinator.md|policies/block-hygiene-judgment.md': 'check flags lines',
+  'commands/build/coordinator.md|policies/adversarial-expert-review.md': 'expert review answer',
+  'commands/build/coordinator.md|commands/build/expert-review-checkpoint.md': 'answer auto or ask, no checkpoint',
+  'commands/build/expert-review-checkpoint.md|orchestration/workers/bindings/review-worker.md': 'review stage',
+  'commands/build/coordinator.md|policies/decision-record-creation.md': 'before the final verification',
+  'commands/build/coordinator.md|policies/change-telemetry.md': 'after the final commit',
+  'commands/build/coordinator.md|commands/build/publication.md': 'answer yes or draft, build completed',
+  'commands/implement/coordinator.md|orchestration/workers/bindings/red-worker.md': 'a finding first needs a test',
+  'commands/implement/coordinator.md|policies/inherent-risk.md': 'Close 1, audit finding fixed',
+  'commands/implement/coordinator.md|policies/sai-learnings-format.md': 'Close 2, a deviation qualifies',
+  'commands/implement/coordinator.md|policies/decision-record-creation.md': 'Close 3, invoked directly',
 };
 
 // --- installed mirror -------------------------------------------------------------------------------

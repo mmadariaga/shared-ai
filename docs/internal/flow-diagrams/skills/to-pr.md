@@ -66,8 +66,8 @@ flowchart TD
 |---|---|---|
 | User | `/to-pr`, § 1–4 | — |
 | [`sai-plan-coordinator`](../coordinators/sai-plan.md), including the Plan route of [`/sai-explore`](../commands/sai-explore.md) | § 5, draft | `sai/commands/plan/publication.md` |
-| [Direct Build coordinator](../coordinators/explore-direct-build.md) (explore slice) | § 5, draft or ready per slice | `sai/commands/build/publication.md` |
-| `/sai-build` *(not yet diagrammed)* | § 5, `yes` → ready, `draft` → draft | `sai/commands/build/publication.md` |
+| [Direct Build coordinator](../coordinators/explore-direct-build.md) (explore slice) | § 5, draft or ready per slice | [build publication](../shared/build-publication.md) |
+| [`/sai-build` coordinator](../coordinators/sai-build.md) | § 5, `yes` → ready, `draft` → draft | [build publication](../shared/build-publication.md) |
 
 The publication answer itself is collected upstream: for `/sai-explore`, by
 `steps/route-selector.md` § Publication question (round 3), or by the

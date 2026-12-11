@@ -1,0 +1,72 @@
+# Build publication
+
+| | |
+|---|---|
+| Kind | Shared satellite flow (no command, coordinator, worker, or skill of its own) |
+| Source | `sai/commands/build/publication.md` |
+| Runs | in the caller's session, unattended: it asks nothing and never stops the run |
+| Skill | [to-pr](../skills/to-pr.md) § 5 Unattended publication, through `sai/tools/to-pr.js` |
+| Callers | [`/sai-build` coordinator](../coordinators/sai-build.md) § Close › ¶ Publication; [Direct Build coordinator](../coordinators/explore-direct-build.md) § Close › ¶ Publication |
+
+## Role
+
+Publishes a completed build: the non-force push of the current branch and the
+creation or update of one PR/MR. The caller's held publication answer is the
+confirmation, so nothing is asked. Every failure is a skipped or incomplete
+publication reported in one paragraph; the build stays completed.
+
+## Inputs per caller
+
+| Caller | Held answer | `publish_pr_as_draft` | `closing_line` | Pending findings |
+|---|---|---|---|---|
+| `/sai-build` | `yes` / `draft` (§ Publication answer) | `false` for `yes`, `true` for `draft` | none: taken from the change's `backlog_origin` | disagreements the stages left open |
+| Direct Build (explore slice) | the set's `yes` | `true` while another slice of a shared branch is pending, else `false` | the archive plan's line | none |
+
+## Flow
+
+```mermaid
+flowchart TD
+    IN["Caller: change name, publish_pr_as_draft,<br/>closing_line (optional), pending findings"] --> L
+    subgraph PUB["build/publication.md (5.7k)"]
+        L["🔗 Load the to-pr skill<br/>§ 5. Unattended publication"]
+        L --> D1>"1. Destination<br/>collect → resolve → destination"]
+        D1 -->|"unresolved provider, ambiguous remote,<br/>detached HEAD, no access"| SKIP["Skip, name the missing fact"]
+        D1 --> D2>"2. Request content<br/>title, description (+ ## Pending findings),<br/>ratings, query with closing_change / closing_line, push-query"]
+        D2 -->|"multiple matching requests"| SKIP
+        D2 --> D3>"3. Push and publish<br/>push --unattended → prepare → publish --unattended"]
+        D3 -->|"refusal: default-branch, detached-head,<br/>not-published, request-merged, request-closed"| SKIP
+        D3 -->|"uncertain / partial_failure"| REC>"recover once (read-only)"]
+        D3 --> D4{"4. Request state<br/>publish_pr_as_draft readback"}
+        REC --> D4
+        D4 -->|"ready failed"| DRAFT["Request stays a draft, reason reported"]
+        D4 --> OK["Verified URL + state"]
+    end
+    SKIP & DRAFT & OK --> RP["🔗 One-paragraph report: push, URL and state,<br/>warnings; how to continue with /to-pr"]
+```
+
+> **Links:** [to-pr](../skills/to-pr.md) ·
+> [`/sai-build` coordinator](../coordinators/sai-build.md) ·
+> [Direct Build coordinator](../coordinators/explore-direct-build.md)
+
+## Load tree
+
+Root: `sai/commands/build/publication.md`, installed as `sai/commands/build/publication.md`. Always loaded: 5.7k; with every on-demand file: 5.7k.
+
+Raw `fetch.js` output:
+
+```text
+sai/commands/build/publication.md  (5.7k)
+```
+
+```mermaid
+flowchart LR
+    N0["commands/build/publication.md (5.7k)<br/>PR publication"]
+```
+
+## Links
+
+| Node | Page |
+|---|---|
+| to-pr skill | [skills/to-pr.md](../skills/to-pr.md) |
+| `/sai-build` coordinator | [coordinators/sai-build.md](../coordinators/sai-build.md) |
+| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |

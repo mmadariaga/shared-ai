@@ -97,7 +97,7 @@ flowchart TD
 
 Step 1 assigns the linked issue through `backlog-implementation-start.md`
 (the [to-backlog](../skills/to-backlog.md) tool, no skill flow). § Close ›
-**Publication** runs `sai/commands/build/publication.md` →
+**Publication** runs the [build publication](../shared/build-publication.md) →
 [to-pr](../skills/to-pr.md) § 5 when the set's answer is `yes`.
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
@@ -281,7 +281,7 @@ flowchart LR
         N37["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N38["commands/explore/direct-build-expert-review.md (5.3k)<br/>Step 6c expert stage"]
         N39["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
-        N40["commands/build/publication.md (5.7k)<br/>PR publication"]
+        N40["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
@@ -328,7 +328,8 @@ flowchart LR
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
-> **Links:** [safe-operations](../skills/safe-operations.md) ·
+> **Links:** [build-publication](../shared/build-publication.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [budget-executor](../workers/budget-executor.md) ·
 > [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·

@@ -52,7 +52,9 @@ Also in force: **§ Decision-record index** (current vs. historical ADR/DDR),
 [plan segment cycle](../coordinators/plan-cycle.md) (research hand-over),
 [`sai-1-spec-proposal-worker`](sai-1-spec-proposal-worker.md),
 [`sai-2-design-worker`](sai-2-design-worker.md),
-[`sai-backfill-worker`](sai-backfill-worker.md).
+[`sai-backfill-worker`](sai-backfill-worker.md),
+[`sai-4-review-worker`](sai-4-review-worker.md) (review mode, ≤ 8 dispatches),
+the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 

@@ -69,7 +69,7 @@ flowchart TD
 | [`/sai-explore`](../commands/sai-explore.md) | Round 1 backlog question → **Prepare for a caller**; round 2 publication approval → **Act on a supplied answer** | `steps/route-selector.md` § Optional pre-route actions |
 | [`/sai-explore`](../commands/sai-explore.md) | After publication, the issue URLs return into the stored documents | `sai/policies/backlog-origin-transport.md` |
 | [`/sai-explore`](../commands/sai-explore.md) | Before round 1, read-only `inspect-assignment` / `propose-assignment` (tool only) | `steps/route-selector.md` § Optional pre-route actions › ¶ Before round 1 |
-| [Direct Build coordinator](../coordinators/explore-direct-build.md), [`/sai-plan`](../commands/sai-plan.md) (`issue-import.md`), `/sai-build` *(not yet diagrammed)* | Assignment at implementation start (tool only) | `sai/policies/backlog-implementation-start.md` |
+| [Direct Build coordinator](../coordinators/explore-direct-build.md), [`/sai-plan`](../commands/sai-plan.md) (`issue-import.md`) | Assignment at implementation start (tool only) | `sai/policies/backlog-implementation-start.md` |
 
 ## Load tree
 

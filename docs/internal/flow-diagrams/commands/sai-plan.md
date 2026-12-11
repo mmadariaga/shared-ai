@@ -153,7 +153,7 @@ sequenceDiagram
 > [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [sai-2-red-worker](../workers/sai-2-red-worker.md) ·
-> [to-pr](../skills/to-pr.md) · `/sai-build` *(not yet diagrammed)*
+> [to-pr](../skills/to-pr.md) · [`/sai-build`](sai-build.md)
 
 ## Load tree
 
@@ -303,4 +303,4 @@ Index of every node this page cites; each section also links its own at its foot
 | `sai-adversarial-expert-review-worker` | [workers/sai-adversarial-expert-review-worker.md](../workers/sai-adversarial-expert-review-worker.md) |
 | fetch, from-backlog, to-backlog, to-pr, new-change-branch | [fetch](../skills/fetch.md) · [from-backlog](../skills/from-backlog.md) · [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) · [new-change-branch](../skills/new-change-branch.md) |
 | `/sai-explore` | [commands/sai-explore.md](sai-explore.md) |
-| `/sai-build` (build hint target) | *(not yet diagrammed)* |
+| `/sai-build` (build hint target) | [commands/sai-build.md](sai-build.md) |

@@ -27,8 +27,9 @@ flowchart LR
 
 Every card that fetches `remember.md`: [`/sai-explore`](../commands/sai-explore.md),
 the [Direct Build coordinator](../coordinators/explore-direct-build.md), the plan
-[segments](../coordinators/plan-spec-segment.md), and the plan and backfill
-workers.
+[segments](../coordinators/plan-spec-segment.md), the
+[implement segment](../coordinators/implement-segment.md), and the plan, build,
+review, and backfill workers.
 
 ## Load tree
 

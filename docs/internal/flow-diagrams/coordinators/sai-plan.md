@@ -104,7 +104,7 @@ flowchart TD
     end
     FC --> CL
     subgraph CLOSE["coordinator.md (25.5k) › § Close"]
-        CL["¶ Telemetry"] --> BH["¶ Build hint<br/>/sai-build {name} {build_publish}"]
+        CL["¶ Telemetry"] --> BH["🔗 ¶ Build hint<br/>/sai-build {name} {build_publish}"]
         BH --> PUB{"¶ Publication<br/>answer = yes?"}
         PUB -.->|yes| PP[["🔗 plan/publication.md (5.0k) → to-pr § 5 (draft)"]]
         PUB -->|no| LINE["Closing line: Plan done in openspec/changes/{name}/ …"]
@@ -125,7 +125,7 @@ closes, because the expert's feedback goes to the design worker.
 > [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [budget-executor](../workers/budget-executor.md) (final verification) ·
-> [to-pr](../skills/to-pr.md)
+> [to-pr](../skills/to-pr.md) · [`/sai-build`](../commands/sai-build.md) (build hint)
 
 ## 4. Subagent exchange with `/sai-explore`
 
@@ -291,4 +291,4 @@ flowchart LR
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | from-backlog, to-backlog, to-pr | [from-backlog](../skills/from-backlog.md) · [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) |
 | new-change-branch (`issue-import.md` start-up questions) | [skills/new-change-branch.md](../skills/new-change-branch.md) |
-| `/sai-build` (build hint target) | *(not yet diagrammed)* |
+| `/sai-build` (build hint target) | [commands/sai-build.md](../commands/sai-build.md) |

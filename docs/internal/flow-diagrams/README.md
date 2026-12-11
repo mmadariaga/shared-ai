@@ -20,6 +20,7 @@ file.
 | `coordinators/` | A card that drives workers, run in the main session or as a coordinator subagent | `sai/commands/**/coordinator.md`, `sai/commands/explore/direct-build-coordinator.md` |
 | `workers/` | A routed worker or budget subagent: envelope, work, report | `sai/commands/**/*worker*.md`, `agents/{harness}/` |
 | `skills/` | A skill a card loads | `skills/{universal,claude,opencode}/{name}/SKILL.md` |
+| `shared/` | A satellite flow with its own steps that more than one caller runs, and that is none of the kinds above | `sai/commands/**/*.md`, `sai/policies/*.md` |
 
 ## Page template
 
@@ -36,7 +37,10 @@ Every page has the same sections, in this order:
    A node that has no page yet is written in code font with *(not yet diagrammed)*.
 
 Anything used by more than one command (a skill, a worker, a coordinator) gets
-its own page, and every caller links to it. A page lists its callers.
+its own page, and every caller links to it. A page lists its callers. A
+satellite file (a policy or a card fragment) gets a `shared/` page only when it
+has steps of its own and more than one caller; otherwise its callers draw it as
+a box.
 
 ## Diagram legend
 
@@ -161,6 +165,7 @@ when:
 ### Commands
 - [sai-explore](commands/sai-explore.md)
 - [sai-plan](commands/sai-plan.md)
+- [sai-build](commands/sai-build.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)
@@ -168,12 +173,17 @@ when:
 - [plan segment cycle](coordinators/plan-cycle.md)
 - [spec segment](coordinators/plan-spec-segment.md)
 - [design segment](coordinators/plan-design-segment.md)
+- [`/sai-build` coordinator](coordinators/sai-build.md) (with its expert and review stages)
+- [implement segment](coordinators/implement-segment.md)
 
 ### Workers
 - [sai-direct-build-worker](workers/sai-direct-build-worker.md)
 - [sai-1-spec-proposal-worker](workers/sai-1-spec-proposal-worker.md)
 - [sai-2-design-worker](workers/sai-2-design-worker.md)
 - [sai-2-red-worker](workers/sai-2-red-worker.md)
+- [sai-3-red-worker](workers/sai-3-red-worker.md)
+- [sai-3-green-worker](workers/sai-3-green-worker.md)
+- [sai-4-review-worker](workers/sai-4-review-worker.md)
 - [sai-backfill-worker](workers/sai-backfill-worker.md)
 - [sai-archive-worker](workers/sai-archive-worker.md)
 - [sai-adversarial-expert-review-worker](workers/sai-adversarial-expert-review-worker.md)
@@ -191,12 +201,15 @@ when:
 - [budget](skills/budget.md) (with `budget-ro`)
 - [token-efficient-languages](skills/token-efficient-languages.md)
 
+### Shared
+- [build publication](shared/build-publication.md)
+
 A budget agent and its binding skill (`skills/{harness}/budget-*/SKILL.md`) share
 one page under `workers/`: the skill is the dispatcher side, the agent file the
 agent side.
 
 ### Not yet diagrammed
 
-Referenced from the pages above: the commands `/sai-build`, `/sai-direct-build`,
-`/sai-deep-review`, `/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
+Referenced from the pages above: the commands `/sai-direct-build`,
+`/sai-deep-review` (with the review coordinator), `/sai-backfill`, `/sai-archive`, `/from-next-backlog-item`, and
 their own coordinators.

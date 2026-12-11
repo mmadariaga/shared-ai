@@ -1,0 +1,294 @@
+# Implement segment coordinator
+
+| | |
+|---|---|
+| Kind | Coordinator card (segment), followed in the main session of the composing command |
+| Card | `sai/commands/implement/coordinator.md` |
+| Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; `/sai-deep-review` *(not yet diagrammed)* as its fix segment (with **Composition reports**) |
+| Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (always), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |
+| State machines | `implement-run@1` (key `implement-{name}`), `red-steps@1`, `green-steps@1` |
+| Step files | `sai/commands/implement/steps/red-step.md`, `green-step.md` (sent as `next.follow` pointers, never fetched here) |
+
+## Role
+
+Implements a planned change end to end with no human in the loop. The plan RED
+of `/sai-plan` already committed the stubs and the failing plan tests; each step
+here has GREEN write the production code that turns its tests green, reviews
+the step, and commits it locally. After the tasks it applies the open fixable
+findings of the audit reports through the same cycle. It runs no full suite:
+the calling command's final verification does.
+
+## 1. Start
+
+```mermaid
+flowchart TD
+    subgraph ST["coordinator.md (52.6k) › § Start"]
+        S1>"1. prereqs-check.md (1.9k) · prereqs-paths.md (0.8k)"]
+        S1 --> S2["2. Drop --fast-track · take --parent-branch ·<br/>ignore --expert-review · resolve the change name"]
+        S2 --> S3>"3. Startable? proposal + tasks + specs or skip_specs ·<br/>file-manifest.js format: plan format with plan tests"]
+        S3 -->|no| END["Cannot start …: missing items or plan format (end, nothing written)"]
+        S3 --> S4["4. Read proposal, tasks, design, specs, audit reports<br/>(¶ Composition reports: only the handed-over ones)"]
+        S4 --> S5[("5. Open the run state<br/>implement-run@1 · run dir (temp-root.js) ·<br/>report dir (transfer.js open)")]
+        S5 -->|"running / escalated in the temp root"| RES[["🔗 § Resuming (section 5)"]]
+        S5 --> S6["6. baseline-dirty.txt"]
+        S6 --> S7>"7. Resolve the test command once<br/>test-select.js command"]
+        S7 -->|"all tasks checked, no open finding"| CLOSE[["🔗 § Close (section 4)"]]
+        S7 --> S8["🔗 8. Plan tests still red by assertion?<br/>(budget-executor)"]
+        S8 -->|"compile error / already passes"| OB["obstacle plan-tests → fix RED"]
+    end
+    S8 --> CYC[["🔗 § The step cycle (section 2)"]]
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class S8 subagent
+```
+
+Inside `/sai-build`, the outer coordinator reads its build state and resolves
+both answers between steps 4 and 5, and records them right after step 5 (see
+[`/sai-build` § 2](../commands/sai-build.md#2-questions-before-the-first-worker)).
+
+> **Links:** [budget-executor](../workers/budget-executor.md) ·
+> [`/sai-build`](../commands/sai-build.md) ·
+> [section 2](#2-the-step-cycle) · [section 4](#4-close) · [section 5](#5-resuming-and-obstacles)
+
+## 2. The step cycle
+
+One step is normally one `## Step N` of `tasks.md`: brief → (fix RED) → GREEN →
+review → commit.
+
+```mermaid
+flowchart TD
+    subgraph SC["coordinator.md (52.6k) › § The step cycle"]
+        B["Brief + emit step-start<br/>scenarios, tests, Test Command, Target State entries,<br/>writable production paths, report name step-{n}-{role}-{k}"]
+        B --> VO{"¶ Verification-only step<br/>Files Affected = None?"}
+        VO -->|yes| VCH["Check the closure criterion yourself"] --> COM
+        VO -->|no| NR{"Needs a new test?<br/>(finding or wrong plan test)"}
+        NR -->|yes| FR["🔗 ¶ Fix RED<br/>sai-3-red-worker writes the failing test"]
+        FR --> FRC{"Fails by assertion?"}
+        FRC -->|"no: corrected instruction"| FR
+        FRC -->|yes| GR
+        NR -->|no| GR["🔗 ¶ GREEN<br/>sai-3-green-worker writes production code"]
+        GR --> TS["🔗 ¶ Test selection<br/>Test Command + test-select.js select → budget-executor"]
+        TS --> SF{"¶ Step failures<br/>own tests pass? others new?"}
+        SF -->|"new failure"| GR
+        SF -->|"pre-existing / flaky (swap → rerun → restore)"| RV
+        SF -->|green| RV["¶ Review<br/>incremental passes: structural + empirical"]
+        RV --> SCV>"¶ Scenario coverage<br/>scenario-coverage.js step"]
+        SCV --> OF{"Open findings<br/>and fix round < 3?"}
+        OF -->|"production defect"| GR
+        OF -->|"wrong or missing test"| FR
+        OF -->|"none, or after round 3 (→ findings.md)"| COM["¶ Commit<br/>tasks.md (15.7k) checkboxes, **Verified** · one local commit · emit step-done"]
+    end
+    COM --> NEXT{"Unchecked task left?"}
+    NEXT -->|yes| B
+    NEXT -->|no| CHG>"scenario-coverage.js change"]
+    CHG --> AUD[["🔗 § Audit findings (section 3)"]]
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class FR,GR,TS,SF,RV subagent
+```
+
+**¶ Staging rule:** every `git add` checks `git check-ignore -q` first and never
+force-adds. Every worker message opens with `Active step: <stage> — follow
+<next.follow>` from `red-steps@1` or `green-steps@1`; the first one to each
+worker also opens with `--report-dir`. Reports come back as `{path, sha256}` and
+are read only through `transfer.js receive`.
+
+> **Links:** [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
+> [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
+> [budget-executor](../workers/budget-executor.md) ·
+> [section 3](#3-audit-findings-and-workers)
+
+## 3. Audit findings and workers
+
+```mermaid
+flowchart TD
+    subgraph AF["coordinator.md (52.6k) › § Audit findings"]
+        A0["review.md · security.md · performance.md · accessibility.md<br/>open fixable findings, EXCLUDED skipped"]
+        A0 --> A1{"Fix touches only plan artifacts?"}
+        A1 -->|yes| A2["Coordinator edits them itself"]
+        A1 -->|no| A3[["🔗 One step cycle per finding (section 2)<br/>fix RED first when a test can pin it"]]
+        A2 & A3 --> A4["Commit carries the fix + the fixed mark"]
+    end
+    subgraph WK["coordinator.md (52.6k) › § Workers"]
+        W1["🔗 green-worker binding<br/>creates sai-3-green-worker at the first GREEN step"]
+        W2["🔗 red-worker binding (Fetch?)<br/>creates sai-3-red-worker when a finding first needs a test"]
+        W1 & W2 --> HS["ready handshake → ¶ Handles<br/>record ref=worker role, handle, reason"]
+        HS --> WD["¶ Warm and dispose<br/>warming switch on every message"]
+    end
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class W2 lazy
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class HS subagent
+```
+
+> **Links:** [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
+> [sai-3-red-worker](../workers/sai-3-red-worker.md) · [section 2](#2-the-step-cycle)
+
+## 4. Close
+
+```mermaid
+flowchart TD
+    subgraph CL["coordinator.md (52.6k) › § Close"]
+        C1["1. Inherent-risk ratings<br/>only when an audit finding was fixed and review.md exists"]
+        C1 --> C2["2. Promote learnings<br/>SAI_LEARNINGS.md from qualifying deviations"]
+        C2 --> C3{"3. Decision records<br/>outermost command?"}
+        C3 -->|"inside /sai-build or /sai-deep-review"| C4
+        C3 -.->|"invoked directly"| DRC["decision-record-creation.md (5.0k)"]
+        DRC --> C4["4. Read deviations, overrides, findings"]
+        C4 --> C5["5. Remove the run directory · close the report directory"]
+        C5 --> C6["6. Closing report"]
+        C6 --> C7["7. Dispose GREEN, fix RED, live explorer<br/>(keep GREEN for the expert stage) · emit close"]
+    end
+    C7 --> L{"Caller"}
+    L -->|"/sai-build"| HAND[["🔗 sai-build coordinator § Segments 2<br/>session stays open"]]
+    L -->|direct| DONE["Implement done."]
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class C1,C2,DRC lazy
+```
+
+> **Links:** [`/sai-build` coordinator](sai-build.md)
+
+## 5. Resuming and obstacles
+
+```mermaid
+flowchart TD
+    subgraph RS["coordinator.md (52.6k) › § Resuming"]
+        R1[("emit status")] --> R2>"restore a pending swap record"]
+        R2 --> R3["Commits, checkboxes, fixed marks win over the store"]
+        R3 --> R4["Recreate workers (reason resume) + hand-over summary"]
+        R4 --> R5["Restart at the first unchecked task or open finding"]
+    end
+    subgraph OB["coordinator.md (52.6k) › § Obstacles"]
+        O1["step-{n} · test-command · final-suite"] --> O2["3 attempts: corrected instruction · plan edit ·<br/>override · new worker (handover-{role}-{k}.md)"]
+        O2 --> O3(["escalate → continue / stop"])
+    end
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class R4 subagent
+```
+
+> **Links:** none beyond this page.
+
+## Load tree
+
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 160.6k; with every on-demand file: 217.9k.
+
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 26 nodes, 9 conditional, 4 skills, 0 unresolved, 217.7k chars
+sai/commands/implement/coordinator.md  (52.6k)
+  sai/policies/public-chat.md  (7.1k)
+  sai/policies/remember.md  (2.8k)
+    [skill] token-efficient-languages
+  [skill] safe-operations
+  [skill] budget-executor
+  [skill] budget-explorer
+  sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/obstacle-escalation.md  (6.4k)
+  sai/policies/test-execution.md  (15.4k)
+  sai/policies/finding-state.md  (3.5k)
+  sai/policies/incremental-review.md  (4.7k)
+  sai/policies/stage-machine-steps.md  (5.6k)
+    sai/policies/stage-machine.md  (12.5k)
+  sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/worker-report-author.md  (2.6k)
+    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.3k)
+  sai/policies/prereqs-check.md  (1.9k)
+  sai/policies/prereqs-paths.md  (0.8k)
+  sai/policies/artifact-review-contract.md  (5.1k)
+  sai/orchestration/workers/bindings/green-worker.md  (2.6k)
+    sai/policies/worker-lifecycle.md  (17.1k)
+  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
+    ? sai/policies/opencode-dispatch.md  (6.8k)
+  ? sai/policies/inherent-risk.md  (5.2k)
+  ? sai/policies/sai-learnings-format.md  (7.9k)
+  ? sai/policies/decision-record-creation.md  (5.0k)
+```
+
+```mermaid
+flowchart LR
+    N0["commands/implement/coordinator.md (52.6k)<br/>implement segment"]
+    subgraph ALWAYS["Always loaded"]
+        N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N2["policies/remember.md (2.8k)<br/>standing session rules"]
+        N3["🔗 token-efficient-languages skill"]
+        N4["🔗 safe-operations skill"]
+        N5["🔗 budget-executor skill"]
+        N6["🔗 budget-explorer skill"]
+        N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N10["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N11["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
+        N12["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
+        N13["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N14["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N15["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N19["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
+        N20["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
+        N21["policies/artifact-review-contract.md (5.1k)<br/>finding shape"]
+        N22["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
+        N23["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N16["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N17["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N18["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N24["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N25["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
+        N26["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+        N27["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N28["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
+        N29["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N0 --> N4
+    N0 --> N5
+    N0 --> N6
+    N0 --> N7
+    N7 --> N8
+    N0 --> N9
+    N0 --> N10
+    N0 --> N11
+    N0 --> N12
+    N0 --> N13
+    N13 --> N14
+    N0 --> N15
+    N15 -.->|"saving a report as a routed worker"| N16
+    N15 -.->|"subagent operation or report receipt"| N17
+    N15 -.->|"dispatching a budget agent"| N18
+    N0 --> N19
+    N0 --> N20
+    N0 --> N21
+    N0 --> N22
+    N22 --> N23
+    N0 -.->|"before reading a tool result"| N24
+    N0 -.->|"a finding first needs a test"| N25
+    N25 -.->|"route query answers opencode"| N26
+    N0 -.->|"Close 1, audit finding fixed"| N27
+    N0 -.->|"Close 2, a deviation qualifies"| N28
+    N0 -.->|"Close 3, invoked directly"| N29
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N16,N17,N18,N24,N25,N26,N27,N28,N29 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [safe-operations](../skills/safe-operations.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md) ·
+> [budget-executor](../workers/budget-executor.md) ·
+> [budget-explorer](../workers/budget-explorer.md) ·
+> [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
+> [sai-3-red-worker](../workers/sai-3-red-worker.md)
+
+## Links
+
+| Node | Page |
+|---|---|
+| `/sai-build` coordinator (caller) | [coordinators/sai-build.md](sai-build.md) |
+| `/sai-build` (command) | [commands/sai-build.md](../commands/sai-build.md) |
+| `sai-3-green-worker`, `sai-3-red-worker` | [sai-3-green-worker](../workers/sai-3-green-worker.md) · [sai-3-red-worker](../workers/sai-3-red-worker.md) |
+| `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
+| `/sai-deep-review` (fix segment caller) | *(not yet diagrammed)* |
