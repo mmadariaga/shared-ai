@@ -25,10 +25,12 @@
  *     `path:line` references and its bare filename, and a declared symbol its
  *     dotted members. `## Change` itself holds no checked reference.
  *
- * The precheck informs and never decides: `missing` lists what was not found,
+ * The tool informs and each caller decides: `missing` lists what was not found,
  * and the exit code stays 0 whether or not anything is missing (E7). A symbol
- * the change proposes does not exist yet, so a blocking check would stop on a
- * valid issue. Commands, options, URLs, placeholders, globs, and plain prose
+ * the change proposes does not exist yet, so the document declares it in
+ * `Creates:`. `/sai-explore` warns about `unchecked` references and resolves
+ * `missing` ones with the user; the unattended `/sai-plan` import
+ * (`issue-import.js plan`) refuses on either, because no drift check follows it. Commands, options, URLs, placeholders, globs, and plain prose
  * words are not references and are not checked; a dotted or underscored or
  * mixed-case identifier is. A path that leads outside `--cwd` (absolute, or
  * climbing with `..`) is not read: the issue text is untrusted, so such a path
