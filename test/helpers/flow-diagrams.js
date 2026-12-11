@@ -58,6 +58,7 @@ const PAGE_NAMES = [
   [/\/sai-build(?![\w-])/, 'commands/sai-build.md'],
   [/\/sai-deep-review(?![\w-])/, 'commands/sai-deep-review.md'],
   [/\/sai-direct-build(?![\w-])|direct-build\/coordinator\.md/, 'commands/sai-direct-build.md'],
+  [/\/sai-backfill(?![\w-])|backfill\/coordinator\.md/, 'commands/sai-backfill.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -67,6 +68,7 @@ const PAGE_ROOTS = {
   'commands/sai-build.md': 'commands/claude/sai-build.md',
   'commands/sai-deep-review.md': 'commands/claude/sai-deep-review.md',
   'commands/sai-direct-build.md': 'commands/claude/sai-direct-build.md',
+  'commands/sai-backfill.md': 'commands/claude/sai-backfill.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
@@ -127,6 +129,7 @@ const PAGE_DIRS = {
   'commands/sai-build.md': 'sai/commands/build',
   'commands/sai-deep-review.md': 'sai/commands/deep-review',
   'commands/sai-direct-build.md': 'sai/commands/direct-build',
+  'commands/sai-backfill.md': 'sai/commands/backfill',
 };
 
 // Worker agent each materialized binding creates.
@@ -222,6 +225,7 @@ const ROLES = {
   'commands/implement/coordinator.md': 'implement segment',
   'commands/deep-review/coordinator.md': 'deep-review card',
   'commands/direct-build/coordinator.md': 'direct-build card',
+  'commands/backfill/coordinator.md': 'backfill card',
   'commands/explore/direct-build-coordinator.md': 'Direct Build run',
   'commands/review/coordinator.md': 'review segment',
   'commands/review/options.md': 'review scope options',

@@ -1,0 +1,231 @@
+# `/sai-backfill`
+
+| | |
+|---|---|
+| Kind | Command (main session follows its coordinator card) |
+| Size | Always loaded: 104.9k; with every on-demand file: 169.6k. |
+| Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
+| Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
+| Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` → `instructions.md`) |
+| State | conversation only: no `sai-state` session; attempts per obstacle (`worker`, `draft`) kept in the conversation |
+| User page | [`docs/commands/sai-backfill.md`](../../../commands/sai-backfill.md) |
+
+## Role
+
+Reconstructs `proposal.md`, capability specs, and `.openspec.yaml` for a change
+that was implemented without the workflow, from a diff (`--staged`,
+`--unstaged`, `--diff <sha>`). The worker owns the whole technical procedure and
+the interview; the coordinator owns the questions, the draft validation, and
+every write into `openspec/changes/{name}/`. Drafts never travel as message text:
+only transfer-file references do. It ends with the `## Ready to Archive` block.
+
+## 1. Start
+
+```mermaid
+flowchart TD
+    subgraph WR["commands/{harness}/sai-backfill.md (0.6k)"]
+        W["<b>Wrapper</b><br/>InvocationEnvelope: command_name backfill, arguments_value"]
+    end
+    W --> F[["🔗 fetch skill"]] --> S1
+    subgraph ST["backfill/coordinator.md (21.3k) › § Start"]
+        S1>"1. Transfer directory<br/>transfer.js open (drafts)"]
+        S1 --> S2>"2. Report directory<br/>transfer.js open (reports, separate)"]
+        S2 --> S3["🔗 3. Create the worker<br/>sai-backfill-worker (backfill-worker binding), ready prompt only"]
+        S3 --> S4>"4. Open the guard window<br/>no-commit-guard snapshot → guard_base"]
+    end
+    S4 --> T["Task message: --report-dir, --transfer-dir,<br/>then arguments_value byte for byte"]
+    T --> RUN[["🔗 § The run (section 2)"]]
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class S3,T subagent
+```
+
+An `exit 2` of `transfer.js open` (no harness temp root) stops the run before any
+dispatch.
+
+> **Links:** [fetch](../skills/fetch.md) ·
+> [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
+> [section 2](#2-the-run)
+
+## 2. The run
+
+```mermaid
+flowchart TD
+    subgraph TR["backfill/coordinator.md (21.3k) › § The run"]
+        RC>"receive --kind terminal --command backfill<br/>union of changed_files"]
+        RC --> ST{"Report status"}
+        ST -->|needs_input| G1>"¶ Guard: verify the window"]
+        G1 --> NI{"¶ Needs input<br/>kind of ask?"}
+        NI -->|"closed choice: diff source, intent, conflict, change name"| PK(["Native picker, worker payload alongside"])
+        NI -->|"open-ended: Q1, Q2, reconciliation, intent, base SHA"| TX(["Plain text once, end the turn"])
+        PK & TX --> FW["Forward the exact answer to the same worker<br/>(new guard window)"]
+        FW --> RC
+        ST -->|"completed with draft_references"| VAL[["🔗 § Validation and execution (section 3)"]]
+        ST -->|"stop text: name required, empty diff, aborted"| STOP["Print the summary verbatim, no write"]
+        RC -.-> UD["¶ Undelivered reports<br/>watch: report dir + transfer dir"]
+    end
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class FW subagent
+```
+
+An unattended envelope (a detected change document, a diff-source token, and
+`--fast-track`) yields no `needs_input`: the run goes straight to validation.
+
+> **Links:** [section 3](#3-validation-and-execution)
+
+## 3. Validation and execution
+
+```mermaid
+flowchart TD
+    subgraph VE["backfill/coordinator.md (21.3k) › § The run › § Validation and execution"]
+        V0>"transfer.js verify each reference ·<br/>destinations only .openspec.yaml, proposal.md (1.9k), specs/*/spec.md"]
+        V0 --> IOP["issue-origin-preservation.md (3.7k) handoff check<br/>(lost origin = warning)"]
+        IOP --> V1["1. Schema: .openspec.yaml keys · POST-HOC RECORD proposal ·<br/>sai-workflow delta specs · no design / tasks"]
+        V1 --> V2>"2. scenario-preservation · check-delta-headers.js ·<br/>backfill-draft-validation (OpenSpec CLI fingerprint)"]
+        V2 -->|fails| V3["3. Return the report to the same worker<br/>(draft obstacle attempt)"]
+        V3 --> V0
+        V2 -->|"openspec-cli-unavailable"| FM(["Force majeure: escalate at once"])
+        V2 -->|valid| V4>"4. Fingerprint check → transfer.js materialize each draft<br/>→ dispose the worker"]
+    end
+    V4 --> CL
+    subgraph CLS["backfill/coordinator.md (21.3k) › § Close"]
+        CL["Close transfer + report dirs · remove validation projects"]
+        CL --> OUT["Summary · Backfill complete in openspec/changes/{name}/.<br/>§ Ready to Archive → /sai-archive {name}"]
+    end
+    classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
+    class V3 subagent
+```
+
+**§ Direct Build (unattended) prepare and execute** of this card describes the
+other route of the same worker: prepare returns references, the coordinator
+validates them as above, and a `--direct-build-execute` continuation has the
+worker write the exact validated order. The [Direct Build
+coordinator](../coordinators/explore-direct-build.md) drives that route (its Steps
+3 and 6); `/sai-backfill` itself always takes the ordinary route and writes the
+drafts with `materialize`.
+
+> **Links:** [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
+> [Direct Build coordinator](../coordinators/explore-direct-build.md)
+
+## Obstacles
+
+`worker` (no ready, invalid or missing report, silence, drift) and `draft`
+(reference, schema, delta-header, or CLI validation failure), each with a budget
+of 3 attempts in the conversation. A second consecutive invalid report replaces
+the worker with a hand-over of the original arguments, both directories, the
+interview answers, the confirmed name, and the latest references; it can never
+replay an executed order.
+
+## Load tree
+
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 104.9k; with every on-demand file: 169.6k.
+
+Raw `fetch.js` output:
+
+```text
+graph: 1 entries, 24 nodes, 8 conditional, 3 skills, 0 unresolved, 169.4k chars
+commands/sai-backfill.md  (0.6k)
+  [skill] fetch
+  sai/commands/backfill/coordinator.md  (21.3k)
+    sai/policies/verified-precondition-handback.md  (1.8k)
+    sai/policies/public-chat.md  (7.1k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
+    [skill] safe-operations
+    sai/policies/tool-resolution.md  (7.7k)
+      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/worker-report-transport.md  (12.1k)
+      ? sai/policies/stage-machine-steps.md  (5.6k)
+        ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/worker-report-author.md  (2.6k)
+      ? sai/policies/worker-report-receiver.md  (18.9k)
+      ? sai/policies/worker-report-budget.md  (5.3k)
+    sai/policies/obstacle-escalation.md  (6.4k)
+    sai/policies/prereqs-paths.md  (0.8k)
+    sai/policies/no-commit-guard.md  (11.2k)
+    sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
+      sai/policies/worker-lifecycle.md  (17.1k)
+      ? sai/policies/opencode-dispatch.md  (6.8k)
+    sai/policies/issue-origin-preservation.md  (3.7k)
+      ? sai/policies/stage-machine-documents.md  (10.0k)
+    sai/policies/scenario-preservation.md  (3.2k)
+    sai/policies/backfill-draft-validation.md  (3.8k)
+    ? sai/policies/tool-results.md  (3.0k)
+```
+
+```mermaid
+flowchart LR
+    N0["commands/sai-backfill.md (0.6k)"]
+    subgraph ALWAYS["Always loaded"]
+        N1["🔗 fetch skill"]
+        N2["commands/backfill/coordinator.md (21.3k)<br/>backfill card"]
+        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N5["policies/remember.md (2.8k)<br/>standing session rules"]
+        N6["🔗 token-efficient-languages skill"]
+        N7["🔗 safe-operations skill"]
+        N8["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N9["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N10["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N17["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
+        N18["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
+        N19["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
+        N20["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N22["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N24["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
+        N25["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
+    end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N11["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N12["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N14["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N15["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N21["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+        N23["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N26["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+    end
+    N0 --> N1
+    N0 --> N2
+    N2 --> N3
+    N2 --> N4
+    N2 --> N5
+    N5 --> N6
+    N2 --> N7
+    N2 --> N8
+    N8 --> N9
+    N2 --> N10
+    N10 -.->|"progress report to a step machine"| N11
+    N11 --> N12
+    N10 -.->|"saving a report as a routed worker"| N13
+    N10 -.->|"subagent operation or report receipt"| N14
+    N10 -.->|"dispatching a budget agent"| N15
+    N2 --> N16
+    N2 --> N17
+    N2 --> N18
+    N2 --> N19
+    N19 --> N20
+    N19 -.->|"route query answers opencode"| N21
+    N2 --> N22
+    N22 -.->|"document registration, amendment, or export"| N23
+    N2 --> N24
+    N2 --> N25
+    N2 -.->|"before reading a tool result"| N26
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N11,N12,N13,N14,N15,N21,N23,N26 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+> **Links:** [fetch](../skills/fetch.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md) ·
+> [sai-backfill-worker](../workers/sai-backfill-worker.md)
+
+## Links
+
+| Node | Page |
+|---|---|
+| `sai-backfill-worker` | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
+| Direct Build coordinator (prepare and execute route) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| fetch | [skills/fetch.md](../skills/fetch.md) |
+| `/sai-archive` (the handoff) | *(not yet diagrammed)* |

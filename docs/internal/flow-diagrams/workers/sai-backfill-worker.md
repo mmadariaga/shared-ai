@@ -6,7 +6,7 @@
 | Size | Always loaded: 84.3k; with every on-demand file: 142.2k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
-| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; `/sai-backfill`, `/sai-archive` *(not yet diagrammed)* |
+| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); `/sai-archive` *(not yet diagrammed)* |
 
 ## Role
 
@@ -23,7 +23,7 @@ flowchart TD
     subgraph BW["backfill/worker.md (14.8k)"]
         ENV{"§ Invocation Envelope<br/>first line?"}
         ENV -->|"--direct-build-prepare"| DBP["Verify document hash<br/>direct_build_mode: prepare"]
-        ENV -->|"ordinary"| ORD["/sai-backfill route"]
+        ENV -->|"ordinary"| ORD["🔗 /sai-backfill route"]
         ENV -->|"--fix-delta-headers"| FDH["§ Delta header fix continuation"]
         DBP & ORD --> TP["§ Technical procedure<br/>instructions.md (30.5k) Phases 1–6 (read-only)"]
     end
@@ -45,6 +45,7 @@ flowchart TD
 outside the execute order, git reads only.
 
 > **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+> [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route) ·
 > [budget](../skills/budget.md) (explorers for the interview)
 
 ## Load tree
@@ -136,4 +137,5 @@ flowchart LR
 |---|---|
 | Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | `budget`, `token-efficient-languages` | [budget](../skills/budget.md) · [token-efficient-languages](../skills/token-efficient-languages.md) |
-| `/sai-backfill`, `/sai-archive` coordinators | *(not yet diagrammed)* |
+| `/sai-backfill` | [commands/sai-backfill.md](../commands/sai-backfill.md) |
+| `/sai-archive` coordinator | *(not yet diagrammed)* |
