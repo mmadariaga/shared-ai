@@ -345,6 +345,6 @@ test('the project setting answers before each question, and Direct Build runs th
   assert.match(command, /wins over the `expertReview\.build` setting/);
   assert.match(command, /All three values count: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
   assert.match(read('docs/project-settings.md'), /### Expert review/);
-  assert.match(read('docs/project-settings.md'), /Expert review\*\*: opens a submenu with `Explore`, `Plan`, and `Build`/);
+  assert.match(read('docs/project-settings.md'), /Expert review\*\*: opens a submenu with `Explore`, `Plan`, `Build`, and `Deep review`/);
   assert.match(read('docs/project-settings.md'), /runs its checkpoint at `step-6c`/);
 });

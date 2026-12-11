@@ -14,10 +14,10 @@ Spec-driven: agree on purpose and acceptance criteria before development. For ur
 
 Structured as a flexible framework rather than a collection of standalone skills (such as Matt Pocock's).
 
-Install the commands globally, then set up each project:
+Install shared-AI once, then set up each project (on Claude Code, `setup` is what installs the commands into the project):
 
 ```bash
-# 1. Install shared-AI commands globally
+# 1. Install shared-AI
 npx --allow-git=all github:mmadariaga/shared-ai
 # 2. In each project where you want to use shared-AI:
 npx --allow-git=all github:mmadariaga/shared-ai setup /path/to/your/project
@@ -48,7 +48,7 @@ In the configured project, start with `/sai-explore`:
 
 ## Why use this
 
-**You stay in control.** The AI is a peer, not a decision-maker. Choose how much to delegate: take manual control to validate direction phase by phase, use unattended routes to review only at selected checkpoints, or fully delegate once the change is clear.
+**You stay in control.** The AI is a peer, not a decision-maker. Choose how much to delegate: approve the plan before any code is written, use unattended routes to review only at selected checkpoints, or fully delegate once the change is clear.
 
 **Spec-driven.** The planned route captures what, why, and the acceptance criteria before code is written, then implements against those contracts. Direct Build and Backfill provide an explicit code-first exception for small changes while still leaving the project documented. Acceptance criteria remain as durable project documentation alongside ADRs and DDRs, giving future changes the context and behavioral contracts they need to add one feature without silently breaking another.
 
@@ -94,18 +94,20 @@ squashes the run into one local commit. It asks up to two start questions: wheth
 a PR/MR ready for review or as a draft when the run ends (answered in advance with
 `--publish [yes|no|draft]` or the `pr.publishAfterRun` setting), and whether an
 [adversarial expert review](#adversarial-expert-review) checks the built code (answered with
-`--expert-review [no|auto|ask]` or the `expertReview.build` setting). Run those two commands on their own for
-step-by-step control.
+`--expert-review [no|auto|ask]` or the `expertReview.build` setting).
 
 Need broader specialized audits? Add `--full` or `--path <dir>` to `/sai-deep-review`.
 Use `--runtime` to run performance diagnostics and browser checks (the flag is the
 authorization; add `--url <url>` for the accessibility dev server), or `--parent-branch <branch>` to choose the comparison branch.
 See [review options](docs/review-triage.md) for scope and cost trade-offs.
 
-Deep review selects and applies fixes automatically. The fixes run through
-the fix RED (only when a finding needs a new test) and GREEN with one local commit per fix step, and the plan tests and the tests related to the change then run, with each
-failing test checked against the change base. To apply open findings from a standalone
-review later, run `/sai-build`, then review again. See
+Deep review asks at its start which audits to run (`--unattended` asks nothing),
+then selects and applies fixes automatically. The fixes run through the fix RED
+(only when a finding needs a new test) and GREEN, the full suite runs once at the
+end when the run changed a production file, and the run's temporary commits are
+squashed into one final local commit. To apply a finding the run left open, run
+`/sai-build`; for an excluded one, first remove its ` (EXCLUDED: …)` mark from the
+report. See
 [findings and exclusions](docs/review-triage.md#findings-the-run-fixes).
 
 ### Divide and conquer
@@ -124,7 +126,7 @@ Once the idea is clear, `/sai-explore` displays the crystallized proposal, optio
 |--------|----------------|--------------|
 | **Plan - Unattended** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Runs [`/sai-plan`](docs/commands/sai-plan.md): prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
 | **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one final local commit that carries the archived change and, when [change telemetry](#change-telemetry-experimental) is on, its telemetry; local temporary commits per stage are squashed into it. No push unless you answered yes to the publication question. |
-| **Manual** | You want to review and control each phase separately. More interaction. | Gives you the change document for `/sai-plan` in a new chat. Follow the [numbered pipeline](docs/sequential-pipeline.md). |
+| **Manual** | You want to run planning yourself, in another chat or later. | Gives you the change document to paste into `/sai-plan` in a new chat; no worker starts here. Then continue as in [How to use it](#how-to-use-it). |
 
 For sliced work, you choose again for each slice. Ambiguous decisions still come back to you on unattended routes.
 
@@ -136,13 +138,13 @@ does not use the same RED → GREEN process; check its results before publishing
 ### Adversarial expert review
 
 Each product is reviewed by the workers and framing that produced it, so a defect
-that producer and reviewer share can reach you. Four command entries offer an
+that producer and reviewer share can reach you. Five command entries offer an
 independent, adversarial opinion at the moment their product is about to settle,
 on a model you choose in `setup` for the `sai-adversarial-expert-review-worker`
 role. Each one resolves its answer from the `--expert-review [no|auto|ask]` flag
 where it has one, the answer a resumed run recorded, and its project setting
-(`expertReview.explore`, `expertReview.plan`, or `expertReview.build`), then asks
-its own question when none answered:
+(`expertReview.explore`, `expertReview.plan`, `expertReview.build`, or
+`expertReview.deepReview`), then asks its own question when none answered:
 
 - **`/sai-explore`** asks right after it prints the crystallized change documents,
   before the backlog, branch, route, and publication questions, unless
@@ -155,11 +157,13 @@ its own question when none answered:
   an amendment, then printed again.
 - **`/sai-plan`** asks at its start, beside the publication question:
   `--expert-review [no|auto|ask]`, where a bare flag is `auto`. With `auto` or
-  `ask`, the reviewer reads the design segment's plan documents, plan tests, and
-  stubs after the review rounds and before the commits. `auto` keeps or reverts
-  each correction itself; `ask` asks you once first. Kept corrections are
-  re-checked (every mechanical check, and every plan test still red by assertion)
-  and travel in the design segment's own commits.
+  `ask`, the reviewer reads the whole plan once after both segments: specs,
+  design, plan tests, and stubs. It corrects them directly, and the design worker
+  accepts or rejects each change, for at most three feedback rounds; the expert's
+  last version stands. With `ask`, you are asked once only when a disagreement is
+  left after the last round. The final verification (the mechanical checks and
+  every plan test still red by assertion) then runs, and the plan is squashed into
+  one local commit.
 - **`/sai-build`** asks the same start question. With `auto` or `ask`, the
   expert owns the build after the implement segment: it corrects the production
   files the run changed (test files excluded), and the build worker accepts or
@@ -172,14 +176,21 @@ its own question when none answered:
   its answer once at Start — `--expert-review [no|auto|ask]` on
   `/sai-direct-build`, then `expertReview.build`, then the Start question — and
   runs the checkpoint at `step-6c`, after the backfill execution and before the
-  archive preparation. The reviewer reads the production files the run changed
-  and the change artifacts already on disk (`proposal.md`, `specs/`,
-  `.openspec.yaml`), and its corrections stay in the working tree for the archive
-  step's commit. `ask` runs the review and asks once before keeping the
-  corrections; a headless `/sai-direct-build` that cannot present the Start
+  archive preparation. The expert then owns the files the run changed and the
+  change artifacts already on disk (`proposal.md`, `specs/`, `.openspec.yaml`):
+  it corrects them, and the implementer accepts or rejects each change, for at
+  most three feedback rounds. Its corrections get a temporary commit, which the
+  final commit squashes. `ask` asks once, after the last round, whether to keep
+  the corrections; a headless `/sai-direct-build` that cannot present the Start
   question ends without `Direct build done.`
+- **`/sai-deep-review`** asks at its start, in the same round as the audit
+  selection, unless `--expert-review` or `expertReview.deepReview` answers (and
+  `--unattended` makes it `auto`). With `auto` or `ask`, the expert performs the
+  Assessment that decides which findings get fixed, then reviews the fixes in an
+  expert stage of at most three feedback rounds. With `no`, the coordinator runs
+  the Assessment and no expert stage runs.
 
-In the Plan - Unattended route only `auto` runs the checkpoint. The three settings
+In the Plan - Unattended route only `auto` runs the checkpoint. The four settings
 are editable in the **Expert
 review** section of the post-setup menu; see [project settings](docs/project-settings.md#expert-review).
 
@@ -189,20 +200,21 @@ fails its check reverts every worker change, so the product equals its state
 before the checkpoint. The closing report lists the kept and discarded findings
 with one reason each, the findings that carried no correction, and the scope
 observations. A missing or failed reviewer report costs one line and the run
-continues as after `no`. A run with a `no` answer creates no worker, and nothing
-is pushed by this checkpoint.
+continues as after `no`, except in `/sai-deep-review`, which stops with no final
+commit and keeps its temporary commits for a rerun. A run with a `no` answer
+creates no worker, and nothing is pushed by this checkpoint.
 
 ## Main commands
 
 | Command | Role | Output |
 |---------|------|--------|
 | [`/sai-explore`](docs/commands/sai-explore.md) | Clarify the idea and choose how to build it | Proposal handoff, reviewed plan, or completed Direct Build |
-| [`/sai-plan`](docs/commands/sai-plan.md) | Plan a change in one run: specs, then design; accepts a change document, a change name, or a backlog issue URL whose Maturity is `Ready to propose`; optionally publish a draft PR/MR and optionally run an adversarial expert review (both answered at the start) | `proposal.md`, `specs/`, `design.md`, `tasks.md`, the interface stubs and failing plan tests, and local commits per segment; a `yes` or `draft` answer to the start question is the only approval publication needs |
+| [`/sai-plan`](docs/commands/sai-plan.md) | Plan a change in one run: specs, then design; accepts a change document, a change name, or a backlog issue URL whose Maturity is `Ready to propose`; optionally publish a draft PR/MR and optionally run an adversarial expert review (both answered at the start) | `proposal.md`, `specs/`, `design.md`, `tasks.md`, the interface stubs and failing plan tests, in one local commit; a `yes` or `draft` answer to the start question is the only approval publication needs |
 | [`/sai-build`](docs/commands/sai-build.md) | Build a change in one run, with an adversarial expert stage and a patching review stage (answered at the start) | Production code that turns the plan tests green, and one local commit of the whole build |
 | [`/sai-deep-review`](docs/commands/sai-deep-review.md) | Coordinate code review and the specialized audits you select at Start, then fix the findings it judges justified; `--full` or `--path` give the review, the triage, and the audits one wider scope; `--unattended` runs with no question | Reports and temporary commits, squashed into one final local commit |
 | [`/sai-archive`](docs/commands/sai-archive.md) | Sync specs and archive the completed change | Archived change, optional local commit, and optional push |
 
-For phase-by-phase control, use the seven [numbered commands](docs/sequential-pipeline.md), numbered continuously from 1 to 7. Security is 5, performance is 6, and accessibility is 7 in both Claude Code and OpenCode. See [review options and fix selection](docs/review-triage.md) for audit scope and handling findings.
+The [pipeline reference](docs/sequential-pipeline.md) describes the segments these commands chain. See [review options and fix selection](docs/review-triage.md) for audit scope and handling findings.
 
 ## Utility commands
 
@@ -274,9 +286,13 @@ survives the upgrade. Declining never blocks setup, and `doctor` reports an
 outdated version as a warning.
 
 With a CodeGraph index, `/sai-build` runs each step's own
-tests plus the tests affected by its changed files; a run whose selection cannot
-be trusted (no index, a stale index, a codegraph error) runs the full suite and
-says why.
+tests plus the tests affected by its changed files. A stale index is synced or
+rebuilt and a transient codegraph error is retried once before the selection is
+given up; a selection that still cannot be trusted runs a reduced set (the step's
+tests, the regression guards, a whole-solution compile, and the related tests it
+could resolve) and says why. The full suite runs once, at the end of the build,
+on the final tree. In a workspace monorepo, tests run per package with each
+package's own command, and the final run bypasses a turbo or nx cache.
 
 ### Explore Sub-Agent
 Research and documentation lookup can run on lower-cost agents that return concise findings instead of filling the main conversation with raw material. This keeps the focus on decisions while reducing cost.
@@ -302,7 +318,7 @@ Alongside code and tests, SAI records each change's purpose and acceptance crite
 SAI follows existing project conventions and favors focused changes over speculative abstractions, so the result stays easier to maintain.
 
 ### Multi-Pass Review
-Review looks for bugs, weak tests, maintainability issues, and missed requirements. Standalone review reports findings without fixing them; `/sai-deep-review` selects and applies the fixes it judges justified, and `/sai-build` applies the open findings of the reports already in the change. Resolved findings stay visible with a ` (FIXED)` mark so you can distinguish them from open work. See [findings and exclusions](docs/review-triage.md#findings-the-run-fixes) to control what a later implement run applies.
+Review looks for bugs, weak tests, maintainability issues, and missed requirements. `/sai-deep-review` writes its review and audit reports, then selects and applies the fixes it judges justified; `/sai-build` applies the open findings of the reports already in the change. Resolved findings stay visible with a ` (FIXED)` mark so you can distinguish them from open work. See [findings and exclusions](docs/review-triage.md#findings-the-run-fixes) to control what a later `/sai-build` run applies.
 
 ### RED → GREEN
 The plan RED worker of `/sai-plan` writes the failing tests and the stubs once for the whole change (RED), and `/sai-build` then has a separate agent turn them green step by step (GREEN) without changing the tests; a step with no meaningful test carries a closure criterion that the review checks. If a step's tests already pass, the coordinator checks whether the behavior already exists: when it does, it skips GREEN and records a deviation; otherwise it has the fix RED realign the tests. A review or audit finding that needs a new test goes through the fix RED first.
@@ -323,12 +339,12 @@ Project terms live in `GLOSSARY.md`. Planning reuses them in names, and review c
 
 Requires **Node.js 22 or newer**. On opencode it requires version **2.2.0 or later** (tested on 2.2.5) with `experimental.subagent_depth` set to 3 or higher; `doctor` checks both. Provider workflows additionally need their own authenticated CLIs; SAI does not install or authenticate them.
 
-Install the commands once for Claude Code, opencode, or both; then run setup in each project you want to use. A read-only `doctor` command checks the installation, and `uninstall` removes managed files.
+Install shared-AI once for Claude Code, opencode, or both; then run setup in each project you want to use (on Claude Code, setup installs the commands). A read-only `doctor` command checks the installation, and `uninstall` removes managed files.
 
 ### npx installer
 
 ```bash
-# 1. Install shared-AI commands globally
+# 1. Install shared-AI
 npx --allow-git=all github:mmadariaga/shared-ai
 ```
 
@@ -366,8 +382,9 @@ Use the menu's estimates to choose:
 - `CONTEXT` — how much material the task needs to handle, from Small to Large.
 - `DIFFICULTY` — reasoning demand, from `↑` to `↑↑↑`; use stronger models for harder work.
 
-Choose models by role: design needs sound planning, the implement coordinator
-needs orchestration and evidence-based arbitration, and GREEN follows the plan.
+Choose models by role: `/sai-plan` and the design worker need sound planning,
+the `/sai-build` coordinator needs orchestration and evidence-based arbitration,
+and GREEN follows the plan.
 The defaults do not impose a strict capability ranking between phases. See
 [model defaults and customization](docs/models.md).
 
@@ -400,6 +417,12 @@ Installation preserves `model` and `effort` on Claude Code, or `model` and
 byte after that comment. Everything else is overwritten with the current
 definition. Older files without the comment retain only their model/reasoning
 settings; other edits are overwritten, without a backup.
+
+Upgrading from a version that installed the Claude Code commands in the
+user-global root (`~/.claude/commands/`) deletes those copies, and their `model`,
+`effort`, and custom instructions are not carried over to the project wrappers.
+Copy any customization you want to keep before upgrading, then set it again in
+each project's `.claude/commands/` or through `setup` → **Model customization**.
 
 Running the installer also refreshes the SAI command and agent overrides in the
 current git repository, and creates its missing Claude Code command wrappers.
@@ -456,7 +479,7 @@ presets but keeps personal presets and does not change your project's selections
 | Preset | Choose it for |
 |--------|---------------|
 | `[sai-default]-oGo-Deepseek.json` | OpenCode Go models throughout: DeepSeek V4.1 Flash for every role except the adversarial expert review worker, which uses GLM 5.3. |
-| `[sai-default]-claude+oGo-Opus+Deepseek.json` | opencode with a Claude subscription: Claude Opus for the main coordinators (explore, plan, build, direct build, implement, review) and the adversarial expert review worker, DeepSeek V4.1 Flash for the other workers and helpers. |
+| `[sai-default]-claude+oGo-Opus+Deepseek.json` | opencode with a Claude subscription: Claude Opus for the main coordinators (explore, plan, build, direct build) and the adversarial expert review worker, DeepSeek V4.1 Flash for the other workers and helpers. |
 | `[sai-default]-oAI-LUNA.json` | OpenAI Luna for every role, with GPT-5.6 Luna for demanding work, except the adversarial expert review worker, which uses GPT-6.1 Sol. |
 | `[sai-default]-oAI-SOL.json` | OpenAI Sol for the more demanding planning/build work, Luna for lighter tasks. |
 | `[sai-default]-OPUS.json` | Claude Code: Opus for demanding work, Sonnet and Haiku for lighter tasks. |
@@ -500,6 +523,11 @@ npx --allow-git=all github:mmadariaga/shared-ai doctor
 
 Instructions, tools, and agent files from different versions do not work
 together, so upgrade every harness you use.
+
+On Claude Code, upgrading from a version that installed the commands in the
+user-global root deletes those copies without migrating their `model`, `effort`,
+or custom instructions; see
+[Per project installation / override](#per-project-installation--override).
 
 ## Uninstall
 
