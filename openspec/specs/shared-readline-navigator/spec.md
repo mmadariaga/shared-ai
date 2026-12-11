@@ -235,3 +235,22 @@ The shared raw-readline navigator SHALL accept an optional `initial` value that 
 #### Scenario: Unknown initial option is ignored
 - **WHEN** `promptSelect` runs with `navigatorOptions.initial` set to a value that names no option
 - **THEN** the cursor starts on the first selectable option
+
+### Requirement: Non-selectable help line rows
+
+The shared raw-readline navigator SHALL accept an optional `helpLines` list of options that render as help lines. A help line row SHALL start at the label column, five columns from the left edge, and a help line wider than the terminal SHALL wrap at word boundaries, with each continuation row starting at the same column and every row fitting the terminal width; a single word wider than the room left at the label column SHALL be cut at that width. A help line SHALL be skipped by the cursor on start and on up/down movement like a separator, SHALL be ignored by space and Enter, SHALL never join a selection or a bulk toggle, and SHALL carry no value. `promptSelect` SHALL forward `helpLines` in its `navigatorOptions`. Without `helpLines`, the navigator and `promptSelect` SHALL behave as before, and group header rows keep their own indentation.
+
+#### Scenario: Help line sits at the label column and wraps
+
+- **WHEN** `promptSelect` runs with a help line in `helpLines` that is wider than the terminal
+- **THEN** every row of the help line starts at the label column, every row fits the terminal width, and the words keep their order
+
+#### Scenario: Help lines are never under the cursor or confirmed
+
+- **WHEN** the user moves up and down across a help line and confirms
+- **THEN** the cursor never rests on the help line and the help line is never resolved
+
+#### Scenario: Without help lines nothing changes
+
+- **WHEN** `promptSelect` runs without `helpLines`
+- **THEN** group headers keep their indentation and it renders and resolves exactly as before

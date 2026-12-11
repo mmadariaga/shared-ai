@@ -16,7 +16,14 @@ const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'pr.pub
 // A help line shown under a row: a non-selectable option (the cursor skips it) that carries no value.
 const HELP_PREFIX = 'help:';
 const HELP_LINES = Object.freeze({
+  'explore.readyToProposeLanguage': 'Language of the change document in /sai-explore. Absent: the command asks.',
+  'explore.chatPublicLanguage': 'Language of the messages SAI shows you. Absent: your own language.',
+  'pr.language': 'Language of PR/MR titles and descriptions. Absent: English.',
   'pr.publishAfterRun': 'affects sai-plan (draft), sai-build (ready for review), and sai-explore',
+  'expertReview.explore': 'Independent review of crystallized /sai-explore sets. Absent: asks each time.',
+  'expertReview.plan': 'Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes.',
+  'expertReview.build': 'Independent review in /sai-build and Direct Build. Absent: asks before running.',
+  'expertReview.deepReview': 'Independent review in /sai-deep-review. Absent: asks at Start; auto when unattended.',
 });
 // The keys with three values, `ask`, `yes`, and `no`: `ask` is the absent-key answer and saves as the string `ask`.
 const THREE_VALUE_IDS = Object.freeze(['pr.publishAfterRun', 'archive.pushAfterRun']);
@@ -229,10 +236,10 @@ function createSettingsEditor({
     // Option values are the setting ids, which are unique, plus one non-selectable help option under each row that has
     // a help line; the visible text travels beside them, because two rows may show the same value.
     const options = ids.flatMap(id => (HELP_LINES[id] ? [id, `${HELP_PREFIX}${id}`] : [id]));
-    const groupHeaders = options.filter(option => option.startsWith(HELP_PREFIX));
+    const helpLines = options.filter(option => option.startsWith(HELP_PREFIX));
     for (;;) {
       const displayOptions = options.map(option => (option.startsWith(HELP_PREFIX) ? HELP_LINES[option.slice(HELP_PREFIX.length)] : rowText(option, state)));
-      const action = await promptChoice(title, options, undefined, undefined, { displayOptions, initial: last, ...(groupHeaders.length ? { groupHeaders } : {}) });
+      const action = await promptChoice(title, options, undefined, undefined, { displayOptions, initial: last, helpLines });
       if (action === null) return INTERRUPTED;
       if (action === BACK) return { status: 'back' };
       const id = ids.find(candidate => candidate === action);

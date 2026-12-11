@@ -1002,6 +1002,52 @@ test('group headers render their visible text, are never under the cursor, and n
   assert.match(frame, /^> {4}Chat: ask$/m);
 });
 
+test('help lines sit at the label column, wrap at word boundaries, and are never under the cursor or confirmed', async () => {
+  const help = 'Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes.';
+  const enter = ['\r', keyInfo('return', '\r')];
+  const down = ['', keyInfo('down', '\x1B[B')];
+  const run = async presses => {
+    const input = createFakeInput(true);
+    const output = createSizedOutput(40, 20);
+    const promise = runNavigator({
+      mode: 'single', question: 'Q:', options: ['plan', 'help:plan', 'build'], defaultSelected: [], footer: 'F',
+      input, output, displayOptions: ['Plan: ask', help, 'Build: ask'], helpLines: ['help:plan'],
+    });
+    schedulePresses(input, presses);
+    const outcome = await promise;
+    return { outcome, lines: frameText(output.frames[0]).split('\n') };
+  };
+
+  const first = await run([enter]);
+  assert.deepEqual(first.outcome, { status: 'confirmed', items: ['plan'] });
+  const planRow = first.lines.findIndex(line => line.includes('Plan: ask'));
+  const buildRow = first.lines.findIndex(line => line.includes('Build: ask'));
+  const helpRows = first.lines.slice(planRow + 1, buildRow);
+  assert.ok(helpRows.length > 1, 'the help line wraps onto continuation rows');
+  for (const row of helpRows) {
+    assert.ok(row.startsWith('     '), `the help row starts at the label column: "${row}"`);
+    assert.ok(row.length <= 40, `the help row fits the terminal width: "${row}"`);
+  }
+  assert.equal(helpRows.map(row => row.trim()).join(' '), help, 'wrapping keeps every word in order');
+
+  const crossing = await run([down, enter]);
+  assert.deepEqual(crossing.outcome, { status: 'confirmed', items: ['build'] }, 'the cursor skips the help line');
+});
+
+test('a help line word wider than the room at the label column is cut so every row fits the terminal', async () => {
+  const input = createFakeInput(true);
+  const output = createSizedOutput(12, 20);
+  const promise = runNavigator({
+    mode: 'single', question: 'Q:', options: ['plan', 'help:plan', 'build'], defaultSelected: [], footer: 'F',
+    input, output, displayOptions: ['Plan', 'see /sai-deep-review now', 'Build'], helpLines: ['help:plan'],
+  });
+  schedulePresses(input, [['\r', keyInfo('return', '\r')]]);
+  await promise;
+  const lines = frameText(output.frames[0]).split('\n');
+  const helpRows = lines.slice(lines.findIndex(line => line.includes('Plan')) + 1, lines.findIndex(line => line.includes('Build')));
+  assert.deepEqual(helpRows, ['     see', '     /sai-de', '     ep-revi', '     ew now']);
+});
+
 test('promptSelect without group headers behaves as before', async () => {
   const input = createFakeInput(true);
   const promise = promptSelect('Q:', ['a', 'b'], input);
