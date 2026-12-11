@@ -95,7 +95,8 @@ flowchart TD
     class S1,G,BF,DR lazysub
 ```
 
-Step 1 assigns the linked issue through `backlog-implementation-start.md`
+Step 1 assigns the linked issue through the
+[backlog implementation start](../shared/backlog-implementation-start.md) flow
 (the [to-backlog](../skills/to-backlog.md) tool, no skill flow). § Close ›
 **Publication** runs the [build publication](../shared/build-publication.md) →
 [to-pr](../skills/to-pr.md) § 5 when the set's answer is `yes`.
@@ -272,7 +273,7 @@ flowchart LR
         N28["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
         N29["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N30["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N31["policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
+        N31["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N32["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N33["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
         N34["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
@@ -328,7 +329,8 @@ flowchart LR
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
-> **Links:** [build-publication](../shared/build-publication.md) ·
+> **Links:** [backlog-implementation-start](../shared/backlog-implementation-start.md) ·
+> [build-publication](../shared/build-publication.md) ·
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [budget-executor](../workers/budget-executor.md) ·

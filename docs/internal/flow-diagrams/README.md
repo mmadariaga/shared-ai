@@ -203,6 +203,7 @@ when:
 
 ### Shared
 - [build publication](shared/build-publication.md)
+- [backlog implementation start](shared/backlog-implementation-start.md)
 
 A budget agent and its binding skill (`skills/{harness}/budget-*/SKILL.md`) share
 one page under `workers/`: the skill is the dispatcher side, the agent file the

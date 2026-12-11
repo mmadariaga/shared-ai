@@ -38,6 +38,7 @@ const PAGE_NAMES = [
   [/(?<![\w-])build\/coordinator\.md|build\/expert-review-checkpoint\.md|sai-build coordinator/, 'coordinators/sai-build.md'],
   [/implement\/coordinator\.md|implement segment/i, 'coordinators/implement-segment.md'],
   [/build\/publication\.md|build publication/, 'shared/build-publication.md'],
+  [/backlog-implementation-start/, 'shared/backlog-implementation-start.md'],
   [/fetch skill/, 'skills/fetch.md'],
   [/from-backlog/, 'skills/from-backlog.md'],
   [/to-backlog/, 'skills/to-backlog.md'],
@@ -85,6 +86,7 @@ const PAGE_ROOTS = {
   'skills/budget.md': 'skills/universal/budget/SKILL.md',
   'skills/token-efficient-languages.md': 'skills/universal/token-efficient-languages/SKILL.md',
   'shared/build-publication.md': 'sai/commands/build/publication.md',
+  'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
 };
 
 // Card folder of a command page, where its bare file names (body.md, steps/common.md) resolve.

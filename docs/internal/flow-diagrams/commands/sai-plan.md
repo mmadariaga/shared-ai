@@ -76,7 +76,7 @@ flowchart TD
         SUQ -->|yes| NCB[["🔗 new-change-branch<br/>→ base.txt rewritten"]]
         SUQ -->|no| ASG
         NCB --> ASG(["¶ Assignment<br/>assign / keep / replace / skip"])
-        ASG -.->|"assign / replace"| BIS[["backlog-implementation-start<br/>¶ Advance approval"]]
+        ASG -.->|"assign / replace"| BIS[["🔗 backlog-implementation-start<br/>¶ Advance approval"]]
     end
     ASG --> ER
     BIS --> ER
@@ -101,6 +101,7 @@ escalation publishes nothing.
 > **Links:** [sai-plan-coordinator](../coordinators/sai-plan.md) ·
 > [plan segment cycle](../coordinators/plan-cycle.md) ·
 > [new-change-branch](../skills/new-change-branch.md) ·
+> [backlog implementation start](../shared/backlog-implementation-start.md) ·
 > [to-backlog](../skills/to-backlog.md) (`inspect-assignment`, tool only) ·
 > [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md)
 
@@ -216,7 +217,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N10["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N11["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
-        N12["policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
+        N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N13["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
         N14["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
         N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
@@ -281,6 +282,7 @@ flowchart LR
 > [plan-design-segment](../coordinators/plan-design-segment.md) ·
 > [plan-spec-segment](../coordinators/plan-spec-segment.md) ·
 > [sai-plan](../coordinators/sai-plan.md) ·
+> [backlog-implementation-start](../shared/backlog-implementation-start.md) ·
 > [budget](../skills/budget.md) ·
 > [fetch](../skills/fetch.md) ·
 > [safe-operations](../skills/safe-operations.md) ·

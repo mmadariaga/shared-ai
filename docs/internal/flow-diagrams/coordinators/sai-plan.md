@@ -207,7 +207,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N9["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
-        N10["policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
+        N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N11["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
         N12["🔗 orchestration/workers/bindings/adversarial-expert-review-worker.md (2.6k)<br/>binding: creates sai-adversarial-expert-review-worker"]
         N13["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
@@ -269,6 +269,7 @@ flowchart LR
 > **Links:** [plan-cycle](plan-cycle.md) ·
 > [plan-design-segment](plan-design-segment.md) ·
 > [plan-spec-segment](plan-spec-segment.md) ·
+> [backlog-implementation-start](../shared/backlog-implementation-start.md) ·
 > [budget](../skills/budget.md) ·
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·

@@ -30,6 +30,7 @@ flowchart TD
 [segments](../coordinators/plan-spec-segment.md),
 [`sai-archive-worker`](../workers/sai-archive-worker.md), the
 [implement segment](../coordinators/implement-segment.md),
+the [backlog implementation start](../shared/backlog-implementation-start.md) flow,
 [to-backlog](to-backlog.md), [to-pr](to-pr.md),
 [new-change-branch](new-change-branch.md).
 
