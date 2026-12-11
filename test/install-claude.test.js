@@ -592,13 +592,11 @@ test('Step 3 the Claude neutral inventory is equivalent to opencode and differs 
     const claudeOnly = [...saiSources('claude')].filter(source => !saiSources('opencode').has(source)).sort();
     const opencodeOnly = [...saiSources('opencode')].filter(source => !saiSources('claude').has(source)).sort();
      assert.deepEqual(claudeOnly, [
-        'sai/presets/claude/[sai-default]-OPUS.json',
+        'sai/presets/claude/[sai-default]-Claude.json',
      ], 'Claude-specific SAI sources should be its preset');
      assert.deepEqual(opencodeOnly, [
-        'sai/presets/opencode/[sai-default]-claude+oGo-Opus+Deepseek.json',
-        'sai/presets/opencode/[sai-default]-oAI-LUNA.json',
-        'sai/presets/opencode/[sai-default]-oAI-SOL.json',
-        'sai/presets/opencode/[sai-default]-oGo-Deepseek.json',
+        'sai/presets/opencode/[sai-default]-openAI.json',
+        'sai/presets/opencode/[sai-default]-opencodeGo.json',
      ], 'opencode-specific SAI sources should be its presets');
   } finally {
     for (const harness of ['claude', 'opencode']) {

@@ -7,7 +7,7 @@ TBD - created by archiving change update-claude-factory-models-efforts. Update P
 
 ### Requirement: Reasoning worker seed defaults
 
-The worker-matrix Claude Code seeds for sai-2-design-worker and sai-direct-build-worker SHALL declare model sonnet with effort high. The sai-3-green-worker seed SHALL declare model haiku with effort xhigh. The sai-backfill-worker and sai-merge-worker seeds SHALL declare model opus with effort medium. These settings SHALL match the corresponding worker entries in `sai/presets/claude/[sai-default]-OPUS.json`.
+The worker-matrix Claude Code seeds for sai-2-design-worker and sai-direct-build-worker SHALL declare model sonnet with effort high. The sai-3-green-worker seed SHALL declare model haiku with effort xhigh. The sai-backfill-worker and sai-merge-worker seeds SHALL declare model opus with effort medium. These settings SHALL match the corresponding worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js`.
 
 #### Scenario: Reasoning worker seed is observed
 - **WHEN** the installer reads the sai-backfill-worker claudeAgent entry from sai/install-manifest.json
@@ -27,7 +27,7 @@ The worker-matrix Claude Code seeds for sai-2-design-worker and sai-direct-build
 
 ### Requirement: Balanced worker seed defaults
 
-The worker-matrix Claude Code seeds for sai-commit-worker, sai-archive-worker, and sai-3-red-worker SHALL declare model haiku with effort medium, matching their worker entries in `sai/presets/claude/[sai-default]-OPUS.json`.
+The worker-matrix Claude Code seeds for sai-commit-worker, sai-archive-worker, and sai-3-red-worker SHALL declare model haiku with effort medium, matching their worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js`.
 
 #### Scenario: Balanced worker seed is observed
 - **WHEN** the installer reads the sai-3-red-worker claudeAgent entry from sai/install-manifest.json
@@ -37,9 +37,9 @@ The worker-matrix Claude Code seeds for sai-commit-worker, sai-archive-worker, a
 - **WHEN** the installer materializes the Claude Code sai-commit-worker and sai-archive-worker agents from the worker matrix
 - **THEN** both agents declare model haiku with effort medium
 
-### Requirement: Remaining worker seeds match the selected OPUS preset
+### Requirement: Remaining worker seeds match the pinned defaults
 
-The worker-matrix Claude Code seed for sai-1-spec-proposal-worker SHALL declare model sonnet with effort high. The sai-4-review-worker seed SHALL declare model opus with effort medium. The sai-5-security-worker, sai-6-performance-worker, and sai-7-accessibility-worker seeds SHALL declare model opus with effort medium. These settings SHALL match their worker entries in `sai/presets/claude/[sai-default]-OPUS.json`.
+The worker-matrix Claude Code seed for sai-1-spec-proposal-worker SHALL declare model sonnet with effort high. The sai-4-review-worker seed SHALL declare model opus with effort medium. The sai-5-security-worker, sai-6-performance-worker, and sai-7-accessibility-worker seeds SHALL declare model opus with effort medium. These settings SHALL match their worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js`.
 
 #### Scenario: Spec proposal worker seed is observed
 - **WHEN** the installer materializes the Claude Code sai-1-spec-proposal-worker agent from the worker matrix

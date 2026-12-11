@@ -8,8 +8,41 @@ const crypto = require('node:crypto');
 const { expandInstallManifest } = require('../bin/install-manifest');
 
 const repoRoot = path.resolve(__dirname, '..');
-const presetText = fs.readFileSync(path.join(repoRoot, 'sai/presets/claude/[sai-default]-OPUS.json'), 'utf8');
-const preset = JSON.parse(presetText);
+// Shipped Claude Code defaults, pinned per role. The distributed presets are alternatives, not this table.
+const preset = {
+  'agent:budget-executor': { model: 'haiku', effort: 'medium' },
+  'agent:budget-explorer': { model: 'haiku', effort: 'medium' },
+  'agent:budget-subagent': { model: 'haiku', effort: 'medium' },
+  'command:sai-explore': { model: 'opus', effort: 'medium' },
+  'worker:sai-direct-build-worker': { model: 'sonnet', effort: 'high' },
+  'worker:sai-1-spec-proposal-worker': { model: 'sonnet', effort: 'high' },
+  'command:sai-plan': { model: 'sonnet', effort: 'high' },
+  'worker:sai-2-design-worker': { model: 'sonnet', effort: 'high' },
+  'worker:sai-2-red-worker': { model: 'sonnet', effort: 'high' },
+  'worker:sai-adversarial-expert-review-worker': { model: 'opus', effort: 'high' },
+  'worker:sai-plan-coordinator': { model: 'sonnet', effort: 'high' },
+  'command:sai-build': { model: 'opus', effort: 'medium' },
+  'command:sai-direct-build': { model: 'opus', effort: 'medium' },
+  'worker:sai-3-red-worker': { model: 'haiku', effort: 'medium' },
+  'worker:sai-3-green-worker': { model: 'haiku', effort: 'xhigh' },
+  'command:sai-deep-review': { model: 'opus', effort: 'medium' },
+  'worker:sai-4-review-worker': { model: 'opus', effort: 'medium' },
+  'worker:sai-5-security-worker': { model: 'opus', effort: 'medium' },
+  'worker:sai-6-performance-worker': { model: 'opus', effort: 'medium' },
+  'worker:sai-7-accessibility-worker': { model: 'opus', effort: 'medium' },
+  'command:sai-backfill': { model: 'sonnet', effort: 'high' },
+  'worker:sai-backfill-worker': { model: 'opus', effort: 'medium' },
+  'command:sai-archive': { model: 'sonnet', effort: 'high' },
+  'worker:sai-archive-worker': { model: 'haiku', effort: 'medium' },
+  'command:sai-merge': { model: 'opus', effort: 'medium' },
+  'worker:sai-merge-worker': { model: 'opus', effort: 'medium' },
+  'command:sai-commit': { model: 'sonnet', effort: 'high' },
+  'worker:sai-commit-worker': { model: 'haiku', effort: 'medium' },
+  'utility:sai-retire-docs': { model: 'opus', effort: 'medium' },
+  'utility:sai-retrospective': { model: 'opus', effort: 'medium' },
+  'utility:sai-status': { model: 'haiku', effort: 'medium' },
+  'utility:sai-worktree': { model: 'haiku', effort: 'medium' },
+};
 const manifest = require('../sai/install-manifest.json');
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -51,8 +84,7 @@ function projections(harness) {
   return { base, entries: asLinux(() => expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot: harness === 'claude' ? '/home/test/.claude' : '/home/test/.config/opencode', projectScope: true })) };
 }
 
-test('all 37 Claude shipped roles match the audit-renumbered OPUS preset exactly', () => {
-  assert.equal(hash(presetText), '05d20b7ac192237a4241d72cdfdf4c622d2094d5f83c344220a2a7374b5bc77a');
+test('all 32 pinned Claude shipped roles carry their default model and effort', () => {
   const counts = {};
   const { base, entries } = projections('claude');
   for (const [role, expected] of Object.entries(preset)) {
@@ -70,7 +102,7 @@ test('all 37 Claude shipped roles match the audit-renumbered OPUS preset exactly
     assert.ok(generated, `${role} must be projected`);
     assert.deepEqual(settings(generated.sourceText ?? fs.readFileSync(generated.sourcePath, 'utf8')), expected, role);
   }
-  assert.deepEqual(counts, { agent: 3, command: 9, worker: 15, utility: 4 });
+  assert.deepEqual(counts, { agent: 3, command: 9, worker: 16, utility: 4 });
   for (const name of ['to-pr', 'to-backlog', 'from-backlog', 'from-next-backlog-item']) {
     assert.ok(!Object.hasOwn(preset, `command:${name}`));
   }

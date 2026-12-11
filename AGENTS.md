@@ -62,7 +62,7 @@ explore → spec(1) → design(2) → implement(3) → review(4) → audits(5-7)
 Do not read all of it. Open the page your task needs:
 
 ```
-README.md                        user-facing: install, workflow, cost strategy
+README.md                        user-facing presentation and usage guide only (see below)
 docs/
 ├── sequential-pipeline.md       phases 1-7: inputs, outputs, options
 ├── on-demand-commands.md        commit, archive, merge, backfill, pr, branches
@@ -118,7 +118,11 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **Command:** add `sai/commands/{name}/`, both wrappers, the manifest matrix
   entry for any worker, a `docs/commands/` page, and the README row.
 - **Model default:** edit the wrapper frontmatter and the manifest
-  `worker-matrix`; no other file pins models.
+  `worker-matrix`, then the pinned Claude Code table in
+  `test/claude-default-preset-alignment.test.js`; no other file pins models.
+- **README audience:** `README.md` is a presentation and usage guide for users.
+  Keep internals (worker names, step files, rounds, retirement and path-resolution
+  rules, test-selection mechanics) in the `docs/` page it links, not in the README.
 - **User-visible prompt change:** when a prompt change alters what the user
   sees or answers (a question, an option, an output, a stop, a setting), update
   the README or the `docs/` page it links in the same change.

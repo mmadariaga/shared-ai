@@ -39,7 +39,7 @@ Claude Code preset installation SHALL preserve existing files that are not desti
 #### Scenario: Reinstall with customized Claude preset
 
 - **WHEN** the Claude Code preset library contains an old unprefixed OPUS.json, personal presets, or reserved-prefix files not distributed by SAI
-- **THEN** installation SHALL preserve those files and their unrelated entries, applying only targeted retired audit-role key migration while refreshing `[sai-default]-OPUS.json`
+- **THEN** installation SHALL preserve those files and their unrelated entries, applying only targeted retired audit-role key migration while refreshing `[sai-default]-Claude.json`
 
 ### Requirement: Claude preset install stays harness-isolated
 Claude preset projection SHALL never read or write the opencode preset library.
@@ -50,7 +50,7 @@ Claude preset projection SHALL never read or write the opencode preset library.
 ### Requirement: Uninstall preserves customized Claude example preset
 Uninstall SHALL preserve a customized Claude example preset via the override guard and remove only pristine hash-matching files.
 #### Scenario: Uninstall with customized Claude preset
-- **WHEN** the destination OPUS.json differs from the installed source
+- **WHEN** the destination `[sai-default]-Claude.json` differs from the installed source
 - **THEN** uninstall keeps the customized file and removes only unmodified copies
 
 ### Requirement: Installer refreshes distributed SAI default presets
@@ -60,12 +60,12 @@ Every installation SHALL copy each distributed preset into the selected harness'
 #### Scenario: OpenCode installation refreshes all distributed defaults
 
 - **WHEN** OpenCode installation runs with absent or edited distributed default files
-- **THEN** it SHALL install the distributed contents of `[sai-default]-Go.json`, `[sai-default]-oAI-LUNA.json`, and `[sai-default]-oAI-SOL.json` without applying them to projects
+- **THEN** it SHALL install the distributed contents of `[sai-default]-opencodeGo.json` and `[sai-default]-openAI.json` without applying them to projects
 
 #### Scenario: Claude Code installation refreshes its distributed default
 
 - **WHEN** Claude Code installation runs with an absent or edited distributed default file
-- **THEN** it SHALL install the distributed contents of `[sai-default]-OPUS.json` without applying it to projects
+- **THEN** it SHALL install the distributed contents of `[sai-default]-Claude.json` without applying it to projects
 
 #### Scenario: Reinstallation replaces direct edits again
 

@@ -11,8 +11,8 @@ const repoRoot = path.join(__dirname, '..');
 const prefix = '[sai-default]-';
 
 for (const [harness, install, names] of [
-  ['claude', installClaude, ['OPUS.json']],
-  ['opencode', installOpencode, ['claude+oGo-Opus+Deepseek.json', 'oGo-Deepseek.json', 'oAI-LUNA.json', 'oAI-SOL.json']],
+  ['claude', installClaude, ['Claude.json']],
+  ['opencode', installOpencode, ['openAI.json', 'opencodeGo.json']],
 ]) {
   test(`${harness}: every installation refreshes only distributed defaults and does not apply presets`, () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-default-presets-'));
@@ -48,9 +48,9 @@ for (const [harness, install, names] of [
   });
 }
 
-test('the three distributed opencode presets assign no model to the skill launcher wrappers', () => {
+test('the distributed opencode presets assign no model to the skill launcher wrappers', () => {
   const skillLaunchers = ['sai-cache-warmer', 'sai-context-cache-ttl-benchmark'];
-  for (const name of ['oGo-Deepseek.json', 'oAI-LUNA.json', 'oAI-SOL.json']) {
+  for (const name of ['openAI.json', 'opencodeGo.json']) {
     const preset = JSON.parse(fs.readFileSync(path.join(repoRoot, 'sai', 'presets', 'opencode', prefix + name), 'utf8'));
     for (const launcher of skillLaunchers) {
       assert.ok(!Object.keys(preset).some(key => key.endsWith(`:${launcher}`)),

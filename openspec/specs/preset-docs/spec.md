@@ -5,23 +5,23 @@ TBD - created by archiving change opencode-preset-examples. Update Purpose after
 
 ## Requirements
 
-### Requirement: Example preset table documents the three opencode presets
+### Requirement: Example preset table documents the opencode presets
 
-The README Post Install area SHALL document all three OpenCode SAI default presets with their prefixed filenames, model mixes, and Load preset usage guidance.
+The README Models area SHALL document all OpenCode SAI default presets with their prefixed filenames, model mixes, and Load preset usage guidance.
 
 #### Scenario: Reader discovers which preset to use
 
 - **WHEN** a user reads the Example presets subsection
-- **THEN** the table SHALL name `[sai-default]-Go.json`, `[sai-default]-oAI-LUNA.json`, and `[sai-default]-oAI-SOL.json` with their model mixes and provide guidance for loading a preset through Model customization and Load preset
+- **THEN** the table SHALL name `[sai-default]-opencodeGo.json` and `[sai-default]-openAI.json` with their model mixes and provide guidance for loading a preset through Model customization and Load preset
 
-### Requirement: Example preset table documents the Claude OPUS preset
+### Requirement: Example preset table documents the Claude preset
 
-The README Post Install area SHALL document the Claude Code SAI default `[sai-default]-OPUS.json` alongside the OpenCode defaults with its Claude Code model mix and Load preset usage guidance.
+The README Models area SHALL document the Claude Code SAI default `[sai-default]-Claude.json` alongside the OpenCode defaults with its Claude Code model mix and Load preset usage guidance.
 
 #### Scenario: Reader discovers the Claude preset
 
 - **WHEN** a user reads the Example presets subsection
-- **THEN** the table SHALL name `[sai-default]-OPUS.json`, describe its Claude Code model mix, and provide guidance for selecting Claude Code in the Load preset flow
+- **THEN** the table SHALL name `[sai-default]-Claude.json`, describe its Claude Code model mix, and provide guidance for selecting Claude Code in the Load preset flow
 
 ### Requirement: Preset documentation distinguishes managed defaults from personal presets
 

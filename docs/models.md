@@ -4,7 +4,7 @@ Run project `setup`, choose **Model customization**, and then **Customize models
 to change individual models, or **Load preset** to start from a subscription-specific
 mix. Both Claude Code
 and opencode support project-local overrides. See
-[model selection and presets](../README.md#post-install) for the quick guide.
+[model selection and presets](../README.md#models) for the quick guide.
 Language, backlog, pull request, expert review, telemetry, and cache warming settings, which are not
 models, have their own entries in the same menu; see [project settings](project-settings.md).
 
@@ -33,6 +33,13 @@ corrections to the plan. GREEN needs to follow the resulting contracts. These
 roles do not imply a strict capability ranking: Claude Code's defaults use
 Sonnet/high for `/sai-plan` and the design worker and Opus/medium for `/sai-build`. Validate a model mix on your project
 rather than treating model families and effort levels as one ordered scale.
+
+The recommended setup puts low-cost models on every role and an advanced model only
+on `sai-adversarial-expert-review-worker`, the expert agent that takes ownership of
+the result at the end of explore, plan, and build (see the
+[cost strategy](../README.md#cheap-draft-expert-finish)). The distributed
+`[sai-default]-` presets follow it; the shipped defaults below and the Claude Code
+defaults do not.
 
 ## Full opencode defaults
 
@@ -78,12 +85,15 @@ rather than treating model families and effort levels as one ordered scale.
       UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
-Claude Code's shipped defaults match the OPUS preset: Sonnet for `/sai-plan` and
+Claude Code's shipped defaults: Sonnet for `/sai-plan`, the plan coordinator, and
 the spec and design workers; Opus for demanding coordination and review roles,
 including the technical audit workers; and Haiku for the generic helpers, RED
 and GREEN workers, commit and archive workers, and status and worktree utilities.
 These are starting points, not a guarantee for every project; test alternatives
-on your own work before switching the whole pipeline.
+on your own work before switching the whole pipeline. The `[sai-default]-Claude.json`
+preset is a low-cost alternative: Haiku for every role (medium effort for light
+roles, high for the rest) and Opus at medium effort for the adversarial expert
+review worker.
 
 ## Keeping your configuration
 

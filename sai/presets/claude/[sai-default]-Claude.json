@@ -12,40 +12,44 @@
     "effort": "medium"
   },
   "command:sai-explore": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-direct-build-worker": {
-    "model": "sonnet",
+    "model": "haiku",
     "effort": "high"
   },
   "worker:sai-1-spec-proposal-worker": {
-    "model": "sonnet",
+    "model": "haiku",
     "effort": "high"
   },
   "command:sai-plan": {
-    "model": "sonnet",
+    "model": "haiku",
     "effort": "high"
   },
   "worker:sai-2-design-worker": {
-    "model": "sonnet",
+    "model": "haiku",
     "effort": "high"
   },
   "worker:sai-2-red-worker": {
-    "model": "sonnet",
+    "model": "haiku",
     "effort": "high"
   },
   "worker:sai-adversarial-expert-review-worker": {
     "model": "opus",
+    "effort": "medium"
+  },
+  "worker:sai-plan-coordinator": {
+    "model": "haiku",
     "effort": "high"
   },
   "command:sai-build": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "command:sai-direct-build": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-3-red-worker": {
     "model": "haiku",
@@ -53,67 +57,67 @@
   },
   "worker:sai-3-green-worker": {
     "model": "haiku",
-    "effort": "xhigh"
+    "effort": "high"
   },
   "command:sai-deep-review": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-4-review-worker": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-5-security-worker": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-6-performance-worker": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-7-accessibility-worker": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "command:sai-backfill": {
-    "model": "sonnet",
+    "model": "haiku",
     "effort": "high"
   },
   "worker:sai-backfill-worker": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "command:sai-archive": {
-    "model": "sonnet",
-    "effort": "high"
+    "model": "haiku",
+    "effort": "medium"
   },
   "worker:sai-archive-worker": {
     "model": "haiku",
     "effort": "medium"
   },
   "command:sai-merge": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "worker:sai-merge-worker": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "command:sai-commit": {
-    "model": "sonnet",
-    "effort": "high"
+    "model": "haiku",
+    "effort": "medium"
   },
   "worker:sai-commit-worker": {
     "model": "haiku",
     "effort": "medium"
   },
   "utility:sai-retire-docs": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "utility:sai-retrospective": {
-    "model": "opus",
-    "effort": "medium"
+    "model": "haiku",
+    "effort": "high"
   },
   "utility:sai-status": {
     "model": "haiku",
