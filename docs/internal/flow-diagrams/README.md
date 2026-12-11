@@ -203,6 +203,7 @@ when:
 - [sai-archive](commands/sai-archive.md)
 - [sai-merge](commands/sai-merge.md)
 - [sai-commit](commands/sai-commit.md)
+- [sai-worktree](commands/sai-worktree.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)

@@ -39,6 +39,7 @@ flowchart TD
 [`/sai-archive`](../commands/sai-archive.md),
 [`/sai-merge`](../commands/sai-merge.md),
 [`/sai-commit`](../commands/sai-commit.md),
+[`/sai-worktree`](../commands/sai-worktree.md),
 the [backlog implementation start](../shared/backlog-implementation-start.md) flow,
 [to-backlog](to-backlog.md), [to-pr](to-pr.md),
 [new-change-branch](new-change-branch.md).
