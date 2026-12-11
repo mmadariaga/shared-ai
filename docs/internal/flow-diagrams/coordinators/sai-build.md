@@ -33,20 +33,29 @@ flowchart TD
         R[("1. Read<br/>between segment Start 4 and 5")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
-        DQ -->|discard| RST>"restore swaps (test-select.js) · close stopped ·<br/>build_reset · temp-root.js remove"]
+        DQ -->|"stop, cancelled, cannot ask"| DSTOP["🔗 Cannot start /sai-build: an interrupted /sai-deep-review … (end, nothing written)"]
+        DQ -->|discard| RSW>"test-select.js restore each swap record"]
+        RSW -->|failed| RFAIL["End, naming the record"]
+        RSW --> RST[("close stopped (only when running or escalated) ·<br/>build_reset · status again (new read) ·<br/>temp-root.js remove old dirs")]
         OWN -->|no| BASE{"build_base recorded?"}
-        RST --> BASE
+        RST --> NEW
         BASE -->|no| NEW>"2. New build<br/>base_sha = HEAD · temp-root.js mkdtemp ·<br/>baseline-dirty.txt · emit build_base, build_dir, build_owner"]
         BASE -->|yes| RETRY{"3. Retry<br/>base still an ancestor of HEAD?<br/>checkpoint done and HEAD = build_head?"}
-        RETRY -->|yes| CONT["Continue from the last temporary commit"]
-        RETRY -->|no| NEW
+        RETRY -->|yes| DIRG{"build_dir gone?"}
+        DIRG -->|yes| NDIR["New build directory + baseline-dirty.txt · emit build_dir"]
+        DIRG -->|no| CONT["Continue from the last temporary commit"]
+        NDIR --> CONT
+        RETRY -->|no| RSET[("emit build_reset (closing report names<br/>the unsquashed temporary commits)")]
+        RSET --> NEW
         NEW & CONT --> SEG["Segment 1 runs"]
         SEG --> BC[("4. Build commit<br/>emit build_head = HEAD")]
         BC -.-> FST["5. Full-suite tree<br/>full-suite-tree.txt after each green full suite"]
     end
 ```
 
-> **Links:** [section 2](#2-segments-and-stages) (where segment 1 runs)
+> **Links:** [section 2](#2-segments-and-stages) (where segment 1 runs) ·
+> [`/sai-build`](../commands/sai-build.md) ·
+> [`/sai-deep-review`](../commands/sai-deep-review.md) (owner of an interrupted build state)
 
 ## 2. Segments and stages
 
@@ -100,19 +109,21 @@ flowchart TD
         X2 --> X3["3. Out-of-product check"]
         X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker)"]
         X4 --> X5["5. Continue the expert with the answers<br/>(¶ Feedback round)"]
-        X5 --> X6{"6. A pass changed files<br/>and round < 3?"}
+        X5 --> X6{"6. The pass changed files<br/>and round < 3?"}
         X6 -->|yes| X2
-        X6 -->|no| X7(["7. Under ask: § Decision<br/>keep or revert the open disagreement"])
-        X7 --> X8["8. Temporary commit of expert stage<br/>emit build_head"]
+        X6 -->|no| X7(["7. Under ask, a rejection still open: § Decision<br/>keep or revert"])
+        X7 --> X7B{"Any pass of the stage changed a file?"}
+        X7B -->|yes| X8["8. Temporary commit of expert stage<br/>emit build_head"]
+        X7B -->|no| XN["No temporary commit"]
     end
-    X8 --> V1
+    X8 & XN --> V1
     subgraph RS["expert-review-checkpoint.md (9.8k) › § Review stage"]
         V1["🔗 1. One task message, mode: patch<br/>sai-4-review-worker (review-worker binding)"]
         V1 --> V2{"2. Out-of-product check<br/>patches reported?"}
         V2 -->|none| V7
         V2 -->|yes| V3["3. Relay the patches to the expert<br/>(¶ Patch answers: accept / retire)"]
         V3 --> V4["4. Retirements → review worker counters →<br/>expert (¶ Counters), at most 3 rounds"]
-        V4 --> V5(["5. Under ask: § Decision"])
+        V4 --> V5(["5. Under ask, a dispute still open: § Decision"])
         V5 --> V6["6. Temporary commit of review stage<br/>emit build_head"]
         V6 --> V7[("7. emit expert_review_checkpoint done")]
     end
@@ -143,12 +154,15 @@ verification ends.
 flowchart TD
     subgraph FV["coordinator.md (21.7k) › § Final verification and final commit"]
         F1["🔗 1. Final verification (I4)<br/>full suite once (skip rule E2) via budget-executor ·<br/>openspec validate · check-delta-headers"]
-        F1 -->|fails| F2["🔗 2. Expert correction on failure<br/>sai-adversarial-expert-review-worker, ≤ 3 rounds<br/>(¶ Verification failure)"]
+        F1 -->|"fails, answer auto or ask"| F2["🔗 2. Expert correction on failure<br/>sai-adversarial-expert-review-worker, ≤ 3 rounds<br/>(¶ Verification failure)"]
+        F1 -->|"fails, answer no (no expert)"| F3
         F2 -->|passes| F4
-        F2 -->|"still fails, or answer no"| F3["3. Stop on failure (I5)<br/>no squash, temporary commits stay"]
-        F1 -->|passes| F4["4. Final commit (I1)<br/>reset --soft base_sha → one commit · emit build_reset"]
+        F2 -->|"still fails after the last round"| F3["3. Stop on failure (I5)<br/>no squash, temporary commits stay"]
+        F1 -->|passes| F4{"4. Final commit (I1)<br/>staged change in the index?"}
+        F4 -->|"yes: name the paths"| F3
+        F4 -->|no| F4C["reset --soft base_sha → one commit · emit build_reset"]
     end
-    F4 --> CT
+    F4C --> CT
     subgraph CL["coordinator.md (21.7k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"¶ Publication<br/>answer yes / draft?"}
         PB -.->|yes| PUB[["🔗 build/publication.md (5.7k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]

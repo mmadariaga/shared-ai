@@ -17,8 +17,10 @@ Builds one planned change in one run: the implement segment turns the plan
 tests green step by step, two optional expert stages review the build, decision
 records are written, one full suite verifies the final tree, and the run's
 commits are squashed into one local commit. The only questions come at the
-start, before any worker exists. The coordinator card holds the whole flow; this
-page covers the invocation and the run as the user sees it.
+start, before any worker exists, except the one reconciliation question per
+expert stage that the `ask` answer chose at Start (keep or revert a disagreement
+still open after round 3). The coordinator card holds the whole flow; this page
+covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
@@ -76,7 +78,7 @@ flowchart TD
         PA --> REC
         PQ --> REC[("record after segment Start 5:<br/>kind=expert_review, kind=publication")]
     end
-    REC --> RUN[["🔗 sai-build coordinator § Segments (its section 3)"]]
+    REC --> RUN[["🔗 sai-build coordinator § Segments (its section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class ER lazy
 ```
@@ -118,16 +120,27 @@ sequenceDiagram
         E-->>C: results
         C->>C: review passes, step commit
     end
+    C->>C: change-wide scenario coverage · audit findings (one step cycle each)
     opt answer auto / ask
         C->>X: expert stage: review the whole build
-        X-->>C: changes in the working tree
-        C->>G: expert-change list
-        G-->>C: accept / reject
-        C->>C: temporary commit (expert stage)
+        loop ≤ 3 feedback rounds, while a pass changes files
+            X-->>C: changes in the working tree
+            C->>G: expert-change list
+            G-->>C: accept / reject
+            C->>X: feedback round (the answers)
+        end
+        C->>U: under ask, a rejection open: keep or revert?
+        C->>C: temporary commit (expert stage, when a pass changed files)
         C->>V: review stage: mode patch
         V-->>C: patches
-        C->>X: patch answers, counters
-        C->>C: temporary commit (review stage)
+        loop ≤ 3 counter rounds, while a retirement is disputed
+            C->>X: patch answers
+            X-->>C: accept / retire
+            C->>V: counters (the retirements)
+            V-->>C: disputes
+        end
+        C->>U: under ask, a dispute open: keep or revert?
+        C->>C: temporary commit (review stage, when patched)
     end
     C->>C: decision records
     C->>E: final verification (full suite once)

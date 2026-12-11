@@ -6,7 +6,7 @@
 | Size | Always loaded: 160.6k; with every on-demand file: 217.9k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
-| Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (always), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |
+| Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |
 | State machines | `implement-run@1` (key `implement-{name}`), `red-steps@1`, `green-steps@1` |
 | Step files | `sai/commands/implement/steps/red-step.md`, `green-step.md` (sent as `next.follow` pointers, never fetched here) |
 
@@ -28,6 +28,7 @@ flowchart TD
     subgraph ST["coordinator.md (52.6k) › § Start"]
         S1>"1. prereqs-check.md (1.9k) · prereqs-paths.md (0.8k)"]
         S1 --> S2["2. Drop --fast-track · take --parent-branch ·<br/>ignore --expert-review · resolve the change name"]
+        S2 -->|"bad --parent-branch, or no / several changes with tasks.md"| END2["🔗 Cannot start /sai-build: … (end, nothing written)"]
         S2 --> S3>"3. Startable? proposal + tasks + specs or skip_specs ·<br/>file-manifest.js format: plan format with plan tests"]
         S3 -->|no| END["Cannot start …: missing items or plan format (end, nothing written)"]
         S3 --> S4["4. Read proposal, tasks, design, specs, audit reports<br/>(¶ Composition reports: only the handed-over ones)"]
@@ -75,9 +76,11 @@ flowchart TD
         TS --> SF{"¶ Step failures<br/>own tests pass? others new?"}
         SF -->|"new failure"| GR
         SF -->|"pre-existing / flaky (swap → rerun → restore)"| RV
-        SF -->|green| RV["¶ Review<br/>incremental passes: structural + empirical"]
-        RV --> SCV>"¶ Scenario coverage<br/>scenario-coverage.js step"]
-        SCV --> OF{"Open findings<br/>and fix round < 3?"}
+        SF -->|green| RV
+        subgraph RVP["¶ Review: incremental passes"]
+            RV>"Structural: ¶ Scenario coverage first<br/>scenario-coverage.js step"] --> RVJ["🔗 then the rest of the structural judgment ·<br/>empirical: exercise the behavior via budget-executor"]
+        end
+        RVJ --> OF{"Open findings<br/>and fix round < 3?"}
         OF -->|"production defect"| GR
         OF -->|"wrong or missing test"| FR
         OF -->|"none, or after round 3 (→ findings.md)"| COM["¶ Commit<br/>tasks.md checkboxes, **Verified** · one local commit · emit step-done"]
@@ -87,7 +90,7 @@ flowchart TD
     NEXT -->|no| CHG>"scenario-coverage.js change"]
     CHG --> AUD[["🔗 § Audit findings (section 3)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class FR,GR,TS,SF,RV subagent
+    class FR,GR,TS,SF,RVJ subagent
 ```
 
 **¶ Staging rule:** every `git add` checks `git check-ignore -q` first and never
@@ -120,10 +123,10 @@ flowchart TD
         W1 & W2 --> HS["ready handshake → ¶ Handles<br/>record ref=worker role, handle, reason"]
         HS --> WD["¶ Warm and dispose<br/>warming switch on every message"]
     end
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class W2 lazy
+    classDef lazysub stroke:#2563eb,stroke-width:2px,stroke-dasharray: 2 3
+    class W2 lazysub
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class HS subagent
+    class W1,W2 subagent
 ```
 
 > **Links:** [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
@@ -142,8 +145,10 @@ flowchart TD
         C3 -->|"inside /sai-build or /sai-deep-review"| C4
         C3 -.->|"invoked directly"| DRC["decision-record-creation.md (5.0k)"]
         DRC --> C4["4. Read deviations, overrides, findings"]
-        C4 --> C5["5. Remove the run directory · close the report directory"]
-        C5 --> C6["6. Closing report"]
+        C4 --> C5{"5. Run completed?"}
+        C5 -->|yes| C5R["Remove the run directory · close the report directory"]
+        C5 -->|"stopped, blocked, unanswered escalation"| C5K["Keep both directories"]
+        C5R & C5K --> C6["6. Closing report"]
         C6 --> C7["7. Dispose GREEN, fix RED, live explorer<br/>(keep GREEN for the expert stage) · emit close"]
     end
     C7 --> L{"Caller"}
