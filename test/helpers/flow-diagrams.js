@@ -64,6 +64,7 @@ const PAGE_NAMES = [
   [/\/sai-archive(?![\w-])|archive\/coordinator\.md/, 'commands/sai-archive.md'],
   [/\/sai-merge(?![\w-])|merge\/coordinator\.md/, 'commands/sai-merge.md'],
   [/\/sai-commit(?![\w-])|(?<![\w-])commit\/coordinator\.md/, 'commands/sai-commit.md'],
+  [/sai-cache-warmer/, 'skills/sai-cache-warmer.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -113,6 +114,7 @@ const PAGE_ROOTS = {
   'skills/safe-operations.md': 'skills/universal/safe-operations/SKILL.md',
   'skills/budget.md': 'skills/universal/budget/SKILL.md',
   'skills/token-efficient-languages.md': 'skills/universal/token-efficient-languages/SKILL.md',
+  'skills/sai-cache-warmer.md': 'skills/universal/sai-cache-warmer/SKILL.md',
   'shared/build-publication.md': 'sai/commands/build/publication.md',
   'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
 };

@@ -245,6 +245,7 @@ when:
 - [safe-operations](skills/safe-operations.md)
 - [budget](skills/budget.md) (with `budget-ro`)
 - [token-efficient-languages](skills/token-efficient-languages.md)
+- [sai-cache-warmer](skills/sai-cache-warmer.md)
 
 ### Architecture
 - [agent ↔ subagent protocol](architecture/agent-subagent-protocol.md)
@@ -259,5 +260,5 @@ agent side.
 
 ### Not yet diagrammed
 
-Referenced from the pages above: the command `/from-next-backlog-item` and
+Referenced from the pages above: the commands `/from-next-backlog-item`, `/sai-context-cache-ttl-benchmark`, and
 their own coordinators.
