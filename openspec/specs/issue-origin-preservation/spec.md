@@ -90,7 +90,7 @@ The ordinary and Direct Build archive routes SHALL retain the pre-move origin as
 
 ### Requirement: Attaching a published origin keeps the Explore origin line after it
 
-When `attach-origin` or `set-origin` inserts a `Backlog origin:` line into the `## Change` section of a stored change document that has none, it SHALL insert the line before the first later key of the documented order (`Explore origin:`, then `Specs:`), or at the end of the section when neither is present, with the list marker the other lines of the section use, so the document keeps the canonical key order. An existing `Backlog origin:` line SHALL be replaced in place, and every other line SHALL stay as it was.
+When `attach-origin` or `set-origin` inserts a `Backlog origin:` line into the `## Change` section of a stored change document that has none, it SHALL insert the line before the first later key of the documented order (`Explore origin:`, then `Specs:`, then `Creates:`), or at the end of the section when neither is present, with the list marker the other lines of the section use, so the document keeps the canonical key order. An existing `Backlog origin:` line SHALL be replaced in place, and every other line SHALL stay as it was.
 
 #### Scenario: the origin is inserted before Explore origin
 - **WHEN** `attach-origin` adds a child issue URL to a document whose `## Change` section carries `Explore origin:` and no `Backlog origin:`

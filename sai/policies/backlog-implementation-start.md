@@ -43,7 +43,9 @@ as written. With one, this owner runs only the checks, with no new question:
   the `confirmation` it returns; then step 4's verification; an approved Skip starts with no remote operation;
 - on any conflict, a lapsed approval (its proposal was never published), or a
   changed identity or responsibility, ask again for that authorization only,
-  through steps 2–3, and wait.
+  through steps 2–3, and wait; a caller that collected the answer with its own
+  assignment question may ask that question again instead, with the current
+  assignees.
 
 A **sole-self-assignee no-op keep** is a valid advance approval that needs no
 explicit choice: `inspect-assignment` returned the authenticated user (`actor`)

@@ -123,6 +123,12 @@ test('both harnesses can reach the accepted publication workflow through manifes
     }
   }
 });
+test('the /sai-plan profile lets opencode load the new-change-branch skill of its start-up branch question', () => {
+  const { translate } = require('../bin/capabilities');
+  const { capabilities } = require('../sai/install-manifest.json');
+  const compiled = translate(capabilities, 'plan-command', 'opencode');
+  assert.ok(compiled.permissions.some(rule => rule.action === 'skill' && rule.resource === 'new-change-branch' && rule.effect === 'allow'));
+});
 test('a rejected local commit leaves HEAD, unrelated staging and working files intact', async t => {
   const { cwd, git, request, io } = fixture(t);
   const hook = path.join(cwd, '.git/hooks/pre-commit');

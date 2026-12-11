@@ -233,6 +233,16 @@ stays directly after Maturity, ahead of this section.
   `skipped`, `/sai-archive` syncs no delta, and Direct Build backfills no spec. A
   document without the line keeps the rule that every phase requires at least one
   non-empty spec file, and files already under `specs/` win over the line.
+- `Creates:` — optional; the backticked references the change adds, comma-separated,
+  such as `` `src/banner.js`, `BannerView` ``. The crystallization records each
+  reference that the reference precheck reports missing and that the change creates,
+  as agreed with the user. `issue-precheck.js` skips every declared reference, so
+  `/sai-plan` imports the published issue: a declared path also covers its
+  `path:line` references, its `./` form, and its bare filename, and a declared
+  symbol covers its dotted members. A declared reference is skipped even after it
+  comes to exist, so the precheck reports no drift for it. An absent line declares
+  nothing; a line with an item that is not backticked fails the check
+  (`INVALID_CREATES`) and declares nothing.
 - `Explore origin:` — optional; `<harness> <sessionID>[, <harness> <sessionID>…]`
   with harness `opencode` (`ses_…`) or `claude` (a session UUID); an entry without
   a harness inherits the previous entry's, so the first entry always names its own.

@@ -19,7 +19,11 @@
  *     its exact form, or by a declaration of `Class` with `Method` as a word
  *     in the same file from that line on;
  *   - a bare filename that git cannot locate, because git cannot list the
- *     tracked files, is counted in `unchecked`, never in `missing`.
+ *     tracked files, is counted in `unchecked`, never in `missing`;
+ *   - a reference the `Creates:` line of `## Change` declares is not checked,
+ *     because the change creates it: a declared path also covers its
+ *     `path:line` references and its bare filename, and a declared symbol its
+ *     dotted members. `## Change` itself holds no checked reference.
  *
  * The precheck informs and never decides: `missing` lists what was not found,
  * and the exit code stays 0 whether or not anything is missing (E7). A symbol
@@ -49,7 +53,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const inputReader = require('./input-reader');
 const usageKit = require('./usage');
-const { issueToMarkdown, parseIssueSections } = require('./change-document');
+const { issueToMarkdown, parseIssueSections, readIssue } = require('./change-document');
 
 const BACKTICK = /`([^`\n]+)`/g;
 const PATH_LINE = /^(.+?):(\d+)(?:-(\d+)|:\d+)?$/;
@@ -63,6 +67,8 @@ function extractReferences(text) {
   const parsed = parseIssueSections(issueToMarkdown(text), { lenient: true });
   const references = [];
   for (const section of parsed.sections) {
+    // `## Change` holds metadata: its `Creates:` line names what does not exist yet, and its other values are not references.
+    if (section.heading === 'Change') continue;
     section.body.forEach((raw, index) => {
       if (section.fenced[index]) return;
       for (const match of raw.matchAll(BACKTICK)) references.push({ token: match[1].trim(), section: section.heading });
@@ -204,6 +210,27 @@ function symbolExists(cwd, symbol) {
  * Each distinct reference is examined once; a reference that is missing is
  * listed once per section it appears in.
  */
+/** Strips a leading `./`, so `./src/a.js` and `src/a.js` name one path. */
+function plainPath(value) {
+  return value.replace(/^(?:\.\/)+/, '');
+}
+
+/**
+ * The test for the references the change declares it creates (`Creates:` of `## Change`), which do not exist yet by
+ * design. A declared path also covers its `path:line` references and its bare filename; a declared symbol also covers
+ * its dotted members (`NewThing` covers `NewThing.run`).
+ */
+function declaredCreations(text) {
+  const created = readIssue(text).change.creates.map(plainPath);
+  const paths = new Set(created);
+  const names = new Set(created.filter((ref) => ref.includes('/')).map((ref) => path.posix.basename(ref)));
+  return (entry) => {
+    if (entry.kind === 'symbol') return paths.has(entry.ref) || paths.has(entry.ref.split('.')[0]);
+    const file = plainPath(entry.file);
+    return paths.has(plainPath(entry.ref)) || paths.has(file) || (!file.includes('/') && names.has(file));
+  };
+}
+
 function checkIssue(text, { cwd }) {
   const context = { cwd };
   const verdicts = new Map();
@@ -212,9 +239,10 @@ function checkIssue(text, { cwd }) {
   let checked = 0;
   let unchecked = 0;
   let symbolsCheckable = true;
+  const declared = declaredCreations(text);
   for (const reference of extractReferences(text)) {
     const entry = classifyReference(reference.token);
-    if (!entry) continue;
+    if (!entry || declared(entry)) continue;
     const key = `${entry.kind}\0${entry.ref}`;
     if (!verdicts.has(key)) {
       let verdict;

@@ -43,15 +43,14 @@ the origin the document already carries and is never rewritten.
    - `kept` means the document names a different origin: the transport refuses
      without amending, closes the returned directory, reports the conflict, and
      stops before the branch action and the route selector.
-3. On `inserted`, run the **Reference precheck** of `crystallization-protocol.md` on the returned file, then validate it with the dispatchable contract and
+3. On `inserted`, validate the returned file with the dispatchable contract and
    bounded hygiene judgment. Save its verdicts in a separate JSON-array file and use the
    `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <name> --document-file <new path> --verdicts-file <path>`
-   operation. When the precheck changed nothing, the amendment is metadata-only (`change-document.js compare` reports
-   `metadata`); a precheck correction makes it a `content` amendment, handled per
-   `route-selector.md` § Single-slice amendment. A metadata-only amendment preserves the other bytes, dependencies, E/I items, and the
+   operation. The amendment is metadata-only (`change-document.js compare` reports
+   `metadata`); it preserves the other bytes, dependencies, E/I items, and the
    route authorization or parked cursor, and adds no store field.
 4. Export the amended document again and require its file bytes/hash to equal the
-   file the precheck left (the tool's amended output when it changed nothing) and the validator-extracted `backlog_origin` to equal
+   tool's amended output and the validator-extracted `backlog_origin` to equal
    `issue.url`. Never patch the session file or reuse a pre-amendment hash.
 
 A completed publication that carries no `issue.url`, and a failed or uncertain
@@ -77,13 +76,13 @@ selection, or any cold worker dispatch.
    E/I items, and scope. A document whose origin is the set's parent (an adopted
    originating issue) gets its child URL in that place. It refuses incomplete
    mappings or any other conflicting origin.
-3. Run the **Reference precheck** of `crystallization-protocol.md` on each returned file, then validate it with the dispatchable contract and bounded
+3. Validate each returned file with the dispatchable contract and bounded
    hygiene judgment. Save its verdicts in a separate JSON-array file and use
    `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <name> --document-file <new path> --verdicts-file <path>`
    operation. Preserve the inventory and route state. The store recomputes the
    hashes; never patch the session file or reuse an old hash/verdict line number.
-4. Export every amended document again. Require its file bytes/hash to equal the file the
-   precheck left (the tool's amended output when it changed nothing) through a mechanical comparison, and the validator-extracted `backlog_origin` to match the selected
+4. Export every amended document again. Require its file bytes/hash to equal the tool's amended
+   output through a mechanical comparison, and the validator-extracted `backlog_origin` to match the selected
    child correspondence. A rejection or
    partial transport remains pending: report it and wait for retry/stop before
    branch questions, route selection or any cold worker dispatch.

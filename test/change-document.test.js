@@ -457,6 +457,19 @@ test('compose without a backlog origin writes no Backlog origin line, for an iss
   assert.equal(doc.checkDocument(composed).dispatchable, true);
 });
 
+test('Creates takes comma-separated backticked references, and compose keeps it', () => {
+  const valid = documentText({ Change: change(['Change name: greeting-banner', 'Creates: `src/banner.js`, `BannerView`']) });
+  assert.equal(doc.checkDocument(valid).dispatchable, true);
+  assert.deepEqual(doc.readIssue(valid).change.creates, ['src/banner.js', 'BannerView']);
+  const composed = doc.composeChangeDocument(valid, { backlogOrigin: 'https://github.com/owner/repo/issues/12' });
+  assert.match(composed, /\n- Creates: `src\/banner\.js`, `BannerView`\n$/);
+  assert.equal(doc.checkDocument(composed).dispatchable, true);
+  for (const value of ['src/banner.js', '`src/banner.js`,', '``', 'None']) {
+    const invalid = documentText({ Change: change(['Change name: greeting-banner', `Creates: ${value}`]) });
+    assert.ok(doc.checkDocument(invalid).violations.some((entry) => entry.problem === 'INVALID_CREATES'), value);
+  }
+});
+
 test('compose rejects an invalid origin, name, Explore origin, and Specs value as usage errors', () => {
   const issue = documentText({ Change: null });
   const usage = (options) => assert.throws(() => doc.composeChangeDocument(issue, options), (error) => error.usage === true);

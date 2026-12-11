@@ -22,7 +22,7 @@
       "implement-command": { "extends": "coordinator", "write": true, "shell": ["*"], "skills": ["safe-operations", "fetch"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker"] },
       "spec-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker"] },
       "design-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-2-design-worker", "sai-2-red-worker"] },
-      "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
+      "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations", "new-change-branch"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
       "plan-coordinator": { "extends": "coordinator", "write": true, "question": false, "stopTask": true, "shell": ["*"], "delegate": ["executor", "explorer", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
       "review-command": { "extends": "implement-command", "delegate": ["sai-4-review-worker"] },
       "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-adversarial-expert-review-worker"] },

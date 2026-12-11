@@ -128,13 +128,22 @@ const MATURITY_VALUES = ['Idea', 'Scope agreed', 'Edge cases agreed', 'Ready to 
 const READY_MATURITY = 'Ready to propose';
 
 /** The keys of the `## Change` section, in their documented order. */
-const CHANGE_KEYS = ['Change name', 'Depends on', 'Backlog origin', 'Explore origin', 'Specs'];
+const CHANGE_KEYS = ['Change name', 'Depends on', 'Backlog origin', 'Explore origin', 'Specs', 'Creates'];
 
 /** The `Change` keys an amendment may change without changing the agreement. */
 const AMEND_METADATA_KEYS = ['Backlog origin', 'Explore origin'];
 
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SPECS_NONE = /^none\s*—(.*)$/;
+const CREATES_ITEM = /^`([^`\n,]+)`$/;
+
+/** The references a `Creates:` value declares: comma-separated backticked references, or null when the form is wrong. */
+function parseCreates(value) {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const items = value.split(',').map((part) => CREATES_ITEM.exec(part.trim()));
+  if (items.some((item) => !item || item[1].trim() === '')) return null;
+  return [...new Set(items.map((item) => item[1].trim()))];
+}
 const NOT_AGREED = /^not agreed yet\.?$/i;
 const NONE = /^(?:none|n\/a)\.?$/i;
 const NOT_AGREED_OR_NONE = /^(?:not agreed yet|none|n\/a)\.?$/i;
@@ -414,7 +423,7 @@ function resolveJudgment(flagged, verdicts) {
 
 /** The `## Change` section: its `Key: value` lines, the violations of their forms, and the parsed change. */
 function readChangeSection(section, violations) {
-  const change = { name: null, depends_on: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false };
+  const change = { name: null, depends_on: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false, creates: [] };
   if (!section) {
     violations.push(violation(1, 'MISSING_CHANGE_SECTION', 'the document has no "## Change" section'));
     violations.push(violation(1, 'MISSING_CHANGE_NAME', 'the "## Change" section must carry a "Change name:" line'));
@@ -473,6 +482,13 @@ function readChangeSection(section, violations) {
       change.specs_reason = declaration[1].trim();
       change.skip_specs = true;
     }
+  }
+
+  const creates = seen.get('Creates');
+  if (creates) {
+    const declared = parseCreates(creates.value);
+    if (declared) change.creates = declared;
+    else violations.push(violation(creates.line, 'INVALID_CREATES', 'Creates reads comma-separated backticked references, such as `src/new-file.js`, `NewClass`'));
   }
 
   const backlog = seen.get('Backlog origin');
@@ -1147,6 +1163,7 @@ function readChangeLines(lines) {
     backlog_origin: found['Backlog origin'] ? canonicalBacklogOrigin(found['Backlog origin']) : null,
     explore_origin: found['Explore origin'] || null,
     specs: found.Specs || null,
+    creates: parseCreates(found.Creates) || [],
   };
 }
 
@@ -1216,8 +1233,8 @@ function withAdditionalNote(text, note) {
  * order given; without `--backlog-origin` (an issue that was pasted or read
  * from a file, with no issue URL) the document carries no `Backlog origin:`
  * line; `--declared-clean` adds the intake's declared-clean note to
- * `## Additional notes`. A `Depends on:` line the issue already carries is
- * preserved, because no compose flag names it.
+ * `## Additional notes`. A `Depends on:` or `Creates:` line the issue already
+ * carries is preserved, because no compose flag names it.
  */
 function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = [], specs = null, changeName = null, declaredClean = false } = {}) {
   const usage = (message) => Object.assign(new Error(message), { usage: true });
@@ -1242,6 +1259,8 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   if (backlogOrigin) changeLines.push(`- Backlog origin: ${backlogOrigin}`);
   if (exploreOrigin) changeLines.push(`- Explore origin: ${exploreOrigin}`);
   if (specs !== null) changeLines.push(`- Specs: ${specs}`);
+  // The references the change creates are agreed content, preserved like `Depends on:` because no compose flag names them.
+  if (existing.creates.length > 0) changeLines.push(`- Creates: ${existing.creates.map((ref) => `\`${ref}\``).join(', ')}`);
   let output = withoutChangeSection(source);
   if (declaredClean) output = withAdditionalNote(output, DECLARED_CLEAN_NOTE);
   return `${output.replace(/\s+$/, '')}\n\n${changeLines.join('\n')}\n`;

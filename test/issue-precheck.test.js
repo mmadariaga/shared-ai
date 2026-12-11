@@ -193,6 +193,24 @@ test('the issue format of a composed document keeps its parse after the precheck
   }
 });
 
+test('a reference the Creates line declares is not checked, and an undeclared one still is', () => {
+  const cwd = makeRepository();
+  try {
+    const text = [
+      '# Creates', '', '## Scope',
+      '- `src/banner.js`, `./src/banner.js`, `src/banner.js:3`, `banner.js`, `BannerView`, and `BannerView.render` are new.',
+      '- `src/other.js` and `OtherView.render` are not declared.',
+      '', '## Change', '', '- Change name: banner', '- Creates: `src/banner.js`, `BannerView`', '',
+    ].join('\n');
+    assert.deepEqual(precheck.checkIssue(text, { cwd }).missing.map((entry) => entry.ref), ['src/other.js', 'OtherView.render']);
+    // A malformed Creates line declares nothing, and its own references are never listed twice.
+    const malformed = text.replace('- Creates: `src/banner.js`, `BannerView`', '- Creates: `src/banner.js`, BannerView');
+    assert.ok(precheck.checkIssue(malformed, { cwd }).missing.every((entry) => entry.section !== 'Change'));
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test('a path outside the project is reported missing and never read, even when it exists', () => {
   const cwd = makeRepository();
   try {

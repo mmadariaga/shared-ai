@@ -158,6 +158,16 @@ test('plan refuses references the project does not contain', async () => {
   assert.equal(result.missing[0].ref, 'sai/tools/no-such-file.js');
 });
 
+test('plan accepts a missing reference the issue declares in Creates, and the document keeps the line', async () => {
+  const body = READY_BODY
+    .replace('The banner shows the greeting text.', 'The banner lives in `src/banner.js`.')
+    .replace('- Depends on: None\n', '- Depends on: None\n- Creates: `src/banner.js`\n');
+  const { io } = harness(withBody(body));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'composed', result.message);
+  assert.match(fs.readFileSync(result.document_file, 'utf8'), /\n- Creates: `src\/banner\.js`\n/);
+});
+
 test('plan composes a ready issue into a verified change document and hashes it', async () => {
   const { io, dir } = harness(withBody(READY_BODY));
   const result = await issueImport.plan({ reference: ISSUE }, registry, io);
