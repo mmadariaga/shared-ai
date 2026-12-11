@@ -22,7 +22,8 @@ Invoking the segment approves the specs. No review round and no commit.
 ```mermaid
 flowchart TD
     subgraph ST["design/coordinator.md (15.6k) › § Start"]
-        S1["1. Drop --fast-track / --supervised / --expert-review"] --> S2["2. Change name + feedback"]
+        S1["1. Drop --fast-track / --supervised / --expert-review"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
+        S2 -->|"none or several"| STOP2["🔗 Cannot start /sai-plan: … (end, nothing written)"]
         S2 --> S3{"3. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
         S3 -->|yes| S4[("4. segment-start design<br/>reset design-steps@1")]
@@ -35,7 +36,8 @@ flowchart TD
         CYC --> SD{"¶ Spec defects<br/>amend proposal/specs in place?"}
         SD --> DONE1["design.md + tasks.md"]
     end
-    DONE1 --> SC{"Any tasks.md step lists<br/>**Scenarios**?"}
+    DONE1 --> MC1>"¶ Mechanical checks on the last step of phase 1"]
+    MC1 --> SC{"Any tasks.md step lists<br/>**Scenarios**?"}
     SC -->|no| MC
     SC -->|yes| P2
     subgraph PH2["§ Phase 2: the plan tests"]
@@ -52,13 +54,13 @@ flowchart TD
     end
     MC --> CL["§ Close<br/>design summary, plan tests per step,<br/>modified tests, closure-criterion steps"]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class P1,P2,ACC,COV,MC subagent
+    class P1,P2,ACC,COV,MC,MC1 subagent
 ```
 
 Both workers stay alive until the plan stage of the coordinator closes: the
 expert's feedback goes to the design worker.
 
-> **Links:** [plan segment cycle](plan-cycle.md) ·
+> **Links:** [plan segment cycle](plan-cycle.md) · [`/sai-plan`](../commands/sai-plan.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
 > [sai-2-red-worker](../workers/sai-2-red-worker.md) ·
 > [budget-executor](../workers/budget-executor.md) (acceptance runs, checks)

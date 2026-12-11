@@ -65,14 +65,17 @@ refused with a hint to run `/sai-explore {url}` first.
 
 **Prompts:** Always loaded: 32.1k; with every on-demand file: 32.1k.
 
-Standalone is the only mode that asks. Every question comes before the first
-worker, so nothing after it waits for a human except force majeure.
+Standalone is the only mode that asks at the start. Every start question comes
+before the first worker; after it, only the `ask` answer adds one question in
+the plan stage (keep or revert a disagreement left after the third round), and
+force majeure escalates.
 
 ```mermaid
 flowchart TD
     OPEN[("🔗 Start 4: open the run plan-{name}<br/>(plan-cycle § Run state)")]
     OPEN --> RESUME{"Interrupted run found?"}
-    RESUME -->|yes| RSM[["🔗 plan-cycle § Resuming<br/>(recorded answers reused, nothing asked)"]]
+    RESUME -->|yes| RSM[["🔗 plan-cycle § Resuming<br/>(a recorded answer is reused; an unrecorded one is resolved below)"]]
+    RSM --> ER
     RESUME -->|no| URLQ{"Fresh run from a URL?"}
     URLQ -->|yes| SUQ
     URLQ -->|no| ER
@@ -147,11 +150,18 @@ sequenceDiagram
     R-->>C: plan_tests
     C->>C: T1 temporary commit
     opt answer auto / ask
-        C->>X: review the whole plan
-        X-->>C: corrections
-        C->>D: change list (accept / reject)
+        loop ≤ 3 feedback rounds
+            C->>X: review the whole plan (later passes: the diff from T1)
+            X-->>C: corrections
+            C->>C: out-of-path check
+            C->>D: change list
+            D-->>C: accept / reject
+        end
+        C->>U: under ask, a disagreement left: keep or revert?
+        C->>C: T2 temporary commit (when the expert changed plan paths)
     end
-    C->>C: final verification → final commit → telemetry → publication
+    C->>C: final verification (failure: expert correction rounds under auto / ask)
+    C->>C: final commit → telemetry → publication
     C-->>U: reports + Plan done … /sai-build …
 ```
 

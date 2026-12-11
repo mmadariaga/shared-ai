@@ -50,7 +50,8 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph ST["coordinator.md (25.5k) › § Start"]
-        S1["1. Drop --fast-track / --supervised<br/>reject --overview-lang · keep --publish"]
+        CL0["¶ Chat language<br/>(or the task message's Chat language: line)"]
+        CL0 --> S1["1. Drop --fast-track / --supervised<br/>reject --overview-lang · take --publish,<br/>--build-publish, --expert-review"]
         S1 --> S2{"2. Exactly one https URL?"}
         S2 -.->|yes| II[["issue-import.md (6.6k)<br/>imports a Ready-to-propose issue as a document"]]
         S2 -->|no| S3
@@ -90,7 +91,8 @@ flowchart TD
         G1{"1. Spec segment runs?"}
         G1 -.->|yes| SPEC[["🔗 spec/coordinator.md (9.0k)"]]
         G1 -->|counted as done| G2
-        SPEC --> G2["2. Design segment"]
+        SPEC -->|completed| G2["2. Design segment"]
+        SPEC -->|"failed, stopped, blocked"| SEND["Print its report, no closing line,<br/>no design segment"]
         G2 -.-> DES[["🔗 design/coordinator.md (15.6k)"]]
         DES --> G3["3. Plan stage"]
     end
@@ -100,13 +102,17 @@ flowchart TD
         T1 --> X{"2. Expert review of the whole plan<br/>answer auto / ask?"}
         X -->|no| V
         X -->|yes| XR["🔗 sai-adversarial-expert-review-worker<br/>mutations mode over the plan paths"]
-        XR --> REL["Changes → design worker: accept / reject"]
+        XR --> OOP["¶ Out-of-path check (after every pass)<br/>undo changes outside the plan paths"]
+        OOP --> REL["Changes → design worker: accept / reject"]
         REL --> RND{"round < 3 and<br/>rejected changes?"}
         RND -->|yes| XR
-        RND -->|no| OOP["¶ Out-of-path check<br/>undo changes outside the plan paths"]
-        OOP --> T2["3. Temporary commit T2<br/>(only if the expert changed files)"]
+        RND -->|no| AQ(["Under ask, a disagreement left:<br/>keep or revert the expert's final corrections"])
+        AQ --> T2["3. Temporary commit T2<br/>(only if the expert changed files)"]
         T2 --> V>"4. Final verification<br/>openspec validate · check-delta-headers ·<br/>scenario-coverage · plan tests red by assertion"]
-        V -->|fails| STOPV["6. Stop on a failed verification<br/>temporary commits stay"]
+        V -->|"fails, answer no"| STOPV["6. Stop on a failed verification<br/>temporary commits stay"]
+        V -->|"fails, auto or ask"| VX["🔗 Expert correction, ≤ 3 rounds<br/>sai-adversarial-expert-review-worker · out-of-path check<br/>· test changes relayed to the design worker"]
+        VX -->|"passes"| FC
+        VX -->|"fails after the last round"| STOPV
         V -->|passes| FC["5. Final commit<br/>reset --soft base → docs(plan): add the plan for {name}"]
     end
     FC --> CL
@@ -120,7 +126,7 @@ flowchart TD
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class SPEC,DES,X,CL,PP lazy
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class XR,REL,V subagent
+    class XR,REL,V,VX subagent
 ```
 
 Segments exchange only the artifacts on disk. The spec worker is disposed when

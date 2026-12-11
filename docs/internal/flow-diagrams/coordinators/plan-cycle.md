@@ -26,7 +26,9 @@ flowchart TD
         SP[("spawn key plan-{name} → status")]
         SP --> K{"stage"}
         K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)"]]
-        K -->|"idle / completed / stopped,<br/>or dir outside temp root"| FR>"Fresh run<br/>temp-root.js mkdtemp → start<br/>transfer.js open → report dir"]
+        K -->|"idle / completed / stopped"| FR>"Fresh run<br/>temp-root.js mkdtemp → start<br/>transfer.js open → report dir"]
+        K -->|"dir outside the SAI temp root"| RET[("emit close outcome=stopped<br/>(old folder never read or deleted)")]
+        RET --> FR
     end
 ```
 
@@ -56,6 +58,7 @@ flowchart TD
         Q -->|"no source, changes artifacts"| FM["Force majeure escalation"]
         ASM & CON --> MSG
         ST -->|"last step reported"| CHK
+        ST -->|"failed / cancelled"| OBS
     end
     CHK>"🔗 § Mechanical checks<br/>through budget-executor"]
     CHK -->|fail| FIX["Fix message with the failing lines<br/>(an attempt of obstacle 'checks')"] --> CHK
@@ -98,7 +101,8 @@ flowchart TD
 
 `§ Resuming`: emit `status`, read the files it names, compare with the
 artifacts on disk and `git log`. **The disk wins over the store.** With the store
-gone, rebuild from disk and start the counters at zero.
+gone, rebuild from disk and start the counters at zero. An `escalated` stage
+means the question was not answered: ask it again.
 
 ## Load tree
 

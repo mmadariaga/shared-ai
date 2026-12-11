@@ -25,7 +25,9 @@ flowchart TD
         S2 --> S3{"3. Change already has<br/>proposal.md or specs/?"}
         S3 -->|"yes, with a document"| STOP["Cannot start … (end)"]
         S3 -->|no| S4[("4. segment-start spec<br/>reset spec-steps@1")]
-        S4 --> S5>"5. Validate the document<br/>change-document.js (Dispatchable contract)"]
+        S4 --> DOC{"Creation with a document?"}
+        DOC -->|"refinement: no document"| S6
+        DOC -->|yes| S5>"5. Validate the document<br/>change-document.js (Dispatchable contract)"]
         S5 -->|flagged lines| HJ["block-hygiene-judgment"]
         S5 --> S6["6. Record the dirty baseline"]
         HJ --> S6
