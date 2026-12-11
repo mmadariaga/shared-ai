@@ -152,6 +152,15 @@ A rerun of an interrupted `/sai-deep-review`, a run that takes up the squash bas
 - **WHEN** `review.md` exists but one of its `Surface touched:` values is illegible
 - **THEN** the review segment runs again from the start
 
+### Requirement: Deep review never takes up the build state of `/sai-build`
+
+`/sai-deep-review` and `/sai-build` SHALL keep their build state in the same `implement-run@1` session, and each SHALL record its own name in its `build_owner` field together with the squash base, a start-over included. At Start, before any question and whatever its arguments, `/sai-deep-review` SHALL read that session when it exists; a `build_owner` of `build` SHALL end the run, writing nothing, with `Cannot start /sai-deep-review: an interrupted /sai-build of {name} holds its build state; rerun /sai-build {name} to finish it.` A rerun SHALL take up only a squash base whose `build_owner` is `deep-review`.
+
+#### Scenario: An interrupted build blocks a deep review of the same change
+
+- **WHEN** `/sai-build {name}` stopped after its first temporary commit and `/sai-deep-review {name} --expert-review auto` runs next
+- **THEN** the run ends before any question with the refusal naming `/sai-build {name}`, and the build's base, temporary commits, and expert answer stay untouched
+
 ### Requirement: Temporary commits squash into one final commit
 
 `/sai-deep-review` SHALL record the squash base before its review segment commits anything. Every commit of the run before its close SHALL be a temporary commit with the subject `chore(deep-review): temporary commit of <review|security|performance|accessibility|assessment|expert stage>`. A completed run SHALL end with one local final commit that squashes the run from the recorded base and holds the reports, the marks, the inherent-risk ratings block of `review.md`, the decision records, and the product paths. A rerun SHALL take the recorded base. A report that git ignores SHALL stay on disk uncommitted and out of the final commit. While the audit workers run in parallel, the coordinator SHALL issue every `sai-state` call and every commit one at a time, in the fixed order security, performance, accessibility. Nothing SHALL be pushed, and only the fix segment and the expert stage SHALL change code.

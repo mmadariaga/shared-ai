@@ -174,7 +174,7 @@ The closing report of each test-running command SHALL list every test run with i
 #### Scenario: A package that resolves no command carries the root command
 
 - **WHEN** a listed package has no test script and no recognised project marker
-- **THEN** its group carries the root group's `command` and `cache_bypass` with a `null` idiom, and that group's run is its command once with the reason `no scoping idiom`
+- **THEN** its group carries the root group's `command` and `cache_bypass` with a `null` idiom, and that group runs no test in a step: its command runs once with the reason `no scoping idiom` only in the final verification
 
 #### Scenario: A package with an ambiguous command names its candidates
 

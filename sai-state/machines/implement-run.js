@@ -34,9 +34,11 @@
 //   build_base {commit}                  records the commit the `/sai-build` or `/sai-deep-review` run started from
 //   build_head {commit}                  records the last temporary commit of that run
 //   build_dir  {dir}                     records that run's own directory (its dirty baseline)
-//   build_reset {}                       drops the four build fields above, for a build that starts over
-//                                        (build_base, build_head, build_dir, and expert_review_checkpoint
-//                                        survive a fresh start of the implement run, so a retried build
+//   build_owner {value}                  records the composing command that owns the build fields
+//                                        (build | deep-review), so the other command never takes them up
+//   build_reset {}                       drops the five build fields above, for a build that starts over
+//                                        (build_base, build_head, build_dir, build_owner, and
+//                                        expert_review_checkpoint survive a fresh start of the implement run, so a retried build
 //                                        resumes from its last temporary commit; only the composing command
 //                                        emits them)
 // The composing command owns the build fields, `expert_review`, and `expert_review_checkpoint`, and records
@@ -59,7 +61,7 @@ const REFS = Object.freeze({
 });
 
 const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-const BUILD_FIELDS = Object.freeze(['build_base', 'build_head', 'build_dir', 'expert_review_checkpoint']);
+const BUILD_FIELDS = Object.freeze(['build_base', 'build_head', 'build_dir', 'build_owner', 'expert_review_checkpoint']);
 
 function handleEvent(ctx, current, sig) {
   switch (sig.kind) {
@@ -111,9 +113,9 @@ module.exports = createRunMachine({
   extraState: { step: '', committed: [], workers: [], build_base: '', build_head: '', build_dir: '' },
   publication: true,
   publicationAnswers: ['yes', 'no', 'draft'],
-  choices: { expert_review: ['no', 'auto', 'ask'], expert_review_checkpoint: ['done', 'skipped'] },
+  choices: { expert_review: ['no', 'auto', 'ask'], expert_review_checkpoint: ['done', 'skipped'], build_owner: ['build', 'deep-review'] },
   keepOnStart: BUILD_FIELDS,
-  anyStageChoices: ['expert_review', 'expert_review_checkpoint'],
+  anyStageChoices: ['expert_review', 'expert_review_checkpoint', 'build_owner'],
   handleEvent,
   handleRecord: workerHandleRecord,
   onClose(current) {

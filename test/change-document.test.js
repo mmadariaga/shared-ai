@@ -479,3 +479,11 @@ test('issue-format.md defines the change document format the tool enforces', () 
   for (const value of doc.MATURITY_VALUES) assert.ok(policy.includes(`- \`${value}\`:`), value);
   for (const name of doc.MANDATORY_SECTIONS) assert.ok(policy.includes(`### ${name} — mandatory`), name);
 });
+
+test('check-set reads dependency issues through the bounded backlog process runner, never an unbounded child process', () => {
+  const source = fs.readFileSync(toolPath, 'utf8');
+  const runner = source.slice(source.indexOf('function githubIo()'), source.indexOf('async function cli('));
+  assert.match(runner, /require\('\.\/backlog-process'\)/);
+  assert.match(runner, /runProcess\(/);
+  assert.doesNotMatch(runner, /execFile/);
+});

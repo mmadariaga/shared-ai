@@ -1506,14 +1506,18 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
   return 2;
 }
 
-/** The command runner of the GitHub adapter: `gh` with its input on stdin. */
+/**
+ * The command runner of the GitHub adapter: `gh` with its input on stdin, bounded by the backlog tools' process
+ * limit, so a hung `gh` ends with its process tree and its dependency reads `unknown` instead of stalling the check.
+ */
 function githubIo() {
-  const { execFile } = require('child_process');
+  const { runProcess } = require('./backlog-process');
   return {
-    run: (command, args, input) => new Promise((resolve, reject) => {
-      const child = execFile(command, args, { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
-      child.stdin.end(input ?? '');
-    }),
+    run: async (command, args, input) => {
+      const result = await runProcess(command, args, { step: 'read a dependency issue', input: input ?? '', encoding: 'utf8', shell: false, maxBuffer: 64 * 1024 * 1024 });
+      if (result.error || result.status !== 0) throw new Error(`${command}: ${result.error?.message || result.stderr || `exit ${result.status}`}`);
+      return result.stdout;
+    },
   };
 }
 

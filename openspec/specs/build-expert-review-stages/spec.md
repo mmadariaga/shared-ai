@@ -134,6 +134,15 @@ The coordinator SHALL record the run base, the last temporary commit, the build 
 - **WHEN** `/sai-deep-review` emits `expert_review`, `build_base`, `build_dir`, and `build_head` on an `implement-run@1` session that no `start` has opened yet
 - **THEN** the machine records each of them, the session stays idle, and the build fields survive the `start` of the implement segment
 
+### Requirement: The build state names its owning command
+
+`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included. Before any question and whatever its arguments, `/sai-build` SHALL read the session; a `build_owner` of `deep-review` SHALL end the run, asking and writing nothing, with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.`
+
+#### Scenario: An interrupted deep review blocks a build of the same change
+
+- **WHEN** `/sai-deep-review {name}` stopped after its review commit and `/sai-build {name} --publish no` runs next
+- **THEN** the run ends before any question with the refusal naming `/sai-deep-review {name}`, and the deep review's base and temporary commits stay untouched
+
 #### Scenario: Retry after a failed verification resumes at the final verification
 
 - **WHEN** a run stopped on a failed final verification and `/sai-build {name}` runs again with `HEAD` at the last temporary commit

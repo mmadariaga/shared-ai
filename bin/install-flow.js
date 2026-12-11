@@ -2092,7 +2092,9 @@ async function main() {
   if (choices.includes('Claude Code')) {
     const claudeProjectRoot = gitTopLevel(process.cwd());
     installClaude(undefined, { projectPath: claudeProjectRoot || undefined, notices });
-    console.log('Claude commands are installed per project: run setup <dir> in each project that needs them.');
+    console.log(claudeProjectRoot
+      ? `Claude commands installed to: ${path.join(claudeProjectRoot, '.claude', 'commands')} (per project: run setup <dir> in each other project that needs them)`
+      : 'Claude commands are installed per project: run setup <dir> in each project that needs them.');
     if (!claudeProjectRoot) {
       emitInstallerNotice(notices, 'This directory is outside a git repository, so no project wrapper was installed: run setup <dir> in each project that needs shared-ai commands.');
     }

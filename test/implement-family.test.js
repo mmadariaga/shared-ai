@@ -158,7 +158,10 @@ test('the implement coordinator selects each step\'s tests with test-select.js a
   for (const reason of ['no-binary', 'no-index', 'sync-failed', 'stale-index', 'unindexed-file', 'no-dependents', 'deleted-file', 'base-index-failed', 'codegraph-error', 'timeout', 'invalid-output']) {
     assert.match(policy, new RegExp(`\`${reason}\``), reason);
   }
-  assert.match(cycle, /no scoping idiom/);
+  // ADR 0261: a step never runs the full suite; a null idiom compiles and reports, an untrusted selection runs the degraded set.
+  assert.match(cycle, /`scoping_idiom` is `null` runs no test in the step/);
+  assert.match(cycle, /On `full`, the run executes the degraded set/);
+  assert.match(cycle, /On `full`, the run executes the degraded set[^,]*, never the full suite/);
   assert.match(cycle, /selection\.md/);
   assert.match(cycle, /Compute the selection again after each fix round/);
   assert.doesNotMatch(cycle, /tests of every earlier step|earlier steps' tests stay green/);

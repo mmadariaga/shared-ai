@@ -315,6 +315,18 @@ test('implement-run@1 keeps the /sai-build run base, last temporary commit, dire
   assert.equal(reset.run.expert_review_checkpoint, '');
 });
 
+test('implement-run@1 records the composing command that owns the build fields, keeps it across a fresh run, and drops it on build_reset', () => {
+  const idle = run({ kind: 'build_owner', value: 'deep-review' }, { kind: 'build_base', commit: 'a'.repeat(40) });
+  assert.equal(idle.rejected, undefined, 'the owner is recorded before the implement segment starts');
+  assert.equal(idle.run.build_owner, 'deep-review');
+  const started = machine.transition(idle.state, { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-3c4d' });
+  assert.equal(started.run.build_owner, 'deep-review', 'the owner survives the start of the implement segment');
+  const stopped = machine.transition(started.state, { kind: 'close', outcome: 'stopped' });
+  assert.equal(machine.transition(stopped.state, { kind: 'build_owner', value: 'build' }).run.build_owner, 'build', 'an explicit later value replaces it');
+  assert.equal(machine.transition(stopped.state, { kind: 'build_reset' }).run.build_owner, '');
+  assert.match(machine.transition(stopped.state, { kind: 'build_owner', value: 'review' }).rejected, /build_owner must be build or deep-review/);
+});
+
 test('the build commit fields take only a full commit id', () => {
   assert.match(run(start, { kind: 'build_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
   assert.match(run(start, { kind: 'build_dir' }).rejected, /build directory required/);
