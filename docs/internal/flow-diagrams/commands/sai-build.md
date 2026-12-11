@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
+| Size | Always loaded: 183.1k; with every on-demand file: 314.1k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-review-checkpoint.md`, `publication.md` |

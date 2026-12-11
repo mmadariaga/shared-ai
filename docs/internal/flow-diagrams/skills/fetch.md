@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill |
+| Size | Always loaded: 11.7k; with every on-demand file: 11.7k. |
 | Sources | `skills/claude/fetch/SKILL.md` (Claude Code), `skills/opencode/…` (opencode), tool `skills/universal/fetch/fetch.js` |
 | Loaded by | Every SAI wrapper, before any `@sai/` directive |
 

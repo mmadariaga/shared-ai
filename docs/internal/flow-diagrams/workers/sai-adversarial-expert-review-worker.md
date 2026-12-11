@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
+| Size | Always loaded: 9.3k; with every on-demand file: 9.3k. |
 | Card | `sai/commands/adversarial-expert-review/worker.md` (its whole standing contract) |
 | Brief | `sai/commands/adversarial-expert-review/brief.md` (what the coordinator sends) |
 | Policy (coordinator side) | `sai/policies/adversarial-expert-review.md` |

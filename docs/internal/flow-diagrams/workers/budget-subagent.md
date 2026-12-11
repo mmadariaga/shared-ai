@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (single task) |
+| Size | Always loaded: 38.9k; with every on-demand file: 83.8k. |
 | Agent file | `agents/{harness}/budget-subagent.md` → `sai/policies/budget-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-subagent/SKILL.md`, loaded through [budget](../skills/budget.md) |
 

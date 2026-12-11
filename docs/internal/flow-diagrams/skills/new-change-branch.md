@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill |
+| Size | Always loaded: 8.3k; with every on-demand file: 8.3k. |
 | Source | `skills/universal/new-change-branch/SKILL.md` |
 | Tool | `sai/tools/new-change-branch.js` (`inspect`, `name`, `base`, `create`) |
 | User page | [`docs/commands/new-change-branch.md`](../../../commands/new-change-branch.md) |

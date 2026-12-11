@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
+| Size | Always loaded: 115.9k; with every on-demand file: 305.1k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |

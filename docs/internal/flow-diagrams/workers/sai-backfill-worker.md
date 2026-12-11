@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
+| Size | Always loaded: 84.3k; with every on-demand file: 142.2k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; `/sai-backfill`, `/sai-archive` *(not yet diagrammed)* |

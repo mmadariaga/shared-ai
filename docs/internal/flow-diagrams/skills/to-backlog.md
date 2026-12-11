@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-backlog`) |
+| Size | Always loaded: 12.6k; with every on-demand file: 12.6k. |
 | Sources | `skills/universal/to-backlog/SKILL.md`, `create.md`, `update.md`, `slice-set.md`, `prepare-temp.md`, `publication-recovery.md`, `providers/` |
 | Tool | `sai/tools/to-backlog.js` (proposal, publish, recover, `inspect-assignment`, `propose-assignment`, …) |
 | Wrappers | `commands/{claude,opencode}/to-backlog.md` |

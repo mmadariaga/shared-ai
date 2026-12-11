@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
+| Size | Always loaded: 18.6k; with every on-demand file: 73.0k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |

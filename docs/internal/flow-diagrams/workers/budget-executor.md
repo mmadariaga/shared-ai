@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
+| Size | Always loaded: 40.0k; with every on-demand file: 84.9k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |

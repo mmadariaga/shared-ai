@@ -422,6 +422,28 @@ function relLink(page, target) {
   return path.posix.relative(path.posix.dirname(page), target);
 }
 
+// Thousands of characters always loaded, and with every on-demand file, of a parsed tree.
+function totals(nodes) {
+  const sum = (list) => list.reduce((acc, n) => acc + Number(n.size.slice(0, -1)), 0);
+  const files = nodes.filter((n) => n.kind === 'file');
+  return { always: sum(files.filter((n) => !n.conditional)), all: sum(files) };
+}
+
+// The header-table value of a page's size, the same totals its Load tree states.
+function sizeLine(page) {
+  const { always, all } = totals(loadTree(PAGE_ROOTS[page]).lines.map(parseTreeLine));
+  return `Always loaded: ${always.toFixed(1)}k; with every on-demand file: ${all.toFixed(1)}k.`;
+}
+
+// Writes the "| Size | … |" row right after the "| Kind | … |" row of the header table.
+function withSizeRow(page, text) {
+  const lines = text.split('\n').filter((line) => !/^\| Size \|/.test(line));
+  const kind = lines.findIndex((line) => /^\| Kind \|/.test(line));
+  if (kind < 0) return lines.join('\n');
+  lines.splice(kind + 1, 0, `| Size | ${sizeLine(page)} |`);
+  return lines.join('\n');
+}
+
 const LAZY_STYLE = 'stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px';
 
 // The full "## Load tree" section of a page.
@@ -429,8 +451,7 @@ function loadSection(page) {
   const repoRoot = PAGE_ROOTS[page];
   const { summary, lines } = loadTree(repoRoot);
   const nodes = lines.map(parseTreeLine);
-  const always = nodes.filter((n) => !n.conditional && n.kind === 'file').reduce((sum, n) => sum + Number(n.size.slice(0, -1)), 0);
-  const all = nodes.filter((n) => n.kind === 'file').reduce((sum, n) => sum + Number(n.size.slice(0, -1)), 0);
+  const { always, all } = totals(nodes);
 
   const ids = new Map();
   nodes.forEach((n, i) => ids.set(i, `N${i}`));
@@ -613,7 +634,7 @@ function withLoadSection(page, text) {
 function render(page) {
   const original = fs.readFileSync(path.join(DIAGRAMS, page), 'utf8');
   const sized = sizeFileNames(page, original);
-  const withTree = PAGE_ROOTS[page] ? withLoadSection(page, sized.text) : sized.text;
+  const withTree = PAGE_ROOTS[page] ? withSizeRow(page, withLoadSection(page, sized.text)) : sized.text;
   return { text: markLinks(page, withTree), problems: sized.problems };
 }
 

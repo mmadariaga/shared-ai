@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan`, or a subagent created by the `/sai-explore` Plan - Unattended route |
+| Size | Always loaded: 115.1k; with every on-demand file: 304.3k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Agent file (subagent mode) | `sai-plan-coordinator`, materialized from the manifest `worker-matrix` |

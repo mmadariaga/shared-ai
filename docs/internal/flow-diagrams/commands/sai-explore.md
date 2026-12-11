@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
+| Size | Always loaded: 92.5k; with every on-demand file: 227.8k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |

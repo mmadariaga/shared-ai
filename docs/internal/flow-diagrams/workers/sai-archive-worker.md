@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
+| Size | Always loaded: 74.9k; with every on-demand file: 132.8k. |
 | Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 and final commit; `/sai-archive` *(not yet diagrammed)* |

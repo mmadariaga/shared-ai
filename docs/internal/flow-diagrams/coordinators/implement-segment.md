@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
+| Size | Always loaded: 160.6k; with every on-demand file: 217.9k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; `/sai-deep-review` *(not yet diagrammed)* as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (always), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |

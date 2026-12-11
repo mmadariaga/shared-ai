@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
+| Size | Always loaded: 24.9k; with every on-demand file: 24.9k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design,tasks}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |

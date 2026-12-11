@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-pr`) |
+| Size | Always loaded: 21.1k; with every on-demand file: 21.1k. |
 | Sources | `skills/universal/to-pr/SKILL.md`, `description-format.md`, `providers/` |
 | Tool | `sai/tools/to-pr.js` (`collect`, `resolve`, `destination`, `query`, `push-query`, `push`, `prepare`, `publish`, `recover`, `resume`, `plan-query`, `plan-commit`) |
 | Wrappers | `commands/{claude,opencode}/to-pr.md` |

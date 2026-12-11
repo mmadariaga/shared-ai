@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/from-backlog`) |
+| Size | Always loaded: 5.0k; with every on-demand file: 5.0k. |
 | Sources | `skills/universal/from-backlog/SKILL.md`, `providers/registry.json` + provider references |
 | Tool | `sai/tools/from-backlog.js` (`resolve`, provider read operations) |
 | Wrappers | `commands/{claude,opencode}/from-backlog.md` (read the SKILL.md and follow it) |

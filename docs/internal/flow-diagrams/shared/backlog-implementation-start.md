@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared policy flow (no command, coordinator, worker, or skill of its own) |
+| Size | Always loaded: 11.5k; with every on-demand file: 11.5k. |
 | Source | `sai/policies/backlog-implementation-start.md` |
 | Runs | in the user-facing coordinator, right before the first implementation worker |
 | Tool | `to-backlog.js` with the installed `to-backlog/providers/registry.json` ([to-backlog](../skills/to-backlog.md), tool only, no skill flow) |

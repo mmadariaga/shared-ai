@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
+| Size | Always loaded: 47.8k; with every on-demand file: 95.7k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |

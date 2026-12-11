@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill (router to binding skills) |
+| Size | Always loaded: 0.6k; with every on-demand file: 0.6k. |
 | Sources | `skills/universal/budget/SKILL.md`, `skills/universal/budget-ro/SKILL.md` |
 | Binding skills | `skills/{claude,opencode}/budget-{explorer,executor,subagent}/SKILL.md` |
 

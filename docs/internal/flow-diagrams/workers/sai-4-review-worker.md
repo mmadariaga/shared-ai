@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
+| Size | Always loaded: 25.9k; with every on-demand file: 70.8k. |
 | Card | `sai/commands/review/worker.md` → `sai/commands/review/steps/common.md` |
 | Step files | `review/steps/establish-diff-scope.md`, `resolve-review-analysis.md`, `close-review-outcome.md` (pointers from the review step machine; review mode only) |
 | Binding | `sai/orchestration/workers/bindings/review-worker.md` |

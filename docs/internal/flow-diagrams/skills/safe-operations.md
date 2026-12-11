@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill (guardrail, no flow of its own) |
+| Size | Always loaded: 2.0k; with every on-demand file: 2.0k. |
 | Source | `skills/universal/safe-operations/SKILL.md` |
 
 ## Role

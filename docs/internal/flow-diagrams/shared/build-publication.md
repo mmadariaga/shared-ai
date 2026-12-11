@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared satellite flow (no command, coordinator, worker, or skill of its own) |
+| Size | Always loaded: 5.7k; with every on-demand file: 5.7k. |
 | Source | `sai/commands/build/publication.md` |
 | Runs | in the caller's session, unattended: it asks nothing and never stops the run |
 | Skill | [to-pr](../skills/to-pr.md) § 5 Unattended publication, through `sai/tools/to-pr.js` |

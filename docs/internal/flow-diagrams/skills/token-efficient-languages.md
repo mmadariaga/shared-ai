@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill (contract, no flow) |
+| Size | Always loaded: 0.9k; with every on-demand file: 0.9k. |
 | Source | `skills/universal/token-efficient-languages/SKILL.md` |
 | Loaded by | `sai/policies/remember.md` (so every card that fetches it), [`budget-ro`](budget.md) |
 

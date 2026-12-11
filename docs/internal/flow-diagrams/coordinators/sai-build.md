@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
+| Size | Always loaded: 182.3k; with every on-demand file: 313.3k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-review-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
