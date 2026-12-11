@@ -31,15 +31,15 @@ Choose the `/sai-plan` and design-worker models for planning quality and the
 `/sai-build` coordinator for orchestration, test arbitration, and evidence-based
 corrections to the plan. GREEN needs to follow the resulting contracts. These
 roles do not imply a strict capability ranking: Claude Code's defaults use
-Sonnet/high for `/sai-plan` and the design worker and Opus/medium for `/sai-build`. Validate a model mix on your project
+Haiku/high for `/sai-plan`, `/sai-build`, and the design worker, and Opus/medium
+for the expert worker. Validate a model mix on your project
 rather than treating model families and effort levels as one ordered scale.
 
 The recommended setup puts low-cost models on every role and an advanced model only
 on `sai-expert-worker`, the expert agent that takes ownership of
 the result at the end of explore, plan, and build (see the
 [cost strategy](../README.md#cheap-draft-expert-finish)). The distributed
-`[sai-default]-` presets follow it; the shipped defaults below and the Claude Code
-defaults do not.
+`[sai-default]-` presets and the shipped defaults of both harnesses follow it.
 
 ## Full opencode defaults
 
@@ -62,8 +62,8 @@ defaults do not.
       ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-red-worker             Medium   ↑           opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-green-worker           Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/gpt-5.6-luna (max)
-      WORKER        sai-expert-worker  Medium  ↑↑↑  opencode-go/gpt-5.6-luna (max)
+      WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-expert-worker  Medium  ↑↑↑  opencode-go/glm-5.3 (max)
 
       ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-5-security-worker        Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
@@ -85,15 +85,13 @@ defaults do not.
       UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
-Claude Code's shipped defaults: Sonnet for `/sai-plan`, the plan coordinator, and
-the spec and design workers; Opus for demanding coordination and review roles,
-including the technical audit workers; and Haiku for the generic helpers, RED
-and GREEN workers, commit and archive workers, and status and worktree utilities.
-These are starting points, not a guarantee for every project; test alternatives
-on your own work before switching the whole pipeline. The `[sai-default]-Claude.json`
-preset is a low-cost alternative: Haiku for every role (medium effort for light
-roles, high for the rest) and Opus at medium effort for the adversarial expert
-review worker.
+Claude Code's shipped defaults are the values of the `[sai-default]-Claude.json`
+preset: Haiku for every command and worker, at medium effort for the light roles
+(budget agents, the build RED worker, commit and archive, status and
+worktree utilities) and high effort for the rest, and Opus at medium effort for
+the adversarial expert review worker. These are starting points, not a guarantee
+for every project; test alternatives on your own work before switching the whole
+pipeline.
 
 ## Keeping your configuration
 

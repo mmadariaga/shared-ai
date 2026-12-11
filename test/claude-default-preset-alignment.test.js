@@ -8,38 +8,38 @@ const crypto = require('node:crypto');
 const { expandInstallManifest } = require('../bin/install-manifest');
 
 const repoRoot = path.resolve(__dirname, '..');
-// Shipped Claude Code defaults, pinned per role. The distributed presets are alternatives, not this table.
+// Shipped Claude Code defaults, pinned per role. They equal the values of sai/presets/claude/[sai-default]-Claude.json.
 const preset = {
   'agent:budget-executor': { model: 'haiku', effort: 'medium' },
   'agent:budget-explorer': { model: 'haiku', effort: 'medium' },
   'agent:budget-subagent': { model: 'haiku', effort: 'medium' },
-  'command:sai-explore': { model: 'opus', effort: 'medium' },
-  'worker:sai-direct-build-worker': { model: 'sonnet', effort: 'high' },
-  'worker:sai-1-spec-proposal-worker': { model: 'sonnet', effort: 'high' },
-  'command:sai-plan': { model: 'sonnet', effort: 'high' },
-  'worker:sai-2-design-worker': { model: 'sonnet', effort: 'high' },
-  'worker:sai-2-red-worker': { model: 'sonnet', effort: 'high' },
+  'command:sai-explore': { model: 'haiku', effort: 'high' },
+  'worker:sai-direct-build-worker': { model: 'haiku', effort: 'high' },
+  'worker:sai-1-spec-proposal-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-plan': { model: 'haiku', effort: 'high' },
+  'worker:sai-2-design-worker': { model: 'haiku', effort: 'high' },
+  'worker:sai-2-red-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-expert-worker': { model: 'opus', effort: 'medium' },
-  'worker:sai-plan-coordinator': { model: 'sonnet', effort: 'high' },
-  'command:sai-build': { model: 'opus', effort: 'medium' },
-  'command:sai-direct-build': { model: 'opus', effort: 'medium' },
+  'worker:sai-plan-coordinator': { model: 'haiku', effort: 'high' },
+  'command:sai-build': { model: 'haiku', effort: 'high' },
+  'command:sai-direct-build': { model: 'haiku', effort: 'high' },
   'worker:sai-3-red-worker': { model: 'haiku', effort: 'medium' },
-  'worker:sai-3-green-worker': { model: 'haiku', effort: 'xhigh' },
-  'command:sai-deep-review': { model: 'opus', effort: 'medium' },
-  'worker:sai-4-review-worker': { model: 'opus', effort: 'medium' },
-  'worker:sai-5-security-worker': { model: 'opus', effort: 'medium' },
-  'worker:sai-6-performance-worker': { model: 'opus', effort: 'medium' },
-  'worker:sai-7-accessibility-worker': { model: 'opus', effort: 'medium' },
-  'command:sai-backfill': { model: 'sonnet', effort: 'high' },
-  'worker:sai-backfill-worker': { model: 'opus', effort: 'medium' },
-  'command:sai-archive': { model: 'sonnet', effort: 'high' },
+  'worker:sai-3-green-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-deep-review': { model: 'haiku', effort: 'high' },
+  'worker:sai-4-review-worker': { model: 'haiku', effort: 'high' },
+  'worker:sai-5-security-worker': { model: 'haiku', effort: 'high' },
+  'worker:sai-6-performance-worker': { model: 'haiku', effort: 'high' },
+  'worker:sai-7-accessibility-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-backfill': { model: 'haiku', effort: 'high' },
+  'worker:sai-backfill-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-archive': { model: 'haiku', effort: 'medium' },
   'worker:sai-archive-worker': { model: 'haiku', effort: 'medium' },
-  'command:sai-merge': { model: 'opus', effort: 'medium' },
-  'worker:sai-merge-worker': { model: 'opus', effort: 'medium' },
-  'command:sai-commit': { model: 'sonnet', effort: 'high' },
+  'command:sai-merge': { model: 'haiku', effort: 'high' },
+  'worker:sai-merge-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-commit': { model: 'haiku', effort: 'medium' },
   'worker:sai-commit-worker': { model: 'haiku', effort: 'medium' },
-  'utility:sai-retire-docs': { model: 'opus', effort: 'medium' },
-  'utility:sai-retrospective': { model: 'opus', effort: 'medium' },
+  'utility:sai-retire-docs': { model: 'haiku', effort: 'high' },
+  'utility:sai-retrospective': { model: 'haiku', effort: 'high' },
   'utility:sai-status': { model: 'haiku', effort: 'medium' },
   'utility:sai-worktree': { model: 'haiku', effort: 'medium' },
 };
@@ -117,5 +117,5 @@ test('generated opencode agents, command wrappers, and configuration match the c
   ]).filter(([name]) => /^(agents|commands|config)\//.test(name))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   assert.equal(output.length, 39);
-  assert.equal(hash(JSON.stringify(output)), '0d223dd58f41a24a80cf91995af281346140e3d150978f36b40ee41f15d1548d');
+  assert.equal(hash(JSON.stringify(output)), '723bbf1c80fdc5a75541a2b2448af2908020e610a1819774b4e918c2ac383d7a');
 });

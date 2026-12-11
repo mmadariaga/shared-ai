@@ -7,23 +7,23 @@ TBD - created by archiving change update-claude-factory-models-efforts. Update P
 
 ### Requirement: Reasoning worker seed defaults
 
-The worker-matrix Claude Code seeds for sai-2-design-worker and sai-direct-build-worker SHALL declare model sonnet with effort high. The sai-3-green-worker seed SHALL declare model haiku with effort xhigh. The sai-backfill-worker and sai-merge-worker seeds SHALL declare model opus with effort medium. These settings SHALL match the corresponding worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js`.
+The worker-matrix Claude Code seeds for sai-2-design-worker and sai-direct-build-worker SHALL declare model haiku with effort high. The sai-3-green-worker seed SHALL declare model haiku with effort high. The sai-backfill-worker and sai-merge-worker seeds SHALL declare model haiku with effort high. These settings SHALL match the corresponding worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js` and in `sai/presets/claude/[sai-default]-Claude.json`.
 
 #### Scenario: Reasoning worker seed is observed
 - **WHEN** the installer reads the sai-backfill-worker claudeAgent entry from sai/install-manifest.json
-- **THEN** it materializes model opus with effort medium
+- **THEN** it materializes model haiku with effort high
 
 #### Scenario: Design and direct implementation worker seeds are observed
 - **WHEN** the installer materializes the Claude Code sai-2-design-worker and sai-direct-build-worker agents from the worker matrix
-- **THEN** both agents declare model sonnet with effort high
+- **THEN** both agents declare model haiku with effort high
 
 #### Scenario: GREEN worker seed is observed
 - **WHEN** the installer materializes the Claude Code sai-3-green-worker agent from the worker matrix
-- **THEN** it declares model haiku with effort xhigh
+- **THEN** it declares model haiku with effort high
 
 #### Scenario: Merge worker seed is observed
 - **WHEN** the installer materializes the Claude Code sai-merge-worker agent from the worker matrix
-- **THEN** it declares model opus with effort medium
+- **THEN** it declares model haiku with effort high
 
 ### Requirement: Balanced worker seed defaults
 
@@ -39,11 +39,11 @@ The worker-matrix Claude Code seeds for sai-commit-worker, sai-archive-worker, a
 
 ### Requirement: Remaining worker seeds match the pinned defaults
 
-The worker-matrix Claude Code seed for sai-1-spec-proposal-worker SHALL declare model sonnet with effort high. The sai-4-review-worker seed SHALL declare model opus with effort medium. The sai-5-security-worker, sai-6-performance-worker, and sai-7-accessibility-worker seeds SHALL declare model opus with effort medium. These settings SHALL match their worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js`.
+The worker-matrix Claude Code seed for sai-1-spec-proposal-worker SHALL declare model haiku with effort high. The sai-4-review-worker seed SHALL declare model haiku with effort high. The sai-5-security-worker, sai-6-performance-worker, and sai-7-accessibility-worker seeds SHALL declare model haiku with effort high. These settings SHALL match their worker entries in the pinned default table in `test/claude-default-preset-alignment.test.js` and in `sai/presets/claude/[sai-default]-Claude.json`.
 
 #### Scenario: Spec proposal worker seed is observed
 - **WHEN** the installer materializes the Claude Code sai-1-spec-proposal-worker agent from the worker matrix
-- **THEN** it declares model sonnet with effort high
+- **THEN** it declares model haiku with effort high
 
 #### Scenario: Review correction worker seed is observed
 - **WHEN** the installer materializes the Claude Code worker agents from the worker matrix
@@ -51,4 +51,4 @@ The worker-matrix Claude Code seed for sai-1-spec-proposal-worker SHALL declare 
 
 #### Scenario: Implementation planning and audit worker seeds are observed
 - **WHEN** the installer materializes the Claude Code sai-4-review-worker, sai-5-security-worker, sai-6-performance-worker, and sai-7-accessibility-worker agents from the worker matrix
-- **THEN** all four agents declare model opus with effort medium, and no sai-3-implementation-worker agent is produced
+- **THEN** all four agents declare model haiku with effort high, and no sai-3-implementation-worker agent is produced

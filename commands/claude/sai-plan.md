@@ -1,7 +1,7 @@
 ---
 description: Plan a change in one run — the spec segment then the design segment from a change document, each segment checked, the whole plan reviewed once and committed locally, with no stop between segments.
 argument-hint: "[change document | --document-file <path> --document-hash <sha256> | change-name | issue-url] [--publish [yes|no|draft]] [--build-publish <yes|no|draft>] [--expert-review [no|auto|ask]]"
-model: sonnet
+model: haiku
 effort: high
 allowed-tools: {{capabilityAllowedTools}}
 ---
