@@ -32,13 +32,13 @@ flowchart TD
     subgraph WR["commands/{harness}/sai-explore.md"]
         W["<b>Wrapper</b><br/>InvocationEnvelope:<br/>command_name, arguments_value"]
     end
-    W --> F[["fetch skill"]]
+    W --> F[["🔗 fetch skill"]]
     F --> TA
     subgraph BODY["sai/commands/explore/body.md"]
         TA["<b>First step</b><br/>tool-access.md: check capability profile"]
         TA --> PR>"<b>§ Prerequisite checks</b><br/>prereqs.js inline, never delegated"]
         PR -->|verdict: halt| HALT["<b>§ Load receipt › ¶ Prerequisite halt</b><br/>print failed_check literal, close"]
-        PR -->|verdict: pass| BH["<b>§ Behaviors</b><br/>skills safe-operations, budget<br/>research → budget-explorer"]
+        PR -->|verdict: pass| BH["🔗 <b>§ Behaviors</b><br/>skills safe-operations, budget<br/>research → budget-explorer"]
         BH --> FT["<b>§ Fast-track token</b><br/>strip --fast-track"]
         FT --> OV{"<b>§ Retired overview option</b><br/>--overview-lang present?"}
         OV -->|yes| OVE["Validation error, stop"]
@@ -59,7 +59,7 @@ flowchart TD
         D3 --> D4{"<b>4. Outcome</b><br/>status"}
     end
     D4 -->|"not-issue / continue without import"| RUN
-    D4 -.->|imported| INTAKE[["steps/issue-intake.md (section 3)"]]
+    D4 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (section 3)"]]
     INTAKE --> RUN
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class INTAKE lazy
@@ -72,7 +72,8 @@ flowchart TD
 > issue intake → [section 3.2](#32-decisions-per-stage) ·
 > [safe-operations](../skills/safe-operations.md) · [budget](../skills/budget.md) ·
 > [budget-explorer](../workers/budget-explorer.md) (two-phase startup) ·
-> [budget-executor](../workers/budget-executor.md) (`investigation-batch.md`)
+> [budget-executor](../workers/budget-executor.md) (`investigation-batch.md`) ·
+> [section 3](#3-idea-stages-explore-idea1)
 
 ### Load tree
 
@@ -127,7 +128,7 @@ flowchart TD
     subgraph BODY["body.md"]
         S{"<b>§ Load receipt › ¶ Turn check</b><br/>run.exploration state"}
         S -->|active| R{"Receipt present?"}
-        R -->|no| L["Recovery load (section 1, no resets)"]
+        R -->|no| L["🔗 Recovery load (section 1, no resets)"]
     end
     S -->|paused / closed| NX["Not an explore turn:<br/>no contract, no load"]
     NX -.->|resume-explore| RES[["steps/resume.md<br/><b>§ Resume</b>: recovery load + intent=resume"]]
@@ -158,7 +159,8 @@ its stage. A user-invoked [to-backlog](../skills/to-backlog.md) capture is a
 scoped write exception of rule 1.
 
 > **Links:** [from-backlog](../skills/from-backlog.md) ·
-> [to-backlog](../skills/to-backlog.md)
+> [to-backlog](../skills/to-backlog.md) ·
+> [section 1](#1-load)
 
 ## 3. Idea stages (`explore-idea@1`)
 
@@ -218,7 +220,7 @@ flowchart TD
     GO -.->|yes| C2
     subgraph POCL["steps/poc-lane.md"]
         C2(["<b>¶ Stop 2 — candidate list agreement</b><br/>C1..Cn"]) --> ISO["<b>¶ Reversible isolation</b><br/>worktree.js create (sibling worktree)"]
-        ISO --> EX[["<b>¶ POC execution (pinned profile)</b><br/>sai-direct-build-worker --no-specs"]]
+        ISO --> EX[["🔗 <b>¶ POC execution (pinned profile)</b><br/>sai-direct-build-worker --no-specs"]]
         EX --> V{"<b>¶ Verdict</b><br/>Cn wins / none"}
         V --> M3(["<b>¶ Stop 3 — verdict menu</b><br/>Continue with Cn / Stay here"])
         M3 --> DQ(["<b>¶ Destroy question (every lane exit)</b><br/>Destroy / Keep the POC"])
@@ -236,7 +238,7 @@ flowchart TD
         I3["<b>¶ Implementation details stage</b><br/>I list, or proposed '- None'"] --> I3Q(["<b>¶ Display and question</b><br/>confirm I1..In"])
         I3Q --> LSS["<b>¶ Later native stage selector</b> (optional)"]
     end
-    LSS -->|next-step| CR[["Crystallize (section 4)"]]
+    LSS -->|next-step| CR[["🔗 Crystallize (section 4)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class LSS lazy
     style INTAKE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -245,7 +247,8 @@ flowchart TD
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md)
 > (POC execution, `--no-specs`) · [from-backlog](../skills/from-backlog.md) (one
-> source of the issue that issue intake reads)
+> source of the issue that issue intake reads) ·
+> [section 4](#4-crystallize)
 
 ## 4. Crystallize
 
@@ -296,11 +299,13 @@ flowchart TD
     HY -->|"ok, flagged lines"| HJ["<b>¶ Hygiene judgment</b><br/>verdicts file"] --> EM
     HY -->|ok| EM
     HY -->|"violation / invalid (≤ 2 retries)"| CLOSE
-    EM --> PTR --> PRINT --> ACT --> RS[["Route selection (section 5)"]]
+    EM --> PTR --> PRINT --> ACT --> RS[["🔗 Route selection (section 5)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class HJ lazy
     style ODF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
+
+> **Links:** [section 5](#5-route-selection)
 
 ## 5. Route selection
 
@@ -310,7 +315,7 @@ flowchart TD
         X{"<b>§ Expert review checkpoint</b><br/>1. The answer: expertReview.explore"}
         X -->|unset| XQ(["<b>2. The question</b>: review with an expert?"])
         X -->|"auto / ask"| XR
-        XQ -->|yes| XR["<b>3. The product · 4. The review</b><br/>sai-adversarial-expert-review-worker"]
+        XQ -->|yes| XR["🔗 <b>3. The product · 4. The review</b><br/>sai-adversarial-expert-review-worker"]
         XR --> XD{"<b>5. The decision</b><br/>keep correction?"}
         XD --> XA["<b>6. The amendment · 7. Close</b>"]
         X -->|no| R1
@@ -320,22 +325,22 @@ flowchart TD
         R1 --> R2C{"<b>¶ Round 2</b> applies?<br/>backlog = publish and no auto_approve"}
         R2C -->|yes| R2(["<b>1. Publication approval</b><br/>confirm / edit / cancel"])
         R2C -->|no| AR2
-        R2 --> AR2["<b>¶ After round 2, in dependency order</b><br/>1. Publication (to-backlog) · 2. Branch name<br/>3. Base preparation (new-change-branch) · 4. Assignment"]
+        R2 --> AR2["🔗 <b>¶ After round 2, in dependency order</b><br/>1. Publication (to-backlog) · 2. Branch name<br/>3. Base preparation (new-change-branch) · 4. Assignment"]
         AR2 --> PS{"backlog = publish-stop?"}
         PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route"]
         PS -->|no| GATE["<b>¶ Completion gate</b>"]
         GATE --> R3(["<b>§ Native route picker</b> (round 3)<br/>+ <b>§ Branch base question</b><br/>+ <b>§ Publication question</b><br/>+ <b>§ Direct Build continuation</b>"])
         R3 -->|"invalid / cancelled"| R3
         R3 --> AVA["<b>§ After a valid answer</b>"]
-        AVA --> BCP["<b>§ Branch creation point</b><br/>new-change-branch (local)"]
+        AVA --> BCP["🔗 <b>§ Branch creation point</b><br/>new-change-branch (local)"]
         BCP --> BSR["<b>§ Branch strategy record</b>"]
         BSR --> RC[("explore-slice@1 intent=route-choice")]
         RC --> RST["<b>§ Route start</b><br/>dispose explorers"]
         RST --> SEL{"<b>§ Selection and route state</b><br/>first pending slice; route?"}
-        SEL -->|Manual| MN["<b>¶ Post-Manual handoff and recommendation</b><br/>/sai-plan in a new chat"]
+        SEL -->|Manual| MN["🔗 <b>¶ Post-Manual handoff and recommendation</b><br/>/sai-plan in a new chat"]
     end
-    SEL -->|Plan - Unattended| PL[["steps/pipeline-plan-unattended.md (section 6)"]]
-    SEL -->|Direct Build - Unattended| DB[["steps/pipeline-direct-build.md (section 7)"]]
+    SEL -->|Plan - Unattended| PL[["🔗 steps/pipeline-plan-unattended.md (section 6)"]]
+    SEL -->|Direct Build - Unattended| DB[["🔗 steps/pipeline-direct-build.md (section 7)"]]
     MN -.->|sliced set| HW
     subgraph HWF["steps/handoff-warming.md"]
         HW{"<b>§ Whether to warm</b>"} --> HQ(["<b>§ Question</b>: interval, duration"]) --> HA["<b>§ Arm</b>"]
@@ -357,7 +362,8 @@ How the rounds drive the skills:
 
 > **Links:** [to-backlog](../skills/to-backlog.md) ·
 > [to-pr](../skills/to-pr.md) · [sai-adversarial-expert-review-worker](../workers/sai-adversarial-expert-review-worker.md) ·
-> [new-change-branch](../skills/new-change-branch.md) · routes → [section 6](#6-plan---unattended-route),
+> [new-change-branch](../skills/new-change-branch.md) ·
+> [`/sai-plan`](sai-plan.md) (Manual hand-off) · routes → [section 6](#6-plan---unattended-route),
 > [section 7](#7-direct-build---unattended-route)
 
 ## 6. Plan - Unattended route
@@ -429,7 +435,7 @@ flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md"]
         OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
         DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
-        SME --> CARD[["direct-build-coordinator.md"]]
+        SME --> CARD[["🔗 direct-build-coordinator.md"]]
         CARD --> TR["<b>¶ Terminal report</b>"]
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
@@ -466,4 +472,4 @@ Index of every node this page cites; each section also links its own at its foot
 | safe-operations skill | [skills/safe-operations.md](../skills/safe-operations.md) |
 | budget skill | [skills/budget.md](../skills/budget.md) |
 | token-efficient-languages skill | [skills/token-efficient-languages.md](../skills/token-efficient-languages.md) |
-| `/sai-plan` (Manual hand-off target) | [coordinators/sai-plan.md](../coordinators/sai-plan.md) (its card) |
+| `/sai-plan` (Manual hand-off target) | [commands/sai-plan.md](sai-plan.md) |

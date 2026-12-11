@@ -44,7 +44,8 @@ flowchart LR
     decision{"Decision"}
     ask(["User question (native picker)"])
     store[("sai-state machine / store")]
-    other[["Node with its own page"]]
+    other[["Sub-flow drawn elsewhere (this page or another card)"]]
+    linked["🔗 Box that links: a node with its own page, or a section of this page"]
     tool>"Deterministic tool (sai/tools/*.js)"]
     od["On-demand load (Fetch?)"]
     subgraph lazyfile["on-demand file (Fetch?)"]
@@ -68,6 +69,14 @@ flowchart LR
   Parts chain with `›` from outer to inner: `§ Load receipt › ¶ Turn check`. A
   `subgraph` frame names the file. The same markers apply in prose.
 - `section N` refers to a section of the diagram page itself, never of a card.
+- **🔗** opens the label of every flowchart box that links somewhere: a box that
+  names a node with its own page (a command, coordinator, worker, or skill), or
+  a box that points to `section N` of the page it is drawn on. GitHub renders
+  Mermaid boxes without links, so the link sits in the `> **Links:**` line of
+  that section: the other page, or an anchor to section N. A box never carries
+  🔗 for the page it is drawn on, except for one of its sections; the legend
+  above is exempt. The names that trigger it are the `PAGE_NAMES` table of
+  `test/flow-diagrams.test.js`; a new page adds its names there.
 - Edge labels name the condition or the event (`intent=…`, `next.follow`).
 - **On-demand loads:** a box or `subgraph` frame whose file or policy is loaded by
   a `Fetch?` line (or an equivalent conditional read) has a dashed orange border
@@ -85,6 +94,10 @@ when:
 - a page is missing from the index below;
 - a `§` marker names no Markdown heading, or a `¶` marker no bold lead, of any
   file under `sai/`, `skills/`, `commands/`, or `agents/` (a renamed section);
+- a flowchart box that names another page or `section N` of its own page does
+  not open with 🔗, or a box opens with 🔗 and links nowhere;
+- the section of a 🔗 box does not link the page that box names, or the anchor
+  of the `section N` it points to;
 - a Mermaid diagram does not parse (`mermaid` + `jsdom`, devDependencies).
 
 It does not check the Load trees: `fetch.js` resolves against the installed
@@ -94,6 +107,7 @@ roots, which CI does not have. Regenerate them by hand after a `Fetch` change.
 
 ### Commands
 - [sai-explore](commands/sai-explore.md)
+- [sai-plan](commands/sai-plan.md)
 
 ### Coordinators
 - [explore Direct Build coordinator](coordinators/explore-direct-build.md)

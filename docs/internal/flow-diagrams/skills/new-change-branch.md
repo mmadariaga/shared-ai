@@ -37,7 +37,7 @@ flowchart TD
 |---|---|---|
 | User | `/new-change-branch` | standalone |
 | [`/sai-explore`](../commands/sai-explore.md) | After round 2: **Prepare for a caller** (bases); round 3 base answer → supplied base at the branch creation point | `steps/route-selector.md` § Branch creation point, § Slice branch chain (`require_clean: true`) |
-| [`/sai-plan`](../coordinators/sai-plan.md) | Start-up questions of an issue URL run | `sai/commands/plan/issue-import.md` |
+| [`/sai-plan`](../commands/sai-plan.md) | Start-up questions of an issue URL run | `sai/commands/plan/issue-import.md` |
 
 ## Links
 

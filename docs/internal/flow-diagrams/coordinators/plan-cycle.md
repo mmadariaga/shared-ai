@@ -22,10 +22,12 @@ flowchart TD
     subgraph RS["cycle.md › § Run state › ¶ Opening the run"]
         SP[("spawn key plan-{name} → status")]
         SP --> K{"stage"}
-        K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["§ Resuming (section 4)"]]
+        K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)"]]
         K -->|"idle / completed / stopped,<br/>or dir outside temp root"| FR>"Fresh run<br/>temp-root.js mkdtemp → start<br/>transfer.js open → report dir"]
     end
 ```
+
+> **Links:** [section 4](#4-resuming)
 
 Whoever opened the run closes it. Inside `/sai-plan`, the plan coordinator opens
 it and each segment only emits `segment-start` and `segment-done`.
@@ -37,7 +39,7 @@ flowchart TD
     subgraph W["cycle.md › § The worker"]
         CR["Create the segment's worker once<br/>(binding named by the segment card), ready prompt only"]
         CR --> RDY{"event: ready?"}
-        RDY -->|no| OBS[["§ Obstacles (section 3)"]]
+        RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
         RDY -->|yes| PTR["¶ Pointers<br/>reset step machine → 'Active step: &lt;stage&gt; — follow &lt;next.follow&gt;'"]
         PTR --> MSG["¶ Reports<br/>first message opens with --report-dir;<br/>each message names {segment}-{k}.yaml"]
         MSG --> RCV>"transfer.js receive<br/>(¶ Undelivered reports: watch the directory)"]
@@ -50,7 +52,7 @@ flowchart TD
         ASM & CON --> MSG
         ST -->|"last step reported"| CHK
     end
-    CHK>"§ Mechanical checks<br/>through budget-executor"]
+    CHK>"🔗 § Mechanical checks<br/>through budget-executor"]
     CHK -->|fail| FIX["Fix message with the failing lines<br/>(an attempt of obstacle 'checks')"] --> CHK
     CHK -->|pass| CL["§ Closing the run<br/>dispose worker → segment-done"]
 ```
@@ -64,7 +66,8 @@ flowchart TD
   commit; the plan stage of the coordinator does both.
 
 > **Links:** [budget-executor](../workers/budget-executor.md) ·
-> [budget-explorer](../workers/budget-explorer.md) (research hand-over)
+> [budget-explorer](../workers/budget-explorer.md) (research hand-over) ·
+> [section 3](#3-obstacles)
 
 ## 3. Obstacles
 

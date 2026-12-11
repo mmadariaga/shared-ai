@@ -27,8 +27,8 @@ flowchart TD
     end
     S5 --> P1
     subgraph PH1["§ The segment › § Phase 1: the design"]
-        P1["Binding design-worker.md<br/>sai-2-design-worker (brief: research pointers)"]
-        P1 --> CYC[["plan segment cycle"]]
+        P1["🔗 Binding design-worker.md<br/>sai-2-design-worker (brief: research pointers)"]
+        P1 --> CYC[["🔗 plan segment cycle"]]
         CYC --> SD{"¶ Spec defects<br/>amend proposal/specs in place?"}
         SD --> DONE1["design.md + tasks.md"]
     end
@@ -36,7 +36,7 @@ flowchart TD
     SC -->|no| MC
     SC -->|yes| P2
     subgraph PH2["§ Phase 2: the plan tests"]
-        P2["Binding design-red-worker.md<br/>sai-2-red-worker · reset red-steps@1"]
+        P2["🔗 Binding design-red-worker.md<br/>sai-2-red-worker · reset red-steps@1"]
         P2 --> ACC>"¶ Acceptance (E3)<br/>run each step's tests: red by assertion?"]
         ACC --> MOD{"¶ Modified tests (E5)<br/>reason names a changed signature<br/>or MODIFIED/REMOVED scenario?"}
         MOD --> COV>"¶ Scenario coverage (E6)<br/>scenario-coverage.js change"]

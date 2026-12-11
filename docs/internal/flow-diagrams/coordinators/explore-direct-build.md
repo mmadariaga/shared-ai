@@ -36,14 +36,15 @@ flowchart TD
     end
     V -->|no| FM["<b>§ Obstacles</b>: force majeure"]
     RDY -->|no| FM
-    RDY -->|yes| S1[["§ The run (section 2)"]]
+    RDY -->|yes| S1[["🔗 § The run (section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class FM lazy
     style RSM stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
-> caller [`/sai-explore`](../commands/sai-explore.md#7-direct-build---unattended-route)
+> caller [`/sai-explore`](../commands/sai-explore.md#7-direct-build---unattended-route) ·
+> [section 2](#2-the-run)
 
 ## 2. The run
 
@@ -54,9 +55,9 @@ a hand-over.
 ```mermaid
 flowchart TD
     subgraph RUN["direct-build-coordinator.md › § The run"]
-        S1["<b>1. Implement</b><br/>backlog-implementation-start → base_sha, slice_snapshot<br/>→ sai-direct-build-worker"]
+        S1["🔗 <b>1. Implement</b><br/>backlog-implementation-start → base_sha, slice_snapshot<br/>→ sai-direct-build-worker"]
         S1 --> S2["<b>2. Functional review</b><br/>not run on this route"]
-        S2 --> G>"<b>2b. Suite gate › ¶ Command · ¶ Test set · ¶ Suite run</b><br/>test-select.js via budget-executor"]
+        S2 --> G>"🔗 <b>2b. Suite gate › ¶ Command · ¶ Test set · ¶ Suite run</b><br/>test-select.js via budget-executor"]
         G -->|"none: no test suite"| S3
         G -->|"<b>¶ Green</b>"| S3
         G -->|failures| CLS{"<b>¶ Classification</b><br/>flaky / pre-existing / new?"}
@@ -64,21 +65,21 @@ flowchart TD
         CLS -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
         S3{"<b>3. Sibling backfill preparation</b><br/>compose: no-specs eligible?"}
         S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md"]
-        S3 -->|no| BF["sai-backfill-worker prepares drafts"]
+        S3 -->|no| BF["🔗 sai-backfill-worker prepares drafts"]
         NSP --> S4
         BF --> S4>"<b>4. Spec review</b><br/>transfer.js verify, schema, scenario-preservation,<br/>backfill-draft-validation"]
         S4 --> S5{"<b>5. ADR/DDR pass</b><br/>routing test over Decisions"}
         S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> S6
         S5 -->|none| S6["<b>6. Backfill execution</b><br/>backfill writes the validated drafts"]
         S6 --> T1["<b>¶ Temporary commits</b>: stage one"]
-        T1 --> S6C[["<b>6c. Expert review</b> (section 3)"]]
+        T1 --> S6C[["🔗 <b>6c. Expert review</b> (section 3)"]]
         S6C --> T2["<b>¶ Temporary commits</b>: stage two<br/>only if the expert changed files"]
         T2 --> S6D>"<b>6d. Final verification</b><br/>related tests + one full suite"]
         S6D --> S7>"<b>7. Archive preparation</b><br/>archive-plan.js plan"]
         S7 --> S7B{"<b>7b. Prepare-time coverage check</b><br/>uncovered empty?"}
         S7B -->|no| FM2["Obstacle: no execute order"]
-        S7B -->|yes| S8["<b>8. Archive execution</b><br/>sai-archive-worker: sync, move, stage"]
-        S8 --> SQ["<b>¶ Final commit (squash)</b><br/>1. squash_from · 2. foreign index aside · 3. reset --soft base_sha<br/>4. message by archive worker · 5. git commit via budget-executor"]
+        S7B -->|yes| S8["🔗 <b>8. Archive execution</b><br/>sai-archive-worker: sync, move, stage"]
+        S8 --> SQ["🔗 <b>¶ Final commit (squash)</b><br/>1. squash_from · 2. foreign index aside · 3. reset --soft base_sha<br/>4. message by archive worker · 5. git commit via budget-executor"]
         SQ --> CF>"<b>¶ Closing footer</b><br/>archive-plan.js footer"]
     end
     CF --> CL
@@ -98,14 +99,15 @@ Step 1 assigns the linked issue through `backlog-implementation-start.md`
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
 > [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) ·
 > [budget-executor](../workers/budget-executor.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
-> [sai-archive-worker](../workers/sai-archive-worker.md)
+> [sai-archive-worker](../workers/sai-archive-worker.md) ·
+> [section 3](#3-expert-review-stage-step-6c)
 
 ## 3. Expert review stage (Step 6c)
 
 ```mermaid
 flowchart TD
     subgraph ER["direct-build-expert-review.md"]
-        WS["<b>§ Worker and scope</b><br/>sai-adversarial-expert-review-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
+        WS["🔗 <b>§ Worker and scope</b><br/>sai-adversarial-expert-review-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
         FR --> DC{"<b>2. Diff check</b> + <b>¶ Test check</b><br/>within run paths?"}
         DC --> RL["<b>3. Relay</b><br/>expert-change list → same implementer"]
         RL --> NR{"<b>4. Next round</b><br/>rejected changes and round < 3?"}

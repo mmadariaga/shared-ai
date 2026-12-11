@@ -29,14 +29,14 @@ flowchart TD
     end
     S6 --> SEG
     subgraph SG["spec/coordinator.md › § The segment"]
-        SEG["Binding spec-worker.md<br/>sai-1-spec-proposal-worker"] --> CYC[["plan segment cycle:<br/>pointers, reports, questions"]]
+        SEG["🔗 Binding spec-worker.md<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
         CYC --> MC>"¶ Mechanical checks<br/>openspec validate · check-delta-headers.js ·<br/>check-cited-paths.js sai-1"]
         MC --> DSA["¶ Decision-summary assumptions → assumptions.md"]
     end
     DSA --> CL
     subgraph C["spec/coordinator.md › § Close"]
         CL["Decision summary · consistency warnings ·<br/>assumptions · scope observations"]
-        CL --> LINE["Standalone: Spec done in … ·<br/>inside /sai-plan: no closing line"]
+        CL --> LINE["Standalone: Spec done in … ·<br/>inside a plan run: no closing line"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class HJ lazy

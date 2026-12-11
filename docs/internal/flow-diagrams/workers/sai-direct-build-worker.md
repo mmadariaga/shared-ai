@@ -24,7 +24,7 @@ flowchart TD
     T --> M{"First line"}
     M -->|"--direct-build"| VER{"--document-file + --document-hash<br/>verify?"}
     VER -->|no| F["failed, no changes"]
-    VER -->|yes| IMP["Implement from the document<br/>(section 2)"]
+    VER -->|yes| IMP["🔗 Implement from the document<br/>(section 2)"]
     M -->|"--direct-build --no-specs"| POC["POC: read/write only under --work-root<br/>(isolated worktree), nothing verified"]
     IMP --> REP["Terminal report:<br/>completed | failed | cancelled | needs_input<br/>+ changed_files union"]
     POC --> REP
@@ -37,6 +37,8 @@ flowchart TD
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class DR lazy
 ```
+
+> **Links:** [section 2](#2-implementation-scope)
 
 ## 2. Implementation scope
 

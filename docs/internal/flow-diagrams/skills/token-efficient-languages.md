@@ -15,11 +15,13 @@ in English. The project setting `explore.chatPublicLanguage` and
 ```mermaid
 flowchart LR
     RM["policies/remember.md"] --> TL["token-efficient-languages"]
-    BRO["budget-ro"] --> TL
+    BRO["🔗 budget-ro"] --> TL
     TL --> R1["1. Reason in English"]
     TL --> R2["2. Respond in user's language"]
     TL --> R3["3. Artifacts in English"]
 ```
+
+> **Links:** [budget-ro](budget.md)
 
 ## Callers
 

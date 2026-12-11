@@ -8,6 +8,7 @@
 | Agent file (subagent mode) | `sai-plan-coordinator`, materialized from the manifest `worker-matrix` |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
 | State machine | `plan-run@1`, session key `plan-{name}` |
+| Command page | [commands/sai-plan.md](../commands/sai-plan.md) (wrapper, standalone questions) |
 | User page | [`docs/commands/sai-plan.md`](../../../commands/sai-plan.md) |
 
 ## Role
@@ -23,19 +24,21 @@ is needed only for force majeure.
 ```mermaid
 flowchart TD
     IN["Invocation: arguments_value"] --> M{"First task line is<br/>--report-dir &lt;path&gt;?"}
-    M -->|no| STD["Standalone /sai-plan<br/>(main session, may ask the user)"]
+    M -->|no| STD["🔗 Standalone /sai-plan<br/>(main session, may ask the user)"]
     M -->|yes| SUB
     subgraph SM["coordinator.md › § Subagent mode"]
-        SUB["Created by /sai-explore Plan - Unattended"]
+        SUB["🔗 Created by /sai-explore Plan - Unattended"]
         SUB --> NH["¶ No human, one question<br/>every question → needs_input report"]
         NH --> SP["¶ Segment progress<br/>progress-sai-1.yaml, progress-sai-2.yaml<br/>(end turn; wait for 'Continue the run.')"]
         SP --> SC["¶ Close<br/>completed: closing_report + build_command"]
         SUB -.-> AB["¶ Abort<br/>dispose workers → cancelled"]
     end
-    STD & SUB --> START[["§ Start (section 2)"]]
+    STD & SUB --> START[["🔗 § Start (section 2)"]]
 ```
 
-> **Links:** caller [`/sai-explore`](../commands/sai-explore.md#6-plan---unattended-route)
+> **Links:** standalone [`/sai-plan`](../commands/sai-plan.md) ·
+> caller [`/sai-explore`](../commands/sai-explore.md#6-plan---unattended-route) ·
+> [section 2](#2-start-and-answers)
 
 ## 2. Start and answers
 
@@ -49,7 +52,7 @@ flowchart TD
         II --> S3{"3. What does openspec/changes/{name}/ hold?"}
         S3 -->|"proposal + specs, or skip_specs"| DONE1["Spec segment counts as done"]
         S3 -->|"nothing + document"| RUN1["Spec segment runs"]
-        S3 -->|"nothing + name / partial"| STOP["Cannot start /sai-plan … (end, nothing written)"]
+        S3 -->|"nothing + name / partial"| STOP["Cannot start … (end, nothing written)"]
         DONE1 & RUN1 --> S4[("4. Open the run<br/>plan-{name}, run dir, base.txt")]
         S4 --> S5["5. Start-up questions<br/>(standalone URL path only)"]
     end
@@ -59,7 +62,7 @@ flowchart TD
         ER --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun → ¶ The question"}
         PA --> REC[("plan-run@1 kind=publication")]
     end
-    REC --> SEG[["§ Segments (section 3)"]]
+    REC --> SEG[["🔗 § Segments (section 3)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class II,ER lazy
 ```
@@ -69,7 +72,8 @@ and nothing is asked.
 
 > **Links:** [from-backlog](../skills/from-backlog.md) (the URL import reuses its
 > provider registry) · [to-backlog](../skills/to-backlog.md) (`issue-import.md`
-> assignment, tool only)
+> assignment, tool only) ·
+> [section 3](#3-segments-and-plan-stage)
 
 ## 3. Segments and plan stage
 
@@ -77,10 +81,10 @@ and nothing is asked.
 flowchart TD
     subgraph SEGS["coordinator.md › § Segments"]
         G1{"1. Spec segment runs?"}
-        G1 -.->|yes| SPEC[["spec/coordinator.md"]]
+        G1 -.->|yes| SPEC[["🔗 spec/coordinator.md"]]
         G1 -->|counted as done| G2
         SPEC --> G2["2. Design segment"]
-        G2 -.-> DES[["design/coordinator.md"]]
+        G2 -.-> DES[["🔗 design/coordinator.md"]]
         DES --> G3["3. Plan stage"]
     end
     G3 --> T1
@@ -88,7 +92,7 @@ flowchart TD
         T1["1. Temporary commit T1<br/>docs(plan): temporary commit of the plan"]
         T1 --> X{"2. Expert review of the whole plan<br/>answer auto / ask?"}
         X -->|no| V
-        X -->|yes| XR["sai-adversarial-expert-review-worker<br/>mutations mode over the plan paths"]
+        X -->|yes| XR["🔗 sai-adversarial-expert-review-worker<br/>mutations mode over the plan paths"]
         XR --> REL["Changes → design worker: accept / reject"]
         REL --> RND{"round < 3 and<br/>rejected changes?"}
         RND -->|yes| XR
@@ -102,7 +106,7 @@ flowchart TD
     subgraph CLOSE["coordinator.md › § Close"]
         CL["¶ Telemetry"] --> BH["¶ Build hint<br/>/sai-build {name} {build_publish}"]
         BH --> PUB{"¶ Publication<br/>answer = yes?"}
-        PUB -.->|yes| PP[["plan/publication.md → to-pr § 5 (draft)"]]
+        PUB -.->|yes| PP[["🔗 plan/publication.md → to-pr § 5 (draft)"]]
         PUB -->|no| LINE["Closing line: Plan done in openspec/changes/{name}/ …"]
         PP --> LINE
     end
@@ -173,6 +177,7 @@ The segment cards' own trees are on their pages.
 
 | Node | Page |
 |---|---|
+| `/sai-plan` (standalone command) | [commands/sai-plan.md](../commands/sai-plan.md) |
 | `/sai-explore` (Plan - Unattended route) | [commands/sai-explore.md](../commands/sai-explore.md) |
 | Plan segment cycle | [coordinators/plan-cycle.md](plan-cycle.md) |
 | Spec segment | [coordinators/plan-spec-segment.md](plan-spec-segment.md) |

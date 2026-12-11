@@ -60,7 +60,7 @@ flowchart LR
 |---|---|---|
 | [`/sai-explore`](../commands/sai-explore.md) | A deferred `/from-backlog <url>` message runs under the explore contract; ending in a report is not *leaving* | `body.md` § Load receipt › ¶ Deferred messages, `instructions.md` rule 4 |
 | [`/sai-explore`](../commands/sai-explore.md) | Issue URL import reuses the tool and the registry, not the skill | `steps/issue-url-import.md` |
-| [`/sai-plan`](../coordinators/sai-plan.md) | Same reuse for an issue URL argument | `sai/commands/plan/issue-import.md` |
+| [`/sai-plan`](../commands/sai-plan.md) | Same reuse for an issue URL argument | `sai/commands/plan/issue-import.md` |
 | `/from-next-backlog-item` *(not yet diagrammed)* | Import continuation after its selector | `skills/universal/from-next-backlog-item/` |
 
 The loaded item then enters `/sai-explore` through `steps/issue-intake.md`

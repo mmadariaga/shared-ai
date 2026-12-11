@@ -14,12 +14,17 @@ contract. Each binding skill is documented on its agent's page.
 
 ```mermaid
 flowchart LR
-    B["budget"] --> BE[["budget-explorer binding"]]
-    B --> BX[["budget-executor binding"]]
-    B --> BS[["budget-subagent binding"]]
+    B["budget"] --> BE[["🔗 budget-explorer binding"]]
+    B --> BX[["🔗 budget-executor binding"]]
+    B --> BS[["🔗 budget-subagent binding"]]
     R["budget-ro"] --> BE
-    R --> TL[["token-efficient-languages"]]
+    R --> TL[["🔗 token-efficient-languages"]]
 ```
+
+> **Links:** [budget-explorer](../workers/budget-explorer.md) ·
+> [budget-executor](../workers/budget-executor.md) ·
+> [budget-subagent](../workers/budget-subagent.md) ·
+> [token-efficient-languages](token-efficient-languages.md)
 
 ## Callers
 

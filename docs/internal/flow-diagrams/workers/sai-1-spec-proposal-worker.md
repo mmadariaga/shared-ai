@@ -30,7 +30,7 @@ flowchart TD
     end
     OR --> RS
     subgraph STEPS["spec/steps/*.md (one per pointer)"]
-        RS["research.md<br/>§ Research guide → budget-explorer"] --> PR["proposal.md"]
+        RS["🔗 research.md<br/>§ Research guide → budget-explorer"] --> PR["proposal.md"]
         PR --> SP["specs.md<br/>§ Exact values in scenarios"]
         SP --> VA["validation.md<br/>§ Cited-path gate · § Completion"]
     end
