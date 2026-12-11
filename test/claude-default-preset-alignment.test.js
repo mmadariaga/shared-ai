@@ -19,7 +19,7 @@ const preset = {
   'command:sai-plan': { model: 'sonnet', effort: 'high' },
   'worker:sai-2-design-worker': { model: 'sonnet', effort: 'high' },
   'worker:sai-2-red-worker': { model: 'sonnet', effort: 'high' },
-  'worker:sai-expert-worker': { model: 'opus', effort: 'high' },
+  'worker:sai-expert-worker': { model: 'opus', effort: 'medium' },
   'worker:sai-plan-coordinator': { model: 'sonnet', effort: 'high' },
   'command:sai-build': { model: 'opus', effort: 'medium' },
   'command:sai-direct-build': { model: 'opus', effort: 'medium' },

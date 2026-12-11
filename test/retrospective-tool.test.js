@@ -936,7 +936,6 @@ test('changeNameFromArgs reads a name, a quoted name, or a block, and skips opti
   assert.equal(changeNameFromArgs('plan-change --fast-track'), 'plan-change');
   assert.equal(changeNameFromArgs('"quoted-change --supervised"'), 'quoted-change');
   assert.equal(changeNameFromArgs('--supervised\n## Ready to Propose\n\n**Change name**: block-change\n'), 'block-change');
-  assert.equal(changeNameFromArgs('--overview-lang Español named-change'), 'named-change');
   assert.equal(changeNameFromArgs(''), null);
   assert.equal(changeNameFromArgs('--fast-track'), null);
   assert.equal(changeNameFromArgs('Not A Name'), null);

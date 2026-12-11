@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 115.9k; with every on-demand file: 305.1k. |
+| Size | Always loaded: 115.7k; with every on-demand file: 304.8k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -22,7 +22,7 @@ only the standalone command does.
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 26.3k; with every on-demand file: 32.9k.
+**Prompts:** Always loaded: 26.1k; with every on-demand file: 32.7k.
 
 ```mermaid
 flowchart TD
@@ -30,8 +30,8 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["plan/coordinator.md (25.5k) › § Start"]
-        S1["1. Drop --fast-track / --supervised<br/>reject --overview-lang · take --publish,<br/>--build-publish, --expert-review"]
+    subgraph ST["plan/coordinator.md (25.3k) › § Start"]
+        S1["1. Drop --fast-track / --supervised<br/>take --publish, --build-publish,<br/>--expert-review"]
         S1 --> IN{"Input form?"}
         IN -->|"pasted document"| DOC["Change document"]
         IN -->|"--document-file + --document-hash"| DOC
@@ -63,7 +63,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 32.1k; with every on-demand file: 32.1k.
+**Prompts:** Always loaded: 31.9k; with every on-demand file: 31.9k.
 
 Standalone is the only mode that asks at the start. Every start question comes
 before the first worker; after it, only the `ask` answer adds one question in
@@ -88,7 +88,7 @@ flowchart TD
     end
     ASG --> ER
     BIS --> ER
-    subgraph ANS["plan/coordinator.md (25.5k)"]
+    subgraph ANS["plan/coordinator.md (25.3k)"]
         ER{"§ Expert review answer<br/>--expert-review → recorded → expertReview.plan"}
         ER -->|unresolved| ERQ(["Start question<br/>(adversarial-expert-review § The answer)<br/>No / auto / ask"])
         ER --> PA
@@ -115,7 +115,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 71.2k; with every on-demand file: 71.2k.
+**Prompts:** Always loaded: 71.0k; with every on-demand file: 71.0k.
 
 The run itself is the coordinator's, identical in both modes:
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage).
@@ -132,7 +132,7 @@ What changes standalone:
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan<br/>plan/coordinator.md (25.5k)<br/>plan/cycle.md (19.5k)
+    participant C as /sai-plan<br/>plan/coordinator.md (25.3k)<br/>plan/cycle.md (19.5k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.1k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.2k)
@@ -175,15 +175,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.9k; with every on-demand file: 305.1k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.7k; with every on-demand file: 304.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 305.0k chars
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.8k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
-  sai/commands/plan/coordinator.md  (25.5k)
+  sai/commands/plan/coordinator.md  (25.3k)
     sai/policies/public-chat.md  (7.1k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -210,7 +210,7 @@ commands/sai-plan.md  (0.8k)
       ? sai/policies/issue-format.md  (23.8k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
       ? sai/policies/block-hygiene-judgment.md  (3.9k)
-    ? sai/commands/design/coordinator.md  (15.6k)
+    ? sai/commands/design/coordinator.md  (15.5k)
       ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
     ? sai/policies/change-telemetry.md  (15.9k)
@@ -222,7 +222,7 @@ flowchart LR
     N0["commands/sai-plan.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/plan/coordinator.md (25.5k)<br/>plan card"]
+        N2["🔗 commands/plan/coordinator.md (25.3k)<br/>plan card"]
         N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -251,7 +251,7 @@ flowchart LR
         N26["policies/issue-format.md (23.8k)<br/>change document format"]
         N27["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N28["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]
-        N29["🔗 commands/design/coordinator.md (15.6k)<br/>design segment"]
+        N29["🔗 commands/design/coordinator.md (15.5k)<br/>design segment"]
         N30["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N31["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
         N32["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]

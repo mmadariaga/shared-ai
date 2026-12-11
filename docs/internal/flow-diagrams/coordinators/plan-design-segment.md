@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 148.4k; with every on-demand file: 158.2k. |
+| Size | Always loaded: 148.3k; with every on-demand file: 158.1k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -21,7 +21,7 @@ Invoking the segment approves the specs. No review round and no commit.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (15.6k) › § Start"]
+    subgraph ST["design/coordinator.md (15.5k) › § Start"]
         S1["1. Drop --fast-track / --supervised / --expert-review"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
         S2 -->|"none or several"| STOP2["🔗 Cannot start /sai-plan: … (end, nothing written)"]
         S2 --> S3{"3. proposal.md + specs/<br/>(or skip_specs)?"}
@@ -67,13 +67,13 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 148.4k; with every on-demand file: 158.2k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 148.3k; with every on-demand file: 158.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 158.2k chars
-sai/commands/design/coordinator.md  (15.6k)
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 158.1k chars
+sai/commands/design/coordinator.md  (15.5k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -96,7 +96,7 @@ sai/commands/design/coordinator.md  (15.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (15.6k)<br/>design segment"]
+    N0["commands/design/coordinator.md (15.5k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]

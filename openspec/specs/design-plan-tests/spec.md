@@ -67,12 +67,12 @@ Running `/sai-2-design` again on a change that already has `design.md` SHALL upd
 
 ### Requirement: The design command rejects unknown options
 
-`/sai-2-design` SHALL accept and ignore `--fast-track` and `--supervised`. Any other token that starts with `--`, `--overview-lang` included, SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
+`/sai-2-design` SHALL accept and ignore `--fast-track` and `--supervised`. Any other token that starts with `--` SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
 
 #### Scenario: The retired overview option is passed
 
-- **WHEN** `/sai-2-design` is invoked with `--overview-lang Spanish`
-- **THEN** it prints `Cannot start /sai-2-design: unknown option --overview-lang.` and writes nothing
+- **WHEN** `/sai-2-design` is invoked with `--unknown-flag Spanish`
+- **THEN** it prints `Cannot start /sai-2-design: unknown option --unknown-flag.` and writes nothing
 
 ### Requirement: design.md is reduced to the sections that have a consumer
 

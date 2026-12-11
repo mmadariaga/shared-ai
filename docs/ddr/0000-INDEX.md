@@ -38,7 +38,6 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0114 — The dispatch envelope is exactly two strings; progress-plan content never travels in it](./0114-progress-plan-never-transported-in-envelope.md)
 - [0117b — Target State relocates into design.md as the persisted authoritative snapshot](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md)
 - [0118b — Every generation is a recoverable two-phase transition with a persisted overview.state key](./0118b-every-generation-is-a-recoverable-two-phase-transition-with-a-persisted-overview-state-key.md)
-- [0123c — Overview language selection is invocation-scoped and never persisted](./0123c-invocation-scoped-overview-language-selection.md)
 - [0124b — Change Overview localization is limited to derived free-text prose](./0124b-change-overview-localizes-only-derived-prose.md)
 - [0125a — Overview generation preserves its lifecycle and result envelope](./0125a-overview-generation-lifecycle-and-result-envelope.md)
 - [0130 — Change Overview uses an exact approval-oriented nine-section surface](./0130-change-overview-exact-approval-section-surface.md)
@@ -58,7 +57,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0152 — Cause Locus gates eligibility; unresolved is not out-of-scope](./0152-cause-locus-gates-eligibility.md) — Refs 0151b
 - [0153 — Unclear Architecture Snapshot classification defaults to external](./0153-unclear-architecture-surface-defaults-to-external.md)
 - [0154 — Architecture Snapshot boundary split is prospective only](./0154-architecture-snapshot-boundary-split-is-prospective-only.md)
-- [0164 — A committed project setting is a read-only source for the overview-language gate](./0164-project-settings-answer-the-overview-language-gate-read-only.md) — **Amends** 0123c
+- [0165 — The overview-language option and setting are retired, not kept as no-ops](./0165-overview-language-option-and-setting-are-retired.md) — Supersedes 0164, Supersedes 0123c
 
 ### `/sai-3-implement`
 
@@ -131,7 +130,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0157 — Fast-lane validation and mutation stay in separate actors](./0157-fast-lane-validation-and-mutation-stay-in-separate-actors.md) — Refs adr:0172d
 - [0158 — The autofast implementer receives only the crystallized block](./0158-autofast-implementer-receives-only-the-block.md)
 - [0159 — Fast-lane selection consent pre-authorizes exactly one local commit](./0159-fast-lane-selection-pre-authorizes-one-local-commit.md) — Refs 0157, Refs 0052
-- [0164 — A committed project setting is a read-only source for the overview-language gate](./0164-project-settings-answer-the-overview-language-gate-read-only.md) — **Amends** 0123c
+- [0165 — The overview-language option and setting are retired, not kept as no-ops](./0165-overview-language-option-and-setting-are-retired.md) — Supersedes 0164, Supersedes 0123c
 
 ### `/sai-backfill`
 
@@ -310,6 +309,8 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 | [0150](./0150-mode-parameterized-at-fetch-site-not-detected.md) | amends | [0028](../adr/0028-gate-parameters-inline-at-fetch-site.md) |
 | [0151c](./0151c-external-findings-block-is-only-review-evidence.md) | amends | [0133b](./0133b-review-progress-is-evidence-only.md) |
 | [0164](./0164-project-settings-answer-the-overview-language-gate-read-only.md) | amends | [0123c](./0123c-invocation-scoped-overview-language-selection.md) |
+| [0165](./0165-overview-language-option-and-setting-are-retired.md) | supersedes | [0164](./0164-project-settings-answer-the-overview-language-gate-read-only.md) |
+| [0165](./0165-overview-language-option-and-setting-are-retired.md) | supersedes | [0123c](./0123c-invocation-scoped-overview-language-selection.md) |
 
 | [0160](./0160-multi-dispatcher-phases-validate-at-the-worker.md) | refs | [adr:0048](../adr/0048-single-source-fast-track-parse-in-body-file.md) |
 
@@ -322,3 +323,5 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0128 — Neutral root protocols and command cards](./0128-neutral-root-protocols-and-command-cards.md) — *Superseded by [0149](./archive/0149-orchestration-core-contracts-live-under-orchestration.md)* — placement rule only; its harness-neutral, phase-agnostic protocol decision remains in force
 - [0149 — The Orchestration Core contracts live under `sai/orchestration/`](./archive/0149-orchestration-core-contracts-live-under-orchestration.md) — *ARCHIVED to ./archive/ — premise missing: `command-runner.md` and `worker-core.md` were deleted by the legacy orchestration retirement*
 - [0016 — Accept double branch-selection prompt with the sibling spec](./archive/0016-accept-double-prompt-with-sibling-spec.md) — *ARCHIVED to ./archive/ — premise missing: the double prompt no longer exists and the `sai-implement-branch-prompt` capability spec is gone*
+- [0164 — A committed project setting is a read-only source for the overview-language gate](./0164-project-settings-answer-the-overview-language-gate-read-only.md) — *Superseded by [0165](./0165-overview-language-option-and-setting-are-retired.md)*
+- [0123c — Overview language selection is invocation-scoped and never persisted](./0123c-invocation-scoped-overview-language-selection.md) — *Superseded by [0165](./0165-overview-language-option-and-setting-are-retired.md)*

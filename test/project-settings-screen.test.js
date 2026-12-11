@@ -69,14 +69,14 @@ test('writer: editing a value keeps comments, foreign keys and every other byte'
 
 test('writer: a new key is added in place and ask is written as the string "ask"', () => {
   const directory = project(COMMENTED);
-  const result = writer.saveSettings(directory, { 'backlog.provider': 'ask', 'explore.overviewLanguage': 'none', 'explore.readyToProposeLanguage': 'english' }, { providerIds });
+  const result = writer.saveSettings(directory, { 'backlog.provider': 'ask', 'explore.readyToProposeLanguage': 'english' }, { providerIds });
   assert.equal(result.ok, true);
   const text = read(directory);
   assert.ok(text.startsWith(COMMENTED.slice(0, COMMENTED.indexOf('"gitlab"'))));
   assert.match(text, /"provider": "ask", \/\/ kept/);
   assert.match(text, /\/\/ provider note/);
   assert.match(text, /\/\/ foreign key/);
-  assert.deepEqual(writer.parseText(text).root.explore, { overviewLanguage: 'None', readyToProposeLanguage: 'English' });
+  assert.deepEqual(writer.parseText(text).root.explore, { readyToProposeLanguage: 'English' });
 });
 
 test('writer: the first save creates .sai and the settings file', () => {
@@ -131,12 +131,12 @@ test('writer: a write error leaves the file byte-identical', t => {
 
 test('writer: CRLF files keep CRLF in inserted text', () => {
   const directory = project('{\r\n  "backlog": {\r\n    "provider": "gitlab"\r\n  }\r\n}\r\n');
-  assert.equal(writer.saveSettings(directory, { 'explore.overviewLanguage': 'English' }, { providerIds }).ok, true);
+  assert.equal(writer.saveSettings(directory, { 'explore.chatPublicLanguage': 'English' }, { providerIds }).ok, true);
   assert.equal(read(directory).replace(/\r\n/g, '').includes('\n'), false);
 });
 
 test('E4: the Language settings submenu lists its three rows with today\'s value texts and no headers', async () => {
-  const directory = project('{"explore":{"overviewLanguage":"English"}}');
+  const directory = project('{"pr":{"language":"English"}}');
   const seen = [];
   const result = await editor(directory, [BACK], [], { seen }).runSection(LANGUAGE);
   assert.equal(result.status, 'back');
@@ -308,10 +308,10 @@ function projectWithLocal(base, local) {
 
 test('I4 and E8: the writer saves a key that the local file holds there and every other key to the base file', () => {
   const directory = projectWithLocal(COMMENTED, LOCAL_TEXT);
-  const result = writer.saveSettings(directory, { 'backlog.provider': 'azuredevops', 'explore.overviewLanguage': 'English' }, { providerIds });
+  const result = writer.saveSettings(directory, { 'backlog.provider': 'azuredevops', 'explore.chatPublicLanguage': 'English' }, { providerIds });
   assert.deepEqual(result, { ok: true, changed: true, files: ['.sai/settings.jsonc', '.sai/settings.local.jsonc'] });
   assert.equal(readLocal(directory), LOCAL_TEXT.replace('"github"', '"azuredevops"'));
-  assert.equal(read(directory), COMMENTED.replace(/\n\}\n$/, '\n  "explore": {\n    "overviewLanguage": "English"\n  },\n}\n'));
+  assert.equal(read(directory), COMMENTED.replace(/\n\}\n$/, '\n  "explore": {\n    "chatPublicLanguage": "English"\n  },\n}\n'));
 });
 
 test('I4: a local-only change leaves the base file untouched and an unheld key never creates the local file', () => {
@@ -328,11 +328,11 @@ test('I4: a local-only change leaves the base file untouched and an unheld key n
 });
 
 test('I4: an undefined value removes the key in place and an unparseable local file refuses the whole save', () => {
-  const directory = project('// top\n{\n  "explore": {\n    "chatPublicLanguage": "Euskara",\n    "overviewLanguage": "English" // tail\n  }\n}\n');
+  const directory = project('// top\n{\n  "explore": {\n    "chatPublicLanguage": "Euskara",\n    "readyToProposeLanguage": "English" // tail\n  }\n}\n');
   assert.equal(writer.saveSettings(directory, { 'explore.chatPublicLanguage': undefined }, { providerIds }).ok, true);
-  assert.equal(read(directory), '// top\n{\n  "explore": {\n    "overviewLanguage": "English" // tail\n  }\n}\n');
+  assert.equal(read(directory), '// top\n{\n  "explore": {\n    "readyToProposeLanguage": "English" // tail\n  }\n}\n');
   const broken = projectWithLocal(COMMENTED, '{ nope');
-  const result = writer.saveSettings(broken, { 'explore.overviewLanguage': 'English' }, { providerIds });
+  const result = writer.saveSettings(broken, { 'explore.readyToProposeLanguage': 'English' }, { providerIds });
   assert.equal(result.ok, false);
   assert.match(result.error, /settings\.local\.jsonc cannot be edited/);
   assert.equal(read(broken), COMMENTED);
@@ -378,14 +378,14 @@ test('E8: an override that is chosen back to the stored local value changes noth
 });
 
 test('I6: follow my language removes the chat language key and leaves the file otherwise intact', async () => {
-  const text = '{\n  "explore": {\n    "chatPublicLanguage": "Euskara", // pick\n    "overviewLanguage": "English"\n  }\n}\n';
+  const text = '{\n  "explore": {\n    "chatPublicLanguage": "Euskara", // pick\n    "readyToProposeLanguage": "English"\n  }\n}\n';
   const directory = project(text);
   const seen = [];
   await editor(directory, [pick('explore.chatPublicLanguage'), 'follow my language', BACK], [], { seen }).runSection(LANGUAGE);
   assert.ok(texts(seen[0]).includes('Chat language: Euskara'));
   assert.ok(texts(seen[2]).includes('Chat language: follow my language'));
-  assert.equal(read(directory), '{\n  "explore": {\n    "overviewLanguage": "English"\n  }\n}\n');
-  const absentText = '{\n  "explore": {\n    "overviewLanguage": "English"\n  }\n}\n';
+  assert.equal(read(directory), '{\n  "explore": {\n    "readyToProposeLanguage": "English"\n  }\n}\n');
+  const absentText = '{\n  "explore": {\n    "readyToProposeLanguage": "English"\n  }\n}\n';
   const absent = project(absentText);
   await editor(absent, [pick('explore.chatPublicLanguage'), 'follow my language', BACK]).runSection(LANGUAGE);
   assert.equal(read(absent), absentText);
