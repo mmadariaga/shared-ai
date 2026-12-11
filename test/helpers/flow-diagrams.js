@@ -66,6 +66,7 @@ const PAGE_NAMES = [
   [/\/sai-commit(?![\w-])|(?<![\w-])commit\/coordinator\.md/, 'commands/sai-commit.md'],
   [/sai-cache-warmer/, 'skills/sai-cache-warmer.md'],
   [/\/sai-worktree(?![\w-])|worktree\/body\.md/, 'commands/sai-worktree.md'],
+  [/\/sai-status(?![\w-])|status\/body\.md/, 'commands/sai-status.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -80,6 +81,7 @@ const PAGE_ROOTS = {
   'commands/sai-merge.md': 'commands/claude/sai-merge.md',
   'commands/sai-commit.md': 'commands/claude/sai-commit.md',
   'commands/sai-worktree.md': 'commands/claude/sai-worktree.md',
+  'commands/sai-status.md': 'commands/claude/sai-status.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
@@ -148,6 +150,7 @@ const PAGE_DIRS = {
   'commands/sai-merge.md': 'sai/commands/merge',
   'commands/sai-commit.md': 'sai/commands/commit',
   'commands/sai-worktree.md': 'sai/commands/worktree',
+  'commands/sai-status.md': 'sai/commands/status',
 };
 
 // Worker agent each materialized binding creates.
@@ -276,6 +279,8 @@ const ROLES = {
   'commands/commit/instructions.md': 'commit message steps',
   'commands/worktree/body.md': 'worktree card',
   'commands/worktree/instructions.md': 'worktree selector loop',
+  'commands/status/body.md': 'status card',
+  'policies/status-picker.md': 'change name or See all',
 };
 
 // The trigger of a conditional (Fetch?) edge, keyed "parent|child" by display name; "*|child" applies to
@@ -341,6 +346,7 @@ const TRIGGERS = {
   'commands/archive/coordinator.md|commands/archive/archive-commit-gate.instructions.md': 'CLI archive succeeded',
   'commands/merge/coordinator.md|orchestration/workers/bindings/merge-worker.md': 'first judgment step needs the worker',
   'commands/worktree/body.md|policies/obstacle-escalation.md': 'a stop on an error',
+  'commands/status/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/worktree/body.md|policies/tool-resolution.md': 'chat language read',
 };
 
