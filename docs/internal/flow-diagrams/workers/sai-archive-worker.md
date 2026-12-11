@@ -6,7 +6,7 @@
 | Size | Always loaded: 74.9k; with every on-demand file: 132.8k. |
 | Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
-| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 and final commit; `/sai-archive` *(not yet diagrammed)* |
+| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
 
 ## Role
 
@@ -21,10 +21,13 @@ commits.
 
 ```mermaid
 flowchart TD
-    R["ready"] --> ENV
+    R["ready"] --> LC
     subgraph AW["archive/worker.md (12.6k)"]
-        ENV{"§ Invocation<br/>first line?"}
-        ENV -->|"--archive-commit-message"| MS["§ Message stretch<br/>read git diff --cached → message under commit-rules<br/>(body lines + closing line given)"]
+        LC["§ Lifecycle<br/>strip --report-dir, keep it for every report"]
+        LC --> ENV{"§ Invocation<br/>first line?"}
+        ENV -->|"--archive-commit-message"| MS["🔗 § Message stretch (/sai-archive commit gate)<br/>read-only: git diff --cached → message under commit-rules<br/>(given body lines, given closing line last, no Closes of its own)"]
+        MS --> MD{"Staged diff supports a message?"}
+        MD -->|no| F
         ENV -->|"--direct-build-execute"| EX["§ Direct Build (unattended) execute continuation"]
         ENV -->|other| F["failed (altered envelope)"]
         EX --> VO{"Order complete, pending,<br/>drafts only for the 2 no-specs destinations?"}
@@ -32,11 +35,19 @@ flowchart TD
         VO -->|yes| PL>"Re-run archive-plan.js plan (read-only)<br/>fingerprint must match"]
         PL --> RUN["Sync specs, move to archive, stage owned paths<br/>(foreign-index-preservation)"]
     end
-    MS --> REP1["completed: summary = the full message"]
+    MD -->|yes| REP1["completed: summary = the full message, changed_files empty"]
     RUN --> REP2["completed: staged paths"]
 ```
 
-> **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+On the ordinary route the [`/sai-archive`](../commands/sai-archive.md)
+coordinator creates the worker at its post-archive commit gate (**§ Create a
+new commit**, step 3), only when none is alive, after it staged the plan's paths
+and the empty-index guard passed. The worker writes nothing and runs no git
+mutation there; the coordinator commits the returned `summary` with
+`git commit -F -`. An amend, a `Do nothing`, or a skipped gate creates no worker.
+
+> **Links:** [`/sai-archive`](../commands/sai-archive.md) ·
+> [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
 > [safe-operations](../skills/safe-operations.md)
 
 ## Load tree
@@ -127,4 +138,4 @@ flowchart LR
 |---|---|
 | Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
-| `/sai-archive` coordinator | *(not yet diagrammed)* |
+| `/sai-archive` (message stretch) | [commands/sai-archive.md](../commands/sai-archive.md) |

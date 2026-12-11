@@ -36,6 +36,7 @@ flowchart TD
 [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md), the
 [review segment](../coordinators/review-segment.md), the
 [audit cycle](../coordinators/audit-cycle.md), [`/sai-backfill`](../commands/sai-backfill.md),
+[`/sai-archive`](../commands/sai-archive.md),
 the [backlog implementation start](../shared/backlog-implementation-start.md) flow,
 [to-backlog](to-backlog.md), [to-pr](to-pr.md),
 [new-change-branch](new-change-branch.md).

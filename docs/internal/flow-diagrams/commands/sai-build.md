@@ -319,4 +319,4 @@ Index of every node this page cites; each section also links its own at its foot
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `/sai-plan` (writes the plan this command builds) | [commands/sai-plan.md](sai-plan.md) |
 | `/sai-deep-review` | [commands/sai-deep-review.md](sai-deep-review.md) |
-| `/sai-archive` | *(not yet diagrammed)* |
+| `/sai-archive` (the archive hint) | [commands/sai-archive.md](sai-archive.md) |

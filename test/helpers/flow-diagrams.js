@@ -59,6 +59,7 @@ const PAGE_NAMES = [
   [/\/sai-deep-review(?![\w-])/, 'commands/sai-deep-review.md'],
   [/\/sai-direct-build(?![\w-])|direct-build\/coordinator\.md/, 'commands/sai-direct-build.md'],
   [/\/sai-backfill(?![\w-])|backfill\/coordinator\.md/, 'commands/sai-backfill.md'],
+  [/\/sai-archive(?![\w-])|archive\/coordinator\.md/, 'commands/sai-archive.md'],
 ];
 
 // The installed instruction file each page maps: the root of its Load tree. A new page adds its root here.
@@ -69,6 +70,7 @@ const PAGE_ROOTS = {
   'commands/sai-deep-review.md': 'commands/claude/sai-deep-review.md',
   'commands/sai-direct-build.md': 'commands/claude/sai-direct-build.md',
   'commands/sai-backfill.md': 'commands/claude/sai-backfill.md',
+  'commands/sai-archive.md': 'commands/claude/sai-archive.md',
   'coordinators/explore-direct-build.md': 'sai/commands/explore/direct-build-coordinator.md',
   'coordinators/sai-plan.md': 'sai/commands/plan/coordinator.md',
   'coordinators/plan-cycle.md': 'sai/commands/plan/cycle.md',
@@ -130,6 +132,7 @@ const PAGE_DIRS = {
   'commands/sai-deep-review.md': 'sai/commands/deep-review',
   'commands/sai-direct-build.md': 'sai/commands/direct-build',
   'commands/sai-backfill.md': 'sai/commands/backfill',
+  'commands/sai-archive.md': 'sai/commands/archive',
 };
 
 // Worker agent each materialized binding creates.
@@ -247,6 +250,9 @@ const ROLES = {
   'commands/backfill/instructions.md': 'backfill phases',
   'commands/archive/instructions.md': 'archive plan tool',
   'commands/archive/retirement-declaration.md': 'retirement declaration',
+  'commands/archive/coordinator.md': 'archive card',
+  'commands/archive/archive-commit-gate.instructions.md': 'post-archive commit gate',
+  'policies/change-picker.md': 'resolve the change name',
 };
 
 // The trigger of a conditional (Fetch?) edge, keyed "parent|child" by display name; "*|child" applies to
@@ -308,6 +314,8 @@ const TRIGGERS = {
   'commands/implement/coordinator.md|policies/decision-record-creation.md': 'Close 3, invoked directly',
   'commands/audit/coordinator.md|policies/obstacle-escalation.md': 'an obstacle occurs',
   'commands/direct-build/coordinator.md|policies/adversarial-expert-review.md': 'Start 5, no argument or setting',
+  'commands/archive/coordinator.md|orchestration/workers/bindings/backfill-worker.md': 'CLI content failure with a cited header',
+  'commands/archive/coordinator.md|commands/archive/archive-commit-gate.instructions.md': 'CLI archive succeeded',
 };
 
 // --- installed mirror -------------------------------------------------------------------------------

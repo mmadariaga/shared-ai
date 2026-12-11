@@ -95,7 +95,7 @@ flowchart TD
     V4 --> CL
     subgraph CLS["backfill/coordinator.md (21.3k) › § Close"]
         CL["Close transfer + report dirs · remove validation projects"]
-        CL --> OUT["Summary · Backfill complete in openspec/changes/{name}/.<br/>§ Ready to Archive → /sai-archive {name}"]
+        CL --> OUT["🔗 Summary · Backfill complete in openspec/changes/{name}/.<br/>§ Ready to Archive → /sai-archive {name}"]
     end
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class V3 subagent
@@ -110,7 +110,8 @@ coordinator](../coordinators/explore-direct-build.md) drives that route (its Ste
 drafts with `materialize`.
 
 > **Links:** [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
-> [Direct Build coordinator](../coordinators/explore-direct-build.md)
+> [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+> [`/sai-archive`](sai-archive.md) (the handoff)
 
 ## Obstacles
 
@@ -234,4 +235,4 @@ flowchart LR
 | `sai-backfill-worker` | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
 | Direct Build coordinator (prepare and execute route) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
-| `/sai-archive` (the handoff) | *(not yet diagrammed)* |
+| `/sai-archive` (the handoff) | [commands/sai-archive.md](sai-archive.md) |
