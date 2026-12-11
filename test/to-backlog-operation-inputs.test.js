@@ -1,0 +1,44 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { dispatch } = require('../sai/tools/to-backlog');
+
+const root = path.join(__dirname, '..');
+const registryPath = path.join(root, 'skills/universal/to-backlog/providers/registry.json');
+
+function help(operation) {
+  const result = spawnSync(process.execPath, [path.join(root, 'sai/tools/to-backlog.js'), operation, registryPath, '--help'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, operation);
+  return JSON.parse(result.stdout);
+}
+
+test('the help of inspect-assignment lists its required input fields and an example', () => {
+  const block = help('inspect-assignment');
+  assert.ok(block.notes.includes('  required provider: registered provider id, such as `github`'));
+  assert.ok(block.notes.some(line => line.startsWith('  required reference: ')));
+  assert.ok(block.notes.some(line => line.startsWith('Example request: {"provider":')));
+});
+
+test('a field only one provider reads is listed as optional and names that provider', () => {
+  const line = help('query').notes.find(entry => entry.startsWith('  optional type: '));
+  assert.match(line, /Azure DevOps only/);
+});
+
+test('an unsupported dispatch names whether the provider is missing or the operation is', async () => {
+  const registry = { providers: [{ id: 'github', capabilities: ['query'], adapter: 'to-backlog-github.js', instructions: 'providers/github.md' }] };
+  assert.deepEqual(await dispatch('publish', { provider: 'github' }, registry, {}), { status: 'unsupported', provider: 'github', reason: 'capability-missing' });
+  assert.deepEqual(await dispatch('publish', { provider: 'jira' }, registry, {}), { status: 'unsupported', provider: 'jira', reason: 'provider-not-registered' });
+});
+
+test('the set operations list the fields their adapters read', () => {
+  const update = help('query-set-update').notes;
+  for (const field of ['origin', 'title', 'description', 'documents']) assert.ok(update.some(line => line.startsWith(`  required ${field}: `)), field);
+  assert.ok(!update.some(line => / baseline: /.test(line)));
+  const query = help('query-set').notes;
+  assert.ok(query.some(line => line.startsWith('  required description: ')));
+  assert.ok(query.some(line => line.startsWith('  optional origin_baseline: ')));
+  assert.ok(help('continue-set').notes.some(line => line.startsWith('  optional automatic_retry: ')));
+});

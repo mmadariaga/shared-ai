@@ -233,18 +233,18 @@ function parse(decl, argv) {
 }
 
 /**
- * The outcome of the guard for a call: `{ help, cause, subcommand, usage, examples }` when the call is
+ * The outcome of the guard for a call: `{ help, cause, subcommand, usage, notes, examples }` when the call is
  * `--help` (`help` true, no cause) or a wrong invocation, and null when it is well formed. Nothing is
  * written: a tool that answers through a return value (not through stdout) uses this directly.
  */
 function preflight(decl, argv) {
   if (helpRequested(argv)) {
     const subcommand = recognized(decl, argv);
-    return { help: true, cause: null, subcommand, ...fields(decl, subcommand) };
+    return { help: true, cause: null, subcommand, ...fields(decl, subcommand), notes: [...blockOf(decl, subcommand).notes] };
   }
   const problem = check(decl, argv);
   if (!problem) return null;
-  return { help: false, cause: problem.cause, subcommand: problem.subcommand, ...fields(decl, problem.subcommand) };
+  return { help: false, cause: problem.cause, subcommand: problem.subcommand, ...fields(decl, problem.subcommand), notes: [...blockOf(decl, problem.subcommand).notes] };
 }
 
 /**
@@ -258,7 +258,7 @@ function preflight(decl, argv) {
 function handle(decl, argv, { json = null, stdout = process.stdout, stderr = process.stderr } = {}) {
   const found = preflight(decl, argv);
   if (!found) return null;
-  if (json) stdout.write(`${JSON.stringify(json({ help: found.help, cause: found.cause, usage: found.usage, examples: found.examples }))}\n`);
+  if (json) stdout.write(`${JSON.stringify(json({ help: found.help, cause: found.cause, usage: found.usage, notes: found.notes, examples: found.examples }))}\n`);
   else if (found.help) stdout.write(`${render(decl, found.subcommand)}\n`);
   else stderr.write(`${render(decl, found.subcommand, found.cause)}\n`);
   return found.help ? 0 : 2;
