@@ -204,13 +204,18 @@ test('E8 fail/cancel and E9 already-running do not mark done', () => {
   assert.deepEqual(onArchive.state.done, ['a']);
 });
 
-test('slice.md and the explore instructions carry no next-slice or Plan route', () => {
-  const sliceStep = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'slice.md'), 'utf8');
+test('the explore instructions carry no next-slice or Plan route', () => {
   const instructions = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'instructions.md'), 'utf8');
-  assert.doesNotMatch(sliceStep, /next-slice/);
   assert.doesNotMatch(instructions, /next-slice/);
-  assert.doesNotMatch(sliceStep, /pipeline-plan-unattended/);
   assert.doesNotMatch(instructions, /pipeline-plan-unattended/);
+});
+
+test('the fallback pointer of an unknown stage is the route selector, never the retired slice step', () => {
+  const projected = slice.project({ stage: 'unknown-stage', set: ['a'], inventoryReady: true });
+  assert.equal(projected.next.follow, 'sai/commands/explore/steps/route-selector.md');
+  assert.match(projected.next.hint, /^load and follow /);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'sai-state', 'machines', 'explore-slice.js'), 'utf8');
+  assert.doesNotMatch(source, /steps\/slice\.md/);
 });
 
 test('a parked Direct Build slice rejects Plan and initial Direct Build selection', () => {
@@ -398,6 +403,14 @@ test('route-selector acknowledges NO_PENDING_SLICE as missing inventory without 
   assert.doesNotMatch(selector, /maps to neither route option is treated as \*\*Manual\*\*/i);
 });
 
+// The run view with its defaults: no answers, no withhold, no route request, no running slice.
+function runView(fields) {
+  return Object.assign({
+    publication: '', withheld: false, branch_strategy: '', continuation: '', route_requested: false,
+    set: [], active: null, pending: [], moves: [],
+  }, fields);
+}
+
 function finishDirectBuild(state) {
   let current = state;
   for (let i = 0; i < 3; i++) current = slice.transition(current, { intent: 'complete' }).state;
@@ -406,7 +419,8 @@ function finishDirectBuild(state) {
 
 test('auto-continue starts the next slice as Direct Build only after a clean Direct Build finish', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b', 'c'] });
-  const finished = finishDirectBuild(selectRoute(recorded.state, 'direct-build').state);
+  const answered = slice.transition(recorded.state, { intent: 'continuation', value: 'yes' }).state;
+  const finished = finishDirectBuild(selectRoute(answered, 'direct-build').state);
   assert.equal(finished.autoContinueReady, true);
   assert.equal(slice.transition(finished, { intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED',
     'a route intent still needs a fresh picker answer');
@@ -420,7 +434,8 @@ test('auto-continue starts the next slice as Direct Build only after a clean Dir
 });
 
 test('auto-continue is refused before any slice, after a park, and after re-crystallization', () => {
-  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
+  const inventory = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
+  const recorded = slice.transition(inventory.state, { intent: 'continuation', value: 'yes' });
   assert.equal(slice.transition(recorded.state, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 
   const started = selectRoute(recorded.state, 'direct-build');
@@ -432,29 +447,31 @@ test('auto-continue is refused before any slice, after a park, and after re-crys
   assert.equal(slice.transition(replaced, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 });
 
-test('auto-continue on an exhausted set rejects with NO_PENDING_SLICE', () => {
+test('auto-continue on an exhausted set rejects: the close answered set_complete', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a'] });
-  const finished = finishDirectBuild(selectRoute(recorded.state, 'direct-build').state);
-  assert.equal(slice.transition(finished, { intent: 'auto-continue' }).rejected, 'NO_PENDING_SLICE');
+  const answered = slice.transition(recorded.state, { intent: 'continuation', value: 'yes' }).state;
+  const finished = finishDirectBuild(selectRoute(answered, 'direct-build').state);
+  assert.equal(finished.autoContinueReady, false);
+  assert.equal(slice.transition(finished, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 });
 
 test('the set-wide publication answer is recorded once, read back, and cleared with the inventory', () => {
   assert.equal(slice.initialState.publication, '');
-  assert.deepEqual(slice.project(slice.initialState).run, { publication: '', branch_strategy: '', pending: [], moves: [] });
+  assert.deepEqual(slice.project(slice.initialState).run, runView({ set: [], pending: [] }));
 
   const premature = slice.transition(slice.initialState, { intent: 'publication', value: 'yes' });
   assert.equal(premature.rejected, 'INVENTORY_NOT_READY');
   assert.equal(premature.state.publication, '');
 
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
-  assert.deepEqual(recorded.run, { publication: '', branch_strategy: '', pending: ['a', 'b'], moves: [] });
+  assert.deepEqual(recorded.run, runView({ set: ['a', 'b'], pending: ['a', 'b'] }));
   assert.equal(slice.transition(recorded.state, { intent: 'publication', value: 'maybe' }).rejected, 'INVALID_PUBLICATION');
   assert.equal(slice.transition(recorded.state, { intent: 'publication', value: '' }).rejected, 'INVALID_PUBLICATION');
 
   const answered = slice.transition(recorded.state, { intent: 'publication', value: 'yes' });
   assert.equal(answered.rejected, undefined);
   assert.equal(answered.state.publication, 'yes');
-  assert.deepEqual(answered.run, { publication: 'yes', branch_strategy: '', pending: ['a', 'b'], moves: [] });
+  assert.deepEqual(answered.run, runView({ publication: 'yes', set: ['a', 'b'], pending: ['a', 'b'] }));
   assert.equal(answered.state.blockEmissionTurnClosed, true, 'the answer opens no route gate');
   assert.equal(answered.state.stage, 'waiting');
 
@@ -464,7 +481,7 @@ test('the set-wide publication answer is recorded once, read back, and cleared w
 
   const read = slice.transition(answered.state, { intent: 'publication' });
   assert.equal(read.rejected, undefined);
-  assert.deepEqual(read.run, { publication: 'yes', branch_strategy: '', pending: ['a', 'b'], moves: [] });
+  assert.deepEqual(read.run, runView({ publication: 'yes', set: ['a', 'b'], pending: ['a', 'b'] }));
   assert.deepEqual(read.state, answered.state);
 
   // The answer outlives route choices, a running slice, and a finished slice.
@@ -478,7 +495,7 @@ test('the set-wide publication answer is recorded once, read back, and cleared w
   // A new inventory replaces the set, and its answer with it.
   const replaced = slice.transition(state, { recordedList: ['c'] });
   assert.equal(replaced.state.publication, '');
-  assert.deepEqual(replaced.run, { publication: '', branch_strategy: '', pending: ['c'], moves: [] });
+  assert.deepEqual(replaced.run, runView({ set: ['c'], pending: ['c'] }));
 });
 
 test('the set-wide branch strategy is recorded once, read back, and cleared with the inventory, and the view lists the pending slices', () => {
@@ -523,9 +540,17 @@ test('the set-wide branch strategy is recorded once, read back, and cleared with
 
 test('a stored state that predates the publication field reads as unanswered', () => {
   const legacy = { stage: 'waiting', set: ['a'], inventoryReady: true, active: null, done: [], mode: null, parked: {} };
-  assert.deepEqual(slice.project(legacy).run, { publication: '', branch_strategy: '', pending: ['a'], moves: [] });
+  const projected = slice.project(legacy).snapshot.state;
+  assert.equal(projected.publicationWithheld, false);
+  assert.equal(projected.continuation, '');
+  assert.equal(projected.routeRequested, false);
+  assert.deepEqual(slice.project(legacy).run, runView({ set: ['a'], pending: ['a'] }));
   assert.equal(slice.transition(legacy, { intent: 'publication', value: 'no' }).state.publication, 'no');
   assert.equal(slice.project({ stage: 'waiting', set: ['a'], publication: 'bogus' }).run.publication, '');
+  const bogus = slice.project({ stage: 'waiting', set: ['a'], continuation: 'maybe', routeRequested: 'yes', publicationWithheld: 1 }).run;
+  assert.equal(bogus.continuation, '');
+  assert.equal(bogus.route_requested, false);
+  assert.equal(bogus.withheld, false);
 });
 
 // ---------------------------------------------------------------------------
@@ -693,7 +718,8 @@ test('E2/E8: a resumed slice keeps its run state, and a slice that starts fresh 
   const parked = parkedDirectBuild(['a', 'b'], 1);
   assert.equal(slice.transition(parked, { intent: 'resume-direct-build' }).run_effect, undefined, 'resumption reads the stored state');
 
-  const inventory = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const inventory = slice.transition(recorded, { intent: 'continuation', value: 'yes' }).state;
   assert.deepEqual(selectRoute(inventory, 'direct-build').run_effect, { drop: ['a', 'b'] });
   const next = slice.transition(finishDirectBuild(selectRoute(inventory, 'direct-build').state), { intent: 'auto-continue' });
   assert.deepEqual(next.run_effect, { drop: ['a', 'b'] }, 'a later slice never reads an earlier slice state');
@@ -780,4 +806,208 @@ test('I6: a re-registration keeps done and parked cursors of unchanged slices an
   const noList = slice.transition(parked, { recordedList: ['a', 'b', 'c'] });
   assert.deepEqual(noList.state.done, []);
   assert.deepEqual(noList.state.parked, {});
+});
+
+// ---------------------------------------------------------------------------
+// run view inventory, publication withhold, continuation, and route request
+// ---------------------------------------------------------------------------
+
+test('the run view carries the full inventory in order and the running slice', () => {
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b', 'c'] });
+  assert.deepEqual(recorded.run.set, ['a', 'b', 'c']);
+  assert.equal(recorded.run.active, null);
+
+  const started = selectRoute(recorded.state, 'direct-build');
+  assert.deepEqual(started.run.set, ['a', 'b', 'c']);
+  assert.equal(started.run.active, 'a');
+  assert.deepEqual(started.run.pending, ['a', 'b', 'c']);
+
+  const finished = slice.transition(slice.transition(started.state, { intent: 'complete' }).state, { intent: 'complete' });
+  const closed = slice.transition(finished.state, { intent: 'complete' });
+  assert.deepEqual(closed.run.set, ['a', 'b', 'c'], 'a finished slice stays in the set');
+  assert.deepEqual(closed.run.pending, ['b', 'c']);
+  assert.equal(closed.run.active, null);
+
+  const parked = slice.transition(selectRoute(closed.state, 'direct-build').state, { intent: 'fail' });
+  assert.equal(parked.run.active, null, 'a parked slice is not running');
+  assert.deepEqual(slice.transition(parked.state, { recordedList: ['d', 'e'] }).run.set, ['d', 'e']);
+});
+
+test('publication-withhold lowers the publication answer to no and never raises it', () => {
+  const premature = slice.transition(slice.initialState, { intent: 'publication-withhold' });
+  assert.equal(premature.rejected, 'INVENTORY_NOT_READY');
+  assert.equal(premature.state.publicationWithheld, false);
+
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const unanswered = slice.transition(recorded, { intent: 'publication-withhold' });
+  assert.equal(unanswered.rejected, undefined);
+  assert.equal(unanswered.run.publication, 'no');
+  assert.equal(unanswered.run.withheld, true);
+  assert.equal(unanswered.state.blockEmissionTurnClosed, true, 'the withhold opens no route gate');
+
+  for (const answer of ['yes', 'no']) {
+    const answered = slice.transition(recorded, { intent: 'publication', value: answer }).state;
+    const withheld = slice.transition(answered, { intent: 'publication-withhold' });
+    assert.equal(withheld.rejected, undefined);
+    assert.equal(withheld.run.publication, 'no', `a ${answer} answer is lowered to no`);
+    assert.equal(withheld.run.withheld, true);
+  }
+
+  const later = slice.transition(unanswered.state, { intent: 'publication', value: 'yes' });
+  assert.equal(later.rejected, 'PUBLICATION_ALREADY_RECORDED');
+  assert.equal(later.state.publication, 'no');
+  const again = slice.transition(unanswered.state, { intent: 'publication-withhold' });
+  assert.equal(again.rejected, undefined);
+  assert.equal(again.run.publication, 'no');
+});
+
+test('publication-withhold is kept by a same-names re-registration and cleared by another set', () => {
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const answered = slice.transition(recorded, { intent: 'publication', value: 'yes' }).state;
+  const withheld = slice.transition(answered, { intent: 'publication-withhold' }).state;
+
+  const same = slice.transition(withheld, { recordedList: ['b', 'a'], unchanged: ['a', 'b'] });
+  assert.equal(same.run.publication, 'no');
+  assert.equal(same.run.withheld, true);
+
+  const other = slice.transition(withheld, { recordedList: ['a', 'c'] });
+  assert.equal(other.run.publication, '');
+  assert.equal(other.run.withheld, false);
+  assert.equal(slice.transition(other.state, { intent: 'publication', value: 'yes' }).state.publication, 'yes');
+});
+
+test('the continuation answer is recorded, updated, read back, and validated', () => {
+  const read0 = slice.transition(slice.initialState, { intent: 'continuation' });
+  assert.equal(read0.rejected, undefined);
+  assert.equal(read0.run.continuation, '');
+  assert.equal(slice.transition(slice.initialState, { intent: 'continuation', value: 'yes' }).rejected, 'INVENTORY_NOT_READY');
+
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  assert.equal(slice.transition(recorded, { intent: 'continuation', value: 'maybe' }).rejected, 'INVALID_CONTINUATION');
+  assert.equal(slice.transition(recorded, { intent: 'continuation', value: '' }).rejected, 'INVALID_CONTINUATION');
+
+  const yes = slice.transition(recorded, { intent: 'continuation', value: 'yes' });
+  assert.equal(yes.rejected, undefined);
+  assert.equal(yes.run.continuation, 'yes');
+  assert.equal(yes.state.blockEmissionTurnClosed, true, 'the answer opens no route gate');
+
+  const updated = slice.transition(yes.state, { intent: 'continuation', value: 'no' });
+  assert.equal(updated.rejected, undefined, 'the latest explicit answer wins');
+  assert.equal(updated.run.continuation, 'no');
+
+  const running = selectRoute(updated.state, 'direct-build').state;
+  const midSlice = slice.transition(running, { intent: 'continuation', value: 'yes' });
+  assert.equal(midSlice.rejected, undefined, 'a running slice still takes an update');
+  assert.equal(midSlice.run.continuation, 'yes');
+  assert.equal(midSlice.run.active, 'a');
+
+  const read = slice.transition(midSlice.state, { intent: 'continuation' });
+  assert.equal(read.rejected, undefined);
+  assert.equal(read.run.continuation, 'yes');
+  assert.deepEqual(read.state, midSlice.state);
+});
+
+test('the continuation answer and a route request are kept by a same-names re-registration and cleared by another set', () => {
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const answered = slice.transition(recorded, { intent: 'continuation', value: 'yes' }).state;
+  const requested = slice.transition(answered, { intent: 'route-request' }).state;
+
+  const same = slice.transition(requested, { recordedList: ['a', 'b'] });
+  assert.equal(same.run.continuation, 'yes');
+  assert.equal(same.run.route_requested, true);
+
+  const other = slice.transition(requested, { recordedList: ['a', 'b', 'c'] });
+  assert.equal(other.run.continuation, '');
+  assert.equal(other.run.route_requested, false);
+});
+
+test('route-request records the request and needs a complete inventory', () => {
+  const premature = slice.transition(slice.initialState, { intent: 'route-request' });
+  assert.equal(premature.rejected, 'INVENTORY_NOT_READY');
+  assert.equal(premature.state.routeRequested, false);
+
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const requested = slice.transition(recorded, { intent: 'route-request' });
+  assert.equal(requested.rejected, undefined);
+  assert.equal(requested.run.route_requested, true);
+  assert.equal(requested.state.blockEmissionTurnClosed, true, 'the request opens no route gate');
+
+  const running = slice.transition(selectRoute(recorded, 'direct-build').state, { intent: 'route-request' });
+  assert.equal(running.rejected, undefined, 'a running slice takes the request');
+  assert.equal(running.run.route_requested, true);
+  assert.equal(running.run.active, 'a');
+});
+
+test('an accepted route-choice consumes a route request; a rejected one keeps it', () => {
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const answered = slice.transition(recorded, { intent: 'continuation', value: 'yes' }).state;
+  const requested = slice.transition(answered, { intent: 'route-request' }).state;
+
+  const chosen = slice.transition(requested, { intent: 'route-choice' });
+  assert.equal(chosen.rejected, undefined);
+  assert.equal(chosen.run.route_requested, false, 'the picker answer consumes the request');
+
+  // With the request consumed, the `yes` answer continues after the slice closes.
+  let state = slice.transition(chosen.state, { intent: 'direct-build' }).state;
+  for (let i = 0; i < 2; i++) state = slice.transition(state, { intent: 'complete' }).state;
+  assert.equal(slice.transition(state, { intent: 'complete' }).continuation, 'auto_continue');
+
+  // A route-choice refused while a slice runs keeps the request.
+  const running = slice.transition(selectRoute(answered, 'direct-build').state, { intent: 'route-request' }).state;
+  const refused = slice.transition(running, { intent: 'route-choice' });
+  assert.equal(refused.rejected, 'ALREADY_RUNNING');
+  assert.equal(refused.run.route_requested, true);
+});
+
+test('the archive complete answers continuation in each resolution and consumes a route request', () => {
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
+  const closeFirst = (state) => {
+    let current = selectRoute(state, 'direct-build').state;
+    current = slice.transition(current, { intent: 'complete' }).state;
+    current = slice.transition(current, { intent: 'complete' }).state;
+    return slice.transition(current, { intent: 'complete' });
+  };
+
+  // Only the archive complete answers continuation.
+  const midRoute = slice.transition(selectRoute(recorded, 'direct-build').state, { intent: 'complete' });
+  assert.equal(midRoute.continuation, undefined);
+
+  // Unanswered and `no` ask for the route picker.
+  const unanswered = closeFirst(recorded);
+  assert.equal(unanswered.continuation, 'route_choice');
+  assert.equal(unanswered.state.autoContinueReady, false);
+  assert.equal(slice.transition(unanswered.state, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
+  const no = closeFirst(slice.transition(recorded, { intent: 'continuation', value: 'no' }).state);
+  assert.equal(no.continuation, 'route_choice');
+  assert.equal(slice.transition(no.state, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
+
+  // `yes` continues, and only then is auto-continue accepted.
+  const yesState = slice.transition(recorded, { intent: 'continuation', value: 'yes' }).state;
+  const yes = closeFirst(yesState);
+  assert.equal(yes.continuation, 'auto_continue');
+  assert.equal(yes.state.autoContinueReady, true);
+  const next = slice.transition(yes.state, { intent: 'auto-continue' });
+  assert.equal(next.rejected, undefined);
+  assert.equal(next.run.active, 'b');
+
+  // A route request made while the slice runs beats a `yes` answer and is consumed by the close.
+  let running = selectRoute(yesState, 'direct-build').state;
+  running = slice.transition(running, { intent: 'route-request' }).state;
+  running = slice.transition(slice.transition(running, { intent: 'complete' }).state, { intent: 'complete' }).state;
+  const requested = slice.transition(running, { intent: 'complete' });
+  assert.equal(requested.continuation, 'route_choice');
+  assert.equal(requested.run.route_requested, false, 'the close consumes the request');
+  assert.equal(requested.run.continuation, 'yes', 'the answer itself stays');
+  assert.equal(slice.transition(requested.state, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
+
+  // The last slice ends the set, whatever the answer or a request.
+  const finalState = slice.transition(yes.state, { intent: 'route-request' }).state;
+  let current = slice.transition(finalState, { intent: 'auto-continue' }).state;
+  current = slice.transition(current, { intent: 'complete' }).state;
+  current = slice.transition(current, { intent: 'complete' }).state;
+  const done = slice.transition(current, { intent: 'complete' });
+  assert.equal(done.continuation, 'set_complete');
+  assert.equal(done.run.route_requested, false);
+  assert.deepEqual(done.run.pending, []);
+  assert.equal(slice.transition(done.state, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 });

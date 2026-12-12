@@ -183,7 +183,7 @@ const EMIT_STDIN_FORM = "node <tool-path> emit <id> <machineId> --input-file <pa
 const EMIT_PROGRESS_FORM = "node <tool-path> emit <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256> (the worker's progress report reference, verified and validated here), or --progress --input-file <path> (worker progress payload JSON in the input file; stdin `-` is still accepted)";
 const EMIT_DOCUMENTS_FORM = "node <tool-path> emit <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] (one change document file per change; the verdicts file after a document is the JSON array of its hygiene judgment verdicts)";
 
-const EMIT_AMEND_FORM = "node <tool-path> emit <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>] (the one amended change document)";
+const EMIT_AMEND_FORM = "node <tool-path> emit <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>] [--change-verdicts-file <path>] (the one amended change document; the change verdicts file judges the hunks a previous answer returned)";
 
 // The explore slice machine is the only one that accepts the document emit.
 const READY_TO_PROPOSE_MACHINE = 'explore-slice@1';
@@ -364,7 +364,7 @@ function withWarnings(payload, warnings) {
 // step report, the absent sections and the stage to resume at of a rejected
 // `goto` (`missing`, `resume_at`), and the machine warnings (`warnings`, a list of identifiers such
 // as WORKER_HANDLE_CHANGED, which the response merges with the store warnings).
-const OBSERVABILITY_FIELDS = ['budgets', 'exhausted', 'step_entry', 'retry_grant', 'retry_cycle', 'attempt_history', 'veto', 'veto_override', 'run', 'unknown_ids', 'warnings', 'missing', 'resume_at'];
+const OBSERVABILITY_FIELDS = ['budgets', 'exhausted', 'step_entry', 'retry_grant', 'retry_cycle', 'attempt_history', 'veto', 'veto_override', 'run', 'unknown_ids', 'warnings', 'missing', 'resume_at', 'continuation'];
 
 function attachObservabilityFields(target, source) {
   if (!target || !source) return target;
@@ -1073,9 +1073,14 @@ function ideaStageOf(id) {
   return state && typeof state.stage === 'string' ? state.stage : mod.initialState.stage;
 }
 
-function commandEmitDocuments(id, machineIdArg, eventSource, extraArgs, amendName, documents, orphanVerdicts, inputFile) {
+function commandEmitDocuments(id, machineIdArg, eventSource, extraArgs, amendName, documents, orphanVerdicts, inputFile, changeVerdictsFile) {
   const amending = amendName !== undefined;
   const form = amending ? EMIT_AMEND_FORM : EMIT_DOCUMENTS_FORM;
+  if (changeVerdictsFile !== undefined && (!amending || typeof changeVerdictsFile !== 'string' || changeVerdictsFile === '')) {
+    usageFailure('emit', '--change-verdicts-file takes a path and is accepted only with --amend: ' + EMIT_AMEND_FORM);
+    process.exitCode = 2;
+    return;
+  }
   if (!id || !machineIdArg || eventSource !== undefined || (extraArgs && extraArgs.length > 0) || inputFile !== undefined || orphanVerdicts
     || documents.length === 0 || documents.some((entry) => typeof entry.file !== 'string' || entry.file === '' || (entry.verdictsFile !== undefined && (typeof entry.verdictsFile !== 'string' || entry.verdictsFile === '')))
     || (amending && (typeof amendName !== 'string' || amendName === ''))) {
@@ -1131,7 +1136,25 @@ function commandEmitDocuments(id, machineIdArg, eventSource, extraArgs, amendNam
       process.exitCode = 1;
       return;
     }
-    commandAmendDocument(id, machineIdArg, detector, texts[0], verdictLists[0], amendName);
+    let changeVerdicts;
+    if (changeVerdictsFile !== undefined) {
+      let raw;
+      try {
+        raw = fs.readFileSync(changeVerdictsFile, 'utf8');
+      } catch (error) {
+        writeResponse({ error: 'INVALID_EVENT', reason: 'DOCUMENT_READ_FAILED', detail: error.message });
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        changeVerdicts = JSON.parse(raw);
+      } catch (error) {
+        writeResponse({ error: 'INVALID_EVENT', reason: 'AMEND_CHANGE_VERDICTS_INVALID', detail: 'the change verdicts file is not JSON: ' + error.message });
+        process.exitCode = 1;
+        return;
+      }
+    }
+    commandAmendDocument(id, machineIdArg, detector, texts[0], verdictLists[0], amendName, changeVerdicts);
     return;
   }
 
@@ -1176,7 +1199,7 @@ function commandEmitDocuments(id, machineIdArg, eventSource, extraArgs, amendNam
 // machine then accepts the amendment for a pending or stopped slice only, and
 // only an accepted amendment replaces that slice's stored text and hash (its
 // verdicts are validated, never stored).
-function commandAmendDocument(id, machineIdArg, detector, text, verdicts, amendName) {
+function commandAmendDocument(id, machineIdArg, detector, text, verdicts, amendName, changeVerdicts) {
   const recorded = (readSessionRecord(id).record || {}).blocks || {};
   const check = detector.checkDocument(text, { verdicts, sliced: Object.keys(recorded).length > 1 });
   const validation = projectDocumentVerdict({ ok: check.ok, violations: [] }, [check]);
@@ -1222,8 +1245,22 @@ function commandAmendDocument(id, machineIdArg, detector, text, verdicts, amendN
   // An accepted amendment replaces only that slice's entry, in the same
   // session-file write as the machine outcome; a rejected one stores nothing.
   const entry = buildRecordedDocuments([text], [check])[amendName];
-  // The field-by-field comparison decides whether the route authorization stays.
-  const amendKind = detector.compareDocuments(recorded[amendName].text, text).amend_kind;
+  // The hybrid comparison decides whether the route authorization stays: the tool
+  // reports the word-level hunks, and the caller's change verdicts judge them.
+  let comparison;
+  try {
+    comparison = detector.compareDocuments(recorded[amendName].text, text, changeVerdicts);
+  } catch (error) {
+    writeResponse({ validation, error: 'INVALID_EVENT', reason: 'AMEND_CHANGE_VERDICTS_INVALID', detail: error.message });
+    process.exitCode = 1;
+    return;
+  }
+  if (comparison.amend_kind === null) {
+    writeResponse({ validation, error: 'INVALID_EVENT', reason: 'AMEND_CHANGE_VERDICTS_REQUIRED', hunks: comparison.hunks, comparison_hash: comparison.comparison_hash });
+    process.exitCode = 1;
+    return;
+  }
+  const amendKind = comparison.amend_kind;
   const outcome = runEmit(id, machineIdArg, () => ({ event: { amend: amendName, amend_kind: amendKind } }), (wire, current) => (wire.rejected ? null : { blocks: Object.assign({}, (current && current.blocks) || {}, { [amendName]: entry }), staleBlocks: ((current && Array.isArray(current.staleBlocks)) ? current.staleBlocks : []).filter((name) => name !== amendName) }));
   writeResponse(Object.assign({ validation, amend_kind: amendKind }, outcome.payload));
   process.exitCode = outcome.code;
@@ -1363,7 +1400,7 @@ const EMIT_PROGRESS_EXAMPLE = `${SS} emit --note "advance the review step" ${EXA
 const NOTE_FLAG = '--note <text> is optional and display-only: it changes no event, report reference, or state.';
 const EMIT_SOURCES = { '--note': { once: true }, '--input-file': { once: true }, '--set': true, '--add': true, '--set-path': true, '--progress': false,
   '--report-dir': { once: true }, '--report-file': { once: true }, '--report-hash': { once: true },
-  '--document-file': true, '--verdicts-file': true, '--amend': { once: true },
+  '--document-file': true, '--verdicts-file': true, '--amend': { once: true }, '--change-verdicts-file': { once: true },
   '--ready-to-propose': true, '--block-file': true };
 
 const USAGE = {
@@ -1394,7 +1431,7 @@ const USAGE = {
         `${SS} emit [--note <text>] <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256>`,
         `${SS} emit [--note <text>] <id> <machineId> --progress --input-file <path>`,
         `${SS} emit [--note <text>] <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> ...]`,
-        `${SS} emit [--note <text>] <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>]`,
+        `${SS} emit [--note <text>] <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>] [--change-verdicts-file <path>]`,
       ],
       notes: [
         'Each line is one shape of emit, and the shapes do not combine:',
@@ -1404,7 +1441,7 @@ const USAGE = {
         '  --progress --report-dir --report-file --report-hash: the worker progress report reference, verified and validated here.',
         '  --progress --input-file: the worker progress payload JSON is in the input file.',
         '  --document-file: one change document file per change, each optionally followed by its --verdicts-file.',
-        '  --amend: the one amended change document of the named change.',
+        '  --amend: the one amended change document of the named change; --change-verdicts-file (with --amend only) judges its hunks.',
         'A field name is a letter followed by letters, digits, or _; a --set or --add value matches [A-Za-z0-9][A-Za-z0-9._:-]*; a --set-path',
         '  value holds no ", $, backtick, or control character. A field named twice, or flags combined with --input-file, -, --progress, or',
         '  --document-file, is a usage error. Free text travels in an input file, read as UTF-8 with a leading BOM and surrounding whitespace',
@@ -1416,6 +1453,11 @@ const USAGE = {
         '  flagged, judgment: {ok, pending, violations, unknown, invalid}} (judgment.pending lists the flagged lines awaiting a verdict), plus the',
         '  dependency order on a dispatchable set. A non-dispatchable set exits 1 and records nothing; a Ready to Propose block answers',
         '  reason RETIRED_FORMAT; event JSON passed as an argument is a usage error.',
+        '--amend of a stored document compares it with the stored text as change-document.js compare does (its --help holds the hunk and',
+        '  change verdicts formats). Hunks without --change-verdicts-file exit 1 and record nothing, with reason AMEND_CHANGE_VERDICTS_REQUIRED,',
+        '  hunks, and comparison_hash: judge each hunk and emit again with the verdicts file. An invalid verdicts file exits 1 with reason',
+        '  AMEND_CHANGE_VERDICTS_INVALID and detail. An accepted amendment returns amend_kind: metadata (no hunks, or every hunk typographic)',
+        '  or content.',
         NOTE_FLAG,
       ],
       examples: [
@@ -1425,6 +1467,7 @@ const USAGE = {
         EMIT_PROGRESS_EXAMPLE,
         `${SS} emit --note "register the change document" explore-session explore-slice@1 --document-file document.md --verdicts-file verdicts.json`,
         `${SS} emit --note "amend the change document" explore-session explore-slice@1 --amend my-change --document-file document.md`,
+        `${SS} emit --note "amend the change document" explore-session explore-slice@1 --amend my-change --document-file document.md --change-verdicts-file change-verdicts.json`,
       ],
       content: [
         {
@@ -1552,13 +1595,18 @@ function main(argv) {
     process.exitCode = 2;
     return;
   }
+  if (parsed.command === 'emit' && parsed.named['change-verdicts-file'] !== undefined && parsed.documents.length === 0) {
+    usageFailure('emit', '--change-verdicts-file is accepted only with --amend: ' + EMIT_AMEND_FORM);
+    process.exitCode = 2;
+    return;
+  }
   if (parsed.command === 'emit' && (parsed.documents.length > 0 || parsed.orphanVerdicts)) {
     if (parsed.named.progress !== undefined) {
       usageFailure('emit', '--document-file cannot be combined with --progress');
       process.exitCode = 2;
       return;
     }
-    commandEmitDocuments(parsed.positional[0], parsed.positional[1], parsed.positional[2], parsed.positional.slice(3), parsed.named.amend, parsed.documents, parsed.orphanVerdicts, parsed.named['input-file']);
+    commandEmitDocuments(parsed.positional[0], parsed.positional[1], parsed.positional[2], parsed.positional.slice(3), parsed.named.amend, parsed.documents, parsed.orphanVerdicts, parsed.named['input-file'], parsed.named['change-verdicts-file']);
     return;
   }
   if (parsed.command === 'emit' && parsed.named.progress === true) {
