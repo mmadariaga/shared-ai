@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 115.7k; with every on-demand file: 304.5k. |
+| Size | Always loaded: 115.7k; with every on-demand file: 305.0k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -175,12 +175,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.7k; with every on-demand file: 304.5k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.7k; with every on-demand file: 305.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.4k chars
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.9k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (25.3k)
@@ -194,7 +194,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/commands/plan/issue-import.md  (6.6k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
-    ? sai/policies/expert.md  (26.8k)
+    ? sai/policies/expert.md  (27.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
@@ -235,7 +235,7 @@ flowchart LR
         N10["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N11["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
         N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
-        N13["policies/expert.md (26.8k)<br/>expert checkpoint"]
+        N13["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N16["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]

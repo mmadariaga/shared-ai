@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 166.8k; with every on-demand file: 328.0k. |
+| Size | Always loaded: 166.8k; with every on-demand file: 328.5k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert-review.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -202,12 +202,12 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.8k; with every on-demand file: 328.0k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.8k; with every on-demand file: 328.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 327.6k chars
+graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.1k chars
 sai/commands/explore/direct-build-coordinator.md  (66.5k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)
@@ -235,7 +235,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
   ? sai/policies/test-execution.md  (15.4k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
   ? sai/commands/explore/direct-build-resume.md  (4.6k)
-  ? sai/policies/expert.md  (26.8k)
+  ? sai/policies/expert.md  (27.3k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -283,7 +283,7 @@ flowchart LR
         N24["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
         N25["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
         N26["commands/explore/direct-build-resume.md (4.6k)<br/>resume a parked slice"]
-        N27["policies/expert.md (26.8k)<br/>expert checkpoint"]
+        N27["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N28["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N29["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N30["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

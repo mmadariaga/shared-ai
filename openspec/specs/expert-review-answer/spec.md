@@ -8,7 +8,7 @@ Define the adversarial expert review answer of `/sai-plan` and `/sai-build`, the
 
 ### Requirement: Answer sources and precedence
 
-`/sai-plan`, `/sai-build`, `/sai-direct-build`, and the Direct Build route of `/sai-explore` SHALL hold one expert review answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the first source that yields a value, skipping every source the entry does not have: the `--expert-review [no|auto|ask]` argument, where a bare flag is `auto` and only `/sai-direct-build` holds it; the `expert_review` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`; the project setting (`expertReview.plan` for `/sai-plan`, `expertReview.build` for `/sai-build`, `/sai-direct-build`, and the explore Direct Build route), read with its warnings printed verbatim and with one line naming the setting id and its value when it answers; then one native Start question. Both Direct Build entries SHALL resolve the answer after the change document verifies and before the implementer worker is created: the explore route after the run's `start` record, and `/sai-direct-build` after its document hash and `Change name:` checks and before any write or dispatch. An absent, invalid, or unreadable setting SHALL reach the Start question and SHALL never resolve to `no`. The explore route SHALL emit the answer to `direct-build-run@1` as `expert_review` in the same Start step, whatever source answered; `/sai-direct-build` SHALL keep it in the conversation. Step 6c SHALL read only the recorded or held answer and SHALL never read the setting again, so a setting changed mid-run does not change the run. An `ask` answer runs the checkpoint and asks only its reconciliation question. The document checkpoint of `/sai-explore` SHALL read `expertReview.explore` before its per-set question and SHALL record no answer.
+`/sai-plan`, `/sai-build`, `/sai-direct-build`, and the Direct Build route of `/sai-explore` SHALL hold one expert review answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the first source that yields a value, skipping every source the entry does not have: the `--expert-review [no|auto|ask]` argument, where a bare flag is `auto` and only `/sai-direct-build` holds it; the `expert_review` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`; the project setting (`expertReview.plan` for `/sai-plan`, `expertReview.build` for `/sai-build`, `/sai-direct-build`, and the explore Direct Build route), read with its warnings printed verbatim and with one line naming the setting id and its value when it answers; then one native Start question. Both Direct Build entries SHALL resolve the answer after the change document verifies and before the implementer worker is created: the explore route after the run's `start` record, and `/sai-direct-build` after its document hash and `Change name:` checks and before any write or dispatch. An absent, invalid, or unreadable setting SHALL reach the Start question and SHALL never resolve to `no`. The explore route SHALL emit the answer to `direct-build-run@1` as `expert_review` in the same Start step, whatever source answered; `/sai-direct-build` SHALL keep it in the conversation. Step 6c SHALL read only the recorded or held answer and SHALL never read the setting again, so a setting changed mid-run does not change the run. An `ask` answer runs the checkpoint and asks only its reconciliation question. The document checkpoint of `/sai-explore` SHALL read `expertReview.explore` before its per-set mode question and SHALL record no answer.
 
 #### Scenario: Recorded answer after resumption
 
@@ -35,7 +35,7 @@ An `--expert-review` value other than `no`, `auto`, or `ask`, or a second `--exp
 
 ### Requirement: Start question
 
-The Start question SHALL be presented through the harness's native picker with the options `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`, in that order, with the stable values `no`, `auto`, and `ask`, and a cancelled or dismissed question SHALL count as `no`. It SHALL be asked for `/sai-plan`, `/sai-build`, and both Direct Build entries only when no earlier source yields a value, once per run and without a retry. `/sai-direct-build` SHALL check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — before it asks, and without that tool it SHALL end before any write with `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`; on the explore route a question the picker cannot present SHALL be force majeure under the card's Obstacles, never a hidden `no`.
+The Start question SHALL be presented through the harness's native picker with the options `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`, in that order, with the stable values `no`, `auto`, and `ask`, and a cancelled or dismissed question SHALL count as `no`. It SHALL be asked for `/sai-plan`, `/sai-build`, and both Direct Build entries only when no earlier source yields a value, once per run and without a retry. `/sai-direct-build` SHALL check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — before it asks, and without that tool it SHALL end before any write with `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`; on the explore route a question the picker cannot present SHALL be force majeure under the card's Obstacles, never a hidden `no`. The per-set mode question of the `/sai-explore` checkpoint SHALL reuse the Start options of `sai/policies/expert.md` without copying them into the Explore card.
 
 #### Scenario: Start question cancelled
 
@@ -49,7 +49,7 @@ The Start question SHALL be presented through the harness's native picker with t
 
 ### Requirement: Reconciliation modes
 
-In `auto` mode the coordinator SHALL decide the fate of each finding itself; in `ask` mode, and at an explore checkpoint whose answer is `ask` or a yes answer to its question, it SHALL ask the reconciliation question once before keeping any correction; an explore checkpoint answered `auto` SHALL decide each finding without asking.
+In `auto` mode the coordinator SHALL decide the fate of each finding itself. In `ask` mode it SHALL ask the reconciliation question once before keeping any correction. At the Explore document checkpoint, these rules SHALL apply to both stored and selected modes: `auto` decides every finding without asking; `ask` opens reconciliation only when at least one correction exists.
 
 #### Scenario: Auto mode decides without asking
 
@@ -91,7 +91,7 @@ A dismissed reconciliation question SHALL keep no correction: mutations mode SHA
 
 ### Requirement: Exempt callers
 
-The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL read `expertReview.explore` before its per-set yes/no question, and SHALL ask that question when the key is absent or invalid; the Plan - Unattended route SHALL pass `--expert-review auto` only when `expertReview.plan` is `auto` and `--expert-review no` otherwise, because the documents already passed explore's checkpoint and a segment never asks the question; and `/sai-3-implement` SHALL strip and ignore the argument.
+The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL read `expertReview.explore` before its per-set mode question, and SHALL ask that question when the key is absent or invalid; the Plan - Unattended route SHALL pass `--expert-review auto` only when `expertReview.plan` is `auto` and `--expert-review no` otherwise, because the documents already passed explore's checkpoint and a segment never asks the question; and `/sai-3-implement` SHALL strip and ignore the argument.
 
 #### Scenario: Plan route disables the plan checkpoint
 
@@ -100,23 +100,35 @@ The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL r
 
 ### Requirement: Explore checkpoint question
 
-The explore checkpoint SHALL ask, through the native picker, whether to review the crystallized documents with an independent expert before choosing a route, with the options `Yes` and `No` in that order, only when `expertReview.explore` is absent or invalid; `auto` and `ask` SHALL run the checkpoint without the question, and `no` SHALL skip it; `No` and a cancelled question SHALL create no worker, open no report directory, and write nothing.
+After printing every document of the crystallized set and before round 1, Explore SHALL read `expertReview.explore`, print its warnings verbatim, and print the setting id and value when it answers. A valid stored `no`, `auto`, or `ask` SHALL apply without a mode question. If the setting is absent or invalid, Explore SHALL ask the mode question once for the set through the native picker in the conversation language. The question SHALL name the crystallized documents and their review against the agreed Goal, Scope, Capabilities, and Edge cases without promising that the user decides the corrections. Its options SHALL be the Start question's options, in the same order and with the same stable values. Explore SHALL hold the resolved mode only in the conversation for this invocation, without recording it, and SHALL read the setting again on a later invocation.
+
+A `no` answer, cancellation, or dismissal SHALL skip the review and proceed to round 1 without a worker, report directory, or review-related write. `auto` and `ask` SHALL run the checkpoint using the resolved mode. In `auto`, Explore SHALL print the summary counts only when the review returns findings. A review without findings SHALL print one line and open no reconciliation. Kept corrections SHALL amend the documents before round 1.
 
 #### Scenario: Explore question declined
 
-- **WHEN** the user answers `No` to the explore checkpoint question
-- **THEN** no worker SHALL start, no report directory SHALL be opened, and the flow SHALL continue to round 1.
+- **WHEN** the user answers `No`, cancels, or dismisses the Explore mode question
+- **THEN** no worker SHALL start, no report directory SHALL be opened, nothing review-related SHALL be written, and the flow SHALL continue to round 1.
+
+#### Scenario: Explore question with no valid setting
+
+- **WHEN** Explore has printed the complete crystallized set and `expertReview.explore` is absent or invalid
+- **THEN** it SHALL present the canonical Start options once for that set before round 1.
+
+#### Scenario: No corrections in Explore ask mode
+
+- **WHEN** the Explore checkpoint uses stored or selected `ask` and the review finds only findings without corrections
+- **THEN** it SHALL report those findings without opening reconciliation.
 
 ### Requirement: Findings list before the reconciliation question
 
-Wherever the reconciliation question is asked — `ask` mode, an explore checkpoint whose answer is `ask`, and an explore checkpoint whose yes/no question was answered `Yes` — the coordinator SHALL print the `Recommended:` line and then every finding before the picker, in the conversation language, with identifiers, paths, and severities literal. The `Recommended:` line SHALL name the corrections the coordinator recommends keeping as `Recommended: <ids>`, or read `Recommended: none` when it recommends none. The findings list SHALL order findings `High` → `Medium` → `Low` and by ascending identifier, and SHALL render each finding with the five fields and their order of `@sai/policies/artifact-review-contract.md` § Finding shape: `Identifier`, `Severity`, `Artifact location`, `Issue`, and `Recommended correction`. A finding without a correction SHALL appear in the list and stay outside the decision. The list SHALL live only in the chat: the checkpoint SHALL create no findings file, and the closing report SHALL keep the per-finding detail. A review with no findings SHALL open no reconciliation question and no findings list.
+Wherever the reconciliation question is asked, including when Explore uses stored or selected `ask`, the coordinator SHALL print the `Recommended:` line and then every finding before the picker, in the conversation language, with identifiers, paths, and severities literal. The `Recommended:` line SHALL name the corrections the coordinator recommends keeping as `Recommended: <ids>`, or read `Recommended: none` when it recommends none. The findings list SHALL order findings `High` → `Medium` → `Low` and by ascending identifier, and SHALL render each finding with the five fields and their order of `@sai/policies/artifact-review-contract.md` § Finding shape: `Identifier`, `Severity`, `Artifact location`, `Issue`, and `Recommended correction`. A finding without a correction SHALL appear in the list and stay outside the decision. The list SHALL live only in the chat: the checkpoint SHALL create no findings file, and the closing report SHALL keep the per-finding detail. A review with no findings SHALL open no reconciliation question and no findings list.
 
 #### Scenario: Ask mode shows the findings before the picker
 
-- **WHEN** the recorded answer is `ask` and the review returns findings
+- **WHEN** the reconciliation question is due
 - **THEN** the coordinator SHALL print the `Recommended:` line and the ordered findings list before the reconciliation picker.
 
 #### Scenario: A finding without a correction
 
-- **WHEN** a finding carries no correction
+- **WHEN** the reconciliation question is due and one of the findings carries no correction
 - **THEN** it SHALL appear in the findings list and stay outside the decision.
