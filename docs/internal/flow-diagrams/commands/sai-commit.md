@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 95.7k; with every on-demand file: 149.2k. |
+| Size | Always loaded: 95.7k; with every on-demand file: 140.4k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
@@ -103,12 +103,12 @@ The worker is disposed at its last use, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.7k; with every on-demand file: 149.2k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.7k; with every on-demand file: 140.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 149.2k chars
+graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 140.3k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (10.2k)
@@ -119,8 +119,8 @@ commands/sai-commit.md  (0.6k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/worker-report-transport.md  (11.7k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.7k)
+      ? sai/policies/stage-machine-steps.md  (3.6k)
+        ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
@@ -157,8 +157,8 @@ flowchart LR
         N21["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N10["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N11["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]

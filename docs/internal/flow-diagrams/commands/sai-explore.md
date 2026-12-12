@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 72.9k; with every on-demand file: 149.3k. |
+| Size | Always loaded: 59.8k; with every on-demand file: 129.1k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 29.7k; with every on-demand file: 52.0k.
+**Prompts:** Always loaded: 29.6k; with every on-demand file: 51.9k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -39,7 +39,7 @@ flowchart TD
     F --> BH
     subgraph BODY["sai/commands/explore/body.md (4.5k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the route starts"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.9k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.8k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
         HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
@@ -82,7 +82,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 30.7k; with every on-demand file: 31.5k.
+**Prompts:** Always loaded: 30.6k; with every on-demand file: 31.4k.
 
 ```mermaid
 flowchart TD
@@ -96,7 +96,7 @@ flowchart TD
     NX -.->|resume-explore| RES[["steps/resume.md (0.7k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (8.9k)"]
+    subgraph INS["instructions.md (8.8k)"]
         H["Handle the message"] --> R3{"<b>2. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>3. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -127,7 +127,7 @@ write exception of rule 1. The `resume-explore` token is recognized by
 
 ### 3.1 State machine
 
-**Prompts:** Always loaded: 23.5k; with every on-demand file: 23.5k.
+**Prompts:** Always loaded: 17.3k; with every on-demand file: 17.3k.
 
 ```mermaid
 stateDiagram-v2
@@ -147,7 +147,7 @@ stateDiagram-v2
     review_edge_cases: review-edge-cases (E1..En)
     implementation_details: implementation-details (I1..In)
     crystallize: crystallize
-    note right of explore_change: stage-machine-explore.md (6.2k) · steps/common.md (17.3k)
+    note right of explore_change: sai-state --help explore-idea@1 · steps/common.md (17.3k)
 ```
 
 `goto target=<stage> reason=<user-request|correction>` moves anywhere backward;
@@ -381,7 +381,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 156.1k; with every on-demand file: 156.1k.
+**Prompts:** Always loaded: 156.0k; with every on-demand file: 156.0k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -408,7 +408,7 @@ flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (15.2k)"]
         OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
         DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
-        SME --> CARD[["🔗 direct-build-coordinator.md (66.2k)"]]
+        SME --> CARD[["🔗 direct-build-coordinator.md (66.1k)"]]
         CARD --> TR["<b>¶ Terminal report</b>"]
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
@@ -428,29 +428,28 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 72.9k; with every on-demand file: 149.3k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 59.8k; with every on-demand file: 129.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 149.5k chars
+graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 129.2k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.5k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
-    sai/commands/explore/instructions.md  (8.9k)
+    sai/commands/explore/instructions.md  (8.8k)
       sai/commands/explore/steps/common.md  (17.3k)
         ? sai/commands/explore/steps/issue-intake.md  (20.0k)
           ? sai/policies/issue-origin-preservation.md  (3.7k)
             ? sai/policies/tool-results.md  (2.9k)
-            ? sai/policies/stage-machine-documents.md  (10.0k)
+            ? sai/policies/stage-machine-documents.md  (2.9k)
         ? sai/commands/explore/steps/resume.md  (0.7k)
         ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
         ? sai/commands/explore/steps/poc-entry.md  (5.4k)
-      sai/policies/stage-machine.md  (12.7k)
+      sai/policies/stage-machine.md  (5.9k)
         sai/policies/tool-call-notes.md  (2.7k)
-      sai/policies/stage-machine-explore.md  (6.2k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
@@ -472,31 +471,30 @@ flowchart LR
         N2["commands/explore/body.md (4.5k)<br/>explore card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
-        N5["commands/explore/instructions.md (8.9k)<br/>explore contract, step loading"]
+        N5["commands/explore/instructions.md (8.8k)<br/>explore contract, step loading"]
         N6["commands/explore/steps/common.md (17.3k)<br/>stage rules"]
-        N14["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N16["policies/stage-machine-explore.md (6.2k)<br/>explore machines"]
-        N17["policies/remember.md (2.8k)<br/>standing session rules"]
-        N18["🔗 token-efficient-languages skill"]
-        N19["policies/question-context.md (2.0k)<br/>question shape"]
-        N20["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N21["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N16["policies/remember.md (2.8k)<br/>standing session rules"]
+        N17["🔗 token-efficient-languages skill"]
+        N18["policies/question-context.md (2.0k)<br/>question shape"]
+        N19["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N20["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["commands/explore/steps/issue-intake.md (20.0k)<br/>issue intake"]
         N8["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N9["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
-        N10["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N10["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N11["commands/explore/steps/resume.md (0.7k)<br/>resume-explore"]
         N12["commands/explore/steps/stage-selectors.md (3.3k)<br/>native stage selectors"]
         N13["commands/explore/steps/poc-entry.md (5.4k)<br/>POC go/no-go"]
-        N22["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N24["🔗 budget-executor skill"]
-        N25["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N26["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N27["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
+        N21["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N23["🔗 budget-executor skill"]
+        N24["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
+        N25["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N26["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1
     N0 --> N2
@@ -513,20 +511,19 @@ flowchart LR
     N6 -.->|"POC trigger or poc-lane"| N13
     N5 --> N14
     N14 --> N15
-    N5 --> N16
-    N2 --> N17
-    N17 --> N18
+    N2 --> N16
+    N16 --> N17
+    N2 --> N18
     N2 --> N19
     N2 --> N20
-    N2 --> N21
-    N2 -.->|"before an improvised hand-back"| N22
-    N2 -.->|"a stop on an error"| N23
-    N2 -.->|"on demand"| N24
-    N2 -.->|"first command-runner dispatch"| N25
-    N2 -.->|"live workers of a parked slice"| N26
-    N2 -.->|"request is one https URL"| N27
+    N2 -.->|"before an improvised hand-back"| N21
+    N2 -.->|"a stop on an error"| N22
+    N2 -.->|"on demand"| N23
+    N2 -.->|"first command-runner dispatch"| N24
+    N2 -.->|"live workers of a parked slice"| N25
+    N2 -.->|"request is one https URL"| N26
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N7,N8,N9,N10,N11,N12,N13,N22,N23,N24,N25,N26,N27 lazy
+    class N7,N8,N9,N10,N11,N12,N13,N21,N22,N23,N24,N25,N26 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

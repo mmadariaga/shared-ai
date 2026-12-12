@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 79.5k; with every on-demand file: 139.2k. |
+| Size | Always loaded: 79.5k; with every on-demand file: 123.3k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -53,17 +53,17 @@ outside the execute order, git reads only.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.5k; with every on-demand file: 139.2k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.5k; with every on-demand file: 123.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 139.3k chars
+graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 123.2k chars
 sai/commands/backfill/worker.md  (14.9k)
   sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.7k)
+    ? sai/policies/stage-machine-steps.md  (3.6k)
+      ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
@@ -72,7 +72,7 @@ sai/commands/backfill/worker.md  (14.9k)
   [skill] budget
   sai/commands/backfill/instructions.md  (30.5k)
     sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (10.0k)
+      ? sai/policies/stage-machine-documents.md  (2.9k)
     ? sai/policies/tool-results.md  (2.9k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -98,12 +98,12 @@ flowchart LR
         N18["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N3["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N4["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N3["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N4["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N5["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N7["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N13["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N13["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N14["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end

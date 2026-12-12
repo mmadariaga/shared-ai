@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 278.1k; with every on-demand file: 361.4k. |
+| Size | Always loaded: 269.3k; with every on-demand file: 345.5k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -175,12 +175,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 278.1k; with every on-demand file: 361.4k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 269.3k; with every on-demand file: 345.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 361.4k chars
+graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 345.3k chars
 sai/commands/deep-review/coordinator.md  (37.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -189,8 +189,8 @@ sai/commands/deep-review/coordinator.md  (37.9k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/finding-state.md  (3.5k)
-  sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.7k)
+  sai/policies/stage-machine-steps.md  (3.6k)
+    sai/policies/stage-machine.md  (5.9k)
   sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -199,7 +199,7 @@ sai/commands/deep-review/coordinator.md  (37.9k)
     sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
-    ? sai/policies/stage-machine-documents.md  (10.0k)
+    ? sai/policies/stage-machine-documents.md  (2.9k)
       ? sai/policies/tool-results.md  (2.9k)
   sai/commands/review/coordinator.md  (13.3k)
     sai/policies/obstacle-escalation.md  (6.4k)
@@ -234,8 +234,8 @@ flowchart LR
         N5["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N8["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N9["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N9["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N14["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N15["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
@@ -261,7 +261,7 @@ flowchart LR
         N12["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N13["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N18["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N18["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N19["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N35["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
         N36["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]

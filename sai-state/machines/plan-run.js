@@ -8,26 +8,8 @@
 // `design`), the segments already completed, and the reference kinds whose free
 // text lives in files inside the run directory.
 //
-// Events, all JSON with a `kind`:
-//   start         {dir}                  opens the run; `dir` is the run directory;
-//                                        a completed or stopped run starts fresh
-//   segment-start {segment}              names the segment now running (spec | design)
-//   segment-done  {segment}              the segment closed
-//   attempt       {obstacle}             spends one of the obstacle's attempts
-//   escalate      {obstacle}             the run waits for the user's answer
-//   answer        {obstacle, choice}     `continue` resets the obstacle, `stop` stops the run
-//   record        {ref, path}            ref: assumption | report | report-dir | research-dir | finding | baseline
-//   publication   {value}                the publication answer of the run, one of this machine's
-//                                        `publicationAnswers` (yes | no), returned in the `run` view
-//                                        (`''` until answered); an explicit later value replaces the
-//                                        recorded one
-//   expert_answer {value}                the expert agent answer of the run, `no`, `auto`,
-//                                        or `ask` ('' until answered); an explicit later value replaces
-//                                        the recorded one
-//   expert_checkpoint {value}     `done` or `skipped` once the run's checkpoint has been handled,
-//                                        so a resumed run runs it once ('' until then)
-//   close         {outcome}              outcome: completed | escalated | stopped
-//   status        {}                     changes nothing; returns the run state
+// Its events, record kinds, and closed choices are the `help` below, which
+// `sai-state --help plan-run@1` renders.
 
 const { createRunMachine } = require('./run-core.js');
 
@@ -81,6 +63,13 @@ module.exports = createRunMachine({
   publicationAnswers: ['yes', 'no'],
   choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['done', 'skipped'] },
   handleEvent,
+  help: {
+    summary: 'run state of the spec and design segments and of /sai-plan: the coordinator\'s memory outside its context window.',
+    events: [
+      ['segment-start {segment}', 'names the segment now running: spec | design'],
+      ['segment-done {segment}', 'the segment closed'],
+    ],
+  },
   onClose(current) {
     current.segment = '';
   },

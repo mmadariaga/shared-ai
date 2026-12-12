@@ -43,6 +43,8 @@
 //                in every stage, an idle session before its first `start` and a stopped run included,
 //                because the composing command records them outside the segment's own run.
 
+const { runMachineHelp } = require('../help.js');
+
 const ATTEMPT_BUDGET = 3;
 const STAGES = Object.freeze(['idle', 'running', 'escalated', 'completed', 'stopped']);
 const PUBLICATION_ANSWERS = Object.freeze(['yes', 'no']);
@@ -84,7 +86,13 @@ function workerHandleRecord(ctx, current, sig) {
   return ctx.outcome(current);
 }
 
-function createRunMachine({ machineId, hint, refs, extraState, handleEvent, handleRecord, onClose, onStart, publication, publicationAnswers, choices, keepOnStart, anyStageChoices }) {
+// The help rows of a machine whose `record` also registers worker handles.
+const WORKER_HELP = Object.freeze({
+  events: [['record {ref: worker, role, handle, reason}', 'registers the handle of the worker of a role; reason: create | replace | resume']],
+  warnings: { [WORKER_HANDLE_CHANGED]: 'a second distinct handle for a role under reason create: it is recorded; the role\'s worker was replaced' },
+});
+
+function createRunMachine({ machineId, hint, refs, extraState, handleEvent, handleRecord, onClose, onStart, publication, publicationAnswers, choices, keepOnStart, anyStageChoices, help }) {
   const declared = Object.assign({}, choices && typeof choices === 'object' && !Array.isArray(choices) ? choices : {});
   const answers = publication === true
     ? Object.freeze(Array.isArray(publicationAnswers) && publicationAnswers.length > 0
@@ -299,7 +307,11 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
     };
   }
 
-  return { machineId, ATTEMPT_BUDGET, initialState, transition, project };
+  // The machine's `sai-state --help <machineId>` descriptor: the core events, the
+  // machine's record kinds and closed choices, and the vocabulary its `help` names.
+  const HELP = runMachineHelp(Object.assign({ refs: Object.keys(refFields), choices: choiceFields }, help));
+
+  return { machineId, ATTEMPT_BUDGET, initialState, transition, project, HELP };
 }
 
-module.exports = { createRunMachine, workerHandleRecord, ID_PATTERN };
+module.exports = { createRunMachine, workerHandleRecord, WORKER_HELP, ID_PATTERN };
