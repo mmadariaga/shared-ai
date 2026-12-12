@@ -18,7 +18,7 @@ procedure.
 
 ## Flow
 
-**Prompts:** Always loaded: 15.5k; with every on-demand file: 15.5k.
+**Prompts:** Always loaded: 15.6k; with every on-demand file: 15.6k.
 
 ```mermaid
 flowchart TD
@@ -29,8 +29,8 @@ flowchart TD
         MISS -->|yes| NI["needs_input naming the field"]
         MISS -->|no| MODE{"Mode"}
     end
-    subgraph B["brief.md (6.2k)"]
-        MODE -->|document| DOC["§ Procedure for document mode<br/>verify hashes → corrected copies →<br/>change-document.js check --slice"]
+    subgraph B["brief.md (6.3k)"]
+        MODE -->|document| DOC["§ Procedure for document mode<br/>verify hashes → corrected copies →<br/>change-document.js check-set --slice --cwd"]
         MODE -->|mutations| MUT["§ Procedure for mutations mode<br/>edit product files in place, within allowed paths"]
         MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
     end

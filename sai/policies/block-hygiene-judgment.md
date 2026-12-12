@@ -2,7 +2,7 @@
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-The bounded judgment of the dispatchable change document contract. The deterministic tool `sai/tools/change-document.js` (`check`) reports the lines a lexical pre-filter flagged over the whole document, as `{line, clause}`; it cannot tell requested work from subject matter, because a change about `/sai-commit` legitimately mentions git. This judgment decides, for each flagged line and nothing else, whether the line asks the implementer to do something forbidden or only describes the change's subject. Consumed by reference from the crystallization close and from the creation intake of the spec segment; never restated there.
+The bounded judgment of the dispatchable change document contract. The deterministic tool `sai/tools/change-document.js` (`check` and `check-set`) reports the lines a lexical pre-filter flagged over the whole document, as `{line, clause}`; it cannot tell requested work from subject matter, because a change about `/sai-commit` legitimately mentions git. This judgment decides, for each flagged line and nothing else, whether the line asks the implementer to do something forbidden or only describes the change's subject.
 
 Fetch? `@sai/policies/stage-machine-documents.md` when the verdicts travel with a document emit.
 
@@ -28,13 +28,7 @@ Judge only the flagged lines; never re-judge, add, or skip a line, and never jud
 
 ## Verdict shape
 
-One JSON object per flagged `(line, clause)` pair, collected in one array:
-
-```
-{"clause": "<clause id>", "line": <line number reported by the tool>, "evidence": "<one sentence>", "verdict": "violation|context"}
-```
-
-The array travels in the verdicts file, beside the document file (each `line` counted in the document file, because the hash covers the whole file and leaves no room for an appended marker), to `node <sai-state-path> emit --note "register the change document" <id> explore-slice@1 --document-file <path> --verdicts-file <path>` or to `change-document.js check --document-file <path> --verdicts-file <path>`, per `issue-format.md` § Change document (Transport), for registration and amendment alike. The tool matches verdicts to flagged lines by `line` and `clause`; a missing verdict, a verdict for a line the tool did not flag, and a malformed verdict each leave the document undispatchable. A document is dispatchable when it is structurally valid and every flagged line carries a `context` verdict. Line numbers refer to the exact text sent: after any edit of the document, run the tool again and judge again.
+One JSON object per flagged `(line, clause)` pair, collected in one array in a verdicts file beside the document file; `change-document.js check --help` shows the shape. Each `line` is counted in the document file, because the hash covers the whole file and leaves no room for an appended marker. Pass the verdicts file to the check that flagged the lines, and to the document emit or amendment (`stage-machine-documents.md` § Verbs). The tool matches verdicts to flagged lines by `line` and `clause`; a missing verdict, a verdict for a line the tool did not flag, and a malformed verdict each leave the document undispatchable. Line numbers refer to the exact text sent: after any edit of the document, run the tool again and judge again.
 
 ## Violation handling
 

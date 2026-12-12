@@ -1049,20 +1049,16 @@ function projectDocumentVerdict(setResult, checks) {
   };
 }
 
-// Builds, per change name, each recorded document's text, sha256 hash, and the
-// judgment verdicts of its flagged lines: the session file's top-level `blocks`
-// map. It travels in the same session-file write as the inventory, and a later
+// Builds, per change name, each recorded document's text and sha256 hash: the
+// session file's top-level `blocks` map. The hygiene verdicts are validated at
+// emit and never stored: no reader needs them once the document is dispatchable.
+// It travels in the same session-file write as the inventory, and a later
 // successful document emit replaces the whole map exactly as it replaces the
 // inventory.
 function buildRecordedDocuments(texts, checks) {
   const documents = {};
   checks.forEach((check, i) => {
-    documents[check.name] = {
-      text: texts[i],
-      hash: check.hash,
-      verdicts: check.judgment.cleared
-        .map((entry) => ({ clause: entry.clause, line: entry.line, evidence: entry.evidence, verdict: entry.verdict })),
-    };
+    documents[check.name] = { text: texts[i], hash: check.hash };
   });
   return documents;
 }
@@ -1141,7 +1137,8 @@ function commandEmitDocuments(id, machineIdArg, eventSource, extraArgs, amendNam
 
   const sliced = texts.length > 1;
   const checks = texts.map((text, index) => detector.checkDocument(text, { verdicts: verdictLists[index], sliced }));
-  const set = detector.checkSet(texts);
+  // The same set rules as `change-document.js check-set`, the implementation-item coverage of a slice set included.
+  const set = detector.checkSet(texts, new Map(), { coverage: true });
   const validation = projectDocumentVerdict(set, checks);
   if (!validation.ok) {
     writeResponse({ validation });
@@ -1177,8 +1174,8 @@ function commandEmitDocuments(id, machineIdArg, eventSource, extraArgs, amendNam
 // Single-slice amendment (`emit --amend <change-name> --document-file <path>`):
 // the one document must be dispatchable and carry the amended change name; the
 // machine then accepts the amendment for a pending or stopped slice only, and
-// only an accepted amendment replaces that slice's stored text, hash, and
-// verdicts.
+// only an accepted amendment replaces that slice's stored text and hash (its
+// verdicts are validated, never stored).
 function commandAmendDocument(id, machineIdArg, detector, text, verdicts, amendName) {
   const recorded = (readSessionRecord(id).record || {}).blocks || {};
   const check = detector.checkDocument(text, { verdicts, sliced: Object.keys(recorded).length > 1 });

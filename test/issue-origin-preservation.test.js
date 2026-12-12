@@ -31,8 +31,7 @@ test('known loss warns, no issue stays silent, and all handoff owners apply the 
   assert.match(policy, /--amend <name> --document-file <path>/);
   assert.match(policy, /Claude Code and opencode/);
   for (const file of [
-    // The explore intake reads no document; crystallization loads the policy where the document is created.
-    'sai/commands/explore/steps/crystallization-protocol.md',
+    // Explore crystallization carries the intake reading's origin itself and no longer loads the policy.
     'sai/commands/spec/worker.md',
     'sai/commands/backfill/instructions.md',
     'sai/commands/archive/instructions.md',

@@ -335,3 +335,15 @@ test('a dotted Class.Method declared in a file with a non-ASCII name is found', 
     fs.rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('the --help content example runs through the precheck: the Creates: line skips the reference the change creates', () => {
+  const [{ text }] = precheck.USAGE.subcommands.check.content;
+  const result = precheck.checkIssue(text, { cwd: root });
+  assert.deepEqual(result.missing, [], 'src/banner.js is declared in Creates: and sai/tools/usage.js exists');
+  assert.equal(result.checked, 1);
+  const undeclared = precheck.checkIssue(text.replace(/- Creates: .*\n/, ''), { cwd: root });
+  assert.deepEqual(undeclared.missing.map((entry) => entry.ref), ['src/banner.js']);
+  const help = spawnSync(process.execPath, [toolPath, 'check', '--help'], { encoding: 'utf8' });
+  assert.match(help.stdout, /Creates: the references the "Creates:" line/);
+  assert.match(help.stdout, /INVALID_CREATES/);
+});

@@ -29,16 +29,19 @@
  *     keys, each with a valid form.
  * In a slice set each document also carries at least one `I#` in
  * `Implementation notes`, every `I#` of an out-of-scope list is in scope of one
- * document, and the names and dependencies of the set are consistent.
+ * document, every document covers each `I#` of the set once, in order, with one
+ * text, and the names and dependencies of the set are consistent. `check-set` is
+ * the pre-emit check: per document what `check` reports, plus the set rules and,
+ * with `--cwd`, the reference precheck of `issue-precheck.js`.
  *
  * Usage:
  *   node sai/tools/change-document.js check --document-file <path> [--verdicts-file <path>] [--slice]
- *   node sai/tools/change-document.js check-set --document-file <path> --document-file <path> ...
+ *   node sai/tools/change-document.js check-set --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] [--cwd <project-root>] [--slice] [--dependency-states-file <path>]
  *   node sai/tools/change-document.js hash --document-file <path>
  *   node sai/tools/change-document.js verify-file --document-file <path> --document-hash <sha256>
  *   node sai/tools/change-document.js compare --stored-file <path> --document-file <path>
  *   node sai/tools/change-document.js sections [--origin <issue-url>] [--input-file <path>]  (issue description on stdin without a file)
- *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>" ...] [--specs <value>] [--declared-clean]
+ *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, ...]" ...] [--specs <value>] [--declared-clean]
  *   node sai/tools/change-document.js split --document-file <path> [--document-hash <sha256>]
  *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]
  *   node sai/tools/change-document.js attach-origin [--harness <claude|opencode>] --input-file <path>
@@ -655,26 +658,117 @@ function removeClosedDependencies(text, closed) {
 }
 
 /**
- * Check a slice set: each document structurally (as a member of a set when
- * there is more than one), unique change names, every out-of-scope `I#` in scope
- * of one document, and the dependencies (present, acyclic, stable order).
+ * The `I#` items of a document in the order they are written: `{ id, text, section }`, `section` being
+ * `in` (Implementation notes) or `out` (Out-of-scope implementation notes). Items without an identifier are skipped.
+ */
+function implementationItemsOf(text) {
+  const doc = parseIssueSections(text);
+  const items = [];
+  for (const [key, section] of [['implementation notes', 'in'], ['out-of-scope implementation notes', 'out']]) {
+    const found = doc.first(key);
+    if (!found) continue;
+    for (const item of listItems(found)) {
+      const id = itemId(item.text, 'I');
+      if (id) items.push({ id, text: item.text.replace(/\s+/g, ' ').trim(), section });
+    }
+  }
+  return items;
+}
+
+const idNumber = (id) => Number(id.slice(1));
+
+/**
+ * The implementation-item rules of a set of two or more documents: every document covers the union of the set's
+ * `I#` ids across its two implementation sections (`IMPLEMENTATION_ITEM_NOT_COVERED`), each section lists its ids in
+ * ascending global order (`IMPLEMENTATION_ITEM_ORDER`), and one id has the same text in every document
+ * (`IMPLEMENTATION_ITEM_TEXT_DIFFERS`). Exactly once per document is `DUPLICATE_IMPLEMENTATION_ITEM` of each document.
+ */
+function implementationCoverage(texts) {
+  const violations = [];
+  const perDocument = texts.map(implementationItemsOf);
+  const union = [...new Set(perDocument.flat().map((item) => item.id))].sort((a, b) => idNumber(a) - idNumber(b));
+  const firstText = new Map();
+  perDocument.forEach((items, index) => {
+    const document = index + 1;
+    const own = new Set(items.map((item) => item.id));
+    const absent = union.filter((id) => !own.has(id));
+    if (absent.length) {
+      violations.push(Object.assign(violation(1, 'IMPLEMENTATION_ITEM_NOT_COVERED', `document ${document} lists ${absent.join(', ')} in neither "Implementation notes" nor "Out-of-scope implementation notes": every document covers each "I#" of the set exactly once across the two sections`), { document }));
+    }
+    for (const section of ['in', 'out']) {
+      const ids = items.filter((item) => item.section === section).map((item) => item.id);
+      const sorted = ids.slice().sort((a, b) => idNumber(a) - idNumber(b));
+      if (ids.join(',') !== sorted.join(',')) {
+        const heading = section === 'in' ? 'Implementation notes' : 'Out-of-scope implementation notes';
+        violations.push(Object.assign(violation(1, 'IMPLEMENTATION_ITEM_ORDER', `document ${document} lists "${heading}" as ${ids.join(', ')}; each section keeps the global order ${sorted.join(', ')}`), { document }));
+      }
+    }
+    for (const item of items) {
+      if (!firstText.has(item.id)) {
+        firstText.set(item.id, { text: item.text, document });
+        continue;
+      }
+      const first = firstText.get(item.id);
+      if (first.text !== item.text && !first.reported?.has(document)) {
+        violations.push(Object.assign(violation(1, 'IMPLEMENTATION_ITEM_TEXT_DIFFERS', `"${item.id}" of document ${document} reads differently from document ${first.document}: the same "I#" has the same text in every document`), { document }));
+        first.reported = (first.reported || new Set()).add(document);
+      }
+    }
+  });
+  return violations;
+}
+
+/** The reference precheck of one document (`issue-precheck.js` logic): `{checked, missing, unchecked}`, or `{missing: [], unchecked: null, error}`. */
+function documentReferences(text, cwd) {
+  try {
+    const { checkIssue } = require('./issue-precheck');
+    const { checked, unchecked, missing } = checkIssue(text, { cwd });
+    return { checked, missing, unchecked };
+  } catch (error) {
+    return { missing: [], unchecked: null, error: error.message };
+  }
+}
+
+/**
+ * Check a set of change documents, one document included: each document structurally with its hygiene judgment
+ * (as a member of a slice set when there is more than one, or when `slice` is set), unique change names, the
+ * implementation items of a set of two or more (every out-of-scope `I#` in scope of one document, plus
+ * `implementationCoverage`), and the dependencies (present, acyclic, stable order).
  *
  * `states` maps a dependency name outside the set to `{state, reason}` as read by
  * `readDependencyStates`. A dependency whose state is `closed` is removed from its
  * document's `Depends on:` before the checks; the rewritten texts come back in
  * `texts`, and each removal in `removed`. Any other out-of-set dependency stays,
  * with its state and reason in `dependencies`, and fails `MISSING_DEPENDENCY`.
+ *
+ * `coverage` adds the `implementationCoverage` rules of a crystallized set (the `check-set` command and the document
+ * emit); publication reads of a stored or refined set (`readSet`) leave them out.
+ *
+ * `verdicts` holds the verdict list of each document by position (`null` or absent: none) and `verdictErrors` the
+ * reason a document's verdicts file could not be read. With `cwd`, each document also carries `references`, the
+ * reference precheck against that project root; references never change `ok` or `dispatchable`.
  */
-function checkSet(texts, states = new Map()) {
-  const sliced = texts.length > 1;
+function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = [], slice = false, cwd = null, coverage = false } = {}) {
+  const setLevel = texts.length > 1;
+  const sliced = setLevel || slice;
+  // One member of a larger set re-checked alone: its dependencies live in the rest of the set, so none is judged here.
+  const memberAlone = slice && texts.length === 1;
   const declared = new Set(texts.map((text) => checkDocument(text, { sliced }).name).filter((name) => name !== null));
   const removed = [];
   const rewritten = texts.map((text, index) => {
-    const closed = checkDocument(text, { sliced }).change.depends_on.filter((name) => !declared.has(name) && states.get(name)?.state === 'closed');
+    const closed = memberAlone ? [] : checkDocument(text, { sliced }).change.depends_on.filter((name) => !declared.has(name) && states.get(name)?.state === 'closed');
     for (const name of closed) removed.push({ document: index + 1, name });
     return closed.length ? removeClosedDependencies(text, closed) : text;
   });
-  const checks = rewritten.map((text) => checkDocument(text, { sliced }));
+  const checks = rewritten.map((text, index) => {
+    const check = checkDocument(text, { sliced, verdicts: verdicts[index] || [] });
+    if (verdictErrors[index]) {
+      check.violations.push(violation(1, 'VERDICTS_UNPARSEABLE', `the verdicts file must be a JSON array: ${verdictErrors[index]}`));
+      check.ok = false;
+      check.dispatchable = false;
+    }
+    return check;
+  });
   const violations = [];
   if (texts.length === 0) violations.push(violation(1, 'NO_DOCUMENT', 'the set holds no document'));
 
@@ -685,20 +779,21 @@ function checkSet(texts, states = new Map()) {
     if (count > 1) violations.push(violation(1, 'DUPLICATE_CHANGE_NAME', `change name "${name}" appears in ${count} documents`));
   }
 
-  if (sliced) {
+  if (setLevel) {
     const owned = new Set(checks.flatMap((check) => check.implementation_notes));
     checks.forEach((check, index) => {
       for (const id of check.out_of_scope_notes) {
         if (!owned.has(id)) violations.push(violation(1, 'UNOWNED_IMPLEMENTATION_ITEM', `"${id}" of document ${index + 1} is in scope of no document: every implementation item appears under "Implementation notes" of at least one document`));
       }
     });
+    if (coverage) violations.push(...implementationCoverage(rewritten));
   }
 
   const byName = new Map(checks.filter((check) => check.name).map((check) => [check.name, check]));
   const dependencies = [];
   for (const check of checks) {
     for (const dependency of check.change.depends_on) {
-      if (byName.has(dependency)) continue;
+      if (byName.has(dependency) || memberAlone) continue;
       const known = states.get(dependency) || { state: 'unknown', reason: 'no state was read' };
       dependencies.push({ document: check.name, name: dependency, state: known.state, reason: known.reason });
       const detail = known.reason ? ` (${known.state}: ${known.reason})` : ` (${known.state})`;
@@ -708,7 +803,7 @@ function checkSet(texts, states = new Map()) {
   const order = [];
   const pending = checks.filter((check) => check.name).slice();
   while (pending.length) {
-    const next = pending.findIndex((check) => check.change.depends_on.every((name) => order.includes(name)));
+    const next = pending.findIndex((check) => check.change.depends_on.every((name) => order.includes(name) || (memberAlone && !byName.has(name))));
     if (next === -1) {
       if (!violations.some((entry) => entry.problem === 'MISSING_DEPENDENCY')) violations.push(violation(1, 'DEPENDENCY_CYCLE', 'the complete set has a dependency cycle'));
       break;
@@ -716,9 +811,14 @@ function checkSet(texts, states = new Map()) {
     order.push(pending.splice(next, 1)[0].name);
   }
 
-  const documents = checks.map((check, index) => ({ index, name: check.name, hash: check.hash, ok: check.ok, violations: check.violations, flagged: check.flagged }));
+  const documents = checks.map((check, index) => Object.assign(
+    { index, name: check.name, title: check.title, hash: check.hash, ok: check.ok, dispatchable: check.dispatchable, violations: check.violations, flagged: check.flagged, judgment: check.judgment },
+    cwd ? { references: documentReferences(rewritten[index], cwd) } : {},
+  ));
+  const ok = violations.length === 0 && checks.every((check) => check.ok);
   return {
-    ok: violations.length === 0 && checks.every((check) => check.ok),
+    ok,
+    dispatchable: ok && checks.every((check) => check.dispatchable),
     profile: 'set',
     names,
     order,
@@ -1132,12 +1232,17 @@ function proposeChangeName(goal) {
 }
 
 /** The `Key: value` lines of an issue's `## Change` section, as the text each key holds (a re-imported published change document). */
-function readChangeLines(lines) {
+function changeLineValues(lines) {
   const found = {};
   for (const raw of lines || []) {
     const match = /^\s*(?:[-*+][ \t]+)?([A-Za-z][A-Za-z ]*?)[ \t]*:[ \t]*(.*?)[ \t]*$/.exec(raw);
     if (match && CHANGE_KEYS.includes(match[1]) && !(match[1] in found)) found[match[1]] = match[2];
   }
+  return found;
+}
+
+function readChangeLines(lines) {
+  const found = changeLineValues(lines);
   const list = (value) => (value === undefined || /^none\.?$/i.test(value) || value === '' ? [] : value.split(',').map((part) => part.trim()).filter(Boolean));
   return {
     name: found['Change name'] && KEBAB_CASE.test(found['Change name']) ? found['Change name'] : null,
@@ -1221,14 +1326,58 @@ function prepareAttachOrigin(text, readDocument = verifyDocumentFile) {
 }
 
 /**
+ * The entries of an explore-origin value, `[{ harness, id }]` in order (an entry without a harness inherits the
+ * previous entry's), or null when the value is not one.
+ */
+function exploreOriginEntries(value) {
+  const entries = [];
+  let harness = null;
+  for (const entry of String(value).split(',').map((part) => part.trim())) {
+    const parts = entry.split(' ');
+    if (entry === '' || parts.length > 2 || parts.some((part) => part === '')) return null;
+    if (parts.length === 2) {
+      if (!HARNESSES.includes(parts[0])) return null;
+      harness = parts[0];
+    }
+    const id = parts[parts.length - 1];
+    if (harness === null || exploreOriginHarness(id) !== harness) return null;
+    entries.push({ harness, id });
+  }
+  return entries;
+}
+
+/**
+ * The `Explore origin:` value after merging: the inherited value as written, then every entry of `additions` (each
+ * a full list value such as `claude <uuid>, opencode ses_x`) whose session id the list does not hold yet, each with
+ * its own harness prefix. Null when there is neither. An addition that is not a valid list is a usage error.
+ */
+function mergeExploreOrigin(inherited, additions) {
+  const known = new Set((inherited ? exploreOriginEntries(inherited) || [] : []).map((entry) => entry.id));
+  const appended = [];
+  for (const value of additions) {
+    const entries = exploreOriginEntries(value);
+    if (!entries) throw Object.assign(new Error(`--explore-origin reads "<harness> <session>[, <harness> <session>...]", harness opencode or claude: ${value}`), { usage: true });
+    for (const { harness, id } of entries) {
+      if (known.has(id)) continue;
+      known.add(id);
+      appended.push(`${harness} ${id}`);
+    }
+  }
+  const parts = [...(inherited ? [inherited] : []), ...appended];
+  return parts.length ? parts.join(', ') : null;
+}
+
+/**
  * Compose the change document of a mature issue: the literal issue text with
  * the `## Change` lines the intake settled on. It reads no repository and no
- * clock; the caller supplies every value. `--explore-origin` entries keep the
- * order given; without `--backlog-origin` (an issue that was pasted or read
- * from a file, with no issue URL) the document carries no `Backlog origin:`
- * line; `--declared-clean` adds the intake's declared-clean note to
- * `## Additional notes`. A `Depends on:` or `Creates:` line the issue already
- * carries is preserved, because no compose flag names it.
+ * clock; the caller supplies every value. Every `## Change` line the issue
+ * already carries is preserved as written (Change name, Depends on, Backlog
+ * origin, Explore origin, Specs, Creates), and the flags add or override:
+ * `--change-name`, `--backlog-origin`, and `--specs` replace the inherited
+ * line; each `--explore-origin` value (one entry or a full list) is merged into
+ * the inherited `Explore origin:` list, an id already listed being skipped.
+ * `--declared-clean` adds the intake's declared-clean note to
+ * `## Additional notes`. compose runs no check.
  */
 function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = [], specs = null, changeName = null, declaredClean = false } = {}) {
   const usage = (message) => Object.assign(new Error(message), { usage: true });
@@ -1237,24 +1386,22 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   }
   const source = isHtmlDescription(text) ? issueToMarkdown(text) : normalize(text);
   const existing = readIssue(source).change;
+  const inherited = changeLineValues(sectionMap(parseIssueSections(issueToMarkdown(source), { lenient: true })).get('change'));
   const name = changeName || existing.name;
   if (!name || !KEBAB_CASE.test(name)) throw usage('--change-name must be kebab-case (or the issue must carry a valid Change name)');
-  let exploreOrigin = null;
-  if (exploreOrigins.length > 0) {
-    exploreOrigin = exploreOrigins.join(', ');
-    if (!parseExploreOrigin(exploreOrigin)) throw usage('--explore-origin reads "<harness> <session>", harness opencode or claude');
-  }
+  const exploreOrigin = mergeExploreOrigin(inherited['Explore origin'] || null, exploreOrigins);
   if (specs !== null) {
     const declaration = SPECS_NONE.exec(specs);
     if (!declaration || declaration[1].trim() === '') throw usage('--specs reads "none — <reason>"');
   }
   const depends = existing.depends_on.length > 0 ? existing.depends_on.join(', ') : 'None';
+  const backlog = backlogOrigin || inherited['Backlog origin'] || null;
+  const specsValue = specs !== null ? specs : (inherited.Specs || null);
   const changeLines = ['## Change', '', `- Change name: ${name}`, `- Depends on: ${depends}`];
-  if (backlogOrigin) changeLines.push(`- Backlog origin: ${backlogOrigin}`);
+  if (backlog) changeLines.push(`- Backlog origin: ${backlog}`);
   if (exploreOrigin) changeLines.push(`- Explore origin: ${exploreOrigin}`);
-  if (specs !== null) changeLines.push(`- Specs: ${specs}`);
-  // The references the change creates are agreed content, preserved like `Depends on:` because no compose flag names them.
-  if (existing.creates.length > 0) changeLines.push(`- Creates: ${existing.creates.map((ref) => `\`${ref}\``).join(', ')}`);
+  if (specsValue) changeLines.push(`- Specs: ${specsValue}`);
+  if (inherited.Creates) changeLines.push(`- Creates: ${inherited.Creates}`);
   let output = withoutChangeSection(source);
   if (declaredClean) output = withAdditionalNote(output, DECLARED_CLEAN_NOTE);
   return `${output.replace(/\s+$/, '')}\n\n${changeLines.join('\n')}\n`;
@@ -1291,6 +1438,136 @@ const ISSUE_EXAMPLE = [
   'Ready to propose',
   '',
 ].join('\n');
+/** The dispatchable example of `check --help`: a placeholder document the help test checks as dispatchable. */
+const DISPATCHABLE_EXAMPLE = [
+  '# Show the greeting in a banner',
+  '',
+  '## Problem',
+  'The greeting is easy to miss.',
+  '',
+  '## Goal',
+  'Show the greeting in a banner.',
+  '',
+  '## Scope',
+  '- The banner shows the greeting text.',
+  '',
+  '## Non-goals',
+  'None.',
+  '',
+  '## Edge cases',
+  '- E1: An empty greeting shows no banner.',
+  '',
+  '## Implementation notes',
+  '- I1: The banner reuses the existing renderer.',
+  '',
+  '## Open questions',
+  'None.',
+  '',
+  '## Maturity',
+  'Ready to propose',
+  '',
+  '## Change',
+  '- Change name: greeting-banner',
+  '- Depends on: None',
+  '',
+].join('\n');
+
+/** The flagged variant of the example: line 10 asks nothing but names a mutating git command. */
+const FLAGGED_EXAMPLE_LINE = { line: 10, text: '- The banner explains what git commit does.' };
+
+/** The verdicts example of `check --help`, for the example document with line 10 replaced by FLAGGED_EXAMPLE_LINE. */
+const VERDICTS_EXAMPLE = [{ clause: 'mutating-git', line: 10, evidence: 'The line describes what the command does; it asks no one to run it.', verdict: 'context' }];
+
+const indent = (text, prefix = '    ') => text.replace(/\n$/, '').split('\n').map((line) => `${prefix}${line}`);
+
+const CHECK_NOTES = [
+  'Validates one change document and reports whether it is dispatchable; --slice checks it as a member of a slice set.',
+  'Prints {ok, profile, title, name, hash, change, sections, edge_cases, implementation_notes, out_of_scope_notes, violations: [{line, problem, detail}],',
+  '  flagged: [{line, clause}], judgment: {ok, pending, violations, unknown, invalid, cleared}, dispatchable}. ok is the structural result; exit 0 only when dispatchable.',
+  '',
+  'Dispatchable: the document fails none of these checks, and every line the lexical pre-filter flags carries a context verdict:',
+  '  - the first line is "# <title>" with a title, and there is no second "# " heading (one file holds one document);',
+  '  - every "##" heading is a known section, appears once, and follows the order of the issue format; an optional section that is present is not empty;',
+  '  - Problem, Goal, Scope, and Non-goals are agreed (not "Not agreed yet."), and Problem, Goal, and Scope are not empty;',
+  '  - Open questions reads "None." and Maturity reads "Ready to propose";',
+  '  - every item of Edge cases, Implementation notes, and Out-of-scope implementation notes carries its E# or I#, and an I# appears once per document;',
+  '  - "## Change" is present, with a kebab-case "Change name:" and only the known keys (' + CHANGE_KEYS.join(', ') + '), each value in its form;',
+  '  - with --slice (or in a check-set of two or more documents), at least one I# in Implementation notes.',
+  '  An absent Edge cases or Implementation notes section reads as agreed empty. A heading or a --- line inside a fenced code block is content.',
+  '  Example of a dispatchable document (placeholder content):',
+  ...indent(DISPATCHABLE_EXAMPLE),
+  '',
+  'Verdicts file: one JSON array (use [] when nothing is flagged), one object per flagged (line, clause) pair:',
+  '    {"clause": "<clause id>", "line": <line reported in flagged>, "evidence": "<one sentence>", "verdict": "violation|context"}',
+  '  clause is one of: ' + HYGIENE_CLAUSES.map((clause) => clause.id).join(', ') + '; line is counted in the document file. A flagged line without a verdict',
+  '  stays in judgment.pending; a violation verdict, a verdict for a line the tool did not flag, or a malformed verdict keeps the document undispatchable.',
+  `  Example: with line ${FLAGGED_EXAMPLE_LINE.line} of the document above reading "${FLAGGED_EXAMPLE_LINE.text}", flagged lists {"line": ${FLAGGED_EXAMPLE_LINE.line}, "clause": "mutating-git"} and the verdicts file reads:`,
+  ...indent(JSON.stringify(VERDICTS_EXAMPLE, null, 2)),
+];
+
+/** The output example of `check-set --help`: the shape of a real result, with placeholder values. */
+const CHECK_SET_OUTPUT_EXAMPLE = {
+  ok: true,
+  dispatchable: false,
+  profile: 'set',
+  names: ['first-slice', 'second-slice'],
+  order: ['first-slice', 'second-slice'],
+  documents: [
+    {
+      index: 0, name: 'first-slice', title: 'Add the first slice', hash: '<sha256>', ok: true, dispatchable: true, violations: [], flagged: [],
+      judgment: { ok: true, pending: [], violations: [], unknown: [], invalid: [], cleared: [] },
+      references: { checked: 2, missing: [], unchecked: 0 },
+    },
+    {
+      index: 1, name: 'second-slice', title: 'Add the second slice', hash: '<sha256>', ok: true, dispatchable: false, violations: [], flagged: [{ line: 12, clause: 'mutating-git' }],
+      judgment: { ok: false, pending: [{ line: 12, clause: 'mutating-git' }], violations: [], unknown: [], invalid: [], cleared: [] },
+      references: { checked: 3, missing: [{ kind: 'path', ref: 'src/missing.js', section: 'Scope' }], unchecked: 0 },
+    },
+  ],
+  dependencies: [],
+  removed: [],
+  texts: ['<document 1 text>', '<document 2 text>'],
+  violations: [],
+};
+
+/** A JSON object with one top-level key per line, and each element of an array of objects on its own line. */
+function compactJson(value) {
+  const lines = Object.entries(value).map(([key, item]) => {
+    if (Array.isArray(item) && item.some((entry) => entry && typeof entry === 'object')) {
+      return `  ${JSON.stringify(key)}: [\n${item.map((entry) => `    ${JSON.stringify(entry)}`).join(',\n')}\n  ]`;
+    }
+    return `  ${JSON.stringify(key)}: ${JSON.stringify(item)}`;
+  });
+  return `{\n${lines.join(',\n')}\n}`;
+}
+
+const CHECK_SET_NOTES = [
+  'The pre-emit check of a crystallized set, one document included: every document as check reports it, plus the set rules.',
+  'Each --verdicts-file belongs to the --document-file just before it (at most one per document; a verdicts file before any document is a usage error).',
+  'With two or more documents each one is checked as a slice; --slice does the same for a lone document (one member of a larger set re-checked alone), whose Depends on is then neither read nor judged, because its dependencies live in the rest of the set.',
+  'Set rules: unique change names; dependencies present and acyclic (the order comes back in order). With two or more documents also: every',
+  '  out-of-scope I# is in scope of one document (UNOWNED_IMPLEMENTATION_ITEM); every document lists each I# of the set exactly once across',
+  '  Implementation notes and Out-of-scope implementation notes (IMPLEMENTATION_ITEM_NOT_COVERED); each of the two sections lists its I# in',
+  '  ascending order (IMPLEMENTATION_ITEM_ORDER); one I# has the same text in every document (IMPLEMENTATION_ITEM_TEXT_DIFFERS).',
+  'The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state":',
+  '  "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten,',
+  '  and reported in removed ({document: <1-based>, name}); every other one is listed in dependencies ({document, name, state, reason}).',
+  '--cwd <project-root> adds references to each document: the reference precheck of issue-precheck.js (backticked paths, path:line, and',
+  '  symbols against the working tree): {checked, missing: [{kind, ref, section}], unchecked}, or {missing: [], unchecked: null, error} when',
+  '  the precheck failed (nothing was checked). References never change ok or dispatchable. unchecked counts the symbols and bare filenames',
+  '  git could not search; they are never missing.',
+  '  Creates: the references the "Creates:" line of "## Change" declares are skipped, because the change creates them: a declared path also',
+  '  covers its path:line references, its ./ form, and its bare filename; a declared symbol covers its dotted members (NewThing covers',
+  '  NewThing.run); a declared reference is skipped even after it comes to exist. An absent line declares nothing; a line with an item that',
+  '  is not backticked fails check (INVALID_CREATES) and declares nothing.',
+  'Top level: ok = every document and the set structurally valid; dispatchable = ok and every document dispatchable (judgment clean);',
+  '  violations = the set rules (a set-level implementation-item violation names its 1-based document); texts = the checked texts.',
+  'Per document: index (0-based), name, title, hash, ok, dispatchable, violations, flagged, judgment as check prints them, and references with --cwd.',
+  'Exit 0 only when dispatchable; 1 otherwise; 2 on a usage or I/O error.',
+  'Example output (placeholder values; one document per line):',
+  ...indent(compactJson(CHECK_SET_OUTPUT_EXAMPLE)),
+];
+
 const ATTACH_EXAMPLE = JSON.stringify({
   document_files: [{
     document_file: '/path/to/document.md',
@@ -1308,16 +1585,20 @@ const USAGE = {
   subcommands: {
     check: {
       usage: [`${CD} check --document-file <path> [--verdicts-file <path>] [--slice]`],
-      notes: ['Validates one change document and reports whether it is dispatchable. The verdicts file holds the JSON array of hygiene verdicts; --slice treats the document as a member of a slice set.'],
+      notes: CHECK_NOTES,
       examples: [`${CD} check --document-file document.md`, `${CD} check --document-file document.md --verdicts-file verdicts.json --slice`],
       flags: { '--document-file': true, '--verdicts-file': true, '--slice': false, '--json': false },
       required: ['--document-file'],
     },
     'check-set': {
-      usage: [`${CD} check-set --document-file <path> [--document-file <path> ...] [--dependency-states-file <path>]`],
-      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies. The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state": "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten, and reported in removed; every other one is listed in dependencies with its state and reason.'],
-      examples: [`${CD} check-set --document-file slice-1.md --document-file slice-2.md`],
-      flags: { '--document-file': { repeat: true }, '--dependency-states-file': true, '--json': false },
+      usage: [`${CD} check-set --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] [--cwd <project-root>] [--slice] [--dependency-states-file <path>]`],
+      notes: CHECK_SET_NOTES,
+      examples: [
+        `${CD} check-set --document-file slice-1.md --verdicts-file slice-1.verdicts.json --document-file slice-2.md --verdicts-file slice-2.verdicts.json --cwd .`,
+        `${CD} check-set --document-file document.md --verdicts-file verdicts.json --cwd .`,
+        `${CD} check-set --document-file slice-2.md --verdicts-file slice-2.verdicts.json --cwd . --slice`,
+      ],
+      flags: { '--document-file': { repeat: true }, '--verdicts-file': { repeat: true }, '--cwd': true, '--slice': false, '--dependency-states-file': true, '--json': false },
       required: ['--document-file'],
     },
     hash: {
@@ -1349,13 +1630,23 @@ const USAGE = {
       flags: { '--origin': true, '--input-file': true, '--json': false },
     },
     compose: {
-      usage: [`${CD} compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>" ...] [--specs <value>] [--declared-clean]`],
-      notes: ['Writes the literal issue text with the settled Change lines as one change document, and prints its path and hash. It reads no repository; --explore-origin is repeatable and keeps the order given.'],
+      usage: [`${CD} compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, <harness> <session>...]" ...] [--specs <value>] [--declared-clean]`],
+      notes: [
+        'Writes the literal issue text with its "## Change" section rebuilt as one change document, and prints {document_file, hash}. It reads no repository and runs no check.',
+        'Every "## Change" line the issue carries is kept as written (Change name, Depends on, Backlog origin, Explore origin, Specs, Creates); the flags add or override:',
+        '  --change-name, --backlog-origin, and --specs ("none — <reason>") replace the inherited line;',
+        '  --explore-origin is repeatable and takes one entry or a full list (the value change-telemetry.js explore-origin returns); its entries are appended',
+        '  to the inherited Explore origin list in order, each with its harness prefix, skipping a session id the list already holds; the inherited list stays as written.',
+        '--declared-clean adds the declared-clean note to "## Additional notes". Without --backlog-origin and without an inherited line there is no Backlog origin line.',
+      ],
       examples: [
         `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`,
-        `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65" --specs "none — documentation only" --declared-clean --output-file document.md`,
+        `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_0123456789abcdef" --specs "none — documentation only" --declared-clean --output-file document.md`,
       ],
-      content: [{ invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`, text: ISSUE_EXAMPLE }],
+      content: [
+        { invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`, text: ISSUE_EXAMPLE },
+        { invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_0123456789abcdef" --specs "none — documentation only" --declared-clean --output-file document.md`, text: `${ISSUE_EXAMPLE}\n## Change\n\n- Change name: greeting-banner\n- Explore origin: opencode ses_0123456789abcdef\n` },
+      ],
       flags: { '--input-file': true, '--backlog-origin': true, '--output-file': true, '--change-name': true, '--explore-origin': true, '--specs': true, '--declared-clean': false, '--json': false },
       required: ['--input-file', '--output-file'],
     },
@@ -1395,10 +1686,11 @@ function usage() {
 }
 
 const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
-  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file'];
+  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd'];
 
 function parseArgs(argv) {
-  const opts = { command: null, help: false, slice: false, declaredClean: false, exploreOrigins: [], documents: [] };
+  // `pairedVerdicts[i]` is the verdicts file that follows the i-th --document-file (check-set); `orphanVerdicts` marks one with no document before it.
+  const opts = { command: null, help: false, slice: false, declaredClean: false, exploreOrigins: [], documents: [], pairedVerdicts: [], orphanVerdicts: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
@@ -1414,8 +1706,16 @@ function parseArgs(argv) {
     } else if (VALUE_FLAGS.includes(arg)) {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) return { error: `${arg} requires a value` };
       const value = argv[++i];
-      if (arg === '--document-file') opts.documents.push(value);
-      else if (arg === '--explore-origin') opts.exploreOrigins.push(value);
+      if (arg === '--document-file') {
+        opts.documents.push(value);
+        opts.pairedVerdicts.push(undefined);
+      } else if (arg === '--explore-origin') opts.exploreOrigins.push(value);
+      else if (arg === '--verdicts-file') {
+        opts[arg.slice(2)] = value;
+        const last = opts.pairedVerdicts.length - 1;
+        if (last < 0 || opts.pairedVerdicts[last] !== undefined) opts.orphanVerdicts = true;
+        else opts.pairedVerdicts[last] = value;
+      }
       else opts[arg.slice(2)] = value;
     } else if (arg.startsWith('--')) {
       return { error: `unknown flag: ${arg}` };
@@ -1488,12 +1788,28 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
       return result.dispatchable ? 0 : 1;
     }
     if (opts.command === 'check-set') {
+      if (opts.orphanVerdicts) throw Object.assign(new Error('check-set: each --verdicts-file follows the --document-file it judges, at most one per document'), { usage: true });
+      if (opts.cwd !== undefined && !(fs.existsSync(opts.cwd) && fs.statSync(opts.cwd).isDirectory())) throw Object.assign(new Error(`--cwd is not a directory: ${opts.cwd}`), { usage: true });
       const states = opts['dependency-states-file'] ? new Map(Object.entries(JSON.parse(fs.readFileSync(opts['dependency-states-file'], 'utf8')))) : dependencyStates;
-      const result = checkSet(opts.documents.map(readDocument), states);
+      const texts = opts.documents.map(readDocument);
+      const verdicts = [];
+      const verdictErrors = [];
+      opts.pairedVerdicts.forEach((file, index) => {
+        if (file === undefined) return;
+        try {
+          const list = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (!Array.isArray(list)) throw new Error('verdicts must be a JSON array');
+          verdicts[index] = list;
+        } catch (error) {
+          if (error.code === 'ENOENT') throw error;
+          verdictErrors[index] = error.message;
+        }
+      });
+      const result = checkSet(texts, states, { verdicts, verdictErrors, slice: opts.slice, cwd: opts.cwd ? path.resolve(opts.cwd) : null, coverage: true });
       // A document whose closed dependency was removed is rewritten in place, so the file registered next carries the new Depends on.
       for (const index of new Set(result.removed.map((entry) => entry.document - 1))) fs.writeFileSync(opts.documents[index], result.texts[index]);
       emit(result);
-      return result.ok ? 0 : 1;
+      return result.dispatchable ? 0 : 1;
     }
     if (opts.command === 'compare') {
       if (!opts['stored-file'] || opts.documents.length !== 1) throw Object.assign(new Error('compare requires --stored-file and --document-file'), { usage: true });
@@ -1582,7 +1898,7 @@ function githubIo() {
  */
 async function cli(argv) {
   const { opts } = parseArgs(argv);
-  if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0) {
+  if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0 && !(opts.slice && opts.documents.length === 1)) {
     let states = new Map();
     try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo()); } catch { /* main reports the unreadable file */ }
     return main(argv, undefined, states);
@@ -1624,7 +1940,12 @@ module.exports = {
   issueToMarkdown,
   isHtmlDescription,
   composeChangeDocument,
+  mergeExploreOrigin,
   prepareAttachOrigin,
+  DISPATCHABLE_EXAMPLE,
+  FLAGGED_EXAMPLE_LINE,
+  VERDICTS_EXAMPLE,
+  CHECK_SET_OUTPUT_EXAMPLE,
   parseExploreOrigin,
   main,
   USAGE,

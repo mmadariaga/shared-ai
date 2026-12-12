@@ -181,7 +181,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ### `/sai-explore`
 
-- [0038 — Shared unnumbered "Emission gate" subsection at the §4→§5 seam in `explore.md`](./0038-shared-unnumbered-emission-gate-subsection.md)
 - [0039 — Align baseline `explore-*` spec emission-timing language via MODIFIED deltas](./0039-align-explore-spec-emission-timing-language.md) — Pair with 0038
 - [0043 — Append crystallization language gate as item 8; do not renumber items 1–7 in `explore.md`](./0043-append-crystallization-gate-as-item-8.md) — Refs 0038
 - [0054 — Reuse item 3's path-keyed Persistence rule for post-crystallization review-loop re-asks](./0054-reuse-item-3-persistence-rule-for-review-loop.md)
@@ -248,6 +247,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0271 — The `/sai-explore` wrapper carries no receipt pointer](./0271-explore-wrapper-carries-no-receipt-pointer.md)
 - [0272 — Native-picker restatements at call sites are guardrails](./0272-native-picker-restatements-are-guardrails.md)
 - [0274 — `explore-idea@1` stores only what a transition reads](./0274-explore-idea-stores-only-what-a-transition-reads.md) — Refs 0225, 0273
+- [0275 — Explore's readiness statement lives in the closure rule](./0275-explore-readiness-lives-in-the-closure-rule.md) — Supersedes 0038
+- [0276 — `check-set` is the single pre-emit check of a change document set](./0276-check-set-is-the-single-pre-emit-check.md) — **Amends** 0237
 
 ### `/sai-backfill`
 
@@ -641,7 +642,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ### Explore crystallization & the review loop
 
-- [0038 — Shared unnumbered "Emission gate" subsection at the §4→§5 seam in `explore.md`](./0038-shared-unnumbered-emission-gate-subsection.md)
 - [0039 — Align baseline `explore-*` spec emission-timing language via MODIFIED deltas](./0039-align-explore-spec-emission-timing-language.md) — Pair with 0038
 - [0043 — Append crystallization language gate as item 8; do not renumber items 1–7 in `explore.md`](./0043-append-crystallization-gate-as-item-8.md) — Refs 0038
 - [0054 — Reuse item 3's path-keyed Persistence rule for post-crystallization review-loop re-asks](./0054-reuse-item-3-persistence-rule-for-review-loop.md)
@@ -774,6 +774,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ## Superseded ADRs (historical)
 
+- [0038 — Shared unnumbered "Emission gate" subsection at the §4→§5 seam in `explore.md`](./0038-shared-unnumbered-emission-gate-subsection.md) — *Superseded by [0275](./0275-explore-readiness-lives-in-the-closure-rule.md)*
 - [0153a — Overview dispatch names the budget-subagent binding per harness](./archive/0153a-overview-dispatch-names-the-budget-subagent-binding-per-harness.md) — *Premise retired: the change overview was removed by [0227a](./0227a-design-leaves-the-test-oracle-in-code.md)*
 - [0170a — Unopted source edits may leave overview stale; never fake current](./archive/0170a-unopted-source-edits-may-leave-overview-stale.md) — *Premise retired: the change overview and `overview.state` were removed by [0227a](./0227a-design-leaves-the-test-oracle-in-code.md)*
 - [0012 — Mutation Analysis (pass 11) as a dedicated protocol section in review.md](./0012-mutation-analysis-as-dedicated-protocol-section.md) — *Superseded by [0190](./0190-review-keeps-analysis-without-mutation-execution.md)*
