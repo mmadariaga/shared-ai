@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 53.2k; with every on-demand file: 103.5k. |
+| Size | Always loaded: 53.0k; with every on-demand file: 103.3k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 29.4k; with every on-demand file: 36.6k.
+**Prompts:** Always loaded: 29.3k; with every on-demand file: 36.5k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -39,7 +39,7 @@ flowchart TD
     F --> BH
     subgraph BODY["sai/commands/explore/body.md (4.5k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the route starts"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.7k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.5k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
         HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
@@ -82,7 +82,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.9k; with every on-demand file: 24.7k.
+**Prompts:** Always loaded: 23.8k; with every on-demand file: 24.5k.
 
 ```mermaid
 flowchart TD
@@ -96,7 +96,7 @@ flowchart TD
     NX -.->|resume-explore| RES[["steps/resume.md (0.7k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (8.7k)"]
+    subgraph INS["instructions.md (8.5k)"]
         H["Handle the message"] --> R3{"<b>2. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>3. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 93.4k; with every on-demand file: 99.2k.
+**Prompts:** Always loaded: 47.1k; with every on-demand file: 52.9k.
 
 ```mermaid
 flowchart TD
@@ -252,7 +252,7 @@ flowchart TD
         PRE["<b>¶ Reference precheck</b><br/>missing → Creates: / replace / ask"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         PRINT["<b>3. Print</b>"]
-        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (74.6k)"]
+        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (28.4k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -294,62 +294,79 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 86.9k; with every on-demand file: 86.9k.
+**Prompts:** Always loaded: 38.6k; with every on-demand file: 52.6k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (74.6k)"]
-        X{"<b>§ Expert checkpoint</b><br/>1. Reuse mode or read expert.explore"}
-        X -->|"unset / invalid / unreadable"| XQ(["<b>2. The question</b><br/>canonical Start set"])
-        X -->|"auto / ask"| XR
-        XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The expert pass</b><br/>sai-expert-worker"]
-        XR -->|"unusable report"| XF{"Retry or decline"}
-        XF -->|retry| XR
-        XF -->|decline| SB
-        XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
-        XD -->|"interrupted: resume"| XD
-        XD -->|"interrupted: retry or decline"| XF
-        XD --> XA["<b>6. The amendment · 7. Close</b><br/>store all kept amendments"]
-        X -->|no| SB
-        XQ -->|no| SB
-        XQ -->|unresolved| XQ
-        XA -->|complete| SB
-        SB(["<b>§ Shared batch</b><br/>1. Backlog question · 2. Assignment question · 3. Route question"])
+    subgraph RSF["steps/route-selector.md (28.4k) (0k)"]
+        PE{"<b>¶ Pending execution</b><br/>first pending slice parked?"}
+        XC["<b>§ Expert checkpoint</b><br/>pending?"]
+        XC -.->|pending| XCF
+        XC -->|complete| PE
+        PE -.->|parked Direct Build| PEX
+        PE -->|no| AI>"🔗 <b>¶ Assignment inspection</b><br/>to-backlog.js inspect-assignment-set"]
+        AI --> CS>"<b>Questions › 1. Backlog question</b><br/>change-document.js compare-set (published state)"]
+        CS --> SB(["<b>§ Shared batch</b><br/>1. Backlog question · 2. Assignment question · 3. Route question"])
         SB --> PA{"<b>§ Publication approval</b> applies?<br/>backlog = publish and no auto_approve"}
-        PA -->|yes| PAQ(["<b>1. Publication approval</b><br/>confirm / edit / cancel"])
+        PA -->|yes| PAQ(["<b>Publication approval</b><br/>confirm / edit / cancel"])
         PA -->|no| AFTER
-        PAQ --> AFTER["🔗 <b>§ After the shared batch</b><br/>publication (to-backlog) · published state"]
+        PAQ --> AFTER["🔗 <b>§ After the shared batch</b><br/>publication (to-backlog) · published state · origin transport"]
         AFTER --> PS{"backlog = publish-stop?"}
         PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route"]
-        PS -->|no| ROUTE{"<b>§ Selection and route state</b><br/>first pending slice; route?"}
-        ROUTE -->|Plan| MN["🔗 <b>§ Plan hand-off</b><br/>one /sai-plan example, no worker"]
-        ROUTE -->|Parar| LV["<b>§ Leave selector</b><br/>Stay · Pause · Close"]
+        PS -->|no| ROUTE{"route answer?"}
+        ROUTE -->|Plan| MN["<b>§ Plan hand-off</b><br/>change-document.js plan-handoff"]
+        ROUTE -->|Parar| LV(["<b>§ Leave selector</b><br/>Stay · Pause · Close"])
+        LV -->|Stay| SB
         ROUTE -->|Direct build| BN[["🔗 <b>§ Branch name and base preparation</b><br/>new-change-branch prepare"]]
-        BN --> DBB(["<b>§ Direct Build batch</b><br/>branch · PR/MR publication · base · auto-continue"])
+        BN --> PQ>"🔗 <b>§ Publication question › ¶ Target</b><br/>to-pr.js target"]
+        PQ --> DBB(["<b>§ Direct Build batch</b><br/>branch · PR/MR publication · base · auto-continue"])
         DBB --> BCP["🔗 <b>§ Branch creation point</b><br/>new-change-branch (local)"]
-        BCP --> BSR["<b>§ Branch strategy record</b><br/>then record the publication answer"]
-        BSR --> RC[("explore-slice@1 intent=route-choice")]
-        RC --> RST["<b>§ Route start</b><br/>dispose explorers"]
-        RST --> SEL[["🔗 steps/pipeline-direct-build.md (12.3k) (section 7)"]]
+        BCP --> REC[("<b>§ Direct Build batch</b><br/>branch-strategy · publication or publication-withhold · continuation")]
+        REC --> RC[("explore-slice@1 intent=route-choice")]
+        RC --> RST["<b>§ Route start</b><br/>§ Terminal close without the chain retirement"]
+        RST --> DB[("explore-slice@1 intent=direct-build")]
+        DB --> SEL[["🔗 steps/pipeline-direct-build.md (10.2k) (0k) (section 7)"]]
+        PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · transfer.js close · retire chain"]
+        MN --> TC
+    end
+    subgraph XCF["steps/expert-checkpoint.md (7.1k) (0k)"]
+        X{"<b>1. The answer</b><br/>reuse mode or read expert.explore"}
+        X -->|"unset / invalid / unreadable"| XQ(["<b>2. The question</b><br/>canonical Start set; repeat on cancel"])
+        X -->|"auto / ask"| XR
+        XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The pass</b><br/>sai-expert-worker"]
+        XR -->|"unusable report"| XF(["Retry or decline"])
+        XF -->|retry| XR
+        XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
+        XD --> XA["<b>6. The amendment · 7. Close</b><br/>§ Document amend procedure per kept correction"]
+    end
+    subgraph PEX["direct-build-resume.md (6.9k) (0k)"]
+        PEQ(["<b>§ Pending execution</b><br/>resume · back to pending · restart · later item · remain stopped"])
     end
     MN -.->|Stored documents| PLAN[["🔗 section 6"]]
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class XR subagent
+    style XCF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    style PEX stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
-How the batches drive the skills:
+How the batches drive the skills and tools:
 
-- **Expert checkpoint:** before the shared batch, on every route; the
-  [sai-expert-worker](../workers/sai-expert-worker.md) reads the stored documents and
-  returns corrections the coordinator applies before publication.
-- **Before the shared batch:** read-only `inspect-assignment` / `propose-assignment` of
-  the [to-backlog](../skills/to-backlog.md) tool for a linked issue.
+- **Expert checkpoint:** loaded on demand while pending, before the shared batch, on
+  every route; the [sai-expert-worker](../workers/sai-expert-worker.md) reads the
+  stored documents and returns corrected copies, amended through
+  `stage-machine-documents.md` § Document amend procedure.
+- **Before the shared batch:** one `to-backlog.js inspect-assignment-set` call over every
+  linked issue of the stored documents ([to-backlog](../skills/to-backlog.md) tool) gives
+  the assignment question's form; `change-document.js compare-set` decides the
+  backlog omission against the published state, with typographic verdicts.
 - **Shared batch backlog question:** [to-backlog](../skills/to-backlog.md)
   *Prepare for a caller* builds the proposal from the stored documents.
 - **Publication approval:** the answer goes back as *Act on a supplied answer*; then
   `backlog-origin-transport.md` writes the issue URLs into the stored documents.
-- **Direct Build batch PR/MR question:** records the set's answer that the route
-  later hands to [to-pr](../skills/to-pr.md) § 5 (section 7).
+- **Direct Build batch PR/MR question:** `to-pr.js target` names the branch and remote;
+  the set's answer (or its withhold) lives in `explore-slice@1` and the route later
+  hands it to [to-pr](../skills/to-pr.md) § 5 (section 7).
 
 > **Links:** [to-backlog](../skills/to-backlog.md) ·
 > [to-pr](../skills/to-pr.md) · [sai-expert-worker](../workers/sai-expert-worker.md) ·
@@ -359,24 +376,24 @@ How the batches drive the skills:
 
 ## 6. Plan hand-off
 
-**Prompts:** Always loaded: 74.6k; with every on-demand file: 74.6k.
+**Prompts:** Always loaded: 28.4k; with every on-demand file: 28.4k.
 
 `steps/route-selector.md` § Plan hand-off. Explore prints one `/sai-plan` example
-for the first slice, using that slice's own published, importable backlog URL or
-its intro placeholder, and ends the invocation. No worker, no branch, no wait.
+for the first slice, as `change-document.js plan-handoff` prints it from that slice's own
+published, importable backlog URL or its intro placeholder, and ends the invocation. No worker, no branch, no wait.
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (74.6k) § Plan hand-off
+    participant E as explore session<br/>steps/route-selector.md (28.4k) (0k) § Plan hand-off
     participant U as user
-    Note over E: Read the first slice's own Backlog origin
-    alt usable URL
+    Note over E: export the first pending slice, run change-document.js plan-handoff
+    alt usable: true
         E->>U: /sai-plan <url>
-    else no usable URL
+    else usable: false
         E->>U: /sai-plan + intro placeholder (...)
         Note over U: replace the entire placeholder with the complete<br/>matching document from crystallization
     end
-    E->>E: dispose explorers, retire the chain, end
+    E->>E: § Terminal close, end
     U->>U: run /sai-plan in another chat
 ```
 
@@ -384,7 +401,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 153.0k; with every on-demand file: 153.0k.
+**Prompts:** Always loaded: 104.7k; with every on-demand file: 104.7k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -408,16 +425,16 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    subgraph PDB["steps/pipeline-direct-build.md (12.3k)"]
-        OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
-        DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
+    subgraph PDB["steps/pipeline-direct-build.md (10.2k)"]
+        OSS["<b>¶ Ordered slice selection</b><br/>run.active"] --> DSP["<b>¶ Dispatch</b><br/>block --export"]
+        DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=auto-continue")]
         SME --> CARD[["🔗 direct-build-coordinator.md (66.1k)"]]
         CARD --> TR["<b>¶ Terminal report</b>"]
-        TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
-        SSC -->|"yes, pending slices, continuation = yes"| SME
-        SSC -->|"yes, no uncompleted slice"| EXH["No selector: terminal report and navigation once"]
-        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (74.6k) § Shared batch"]]
-        SSC -->|no| PARK[("intent=fail → parked")]
+        TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>archive complete: continuation?"}
+        SSC -->|auto_continue| SME
+        SSC -->|set_complete| EXH["No selector: terminal report and navigation once"]
+        SSC -->|route_choice| PICK[["route-selector.md (28.4k) (0k) § Shared batch"]]
+        TR -->|not clean| PARK[("intent=fail → parked")]
     end
 ```
 
@@ -431,18 +448,18 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.2k; with every on-demand file: 103.5k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.0k; with every on-demand file: 103.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.6k chars
+graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.4k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.5k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
-    sai/commands/explore/instructions.md  (8.7k)
+    sai/commands/explore/instructions.md  (8.5k)
       sai/commands/explore/steps/common.md  (10.8k)
         ? sai/commands/explore/steps/issue-intake.md  (4.8k)
           ? sai/policies/tool-results.md  (3.0k)
@@ -474,7 +491,7 @@ flowchart LR
         N2["commands/explore/body.md (4.5k)<br/>explore card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
-        N5["commands/explore/instructions.md (8.7k)<br/>explore contract, step loading"]
+        N5["commands/explore/instructions.md (8.5k)<br/>explore contract, step loading"]
         N6["commands/explore/steps/common.md (10.8k)<br/>stage rules"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]

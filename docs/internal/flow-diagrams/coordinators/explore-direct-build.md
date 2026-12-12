@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 148.2k; with every on-demand file: 307.5k. |
+| Size | Always loaded: 149.6k; with every on-demand file: 294.4k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -20,7 +20,7 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 76.6k; with every on-demand file: 81.9k.
+**Prompts:** Always loaded: 76.6k; with every on-demand file: 83.5k.
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
         BIND --> RDY{"event: ready?"}
     end
     N -.->|resume| RES
-    subgraph RSM["direct-build-resume.md (5.3k) › § Resume"]
+    subgraph RSM["direct-build-resume.md (6.9k) › § Resume"]
         RES["<b>1.</b> Recheck evidence · <b>2.</b> continue retained handles<br/><b>3.</b> deliver reports · <b>4.</b> No-effect check"]
     end
     V -->|no| FM["<b>§ Obstacles</b>: force majeure"]
@@ -118,11 +118,11 @@ Step 1 assigns the linked issue through the
 
 ## 3. Expert agent stage (Step 6c)
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 5.4k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 6.2k.
 
 ```mermaid
 flowchart TD
-    subgraph ER["direct-build-expert.md (5.4k)"]
+    subgraph ER["direct-build-expert.md (6.2k)"]
         WS["🔗 <b>§ Worker and scope</b><br/>sai-expert-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
         FR --> DC{"<b>2. Diff check</b> + <b>¶ Test check</b><br/>within run paths?"}
         DC --> RL["<b>3. Relay</b><br/>expert-change list → same implementer"]
@@ -200,12 +200,12 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 148.2k; with every on-demand file: 307.5k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 149.6k; with every on-demand file: 294.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 22 conditional, 3 skills, 0 unresolved, 307.2k chars
+graph: 1 entries, 37 nodes, 22 conditional, 3 skills, 0 unresolved, 294.2k chars
 sai/commands/explore/direct-build-coordinator.md  (66.1k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -222,7 +222,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.1k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
   sai/policies/stage-machine.md  (5.9k)
-  sai/policies/stage-machine-documents.md  (2.9k)
+  sai/policies/stage-machine-documents.md  (4.3k)
   sai/policies/repository-artifact-scope.md  (1.5k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
     sai/policies/worker-lifecycle.md  (17.1k)
@@ -231,8 +231,8 @@ sai/commands/explore/direct-build-coordinator.md  (66.1k)
   ? sai/policies/tool-results.md  (3.0k)
   ? sai/policies/test-execution.md  (15.3k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
-  ? sai/commands/explore/direct-build-resume.md  (5.3k)
-  ? sai/policies/expert.md  (27.3k)
+  ? sai/commands/explore/direct-build-resume.md  (6.9k)
+  ? sai/policies/expert.md  (10.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -243,7 +243,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.1k)
   ? sai/policies/backfill-draft-validation.md  (3.8k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
   ? sai/policies/decision-record-creation.md  (5.0k)
-  ? sai/commands/explore/direct-build-expert.md  (5.4k)
+  ? sai/commands/explore/direct-build-expert.md  (6.2k)
   ? sai/policies/change-telemetry.md  (15.1k)
   ? sai/commands/build/publication.md  (5.7k)
 ```
@@ -263,7 +263,7 @@ flowchart LR
         N9["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
         N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N16["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N16["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N17["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N18["🔗 orchestration/workers/bindings/direct-build-worker.md (2.6k)<br/>binding: creates sai-direct-build-worker"]
         N19["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
@@ -278,8 +278,8 @@ flowchart LR
         N22["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N23["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N24["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
-        N25["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
-        N26["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N25["commands/explore/direct-build-resume.md (6.9k)<br/>resume a parked slice"]
+        N26["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N27["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N28["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N29["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -290,7 +290,7 @@ flowchart LR
         N34["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
         N35["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N37["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
+        N37["commands/explore/direct-build-expert.md (6.2k)<br/>Step 6c expert stage"]
         N38["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end

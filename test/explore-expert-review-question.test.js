@@ -10,7 +10,7 @@ const read = relative => fs.readFileSync(path.join(repoRoot, relative), 'utf8');
 
 const POLICY = 'sai/policies/expert.md';
 const STEP = 'sai/commands/explore/steps/route-selector.md';
-const HEADING = '## Expert checkpoint';
+const CHECKPOINT = 'sai/commands/explore/steps/expert-checkpoint.md';
 
 function startQuestion() {
   const paragraph = read(POLICY).split('\n').find(line => line.startsWith('**The Start question.**'));
@@ -18,15 +18,14 @@ function startQuestion() {
   return paragraph;
 }
 
+// The checkpoint steps: the file up to its first section heading.
 function checkpointSection(text) {
-  const heading = new RegExp(`^${HEADING}$`, 'm').exec(text);
-  assert.ok(heading, `${STEP} carries a ${HEADING} section`);
-  const next = text.indexOf('\n## ', heading.index + HEADING.length);
-  return next === -1 ? text.slice(heading.index) : text.slice(heading.index, next);
+  const next = text.indexOf('\n## ');
+  return next === -1 ? text : text.slice(0, next);
 }
 
 test('the explore checkpoint references the canonical Start question instead of copying its options', () => {
-  const step = checkpointSection(read(STEP));
+  const step = checkpointSection(read(CHECKPOINT));
   assert.match(step, /canonical Start set of `@sai\/policies\/expert\.md` § The Start question/);
   const options = [...startQuestion().matchAll(/`([^`]+)` \(`(no|auto|ask)`\)/g)]
     .map(([, label, value]) => [label, value]);
@@ -43,20 +42,17 @@ test('the explore checkpoint references the canonical Start question instead of 
 });
 
 test('the checkpoint asks a document-specific question without announcing a route', () => {
-  const step = checkpointSection(read(STEP));
+  const step = checkpointSection(read(CHECKPOINT));
   assert.match(step, /`Hand these change documents to the expert agent before continuing\? A new worker reads them against the agreed Goal, Scope, Capabilities, and Edge cases, and proposes corrections\.`/);
   assert.doesNotMatch(step, /before this Direct build starts/i);
 });
 
 test('publication records the finalized export rather than the origin write-back', () => {
   const text = read(STEP);
-  const comparison = text.split('\n').find(line => line.startsWith('**Backlog comparison inputs.**'));
   const published = text.split('\n').find(line => line.startsWith('**Published state.**'));
-  assert.match(comparison, /Export the current stored documents after the checkpoint/);
+  assert.match(text, /`change-document\.js compare-set --published-file <published state> --document-file <export> \.\.\.` over fresh exports of `run\.set`/);
   assert.match(published, /`document_file` and `hash` actually used by `to-backlog`/);
-  assert.match(published, /Keep origin-transport exports separate from this publication baseline/);
-  assert.match(text.split('## Publish and stop close\n')[1].split('\n## ')[0],
-    /On complete publication success, record the \*\*Published state\*\*/);
+  assert.match(published, /keep origin-transport exports out of them/);
 });
 
 test('the Start question explicitly shares its options with the Explore checkpoint', () => {

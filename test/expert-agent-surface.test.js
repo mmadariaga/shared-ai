@@ -13,13 +13,12 @@ const repoRoot = path.join(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(repoRoot, relative), 'utf8');
 
 test('the expert agent closing lines carry the new name', () => {
-  const policy = read('sai/policies/expert.md');
-  assert.match(policy, /`Expert agent: no findings\.`/);
-  assert.match(policy, /`Expert agent: reported High=1 Medium=2 Low=0; accepted High=1 Medium=0 Low=0`/);
+  assert.match(read('sai/policies/expert.md'), /`Expert agent: no findings\.`/);
+  assert.match(read('sai/commands/explore/steps/expert-checkpoint.md'), /`Expert agent: reported High=1 Medium=2 Low=0; accepted High=1 Medium=0 Low=0`/);
 });
 
 test('the explore checkpoint question is the signed-off one', () => {
-  const card = read('sai/commands/explore/steps/route-selector.md');
+  const card = read('sai/commands/explore/steps/expert-checkpoint.md');
   assert.match(card, /`Hand these change documents to the expert agent before continuing\? A new worker reads them against the agreed Goal, Scope, Capabilities, and Edge cases, and proposes corrections.`/);
 });
 

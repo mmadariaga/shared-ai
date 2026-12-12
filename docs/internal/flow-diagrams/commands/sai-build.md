@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 170.9k; with every on-demand file: 293.9k. |
+| Size | Always loaded: 170.9k; with every on-demand file: 274.1k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -163,12 +163,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.9k; with every on-demand file: 293.9k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.9k; with every on-demand file: 274.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 16 conditional, 5 skills, 0 unresolved, 293.8k chars
+graph: 1 entries, 33 nodes, 15 conditional, 5 skills, 0 unresolved, 274.0k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (21.6k)
@@ -199,10 +199,9 @@ commands/sai-build.md  (0.8k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (27.3k)
+    ? sai/policies/expert.md  (10.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
-      ? sai/policies/stage-machine-documents.md  (2.9k)
     ? sai/commands/build/expert-checkpoint.md  (9.7k)
       ? sai/orchestration/workers/bindings/review-worker.md  (2.6k)
     ? sai/policies/decision-record-creation.md  (5.0k)
@@ -245,15 +244,14 @@ flowchart LR
         N27["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N28["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N29["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N30["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N30["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N31["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N32["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N33["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
-        N34["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
-        N35["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
-        N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N37["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
-        N38["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N33["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
+        N34["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
+        N35["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N36["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
+        N37["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
@@ -287,14 +285,13 @@ flowchart LR
     N2 -.->|"expert agent answer"| N30
     N30 --> N31
     N31 -.->|"route query answers opencode"| N32
-    N30 -.->|"document registration, amendment, or export"| N33
-    N2 -.->|"answer auto or ask, no checkpoint"| N34
-    N34 -.->|"review stage"| N35
-    N2 -.->|"before the final verification"| N36
-    N2 -.->|"after the final commit"| N37
-    N2 -.->|"answer yes or draft, build completed"| N38
+    N2 -.->|"answer auto or ask, no checkpoint"| N33
+    N33 -.->|"review stage"| N34
+    N2 -.->|"before the final verification"| N35
+    N2 -.->|"after the final commit"| N36
+    N2 -.->|"answer yes or draft, build completed"| N37
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N20,N21,N22,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38 lazy
+    class N20,N21,N22,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

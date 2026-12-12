@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 79.5k; with every on-demand file: 123.4k. |
+| Size | Always loaded: 79.5k; with every on-demand file: 124.8k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -53,12 +53,12 @@ outside the execute order, git reads only.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.5k; with every on-demand file: 123.4k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.5k; with every on-demand file: 124.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 123.4k chars
+graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 124.8k chars
 sai/commands/backfill/worker.md  (14.9k)
   sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -72,7 +72,7 @@ sai/commands/backfill/worker.md  (14.9k)
   [skill] budget
   sai/commands/backfill/instructions.md  (30.5k)
     sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (2.9k)
+      ? sai/policies/stage-machine-documents.md  (4.3k)
     ? sai/policies/tool-results.md  (3.0k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -103,7 +103,7 @@ flowchart LR
         N5["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N7["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N13["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N13["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N14["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end

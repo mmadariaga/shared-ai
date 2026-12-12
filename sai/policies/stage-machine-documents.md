@@ -14,10 +14,9 @@ validation, the responses, and the rejections of each form.
   registers the complete set of change documents, one file per document in
   display order, each followed by the verdicts file of its bounded-judgment
   verdicts (`@sai/policies/block-hygiene-judgment.md`).
-- **Document amend**: `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>]`
-  replaces one slice's stored document. A `content` amendment closes the route
-  gate: present the route selector again. A `metadata` amendment keeps the
-  route authorization.
+- **Document amend**: `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>] [--change-verdicts-file <path>]`
+  replaces one slice's stored document; run it through § Document amend
+  procedure.
 - **Block**: `node <sai-state-path> block --note "read the change document" <id> <change-name>`
   returns the stored document text and its hash. Plan and Direct Build
   dispatches, and every later reading of a slice's document by an Explore
@@ -42,3 +41,28 @@ or `EVENT_UNPARSEABLE`) falls under `@sai/policies/stage-machine.md`
 the command that sends the document set. When the files cannot be prepared, the
 emit stops and reports the error: there is no stdin fallback. Once the emit or
 the amendment is recorded, close the directory with `transfer.js close`.
+
+## Document amend procedure
+
+Every amendment of one stored change document runs these steps, whoever
+amends it: the expert checkpoint, a single-slice correction, or the origin
+transport.
+
+1. **Check.** Run `change-document.js check-set` per its `--help` on the
+   amended copy, with `--cwd <project-root>` and with `--slice` when the
+   recorded set holds more than one document. Judge a flagged line per
+   `@sai/policies/block-hygiene-judgment.md` (an unflagged copy takes a `[]`
+   verdicts file), and act on its `references` per the **Reference precheck**
+   of `sai/commands/explore/steps/crystallization-protocol.md`.
+2. **Amend.** Emit the Document amend verb. When it answers
+   `AMEND_CHANGE_VERDICTS_REQUIRED`, judge every returned hunk `typographic` or
+   `content` into a change verdicts file, in the format and with the criteria
+   of `node <change-document-path> compare --help`, and emit again with
+   `--change-verdicts-file <path>`; `AMEND_CHANGE_VERDICTS_INVALID` names what
+   to fix in that file. The tool, not the model, decides the `amend_kind`
+   from those verdicts, so a typographic fix never reopens a route.
+3. **Print.** After acceptance, print the document exactly as the machine
+   stores it; the origin transport's metadata-only write-back prints nothing.
+
+The effects of `amend_kind` on the slice and the route gate are those of
+`node <sai-state-path> --help explore-slice@1`.

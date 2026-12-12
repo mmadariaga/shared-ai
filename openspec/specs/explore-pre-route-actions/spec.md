@@ -90,7 +90,7 @@ On backlog acceptance, Explore SHALL invoke the installed `to-backlog` skill in 
 
 ### Requirement: Track optional action completion per crystallized set
 
-Explore SHALL maintain the current optional action and completion state in conversation state for `last_crystallization_set`. It SHALL run the sequence once for that set and reset completion when a new crystallization replaces it. A picker retry, Manual re-presentation, or later slice SHALL NOT repeat completed actions. An active slice SHALL retain its authoritative route pointer and defer new optional questions until it closes.
+Explore SHALL maintain the current optional action and completion state in conversation state for the crystallized set (the `set` of the `explore-slice@1` run view). It SHALL run the sequence once for that set and reset completion when a new crystallization replaces it. A picker retry, Manual re-presentation, or later slice SHALL NOT repeat completed actions. An active slice SHALL retain its authoritative route pointer and defer new optional questions until it closes.
 
 #### Scenario: Selector is presented again for the same set
 
@@ -99,7 +99,7 @@ Explore SHALL maintain the current optional action and completion state in conve
 
 #### Scenario: A new crystallization replaces the proposal set
 
-- **WHEN** a new crystallization replaces `last_crystallization_set`
+- **WHEN** a new crystallization replaces the crystallized set
 - **THEN** Explore resets optional action state for the new set and runs its sequence after the complete new block set is visible and no slice is active
 
 #### Scenario: Re-crystallization occurs during an active slice
@@ -137,7 +137,7 @@ Explore SHALL keep the branch strategy (`single`, `shared`, `per-slice`, or `non
 
 ### Requirement: Chain per-slice branches across slice transitions
 
-With the `per-slice` strategy, each later slice's branch SHALL be created from the branch of the slice that precedes it in `last_crystallization_set` order, which is treated as dependency order, so independent slices also inherit the previous branch's changes. The chain SHALL grow only when its previous slice is completed: Direct Build archive completed, or `next-slice` at `implement` in Plan or Manual. A slice that is pending, failed, cancelled, parked, or still at sai-1 or sai-2 SHALL hold the chain at its position. The next branch SHALL be created immediately before its slice starts: after a valid Plan, Direct Build, or Manual picker answer and before `intent: route-choice` is emitted (for Manual, before the handoff), and in Direct Build automatic continuation before `intent: auto-continue` is emitted and before any worker dispatch. Explore SHALL create it through the installed `new-change-branch` skill with the slice's change name, the first branch's type, the slice's own issue identity when one was returned, `base` set to the previous slice's branch, and `require_clean: true`. Choosing `per-slice` SHALL authorize every local creation and switch in the chain in advance, so automatic continuation asks nothing further.
+With the `per-slice` strategy, each later slice's branch SHALL be created from the branch of the slice that precedes it in the `set` order of the `explore-slice@1` run view, which is treated as dependency order, so independent slices also inherit the previous branch's changes. The chain SHALL grow only when its previous slice is completed: Direct Build archive completed, or `next-slice` at `implement` in Plan or Manual. A slice that is pending, failed, cancelled, parked, or still at sai-1 or sai-2 SHALL hold the chain at its position. The next branch SHALL be created immediately before its slice starts: after a valid Plan, Direct Build, or Manual picker answer and before `intent: route-choice` is emitted (for Manual, before the handoff), and in Direct Build automatic continuation before `intent: auto-continue` is emitted and before any worker dispatch. Explore SHALL create it through the installed `new-change-branch` skill with the slice's change name, the first branch's type, the slice's own issue identity when one was returned, `base` set to the previous slice's branch, and `require_clean: true`. Choosing `per-slice` SHALL authorize every local creation and switch in the chain in advance, so automatic continuation asks nothing further.
 
 #### Scenario: Later branch starts from the previous slice's branch
 
@@ -223,5 +223,5 @@ After every document in the recorded crystallized set is visible and a pending s
 
 #### Scenario: Backlog question is omitted against a matching local published state
 
-- **WHEN** a published state exists, the set's ordered change names equal the published ones, and every document's hash either equals the published hash or differs only by a metadata-only amendment
+- **WHEN** a published state exists and one `change-document.js compare-set` call against it, with the agent's typographic verdicts on any hunk, reports `unchanged` (same ordered change names, and every document equal to its published one or differing only in metadata lines or typographic hunks)
 - **THEN** Explore leaves the backlog question out, records `skip-continue` with the settled decisions line `Backlog: skip (unchanged since the last publication)`, and prepares or publishes nothing

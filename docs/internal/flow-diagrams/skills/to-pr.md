@@ -70,12 +70,13 @@ flowchart TD
 | Caller | Mode | Through |
 |---|---|---|
 | User | `/to-pr`, § 1–4 | — |
+| [`/sai-explore`](../commands/sai-explore.md), [`/sai-plan`](../commands/sai-plan.md), [`/sai-build`](../commands/sai-build.md) | `to-pr.js target` (tool only): the branch and remote their publication question names | `steps/route-selector.md` § Publication question, `plan/coordinator.md`, `build/coordinator.md` |
 | [plan coordinator](../coordinators/sai-plan.md) | § 5, draft | `sai/commands/plan/publication.md` |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md) (explore slice) | § 5, draft or ready per slice | [build publication](../shared/build-publication.md) |
 | [`/sai-build` coordinator](../coordinators/sai-build.md) | § 5, `yes` → ready, `draft` → draft | [build publication](../shared/build-publication.md) |
 
 The publication answer itself is collected upstream: for `/sai-explore`, by
-`steps/route-selector.md` § Publication question (round 3), or by the
+`steps/route-selector.md` § Publication question (Direct Build batch), or by the
 `pr.publishAfterRun` setting.
 
 ## Load tree

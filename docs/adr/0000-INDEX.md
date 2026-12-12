@@ -249,6 +249,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0274 — `explore-idea@1` stores only what a transition reads](./0274-explore-idea-stores-only-what-a-transition-reads.md) — Refs 0225, 0273
 - [0275 — Explore's readiness statement lives in the closure rule](./0275-explore-readiness-lives-in-the-closure-rule.md) — Supersedes 0038
 - [0276 — `check-set` is the single pre-emit check of a change document set](./0276-check-set-is-the-single-pre-emit-check.md) — **Amends** 0237
+- [0277 — `explore-slice@1` owns the slice set's route state](./0277-explore-slice-machine-owns-the-set-state.md)
+- [0278 — Typographic document changes are judged over hunks the tool returns](./0278-typographic-changes-are-judged-over-tool-hunks.md)
+- [0279 — The expert policy keeps only the core its consumers share](./0279-expert-policy-keeps-only-the-shared-core.md)
 
 ### `/sai-backfill`
 
