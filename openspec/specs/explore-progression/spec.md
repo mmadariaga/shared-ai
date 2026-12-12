@@ -51,26 +51,21 @@ The system SHALL never fire or record agreement on mere containment of `next-ste
 - **WHEN** a turn merely contains, negates, defers, quotes, or discusses `next-step`, or requests `crystallize` before agreement
 - **THEN** no agreement is recorded and no advancement occurs on that token alone
 
-### Requirement: List-stage agreement and advancement are two ordered events
+### Requirement: List-stage agreement emits one advancement event
 
-The explore step instructions SHALL state that, at the `Review edge cases` and `Implementation details` stages, recording the agreed list and advancing the progression are two separate events to `explore-idea@1`, sent in that order within the same turn. The recording event SHALL leave the stage unchanged, and the advancement event SHALL return the `next.follow` pointer that names the next step. Every description of same-turn confirmation in those instructions SHALL be consistent with this two-event sequence.
+The explore step instructions SHALL state that, at the `Review edge cases` and `Implementation details` stages, a confirmation of the displayed list emits exactly one `next-step` event to `explore-idea@1` within the same turn, after the presentation-currency check passes; no event records the list, because the store holds no list. The `next-step` event SHALL agree the section of the stage it closes and return the `next.follow` pointer that names the next step. Every description of same-turn confirmation in those instructions SHALL be consistent with this one-event sequence.
 
 For user-confirmed lists, agreement SHALL be accepted only when the latest complete displayed list, with current identifiers, incorporates every semantic change agreed since its presentation and includes the complete confirmation notice from **Display and question** in `sai/commands/explore/list-writing.md`. Otherwise the shared review, display, and question sequence SHALL run and wait for another confirmation; the earlier answer SHALL neither record agreement nor advance. The automatic empty-E recording remains exempt, while an I list containing `- None` remains subject to this check.
 
-#### Scenario: Semantic confirmation sends two events in order
+#### Scenario: Semantic confirmation sends one next-step
 
 - **WHEN** the user semantically confirms the proposed list at a list stage and, for user-confirmed lists, the latest complete displayed list includes all agreed semantic changes and the complete confirmation notice
-- **THEN** the session sends the event that records the agreed list and then the advancement event within the same turn
+- **THEN** the session sends one `next-step` event within the same turn and sends no list-recording event
 
-#### Scenario: Bare next-step sends the same two events
+#### Scenario: Bare next-step sends the same event
 
 - **WHEN** the turn at a list stage with a non-empty list is a bare `next-step` and, for user-confirmed lists, the latest complete displayed list includes all agreed semantic changes and the complete confirmation notice
-- **THEN** the session records the current ordered list as agreed and then advances, as the same two events within the same turn
-
-#### Scenario: Recording alone does not advance
-
-- **WHEN** only the event that records the agreed list has been sent
-- **THEN** the stage is unchanged until the advancement event is sent
+- **THEN** the current ordered list is agreed and the session sends the same single `next-step` event within the same turn
 
 ### Requirement: List confirmation applies only to the current informed presentation
 
@@ -98,7 +93,7 @@ A semantic change SHALL mean a change to an item's behavior or boundary, not sty
 
 #### Scenario: Multiple revisions bind agreement to the latest display
 - **WHEN** several revisions have occurred and the user confirms the current fully displayed list with the complete notice
-- **THEN** only that latest complete list is recorded, followed by the advancement event in the same turn
+- **THEN** only that latest complete list is agreed, and the `next-step` event follows in the same turn
 
 #### Scenario: Automatic empty E recording is exempt
 - **WHEN** no in-scope edge case exists and the edge-case stage records the empty E list automatically

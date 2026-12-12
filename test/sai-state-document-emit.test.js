@@ -263,12 +263,12 @@ test('document guard: the document is accepted once the exploration reaches crys
   }
 });
 
-function seedEvent(listEdge, listImpl) {
+function seedEvent() {
   return JSON.stringify({
     sections: {
-      'explore-change': { state: 'agreed', source: 'issue' },
-      'review-edge-cases': { state: 'agreed', source: 'issue', list: listEdge },
-      'implementation-details': { state: 'agreed', source: 'issue', list: listImpl },
+      'explore-change': { state: 'agreed' },
+      'review-edge-cases': { state: 'agreed' },
+      'implementation-details': { state: 'agreed' },
     },
   });
 }
@@ -276,7 +276,7 @@ function seedEvent(listEdge, listImpl) {
 test('document guard: a seeded issue reaches crystallize by goto and the document is then accepted', () => {
   const id = spawnSession('doc-seed-goto', false);
   try {
-    const seeded = runCli(['emit', id, IDEA_MACHINE, '-'], seedEvent(['E1'], ['I1']));
+    const seeded = runCli(['emit', id, IDEA_MACHINE, '-'], seedEvent());
     assert.equal(seeded.exitCode, 0, seeded.stderr);
     const moved = gotoFlags(id, 'crystallize', 'user-request');
     assert.equal(moved.exitCode, 0, moved.stderr);

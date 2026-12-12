@@ -8,7 +8,7 @@ TBD - created by archiving change sai-explore-issue-url-invocation. Update Purpo
 
 ### Requirement: A whole-argument issue URL is imported after the load
 
-`/sai-explore` SHALL import an issue through one `sai/tools/issue-import.js explore` call, in the same session, when `arguments_value` is exactly one `https://` URL and nothing else; the call itself detects whether the URL is an issue, and its `status` alone decides. The call SHALL be `issue-import.js explore --reference "<url>" --harness <claude|opencode>`. The import SHALL run only on an invocation turn, after the instruction loads, the one `sai-state spawn` call with its invocation resets, and the chat-language read; a recovery load SHALL NOT run it. Explore SHALL announce the import in one line, SHALL decide only from the script's `status` and never from its own reading of the URL, and SHALL hand the import to the issue intake, which asks its `work`/`context` question. The import SHALL NOT run the from-backlog skill. For a mature issue (the import's `reading` reports `ready_to_propose_form: true`) Explore SHALL present the issue as the summary, SHALL run the deterministic precheck of the issue intake, and SHALL ask the `work`/`context` question and the drift check in one round of `sai/policies/question-rounds.md`, with no project assessment. Every other issue SHALL receive the source rules and the project assessment of the issue intake, and Explore SHALL ask the `work`/`context` question once the assessment is complete. The import SHALL be read-only: it writes no repository file, changes nothing at the provider, assigns nothing, and starts no route. Claude Code and opencode SHALL behave the same, through the shared `body.md`.
+`/sai-explore` SHALL import an issue through one `sai/tools/issue-import.js explore` call, in the same session, when `arguments_value` is exactly one `https://` URL and nothing else; the call itself detects whether the URL is an issue, and its `status` alone decides. The call SHALL be `issue-import.js explore --reference "<url>" --harness <claude|opencode>`. The import SHALL run only on an invocation turn, after the instruction loads, the one `sai-state spawn` call with its invocation resets, and the chat-language read; a recovery load SHALL NOT run it. Explore SHALL announce the import in one line, SHALL decide only from the script's `status` and never from its own reading of the URL, and SHALL hand the import to the issue intake, which asks its `work`/`context` question. The import SHALL NOT run the from-backlog skill. For every imported issue, mature or not, Explore SHALL present the issue as the summary, SHALL run the deterministic precheck of the issue intake when the seed leaves a section `agreed`, and SHALL ask the `work`/`context` question and, when a section is agreed, the drift check in one round of `sai/policies/question-rounds.md`, with no project assessment. The import SHALL be read-only: it writes no repository file, changes nothing at the provider, assigns nothing, and starts no route. Claude Code and opencode SHALL behave the same, through the shared `body.md`.
 
 #### Scenario: Issue URL as the whole argument
 
@@ -30,15 +30,10 @@ TBD - created by archiving change sai-explore-issue-url-invocation. Update Purpo
 - **WHEN** `sai-state spawn` fails
 - **THEN** nothing is imported
 
-#### Scenario: A mature issue skips the presentation and the assessment
+#### Scenario: Every imported issue takes the summary and one round
 
-- **WHEN** the imported issue is `Ready to propose`
-- **THEN** Explore shows its summary, runs the precheck, and asks the work question and the drift check in one round, without the issue intake's project assessment
-
-#### Scenario: An issue that is not mature keeps the skill's flow
-
-- **WHEN** the imported issue is not `Ready to propose`
-- **THEN** Explore presents the source rules and the project assessment of the issue intake before it asks the `work`/`context` question
+- **WHEN** an imported issue, `Ready to propose` or not, leaves at least one section seeded `agreed`
+- **THEN** Explore shows its summary, runs the precheck, and asks the work question and the drift check in one round, with no project assessment
 
 ### Requirement: Arguments that are not a single issue URL keep the ordinary entry
 

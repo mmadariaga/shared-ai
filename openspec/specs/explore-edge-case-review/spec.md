@@ -94,17 +94,17 @@ For user-confirmed lists, agreement SHALL be accepted only when the latest compl
 
 ### Requirement: An empty in-scope edge-case list advances without the agreement question
 
-When the user advances to the `Review edge cases` stage and no behavior bounds the proposed change, `sai-explore` SHALL emit exactly `- None` with no probes run, record the empty list as agreed, and advance the stage progression to the `Implementation details` stage without running the agreement question — no iteration. This deterministic empty-set rule mirrors the implementation-details stage's rule (`explore-implementation-details`) and never fires any gate or questionnaire.
+When the user advances to the `Review edge cases` stage and no behavior bounds the proposed change, `sai-explore` SHALL emit exactly `- None` with no probes run, agree the empty list, and advance with `next-step` the stage progression to the `Implementation details` stage without running the agreement question — no iteration. This deterministic empty-set rule mirrors the implementation-details stage's rule (`explore-implementation-details`) and never fires any gate or questionnaire.
 
 #### Scenario: An empty edge-case list completes the stage immediately
 
 - **WHEN** the user advances into `Review edge cases` and no in-scope edge case was identified
-- **THEN** `sai-explore` emits `- None` with no probes run, records the empty agreed list, and the progression advances to `Implementation details` without a confirmation question
+- **THEN** `sai-explore` emits `- None` with no probes run, agrees the empty list with `next-step`, and the progression advances to `Implementation details` without a confirmation question
 
 #### Scenario: A premature crystallize request resumes after the empty-list agreement
 
 - **WHEN** the user advances into `Review edge cases` and no in-scope edge case bounds the proposed change
-- **THEN** the empty list is recorded as agreed by the empty-set rule, no pending crystallization request exists to resume, and crystallization starts only when the progression enters `Crystallize`
+- **THEN** the empty list is agreed with `next-step`, no pending crystallization request exists to resume, and crystallization starts only when the progression enters `Crystallize`
 
 #### Scenario: The empty-set rule never weakens the gate
 

@@ -8,7 +8,7 @@ TBD
 
 ### Requirement: Stages advance only on explicit user intent
 
-The stage progression SHALL advance only when the user explicitly requests it: the literal token `next-step` (bare, optionally with trivial punctuation or a greeting, or as the turn's dominant intent — the same recognition machinery as the `review-loop` token) or a semantic confirmation of the proposed list at the `Review edge cases` or `Implementation details` stages. Mere containment of the string `next-step` SHALL NOT fire the token: it fires only when the turn is a bare token or when advancing the progression is the turn's dominant intent, and a turn that negates, defers, quotes, or discusses the token SHALL NOT advance the progression. `next-step` SHALL be the only token with a defined stage-advancement action: the `crystallize` token and natural-language requests to crystallize, to print the paste-ready block, to create a proposal, or to move to a named stage SHALL carry no prescribed advancement response, and the agent interprets them in context. The stage order SHALL be a default path, not a gate: a `goto` on `explore-idea@1` SHALL be the one other explicit movement, moving backward at any time and forward only to a stage whose earlier sections are all `agreed` in an explicit source (a work issue, or a list the user wrote or confirmed in the conversation), never past `Crystallize`; a `goto` emitted after the user answers `work` on an issue whose sections are all agreed moves the progression from `Explore change` directly to `Crystallize`. `sai-explore` SHALL NOT advance a stage on its own judgment that the idea is solid or ready. The recorded empty-list conditions — at the `review-edge-cases` stage when the recorded edge-case list is empty, and at the `implementation-details` stage when the recorded implementation-details list is empty — are content-based rules owned by the `explore-idea` machine and do not constitute readiness judgments; they SHALL fire only on an intent-less turn, so a turn carrying an unrecognized intent or a conditional-entry intent emitted outside its own valid stage set SHALL leave the progression where it is even when that stage's own list was recorded empty. The one-line readiness signal (`explore-crystallization-on-demand`) does not advance the stages. The machine consumes the recorded list state and returns the next stage and step pointer to the caller.
+The stage progression SHALL advance only when the user explicitly requests it: the literal token `next-step` (bare, optionally with trivial punctuation or a greeting, or as the turn's dominant intent — the same recognition machinery as the `review-loop` token) or a semantic confirmation of the proposed list at the `Review edge cases` or `Implementation details` stages, or the `No, continue without a POC` answer at the POC go/no-go. Mere containment of the string `next-step` SHALL NOT fire the token: it fires only when the turn is a bare token or when advancing the progression is the turn's dominant intent, and a turn that negates, defers, quotes, or discusses the token SHALL NOT advance the progression. `next-step` SHALL be the only token with a defined stage-advancement action: the `crystallize` token and natural-language requests to crystallize, to print the paste-ready block, to create a proposal, or to move to a named stage SHALL carry no prescribed advancement response, and the agent interprets them in context. The stage order SHALL be a default path, not a gate: a `goto` on `explore-idea@1` SHALL be the one other explicit movement, moving backward at any time and forward only to a stage whose earlier sections are all `agreed` in an explicit source (a work issue, or a list the user wrote or confirmed in the conversation), never past `Crystallize`; a `goto` emitted after the user answers `work` on an issue whose sections are all agreed moves the progression from `Explore change` directly to `Crystallize`. `sai-explore` SHALL NOT advance a stage on its own judgment that the idea is solid or ready. The `explore-idea` machine advances by no content-based rule: a turn carrying an unrecognized intent or a conditional-entry intent emitted outside its own valid stage set SHALL leave the progression where it is. The one-line readiness signal (`explore-crystallization-on-demand`) does not advance the stages. The machine returns the next stage and step pointer to the caller.
 
 At Review edge cases and Implementation details, agreement to a user-confirmed E/I list SHALL be accepted only when the latest complete displayed list, with current identifiers, incorporates every semantic change agreed since its presentation and includes the complete confirmation notice from **Display and question** in `sai/commands/explore/list-writing.md`. Otherwise the shared review, display, and question sequence SHALL run and wait for another confirmation; the earlier answer SHALL neither record agreement nor advance. The automatic empty-E recording remains exempt, while an I list containing `- None` remains subject to this check.
 
@@ -32,10 +32,10 @@ At Review edge cases and Implementation details, agreement to a user-confirmed E
 - **WHEN** the idea becomes solid at the qualitative readiness threshold and the readiness signal fires
 - **THEN** no stage advances without user intent and no stage's work (edge-case review, implementation-details surfacing, or crystallization) auto-fires
 
-#### Scenario: An empty recorded list does not advance a turn carrying another intent
+#### Scenario: A turn carrying another intent does not advance
 
-- **WHEN** the turn carries an unrecognized intent, or a conditional-entry intent emitted outside its own valid stage set, at a stage whose own list was recorded empty
-- **THEN** the progression stays on that stage, the stage TODO stays unchanged, and the empty-list content rule does not fire
+- **WHEN** the turn carries an unrecognized intent, or a conditional-entry intent emitted outside its own valid stage set, at any stage
+- **THEN** the progression stays on that stage and the stage TODO stays unchanged
 
 #### Scenario: Conversational uses do not fire the token
 
@@ -45,7 +45,7 @@ At Review edge cases and Implementation details, agreement to a user-confirmed E
 #### Scenario: The shortcut answer enters Crystallize directly
 
 - **WHEN** the user answers `work` on an issue whose sections were all seeded agreed and Explore emits `goto` to `crystallize` at `Explore change`
-- **THEN** the progression moves directly to `Crystallize` with the issue's lists kept as agreed
+- **THEN** the progression moves directly to `Crystallize` with the issue's sections kept as agreed
 
 #### Scenario: Going back keeps agreed sections
 
@@ -68,26 +68,26 @@ The `Review edge cases` stage SHALL run the existing edge-case review when the u
 
 ### Requirement: A materially changed idea resets the stage progression
 
-When the idea under exploration materially changes into a new stable idea, `sai-explore` SHALL close the current sidecar session and spawn a fresh one, resetting the stage progression to the `Explore change` stage: the stage TODO re-renders with `Explore change` as the `in_progress` stage and the remaining stages `pending`, completed stages are no longer rendered as completed, and previously agreed lists are discarded for the new idea's progression. The reset SHALL NOT re-run the edge-case review by itself: a fresh review is entered only when the new idea advances into the `Review edge cases` stage. The reset SHALL NOT change the Closure State handling of the new idea (a new `active-uncrystallized` lifecycle).
+When the idea under exploration materially changes into a new stable idea, `sai-explore` SHALL keep the current sidecar session and reset the stage progression to the `Explore change` stage: it emits one `sections` event to `explore-idea@1` that marks every later `agreed` section `open`, then a `goto` to `explore-change` with reason `correction` unless the stage is already there. The stage TODO re-renders with `Explore change` as the `in_progress` stage and the remaining stages `pending`, completed stages are no longer rendered as completed, and previously agreed lists no longer count as agreed for the new idea's progression. The reset SHALL NOT re-run the edge-case review by itself: a fresh review is entered only when the new idea advances into the `Review edge cases` stage. The reset SHALL NOT change the Closure State handling of the new idea (a new `active-uncrystallized` lifecycle).
 
 #### Scenario: A materially changed idea re-renders the TODO from stage 1
 
 - **WHEN** exploration materially changes the current idea into a new stable idea
-- **THEN** the sidecar session closes, a fresh session spawns at `explore-change`, and the stage TODO re-renders with `Explore change` `in_progress` and the other three stages `pending`
+- **THEN** every later agreed section is marked `open`, the progression returns to `explore-change` through a `goto` with reason `correction`, and the stage TODO re-renders with `Explore change` `in_progress` and the other three stages `pending`
 
 #### Scenario: Agreed lists do not carry over the reset
 
-- **WHEN** the progression resets for a materially changed idea and a fresh sidecar session begins
-- **THEN** the previously agreed edge-case list and implementation-details list are discarded and are re-surfaced only when the new idea reaches those stages again
+- **WHEN** the progression resets for a materially changed idea
+- **THEN** the edge-case and implementation-details sections are `open`, so `next-step` does not skip them, and their lists are re-surfaced when the new idea reaches those stages again
 
 #### Scenario: The reset alone does not start a fresh review
 
-- **WHEN** a materially changed idea resets the progression and spawns a fresh sidecar session, but the user has not advanced into `Review edge cases`
+- **WHEN** a materially changed idea resets the progression, but the user has not advanced into `Review edge cases`
 - **THEN** no edge-case review runs for the new idea yet
 
 ### Requirement: Sidecar session lifecycle
 
-Explore SHALL obtain pre-crystallization stage order, pointer routing, transition rules, and the progression state itself from the `explore-idea` machine (`explore-idea@1`) hosted by the `sai-state` sidecar, and after crystallization SHALL consume `explore-slice@1` in the same chat for slice inventory and Plan / Direct Build TODO. The sidecar is invoked as a black-box service through its command-line interface and loopback routes. The sidecar owns the progression state as a durable store: it persists each machine's state in its own session file under the system temp directory and reloads it automatically, so a sidecar process dying at turn end loses nothing. The explore load SHALL run `sai-state spawn` (reuse-or-fresh) once, as its final step, and retain the returned id as the load receipt's session id; every stage-event turn (a user intent that advances the progression or a recorded list at an agreement gate) SHALL then `/emit` on that receipt id and open no session of its own, with no state ever sent in a request. Every emit SHALL name `machineId: "explore-idea@1"` or `machineId: "explore-slice@1"`; an omitted or mistyped `machineId` is a closed error (`INVALID_EVENT` / `UNKNOWN_MACHINE`) and nothing falls back to the first machine. The `/emit` response SHALL be consumed as the minimal wire outcome `{stage, next: {follow, hint}, rejected?, warnings?}`; no state object and no snapshot SHALL travel on the wire in either direction. The returned `stage` SHALL be authoritative as the current stage, superseding the agent's at-most-one disposable presentation hint and any prose-derived stage identity. The returned `next` pointer's `follow` field SHALL identify the step file to be fetched and consumed for continued progression. After each `/emit`, if this chat's conversation loaded-set already contains that `next.follow` path from a successful prior load, explore SHALL skip the fetch and follow the already-loaded instructions; otherwise explore SHALL fetch whatever `next.follow` names with no file whitelist — the sidecar pointer is the contract. Explore SHALL NOT parse `next.hint` to decide whether to fetch. The sidecar does not track the loaded-set. A new chat whose reused sidecar is already on stage 2/3 still loads because the path is missing from this chat's set. Hint wording is stage-static: every idea stage hints `load and follow <file>`, each routing to its own step file (`common.md`, `poc-lane.md`, `review-edge-cases.md`, `implementation-details.md`, `crystallization-protocol.md`); Plan sai-2/implement and Direct Build backfill/archive hint `follow the instructions of <file>`. If that follow load fails, explore SHALL stop, show the error, and wait for the user; it SHALL NOT guess another file and SHALL NOT route the failure through worker Bounded Recovery. If `/emit` fails or returns `rejected`, explore SHALL NOT fetch `crystallization-protocol.md`, `slice.md`, `pipeline-direct-build.md`, or `pipeline-plan-unattended.md` on its own.
+Explore SHALL obtain pre-crystallization stage order, pointer routing, transition rules, and the progression state itself from the `explore-idea` machine (`explore-idea@1`) hosted by the `sai-state` sidecar, and after crystallization SHALL consume `explore-slice@1` in the same chat for slice inventory and Plan / Direct Build TODO. The sidecar is invoked as a black-box service through its command-line interface and loopback routes. The sidecar owns the progression state as a durable store: it persists each machine's state in its own session file under the system temp directory and reloads it automatically, so a sidecar process dying at turn end loses nothing. The explore load SHALL run `sai-state spawn` (reuse-or-fresh) once, as its final step, and retain the returned id as the load receipt's session id; every stage-event turn (a user intent that advances the progression or a sections event) SHALL then `/emit` on that receipt id and open no session of its own, with no state ever sent in a request. Every emit SHALL name `machineId: "explore-idea@1"` or `machineId: "explore-slice@1"`; an omitted or mistyped `machineId` is a closed error (`INVALID_EVENT` / `UNKNOWN_MACHINE`) and nothing falls back to the first machine. The `/emit` response SHALL be consumed as the minimal wire outcome `{stage, next: {follow, hint}, rejected?, warnings?}`; no state object and no snapshot SHALL travel on the wire in either direction. The returned `stage` SHALL be authoritative as the current stage, superseding the agent's at-most-one disposable presentation hint and any prose-derived stage identity. The returned `next` pointer's `follow` field SHALL identify the step file to be fetched and consumed for continued progression. After each `/emit`, if this chat's conversation loaded-set already contains that `next.follow` path from a successful prior load, explore SHALL skip the fetch and follow the already-loaded instructions; otherwise explore SHALL fetch whatever `next.follow` names with no file whitelist — the sidecar pointer is the contract. Explore SHALL NOT parse `next.hint` to decide whether to fetch. The sidecar does not track the loaded-set. A new chat whose reused sidecar is already on stage 2/3 still loads because the path is missing from this chat's set. Hint wording is stage-static: every idea stage hints `load and follow <file>`, each routing to its own step file (`common.md`, `poc-lane.md`, `review-edge-cases.md`, `implementation-details.md`, `crystallization-protocol.md`); Plan sai-2/implement and Direct Build backfill/archive hint `follow the instructions of <file>`. If that follow load fails, explore SHALL stop, show the error, and wait for the user; it SHALL NOT guess another file and SHALL NOT route the failure through worker Bounded Recovery. If `/emit` fails or returns `rejected`, explore SHALL NOT fetch `crystallization-protocol.md`, `slice.md`, `pipeline-direct-build.md`, or `pipeline-plan-unattended.md` on its own.
 
 #### Scenario: Lazy spawn on first stage event
 
@@ -101,7 +101,7 @@ Explore SHALL obtain pre-crystallization stage order, pointer routing, transitio
 
 #### Scenario: Restore-per-turn cycle on every stage-event turn
 
-- **WHEN** any stage-event turn runs, whether it advances the progression or records a list at an agreement gate
+- **WHEN** any stage-event turn runs, whether it advances the progression or records sections
 - **THEN** explore emits the event on the receipt id from the load without spawning, and the returned minimal wire outcome — not any conversation-carried state — supplies the current stage and pointer
 
 #### Scenario: Optional restore probe
@@ -114,10 +114,10 @@ Explore SHALL obtain pre-crystallization stage order, pointer routing, transitio
 - **WHEN** the sidecar is unreachable, a restore probe fails due to version mismatch or closed session, or a connection cannot be established
 - **THEN** the progression holds the current stage without advancing, asks the user to advance explicitly, and continues without re-deriving the transition table in prose
 
-#### Scenario: Session boundary on material change
+#### Scenario: Session kept on material change
 
 - **WHEN** the explored idea materially changes into a new stable idea
-- **THEN** the current sidecar session closes and a fresh one spawns, beginning at `explore-change`, with the persisted state purged by `/close` and no stage or list state carried forward to the new session
+- **THEN** the current sidecar session stays, every later agreed section is marked `open`, and a `goto` returns the progression to `explore-change` unless it is already there
 
 #### Scenario: Restore-per-turn cycle is harness-neutral
 
@@ -161,7 +161,7 @@ Explore SHALL obtain pre-crystallization stage order, pointer routing, transitio
 
 ### Requirement: Machine-owned stage state persists in the sidecar store
 
-The stage progression state SHALL be owned by the sidecar rather than held in conversation only: the machine-owned portion (the current stage and the agreed lists) SHALL be persisted by the `sai-state` sidecar in its own session file under the system temp directory and reloaded automatically across process restarts, while the Closure State and readiness tracking remain conversation-held; no pending crystallization request is held. The agent SHALL memorize no state JSON and SHALL never send state in a request, holding at most one disposable presentation hint (the last rendered stage, used only for panel rendering on event-less turns and to notice regressions); the sidecar response SHALL always win over the hint. The session SHALL NOT write this state to any file, artifact, change directory, configuration, or `.openspec.yaml` inside the project — the only persistence is the sidecar's own session file under the system temp directory — and `sai-explore` remains read-only.
+The stage progression state SHALL be owned by the sidecar rather than held in conversation only: the machine-owned portion (the current stage and each section's `agreed` or `open` state) SHALL be persisted by the `sai-state` sidecar in its own session file under the system temp directory and reloaded automatically across process restarts, while the Closure State and readiness tracking remain conversation-held; no pending crystallization request is held. The agent SHALL memorize no state JSON and SHALL never send state in a request, holding at most one disposable presentation hint (the last rendered stage, used only for panel rendering on event-less turns and to notice regressions); the sidecar response SHALL always win over the hint. The session SHALL NOT write this state to any file, artifact, change directory, configuration, or `.openspec.yaml` inside the project — the only persistence is the sidecar's own session file under the system temp directory — and `sai-explore` remains read-only.
 
 #### Scenario: Stage state survives a sidecar process restart
 
@@ -170,7 +170,7 @@ The stage progression state SHALL be owned by the sidecar rather than held in co
 
 #### Scenario: The project stays read-only
 
-- **WHEN** the stage progression advances or a list is recorded
+- **WHEN** the stage progression advances or a section state is recorded
 - **THEN** the only write is the sidecar's own session file under the system temp directory and no project file, artifact, change directory, configuration, or `.openspec.yaml` is touched
 
 ### Requirement: Post-crystallization next-slice close
@@ -185,7 +185,7 @@ After crystallization, Direct Build SHALL close the active slice only when Archi
 ### Requirement: Early staged-progression ownership lives in common
 `sai/commands/explore/steps/common.md` SHALL own the pre-crystallization TODO, next-step advancement, the shared list-stage rules, and persistence mechanics, while the `Review edge cases` and `Implementation details` stage rules SHALL live in `steps/review-edge-cases.md` and `steps/implementation-details.md`, while post-crystallization next-slice close SHALL live only in `steps/slice.md` with recordedList-before-selector order preserved.
 
-The complete list display and question SHALL be owned by `sai/commands/explore/list-writing.md`; common SHALL own answer evaluation, the conversation-only presentation-currency check, and the ordered record-then-advance events. Both stage files SHALL reference that shared presentation owner.
+The complete list display and question SHALL be owned by `sai/commands/explore/list-writing.md`; common SHALL own answer evaluation, the conversation-only presentation-currency check, and the single `next-step` event a confirmation emits. Both stage files SHALL reference that shared presentation owner.
 
 #### Scenario: Early progression resolves in common
 - **WHEN** a pre-crystallization stage advances
@@ -193,7 +193,7 @@ The complete list display and question SHALL be owned by `sai/commands/explore/l
 
 ### Requirement: Caller-side next-step recognition
 
-The explore caller SHALL advance the pre-crystallization progression only on explicit next-step recognition: a bare token with optional trivial punctuation or greeting, or dominant intent to advance the progression, or semantic confirmation of the proposed list at Review edge cases or Implementation details. A `crystallize` token or a natural-language crystallization request SHALL NOT be a defined advancement trigger. Mere containment of next-step SHALL NOT fire, and a turn that negates, defers, quotes, or discusses the token SHALL NOT advance. Semantic confirmation at either list stage SHALL record the agreed list and advance in the same turn.
+The explore caller SHALL advance the pre-crystallization progression only on explicit next-step recognition: a bare token with optional trivial punctuation or greeting, or dominant intent to advance the progression, or semantic confirmation of the proposed list at Review edge cases or Implementation details, or the `No, continue without a POC` answer at the POC go/no-go. A `crystallize` token or a natural-language crystallization request SHALL NOT be a defined advancement trigger. Mere containment of next-step SHALL NOT fire, and a turn that negates, defers, quotes, or discusses the token SHALL NOT advance. Semantic confirmation at either list stage SHALL record the agreed list and advance in the same turn.
 
 At Review edge cases and Implementation details, agreement to a user-confirmed E/I list SHALL be accepted only when the latest complete displayed list, with current identifiers, incorporates every semantic change agreed since its presentation and includes the complete confirmation notice from **Display and question** in `sai/commands/explore/list-writing.md`. Otherwise the shared review, display, and question sequence SHALL run and wait for another confirmation; the earlier answer SHALL neither record agreement nor advance. The automatic empty-E recording remains exempt, while an I list containing `- None` remains subject to this check.
 
@@ -209,7 +209,7 @@ At Review edge cases and Implementation details, agreement to a user-confirmed E
 
 ### Requirement: The post-POC return is not a material change
 
-The automatic advancement out of the POC lane into `Review edge cases` SHALL be treated as stage progression authored by the lane and SHALL NOT be treated as a material change: it SHALL NOT reset the staged progression, SHALL NOT discard the agreed candidate list, and SHALL NOT start a new `active-uncrystallized` lifecycle. A genuine material change authored by the user SHALL still reset the progression exactly as always, whether it occurs inside the lane or outside it. This exception SHALL be declared alongside material-change detection in `sai/commands/explore/steps/common.md`.
+The automatic advancement out of the POC lane into `Review edge cases` SHALL be treated as stage progression authored by the lane and SHALL NOT be treated as a material change: it SHALL NOT reset the staged progression, SHALL NOT discard the agreed candidate list, and SHALL NOT start a new `active-uncrystallized` lifecycle. A genuine material change authored by the user SHALL still reset the progression exactly as always, whether it occurs inside the lane or outside it. This exception SHALL be declared in `sai/commands/explore/steps/poc-lane.md`, to which material-change detection in `sai/commands/explore/steps/common.md` points.
 
 #### Scenario: leaving the lane preserves the progression
 
@@ -245,7 +245,7 @@ Approach comparison SHALL remain conversation-only discovery within Explore chan
 
 The `Crystallize` stage SHALL run the size-based slicing assessment and the integration-point friction assessment — two orthogonal judgments — before emitting any `Ready to Propose` block. It SHALL NOT run a technical-uncertainty assessment and SHALL NOT run an uncertainty pause at this stage: that axis is evaluated at the close of the `Explore change` stage and, when taken, runs as the conditional POC stage before `Review edge cases`. The language gate SHALL run only after those two checks complete.
 
-Entering the `Crystallize` stage SHALL be the only start of the crystallization sequence. The slicing assessment and language-gate sequence SHALL start only after the crystallization step file named by `next.follow` is fetched. Deterministic empty-set advancement into this stage SHALL have the same effect. From `Implementation details`, `next-step`, semantic list confirmation, and deterministic empty-set advancement SHALL be the equivalent ways to enter this stage; a `crystallize` token or a natural-language crystallization request SHALL NOT be a defined way to enter it.
+Entering the `Crystallize` stage SHALL be the only start of the crystallization sequence. The slicing assessment and language-gate sequence SHALL start only after the crystallization step file named by `next.follow` is fetched. From `Implementation details`, `next-step` and semantic list confirmation SHALL be the equivalent ways to enter this stage; a `crystallize` token or a natural-language crystallization request SHALL NOT be a defined way to enter it.
 
 A POC is not a crystallized feature slice and does not clear or replace the stage TODO. The stage TODO is cleared only when feature crystallization begins emitting its first feature slice and the idea progress list takes the panel.
 
@@ -261,8 +261,8 @@ A POC is not a crystallized feature slice and does not clear or replace the stag
 
 #### Scenario: an empty-list chain reaches crystallization in the same turn
 
-- **WHEN** the in-scope edge-case list and implementation-details list are both empty and the user advances the progression
-- **THEN** deterministic empty-set rules advance through both stages and the `Crystallize` entry runs the size and friction assessments before block emission
+- **WHEN** the in-scope edge-case list is empty and the user confirms the proposed `- None` implementation-details list
+- **THEN** the empty edge-case list closes with `next-step` and no question, the confirmation advances into `Crystallize`, and its entry runs the size and friction assessments before block emission
 - **AND** a POC taken earlier in the progression does not become a feature slice or clear the stage TODO
 
 #### Scenario: premature crystallize enters the review before slicing

@@ -23,6 +23,10 @@
  *                              uncommitted changes needs --force.
  *   delete-branch <branch>     Delete a branch; an unmerged branch, or one
  *                              whose merge check cannot run, needs --force.
+ *   destroy <path> --branch <branch>
+ *                              Force-remove a registered worktree and then
+ *                              force-delete its branch, only when the
+ *                              worktree at <path> has <branch> checked out.
  *
  * Usage:
  *   node sai/tools/worktree.js <sub-command> [args] [--json] [--cwd <dir>]
@@ -384,6 +388,81 @@ function finishBranchDeletion(cwd, branch, forced, details) {
   return { ok: true, action: 'delete-branch', branch, forced, ...details };
 }
 
+/** POSIX single-quoting for a command line the user can paste. */
+function shellQuote(value) {
+  return /^[A-Za-z0-9_./:@%+=-]+$/.test(value) ? value : `'${String(value).replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * Remove a worktree and its branch, both forced, in that order: git refuses
+ * to delete a branch that a worktree has checked out. The worktree must be
+ * registered at <path> with <branch> checked out, otherwise nothing is
+ * removed. The run stops at the first failure and never retries; the refusal
+ * then lists what was removed, what remains, and the git command line that
+ * finishes the cleanup by hand.
+ */
+function commandDestroy(cwd, target, branch) {
+  if (!target) throw new ToolError('destroy requires the worktree path to remove.');
+  if (!branch) throw new ToolError('destroy requires --branch <branch>.');
+  const inventory = buildInventory(cwd);
+  const entry = inventory.worktrees.find(item => samePath(item.path, target));
+  if (!entry || entry.branch !== branch) {
+    const message = entry
+      ? `'${entry.path}' has ${entry.branch === null ? 'a detached HEAD' : `branch '${entry.branch}'`} checked out, not '${branch}'; nothing was removed.`
+      : `'${target}' is not a registered worktree; nothing was removed.`;
+    throw new Refusal('mismatch', message, {
+      path: target,
+      branch,
+      registeredBranch: entry ? entry.branch : null,
+      registered: Boolean(entry),
+      removed: [],
+      remaining: [],
+      command: null,
+    });
+  }
+
+  const worktreeItem = { type: 'worktree', path: entry.path };
+  const branchItem = { type: 'branch', branch };
+  const gitC = `git -C ${shellQuote(inventory.mainWorktreeDir)}`;
+  const removeCommand = `${gitC} worktree remove --force ${shellQuote(entry.path)}`;
+  const deleteCommand = `${gitC} branch -D ${shellQuote(branch)}`;
+  const failure = (step, err, removed, remaining, command) => new Refusal(
+    step === 'remove' ? 'remove-failed' : 'delete-branch-failed',
+    `${err.message}${removed.length > 0 ? ' The worktree was removed; the branch remains.' : ' Nothing was removed.'}`,
+    { path: entry.path, branch, failedStep: step, failedReason: err.reason || null, removed, remaining, command },
+  );
+  const settle = (fn) => {
+    try {
+      return { result: fn() };
+    } catch (err) {
+      if (err instanceof Refusal || err instanceof ToolError) return { error: err };
+      throw err;
+    }
+  };
+
+  const removal = settle(() => commandRemove(cwd, entry.path, { force: true }));
+  if (removal.error) {
+    // A worktree the tool refuses to delete (the main or the current one) gets no forced command to run by hand.
+    const command = removal.error.reason === 'not-deletable' ? null : `${removeCommand} && ${deleteCommand}`;
+    throw failure('remove', removal.error, [], [worktreeItem, branchItem], command);
+  }
+  const deletion = settle(() => commandDeleteBranch(cwd, branch, { force: true }));
+  if (deletion.error) {
+    throw failure('delete-branch', deletion.error, [worktreeItem], [branchItem], deleteCommand);
+  }
+
+  return {
+    ok: true,
+    action: 'destroy',
+    name: entry.name,
+    path: entry.path,
+    branch,
+    removed: [worktreeItem, branchItem],
+    remaining: [],
+    command: null,
+  };
+}
+
 const WT = 'node sai/tools/worktree.js';
 const BASE = { '--json': false, '--cwd': true };
 
@@ -423,6 +502,17 @@ const USAGE = {
       flags: { ...BASE, '--force': false },
       positionals: { min: 1, max: 1, names: ['branch'] },
     },
+    destroy: {
+      usage: [`${WT} destroy <path> --branch <branch> [--json] [--cwd <dir>]`],
+      notes: [
+        'Force-removes the registered worktree at <path>, then force-deletes <branch>; both only when that worktree has <branch> checked out, otherwise nothing is removed (refused, reason mismatch).',
+        'Stops at the first failure without retrying and exits 1; the JSON lists removed, remaining, and command, the git command line that finishes the cleanup by hand (null on success).',
+      ],
+      examples: [`${WT} destroy /path/to/demo.worktree-1 --branch worktree-1 --json --cwd /path/to/project`],
+      flags: { ...BASE, '--branch': true },
+      positionals: { min: 1, max: 1, names: ['path'] },
+      required: ['--branch'],
+    },
   },
 };
 function usage() {
@@ -431,13 +521,14 @@ function usage() {
 
 function parseArgs(argv) {
   const opts = {
-    command: null, positional: [], json: false, force: false, cwd: null, help: false,
+    command: null, positional: [], json: false, force: false, cwd: null, branch: null, help: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') opts.json = true;
     else if (arg === '--force') opts.force = true;
     else if (arg === '--cwd') opts.cwd = argv[++i];
+    else if (arg === '--branch') opts.branch = argv[++i];
     else if (arg === '--help' || arg === '-h') opts.help = true;
     else if (arg.startsWith('--')) return { error: `unknown flag: ${arg}` };
     else if (opts.command === null) opts.command = arg;
@@ -447,7 +538,10 @@ function parseArgs(argv) {
 }
 
 function renderText(payload) {
-  if (payload.refused) return `refused (${payload.reason}): ${payload.message}`;
+  if (payload.refused) {
+    const line = `refused (${payload.reason}): ${payload.message}`;
+    return payload.command ? `${line}\nfinish by hand: ${payload.command}` : line;
+  }
   if (payload.action === 'inventory') {
     const lines = payload.worktrees.map(entry => {
       const markers = [entry.isMain ? 'main' : null, entry.isCurrent ? 'current' : null].filter(Boolean);
@@ -461,6 +555,7 @@ function renderText(payload) {
   }
   if (payload.action === 'create') return `created ${payload.name} at ${payload.path} on branch ${payload.branch}.`;
   if (payload.action === 'index') return payload.indexing.message;
+  if (payload.action === 'destroy') return `removed ${payload.name} (${payload.path}) and deleted branch ${payload.branch}.`;
   if (payload.action === 'remove') return `removed ${payload.name} (${payload.path})${payload.forced ? ', forced' : ''}.`;
   return `deleted branch ${payload.branch}${payload.forced ? ' (forced)' : ''}.`;
 }
@@ -506,6 +601,9 @@ function main(argv) {
         break;
       case 'delete-branch':
         payload = commandDeleteBranch(cwd, opts.positional[0] || null, { force: opts.force });
+        break;
+      case 'destroy':
+        payload = commandDestroy(cwd, opts.positional[0] || null, opts.branch);
         break;
       default:
         process.stderr.write(`unknown sub-command: ${opts.command}\n${usage()}\n`);
