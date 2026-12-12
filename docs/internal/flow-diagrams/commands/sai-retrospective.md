@@ -60,7 +60,7 @@ Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrosp
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 33.3k chars
+graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 33.4k chars
 commands/sai-retrospective.md  (0.7k)
   [skill] fetch
   sai/commands/retrospective/body.md  (8.4k)
