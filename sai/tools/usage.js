@@ -13,6 +13,10 @@
  * - `usage`: the lines after `Usage: ` (one per accepted shape of the entry).
  * - `notes`: optional lines that explain the flags, shown between the usage and the examples.
  * - `examples`: real invocations, each one a call this module accepts.
+ * - `content`: optional ordered `{ invocation, text }` pairs for an entry that reads `--input-file`;
+ *   `invocation` is one of the entry's examples and `text` is the complete contents of that call's
+ *   input file, rendered as a file-contents block after the examples. An entry whose usage text or
+ *   flags name `--input-file` must declare at least one pair.
  * - `flags`: `{ '--flag': false }` (boolean), `true` (takes a value), an array of the
  *   values of an enum, or `{ values, pattern, expect, once, dashValue }` (`pattern`: a RegExp the value
  *   must match, `expect` its description; `once`: a second occurrence is an error).
@@ -158,35 +162,51 @@ function check(decl, argv) {
   return cause ? { cause, subcommand: name } : null;
 }
 
-/** The lines of the `Usage:` part and the example list of one entry (or of the general block). */
+/** The declared content examples of one entry, copied so a renderer cannot mutate the declaration. */
+function contentOf(entry) {
+  return (Array.isArray(entry?.content) ? entry.content : []).map(({ invocation, text }) => ({ invocation, text }));
+}
+
+/** The lines of the `Usage:` part, the example list, and the content examples of one entry (or of the general block). */
 function blockOf(decl, subcommand) {
   if (subcommand !== null || !decl.subcommands) {
     const entry = entryOf(decl, subcommand);
-    return { usage: entry.usage, notes: entry.notes || [], examples: entry.examples };
+    return { usage: entry.usage, notes: entry.notes || [], examples: entry.examples, content: contentOf(entry) };
   }
   const entries = Object.values(decl.subcommands);
-  return { usage: entries.flatMap((entry) => entry.usage), notes: decl.notes || [], examples: entries.map((entry) => entry.examples[0]) };
+  return { usage: entries.flatMap((entry) => entry.usage), notes: decl.notes || [], examples: entries.map((entry) => entry.examples[0]),
+    content: entries.flatMap((entry) => contentOf(entry)) };
 }
 
 function usageText(lines) {
   return lines.map((line, index) => (index === 0 ? `Usage: ${line}` : `       ${line}`)).join('\n');
 }
 
-/** The text block: optional cause, the `Usage:` lines, then the examples. */
+/** The text block: optional cause, the `Usage:` lines, the examples, then the content examples. */
 function render(decl, subcommand = null, cause = null) {
-  const { usage, notes, examples } = blockOf(decl, subcommand);
+  const { usage, notes, examples, content } = blockOf(decl, subcommand);
   const lines = [];
   if (cause) lines.push(cause);
   lines.push(usageText(usage));
   if (notes.length) lines.push('', ...notes);
   lines.push('', 'Examples:', ...examples.map((example) => `  ${example}`));
+  if (content.length) {
+    lines.push('', 'Content examples:');
+    content.forEach((item, index) => {
+      if (index > 0) lines.push('');
+      lines.push(`  ${item.invocation}`);
+      for (const line of item.text.split('\n')) lines.push(`    ${line}`);
+    });
+  }
   return lines.join('\n');
 }
 
-/** `{ usage, examples }`, the fields a JSON tool merges into its existing object. */
+/** `{ usage, examples, content? }`, the fields a JSON tool merges into its existing object. */
 function fields(decl, subcommand = null) {
-  const { usage, examples } = blockOf(decl, subcommand);
-  return { usage: usageText(usage), examples: [...examples] };
+  const { usage, examples, content } = blockOf(decl, subcommand);
+  const result = { usage: usageText(usage), examples: [...examples] };
+  if (content.length) result.content = content;
+  return result;
 }
 
 /** The recognized subcommand of a call, without validating anything else (the help scope). */
@@ -252,13 +272,13 @@ function preflight(decl, argv) {
  * invocation (2), after writing the block; returns null when the call is well formed.
  *
  * Without `json`, the help goes to stdout and the error to stderr, as text. With `json`
- * (`info => object`, `info` being `{ help, cause, usage, examples }`), the object it returns is
- * written to stdout as one JSON line for both.
+ * (`info => object`, `info` being `{ help, cause, usage, notes, examples, content }`), the object it
+ * returns is written to stdout as one JSON line for both.
  */
 function handle(decl, argv, { json = null, stdout = process.stdout, stderr = process.stderr } = {}) {
   const found = preflight(decl, argv);
   if (!found) return null;
-  if (json) stdout.write(`${JSON.stringify(json({ help: found.help, cause: found.cause, usage: found.usage, notes: found.notes, examples: found.examples }))}\n`);
+  if (json) stdout.write(`${JSON.stringify(json({ help: found.help, cause: found.cause, usage: found.usage, notes: found.notes, examples: found.examples, content: found.content || [] }))}\n`);
   else if (found.help) stdout.write(`${render(decl, found.subcommand)}\n`);
   else stderr.write(`${render(decl, found.subcommand, found.cause)}\n`);
   return found.help ? 0 : 2;
@@ -283,7 +303,28 @@ function exampleArguments(example) {
   return tokens[0] === 'node' ? tokens.slice(2) : tokens;
 }
 
-/** The problems of a declaration: a missing block, or an example that the declaration itself rejects. */
+/** The problems of one entry's declared content examples, or []. */
+function contentProblems(entry, label) {
+  const problems = [];
+  if (entry.content === undefined) return problems;
+  if (!Array.isArray(entry.content)) return [`${label}: content must be a list of { invocation, text } pairs`];
+  for (const [index, item] of entry.content.entries()) {
+    const at = `${label}: content example ${index + 1}`;
+    if (!item || typeof item.invocation !== 'string' || item.invocation.trim() === '') {
+      problems.push(`${at} has no invocation`);
+      continue;
+    }
+    if (!Array.isArray(entry.examples) || !entry.examples.includes(item.invocation)) problems.push(`${at} is not one of the entry's examples: ${item.invocation}`);
+    const argv = exampleArguments(item.invocation);
+    const inputFlags = { ...entry.flags, '--input-file': true };
+    const { options } = parse({ general: { ...entry, flags: inputFlags } }, argv);
+    if (typeof options['input-file'] !== 'string' || !options['input-file']) problems.push(`${at} does not name --input-file`);
+    if (typeof item.text !== 'string' || item.text.trim() === '') problems.push(`${at} has no input file content`);
+  }
+  return problems;
+}
+
+/** The problems of a declaration: a missing block, an example that the declaration rejects, or a missing content example. */
 function lint(decl) {
   const problems = [];
   const entries = decl.subcommands
@@ -302,6 +343,12 @@ function lint(decl) {
       problems.push(`${label}: no example`);
       continue;
     }
+    const readsInputFile = entry.usage.some((line) => typeof line === 'string' && line.includes('--input-file'))
+      || Object.hasOwn(entry.flags || {}, '--input-file');
+    if (readsInputFile && (!Array.isArray(entry.content) || entry.content.length === 0)) {
+      problems.push(`${label}: an entry that reads --input-file needs a content example`);
+    }
+    problems.push(...contentProblems(entry, label));
     for (const example of entry.examples) {
       const argv = exampleArguments(example);
       const found = check(decl, argv);

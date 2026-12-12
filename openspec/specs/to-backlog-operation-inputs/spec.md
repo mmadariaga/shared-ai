@@ -8,12 +8,12 @@ TBD - created by archiving change document-backlog-operation-inputs. Update Purp
 
 ### Requirement: Operation help lists its input fields
 
-The help of each to-backlog operation SHALL list each of its input fields as required or optional, with the field's meaning, followed by one example request.
+The help of each to-backlog operation SHALL list each of its input fields as required or optional, with the field's meaning, followed by one example request rendered as the entry's content example: the invocation of the operation with `--input-file`, followed by the complete request contents.
 
 #### Scenario: Help of inspect-assignment
 
 - **WHEN** a caller requests the help of the `inspect-assignment` operation
-- **THEN** the help lists `provider` and `reference` as required fields and shows one example request
+- **THEN** the help lists `provider` and `reference` as required fields and shows one example request with its contents
 
 ### Requirement: Provider-specific input fields name their providers
 

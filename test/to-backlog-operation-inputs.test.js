@@ -15,11 +15,12 @@ function help(operation) {
   return JSON.parse(result.stdout);
 }
 
-test('the help of inspect-assignment lists its required input fields and an example', () => {
+test('the help of inspect-assignment lists its required input fields and a content example', () => {
   const block = help('inspect-assignment');
   assert.ok(block.notes.includes('  required provider: registered provider id, such as `github`'));
   assert.ok(block.notes.some(line => line.startsWith('  required reference: ')));
-  assert.ok(block.notes.some(line => line.startsWith('Example request: {"provider":')));
+  assert.ok(block.content.some(item => item.text.startsWith('{\n  "provider":')));
+  assert.ok(!block.notes.some(line => line.startsWith('Example request: ')));
 });
 
 test('a field only one provider reads is listed as optional and names that provider', () => {
@@ -44,9 +45,9 @@ test('the set operations list the fields their adapters read', () => {
 });
 
 test('verify-assignment requires expected_parent, which an absent value never verifies', () => {
-  const notes = help('verify-assignment').notes;
-  assert.ok(notes.some(line => line.startsWith('  required expected_parent: ')));
-  assert.ok(notes.some(line => line.includes('"expected_parent":null')));
+  const block = help('verify-assignment');
+  assert.ok(block.notes.some(line => line.startsWith('  required expected_parent: ')));
+  assert.ok(block.content.some(item => item.text.includes('"expected_parent": null')));
 });
 
 test('a single-item request names its content as title and description or as a document', () => {

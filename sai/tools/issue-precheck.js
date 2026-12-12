@@ -280,6 +280,10 @@ const USAGE = {
         'It prints {checked, unchecked, missing}: unchecked counts the symbols and bare filenames git could not search; a path outside --cwd is reported missing and never read.',
       ],
       examples: [`${IP} check --input-file issue.md --cwd .`],
+      content: [{
+        invocation: `${IP} check --input-file issue.md --cwd .`,
+        text: '# Show the greeting in a banner\n\nThe banner renders through `sai/tools/usage.js`.\n',
+      }],
       flags: { '--input-file': true, '--cwd': true, '--json': false },
       required: ['--input-file', '--cwd'],
     },

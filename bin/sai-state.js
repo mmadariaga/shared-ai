@@ -226,6 +226,10 @@ function normalizeEventText(raw) {
   return t.trim();
 }
 
+function parseEventText(text) {
+  return JSON.parse(normalizeEventText(text));
+}
+
 // A session id is the lowercase UUID that `spawn` derives from a key, so it holds no
 // path separator and no `..`. Every verb checks it before its first file operation.
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -873,7 +877,7 @@ function commandEmit(id, machineIdArg, eventSource, extraArgs, inputFile) {
   const outcome = runEmit(id, machineIdArg, (session, loadWarnings) => {
     const eventText = input.text;
     try {
-      return { event: JSON.parse(normalizeEventText(eventText)) };
+      return { event: parseEventText(eventText) };
     } catch (err) {
       const payload = withWarnings({ error: 'INVALID_EVENT', reason: 'EVENT_UNPARSEABLE', next: pointerFor(session, null) }, loadWarnings);
       process.stderr.write('emit could not parse the event JSON it read; no transition occurred. Send it as: ' + EMIT_STDIN_FORM + '\n');
@@ -1318,6 +1322,9 @@ function commandClose(id) {
 }
 
 const SS = 'node bin/sai-state.js';
+const EXAMPLE_SESSION_ID = '11111111-1111-4111-8111-111111111111';
+const EMIT_EVENT_EXAMPLE = `${SS} emit --note "start the implementation run" ${EXAMPLE_SESSION_ID} implement-run@1 --input-file event.json`;
+const EMIT_PROGRESS_EXAMPLE = `${SS} emit --note "advance the review step" ${EXAMPLE_SESSION_ID} review-steps@1 --progress --input-file progress.json`;
 const NOTE_FLAG = '--note <text> is optional and display-only: it changes no event, report reference, or state.';
 const EMIT_SOURCES = { '--note': { once: true }, '--input-file': { once: true }, '--set': true, '--add': true, '--set-path': true, '--progress': false,
   '--report-dir': { once: true }, '--report-file': { once: true }, '--report-hash': { once: true },
@@ -1344,6 +1351,7 @@ const USAGE = {
       ],
       notes: [
         'Each line is one shape of emit, and the shapes do not combine:',
+        'Use the session ID returned by spawn and a payload that matches the selected machine.',
         '  --input-file: the event JSON is in the input file (`-` as a third argument reads stdin).',
         '  --set, --add, --set-path: an identifier event built from flags, with no input file.',
         '  --progress --report-dir --report-file --report-hash: the worker progress report reference, verified and validated here.',
@@ -1353,12 +1361,22 @@ const USAGE = {
         NOTE_FLAG,
       ],
       examples: [
-        `${SS} emit --note "record the step result" implement-my-change implement-run@1 --input-file event.json`,
+        EMIT_EVENT_EXAMPLE,
         `${SS} emit --note "record the green stage" implement-my-change implement-run@1 --set stage=green --add done=step-1`,
         `${SS} emit --note "advance the review step" review-my-change review-steps@1 --progress --report-dir /path/to/report-dir --report-file progress-1.yaml --report-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`,
-        `${SS} emit --note "advance the review step" review-my-change review-steps@1 --progress --input-file progress.json`,
+        EMIT_PROGRESS_EXAMPLE,
         `${SS} emit --note "register the change document" explore-session explore-slice@1 --document-file document.md --verdicts-file verdicts.json`,
         `${SS} emit --note "amend the change document" explore-session explore-slice@1 --amend my-change --document-file document.md`,
+      ],
+      content: [
+        {
+          invocation: EMIT_EVENT_EXAMPLE,
+          text: JSON.stringify({ kind: 'start', dir: '/path/to/run-dir' }, null, 2),
+        },
+        {
+          invocation: EMIT_PROGRESS_EXAMPLE,
+          text: JSON.stringify({ event: 'progress', step_ids: ['review-intake'], changed_files: ['src/banner.js'] }, null, 2),
+        },
       ],
       flags: EMIT_SOURCES,
       lenient: true,
@@ -1497,7 +1515,7 @@ function main(argv) {
   process.exitCode = 2;
 }
 
-module.exports = { USAGE, sessionFile, sessionDir, isUuidv4, STATE_VERSION, entryRev, stateByMachineMap, unionDoneInCanonicalOrder, persistMachineOutcome, normalizeEventText };
+module.exports = { USAGE, sessionFile, sessionDir, isSessionId, isUuidv4, STATE_VERSION, entryRev, stateByMachineMap, unionDoneInCanonicalOrder, persistMachineOutcome, normalizeEventText, parseEventText };
 if (require.main === module) {
   try {
     main(process.argv.slice(2));

@@ -63,6 +63,10 @@ const USAGE = {
     step: {
       usage: ['node sai/tools/scenario-coverage.js step --input-file <path> [--parent-branch <branch>] [--cwd <project-root>]'],
       examples: ['node sai/tools/scenario-coverage.js step --input-file scenarios.json --cwd /path/to/project'],
+      content: [{
+        invocation: 'node sai/tools/scenario-coverage.js step --input-file scenarios.json --cwd /path/to/project',
+        text: JSON.stringify(['shows the greeting in a banner'], null, 2),
+      }],
       flags: { '--input-file': true, '--parent-branch': true, '--cwd': true },
       required: ['--input-file'],
     },
@@ -134,17 +138,24 @@ function finish(scenarios, cwd, parentBranch) {
   return { ...base, missing, ambiguous, verdict: missing.length || ambiguous.length ? 'missing' : 'clean' };
 }
 
+/** The production payload check of the scenario-title list, shared by the CLI and the help-example test. */
+function parseTitles(text) {
+  const titles = JSON.parse(text);
+  if (!Array.isArray(titles) || titles.some((title) => typeof title !== 'string' || !title.trim())) {
+    throw new UsageError('expected a JSON list of non-empty scenario titles');
+  }
+  return titles;
+}
+
 function runStep(inputFile, cwd, parentBranch) {
   if (!inputFile) throw new UsageError('step requires --input-file <path>');
   let titles;
   try {
-    titles = JSON.parse(readInputFile(inputFile));
+    titles = parseTitles(readInputFile(inputFile));
   } catch (error) {
     if (error instanceof InputFileError) throw new UsageError(error.message);
-    throw new UsageError(`${inputFile}: not valid JSON: ${error.message}`);
-  }
-  if (!Array.isArray(titles) || titles.some((title) => typeof title !== 'string' || !title.trim())) {
-    throw new UsageError(`${inputFile}: expected a JSON list of non-empty scenario titles`);
+    if (error instanceof SyntaxError) throw new UsageError(`${inputFile}: not valid JSON: ${error.message}`);
+    throw new UsageError(`${inputFile}: ${error.message}`);
   }
   if (titles.length === 0) return report('n/a');
   return finish(titles.map((title) => ({ title })), cwd, parentBranch);
@@ -254,4 +265,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { normalizeTitle, main, USAGE };
+module.exports = { normalizeTitle, parseTitles, main, USAGE };

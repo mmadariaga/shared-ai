@@ -30,6 +30,7 @@ const TOOLS = [
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },
   { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
+  { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan'] },
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'tool-access', file: 'sai/tools/tool-access.js', kind: 'text', subcommands: ['verify', 'notices'] },
@@ -76,7 +77,8 @@ function blockOf(tool, result, { help }) {
   const text = help ? result.stdout : result.stderr;
   assert.match(text, /Usage: /, `${tool.name}: Usage: line`);
   assert.match(text, /Examples:\n {2}\S/, `${tool.name}: example`);
-  return { usage: text.slice(text.indexOf('Usage: '), text.indexOf('Examples:')), examples: text.slice(text.indexOf('Examples:')).split('\n').slice(1).filter(Boolean).map(line => line.trim()), text };
+  const examplesEnd = text.indexOf('\nContent examples:');
+  return { usage: text.slice(text.indexOf('Usage: '), text.indexOf('Examples:')), examples: text.slice(text.indexOf('Examples:'), examplesEnd === -1 ? undefined : examplesEnd).split('\n').slice(1).filter(Boolean).map(line => line.trim()), text };
 }
 
 const loaded = new Map();
@@ -85,9 +87,9 @@ const declarationOf = tool => {
   return loaded.get(tool.name);
 };
 
-test('E11 the fixed list names the 38 agent-facing tools', () => {
-  assert.equal(TOOLS.length, 38);
-  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 38);
+test('E11 the fixed list names the 39 agent-facing tools', () => {
+  assert.equal(TOOLS.length, 39);
+  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 39);
 });
 
 test('E11 every tool exports a usage declaration whose subcommands are the ones its parser accepts, and whose examples use only declared subcommands and flags', () => {
@@ -387,4 +389,368 @@ test('H1 sai-state usage errors keep the message of the verb parser, which state
   const unknown = run(state, ['emit', id, 'spec-steps@1', '--bogus']);
   assert.equal(unknown.status, 2);
   assert.match(unknown.stderr, /^unknown flag: --bogus\nUsage: /);
+});
+
+// The `{ invocation, text }` pairs of a rendered text block, parsed by their indentation.
+function helpContent(text) {
+  const marker = 'Content examples:';
+  const at = text.indexOf(marker);
+  if (at === -1) return [];
+  const pairs = [];
+  let current = null;
+  for (const line of text.slice(at + marker.length).split('\n')) {
+    if (line.startsWith('    ')) {
+      if (current) current.text.push(line.slice(4));
+    } else if (line.startsWith('  ') && line.trim()) {
+      current = { invocation: line.slice(2), text: [] };
+      pairs.push(current);
+    }
+  }
+  return pairs.map(pair => ({ invocation: pair.invocation, text: pair.text.join('\n') }));
+}
+
+const entriesOf = declaration => (declaration.subcommands
+  ? Object.entries(declaration.subcommands)
+  : [[null, declaration.general]]);
+const readsInputFile = entry => (entry.usage || []).some(line => line.includes('--input-file'))
+  || Object.hasOwn(entry.flags || {}, '--input-file');
+
+test('E4 lint requires an input-file invocation paired with nonblank content', () => {
+  const invocation = 'node t.js --input-file example.txt';
+  const entry = {
+    usage: ['node t.js [--note <text>]'],
+    examples: [invocation, 'node t.js --note "see --input-file"'],
+    flags: { '--input-file': true, '--note': true },
+  };
+  const lint = content => usage.lint({ general: { ...entry, content } });
+  assert.match(lint(undefined).join('\n'), /needs a content example/);
+  assert.match(lint([{ invocation, text: ' \n' }]).join('\n'), /has no input file content/);
+  assert.match(lint([{ invocation: 'node t.js --input-file other.txt', text: 'example' }]).join('\n'), /not one of the entry's examples/);
+  assert.match(lint([{ invocation: entry.examples[1], text: 'example' }]).join('\n'), /does not name --input-file/);
+  assert.deepEqual(lint([{ invocation, text: 'example' }]), []);
+  assert.match(usage.lint({ general: { usage: ['node t.js [--input-file <path>]'], examples: ['node t.js'] } }).join('\n'), /needs a content example/);
+});
+
+test('E1/E3 every --input-file entry declares content examples, and scoped and general help render them', () => {
+  for (const tool of TOOLS) {
+    const declaration = declarationOf(tool);
+    for (const [name, entry] of entriesOf(declaration)) {
+      if (!readsInputFile(entry)) continue;
+      assert.ok(Array.isArray(entry.content) && entry.content.length > 0, `${tool.name} ${name}: content example`);
+      for (const item of entry.content) {
+        assert.ok(item.invocation.includes('--input-file'), `${tool.name} ${name}: the pair names --input-file`);
+        assert.ok(entry.examples.includes(item.invocation), `${tool.name} ${name}: the pair reuses an invocation example`);
+        assert.ok(item.text.trim().length > 0, `${tool.name} ${name}: the pair carries input file content`);
+      }
+      const scoped = run(tool, name === null ? ['--help'] : [name, '--help']);
+      assert.equal(scoped.status, 0, `${tool.name} ${name} --help`);
+      const rendered = tool.kind === 'json' ? scoped.json.content : helpContent(scoped.stdout);
+      assert.deepEqual(rendered, entry.content.map(({ invocation, text }) => ({ invocation, text })), `${tool.name} ${name}: scoped content`);
+    }
+    const general = run(tool, ['--help']);
+    assert.equal(general.status, 0, `${tool.name} --help`);
+    const all = entriesOf(declaration).flatMap(([, entry]) => entry.content || []);
+    if (tool.kind === 'json') {
+      if (all.length) assert.deepEqual(general.json.content, all, `${tool.name}: general content`);
+      else assert.equal('content' in general.json, false, `${tool.name}: no content key`);
+      assert.deepEqual(general.json.examples, declaration.subcommands
+        ? Object.values(declaration.subcommands).map(entry => entry.examples[0])
+        : declaration.general.examples, `${tool.name}: examples stay invocations`);
+    } else {
+      assert.deepEqual(helpContent(general.stdout), all, `${tool.name}: general content`);
+    }
+    // The error channel carries the same general block.
+    const bad = run(tool, []);
+    assert.equal(bad.status, 2, `${tool.name}: bare call`);
+    if (tool.kind === 'json') {
+      if (all.length) assert.deepEqual(bad.json.content, all, `${tool.name}: error content`);
+      else assert.equal('content' in bad.json, false, `${tool.name}: no content key on the error`);
+    } else {
+      assert.deepEqual(helpContent(bad.stderr), all, `${tool.name}: error content`);
+    }
+  }
+});
+
+const { readRequest, normalizeRequestText } = require('../sai/tools/yaml-subset');
+const inputReader = require('../sai/tools/input-reader');
+const stateMachines = require('../sai-state/registry');
+const backlogRegistry = require('../skills/universal/from-backlog/providers/registry.json');
+const publishRegistry = require('../skills/universal/to-backlog/providers/registry.json');
+const noRemote = () => { throw new Error('an example must not invoke a real provider'); };
+const sampleDocument = documents => documents.composeChangeDocument(
+  documents.USAGE.subcommands.compose.content[0].text, { changeName: 'add-export' });
+
+async function syntheticBacklogRead(command, args, input) {
+  assert.equal(command, 'gh');
+  if (args[0] === '--version' || args[0] === 'auth') return '';
+  assert.equal(args[1], 'graphql');
+  const { query } = JSON.parse(input);
+  const issue = {
+    __typename: 'Issue', id: 'example-issue', number: 7, url: 'https://github.com/owner/repo/issues/7',
+    state: 'OPEN', title: 'Add initial export support', body: 'Describe the current behavior.', viewerCanUpdate: true,
+  };
+  if (query.includes('__type(')) return JSON.stringify({ data: { __type: { fields: [] } } });
+  assert.match(query, /\brepository\(/);
+  return JSON.stringify({ data: { viewer: { login: 'example-user' }, repository: {
+    id: 'example-repo', nameWithOwner: 'owner/repo', url: 'https://github.com/owner/repo',
+    visibility: 'PUBLIC', isArchived: false, hasIssuesEnabled: true,
+    issue, issueOrPullRequest: issue, projectsV2: { nodes: [], pageInfo: { hasNextPage: false } },
+  } } });
+}
+
+// One production parser and payload-check path per tool, called with the sample declared in its help.
+const PRODUCTION_CHECK = {
+  commit: ({ subcommand, text, argv }) => {
+    const commit = require('../sai/tools/commit');
+    const { opts } = commit.parseArgs(argv);
+    assert.ok(opts?.inputFile, 'the CLI accepts the input-file argument');
+    if (subcommand === 'apply') commit.validateMessage(
+      inputReader.readInputFile(opts.inputFile, { io: { readFileSync: () => Buffer.from(text) } }), opts);
+    // collect accepts the compatibility flag, but never reads its file.
+  },
+  'to-pr': ({ subcommand, options, text }) => {
+    const pr = require('../sai/tools/to-pr');
+    const request = pr.parseRequest(text, options.unattended === true);
+    if (['query', 'publish'].includes(subcommand)) pr.validateQueryRequest(request);
+  },
+  'to-backlog': async ({ subcommand, text }) => {
+    const backlog = require('../sai/tools/to-backlog');
+    const request = normalizeRequestText(readRequest(text));
+    if (subcommand === 'resolve') {
+      assert.equal((await backlog.resolve(request, publishRegistry, { run: noRemote })).status, 'resolved');
+    } else if (subcommand !== 'resolve-origin') {
+      const documents = require('../sai/tools/change-document');
+      const prepared = backlog.resolveDocuments(request, {
+        ...documents,
+        verifyDocumentFile: (file, hash) => {
+          assert.ok(path.isAbsolute(file));
+          assert.match(hash, /^[a-f0-9]{64}$/);
+          return sampleDocument(documents);
+        },
+      });
+      if (prepared.documents) assert.equal(documents.readSet(prepared.documents).ok, true);
+      // Publication builds the same proposal as the corresponding read-only query.
+      const query = { publish: 'query', update: 'query-update', 'publish-set': 'query-set' }[subcommand] || subcommand;
+      if (['query', 'query-update', 'query-set'].includes(query)) {
+        const ready = await backlog.dispatch(query, prepared, publishRegistry, { run: syntheticBacklogRead });
+        assert.equal(ready.status, 'ready', JSON.stringify(ready));
+      }
+    }
+  },
+  'from-backlog': async ({ subcommand, text }) => {
+    const backlog = require('../sai/tools/from-backlog');
+    const { reference } = backlog.parseRequest(text);
+    if (subcommand === 'detect') assert.equal(backlog.detect(reference, backlogRegistry).verdict, 'issue');
+    else assert.equal((await backlog.resolve(reference, backlogRegistry, { run: noRemote })).status, 'resolved');
+  },
+  'from-next-backlog-item': async ({ text }) => {
+    const item = require('../sai/tools/from-next-backlog-item');
+    let queries = 0;
+    const result = await item.select(item.parseRequest(text), {
+      run: async (command, args, input) => {
+        assert.equal(command, 'gh');
+        assert.deepEqual(JSON.parse(input).variables, { owner: 'example-owner', number: 42 });
+        queries += 1;
+        return JSON.stringify({ data: { organization: { projectV2: {
+          number: 42, url: 'https://github.com/orgs/example-owner/projects/42',
+          items: { nodes: [], pageInfo: { hasNextPage: false } },
+        } } } });
+      },
+      sdk: noRemote,
+    });
+    assert.equal(result.status, 'empty', result.message);
+    assert.equal(queries, 1);
+  },
+  'file-manifest': ({ options, text }) => {
+    const manifest = require('../sai/tools/file-manifest');
+    const tasks = '## Step 1: Greeting banner\n- [ ] Show the greeting in a banner\n\n**Scenarios**:\n- shows the greeting in a banner\n';
+    const report = manifest.parseWritebackReport(text);
+    assert.deepEqual(manifest.planWriteback(tasks, report, [options.guard]).errors, []);
+  },
+  'scenario-coverage': ({ text }) => { require('../sai/tools/scenario-coverage').parseTitles(text); },
+  'test-select': ({ text }) => { require('../sai/tools/test-select').parseFileList(text); },
+  'validate-backfill-drafts': ({ subcommand, options, text }) => {
+    const drafts = require('../sai/tools/validate-backfill-drafts');
+    const input = drafts.parseInputText(text);
+    if (subcommand === 'order') drafts.order(input, options.target || 'backfill');
+    else drafts.collect(input, ROOT, (_dir, reference) => ({
+      bytes: Buffer.from(reference.destination.endsWith('.yaml') ? 'schema: sai-workflow\n' : '# Draft\n'),
+    }));
+  },
+  'worker-report-validator': ({ options, text }) => {
+    const verdict = require('../sai/tools/worker-report-validator').validateText(text, options.kind, { command: options.command });
+    assert.equal(verdict.ok, true, JSON.stringify(verdict.errors));
+  },
+  'change-document': ({ subcommand, options, text }) => {
+    const documents = require('../sai/tools/change-document');
+    if (subcommand === 'sections') documents.readIssue(text, { origin: options.origin });
+    else if (subcommand === 'compose') documents.composeChangeDocument(text, { backlogOrigin: options['backlog-origin'] ?? null, changeName: options['change-name'] ?? null });
+    else assert.equal(documents.prepareAttachOrigin(text, () => sampleDocument(documents)).ok, true);
+  },
+  'issue-precheck': ({ text }) => { require('../sai/tools/issue-precheck').checkIssue(text, { cwd: ROOT }); },
+  'tool-access': ({ subcommand, text }) => {
+    const result = require('../sai/tools/tool-access').parseRequest(subcommand, text);
+    if (subcommand === 'verify') assert.equal(result.verdict, 'pass');
+    else assert.equal(result.notices.length, 1);
+  },
+  transfer: ({ subcommand, argv, text }) => {
+    const transfer = require('../sai/tools/transfer');
+    const { opts } = transfer.parseArgs(argv);
+    const bytes = inputReader.readInputBytes(opts.inputFile, { io: { readFileSync: () => Buffer.from(text) } });
+    if (subcommand !== 'put') transfer.parseWritablePaths(bytes, ROOT);
+  },
+  merge: ({ subcommand, text }) => {
+    const merge = require('../sai/tools/merge');
+    const before = Buffer.from('const banner = false;\n');
+    const input = merge.parseInputBytes(Buffer.from(text));
+    if (subcommand === 'correction') {
+      assert.deepEqual(merge.correctionPaths(input), ['src/banner.js']);
+      for (const file of input) merge.correctionFile(file, () => before);
+    }
+    if (subcommand === 'collision') merge.provenanceForCollision(input);
+    if (subcommand === 'duplicates') merge.provenanceForDuplicates(input);
+    if (subcommand === 'write') {
+      const snapshot = { data: { correction: true, files: [{
+        path: 'src/banner.js',
+        before: before.toString('base64'),
+        regions: [{ start: 0, end: before.length, conflict_id: 'code:src/banner.js#1' }],
+      }] } };
+      assert.deepEqual(merge.planRegionWrites(ROOT, snapshot, input, {}).errors, []);
+    } else if (subcommand === 'valid') {
+      const current = {
+        repository: '/path/to/project',
+        head: '0123456789abcdef0123456789abcdef01234567',
+        index: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      };
+      assert.equal(merge.valid(ROOT, input, () => current).outcome, 'success');
+    }
+  },
+  'claude-dispatch': ({ argv, text }) => {
+    require('../sai/tools/claude-dispatch').parseArguments(argv);
+    assert.equal(inputReader.readInputFile('message.txt', { io: { readFileSync: () => Buffer.from(text) } }), text);
+  },
+  'opencode-dispatch': async ({ argv, text }) => {
+    const dispatch = require('../sai/tools/opencode-dispatch');
+    const options = dispatch.parseArguments(argv);
+    const message = inputReader.readInputFile(options.inputFile, { io: { readFileSync: () => Buffer.from(text) } });
+    const result = await dispatch.turn({ ...options, message }, async args => {
+      assert.equal(args.at(-1), message);
+      return { status: 0, stdout: '{"sessionID":"ses_example"}\n' };
+    });
+    assert.equal(result.status, 'ok', result.error);
+  },
+  'new-change-branch': ({ subcommand, text }) => { require('../sai/tools/new-change-branch').validateExample(subcommand, text); },
+  'issue-import': ({ text }) => {
+    const { reference } = require('../sai/tools/issue-import').parseRequest(text);
+    assert.equal(require('../sai/tools/from-backlog').detect(reference, backlogRegistry).verdict, 'issue');
+  },
+  'sai-state': ({ options, positionals, text }) => {
+    const state = require('../bin/sai-state');
+    assert.ok(state.isSessionId(positionals[0]), 'the emit example names a valid session ID');
+    let event;
+    if (options.progress) {
+      const validator = require('../sai/tools/worker-report-validator');
+      const verdict = validator.validateText(text, 'progress');
+      assert.equal(verdict.ok, true, JSON.stringify(verdict.errors));
+      event = { step_ids: validator.parsePayloadText(text).payload.step_ids };
+    } else event = state.parseEventText(text);
+    const machine = positionals[1];
+    const mod = stateMachines.get(machine);
+    assert.ok(mod, `sai-state machine ${machine}`);
+    const result = mod.transition(mod.initialState, event);
+    assert.ok(result && result.state && !result.rejected, `${machine} rejected the example event`);
+  },
+};
+
+test('E2/E5 every declared content example passes the input parser and payload checks of its real invocation', async () => {
+  for (const tool of TOOLS) {
+    const declaration = declarationOf(tool);
+    for (const [name, entry] of entriesOf(declaration)) {
+      for (const item of entry.content || []) {
+        const argv = usage.exampleArguments(item.invocation);
+        const parsed = usage.parse(declaration, argv);
+        const check = PRODUCTION_CHECK[tool.name];
+        assert.ok(check, `${tool.name}: a production check is registered`);
+        try {
+          await check({ subcommand: parsed.subcommand ?? name, options: parsed.options, positionals: parsed.positionals, text: item.text, argv });
+        } catch (error) {
+          throw new Error(`${item.invocation}: ${error.message}`, { cause: error });
+        }
+      }
+    }
+  }
+});
+
+test('E1 one example covers each flag-selected payload shape', () => {
+  const cases = [
+    { tool: 'sai-state', entry: 'emit', select: options => Boolean(options.progress), expected: [false, true] },
+    { tool: 'validate-backfill-drafts', entry: 'order', select: options => options.target, expected: ['backfill', 'archive'] },
+    ...['push', 'publish', 'plan-commit'].map(entry => ({
+      tool: 'to-pr', entry, select: options => Boolean(options.unattended), expected: [false, true],
+    })),
+    {
+      tool: 'worker-report-validator', entry: 'validate', select: options => options.command ?? options.kind,
+      expected: [...Object.keys(require('../sai/tools/worker-report-validator').COMMAND_OUTCOMES), 'progress'],
+    },
+  ];
+  for (const { tool, entry, select, expected } of cases) {
+    const decl = declarationOf(TOOLS.find(candidate => candidate.name === tool));
+    const choices = decl.subcommands[entry].content.map(item => select(usage.parse(decl, usage.exampleArguments(item.invocation)).options));
+    assert.deepEqual(new Set(choices), new Set(expected), `${tool} ${entry}`);
+  }
+});
+
+test('E1 every agent-facing CLI that reads --input-file is in the fixed list', () => {
+  const files = [
+    ...fs.readdirSync(path.join(ROOT, 'sai', 'tools')).filter(name => name.endsWith('.js')).map(name => `sai/tools/${name}`),
+    'bin/sai-state.js',
+  ];
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    if (!/\brequire\.main\s*===\s*module\b/.test(source)
+      || !/--input-file|\bextractInputFile\b/.test(source)) continue;
+    assert.ok(TOOLS.some(tool => tool.file === file), `${file}: an agent-facing CLI that reads --input-file must be in the fixed list`);
+    const { USAGE } = require(path.join(ROOT, file));
+    assert.ok(USAGE && entriesOf(USAGE).some(([, entry]) => readsInputFile(entry)), `${file}: --input-file must be declared`);
+  }
+});
+
+test('E7 sai-state help renders the same content from the repository and both install projections', () => {
+  const { loadInstallManifest, expandInstallManifest } = require('../bin/install-manifest');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-state-installed-'));
+  try {
+    const repository = run(TOOLS.find(tool => tool.name === 'sai-state'), ['emit', '--help']);
+    assert.equal(repository.status, 0);
+    for (const harness of ['claude', 'opencode']) {
+      const base = path.join(root, harness);
+      const destinationRoot = { commands: path.join(base, 'commands'), sai: path.join(base, 'sai'),
+        skills: path.join(base, 'skills'), agents: path.join(base, 'agents'), config: base, root: base };
+      const projections = expandInstallManifest(loadInstallManifest(ROOT), { harness, repoRoot: ROOT, destinationRoot });
+      for (const projection of projections.filter(item => ['sai-state-bin', 'sai-state', 'sai-tools'].includes(item.id))) {
+        fs.mkdirSync(path.dirname(projection.destinationPath), { recursive: true });
+        fs.copyFileSync(projection.sourcePath, projection.destinationPath);
+      }
+      const installed = spawnSync(process.execPath, [path.join(destinationRoot.sai, 'bin', 'sai-state.js'), 'emit', '--help'], { encoding: 'utf8', env: ENVIRONMENT });
+      assert.equal(installed.status, 0, installed.stderr);
+      assert.deepEqual(helpContent(installed.stdout), helpContent(repository.stdout), harness);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('E4 merge write rejects a competing regular stdin file for either payload spelling', () => {
+  const input = fs.openSync(path.join(ROOT, 'package.json'), 'r');
+  try {
+    for (const flag of ['--input-file', '--input']) {
+      const { status, stdout } = spawnSync(process.execPath, [
+        path.join(ROOT, 'sai/tools/merge.js'), 'write',
+        '--record', '/path/to/snapshot.json', '--record-hash', 'a'.repeat(64), flag, '/path/to/payload.json',
+      ], { stdio: [input, 'pipe', 'pipe'], env: ENVIRONMENT, encoding: 'utf8' });
+      assert.equal(status, 2, flag);
+      assert.match(JSON.parse(stdout).error, /or standard input, not both/, flag);
+    }
+  } finally {
+    fs.closeSync(input);
+  }
 });

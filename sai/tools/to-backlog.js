@@ -16,7 +16,7 @@ const FIELD = {
   explicit: 'object with the optional strings `provider`, `repository`, `project`, and `organization`, the destination the caller names',
   reference: 'URL or reference of one work item or issue',
   provider: 'registered provider id, such as `github`',
-  repository: 'resolved destination from `resolve`: a repository URL, or an Azure DevOps project URL',
+  repository: 'resolved destination from `resolve`: GitHub uses `owner/repo`, GitLab uses a project URL, and Azure DevOps uses a project URL',
   title: 'one-line title, given with `description`',
   description: 'Markdown body, given with `title`',
   document: '`{document_file, document_hash}` of a verified change document; replaces `title` and `description`',
@@ -47,32 +47,38 @@ const FIELD = {
 const PUBLISH_CONTENT = ['title', 'description'];
 const CONTENT_NOTE = 'Content: either `title` and `description`, or `document`, never both.';
 const PLANNING = ['type', 'team', 'iteration', 'parent', 'assignToMe'];
+const GITHUB_BASELINE = { title: 'Add initial export support', description: 'Describe the current behavior.' };
+const DOCUMENT_EXAMPLE = {
+  document_file: '/absolute/document.md',
+  document_hash: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+};
 const INPUT = {
   resolve: { required: [], optional: ['explicit'], example: { explicit: { repository: 'https://github.com/owner/repo' } } },
   'resolve-origin': { required: ['reference'], optional: ['provider'], example: { reference: 'https://github.com/owner/repo/issues/7' } },
-  query: { required: ['provider', 'repository'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING, 'description_format'], note: CONTENT_NOTE, example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
-  publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: CONTENT_NOTE, example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
+  query: { required: ['provider', 'repository'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING, 'description_format'], note: CONTENT_NOTE, example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
+  publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: CONTENT_NOTE, example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
   recover: { required: ['provider', 'receipt'], optional: ['issueUrl', 'automatic_retry', 'confirmation', 'approved'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'read-update': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
-  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: 'baseline-from-read', title: 'Add export', description: 'Describe the outcome.' } },
-  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: 'baseline-from-read', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
+  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, title: 'Add export', description: 'Describe the outcome.' } },
+  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
   'recover-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
-  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [{ document_file: '/absolute/document.md', document_hash: 'sha256-of-document' }] } },
-  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'https://github.com/owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [{ document_file: '/absolute/document.md', document_hash: 'sha256-of-document' }], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
+  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
   'recover-set': { required: ['provider', 'receipt'], optional: ['identified', 'fallback'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'continue-set': { required: ['provider', 'receipt', 'confirmation'], optional: ['fallback', 'automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
-  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [{ document_file: '/absolute/document.md', document_hash: 'sha256-of-document' }] } },
-  'update-set': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents', 'receipt', 'confirmation'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [{ document_file: '/absolute/document.md', document_hash: 'sha256-of-document' }], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set-update' } },
+  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'update-set': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents', 'receipt', 'confirmation'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set-update' } },
   'recover-set-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'continue-set-update': { required: ['provider', 'receipt', 'confirmation'], optional: ['automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
-  'lookup-slice': { required: ['provider', 'repository', 'change_name'], optional: ['project', 'type'], example: { provider: 'github', repository: 'https://github.com/owner/repo', change_name: 'add-export' } },
+  'lookup-slice': { required: ['provider', 'repository', 'change_name'], optional: ['project', 'type'], example: { provider: 'github', repository: 'owner/repo', change_name: 'add-export' } },
   'inspect-assignment': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
   'propose-assignment': { required: ['provider', 'reference'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign' } },
   assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
   'verify-assignment': { required: ['provider', 'reference', 'expected_parent'], optional: ['choice', 'expected_assignees', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', expected_parent: null, choice: 'keep', expected_assignees: ['octocat'], confirmation: 'token-from-propose-assignment' } },
 };
 
-// The help lines of one operation: each input field with its requirement and the providers that read it, then one example request.
+// The help lines of one operation: each input field with its requirement and the providers that read it.
+// The example request is the entry's content example, rendered by the shared usage module.
 function inputNotes(operation) {
   const spec = INPUT[operation];
   const lines = ['Input fields of the request:'];
@@ -80,7 +86,6 @@ function inputNotes(operation) {
   for (const name of spec.optional) lines.push(`  optional ${name}: ${FIELD[name]}`);
   if (!spec.required.length && !spec.optional.length) lines.push('  none');
   if (spec.note) lines.push(spec.note);
-  lines.push(`Example request: ${JSON.stringify(spec.example)}`);
   return lines;
 }
 
@@ -89,6 +94,10 @@ const USAGE = {
     usage: [`${TB} ${operation} <registry.json> --input-file <path>`],
     notes: [`The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`, ...inputNotes(operation)],
     examples: [`${TB} ${operation} providers/registry.json --input-file request.yaml`],
+    content: [{
+      invocation: `${TB} ${operation} providers/registry.json --input-file request.yaml`,
+      text: JSON.stringify(INPUT[operation].example, null, 2),
+    }],
     flags: { '--input-file': { once: true } },
     positionals: { min: 1, max: 1, names: ['registry.json'] },
   }])),
@@ -236,8 +245,8 @@ function progress({ step, index, number, ms }) {
 
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, notes: info.notes, examples: info.examples }
-      : { status: 'failure_before_publication', message: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, notes: info.notes, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { status: 'failure_before_publication', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   // Settings warnings stay visible when resolution fails after the read.

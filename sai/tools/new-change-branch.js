@@ -27,9 +27,13 @@ function active(cwd) {
   }
 }
 
-function commit(cwd, base) {
+function checkBase(base) {
   if (typeof base !== 'string' || !base || base.startsWith('-')) throw new Error('Enter an existing base that resolves to a commit.');
-  return required(cwd, ['rev-parse', '--verify', '--end-of-options', `${base}^{commit}`]);
+  return base;
+}
+
+function commit(cwd, base) {
+  return required(cwd, ['rev-parse', '--verify', '--end-of-options', `${checkBase(base)}^{commit}`]);
 }
 
 function busy(cwd) {
@@ -40,13 +44,17 @@ function busy(cwd) {
 // The branch type prefixes this tool produces and validates; a change branch is a branch whose name starts with one of them.
 const CHANGE_BRANCH_TYPES = Object.freeze(['feat', 'fix', 'docs', 'chore']);
 
-function name(cwd, input) {
-  if (!CHANGE_BRANCH_TYPES.includes(input.type)) throw new Error('Choose feat, fix, docs, or chore.');
+function branchName(input) {
+  if (!CHANGE_BRANCH_TYPES.includes(input?.type)) throw new Error('Choose feat, fix, docs, or chore.');
   if (typeof input.name !== 'string') throw new Error('Enter a change name.');
   const normalized = input.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
   if (!normalized) throw new Error('Enter a non-empty change name.');
   if (input.id !== undefined && (typeof input.id !== 'string' || !input.id)) throw new Error('Provide the actual identifier or omit it.');
-  const branch = `${input.type}/${input.id === undefined ? '' : `${input.id}_`}${normalized}`;
+  return `${input.type}/${input.id === undefined ? '' : `${input.id}_`}${normalized}`;
+}
+
+function name(cwd, input) {
+  const branch = branchName(input);
   if (git(cwd, ['check-ref-format', `refs/heads/${branch}`]).status !== 0) throw new Error(`Invalid branch name: ${branch}. Request a correction; preserve the identifier.`);
   if (git(cwd, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`]).status === 0) throw new Error(`Branch already exists: ${branch}. Choose another name.`);
   return branch;
@@ -108,6 +116,21 @@ function classify(input) {
   return { status: 'ready', branch: input.branch, change_branch };
 }
 
+function parseRequest(text) {
+  return text.trim() ? JSON.parse(text) : {};
+}
+
+// Use the CLI reader and the operation's context-free checks, without fetching or creating a branch.
+function validateExample(operation, text) {
+  const input = parseRequest(text);
+  if (input.cancelled === true) return input;
+  if (operation === 'name') branchName(input);
+  else if (operation === 'base') checkBase(input.base);
+  else if (operation === 'classify') classify(input);
+  else if (operation === 'create') { branchName(input); checkBase(input.base); }
+  return input;
+}
+
 function execute(operation, input = {}, cwd = process.cwd()) {
   let branch = null;
   let attempted = false;
@@ -145,30 +168,35 @@ const USAGE = {
       usage: [`${NB} inspect [--input-file <path>]`],
       notes: ['Lists the candidate bases (refreshing the remote-tracking references first). The optional JSON input is {"fetch": false} to skip the refresh; stdin is also accepted.'],
       examples: [`${NB} inspect --input-file inspect-input.json`],
+      content: [{ invocation: `${NB} inspect --input-file inspect-input.json`, text: JSON.stringify({ fetch: false }, null, 2) }],
       flags: NB_INPUT,
     },
     name: {
       usage: [`${NB} name --input-file <path>`],
       notes: ['The JSON input is {"type": "feat|fix|docs|chore", "name": "...", "id": "..."}; prints the branch name it produces.'],
       examples: [`${NB} name --input-file branch-name.json`],
+      content: [{ invocation: `${NB} name --input-file branch-name.json`, text: JSON.stringify({ type: 'feat', name: 'add export', id: '42' }, null, 2) }],
       flags: NB_INPUT,
     },
     base: {
       usage: [`${NB} base --input-file <path>`],
       notes: ['The JSON input is {"base": "<ref>"}; resolves the base to its commit.'],
       examples: [`${NB} base --input-file branch-base.json`],
+      content: [{ invocation: `${NB} base --input-file branch-base.json`, text: JSON.stringify({ base: 'main' }, null, 2) }],
       flags: NB_INPUT,
     },
     classify: {
       usage: [`${NB} classify --input-file <path>`],
       notes: ['The JSON input is {"branch": "<name>"}; prints whether the branch is a change branch (its name starts with feat/, fix/, docs/, or chore/). Reads no repository state.'],
       examples: [`${NB} classify --input-file branch-classify.json`],
+      content: [{ invocation: `${NB} classify --input-file branch-classify.json`, text: JSON.stringify({ branch: 'feat/42_add_export' }, null, 2) }],
       flags: NB_INPUT,
     },
     create: {
       usage: [`${NB} create --input-file <path>`],
-      notes: ['The JSON input is {"type", "name", "id", "base", "sha", "require_clean"}; creates and switches to the branch. Exit codes: 0 = done; 1 = failed; 2 = usage error.'],
-      examples: [`${NB} create --input-file branch-create.json`],
+      notes: ['The JSON input is {"type", "name", "id", "base", "sha", "require_clean"}; use the base and SHA returned by `base`. Creates and switches to the branch. Exit codes: 0 = done; 1 = failed; 2 = usage error.'],
+        examples: [`${NB} create --input-file branch-create.json`],
+      content: [{ invocation: `${NB} create --input-file branch-create.json`, text: JSON.stringify({ type: 'feat', name: 'add export', id: '42', base: 'main', sha: '0123456789abcdef0123456789abcdef01234567', require_clean: true }, null, 2) }],
       flags: NB_INPUT,
     },
   },
@@ -176,14 +204,14 @@ const USAGE = {
 
 if (require.main === module) {
   const guarded = usageKit.handle(USAGE, process.argv.slice(2), {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples }
-      : { status: 'failed', reason: info.cause, attempted: false, created: false, active_branch: active(process.cwd()), incomplete: 'invalid input', usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { status: 'failed', reason: info.cause, attempted: false, created: false, active_branch: active(process.cwd()), incomplete: 'invalid input', usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) process.exitCode = guarded;
   else try {
     const { argv, inputFile } = extractInputFile(process.argv.slice(2));
     const text = inputFile ? readInput(inputFile) : fs.readFileSync(0, 'utf8');
-    const result = execute(argv[0], text.trim() ? JSON.parse(text) : {});
+    const result = execute(argv[0], parseRequest(text));
     console.log(JSON.stringify(result));
     if (result.status === 'failed') process.exitCode = 1;
   } catch (error) {
@@ -192,4 +220,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { execute, fetchEnvironment, USAGE, CHANGE_BRANCH_TYPES };
+module.exports = { execute, validateExample, fetchEnvironment, USAGE, CHANGE_BRANCH_TYPES };

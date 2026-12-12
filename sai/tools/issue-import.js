@@ -26,6 +26,10 @@ const USAGE = {
     usage: [`${IM} ${mode} <registry.json> --input-file <path> --dir <transfer-dir> [--cwd <project-root>]`],
     notes: [`${what} The request JSON {"reference": ...} is the input file; the JSON result is printed on stdout.`],
     examples: [`${IM} ${mode} skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
+    content: [{
+      invocation: `${IM} ${mode} skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
+      text: JSON.stringify({ reference: 'https://github.com/owner/repo/issues/7' }, null, 2),
+    }],
     flags: { '--input-file': { once: true }, '--dir': { once: true }, '--cwd': { once: true } },
     positionals: { min: 1, max: 1, names: ['registry.json'] },
     required: ['--input-file', '--dir'],
@@ -246,10 +250,17 @@ function takeFlag(argv, name) {
   return value ?? null;
 }
 
+/** The production request parse and payload check of both modes: the CLI and the help-example test share it. */
+function parseRequest(text) {
+  const request = JSON.parse(text);
+  if (typeof request.reference !== 'string' || !request.reference.trim()) throw Object.assign(new Error('The request needs a reference string'), { reason: 'usage' });
+  return request;
+}
+
 async function main(rawArgv, io = {}) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples }
-      : { status: 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { status: 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   const argv = [...rawArgv];
@@ -262,8 +273,7 @@ async function main(rawArgv, io = {}) {
       throw Object.assign(new Error('Usage: node issue-import.js explore|plan <registry.json> --input-file <path> --dir <transfer-dir> [--cwd <project-root>]'), { reason: 'usage' });
     }
     if (!fs.statSync(dir).isDirectory()) throw Object.assign(new Error(`--dir is not a directory: ${dir}`), { reason: 'usage' });
-    const request = JSON.parse(fs.readFileSync(inputFile, 'utf8'));
-    if (typeof request.reference !== 'string' || !request.reference.trim()) throw Object.assign(new Error('The request needs a reference string'), { reason: 'usage' });
+    const request = parseRequest(fs.readFileSync(inputFile, 'utf8'));
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
     const context = { ...io, dir, cwd: cwd || io.cwd || process.cwd() };
     const result = mode === 'explore' ? await explore(request, registry, context) : await plan(request, registry, context);
@@ -276,4 +286,4 @@ async function main(rawArgv, io = {}) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { main, explore, plan, splitParts, USAGE, PART_LIMIT };
+module.exports = { main, explore, plan, splitParts, parseRequest, USAGE, PART_LIMIT };

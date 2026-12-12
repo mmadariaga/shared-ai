@@ -340,8 +340,7 @@ function validateDescription(provider, description, overflowLimit) {
     throw Object.assign(new Error(`Description exceeds provider limit: ${JSON.stringify(details)}`), { code: 'description-too-long', ...details });
   }
 }
-// `build` rebuilds the proposal around a given assignee and labels, for publish's fallback.
-async function prepareQuery(request, io) {
+function validateQueryRequest(request) {
   if (typeof request.title !== 'string' || /[\r\n]/.test(request.title) || typeof request.description !== 'string' || !request.description.trim()) throw new Error('Single-line title and nonempty description required');
   // `publish_pr_as_draft` is the one request-state field: absent or true creates a missing request as a draft and keeps the
   // state of an existing one; false creates a missing request ready for review and marks an existing draft ready.
@@ -349,9 +348,14 @@ async function prepareQuery(request, io) {
   if (request.publish_pr_as_draft !== undefined && typeof request.publish_pr_as_draft !== 'boolean') throw new Error('publish_pr_as_draft must be a boolean');
   if (request.closing_change !== undefined && (typeof request.closing_change !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(request.closing_change))) throw new Error('closing_change must be a change name');
   if (request.closing_line !== undefined && (typeof request.closing_line !== 'string' || !CLOSING_LINE.test(request.closing_line.trim()))) throw new Error('closing_line must be a complete Closes owner/repo#N line');
-  const asDraft = request.publish_pr_as_draft !== false;
   const violations = checkPrTitleRules(request.provider === 'gitlab' ? request.title.replace(/^Draft:\s*/i, '') : request.title);
   if (violations.length) throw new Error(`Invalid request title: ${JSON.stringify(violations)}`);
+}
+
+// `build` rebuilds the proposal around a given assignee and labels, for publish's fallback.
+async function prepareQuery(request, io) {
+  validateQueryRequest(request);
+  const asDraft = request.publish_pr_as_draft !== false;
   const selected = await destination(request, io);
   const provider = adapter(request.provider, io);
   const rows = await provider.list(selected.target, selected.source, selected.base, io);
@@ -513,17 +517,52 @@ async function resume(request, io) {
 }
 const TP = 'node sai/tools/to-pr.js';
 const PR_OPERATIONS = ['prepare', 'collect', 'resolve', 'destination', 'query', 'push-query', 'push', 'publish', 'recover', 'resume', 'plan-query', 'plan-commit'];
+const DESTINATION_EXAMPLE = { provider: 'github', repository: 'https://github.com/example-owner/example-repo', base: 'main', remote: 'origin' };
+const QUERY_EXAMPLE = { ...DESTINATION_EXAMPLE, title: 'feat: add export', description: 'Describe the outcome.', publish_pr_as_draft: false };
+const REQUEST_EXAMPLES = {
+  prepare: { harness: 'claude' },
+  collect: { base: 'main', change: 'add-export' },
+  resolve: { explicit: { provider: 'github', repository: DESTINATION_EXAMPLE.repository } },
+  destination: DESTINATION_EXAMPLE,
+  query: QUERY_EXAMPLE,
+  'push-query': DESTINATION_EXAMPLE,
+  push: {
+    ...DESTINATION_EXAMPLE, approved: true, confirmation: 'confirmation-from-push-query',
+  },
+  publish: {
+    ...QUERY_EXAMPLE, receipt: '/path/to/receipt.json', approved: true, confirmation: 'confirmation-from-query',
+  },
+  recover: { receipt: '/path/to/receipt.json' },
+  resume: {
+    receipt: '/path/to/receipt.json', approved: true, confirmation: 'continuation-from-recover',
+  },
+  'plan-query': { change: 'add-export' },
+  'plan-commit': {
+    change: 'add-export', harness: 'claude', approved: true, confirmation: 'confirmation-from-plan-query',
+  },
+};
 
 const USAGE = {
   subcommands: Object.fromEntries(PR_OPERATIONS.map(operation => {
     const unattended = UNATTENDED_OPERATIONS.includes(operation);
+    const example = `${TP} ${operation} providers/registry.json --input-file request.json`;
+    const request = REQUEST_EXAMPLES[operation];
+    const { approved, confirmation, ...withoutApproval } = request;
+    const content = [{ invocation: example, text: JSON.stringify(request, null, 2) }];
+    if (unattended) content.push({
+      invocation: `${example} --unattended`,
+      text: JSON.stringify({ ...DESTINATION_EXAMPLE, ...withoutApproval }, null, 2),
+    });
     return [operation, {
       usage: [`${TP} ${operation} <registry.json> --input-file <path>${unattended ? ' [--unattended]' : ''}`],
       notes: [
         `The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`,
         ...(unattended ? ['--unattended is for a SAI coordinator that holds a recorded publication answer of `yes`: it replaces the approval and confirmation tokens and keeps every other check.'] : []),
+        ...(confirmation ? ['The approval example shows the fields, not an approval to act. Use the exact confirmation from the preceding query or recovery.'] : []),
+        ...(request.receipt ? ['Use the receipt path returned by prepare for this publication.'] : []),
       ],
-      examples: [`${TP} ${operation} providers/registry.json --input-file request.yaml${unattended ? ' --unattended' : ''}`],
+      examples: content.map(item => item.invocation),
+      content,
       flags: { '--input-file': { once: true }, ...(unattended ? { '--unattended': false } : {}) },
       positionals: { min: 1, max: 1, names: ['registry.json'] },
       messages: { unknown: { '--unattended': `--unattended applies only to ${UNATTENDED_OPERATIONS.join(', ')}` } },
@@ -531,10 +570,17 @@ const USAGE = {
   })),
 };
 
+function parseRequest(text, unattended) {
+  const request = normalizeRequestText(readRequest(text));
+  // Only the flag enables unattended mode, never a field of the request.
+  if (unattended) request.unattended = true; else delete request.unattended;
+  return request;
+}
+
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples }
-      : { status: 'blocked', message: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { status: 'blocked', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   let request;
@@ -549,9 +595,7 @@ async function main(rawArgv) {
     };
     const operations = { prepare, collect, destination, query, 'push-query': pushQuery, push, publish, recover, resume, 'plan-query': planPublication.query, 'plan-commit': planCommit };
     if (argv.length !== 2 || (!operations[operation] && operation !== 'resolve')) throw new Error('Usage: node to-pr.js prepare|collect|resolve|destination|query|push-query|push|publish|recover|resume|plan-query|plan-commit [--unattended: plan-commit, push and publish only] <registry.json>; JSON or YAML in --input-file <path> (stdin also accepted)');
-    request = normalizeRequestText(readRequest(readInput(inputFile)));
-    // Only the flag enables unattended mode, never a field of the request.
-    if (unattended) request.unattended = true; else delete request.unattended;
+    request = parseRequest(readInput(inputFile), unattended);
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
     const io = { registry, cwd: process.cwd(), run: async (command, args, input) => await backlog.run(command, args, process.cwd(), input) };
     let result;
@@ -563,4 +607,4 @@ async function main(rawArgv) {
   } catch (error) { process.stdout.write(JSON.stringify({ status: 'blocked', message: error.message, ...(error.code === 'description-too-long' ? { code: error.code, provider: error.provider, length: error.length, limit: error.limit, excess: error.excess } : {}), ...(error.refusal ? { refusal: error.refusal, ...(error.request ? { request: error.request } : {}) } : {}), ...(typeof request?.receipt === 'string' ? { receipt: request.receipt } : {}) }) + '\n'); return 2; }
 }
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { prepare, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, validateDescription, main, USAGE };
+module.exports = { prepare, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };

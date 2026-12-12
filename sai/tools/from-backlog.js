@@ -246,6 +246,10 @@ const USAGE = {
     usage: [`${FB} ${operation} <registry.json> --input-file <path>`],
     notes: [`${what} The request JSON {"reference": ...} is the input file (stdin is also accepted); the JSON result is printed on stdout.`],
     examples: [`${FB} ${operation} providers/registry.json --input-file request.json`],
+    content: [{
+      invocation: `${FB} ${operation} providers/registry.json --input-file request.json`,
+      text: JSON.stringify({ reference: 'https://github.com/owner/repo/issues/7' }, null, 2),
+    }],
     flags: { '--input-file': { once: true } },
     positionals: { min: 1, max: 1, names: ['registry.json'] },
   }])),
@@ -264,17 +268,22 @@ async function readReference(reference, registry, io = {}, { read = true } = {})
   return projectSettings.report(result, { warnings: settings.warnings, notices: lines });
 }
 
+// The production request parse shared by the CLI and the help-example test.
+function parseRequest(text) {
+  return JSON.parse(text);
+}
+
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples }
-      : { status: 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { status: 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   try {
     const { argv, inputFile } = extractInputFile(rawArgv);
     const [operation, registryPath] = argv;
     if (!['resolve', 'read', 'detect'].includes(operation) || !registryPath || argv.length !== 2) throw fault('usage', 'Usage: node from-backlog.js resolve|read|detect <registry.json>; JSON {reference} in the input file: --input-file <path> (stdin also accepted)');
-    const request = JSON.parse(readInput(inputFile));
+    const request = parseRequest(readInput(inputFile));
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
     if (operation === 'detect') {
       process.stdout.write(JSON.stringify(detect(request.reference, registry)) + '\n');
@@ -290,4 +299,4 @@ async function main(rawArgv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { resolve, detect, readReference, run, main, runAzureSdk, resetAzureMemory, SDK_SCRIPT, USAGE };
+module.exports = { resolve, detect, readReference, run, main, runAzureSdk, resetAzureMemory, SDK_SCRIPT, parseRequest, USAGE };

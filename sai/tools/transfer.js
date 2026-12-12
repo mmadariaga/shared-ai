@@ -737,6 +737,10 @@ const USAGE = {
       usage: [`${TR} put [--note <text>] --dir <dir> --path <relative> [--exclusive] [--input-file <path>] [--harness <claude|opencode>]`],
       notes: ['The content comes from the input file, else from stdin. --exclusive refuses an existing name. --note is display-only.'],
       examples: [`${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --input-file report.draft.json`],
+      content: [{
+        invocation: `${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --input-file report.draft.json`,
+        text: JSON.stringify({ status: 'completed', summary: 'The greeting banner is implemented.', changed_files: ['src/banner.js'], findings: [] }, null, 2),
+      }],
       flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--exclusive': false, '--input-file': ONCE, '--harness': HARNESS },
       required: ['--dir', '--path'],
     },
@@ -777,6 +781,7 @@ const USAGE = {
         '--since is the time the worker was sent its message (ISO 8601 or epoch milliseconds); `line` is the activity line to print.',
       ],
       examples: [`${TR} status --note "show the worker activity" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project --role design`],
+      content: [{ invocation: `${TR} status --note "show the worker activity" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project --role design`, text: JSON.stringify(['src/banner.js'], null, 2) }],
       flags: { '--note': NOTE, '--dir': ONCE, '--input-file': ONCE, '--cwd': ONCE, '--since': ONCE, '--handle': ONCE, '--role': ONCE },
       required: ['--dir', '--input-file'],
     },
@@ -784,6 +789,7 @@ const USAGE = {
       usage: [`${TR} watch [--note <text>] --dir <dir> --input-file <paths> [--settle <duration>] [--max <duration>] [--poll <duration>] [--silent-after <minutes>] [--cwd <root>]`],
       notes: ['--input-file is required: a JSON array of the paths the worker may write ([] is valid).'],
       examples: [`${TR} watch --note "watch for undelivered reports" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project`],
+      content: [{ invocation: `${TR} watch --note "watch for undelivered reports" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project`, text: JSON.stringify(['src/banner.js'], null, 2) }],
       flags: { '--note': NOTE, '--dir': ONCE, '--input-file': ONCE, '--settle': ONCE, '--max': ONCE, '--poll': ONCE, '--silent-after': ONCE, '--cwd': ONCE },
       required: ['--dir', '--input-file'],
     },
@@ -810,9 +816,10 @@ const USAGE = {
 
 // A usage answer keeps the `ok` and `error` keys of every transfer answer and adds the usage block.
 function usageResponse(found) {
+  const content = found.content && found.content.length ? { content: found.content } : {};
   return found.help
-    ? { ok: true, command: found.subcommand, usage: found.usage, examples: found.examples }
-    : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples };
+    ? { ok: true, command: found.subcommand, usage: found.usage, examples: found.examples, ...content }
+    : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples, ...content };
 }
 
 const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--handle': 'handle', '--settle': 'settle', '--max': 'max', '--poll': 'poll', '--silent-after': 'silentAfter', '--kind': 'kind', '--command': 'workerCommand', '--paths-file': 'pathsFile', '--since': 'since', '--role': 'role', '--note': 'note' };
