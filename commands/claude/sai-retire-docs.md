@@ -5,7 +5,6 @@ effort: medium
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
-Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/retire-docs/body.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 
 InvocationEnvelope:

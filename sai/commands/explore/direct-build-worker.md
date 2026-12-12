@@ -1,7 +1,7 @@
 # Direct Build Worker
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it for the ready handshake, the report transport, the git and subagent prohibitions, and the shared policy fetches. Where this card differs, this card prevails: no step pointer arrives (the task message is the envelope below), and the report is the Direct Build report of § Lifecycle, with no `test_command` or `notes`.
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 
 ## Invocation Envelope

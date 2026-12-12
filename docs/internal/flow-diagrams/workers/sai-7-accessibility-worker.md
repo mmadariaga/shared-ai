@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 32.2k; with every on-demand file: 77.1k. |
+| Size | Always loaded: 32.2k; with every on-demand file: 77.2k. |
 | Card | `sai/commands/accessibility/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/accessibility/steps/common.md` |
 | Step files | `sai/commands/accessibility/steps/*.md` (pointers from `accessibility-steps@1`) |
 | Report template | `sai/commands/accessibility/accessibility-report.template.md` |
@@ -66,12 +66,12 @@ counts: {critical, high, medium, low, informational}   # all zero for Not Applic
 
 ## Load tree
 
-Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 32.2k; with every on-demand file: 77.1k.
+Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 32.2k; with every on-demand file: 77.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 77.1k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 77.2k chars
 sai/commands/accessibility/worker.md  (2.1k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
@@ -79,10 +79,10 @@ sai/commands/accessibility/worker.md  (2.1k)
     sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
   sai/commands/accessibility/steps/common.md  (6.0k)
     [skill] budget-ro
     sai/commands/accessibility/options.md  (1.0k)
@@ -103,10 +103,10 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N7["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N7["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N1 --> N2

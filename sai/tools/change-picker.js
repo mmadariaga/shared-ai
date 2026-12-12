@@ -15,8 +15,7 @@
  * The tool resolves; the harness asks. It returns the resolved name or the
  * ordered option set and never prints a question, never assumes an answer, and
  * never carries a STOP literal — the user-facing wording is owned by
- * `change-picker.md` and `status-picker.md`, exactly as `prereqs.js` leaves its
- * remediation literals to `prereqs-check.md`.
+ * `change-picker.md` and `status-picker.md`.
  *
  * Sub-commands:
  *   resolve [supplied-name]    Resolve the change name, or report the option

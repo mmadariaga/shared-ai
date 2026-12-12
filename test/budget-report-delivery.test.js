@@ -41,7 +41,7 @@ test('E1, E3, E4: the final message holds the reference and the warming line; a 
   assert.match(agent, /no wording that points at earlier text, such as "the report above"/);
   assert.match(agent, /so the final message follows your last tool call/);
   assert.match(agent, /When `put` fails twice, reply with one line that names the failure and the path of the draft/);
-  assert.match(agent, /A dispatch with no task \(a ready probe\) needs neither line/);
+  assert.doesNotMatch(agent, /ready probe/, 'budget agents start without a ready handshake');
 });
 
 test('E2, E5-E10: the dispatcher opens, tags, accepts, recovers, and closes the report directory', () => {

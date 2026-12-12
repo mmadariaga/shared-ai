@@ -12,10 +12,12 @@ so uninstall's source materialization cannot overwrite executable or template
 sources. Source command/Generic Agent files contain projection tokens and are
 not installed verbatim.
 
-The installed `sai/capabilities/{profile}.json` files provide just-in-time
-profile disclosure. Agents and commands read only their declared profile;
-the full command requirements registry is for tooling, not repeated prompt
-context.
+No prompt reads a capability profile at run time: the installer projects the
+grants into each command's `allowed-tools` and each agent's `tools` or
+permission rules, and the harness enforces them. A tool that is absent or
+denied surfaces as the harness's own error on first use; `doctor` reports
+install drift. The installed `sai/capabilities/{profile}.json` files and the
+command requirements registry are for tooling, not prompt context.
 
 Worker contracts retain mutation ownership, allowed files, confirmation gates,
 and delegation rules. Profiles grant access only. Implement's one-time initial
@@ -32,7 +34,7 @@ Commands have independent assignments and compiled requirements. Claude Code
 receives projected `allowed-tools` pre-approvals. Opencode keeps the active
 primary agent; the installed requirements supply native permission rules to
 configure it when needed, not an unsupported command permission field or a new
-managed coordinator agent. Boot checks command access separately from workers.
+managed coordinator agent.
 
 ## Native semantics and verification
 
@@ -57,7 +59,7 @@ Claude Code 2.1.285 and opencode 2.2.5 (minimum supported opencode: 2.2.0).
   exists. Compare the live catalog separately.
 
 `test/capability-profiles.test.js` covers assignments, translation, exclusions,
-auxiliary grants, notices, source protection, and unchanged model seeds.
+auxiliary grants, source protection, and unchanged model seeds.
 `SAI_RUNTIME_ACCESS_TEST=1 node --test test/capability-runtime.test.js` additionally
 uses the installed V2 server's configuration merge and permission evaluator on
 representative non-mutating resources for every profile. It deliberately mixes
@@ -81,15 +83,12 @@ on installation or in the named project on setup. See
 [model configuration](models.md#keeping-your-configuration). Managed policies,
 configuration merge ownership, and confirmations stay unchanged.
 
-## Notices
+## Research diagnostics
 
-`sai/policies/explore-agent.md` owns the research ladder and classification of
-its discard payload. Its presentation section is consumed by Explore and
-Design through precise references; `sai/tools/tool-access.js notices` filters
-the structured diagnostics. Only granted, applicable environmental absences
-with enabling guidance appear as missing-tool notices. Exclusions, irrelevant
-queries, permission errors, and caller-instruction errors remain internal.
-Legacy unclassified reasons do not become environmental warnings by inference.
+`sai/policies/explore-agent.md` owns the research ladder and its
+`ladder_discards` payload. The discards stay internal to the caller: no command
+prints a missing-tool notice. The installer reports a missing CodeGraph CLI or
+MCP server, and `doctor` reports its version.
 
 ## Native references
 

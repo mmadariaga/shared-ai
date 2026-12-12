@@ -29,7 +29,7 @@ route-owned.
 
    These are required literals under `public-chat.md`'s existing preservation
    exception: they precede Terminology. The rest follows that policy and the
-   chat language of its § Chat language; the section names below identify
+   chat language of `chat-language.md`; the section names below identify
    their required order.
 2. **Terminology**, when applicable. Define specialized terms before using
    them in the explanation.
@@ -45,7 +45,7 @@ route-owned.
 4. **Terminal functional review — pending human review**, when applicable.
    Preserve the complete held review block: every pending `fail` or
    `unverifiable` check, its reason, and the recommendation in the chat
-   language of `public-chat.md` § Chat language (English fallback).
+   language of `chat-language.md` (English fallback).
    A count is not a replacement. Omit the block
    when there are no pending checks or the review never ran; a stopped report
    uses only findings actually obtained.

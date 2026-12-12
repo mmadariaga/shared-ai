@@ -68,7 +68,7 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(plan, /replacing `\{build_publish\}` with the flag § Build hint resolved/);
   assert.match(plan, /``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\} \{build_publish\}` in a new chat when ready\.``/);
   assert.match(plan, /This literal closes the planning report, not the command interaction/);
-  assert.match(plan, /Take `--publish` out and keep its value/);
+  assert.match(plan, /Take `--publish` out of `arguments_value` and keep its value/);
   assert.match(plan, /Cannot start \/sai-plan: --publish takes yes, no or draft\./);
   assert.ok(plan.indexOf('**Telemetry.**') < plan.indexOf('**Publication.**') && plan.indexOf('**Publication.**') < plan.indexOf('Close the run per the cycle'));
   assert.doesNotMatch(plan, /end with exactly ``Plan done/);

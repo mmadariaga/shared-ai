@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 83.8k; with every on-demand file: 141.7k. |
+| Size | Always loaded: 79.5k; with every on-demand file: 139.2k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -17,12 +17,12 @@ the repository only on an explicit execute order.
 
 ## Flow
 
-**Prompts:** Always loaded: 45.3k; with every on-demand file: 45.3k.
+**Prompts:** Always loaded: 45.4k; with every on-demand file: 45.4k.
 
 ```mermaid
 flowchart TD
     R["ready"] --> ENV
-    subgraph BW["backfill/worker.md (14.8k)"]
+    subgraph BW["backfill/worker.md (14.9k)"]
         ENV{"§ Invocation Envelope<br/>first line?"}
         ENV -->|"--direct-build-prepare"| DBP["Verify document hash<br/>direct_build_mode: prepare"]
         ENV -->|"ordinary"| ORD["🔗 /sai-backfill route"]
@@ -35,7 +35,7 @@ flowchart TD
         PH --> P6["§ Phase 6: Draft Composition<br/>6a .openspec.yaml · 6b proposal.md · 6c capability specs"]
     end
     P6 --> DT
-    subgraph BW2["backfill/worker.md (14.8k)"]
+    subgraph BW2["backfill/worker.md (14.9k)"]
         DT["§ Draft transfer<br/>scenario-preservation → transfer.js put → draft_references"]
         DT --> C1["completed report (no draft content)"]
         C1 -.->|"--direct-build-execute order"| EX["§ Direct Build (unattended) execution continuation<br/>validate order → write exactly the drafts"]
@@ -53,81 +53,81 @@ outside the execute order, git reads only.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 83.8k; with every on-demand file: 141.7k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.5k; with every on-demand file: 139.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 7 conditional, 2 skills, 0 unresolved, 141.7k chars
-sai/commands/backfill/worker.md  (14.8k)
-  sai/policies/verified-precondition-handback.md  (1.8k)
+graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 139.3k chars
+sai/commands/backfill/worker.md  (14.9k)
   sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/stage-machine.md  (12.7k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.3k)
-  sai/policies/public-chat.md  (7.0k)
+    ? sai/policies/worker-report-budget.md  (5.2k)
+  sai/policies/public-chat.md  (4.4k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
   [skill] budget
   sai/commands/backfill/instructions.md  (30.5k)
     sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
-    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/tool-results.md  (2.9k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   sai/policies/scenario-preservation.md  (3.2k)
   sai/policies/backfill-draft-validation.md  (3.8k)
+  ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/backfill/worker.md (14.8k)"]
+    N0["commands/backfill/worker.md (14.9k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N2["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N10["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
-        N11["🔗 budget skill"]
-        N12["commands/backfill/instructions.md (30.5k)<br/>backfill phases"]
-        N13["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N16["policies/remember.md (2.8k)<br/>standing session rules"]
-        N17["🔗 token-efficient-languages skill"]
-        N18["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
-        N19["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
+        N1["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N2["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N8["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N9["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
+        N10["🔗 budget skill"]
+        N11["commands/backfill/instructions.md (30.5k)<br/>backfill phases"]
+        N12["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N15["policies/remember.md (2.8k)<br/>standing session rules"]
+        N16["🔗 token-efficient-languages skill"]
+        N17["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
+        N18["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N4["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N5["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N6["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N7["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N8["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N14["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N15["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N3["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N4["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N5["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N7["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N13["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N14["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1
-    N0 --> N2
-    N2 --> N3
-    N2 -.->|"progress report to a step machine"| N4
-    N4 --> N5
-    N2 -.->|"saving a report as a routed worker"| N6
-    N2 -.->|"subagent operation or report receipt"| N7
-    N2 -.->|"dispatching a budget agent"| N8
+    N1 --> N2
+    N1 -.->|"progress report to a step machine"| N3
+    N3 --> N4
+    N1 -.->|"saving a report as a routed worker"| N5
+    N1 -.->|"subagent operation or report receipt"| N6
+    N1 -.->|"dispatching a budget agent"| N7
+    N0 --> N8
     N0 --> N9
     N0 --> N10
     N0 --> N11
-    N0 --> N12
-    N12 --> N13
-    N13 -.->|"document registration, amendment, or export"| N14
-    N12 -.->|"before reading a tool result"| N15
-    N0 --> N16
-    N16 --> N17
+    N11 --> N12
+    N12 -.->|"document registration, amendment, or export"| N13
+    N11 -.->|"before reading a tool result"| N14
+    N0 --> N15
+    N15 --> N16
+    N0 --> N17
     N0 --> N18
-    N0 --> N19
+    N0 -.->|"before an improvised hand-back"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N4,N5,N6,N7,N8,N14,N15 lazy
+    class N3,N4,N5,N6,N7,N13,N14,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

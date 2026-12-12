@@ -7,8 +7,8 @@ cards reference it; they SHALL NOT restate or redefine the model inline.
 ## Scope
 
 The model governs `/sai-archive` and `/sai-backfill`, the two commands where
-the flag skips real questions and gates. No other command takes part in it:
-the commands listed under the exceptions below accept the token and ignore it.
+the flag skips real questions and gates. No other command takes part in it or
+accepts the token.
 
 ## Canonical model
 
@@ -43,10 +43,3 @@ These divergences are intentional and stay byte-stable; do not "unify" them:
   (phase-owned parse, no banner). Standalone, it keeps its interview as user
   questions; the flag skips exactly the generated reconciliation questions,
   the spec-conflict decision, and the change-name confirmation.
-- `/sai-plan`, `/sai-deep-review`, and `/sai-build` accept and ignore an explicit
-  `--fast-track` token: they commit locally by
-  invocation and ask for no approval, so the token activates nothing and
-  prints no banner. Runs with and without the token behave identically.
-- `/sai-explore` strips the token silently and treats the remainder as the
-  request: no banner, no `fast_track_active` state, and no behavioral effect,
-  so runs with and without the token behave identically.

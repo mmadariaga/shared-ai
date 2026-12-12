@@ -86,6 +86,75 @@ test('explore reports a closed issue and keeps importing it', async () => {
   assert.equal(result.closed, true);
 });
 
+test('explore lists the closed issue and the missing description in its notices', async () => {
+  const { io } = harness(withBody('', { state: 'CLOSED' }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.equal(result.description_missing, true);
+  assert.deepEqual(result.notices.slice(-2), [`Issue ${ISSUE} is closed.`, '**Description missing**']);
+});
+
+// Runs main and returns its exit code and its one JSON line.
+async function runMain(argv, io) {
+  const writes = [];
+  const original = process.stdout.write;
+  process.stdout.write = chunk => { writes.push(String(chunk)); return true; };
+  try {
+    const code = await issueImport.main(argv, io);
+    return { code, result: JSON.parse(writes.join('')) };
+  } finally {
+    process.stdout.write = original;
+  }
+}
+
+test('explore imports from --reference in one call: its own transfer directory and the default registry', async () => {
+  const { io, cwd } = harness(withBody('Problem only.'));
+  const { code, result } = await runMain(['explore', '--reference', ISSUE, '--harness', 'claude', '--cwd', cwd], { run: io.run });
+  try {
+    assert.equal(code, 0);
+    assert.equal(result.status, 'imported');
+    assert.ok(fs.statSync(result.dir).isDirectory());
+    assert.ok(result.sources[0].files[0].startsWith(result.dir));
+  } finally {
+    if (result.dir) fs.rmSync(result.dir, { recursive: true, force: true });
+  }
+});
+
+test('explore opens no transfer directory when the URL is not an issue', async () => {
+  const { io, cwd } = harness(withBody('Unused.'));
+  const { code, result } = await runMain(['explore', '--reference', PULL, '--harness', 'claude', '--cwd', cwd], { run: io.run });
+  assert.equal(code, 1);
+  assert.equal(result.status, 'not-issue');
+  assert.equal(result.dir, undefined);
+});
+
+test('explore removes the transfer directory it opened when a later write fails', async () => {
+  const { io, cwd } = harness(withBody('Problem only.'));
+  const opened = [];
+  const original = fs.writeFileSync;
+  fs.writeFileSync = (file, ...rest) => {
+    if (String(file).endsWith('intake.md')) { opened.push(path.dirname(String(file))); throw new Error('disk full'); }
+    return original(file, ...rest);
+  };
+  let outcome;
+  try {
+    outcome = await runMain(['explore', '--reference', ISSUE, '--harness', 'claude', '--cwd', cwd], { run: io.run });
+  } finally {
+    fs.writeFileSync = original;
+  }
+  assert.equal(outcome.code, 2);
+  assert.equal(outcome.result.status, 'detect-failed');
+  assert.equal(opened.length, 1);
+  assert.equal(fs.existsSync(opened[0]), false);
+});
+
+test('explore reports its own failure as detect-failed', async () => {
+  const { code, result } = await runMain(['explore', '--reference', ISSUE], {});
+  assert.equal(code, 2);
+  assert.equal(result.status, 'detect-failed');
+  assert.equal(result.reason, 'usage');
+});
+
 test('explore hands a pull request back as ordinary content and writes nothing', async () => {
   const { io, dir } = harness(withBody('Unused.'));
   const result = await issueImport.explore({ reference: PULL }, registry, io);

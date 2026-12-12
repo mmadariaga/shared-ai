@@ -65,7 +65,7 @@ When the canonical verified-precondition policy is present in the repository, th
 
 ### Requirement: Verified-precondition policy stays separate from written STOP contracts
 
-The verified-precondition rule SHALL live in its own policy file, `sai/policies/verified-precondition-handback.md`, and SHALL NOT be folded into another shared policy. The utility body cards `sai/commands/{explore,retire-docs,status,worktree}/body.md` SHALL reference it unconditionally after their direct-entry migration, as the `/sai-commit`, `/sai-archive`, and `/sai-backfill` coordinator and worker cards and `sai/commands/explore/direct-build-worker.md` do. Non-card policy files, templates, and project-local skill files are excluded from the reference location; command-local `instructions.md` content loaded by a referencing card remains governed by the policy. The rule SHALL govern only improvised, off-contract hand-backs; it SHALL NOT be treated as a lifecycle terminal or used to rewrite any existing fixed STOP literal, contract-authored hand-back, approval gate, file-existence check, or lifecycle status or payload.
+The verified-precondition rule SHALL live in its own policy file, `sai/policies/verified-precondition-handback.md`, and SHALL NOT be folded into another shared policy. The utility body cards `sai/commands/{explore,retire-docs,retrospective,status,worktree}/body.md`, the `/sai-commit`, `/sai-archive`, and `/sai-backfill` coordinator and worker cards, and `sai/commands/explore/direct-build-worker.md` SHALL reference it through the conditional directive "Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.", so the policy loads only when an improvised hand-back is about to happen. Non-card policy files, templates, and project-local skill files are excluded from the reference location; command-local `instructions.md` content loaded by a referencing card remains governed by the policy. The rule SHALL govern only improvised, off-contract hand-backs; it SHALL NOT be treated as a lifecycle terminal or used to rewrite any existing fixed STOP literal, contract-authored hand-back, approval gate, file-existence check, or lifecycle status or payload.
 
 #### Scenario: Existing file-existence STOP remains unchanged
 
@@ -78,10 +78,10 @@ The verified-precondition rule SHALL live in its own policy file, `sai/policies/
 - **WHEN** the verified-precondition policy's exclusions are audited
 - **THEN** it excludes lifecycle statuses and payloads by name and cites neither `sai/orchestration/command-runner.md` nor `sai/orchestration/worker-core.md`
 
-#### Scenario: Utility cards keep the policy load
+#### Scenario: Utility cards load the policy on demand
 
 - **WHEN** `sai/commands/{explore,retire-docs,status,worktree}/body.md` is read
-- **THEN** it fetches `sai/policies/verified-precondition-handback.md`
+- **THEN** it carries a conditional `Fetch?` of `sai/policies/verified-precondition-handback.md` taken before sending the user to another command because a precondition looks unmet, and no unconditional fetch of it
 
 #### Scenario: Contract-authored hand-back remains outside the improvised rule
 

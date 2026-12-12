@@ -8,7 +8,7 @@ This capability keeps Claude Code and opencode command wrappers thin by constrai
 
 ### Requirement: wrapper-shape
 
-`commands/claude/sai-*.md` and `commands/opencode/sai-*.md` wrappers MUST be thin. The normative wrapper body shape — the three directives, the two-key invocation envelope placement, forbidden sections, and the `sai-explore` load-set exception — is owned by `command-wrapper-body`; this requirement SHALL NOT restate those rules. Within that envelope, a trimmed, non-empty `arguments_value` is authoritative. No wrapper-echo forwarding data is permitted.
+`commands/claude/sai-*.md` and `commands/opencode/sai-*.md` wrappers MUST be thin. The normative wrapper body shape — the two directives, the two-key invocation envelope placement, forbidden sections, and the `sai-explore` load-set exception — is owned by `command-wrapper-body`; this requirement SHALL NOT restate those rules. Within that envelope, a trimmed, non-empty `arguments_value` is authoritative. No wrapper-echo forwarding data is permitted.
 
 #### Scenario: fetch-skill is allowed in wrappers
 
@@ -36,7 +36,7 @@ The wrapper template SHALL be the same for every in-scope wrapper in each harnes
 #### Scenario: sai-build follows the shared template
 
 - **WHEN** `commands/claude/sai-build.md` is read in its canonical form
-- **THEN** it uses the same three-directive skeleton with the card fetch `@sai/commands/build/coordinator.md` and `command_name: build`
+- **THEN** it uses the same two-directive skeleton with the card fetch `@sai/commands/build/coordinator.md` and `command_name: build`
 - **AND** it does not embed phase logic inline
 
 #### Scenario: example wrapper after rewrite
@@ -45,7 +45,6 @@ The wrapper template SHALL be the same for every in-scope wrapper in each harnes
 - **THEN** its frontmatter is followed by a body that reads:
 
     Fetch @skills/fetch/SKILL.md
-    Required capability profile: {{capabilityProfile}}.
     Fetch @sai/commands/archive/coordinator.md and follow it exactly, forwarding the InvocationEnvelope block below.
 
     InvocationEnvelope:
@@ -56,13 +55,14 @@ The wrapper template SHALL be the same for every in-scope wrapper in each harnes
 - **AND** it does NOT contain `User input: $ARGUMENTS`
 - **AND** it does NOT contain `Fetch @commands/sai/sai-archive.md` (forbidden legacy path)
 - **AND** it does NOT contain a flat `Fetch @sai/commands/sai-archive.md` body path
+- **AND** it does NOT contain a `Required capability profile` line
 - **AND** it does NOT contain a boot-adapter fetch or `Fetch @sai/commands/archive/command-bootstrap.md`
 - **AND** the body has no trailing label after the envelope block
 
 #### Scenario: opencode example mirrors the shape
 
 - **WHEN** `commands/opencode/sai-status.md` is read in its canonical form
-- **THEN** it contains the opencode fetch-skill line, the capability-profile line, the card fetch `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the standalone `InvocationEnvelope:` block with exactly `command_name` and `arguments_value` — and no other content
+- **THEN** it contains the opencode fetch-skill line, the card fetch `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the standalone `InvocationEnvelope:` block with exactly `command_name` and `arguments_value` — and no other content
 
 #### Scenario: sai-explore receipt pointer is a permitted variance
 

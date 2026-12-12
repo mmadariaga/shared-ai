@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 97.0k; with every on-demand file: 148.7k. |
+| Size | Always loaded: 95.7k; with every on-demand file: 149.2k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
@@ -21,7 +21,7 @@ never stages, unstages, pushes, or bypasses hooks, and needs no OpenSpec.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 10.7k; with every on-demand file: 10.7k.
+**Prompts:** Always loaded: 10.8k; with every on-demand file: 10.8k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name commit, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["commit/coordinator.md (10.1k)"]
+    subgraph ST["commit/coordinator.md (10.2k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1["§ Start › 1. Keep arguments_value byte for byte<br/>(read only whether --allow-attribution was typed)"]
         S1 --> S2>"2. transfer.js open → report directory"]
@@ -49,11 +49,11 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 10.1k; with every on-demand file: 10.1k.
+**Prompts:** Always loaded: 10.2k; with every on-demand file: 10.2k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["commit/coordinator.md (10.1k) › § The run"]
+    subgraph TR["commit/coordinator.md (10.2k) › § The run"]
         RC>"receive --kind terminal --command commit"]
         RC --> ST{"Report status"}
         ST -->|needs_input| G1>"¶ Guard: verify the window"]
@@ -103,17 +103,16 @@ The worker is disposed at its last use, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 97.0k; with every on-demand file: 148.7k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.7k; with every on-demand file: 149.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 148.6k chars
+graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 149.2k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
-  sai/commands/commit/coordinator.md  (10.1k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
+  sai/commands/commit/coordinator.md  (10.2k)
+    sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
@@ -121,17 +120,19 @@ commands/sai-commit.md  (0.6k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/command-execution.md  (5.1k)
     sai/policies/no-commit-guard.md  (11.2k)
     sai/policies/commit-rules.md  (10.2k)
+    sai/policies/chat-language.md  (3.0k)
     sai/orchestration/workers/bindings/commit-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
-      ? sai/policies/opencode-dispatch.md  (6.8k)
+      ? sai/policies/opencode-dispatch.md  (6.7k)
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
 ```mermaid
@@ -139,45 +140,46 @@ flowchart LR
     N0["commands/sai-commit.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/commit/coordinator.md (10.1k)<br/>commit card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/remember.md (2.8k)<br/>standing session rules"]
-        N6["🔗 token-efficient-languages skill"]
-        N7["🔗 safe-operations skill"]
-        N8["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N9["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N17["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N18["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N19["policies/commit-rules.md (10.2k)<br/>commit message rules"]
+        N2["commands/commit/coordinator.md (10.2k)<br/>commit card"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["policies/remember.md (2.8k)<br/>standing session rules"]
+        N5["🔗 token-efficient-languages skill"]
+        N6["🔗 safe-operations skill"]
+        N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N16["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N17["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
+        N18["policies/commit-rules.md (10.2k)<br/>commit message rules"]
+        N19["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N20["🔗 orchestration/workers/bindings/commit-worker.md (2.6k)<br/>binding: creates sai-commit-worker"]
         N21["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N12["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N14["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N15["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N22["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+        N10["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N11["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N22["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N23["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
     N2 --> N4
-    N2 --> N5
-    N5 --> N6
+    N4 --> N5
+    N2 --> N6
     N2 --> N7
-    N2 --> N8
-    N8 --> N9
-    N2 --> N10
-    N10 -.->|"progress report to a step machine"| N11
-    N11 --> N12
-    N10 -.->|"saving a report as a routed worker"| N13
-    N10 -.->|"subagent operation or report receipt"| N14
-    N10 -.->|"dispatching a budget agent"| N15
+    N7 --> N8
+    N2 --> N9
+    N9 -.->|"progress report to a step machine"| N10
+    N10 --> N11
+    N9 -.->|"saving a report as a routed worker"| N12
+    N9 -.->|"subagent operation or report receipt"| N13
+    N9 -.->|"dispatching a budget agent"| N14
+    N2 --> N15
     N2 --> N16
     N2 --> N17
     N2 --> N18
@@ -185,8 +187,9 @@ flowchart LR
     N2 --> N20
     N20 --> N21
     N20 -.->|"route query answers opencode"| N22
+    N2 -.->|"before an improvised hand-back"| N23
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13,N14,N15,N22 lazy
+    class N10,N11,N12,N13,N14,N22,N23 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

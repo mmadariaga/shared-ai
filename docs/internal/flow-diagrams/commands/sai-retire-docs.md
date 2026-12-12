@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 33.9k; with every on-demand file: 110.1k. |
+| Size | Always loaded: 28.2k; with every on-demand file: 106.3k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -22,16 +22,16 @@ prerequisite: without `openspec/` spec evidence is reported as unavailable.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 22.3k; with every on-demand file: 22.3k.
+**Prompts:** Always loaded: 18.0k; with every on-demand file: 18.0k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-retire-docs.md (0.6k)"]
+    subgraph WR["commands/{harness}/sai-retire-docs.md (0.5k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name retire-docs, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> B
     subgraph BD["retire-docs/body.md (15.5k) › § Run"]
-        B["🔗 First step: tool-access.md (4.2k) capability check · ¶ Chat language<br/>§ Load behaviors › safe-operations skill · question-context.md (2.0k)"]
+        B["🔗 ¶ Chat language<br/>§ Load behaviors › safe-operations skill · question-context.md (2.0k)"]
         B --> S1["§ Step 1 — Establish the candidate set<br/>docs/adr/0000-INDEX.md, docs/ddr/0000-INDEX.md<br/>active sections only · H1, Status, relationships"]
         S1 --> S2["§ Step 2 — Build the evidence ledger<br/>1. relationships · 2. named targets · 3. exact matches ·<br/>4. requirement survival (read-only)"]
         S2 --> S3["§ Step 3 — Assign one disposition<br/>supported · superseded · orphaned · premise-missing ·<br/>conflicting · needs-review (+ retired-only specs)"]
@@ -71,56 +71,56 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 33.9k; with every on-demand file: 110.1k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 28.2k; with every on-demand file: 106.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 9 conditional, 4 skills, 0 unresolved, 110.1k chars
-commands/sai-retire-docs.md  (0.6k)
+graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 106.5k chars
+commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (15.5k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
-    sai/policies/tool-access.md  (4.2k)
+    sai/policies/public-chat.md  (4.4k)
+    sai/policies/chat-language.md  (3.0k)
     [skill] safe-operations
     sai/policies/question-context.md  (2.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-resolution.md  (7.7k)
       ? sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-subagent
-    ? sai/policies/worker-report-budget.md  (5.3k)
+    ? sai/policies/worker-report-budget.md  (5.2k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
     ? sai/policies/worker-lifecycle.md  (17.1k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-retire-docs.md (0.6k)"]
+    N0["commands/sai-retire-docs.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/retire-docs/body.md (15.5k)<br/>retire-docs card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
-        N6["🔗 safe-operations skill"]
-        N7["policies/question-context.md (2.0k)<br/>question shape"]
-        N8["policies/remember.md (2.8k)<br/>standing session rules"]
-        N9["🔗 token-efficient-languages skill"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N5["🔗 safe-operations skill"]
+        N6["policies/question-context.md (2.0k)<br/>question shape"]
+        N7["policies/remember.md (2.8k)<br/>standing session rules"]
+        N8["🔗 token-efficient-languages skill"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
+        N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N10["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["🔗 budget-subagent skill"]
-        N14["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N15["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N16["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N17["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N17["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     N0 --> N1
@@ -130,8 +130,8 @@ flowchart LR
     N2 --> N5
     N2 --> N6
     N2 --> N7
-    N2 --> N8
-    N8 --> N9
+    N7 --> N8
+    N2 -.->|"before an improvised hand-back"| N9
     N2 -.->|"chat language read"| N10
     N10 --> N11
     N2 -.->|"a stop on an error"| N12
@@ -142,7 +142,7 @@ flowchart LR
     N16 --> N17
     N2 -.->|"on demand"| N18
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N10,N11,N12,N13,N14,N15,N16,N17,N18 lazy
+    class N9,N10,N11,N12,N13,N14,N15,N16,N17,N18 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

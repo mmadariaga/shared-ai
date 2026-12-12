@@ -30,5 +30,5 @@ The principal SHALL NOT use WebFetch, WebSearch, Glob, Grep, or Read for routine
 `sai/commands/explore/body.md` SHALL carry the normative delegation line plus load order with no probe flag, no literal, and no reprint.
 
 #### Scenario: Session starts exploration
-- **WHEN** the main session passes prerequisite checks
+- **WHEN** the main session completes its load
 - **THEN** it follows the delegation line and delegates discovery without running any probe

@@ -6,7 +6,7 @@ Keeps the `/sai-status` command body a thin task template that delegates every p
 ## Requirements
 
 ### Requirement: Status command delegates to deterministic tool
-The `/sai-status` command body file SHALL be thinned to a task template that runs prerequisites, invokes the status-picker policy, dispatches to the status tool with `--json` flag, and relays the tool's output verbatim. All prose-based derivation and decision logic SHALL be removed from the command file.
+The `/sai-status` command body file SHALL be thinned to a task template that invokes the status-picker policy, dispatches to the status tool with `--json` flag, and relays the tool's output verbatim. All prose-based derivation and decision logic SHALL be removed from the command file.
 
 #### Scenario: Command file contains no prose algorithm
 - **WHEN** `sai/commands/status/body.md` is read
@@ -22,15 +22,15 @@ The `/sai-status` command body file SHALL be thinned to a task template that run
 
 ### Requirement: Command file is reduced to a task template
 
-The status command file SHALL contain only the following elements: the artifact-path-table fetch, status-picker policy invocation, tool dispatch instructions, and output relay. No other logic, and no prerequisite check.
+The status command file SHALL contain only the following elements: the status-picker policy invocation, tool dispatch instructions, and output relay. No other logic, and no prerequisite check.
 
 #### Scenario: File structure is lean
 - **WHEN** counting lines in `sai/commands/status/body.md`
-- **THEN** the file stays a short template of path table, policy, tool invocation, and relay, with no prose Steps A–E
+- **THEN** the file stays a short template of policy, tool invocation, and relay, with no prose Steps A–E
 
-#### Scenario: Prerequisites remain in place
+#### Scenario: No prerequisite check or path table
 - **WHEN** the status command is invoked
-- **THEN** it fetches `sai/policies/prereqs-paths.md` for artifact paths and runs no prerequisite check
+- **THEN** it runs no prerequisite check and fetches no `sai/policies/prereqs-paths.md`; it reads OpenSpec artifacts at their direct paths per `sai/policies/remember.md` § Cost discipline
 
 #### Scenario: Bulk mode dispatch follows status-picker signal
 - **WHEN** `status-picker.md` emits the `> BULK-MODE ACTIVE` signal

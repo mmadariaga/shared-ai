@@ -33,7 +33,7 @@ flowchart LR
 
 | Caller | Variant |
 |---|---|
-| [`/sai-explore`](../commands/sai-explore.md) § Behaviors | `budget` |
+| [`/sai-explore`](../commands/sai-explore.md) § Behaviors | `budget-explorer` binding; `budget-executor` at the first command batch |
 | [spec segment](../coordinators/plan-spec-segment.md), [design segment](../coordinators/plan-design-segment.md) | `budget` |
 | [`sai-2-design-worker`](../workers/sai-2-design-worker.md), [`sai-backfill-worker`](../workers/sai-backfill-worker.md) | `budget` |
 | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) | `budget-ro` |

@@ -1,6 +1,6 @@
 # Tool results
 
-What each tool's output means, moved out of `@sai/policies/tool-resolution.md` so a card loads it only when it interprets a result. `tool-resolution.md` keeps the resolution order, the invocation form, and the missing-tool rule; this file keeps the meaning of each `sai/tools/*.js`, `tool-access.js`, and `bin/sai-state.js` result. Fetch this file before interpreting the verdict of any tool it lists.
+What each tool's output means, moved out of `@sai/policies/tool-resolution.md` so a card loads it only when it interprets a result. `tool-resolution.md` keeps the resolution order, the invocation form, and the missing-tool rule; this file keeps the meaning of each `sai/tools/*.js` and `bin/sai-state.js` result. Fetch this file before interpreting the verdict of any tool it lists.
 
 ## Results
 
@@ -28,9 +28,8 @@ What each tool's output means, moved out of `@sai/policies/tool-resolution.md` s
   `records`, `next_number`, and `duplicates`, read from `docs/<family>/` and its
   `archive/` on disk.
 - `backfill-no-specs.js` `compose` prints one JSON object.
-- `check-delta-headers.js` takes no `--cwd`. `tool-access.js` and the `bin/sai-state.js`
-  verbs (`spawn`, `emit`, `reset`, `close`) take neither `--json` nor `--cwd`;
-  `tool-access.js` prints JSON.
+- `check-delta-headers.js` takes no `--cwd`. The `bin/sai-state.js` verbs
+  (`spawn`, `emit`, `reset`, `close`) take neither `--json` nor `--cwd`.
 - `bin/sai-state.js` `emit` builds an identifier event from flags; `--input-file
   <path>` carries an event that holds free text or a path the flags reject. The
   progress emit loads the validator module itself, relative to the resolved
