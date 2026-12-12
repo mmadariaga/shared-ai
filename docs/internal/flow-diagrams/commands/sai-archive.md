@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 115.9k; with every on-demand file: 173.5k. |
+| Size | Always loaded: 115.9k; with every on-demand file: 174.9k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 173.5k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 174.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.6k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 175.0k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.8k)
@@ -228,7 +228,7 @@ commands/sai-archive.md  (0.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/commands/archive/instructions.md  (3.6k)
       sai/policies/issue-origin-preservation.md  (3.7k)
-        ? sai/policies/stage-machine-documents.md  (2.9k)
+        ? sai/policies/stage-machine-documents.md  (4.3k)
     sai/commands/archive/retirement-declaration.md  (5.7k)
       sai/policies/command-execution.md  (5.1k)
     sai/policies/scenario-preservation.md  (3.2k)
@@ -275,7 +275,7 @@ flowchart LR
         N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N18["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N18["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N27["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N28["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N29["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]

@@ -36,7 +36,7 @@ The route-choice capability SHALL present exactly one native single-select route
 #### Scenario: Ambiguous reply
 
 - **WHEN** the picker is cancelled, absent, returns free text, or does not map to exactly one fixed label
-- **THEN** Explore keeps `route_choice_reply_pending` true, emits no route intent, and presents no delegated work
+- **THEN** Explore emits no route intent and presents no delegated work
 
 #### Scenario: Continuation question shares the round 3 call
 

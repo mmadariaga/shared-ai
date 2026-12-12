@@ -8,7 +8,7 @@ Hand a crystallized change to `/sai-plan` in another chat by printing one ready 
 
 ### Requirement: The Plan answer prints one /sai-plan example command
 
-When the route answer is `plan`, `/sai-explore` SHALL identify the first pending slice in `last_crystallization_set` order after the backlog origin transport, export its stored document, and print exactly one example command for that slice in a fenced code block. When the slice's own `Backlog origin:` line holds an importable issue URL, the command SHALL be `/sai-plan <url>` with that slice's own URL, never the parent issue and never another slice. It SHALL state that the command takes the first slice to a new chat and SHALL never reprint the document.
+When the route answer is `plan`, `/sai-explore` SHALL identify the first pending slice (the first entry of the `pending` list of the `explore-slice@1` run view) after the backlog origin transport, export its stored document, and print exactly one example command for that slice in a fenced code block, as `sai/tools/change-document.js plan-handoff` returns it from the export and the publication correspondence. When the slice's own `Backlog origin:` line holds an importable issue URL, the command SHALL be `/sai-plan <url>` with that slice's own URL, never the parent issue and never another slice. It SHALL state that the command takes the first slice to a new chat and SHALL never reprint the document.
 
 #### Scenario: A published slice prints its own URL
 
@@ -40,7 +40,7 @@ With more than one crystallized slice, the hand-off SHALL state that the printed
 
 ### Requirement: The Plan hand-off starts no work and ends the invocation
 
-A `plan` answer SHALL create no inventory, mark no slice, dispatch no worker or subagent, create no branch, ask no expert, publication, base, or continuation question, and arm no wait. The hand-off SHALL clear the pending route reply, dispose the live explorers, close the helper report directory when no live helper uses it, retire the main-session cache-warming chain, and end the turn with the hand-off as the terminal output.
+A `plan` answer SHALL create no inventory, mark no slice, dispatch no worker or subagent, create no branch, ask no expert, publication, base, or continuation question, and arm no wait. The hand-off SHALL dispose the live explorers, close the helper report directory when no live helper uses it, retire the main-session cache-warming chain, and end the turn with the hand-off as the terminal output.
 
 #### Scenario: Plan dispatches nothing and ends the invocation
 

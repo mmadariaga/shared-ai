@@ -69,12 +69,19 @@ The issue description HTML detection of `sai/tools/change-document.js` SHALL set
 
 ### Requirement: Change document compare classifies an amendment
 
-`sai/tools/change-document.js compare --stored-file <path> --document-file <path>` SHALL report `amend_kind: metadata` when only the `Backlog origin:` or `Explore origin:` lines of `## Change` changed, an identical document included, and `amend_kind: content` otherwise, with the changed fields listed.
+`sai/tools/change-document.js compare --stored-file <path> --document-file <path> [--change-verdicts-file <path>]` SHALL compare field by field, ignoring the `Backlog origin:` and `Explore origin:` lines of `## Change` and treating fields equal after collapsing every whitespace run as unchanged. For every other differing field it SHALL return the word-level hunks and a `comparison_hash` over them, never the whole documents. It SHALL report `amend_kind: metadata` when no hunk remains, an identical document included, or when a change verdicts file bound to that `comparison_hash` judges every hunk `typographic` (spacing, letter case, punctuation, accents, spelling of the same word); `amend_kind: content` when any hunk is judged `content`; and `amend_kind: null` with `verdicts_required: true` when hunks exist and no verdicts file is given, listing the changed fields. An invalid verdicts file SHALL exit 1. The agent, not the tool, SHALL judge each hunk.
+
+`change-document.js compare-set --published-file <json> --document-file <path> ... [--change-verdicts-file <path>]` SHALL compare a published set with the current set in one call: different ordered change names SHALL report `membership`; otherwise each document SHALL be compared as `compare` does, with hunk ids prefixed by the change name and one verdicts file for the set, and the set SHALL report `content` when any document is content, `verdicts_required` when any needs verdicts and none is content, and `unchanged` otherwise.
 
 #### Scenario: Origin-only change of a document is metadata
 
 - **WHEN** an amended document differs from the stored one only in its `Backlog origin:` line
 - **THEN** `compare` reports `metadata`.
+
+#### Scenario: Typographic-only change is metadata after its verdicts
+
+- **WHEN** an amended document differs from the stored one only by a fixed accent and the change verdicts file judges that hunk `typographic`
+- **THEN** `compare` reports `metadata`, and without the verdicts file it reports `amend_kind: null` with `verdicts_required: true` and the hunk.
 
 ### Requirement: Change document tool reads issue sections for the intake
 

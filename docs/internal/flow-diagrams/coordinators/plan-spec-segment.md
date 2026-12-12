@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 143.1k; with every on-demand file: 159.1k. |
+| Size | Always loaded: 143.1k; with every on-demand file: 160.5k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -58,12 +58,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 143.1k; with every on-demand file: 159.1k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 143.1k; with every on-demand file: 160.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 159.2k chars
+graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 160.6k chars
 sai/commands/spec/coordinator.md  (8.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -84,7 +84,7 @@ sai/commands/spec/coordinator.md  (8.8k)
     ? sai/policies/opencode-dispatch.md  (6.7k)
   ? sai/policies/tool-results.md  (3.0k)
   ? sai/policies/block-hygiene-judgment.md  (3.4k)
-    ? sai/policies/stage-machine-documents.md  (2.9k)
+    ? sai/policies/stage-machine-documents.md  (4.3k)
 ```
 
 ```mermaid
@@ -112,7 +112,7 @@ flowchart LR
         N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N19["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
-        N20["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N20["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
     end
     N0 --> N1
     N0 --> N2

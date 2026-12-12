@@ -44,7 +44,7 @@ The crystallization language gate SHALL not exempt the route picker, fast-track 
 
 ### Requirement: Missing-selector re-emission uses current chat set only
 
-A selector presentation after a missing, cancelled, invalid, or deferred response SHALL use only the current chat `last_crystallization_set`, SHALL not reuse an earlier route answer, SHALL carry no prior handoff, and SHALL not dispatch a stale change.
+A selector presentation after a missing, cancelled, invalid, or deferred response SHALL use only the current crystallized set of `explore-slice@1`, SHALL not reuse an earlier route answer, SHALL carry no prior handoff, and SHALL not dispatch a stale change.
 
 #### Scenario: Re-emission reuses current set without recommendation
 
@@ -71,7 +71,7 @@ The crystallization close SHALL resume at Ready to Propose block emission after 
 
 ### Requirement: Premature selector discard with single-selector correction
 
-The crystallization close SHALL discard a premature selector from a prior turn that carried no block and SHALL carry no selection from it. The correction turn SHALL emit the block plus the shared close plus a single native picker in block-then-picker order with no handoff and no recommendation before selection, and the user SHALL select again from `last_crystallization_set`.
+The crystallization close SHALL discard a premature selector from a prior turn that carried no block and SHALL carry no selection from it. The correction turn SHALL emit the block plus the shared close plus a single native picker in block-then-picker order with no handoff and no recommendation before selection, and the user SHALL select again from the crystallized set of `explore-slice@1`.
 
 #### Scenario: Correction after premature selector
 
@@ -144,7 +144,7 @@ No inline-refusal path bypasses the checkpoint with an immediate handoff. When t
 
 ### Requirement: Shared close single-source lives in crystallization protocol
 
-`sai/commands/explore/steps/crystallization-protocol.md` SHALL hold the sole full statement of the shared crystallization-turn close (the `check-set` check, the document emit, the document print, and the route follow of the returned pointer, in that order), including its failure handling and fast-track behavior. `sai/commands/explore/instructions.md`, `steps/common.md`, `steps/slice.md`, and `steps/route-selector.md` SHALL reference that sequence without contradicting its order. `route-selector.md` SHALL open with the instruction that, after the printed blocks, the native picker is the one remaining action. After a successful block emit, it SHALL consume the returned pointer to present the native picker, and it SHALL not duplicate the close procedure. A later valid picker answer SHALL be required before any route intent or dispatch.
+`sai/commands/explore/steps/crystallization-protocol.md` SHALL hold the sole full statement of the shared crystallization-turn close (the `check-set` check, the document emit, the document print, and the route follow of the returned pointer, in that order), including its failure handling and fast-track behavior. `sai/commands/explore/instructions.md`, `steps/common.md`, and `steps/route-selector.md` SHALL reference that sequence without contradicting its order. `route-selector.md` SHALL open with the instruction that, after the printed blocks, the native picker is the one remaining action. After a successful block emit, it SHALL consume the returned pointer to present the native picker, and it SHALL not duplicate the close procedure. A later valid picker answer SHALL be required before any route intent or dispatch.
 
 #### Scenario: Close sequence resolves from protocol
 

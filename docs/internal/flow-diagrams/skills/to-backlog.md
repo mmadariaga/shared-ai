@@ -5,7 +5,7 @@
 | Kind | Skill, also a slash command (`/to-backlog`) |
 | Size | Always loaded: 12.6k; with every on-demand file: 12.6k. |
 | Sources | `skills/universal/to-backlog/SKILL.md`, `create.md`, `update.md`, `slice-set.md`, `prepare-temp.md`, `publication-recovery.md`, `providers/` |
-| Tool | `sai/tools/to-backlog.js` (proposal, publish, recover, `inspect-assignment`, `propose-assignment`, …) |
+| Tool | `sai/tools/to-backlog.js` (proposal, publish, recover, `inspect-assignment`, `inspect-assignment-set`, `propose-assignment`, …) |
 | Wrappers | `commands/{claude,opencode}/to-backlog.md` |
 | User page | [`docs/commands/to-backlog.md`](../../../commands/to-backlog.md) |
 
@@ -69,9 +69,9 @@ flowchart TD
 | Caller | How | Where |
 |---|---|---|
 | User | `/to-backlog`, or a request in their own words | standalone, § 1–4 |
-| [`/sai-explore`](../commands/sai-explore.md) | Round 1 backlog question → **Prepare for a caller**; round 2 publication approval → **Act on a supplied answer** | `steps/route-selector.md` § Optional pre-route actions |
+| [`/sai-explore`](../commands/sai-explore.md) | Shared batch backlog question → **Prepare for a caller**; publication approval → **Act on a supplied answer** | `steps/route-selector.md` § Publication approval |
 | [`/sai-explore`](../commands/sai-explore.md) | After publication, the issue URLs return into the stored documents | `sai/policies/backlog-origin-transport.md` |
-| [`/sai-explore`](../commands/sai-explore.md) | Before round 1, read-only `inspect-assignment` / `propose-assignment` (tool only) | `steps/route-selector.md` § Optional pre-route actions › ¶ Before round 1 |
+| [`/sai-explore`](../commands/sai-explore.md) | Before the shared batch, one read-only `inspect-assignment-set` over every linked issue (tool only) | `steps/route-selector.md` § Shared batch › ¶ Assignment inspection |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md), [`/sai-plan`](../commands/sai-plan.md) (`issue-import.md`) | Assignment at implementation start (tool only) | [backlog implementation start](../shared/backlog-implementation-start.md) |
 
 ## Load tree
