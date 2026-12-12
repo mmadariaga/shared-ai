@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 182.9k; with every on-demand file: 313.5k. |
+| Size | Always loaded: 182.9k; with every on-demand file: 314.0k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-review-checkpoint.md`, `publication.md` |
@@ -166,12 +166,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.9k; with every on-demand file: 313.5k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.9k; with every on-demand file: 314.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.3k chars
+graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.8k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (21.6k)
@@ -203,7 +203,7 @@ commands/sai-build.md  (0.8k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (26.8k)
+    ? sai/policies/expert.md  (27.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
@@ -250,7 +250,7 @@ flowchart LR
         N28["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N29["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N31["policies/expert.md (26.8k)<br/>expert checkpoint"]
+        N31["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N32["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N33["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N34["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]

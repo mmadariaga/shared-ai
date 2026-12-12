@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 176.7k; with every on-demand file: 337.9k. |
+| Size | Always loaded: 176.7k; with every on-demand file: 338.4k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -125,12 +125,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 176.7k; with every on-demand file: 337.9k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 176.7k; with every on-demand file: 338.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 337.5k chars
+graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 338.0k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (9.2k)
@@ -172,7 +172,7 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/policies/change-telemetry.md  (15.9k)
       ? sai/commands/build/publication.md  (5.7k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (26.8k)
+    ? sai/policies/expert.md  (27.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
 ```
@@ -223,7 +223,7 @@ flowchart LR
         N38["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
         N40["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N41["policies/expert.md (26.8k)<br/>expert checkpoint"]
+        N41["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N42["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N43["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
     end

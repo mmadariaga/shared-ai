@@ -85,7 +85,13 @@ cannot be amended. Manual gives you the change document to paste into a new chat
 For the technical storage and verification rules, see
 [change document transport](../../sai/policies/issue-format.md#change-document).
 
-After displaying the complete change document set, Explore asks whether to review it with an independent expert before choosing a route, unless the `expertReview.explore` project setting answers it: `no` skips the review, and `auto` or `ask` starts it without the question. On `Yes`, or with `auto` or `ask`, one `sai-expert-worker` reads every document of the set against its agreed Goal, Scope, Capabilities, and Edge cases, and proposes corrections; you then decide once whether to keep the recommended corrections, keep all of them, or discard all of them, and may name identifiers in a free-text answer, unless `auto` decides for you. Each document whose correction you keep is re-validated and re-emitted as an amendment, then printed again, so the documents you see are the documents that travel; a corrected copy that fails `change-document.js check` is discarded and its stored document stays. On `No`, or with the question cancelled, no worker starts and nothing is written. This review is independent of the producing framing: it is not a review round of the plan commands.
+After displaying the complete change document set and before round 1, Explore asks once which expert review mode to use if `expertReview.explore` is absent or invalid. The native picker offers the same three answers as the Start question of the other commands, in order:
+
+- `No` skips the checkpoint, as does cancelling or dismissing the question. No worker starts, no report directory is created, and no review-related write occurs.
+- `Yes, decide the corrections` runs the review and settles every finding without asking.
+- `Yes, ask me before keeping them` runs the review and asks once which corrections to keep, only when there is at least one correction. You can choose from the offered keep or discard options, or name correction identifiers in a free-text answer.
+
+A stored `no`, `auto`, or `ask` skips the mode question and applies that mode. Explore does not save the answer and reads the setting again on a later invocation. If the review runs, one independent expert reads every document against its agreed Goal, Scope, Capabilities, and Edge cases. Kept corrections are validated, applied, and printed before round 1; a corrected copy that fails validation leaves the stored document unchanged. This is separate from the plan commands' review rounds.
 
 It then asks, normally, in three conditional rounds, each one native interaction (on opencode, one call
 per question when its picker takes a single question; on Claude Code, a round with

@@ -236,7 +236,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 117.4k; with every on-demand file: 120.1k.
+**Prompts:** Always loaded: 117.5k; with every on-demand file: 120.2k.
 
 ```mermaid
 flowchart TD
@@ -260,7 +260,7 @@ flowchart TD
         PRE>"<b>¶ Reference precheck</b><br/>issue-precheck.js check<br/>missing → Creates: / replace / ask"]
         EM[("<b>1. Document emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         HY{"check result"}
-        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (81.1k)"]
+        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (81.2k)"]
         PRINT["<b>3. Print the documents</b>"]
         ACT["<b>4. Act on the loaded file</b><br/>route_choice_reply_pending = true"]
     end
@@ -301,19 +301,19 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 108.8k; with every on-demand file: 115.8k.
+**Prompts:** Always loaded: 108.9k; with every on-demand file: 115.9k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (81.1k)"]
+    subgraph RSF["steps/route-selector.md (81.2k)"]
         X{"<b>§ Expert review checkpoint</b><br/>1. The answer: expertReview.explore"}
-        X -->|unset| XQ(["<b>2. The question</b>: review with an expert?"])
+        X -->|"unset / invalid"| XQ(["<b>2. The question</b><br/>canonical Start set"])
         X -->|"auto / ask"| XR
-        XQ -->|yes| XR["🔗 <b>3. The product · 4. The review</b><br/>sai-expert-worker"]
-        XR --> XD{"<b>5. The decision</b><br/>keep correction?"}
+        XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The review</b><br/>sai-expert-worker"]
+        XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b>"]
         X -->|no| R1
-        XQ -->|no| R1
+        XQ -->|"no / cancelled / dismissed"| R1
         XA --> R1
         R1(["<b>§ Optional pre-route actions › ¶ Round 1</b><br/>1. Backlog question · 2. Branch question · 3. Assignment question"])
         R1 --> R2C{"<b>¶ Round 2</b> applies?<br/>backlog = publish and no auto_approve"}
@@ -412,7 +412,7 @@ With `--publish yes`, the plan coordinator publishes a draft request through
 
 ## 7. Direct Build - Unattended route
 
-**Prompts:** Always loaded: 163.1k; with every on-demand file: 163.1k.
+**Prompts:** Always loaded: 163.2k; with every on-demand file: 163.2k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -448,7 +448,7 @@ flowchart TD
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
         SSC -->|"yes, no uncompleted slice"| EXH["No selector: terminal report and navigation once"]
-        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.1k) § Native route picker"]]
+        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.2k) § Native route picker"]]
         SSC -->|no| PARK[("intent=fail → parked")]
     end
 ```
