@@ -247,6 +247,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0270 — Only `/sai-archive` and `/sai-backfill` accept `--fast-track`](./0270-only-archive-and-backfill-accept-fast-track.md) — **Amends** 0199, **Amends** 0201
 - [0271 — The `/sai-explore` wrapper carries no receipt pointer](./0271-explore-wrapper-carries-no-receipt-pointer.md)
 - [0272 — Native-picker restatements at call sites are guardrails](./0272-native-picker-restatements-are-guardrails.md)
+- [0274 — `explore-idea@1` stores only what a transition reads](./0274-explore-idea-stores-only-what-a-transition-reads.md) — Refs 0225, 0273
 
 ### `/sai-backfill`
 

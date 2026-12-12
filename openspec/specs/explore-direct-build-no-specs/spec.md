@@ -13,7 +13,7 @@ The profile SHALL be pinned: it SHALL NOT be offered by the crystallization-clos
 
 #### Scenario: no-specs runs the implementer and fix loop
 
-- **WHEN** the user accepts the go/no-go and the agreed candidate list is recorded
+- **WHEN** the user accepts the go/no-go and the candidate list is agreed
 - **THEN** Direct Build runs only the implementer and functional fix loop and returns its result to the POC lane
 
 #### Scenario: no-specs skips artifact and archive work

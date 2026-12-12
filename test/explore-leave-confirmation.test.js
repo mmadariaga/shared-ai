@@ -21,17 +21,16 @@ function atStage(stage) {
   return current;
 }
 
-test('I1: pause keeps the stage, sections, lists, and moves, and only resume leaves it', () => {
-  const recorded = idea.transition(atStage('review-edge-cases'), { recordedList: ['E1', 'E2'] }).state;
+test('I1: pause keeps the stage, sections, and moves, and only resume leaves it', () => {
+  const recorded = idea.transition(atStage('review-edge-cases'), { sections: { 'implementation-details': { state: 'agreed' } } }).state;
   const paused = idea.transition(recorded, { intent: 'pause' });
   assert.equal(paused.state.exploration, 'paused');
   assert.equal(paused.run.exploration, 'paused');
   assert.equal(paused.state.stage, 'review-edge-cases');
-  assert.deepEqual(paused.state.edgeCaseList, ['E1', 'E2']);
   assert.deepEqual(paused.state.sections, recorded.sections);
   assert.ok(!('rejected' in paused));
 
-  for (const event of [{ intent: 'next-step' }, { intent: 'goto', target: 'explore-change', reason: 'user-request' }, { intent: 'poc-lane-late' }, { recordedList: ['E9'] }, { sections: { 'explore-change': { state: 'open' } } }, { intent: 'pause' }, { intent: 'close-explore' }, {}]) {
+  for (const event of [{ intent: 'next-step' }, { intent: 'goto', target: 'explore-change', reason: 'user-request' }, { intent: 'poc-lane-late' }, { sections: { 'explore-change': { state: 'open' } } }, { intent: 'pause' }, { intent: 'close-explore' }, {}]) {
     const answer = idea.transition(paused.state, event);
     assert.equal(answer.rejected, 'EXPLORATION_PAUSED', JSON.stringify(event));
     assert.deepEqual(answer.state, paused.state, 'a paused exploration never changes');
@@ -40,9 +39,10 @@ test('I1: pause keeps the stage, sections, lists, and moves, and only resume lea
   const resumed = idea.transition(paused.state, { intent: 'resume' });
   assert.equal(resumed.state.exploration, 'active');
   assert.equal(resumed.state.stage, 'review-edge-cases');
-  assert.deepEqual(resumed.state.edgeCaseList, ['E1', 'E2']);
+  assert.deepEqual(resumed.state.sections, recorded.sections);
   assert.ok(!('rejected' in resumed));
-  assert.equal(idea.transition(resumed.state, { intent: 'next-step' }).state.stage, 'implementation-details');
+  // The agreed implementation-details section survives the pause and is skipped.
+  assert.equal(idea.transition(resumed.state, { intent: 'next-step' }).state.stage, 'crystallize');
 });
 
 test('E9: a paused exploration at crystallize resumes at crystallize', () => {
@@ -51,14 +51,14 @@ test('E9: a paused exploration at crystallize resumes at crystallize', () => {
 });
 
 test('E7 and I1: close discards the explore state and leaves the closed mark', () => {
-  const recorded = idea.transition(atStage('review-edge-cases'), { recordedList: ['E1'] }).state;
+  const recorded = idea.transition(atStage('review-edge-cases'), { sections: { 'review-edge-cases': { state: 'agreed' } } }).state;
   const closed = idea.transition(recorded, { intent: 'close-explore' });
   assert.equal(closed.state.exploration, 'closed');
   assert.equal(closed.state.stage, 'explore-change');
-  assert.equal(closed.state.edgeCaseList, null);
-  assert.deepEqual(closed.state.ideaList, []);
+  assert.deepEqual(closed.state.sections, idea.initialState.sections);
+  assert.deepEqual(closed.state.moves, []);
 
-  for (const event of [{ intent: 'next-step' }, { intent: 'resume' }, { intent: 'pause' }, { recordedList: ['x'] }, {}]) {
+  for (const event of [{ intent: 'next-step' }, { intent: 'resume' }, { intent: 'pause' }, { sections: { 'explore-change': { state: 'open' } } }, {}]) {
     const answer = idea.transition(closed.state, event);
     assert.equal(answer.rejected, 'EXPLORATION_CLOSED', JSON.stringify(event));
     assert.equal(answer.state.exploration, 'closed');

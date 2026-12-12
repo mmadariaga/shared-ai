@@ -1064,24 +1064,6 @@ const SEED_STAGES = ['explore-change', 'review-edge-cases', 'implementation-deta
 
 const EXPLICIT_NONE = /^(?:none|n\/a)\.?$/i;
 
-/**
- * The identifiers of a list's items, in order: the item's own `E#`/`I#` when it
- * carries one, otherwise the next unused number. The store keeps identifiers
- * only, so the seed carries these and never the item text.
- */
-function itemIdentifiers(items, letter) {
-  const own = new RegExp('^(?:\\*\\*)?(' + letter + '\\d+)(?:\\*\\*)?(?=[\\s:.)\\-\\u2013]|$)');
-  const taken = new Set(items.map((item) => (own.exec(item) || [])[1]).filter(Boolean));
-  let counter = 0;
-  return items.map((item) => {
-    const match = own.exec(item);
-    if (match) return match[1];
-    do { counter += 1; } while (taken.has(`${letter}${counter}`));
-    taken.add(`${letter}${counter}`);
-    return `${letter}${counter}`;
-  });
-}
-
 /** Which stage section an `Open questions` entry affects; an entry that maps to no single section affects `explore-change`. */
 function questionAffects(text) {
   const hits = new Set();
@@ -1095,8 +1077,10 @@ function questionAffects(text) {
  * Per-section reading of an issue of any Maturity: `present` (agreed content),
  * `explicitly-empty` (the section says none), or `absent` (missing, blank, or
  * not agreed yet), plus the section each open question affects and the
- * `explore-idea@1` seed event built from them: a section is seeded `agreed`
- * only when the issue holds it explicitly and no open question affects it.
+ * `explore-idea@1` seed event built from them. The seed records only each
+ * section's state: a section is seeded `agreed` only when the issue holds it
+ * explicitly (`present` or `explicitly-empty`) and no open question affects
+ * it, otherwise `open`.
  * `sections` is the map of lowercase heading -> body lines (`sectionMap`).
  */
 function analyzeIssueSections(sections) {
@@ -1129,9 +1113,7 @@ function analyzeIssueSections(sections) {
   for (const stage of SEED_STAGES) {
     const read = reading[stage];
     const agreed = read.status !== 'absent' && !affected.has(stage);
-    const entry = { state: agreed ? 'agreed' : 'open', source: 'issue' };
-    if (read.status !== 'absent' && stage !== 'explore-change') entry.list = itemIdentifiers(read.items, stage === 'review-edge-cases' ? 'E' : 'I');
-    seedSections[stage] = entry;
+    seedSections[stage] = { state: agreed ? 'agreed' : 'open' };
   }
   return { sections: reading, open_questions: openQuestions, seed: { sections: seedSections } };
 }

@@ -2,31 +2,25 @@
 
 ## Purpose
 
-Define optional native selectors that supplement `sai-explore`'s existing maturity, edge-case, and implementation-detail questions without weakening explicit progression, agreement, reset, localization, or overview-language rules.
+Define native selectors that supplement `sai-explore`'s existing maturity, edge-case, and implementation-detail questions without weakening explicit progression, agreement, reset, localization, or overview-language rules.
 
 ## Requirements
 
 ### Requirement: Native selectors supplement the existing text questions
 
-After the existing maturity question, `sai-explore` MAY present a harness-native maturity selector. After the existing edge-case and implementation-detail questions have run in their established order, `sai-explore` MAY present a later harness-native stage selector. The existing maturity, edge-case, and implementation-detail questions SHALL remain text questions, SHALL be emitted with their existing context and wording rules, and SHALL remain authoritative; a selector SHALL NOT replace, shorten, or convert any of those questions into a native agreement picker. When the active harness cannot provide the optional native selector with its free-text path, the existing text question remains the only interaction and the progression semantics are unchanged.
+After the existing maturity question, `sai-explore` SHALL present a maturity selector, and after the existing edge-case and implementation-detail questions have run in their established order, a later stage selector, each through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode). Both selectors SHALL be defined in `sai/commands/explore/steps/stage-selectors.md`, with no capability or response contract of their own. The existing maturity, edge-case, and implementation-detail questions SHALL remain text questions, SHALL be emitted with their existing context and wording rules, and SHALL remain authoritative; a selector SHALL NOT replace, shorten, or convert any of those questions into a native agreement picker.
 
 #### Scenario: maturity selector follows the existing question
 
-- **WHEN** the existing maturity question has been presented for an active idea and the optional native selector is supported
+- **WHEN** the existing maturity question has been presented for an active idea
 - **THEN** the maturity selector is presented after that text question
 - **AND** the existing maturity question remains present and unchanged
 
 #### Scenario: later selector follows both existing list questions
 
-- **WHEN** the existing edge-case and implementation-detail questions have been processed in order and the optional native selector is supported
+- **WHEN** the existing edge-case and implementation-detail questions have been processed in order
 - **THEN** the later stage selector is presented after those text questions
 - **AND** neither text question is replaced by the selector
-
-#### Scenario: native selector is unavailable
-
-- **WHEN** the harness cannot present the optional native selector with a free-text path
-- **THEN** `sai-explore` preserves the existing text-question flow without presenting a replacement selector
-- **AND** no stage advances merely because the selector is unavailable
 
 ### Requirement: The maturity selector offers localized review or iteration choices
 
@@ -100,13 +94,13 @@ The later selector SHALL offer, in this order, a choice equivalent to `Ir al sig
 
 ### Requirement: Material idea changes reset selector progression and agreed lists
 
-When the explored idea materially changes into a new stable idea, `sai-explore` SHALL reset the selector and staged-progression state to `Explore change`, discard the previously agreed edge-case and implementation-detail lists, clear any pending selector response, and begin a new active-uncrystallized lifecycle. The reset SHALL record the new stage state in `explore-idea@1` and render no panel entry, and SHALL not start an edge-case review, show a later selector, or advance the new idea without explicit user intent.
+When the explored idea materially changes into a new stable idea, `sai-explore` SHALL reset the selector and staged-progression state to `Explore change`, mark the previously agreed edge-case and implementation-detail sections `open`, clear any pending selector response, and begin a new active-uncrystallized lifecycle. The reset SHALL record it in `explore-idea@1` as one `sections` event that marks every later `agreed` section `open`, followed by a `goto` to `explore-change` with reason `correction` unless the stage is already there, and SHALL render no panel entry, and SHALL not start an edge-case review, show a later selector, or advance the new idea without explicit user intent.
 
 #### Scenario: material change clears prior selector state
 
 - **WHEN** the current idea materially changes into a new stable idea after a selector was shown or a list was agreed
 - **THEN** progression resets to `Explore change`
-- **AND** prior selector state and both agreed lists are discarded
+- **AND** prior selector state is cleared and both list sections are `open`
 - **AND** the stage state in `explore-idea@1` holds only the new idea's progression
 
 #### Scenario: reset does not auto-run review

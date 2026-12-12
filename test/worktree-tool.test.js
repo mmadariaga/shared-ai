@@ -273,6 +273,111 @@ test('only create announces the indexing pass, and the pass reports exactly one 
   }
 });
 
+function branchPresent(branch, repo) {
+  return spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: repo }).status === 0;
+}
+
+test('destroy force-removes a matching worktree and then force-deletes its branch', () => {
+  const { parent, repo } = makeRepo();
+  try {
+    const created = tool(['create'], repo).payload;
+    // Dirty and unmerged: both steps need the force destroy always applies.
+    fs.writeFileSync(path.join(created.path, 'scratch.txt'), 'unsaved\n');
+    git(['-C', created.path, 'commit', '--allow-empty', '-m', 'unmerged'], repo);
+
+    const destroyed = tool(['destroy', created.path, '--branch', 'worktree-1'], repo);
+    assert.equal(destroyed.status, 0, destroyed.stderr);
+    assert.equal(destroyed.payload.ok, true);
+    assert.equal(destroyed.payload.action, 'destroy');
+    assert.deepEqual(destroyed.payload.removed, [
+      { type: 'worktree', path: created.path },
+      { type: 'branch', branch: 'worktree-1' },
+    ]);
+    assert.deepEqual(destroyed.payload.remaining, []);
+    assert.equal(destroyed.payload.command, null);
+    assert.ok(!fs.existsSync(created.path));
+    assert.equal(branchPresent('worktree-1', repo), false);
+    assert.equal(tool(['inventory'], repo).payload.worktrees.length, 1);
+  } finally {
+    cleanup(parent);
+  }
+});
+
+test('destroy removes nothing when the path or the branch does not match a registered worktree', () => {
+  const { parent, repo } = makeRepo();
+  try {
+    const created = tool(['create'], repo).payload;
+    git(['branch', 'other'], repo);
+    const cases = [
+      { args: [created.path, '--branch', 'other'], registered: true, registeredBranch: 'worktree-1' },
+      { args: [path.join(parent, 'nowhere'), '--branch', 'worktree-1'], registered: false, registeredBranch: null },
+    ];
+    for (const { args, registered, registeredBranch } of cases) {
+      const refused = tool(['destroy', ...args], repo);
+      assert.equal(refused.status, 1, JSON.stringify(args));
+      assert.equal(refused.payload.ok, false);
+      assert.equal(refused.payload.refused, true);
+      assert.equal(refused.payload.reason, 'mismatch');
+      assert.equal(refused.payload.registered, registered);
+      assert.equal(refused.payload.registeredBranch, registeredBranch);
+      assert.deepEqual(refused.payload.removed, []);
+      assert.equal(refused.payload.command, null);
+    }
+    assert.ok(fs.existsSync(created.path));
+    assert.equal(branchPresent('worktree-1', repo), true);
+    assert.equal(branchPresent('other', repo), true);
+
+    // The main worktree matches its own branch but is never removable: nothing is removed.
+    const own = tool(['destroy', repo, '--branch', 'main'], repo);
+    assert.equal(own.status, 1);
+    assert.equal(own.payload.reason, 'remove-failed');
+    assert.equal(own.payload.failedReason, 'not-deletable');
+    assert.deepEqual(own.payload.removed, []);
+    assert.equal(own.payload.remaining.length, 2);
+    assert.equal(own.payload.command, null, 'no forced command is handed out for the main worktree');
+    assert.equal(branchPresent('main', repo), true);
+
+    // The current worktree is never removable either, and gets no forced command.
+    const current = tool(['destroy', created.path, '--branch', 'worktree-1'], created.path);
+    assert.equal(current.status, 1);
+    assert.equal(current.payload.failedReason, 'not-deletable');
+    assert.deepEqual(current.payload.removed, []);
+    assert.equal(current.payload.command, null);
+    assert.ok(fs.existsSync(created.path));
+    assert.equal(branchPresent('worktree-1', repo), true);
+
+    const missingBranch = spawnSync(process.execPath, [TOOL, 'destroy', created.path, '--json', '--cwd', repo], { encoding: 'utf8' });
+    assert.equal(missingBranch.status, 2, 'a missing --branch is a usage error');
+    assert.ok(fs.existsSync(created.path));
+  } finally {
+    cleanup(parent);
+  }
+});
+
+test('destroy reports a partial cleanup when the branch deletion fails, without retrying', () => {
+  const { parent, repo } = makeRepo();
+  try {
+    const created = tool(['create'], repo).payload;
+    // A second worktree on the same branch makes git refuse the branch deletion
+    // after the first worktree is gone.
+    const twin = path.join(parent, 'demo.twin');
+    git(['worktree', 'add', '--force', twin, 'worktree-1'], repo);
+
+    const partial = tool(['destroy', created.path, '--branch', 'worktree-1'], repo);
+    assert.equal(partial.status, 1, partial.stderr);
+    assert.equal(partial.payload.ok, false);
+    assert.equal(partial.payload.reason, 'delete-branch-failed');
+    assert.equal(partial.payload.failedStep, 'delete-branch');
+    assert.deepEqual(partial.payload.removed, [{ type: 'worktree', path: created.path }]);
+    assert.deepEqual(partial.payload.remaining, [{ type: 'branch', branch: 'worktree-1' }]);
+    assert.match(partial.payload.command, /^git -C \S+ branch -D worktree-1$/);
+    assert.ok(!fs.existsSync(created.path));
+    assert.equal(branchPresent('worktree-1', repo), true);
+  } finally {
+    cleanup(parent);
+  }
+});
+
 test('an unknown sub-command is a usage error, not a refusal', () => {
   const unknown = spawnSync(process.execPath, [TOOL, 'frobnicate', '--json'], { encoding: 'utf8' });
   assert.equal(unknown.status, 2);

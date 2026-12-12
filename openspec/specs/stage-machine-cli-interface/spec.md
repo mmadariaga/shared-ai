@@ -156,8 +156,8 @@ A missing, unreadable, or empty input file SHALL exit 2 with a stderr message th
 - **THEN** the process exits 2
 
 #### Scenario: Payload with spaces and degraded characters is accepted
-- **WHEN** the caller pipes `{"recordedList":["E1","a b ?"]}` to `emit <id> explore-idea@1 -`
-- **THEN** the process exits 0 and the event is applied as received
+- **WHEN** the caller pipes `{"intent":"goto","target":"a b ?","reason":"user-request"}` to `emit <id> explore-idea@1 -`
+- **THEN** the process exits 0 and the event reaches the machine as received, which answers `GOTO_UNKNOWN_TARGET`
 
 #### Scenario: Missing input file changes no state
 - **WHEN** the caller invokes `emit <id> <machineId> --input-file <path>` with a path that does not exist
