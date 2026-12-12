@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 160.4k; with every on-demand file: 184.1k. |
+| Size | Always loaded: 157.8k; with every on-demand file: 181.3k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -16,30 +16,30 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 11.5k; with every on-demand file: 11.5k.
+**Prompts:** Always loaded: 11.4k; with every on-demand file: 11.4k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["spec/coordinator.md (9.0k) › § Start"]
-        S1["1. Drop --fast-track / --supervised"] --> S2["2. Find the input<br/>--document-file/--document-hash, pasted document,<br/>or change name + feedback"]
-        S2 --> S3{"3. Change already has<br/>proposal.md or specs/?"}
+    subgraph ST["spec/coordinator.md (8.8k) › § Start"]
+        S2["1. Find the input<br/>--document-file/--document-hash, pasted document,<br/>or change name + feedback"]
+        S2 --> S3{"2. Change already has<br/>proposal.md or specs/?"}
         S3 -->|"yes, with a document"| STOP["Cannot start … (end)"]
-        S3 -->|no| S4[("4. segment-start spec<br/>reset spec-steps@1")]
+        S3 -->|no| S4[("3. segment-start spec<br/>reset spec-steps@1")]
         S4 --> DOC{"Creation with a document?"}
         DOC -->|"refinement: no document"| S6
-        DOC -->|yes| S5>"5. Validate the document<br/>change-document.js (Dispatchable contract)"]
+        DOC -->|yes| S5>"4. Validate the document<br/>change-document.js (Dispatchable contract)"]
         S5 -->|flagged lines| HJ["block-hygiene-judgment"]
-        S5 --> S6["6. Record the dirty baseline"]
+        S5 --> S6["5. Record the dirty baseline"]
         HJ --> S6
     end
     S6 --> SEG
-    subgraph SG["spec/coordinator.md (9.0k) › § The segment"]
+    subgraph SG["spec/coordinator.md (8.8k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (2.6k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
         CYC --> MC>"¶ Mechanical checks<br/>openspec validate · check-delta-headers.js ·<br/>check-cited-paths.js sai-1"]
         MC --> DSA["¶ Decision-summary assumptions → assumptions.md"]
     end
     DSA --> CL
-    subgraph C["spec/coordinator.md (9.0k) › § Close"]
+    subgraph C["spec/coordinator.md (8.8k) › § Close"]
         CL["Decision summary · consistency warnings ·<br/>assumptions · scope observations"]
         CL --> LINE["Standalone: Spec done in … ·<br/>inside a plan run: no closing line"]
     end
@@ -58,14 +58,14 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 160.4k; with every on-demand file: 184.1k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 157.8k; with every on-demand file: 181.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 184.2k chars
-sai/commands/spec/coordinator.md  (9.0k)
-  sai/policies/public-chat.md  (7.0k)
+graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 181.5k chars
+sai/commands/spec/coordinator.md  (8.8k)
+  sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -74,24 +74,24 @@ sai/commands/spec/coordinator.md  (9.0k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/cache-warming.md  (24.8k)
   sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.5k)
+    sai/policies/stage-machine.md  (12.7k)
   sai/commands/plan/cycle.md  (19.5k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/policies/issue-format.md  (23.8k)
   sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
     sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/policies/opencode-dispatch.md  (6.8k)
-  ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/opencode-dispatch.md  (6.7k)
+  ? sai/policies/tool-results.md  (2.9k)
   ? sai/policies/block-hygiene-judgment.md  (3.9k)
     ? sai/policies/stage-machine-documents.md  (10.0k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/spec/coordinator.md (9.0k)<br/>spec segment"]
+    N0["commands/spec/coordinator.md (8.8k)<br/>spec segment"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
+        N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
@@ -100,7 +100,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
@@ -109,8 +109,8 @@ flowchart LR
         N16["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N17["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
-        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N18["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N19["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]
         N20["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
     end

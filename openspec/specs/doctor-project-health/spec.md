@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines the project health checks `doctor` runs, which absorb the prerequisite checks and contribute to its aggregate exit code.
+Defines the project health checks `doctor` runs, which own the OpenSpec prerequisite checks and contribute to its aggregate exit code.
 
 ## Requirements
 ### Requirement: project health checks absorb prereqs
 
-The doctor SHALL emit a `[Project health]` section that performs the three checks currently defined in `sai/policies/prereqs-check.md`: (1) the `openspec` binary is available on PATH, (2) an `openspec/` directory exists at the project root, and (3) `openspec/config.yaml` contains a line matching `schema: sai-workflow`. Each check SHALL be reported individually as pass or fail with the same corrective guidance `sai/policies/prereqs-check.md` gives (install OpenSpec, run `openspec init`, add `schema: sai-workflow`).
+The doctor SHALL emit a `[Project health]` section that performs three OpenSpec prerequisite checks in `bin/doctor.js`: (1) the `openspec` binary is available on PATH, (2) an `openspec/` directory exists at the project root, and (3) `openspec/config.yaml` contains a line matching `schema: sai-workflow`. Each check SHALL be reported individually as pass or fail with its corrective guidance (install OpenSpec, run `openspec init`, add `schema: sai-workflow`).
 
 #### Scenario: openspec binary missing is reported
 - **WHEN** the `openspec` binary is not on PATH

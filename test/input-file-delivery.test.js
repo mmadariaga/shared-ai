@@ -36,9 +36,9 @@ test('E12 an --input-file value that starts with -- is a usage error, and the = 
 });
 
 test('E12 a tool that reads input through the reader exits 2 naming the flag, and sai-state inherits the rejection', () => {
-  const access = run(tool('sai', 'tools', 'tool-access.js'), ['verify', '--input-file', '--json']);
-  assert.equal(access.status, 2);
-  assert.match(access.stderr, /--input-file requires a path, not the option --json/);
+  const document = run(tool('sai', 'tools', 'change-document.js'), ['sections', '--input-file', '--json']);
+  assert.equal(document.status, 2);
+  assert.match(document.stderr, /--input-file requires a path, not the option --json/);
   const state = run(path.join(REPO, 'bin', 'sai-state.js'), ['emit', '11111111-1111-4111-8111-111111111111', 'spec-steps@1', '--input-file', '--progress']);
   assert.equal(state.status, 2);
   assert.match(state.stderr, /--input-file requires a path; no transition occurred/);
@@ -84,15 +84,9 @@ test('E1 and E2 the validator reads the same payload from the input file and fro
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('E1 tool-access, change-document, from-next-backlog-item and the cache warmer take the input file', () => {
+test('E1 change-document, from-next-backlog-item and the cache warmer take the input file', () => {
   const dir = scratch();
   try {
-    const access = path.join(dir, 'access.json');
-    fs.writeFileSync(access, JSON.stringify({ ladder_discards: [] }));
-    const notices = run(tool('sai', 'tools', 'tool-access.js'), ['notices', '--input-file', access]);
-    assert.equal(notices.status, 0, notices.stderr);
-    assert.deepEqual(JSON.parse(notices.stdout), { notices: [] });
-
     const block = path.join(dir, 'issue.md');
     fs.writeFileSync(block, 'Some issue text with "quotes" and {braces}\n');
     const read = run(tool('sai', 'tools', 'change-document.js'), ['sections', '--input-file', block]);

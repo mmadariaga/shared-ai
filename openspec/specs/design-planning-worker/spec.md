@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the design planning worker lifecycle: change resolution, prerequisite checks, fast-track parsing, notice protocol, reconstruction metadata, and output contract.
+Define the design planning worker lifecycle: change resolution, notice protocol, reconstruction metadata, and output contract.
 
 ## Interfaces
 
@@ -30,7 +30,6 @@ changed_files: string[]
 ```yaml
 opaque_input_history: OpaqueInputEntry[]
 pending_feedback?: string
-fast_track_banner_emitted: boolean
 ```
 
 ### OpaqueInputEntry
@@ -42,22 +41,6 @@ answer_value: string
 ```
 
 ## Requirements
-
-### Requirement: prerequisite-failure-texts
-
-Each missing prerequisite SHALL return its pinned actionable failure text.
-
-#### Scenario: missing openspec CLI
-- **WHEN** `openspec --version` fails
-- **THEN** the worker returns `failed` with summary containing text about installing openspec
-
-#### Scenario: missing openspec directory
-- **WHEN** `openspec/` does not exist
-- **THEN** the worker returns `failed` with summary containing text about running openspec init
-
-#### Scenario: wrong schema
-- **WHEN** `openspec/config.yaml` does not declare `schema: sai-workflow`
-- **THEN** the worker returns `failed` with summary containing text about the schema declaration
 
 ### Requirement: change-resolution
 
@@ -102,7 +85,7 @@ The design worker SHALL return notices, progress events, and terminal payloads w
 - **THEN** the payload carries no time field and the worker reads no clock.
 
 ### Requirement: The design worker owns the complete technical design workflow
-The design worker SHALL own prerequisite checks, fast-track parsing, change selection, proposal and spec validation, specs approval state, codebase research, technical question resolution, design decisions, artifact generation, and artifact verification. The coordinator SHALL not share ownership. The worker SHALL parse the sole `arguments_value` request; wrapper-echo precedence and wrapper-label extraction do not exist.
+The design worker SHALL run no OpenSpec prerequisite check and parse no `--fast-track` or `--supervised` token; it SHALL own change selection, proposal and spec validation, specs approval state, codebase research, technical question resolution, design decisions, artifact generation, and artifact verification. The coordinator SHALL not share ownership. The worker SHALL parse the sole `arguments_value` request; wrapper-echo precedence and wrapper-label extraction do not exist.
 
 #### Scenario: worker stamps the approval without asking
 - **WHEN** the design worker has verified `proposal.md` and at least one `specs/**/*.md` for the resolved change
@@ -110,39 +93,15 @@ The design worker SHALL own prerequisite checks, fast-track parsing, change sele
 
 #### Scenario: startup act reports the stamp
 - **WHEN** the worker completes its startup act
-- **THEN** the act — fast-track parsing, prerequisites, resolution, and stamping the specs approval — SHALL report as one progress batch carrying only `prereqs-resolution`, with no standalone step and no `skipped` field for the gate
+- **THEN** the act — intake and stamping the specs approval — SHALL report as the `design-intake` step, with no standalone step and no `skipped` field for the gate
 
 #### Scenario: Worker starts from an invocation envelope
 - **WHEN** a design worker receives `arguments_value`
-- **THEN** it runs universal prerequisites, parses its supported flags, resolves the change, and continues from durable OpenSpec state
+- **THEN** it resolves the change and continues from durable OpenSpec state, with no prerequisite check; a missing OpenSpec surfaces as an ordinary error at first use
 
-#### Scenario: Fast-track prerequisites succeed
-- **WHEN** universal prerequisites pass and worker-owned parsing finds the discrete `--fast-track` token while `fast_track_banner_emitted` is false
-- **THEN** the worker SHALL return the design-scoped nonterminal notice `> FAST-TRACK MODE ACTIVE`, await coordinator continuation, and only then apply fast-track gate semantics
-
-#### Scenario: Fast-track prerequisites fail
-- **WHEN** a universal prerequisite fails before fast-track parsing
-- **THEN** the worker SHALL return `failed` with the existing prerequisite error and SHALL NOT emit a fast-track notice
-
-#### Scenario: Replacement worker reconstructs after the banner
-- **WHEN** a fresh design worker receives reconstruction metadata with `fast_track_banner_emitted` true
-- **THEN** it SHALL preserve fast-track semantics but SHALL NOT return the banner notice again
-
-#### Scenario: Prerequisite or source artifact is missing
-- **WHEN** a prerequisite fails or required `proposal.md` or `specs/**/*.md` is absent
+#### Scenario: Source artifact is missing
+- **WHEN** required `proposal.md` or `specs/**/*.md` is absent
 - **THEN** the worker SHALL return `failed` with the existing actionable error semantics and the files changed before failure
-
-#### Scenario: OpenSpec CLI prerequisite fails
-- **WHEN** `openspec --version` cannot verify an OpenSpec binary in PATH
-- **THEN** the worker SHALL return `failed` with exactly `` openspec CLI not found. Install it first: https://github.com/Fission-AI/OpenSpec — To verify by hand, run: `openspec --version` `` and SHALL NOT parse fast-track or emit a notice
-
-#### Scenario: OpenSpec project prerequisite fails
-- **WHEN** the project-root `openspec/` directory does not exist
-- **THEN** the worker SHALL return `failed` with exactly `OpenSpec not initialized in this project. Run: openspec init` and SHALL NOT parse fast-track or emit a notice
-
-#### Scenario: SAI schema prerequisite fails
-- **WHEN** `openspec/config.yaml` does not declare `schema: sai-workflow`
-- **THEN** the worker SHALL return `failed` with exactly "openspec/config.yaml does not declare `schema: sai-workflow`. The sai commands require this schema. Add `schema: sai-workflow` to the top of openspec/config.yaml." and SHALL NOT parse fast-track or emit a notice
 
 #### Scenario: Provided change name bypasses the picker
 - **WHEN** the cleaned explicit `arguments_value` produces a non-empty change name
@@ -234,33 +193,16 @@ The design worker contract SHALL fetch `sai/commands/design/steps/common.md` at 
 #### Scenario: sealed initial surface prevents prefetch
 
 - **WHEN** the design worker begins a run
-- **THEN** its initial surface references only the worker contract and `steps/common.md`, and `prereqs-resolution` runs from that surface before the worker follows the first delivered pointer, which targets research and arrives with the task disclosure
+- **THEN** its initial surface references only the worker contract and `steps/common.md`, and `design-intake` runs from that surface before the worker follows the first delivered pointer, which targets research and arrives with the task disclosure
 
 ### Requirement: Design reconstruction state includes active_step_id
 
-Replacement-reconstruction input for the design worker SHALL include `active_step_id` alongside the original envelope, opaque input history, pending feedback, `fast_track_banner_emitted`, and the resolved change name; the departing worker's journal and artifact contents SHALL NOT transfer.
+Replacement-reconstruction input for the design worker SHALL include `active_step_id` alongside the original envelope, opaque input history, pending feedback, and the resolved change name; the departing worker's journal and artifact contents SHALL NOT transfer.
 
 #### Scenario: reconstruction names the interrupted step
 
 - **WHEN** a replacement design worker is reconstructed mid-run
 - **THEN** it resumes the step identified by the supplied `active_step_id` without receiving the prior worker's journal or artifact contents
-
-### Requirement: Fast-track activation is coordinator-owned handoff
-Fast-track ownership is route-dependent, because the design worker is reached by two dispatchers: the routed coordinator, and the supervised pipeline that dispatches the worker directly with no coordinator present. The design worker SHALL parse and strip `--fast-track` from its envelope on every route, since on the supervised route no other surface does so and an unstripped token would corrupt the resolved change name. The worker SHALL return the banner notice on the routed path, where the coordinator prints it and sets the banner-dedup reconstruction field, and SHALL suppress that notice when `supervised` is true, where the supervising composition owns the chained-segment banner per `sai-fast-track-flag`'s `Composition owns the chained banner`. Every fast-track invocation SHALL still yield exactly one visible activation confirmation.
-
-#### Scenario: Supervised dispatch suppresses the worker notice
-- **WHEN** the design worker is dispatched with `supervised` true and an envelope carrying `--fast-track`
-- **THEN** it returns no fast-track notice
-- **AND** the supervising composition supplies the single visible activation confirmation
-
-#### Scenario: Routed dispatch returns the notice
-- **WHEN** the design worker is dispatched without `supervised`, with `--fast-track` present and the banner-dedup field false
-- **THEN** it returns the notice carrying `> FAST-TRACK MODE ACTIVE`
-- **AND** the coordinator prints that message and resumes the worker with `continue_after_notice`
-
-#### Scenario: The token never reaches the resolved name
-- **WHEN** an envelope carries `--fast-track` in either flag order after the change name
-- **THEN** the worker strips the token before finalizing the resolved change name on every route
 
 ### Requirement: The design worker classifies spec problems against the approved scope
 
@@ -294,23 +236,16 @@ The design worker SHALL claim completion only after it verified on disk that `de
 
 ### Requirement: The design worker emits one progress event per completed plan step
 
-The design worker SHALL emit progress events, after change resolution completes, whenever it completes one or more steps of the progress plan whose ids are canonical in the phase contracts. The design worker contract SHALL enumerate exactly the step ids `prereqs-resolution`, `research`, `design`, `tasks`, and `interfaces`, with labels `Resolve change`, `Research and resolve open questions`, `Write design.md`, `Write tasks.md`, and `Write interfaces.md` respectively, and every event SHALL carry only ids from that enumeration, in plan order, plus the files changed since the preceding result. The worker SHALL NOT author, extend, or reorder the plan, and SHALL NOT emit a progress event before resolution or in place of a terminal payload.
+The design worker SHALL emit progress events, after change resolution completes, whenever it completes one or more steps of the progress plan whose ids are canonical in the phase contracts. The design worker contract SHALL enumerate exactly the step ids `design-intake`, `research`, `design`, `tasks`, and `interfaces`, with labels `Resolve change`, `Research and resolve open questions`, `Write design.md`, `Write tasks.md`, and `Write interfaces.md` respectively, and every event SHALL carry only ids from that enumeration, in plan order, plus the files changed since the preceding result. The worker SHALL NOT author, extend, or reorder the plan, and SHALL NOT emit a progress event before resolution or in place of a terminal payload.
 
-The worker SHALL report one batch per completed act, except that the startup act and research share the first batch. The startup act (fast-track parsing, change resolution, and the specs approval gate) completes `prereqs-resolution`. Codebase research and Open Question resolution, run from the `research` pointer disclosed with the task, complete `research`. Both SHALL be reported together in the first progress event per `sai/policies/stage-machine.md` § Step machines and `sai/commands/design/steps/common.md` § Step delivery meta-rule. Writing `design.md` carries `design`; writing `tasks.md` carries `tasks`; writing and verifying `interfaces.md` carries `interfaces`.
-
-When `--fast-track` is active the specs approval gate is skipped and folds into the startup batch with no separate `skipped` field and no separate batch.
+The worker SHALL report one batch per completed act, except that the startup act and research share the first batch. The startup act (change resolution and the specs approval gate) completes `design-intake`. Codebase research and Open Question resolution, run from the `research` pointer disclosed with the task, complete `research`. Both SHALL be reported together in the first progress event per `sai/policies/stage-machine.md` § Step machines and `sai/commands/design/steps/common.md` § Step delivery meta-rule. Writing `design.md` carries `design`; writing `tasks.md` carries `tasks`; writing and verifying `interfaces.md` carries `interfaces`.
 
 A feedback turn SHALL NOT emit a progress event.
 
 #### Scenario: startup batch carries the folded approval gate
 
-- **WHEN** the design worker completes fast-track parsing, change resolution, the specs approval gate, and the research named by the disclosed pointer
-- **THEN** it SHALL emit one progress event carrying `prereqs-resolution` and `research`
-
-#### Scenario: fast-track startup batch
-
-- **WHEN** `--fast-track` is active and the specs approval gate is skipped
-- **THEN** the startup act SHALL still report in the one first batch carrying `prereqs-resolution` and `research`, with no separate batch and no `skipped` field
+- **WHEN** the design worker completes change resolution, the specs approval gate, and the research named by the disclosed pointer
+- **THEN** it SHALL emit one progress event carrying `design-intake` and `research`
 
 #### Scenario: one batch per artifact write
 

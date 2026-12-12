@@ -82,7 +82,7 @@ The ordinary backfill worker SHALL compose only temporary drafts. The coordinato
 
 ### Requirement: Openspec prerequisite REQUIRED carried by the coordinator card
 
-`sai-backfill` SHALL operate on an openspec project, but the backfill coordinator card SHALL NOT fetch `@sai/policies/prereqs.md` or run any prerequisite check; that check belongs to `/sai-explore` alone. The coordinator SHALL fetch `@sai/policies/prereqs-paths.md` for the artifact path table before any worker dispatch.
+`sai-backfill` SHALL operate on an openspec project, but the backfill coordinator card SHALL NOT fetch a prerequisite policy or run any prerequisite check; no command runs one. A missing OpenSpec SHALL surface as an ordinary error at first use, escalated per `sai/policies/obstacle-escalation.md`. The coordinator SHALL read OpenSpec artifacts at their direct paths per `sai/policies/remember.md` § Cost discipline.
 
 #### Scenario: Backfill halts outside openspec projects
 - **WHEN** `sai-backfill` runs in a project where the openspec CLI, directory, or schema is missing

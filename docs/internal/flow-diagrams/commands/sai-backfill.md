@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 104.4k; with every on-demand file: 169.1k. |
+| Size | Always loaded: 102.2k; with every on-demand file: 168.6k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` → `instructions.md`) |
@@ -78,7 +78,7 @@ An unattended envelope (a detected change document, a diff-source token, and
 
 ## 3. Validation and execution
 
-**Prompts:** Always loaded: 24.9k; with every on-demand file: 24.9k.
+**Prompts:** Always loaded: 25.0k; with every on-demand file: 25.0k.
 
 ```mermaid
 flowchart TD
@@ -124,17 +124,16 @@ replay an executed order.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 104.4k; with every on-demand file: 169.1k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 102.2k; with every on-demand file: 168.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 8 conditional, 3 skills, 0 unresolved, 169.0k chars
+graph: 1 entries, 24 nodes, 9 conditional, 3 skills, 0 unresolved, 168.7k chars
 commands/sai-backfill.md  (0.6k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (21.3k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
+    sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
@@ -142,21 +141,22 @@ commands/sai-backfill.md  (0.6k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/prereqs-paths.md  (0.8k)
     sai/policies/no-commit-guard.md  (11.2k)
+    sai/policies/chat-language.md  (3.0k)
     sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
-      ? sai/policies/opencode-dispatch.md  (6.8k)
+      ? sai/policies/opencode-dispatch.md  (6.7k)
     sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
     sai/policies/scenario-preservation.md  (3.2k)
     sai/policies/backfill-draft-validation.md  (3.8k)
-    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
+    ? sai/policies/tool-results.md  (2.9k)
 ```
 
 ```mermaid
@@ -165,61 +165,61 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/backfill/coordinator.md (21.3k)<br/>backfill card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/remember.md (2.8k)<br/>standing session rules"]
-        N6["🔗 token-efficient-languages skill"]
-        N7["🔗 safe-operations skill"]
-        N8["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N9["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N17["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
-        N18["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N19["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
-        N20["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N22["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N24["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
-        N25["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["policies/remember.md (2.8k)<br/>standing session rules"]
+        N5["🔗 token-efficient-languages skill"]
+        N6["🔗 safe-operations skill"]
+        N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N16["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
+        N17["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N18["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
+        N19["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N21["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N23["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
+        N24["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N12["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N14["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N15["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N21["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
-        N23["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N26["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N10["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N11["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N20["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N22["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N25["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N26["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
     N2 --> N4
-    N2 --> N5
-    N5 --> N6
+    N4 --> N5
+    N2 --> N6
     N2 --> N7
-    N2 --> N8
-    N8 --> N9
-    N2 --> N10
-    N10 -.->|"progress report to a step machine"| N11
-    N11 --> N12
-    N10 -.->|"saving a report as a routed worker"| N13
-    N10 -.->|"subagent operation or report receipt"| N14
-    N10 -.->|"dispatching a budget agent"| N15
+    N7 --> N8
+    N2 --> N9
+    N9 -.->|"progress report to a step machine"| N10
+    N10 --> N11
+    N9 -.->|"saving a report as a routed worker"| N12
+    N9 -.->|"subagent operation or report receipt"| N13
+    N9 -.->|"dispatching a budget agent"| N14
+    N2 --> N15
     N2 --> N16
     N2 --> N17
     N2 --> N18
-    N2 --> N19
-    N19 --> N20
-    N19 -.->|"route query answers opencode"| N21
-    N2 --> N22
-    N22 -.->|"document registration, amendment, or export"| N23
+    N18 --> N19
+    N18 -.->|"route query answers opencode"| N20
+    N2 --> N21
+    N21 -.->|"document registration, amendment, or export"| N22
+    N2 --> N23
     N2 --> N24
-    N2 --> N25
+    N2 -.->|"before an improvised hand-back"| N25
     N2 -.->|"before reading a tool result"| N26
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13,N14,N15,N21,N23,N26 lazy
+    class N10,N11,N12,N13,N14,N20,N22,N25,N26 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

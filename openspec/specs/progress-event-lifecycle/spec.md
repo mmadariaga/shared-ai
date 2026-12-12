@@ -60,21 +60,21 @@ The coordinator SHALL mark the reported steps and resume the same worker with th
 
 ### Requirement: planning-worker-scope
 
-In this change, the design, spec-proposal, implementation-planning, review, security, performance, and accessibility workers SHALL emit progress events after prerequisite checks pass, their required change or scope resolution completes, and one or more newly completed declared plan steps are available. Progress events remain optional for a worker whose phase declares no progress plan; that worker SHALL retain its existing payload validation and lifecycle behavior.
+In this change, the design, spec-proposal, implementation-planning, review, security, performance, and accessibility workers SHALL emit progress events after their required change or scope resolution completes, and one or more newly completed declared plan steps are available. Progress events remain optional for a worker whose phase declares no progress plan; that worker SHALL retain its existing payload validation and lifecycle behavior.
 
 #### Scenario: planning workers emit progress
 
-- **WHEN** a design, spec-proposal, or implementation-planning worker passes prerequisites, resolves the change, and completes one or more plan steps
+- **WHEN** a design, spec-proposal, or implementation-planning worker resolves the change and completes one or more plan steps
 - **THEN** it SHALL emit a progress event with the completed step ids
 
 #### Scenario: audit workers emit progress
 
-- **WHEN** a review, security, performance, or accessibility worker passes prerequisites, resolves its required change or scope, and completes one or more plan steps
+- **WHEN** a review, security, performance, or accessibility worker resolves its required change or scope, and completes one or more plan steps
 - **THEN** it SHALL emit a progress event with the completed canonical step ids
 
 #### Scenario: progress is not emitted before resolution
 
-- **WHEN** a planning or audit worker has not passed prerequisites or completed its required resolution gate
+- **WHEN** a planning or audit worker has not completed its required resolution gate
 - **THEN** it SHALL NOT emit a progress event
 - **AND** its existing `needs_input`, `failed`, or `cancelled` behavior SHALL remain available
 

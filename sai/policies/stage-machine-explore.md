@@ -60,7 +60,7 @@ the response.
 `explore-idea@1` also records the life of the exploration, apart from its stage, as
 `exploration`: `active`, `paused`, or `closed`. Every response carries it as
 `run.exploration`. The leave rule that decides when to emit these intents lives in
-`sai/commands/explore/instructions.md` (rule 4); the machine only guards them.
+`sai/commands/explore/instructions.md` (rule 3); the machine only guards them.
 
 - **`pause`** (`--set intent=pause`): `exploration` becomes `paused`. Every stage,
   section, list, and move stays as it is, and so do the stored documents and the slice

@@ -10,7 +10,6 @@ const manifest = require('../sai/install-manifest.json');
 const { harnessRoot, makeTempDir } = require('../sai/tools/temp-root');
 const { resolveProfile, translate, validateRegistry, projectSource } = require('../bin/capabilities');
 const { expandInstallManifest, matrixRenderFor } = require('../bin/install-manifest');
-const { verifyAccess, missingNotices } = require('../sai/tools/tool-access');
 const { tunableSeedInstaller, stripTunableLines } = require('../bin/install-flow');
 const repoRoot = path.join(__dirname, '..');
 const registry = manifest.capabilities;
@@ -152,29 +151,6 @@ test('invalid capabilities and unresolved assignments fail closed', () => {
   assert.throws(() => translate(registry, 'not-a-profile', 'opencode'), /Unknown capability/);
   assert.throws(() => projectSource('', registry, 'commands', 'not-a-command', 'opencode'), /Missing capability assignment/);
   assert.throws(() => translate(registry, 'boot', 'unsupported'), /Unsupported/);
-});
-
-test('evidence distinguishes environment absence, permission blocks and unverified access', () => {
-  const required = ['read', 'edit', 'execute', 'shell'].map(action => ({ action, resource: '*' }));
-  const report = verifyAccess(required, [
-    { action: 'read', resource: '*', available: true, effect: 'allow' },
-    { action: 'edit', resource: '*', available: true, effect: 'deny' },
-    { action: 'execute', resource: '*', available: false, effect: 'allow' },
-  ]);
-  assert.equal(report.verdict, 'incomplete');
-  assert.deepEqual(report.operations.map(item => item.status), ['allowed', 'permission-blocked', 'unavailable', 'unverified']);
-  assert.equal(verifyAccess(required, required.map(item => ({ ...item, available: true, effect: 'allow' }))).verdict, 'pass');
-});
-
-test('only applicable granted environmental absences produce notices with remediation', () => {
-  const missing = { classification: 'unavailable', tool: 'CodeGraph', reason: 'MCP server unavailable', granted: true, applicable: true, remediation: 'Enable the CodeGraph MCP server.' };
-  const discards = [missing, ...['excluded', 'inapplicable', 'instruction-error'].map(classification => ({ ...missing, classification })),
-    { ...missing, granted: false }, { ...missing, applicable: false }, { ...missing, remediation: '' }, { level: '1a', reason: 'not available' }];
-  assert.deepEqual(missingNotices(discards), ['> Research tool unavailable: CodeGraph — MCP server unavailable. Enable the CodeGraph MCP server.']);
-  assert.equal(discards.length, 8, 'internal diagnostics are not discarded');
-  const result = spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/tool-access.js'), 'notices'], { input: JSON.stringify({ ladder_discards: discards }), encoding: 'utf8' });
-  assert.equal(result.status, 0);
-  assert.deepEqual(JSON.parse(result.stdout).notices, missingNotices(discards));
 });
 
 test('worker rendering keeps model/effort/variant seeds and native syntax', () => {

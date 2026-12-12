@@ -35,7 +35,7 @@ On any machine whose harness projections contain the stale `sai/instructions/pre
 
 ### Requirement: No repo source reintroduced (regression guard)
 
-The repository SHALL NOT contain a `sai/instructions/prereqs.md` source file after the change. This requirement guards an already-satisfied invariant — the repo-level duplicate was removed by the rename in commit `894122b` — and establishes no new behavior: the only canonical home for prerequisite content SHALL be the two halves under `sai/policies/` (composed through `sai/policies/prereqs.md`).
+The repository SHALL NOT contain a `sai/instructions/prereqs.md` source file after the change. This requirement guards an already-satisfied invariant — the repo-level duplicate was removed by the rename in commit `894122b` — and establishes no new behavior: no prerequisite content SHALL be reintroduced under `sai/instructions/`.
 
 #### Scenario: instructions path absent from repo
 

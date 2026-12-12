@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 39.8k; with every on-demand file: 84.7k. |
+| Size | Always loaded: 35.5k; with every on-demand file: 80.5k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -52,56 +52,53 @@ verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-rev
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 39.8k; with every on-demand file: 84.7k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 35.5k; with every on-demand file: 80.5k.
 
 Raw `fetch.js` output:
 
 ```text
-agents/budget-executor.md  (0.7k)
+agents/budget-executor.md  (0.6k)
   [skill] fetch
-  sai/policies/tool-access.md  (4.2k)
   sai/policies/executor-agent.md  (3.4k)
     sai/policies/worker-lifecycle.md  (17.1k)
     sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["agents/budget-executor.md (0.7k)"]
+    N0["agents/budget-executor.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/tool-access.md (4.2k)<br/>capability profile check"]
-        N3["policies/executor-agent.md (3.4k)<br/>executor contract"]
-        N4["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N2["policies/executor-agent.md (3.4k)<br/>executor contract"]
+        N3["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N7["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N8["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N9["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N10["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N11["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N6["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N7["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N0 --> N2
-    N0 --> N3
-    N3 --> N4
-    N3 --> N5
-    N5 --> N6
-    N5 -.->|"progress report to a step machine"| N7
-    N7 --> N8
-    N5 -.->|"saving a report as a routed worker"| N9
-    N5 -.->|"subagent operation or report receipt"| N10
-    N5 -.->|"dispatching a budget agent"| N11
+    N2 --> N3
+    N2 --> N4
+    N4 --> N5
+    N4 -.->|"progress report to a step machine"| N6
+    N6 --> N7
+    N4 -.->|"saving a report as a routed worker"| N8
+    N4 -.->|"subagent operation or report receipt"| N9
+    N4 -.->|"dispatching a budget agent"| N10
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N7,N8,N9,N10,N11 lazy
+    class N6,N7,N8,N9,N10 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

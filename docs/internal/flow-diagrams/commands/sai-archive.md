@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 118.2k; with every on-demand file: 189.9k. |
+| Size | Always loaded: 115.9k; with every on-demand file: 189.3k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -29,7 +29,7 @@ execute it.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-archive.md (0.7k)"]
+    subgraph WR["commands/{harness}/sai-archive.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name archive, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
@@ -62,7 +62,7 @@ and whose CLI archive succeeds at once creates no worker.
 
 ## 2. Ordinary route
 
-**Prompts:** Always loaded: 25.4k; with every on-demand file: 29.9k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 29.9k.
 
 ```mermaid
 flowchart TD
@@ -146,15 +146,15 @@ none is alive; it reads `git diff --cached` and returns the full message as its
 
 ## 4. The run: worker exchange and Direct Build route
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 47.2k.
+**Prompts:** Always loaded: 47.5k; with every on-demand file: 47.5k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
     participant C as /sai-archive<br/>archive/coordinator.md (19.8k)
     box rgba(37,99,235,0.12) Subagents
-        participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
+        participant A as sai-archive-worker<br/>archive/worker.md (12.7k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (14.9k)
     end
     opt content failure with a cited header (once)
         C->>C: transfer.js open · guard snapshot
@@ -204,17 +204,16 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 118.2k; with every on-demand file: 189.9k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 189.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 10 conditional, 3 skills, 0 unresolved, 189.8k chars
-commands/sai-archive.md  (0.7k)
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 189.5k chars
+commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.8k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
+    sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
@@ -222,12 +221,11 @@ commands/sai-archive.md  (0.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/prereqs-paths.md  (0.8k)
     sai/commands/archive/instructions.md  (3.6k)
       sai/policies/issue-origin-preservation.md  (3.7k)
         ? sai/policies/stage-machine-documents.md  (10.0k)
@@ -235,86 +233,88 @@ commands/sai-archive.md  (0.7k)
       sai/policies/command-execution.md  (5.1k)
     sai/policies/scenario-preservation.md  (3.2k)
     sai/policies/no-commit-guard.md  (11.2k)
+    sai/policies/chat-language.md  (3.0k)
     sai/policies/change-picker.md  (4.6k)
     sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
+    ? sai/policies/tool-results.md  (2.9k)
     ? sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
-      ? sai/policies/opencode-dispatch.md  (6.8k)
+      ? sai/policies/opencode-dispatch.md  (6.7k)
     ? sai/commands/archive/archive-commit-gate.instructions.md  (4.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-archive.md (0.7k)"]
+    N0["commands/sai-archive.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/archive/coordinator.md (19.8k)<br/>archive card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/remember.md (2.8k)<br/>standing session rules"]
-        N6["🔗 token-efficient-languages skill"]
-        N7["🔗 safe-operations skill"]
-        N8["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N9["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N17["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
-        N18["commands/archive/instructions.md (3.6k)<br/>archive plan tool"]
-        N19["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N21["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
-        N22["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N23["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
-        N24["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N25["policies/change-picker.md (4.6k)<br/>resolve the change name"]
-        N26["🔗 orchestration/workers/bindings/archive-worker.md (2.6k)<br/>binding: creates sai-archive-worker"]
-        N27["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["policies/remember.md (2.8k)<br/>standing session rules"]
+        N5["🔗 token-efficient-languages skill"]
+        N6["🔗 safe-operations skill"]
+        N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N16["commands/archive/instructions.md (3.6k)<br/>archive plan tool"]
+        N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N19["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
+        N20["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N21["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
+        N22["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
+        N23["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N24["policies/change-picker.md (4.6k)<br/>resolve the change name"]
+        N25["🔗 orchestration/workers/bindings/archive-worker.md (2.6k)<br/>binding: creates sai-archive-worker"]
+        N26["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N12["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N14["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N15["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N20["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N28["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N10["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N11["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N18["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N27["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N28["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N29["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
-        N30["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
+        N30["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N31["commands/archive/archive-commit-gate.instructions.md (4.4k)<br/>post-archive commit gate"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
     N2 --> N4
-    N2 --> N5
-    N5 --> N6
+    N4 --> N5
+    N2 --> N6
     N2 --> N7
-    N2 --> N8
-    N8 --> N9
-    N2 --> N10
-    N10 -.->|"progress report to a step machine"| N11
-    N11 --> N12
-    N10 -.->|"saving a report as a routed worker"| N13
-    N10 -.->|"subagent operation or report receipt"| N14
-    N10 -.->|"dispatching a budget agent"| N15
+    N7 --> N8
+    N2 --> N9
+    N9 -.->|"progress report to a step machine"| N10
+    N10 --> N11
+    N9 -.->|"saving a report as a routed worker"| N12
+    N9 -.->|"subagent operation or report receipt"| N13
+    N9 -.->|"dispatching a budget agent"| N14
+    N2 --> N15
     N2 --> N16
-    N2 --> N17
-    N2 --> N18
-    N18 --> N19
-    N19 -.->|"document registration, amendment, or export"| N20
+    N16 --> N17
+    N17 -.->|"document registration, amendment, or export"| N18
+    N2 --> N19
+    N19 --> N20
     N2 --> N21
-    N21 --> N22
+    N2 --> N22
     N2 --> N23
     N2 --> N24
     N2 --> N25
-    N2 --> N26
-    N26 --> N27
+    N25 --> N26
+    N2 -.->|"before an improvised hand-back"| N27
     N2 -.->|"before reading a tool result"| N28
     N2 -.->|"CLI content failure with a cited header"| N29
     N29 -.->|"route query answers opencode"| N30
     N2 -.->|"CLI archive succeeded"| N31
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13,N14,N15,N20,N28,N29,N30,N31 lazy
+    class N10,N11,N12,N13,N14,N18,N27,N28,N29,N30,N31 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

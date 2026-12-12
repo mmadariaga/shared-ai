@@ -33,7 +33,7 @@ The skill SHALL state that a `/sai-*` invocation runs only through its command f
 
 ### Requirement: Skill explains why loading matters
 
-The skill SHALL state that every behavior a SAI command has (prerequisite checks, budget routing, phase instructions, gates) comes from the chain its command file loads, so a task run without the file skips all of them.
+The skill SHALL state that every behavior a SAI command has (budget routing, phase instructions, gates) comes from the chain its command file loads, so a task run without the file skips all of them.
 
 #### Scenario: LLM understands consequence of skipping
 - **WHEN** the LLM considers skipping the command file

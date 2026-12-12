@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 18.6k; with every on-demand file: 72.6k. |
+| Size | Always loaded: 18.6k; with every on-demand file: 72.7k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -70,12 +70,12 @@ options: {label, value}[]
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 18.6k; with every on-demand file: 72.6k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 18.6k; with every on-demand file: 72.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 72.6k chars
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 72.7k chars
 sai/commands/implement/red-worker.md  (1.8k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
@@ -86,9 +86,9 @@ sai/commands/implement/red-worker.md  (1.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
 ```
 
 ```mermaid
@@ -106,9 +106,9 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N12["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N12["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N1 --> N2

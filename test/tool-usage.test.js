@@ -34,8 +34,6 @@ const TOOLS = [
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
-  { name: 'tool-access', file: 'sai/tools/tool-access.js', kind: 'text', subcommands: ['verify', 'notices'] },
-  { name: 'prereqs', file: 'sai/tools/prereqs.js', kind: 'text', subcommands: ['check'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
   { name: 'transfer', file: 'sai/tools/transfer.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'verify', 'materialize', 'accept', 'receive', 'status', 'watch', 'retire-handle', 'live', 'close'] },
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
@@ -88,9 +86,9 @@ const declarationOf = tool => {
   return loaded.get(tool.name);
 };
 
-test('E11 the fixed list names the 40 agent-facing tools', () => {
-  assert.equal(TOOLS.length, 40);
-  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 40);
+test('E11 the fixed list names the 38 agent-facing tools', () => {
+  assert.equal(TOOLS.length, 38);
+  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 38);
 });
 
 test('E11 every tool exports a usage declaration whose subcommands are the ones its parser accepts, and whose examples use only declared subcommands and flags', () => {
@@ -589,11 +587,6 @@ const PRODUCTION_CHECK = {
     else assert.equal(documents.prepareAttachOrigin(text, () => sampleDocument(documents)).ok, true);
   },
   'issue-precheck': ({ text }) => { require('../sai/tools/issue-precheck').checkIssue(text, { cwd: ROOT }); },
-  'tool-access': ({ subcommand, text }) => {
-    const result = require('../sai/tools/tool-access').parseRequest(subcommand, text);
-    if (subcommand === 'verify') assert.equal(result.verdict, 'pass');
-    else assert.equal(result.notices.length, 1);
-  },
   transfer: ({ subcommand, argv, text }) => {
     const transfer = require('../sai/tools/transfer');
     const { opts } = transfer.parseArgs(argv);

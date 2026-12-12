@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 47.4k; with every on-demand file: 95.3k. |
+| Size | Always loaded: 40.6k; with every on-demand file: 88.5k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -27,17 +27,17 @@ flowchart TD
     end
 ```
 
-`/sai-explore` adds a **two-phase startup** (`steps/explorer-dispatch.md`): the
-creation carries only a ready prompt; goal and contract go in the continuation.
+`/sai-explore` creates its explorers like any other dispatcher: the goal and
+the output contract travel in the creation message, with no ready handshake.
 
 ## Agent side
 
-**Prompts:** Always loaded: 15.4k; with every on-demand file: 15.4k.
+**Prompts:** Always loaded: 8.6k; with every on-demand file: 8.6k.
 
 ```mermaid
 flowchart TD
-    subgraph EA["policies/explore-agent.md (11.2k)"]
-        G["Goal + output contract"] --> TA["§ Tool-preference ladder<br/>tool-access.md (4.2k): granted tools only"]
+    subgraph EA["policies/explore-agent.md (8.6k)"]
+        G["Goal + output contract"] --> TA["§ Tool-preference ladder"]
         TA --> L1{"1. Codegraph<br/>1a MCP · 1b CLI"}
         L1 -->|"not available / no answer"| L2{"2. git grep"}
         L2 -->|"not available / no answer"| L3["3. Glob, Grep, direct reads"]
@@ -66,24 +66,23 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 47.4k; with every on-demand file: 95.3k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 40.6k; with every on-demand file: 88.5k.
 
 Raw `fetch.js` output:
 
 ```text
 agents/budget-explorer.md  (0.5k)
   [skill] fetch
-  sai/policies/explore-agent.md  (11.2k)
+  sai/policies/explore-agent.md  (8.6k)
     sai/policies/worker-lifecycle.md  (17.1k)
     sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
-    sai/policies/tool-access.md  (4.2k)
-    ? sai/policies/tool-results.md  (3.0k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
+    ? sai/policies/tool-results.md  (2.9k)
 ```
 
 ```mermaid
@@ -91,19 +90,18 @@ flowchart LR
     N0["agents/budget-explorer.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/explore-agent.md (11.2k)<br/>explorer contract"]
+        N2["policies/explore-agent.md (8.6k)<br/>explorer contract"]
         N3["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N11["policies/tool-access.md (4.2k)<br/>capability profile check"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N7["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N7["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N12["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N11["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2
@@ -115,10 +113,9 @@ flowchart LR
     N4 -.->|"saving a report as a routed worker"| N8
     N4 -.->|"subagent operation or report receipt"| N9
     N4 -.->|"dispatching a budget agent"| N10
-    N2 --> N11
-    N2 -.->|"before reading a tool result"| N12
+    N2 -.->|"before reading a tool result"| N11
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N9,N10,N12 lazy
+    class N6,N7,N8,N9,N10,N11 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

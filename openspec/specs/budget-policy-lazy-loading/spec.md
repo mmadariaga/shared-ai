@@ -28,13 +28,13 @@ The budget skill files SHALL NOT fetch `executor-agent.md`, `budget-agent.md`, o
 - **WHEN** the matching agent file is read
 - **THEN** it fetches that behavior policy
 
-### Requirement: Explorer startup rules load at the first explorer dispatch
-`sai/commands/explore/body.md` SHALL load the explorer two-phase startup rules through a conditional fetch of `sai/commands/explore/steps/explorer-dispatch.md` before the first pre-crystallization budget-explorer dispatch, and SHALL NOT restate those rules.
+### Requirement: Explore explorers start without a ready handshake
+`/sai-explore` explorers SHALL start without the ready handshake: the creation message SHALL carry the goal and the output contract that the `budget-explorer` skill of each harness defines, and `sai/commands/explore/body.md` SHALL load no explorer startup step file and restate no two-phase startup rule. The card SHALL load only the `budget-explorer` binding at load, and SHALL fetch the `budget-executor` binding conditionally before the first command-runner dispatch of pre-crystallization Explore. Routed workers SHALL keep their ready handshake.
 
-#### Scenario: Card defers the startup rules
+#### Scenario: Card loads only the explorer binding
 - **WHEN** `sai/commands/explore/body.md` is read
-- **THEN** it names the step file and restates no two-phase startup rule
+- **THEN** it fetches `skills/budget-explorer/SKILL.md` unconditionally, fetches `skills/budget-executor/SKILL.md` only through a conditional directive before the first command-runner dispatch, and names no `explorer-dispatch.md` step file
 
-#### Scenario: First explorer dispatch loads the rules
-- **WHEN** the main session is about to dispatch its first pre-crystallization budget explorer
-- **THEN** it fetches `sai/commands/explore/steps/explorer-dispatch.md`
+#### Scenario: First explorer dispatch carries the task
+- **WHEN** the main session dispatches its first pre-crystallization budget explorer
+- **THEN** the creation message carries the goal and the output contract, and no ready-only dispatch precedes it

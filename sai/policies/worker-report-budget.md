@@ -4,7 +4,7 @@
 
 ### Agent side
 
-A task opens with the line `--report-dir <absolute path>`, optionally followed by `--harness <claude|opencode>`: strip both, keep them for every later message, and pass the harness value as `--harness` to `transfer.js`. A dispatch with no task (a ready probe) needs neither line.
+A task opens with the line `--report-dir <absolute path>`, optionally followed by `--harness <claude|opencode>`: strip both, keep them for every later message, and pass the harness value as `--harness` to `transfer.js`.
 
 - **Missing line.** A task without `--report-dir` gets no work: reply with one line that names the missing line.
 - **Save.** Compose the complete result of the task's output contract, write it unchanged with the native file-write tool to `<report-dir>/<unique-name>.draft.md`, then run `node <transfer-path> put --note "save the helper report" --dir <report-dir> --path <unique-name>.md --exclusive --input-file <draft>` (`transfer.js`, resolved per `@sai/policies/tool-resolution.md`). A name that already exists makes `put` fail and changes nothing: save under another name, never over the old file. Every response, a continuation included, is a new file under a new name.

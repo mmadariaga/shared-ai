@@ -20,7 +20,7 @@ The change SHALL add `commands/claude/sai-worktree.md` and `commands/opencode/sa
 
 ### Requirement: Shared slimmed body and instruction
 
-The shared command body SHALL live at `sai/commands/worktree/body.md`, which both worktree wrappers fetch directly. It SHALL open directly with a `<TASK>` block (no Isolation Mode block and no clean-session wrapper line) that loads `sai/policies/verified-precondition-handback.md` and `sai/policies/public-chat.md`, runs the wrapper's capability-profile check through `sai/policies/tool-access.md` as its first step, fetches `sai/policies/obstacle-escalation.md` when a run stops on an error or an unexpected condition, loads safe-operations as its sole behaviour, and loads the phase instruction plus `sai/policies/remember.md` as instructions, alongside the instruction body at `sai/commands/worktree/instructions.md`. The body carries no budget fetch because the worktree flow dispatches no subagents.
+The shared command body SHALL live at `sai/commands/worktree/body.md`, which both worktree wrappers fetch directly. It SHALL open directly with a `<TASK>` block (no Isolation Mode block and no clean-session wrapper line) that loads `sai/policies/public-chat.md`, fetches `sai/policies/verified-precondition-handback.md` only before sending the user to another command because a precondition looks unmet, runs no capability-profile check, fetches `sai/policies/obstacle-escalation.md` when a run stops on an error or an unexpected condition, loads safe-operations as its sole behaviour, and loads the phase instruction plus `sai/policies/remember.md` as instructions, alongside the instruction body at `sai/commands/worktree/instructions.md`. The body carries no budget fetch because the worktree flow dispatches no subagents.
 
 #### Scenario: Body starts with the TASK block
 
@@ -31,7 +31,7 @@ The shared command body SHALL live at `sai/commands/worktree/body.md`, which bot
 
 - **WHEN** the shared body's `<TASK>` block is read
 - **THEN** it loads `@skills/safe-operations/SKILL.md` as its only behaviour and the worktree instruction plus `@sai/policies/remember.md` as instructions, with no `@skills/budget/SKILL.md` fetch
-- **AND** its other loads are the verified-precondition, public-chat, tool-access, and obstacle-escalation policies
+- **AND** its other loads are the public-chat, chat-language, and tool-resolution policies, plus the verified-precondition and obstacle-escalation policies on their conditions
 
 ### Requirement: Existing glob projections install the new files
 
@@ -43,12 +43,12 @@ The existing `claude-commands`, `opencode-commands`, `sai-commands`, and `sai-in
 
 ### Requirement: OpenSpec prerequisites omitted and the omission documented
 
-The `/sai-worktree` command SHALL NOT perform the OpenSpec prerequisite checks (the `openspec` binary in PATH, the `openspec/` directory, and `schema: sai-workflow` in `openspec/config.yaml`), because it neither reads nor writes `openspec/`, and the omission SHALL be documented in `AGENTS.md` so it is not later re-added. The same documentation SHALL also record that the command runs its whole state machine through `sai/tools/worktree.js` — the `inventory`, `create`, `index`, `remove`, and `delete-branch` sub-commands, always with `--json` and `--cwd` — and that the Create action performs one best-effort, non-fatal post-creation indexing step by printing the pre-announcement returned by `create`, then running `index <worktree-path>` and reporting a single one-line result, which likewise requires no OpenSpec prerequisites.
+The `/sai-worktree` command SHALL NOT perform any OpenSpec prerequisite check, because it neither reads nor writes `openspec/` and no command runs one, and `sai/commands/worktree/instructions.md` SHALL state that the command has no OpenSpec prerequisite. The same instruction file SHALL also record that the command runs its whole state machine through `sai/tools/worktree.js` — the `inventory`, `create`, `index`, `remove`, and `delete-branch` sub-commands, always with `--json` and `--cwd` — and that the Create action performs one best-effort, non-fatal post-creation indexing step by printing the pre-announcement returned by `create`, then running `index <worktree-path>` and reporting a single one-line result, which likewise requires no OpenSpec prerequisites.
 
 #### Scenario: Runs in a project without openspec
 - **WHEN** the command is invoked in a repository with no `openspec/` directory
 - **THEN** it functions normally, listing and managing worktrees, without halting on missing prerequisites
 
 #### Scenario: The exception is documented
-- **WHEN** `AGENTS.md` is read
-- **THEN** it names `/sai-worktree` alongside `sai-commit` as a command that works without the OpenSpec prerequisites, records its safe-operations wrapper count including the new wrapper, states that the command runs through `sai/tools/worktree.js` with its five sub-commands and the `--json` and `--cwd` flags, and documents the best-effort non-fatal indexing step as a pre-announcement returned by `create` followed by an `index <worktree-path>` call reported by exactly one one-line result whether it succeeds, the binary is absent, or it fails
+- **WHEN** `sai/commands/worktree/instructions.md` is read
+- **THEN** it states that the command has no OpenSpec prerequisite, states that the command runs through `sai/tools/worktree.js` with its five sub-commands and the `--json` and `--cwd` flags, and documents the best-effort non-fatal indexing step as a pre-announcement returned by `create` followed by an `index <worktree-path>` call reported by exactly one one-line result whether it succeeds, the binary is absent, or it fails

@@ -16,7 +16,7 @@ The hint SHALL be evaluated on the **recommended** command, not the emitting com
 
 The hint SHALL be single-sourced in the same shared instruction, card, or body file both harnesses fetch, so Claude Code and opencode print identical completion strings.
 
-The only emitting location that gains the hint under this requirement, because it recommends a fast-track-set command, is the `sai/commands/backfill/coordinator.md` terminal navigation (printed after validated artifacts are written), which recommends `/sai-archive {name}`. The `sai/commands/spec/coordinator.md` completion recommends `/sai-2-design {name}`, which accepts and ignores `--fast-track`, so it carries no hint.
+The only emitting location that gains the hint under this requirement, because it recommends a fast-track-set command, is the `sai/commands/backfill/coordinator.md` terminal navigation (printed after validated artifacts are written), which recommends `/sai-archive {name}`. The `sai/commands/spec/coordinator.md` completion recommends `/sai-2-design {name}`, which does not accept `--fast-track`, so it carries no hint.
 
 #### Scenario: Supported recommended command receives the hint
 

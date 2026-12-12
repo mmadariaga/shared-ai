@@ -1,9 +1,8 @@
 # Tool Execution Permissions
 
-Before executing a SAI tool, consult `@sai/policies/tool-access.md` for the
-active command or agent's required access. Capability profiles and assignments
-are executable data in `sai/install-manifest.json`, translated by
-`bin/capabilities.js`; native inventories are not maintained in this document.
+Capability profiles and assignments are executable data in
+`sai/install-manifest.json`, translated by `bin/capabilities.js`; native
+inventories are not maintained in this document.
 
 Copy selection stays first-existing-verbatim under
 `@sai/policies/tool-resolution.md`: project-local relative path first, then the
@@ -19,7 +18,6 @@ installed `sai/capability-requirements.json` for inspection and configuration,
 not silently applied to user settings.
 
 An unresolvable required tool or store/guard failure stops the phase naming the
-tried candidates. A missing validator never skips validation; missing
-prerequisites never continue as `verdict: pass`. Unattended routes cannot depend
+tried candidates. A missing validator never skips validation. Unattended routes cannot depend
 on an unanswered permission prompt. The existing consent and commit limits
 remain unchanged on both harnesses.

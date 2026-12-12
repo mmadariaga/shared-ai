@@ -7,31 +7,31 @@ TBD - created by archiving change retire-legacy-orchestration. Update Purpose af
 
 ### Requirement: Utility commands enter their card directly
 
-The Claude Code and opencode wrappers of `/sai-explore`, `/sai-retire-docs`, `/sai-status`, and `/sai-worktree` SHALL take the form of the goal-driven wrappers: the harness fetch skill, the `Required capability profile` line, then one fetch of `sai/commands/{name}/body.md` that forwards the InvocationEnvelope block. They SHALL NOT fetch a boot adapter or a `command-bootstrap.md`. The explore wrappers SHALL keep their `Receipt:` line and their harness `idea-list-render.md` load before the body fetch. The `commit`, `archive`, and `backfill` wrappers SHALL keep their existing direct form. No wrapper of either harness SHALL carry the retired clean-start line. Claude Code and opencode SHALL stay in parity.
+The Claude Code and opencode wrappers of `/sai-explore`, `/sai-retire-docs`, `/sai-status`, and `/sai-worktree` SHALL take the form of the goal-driven wrappers: the harness fetch skill, then one fetch of `sai/commands/{name}/body.md` that forwards the InvocationEnvelope block. They SHALL NOT fetch a boot adapter or a `command-bootstrap.md`, and SHALL carry no `Required capability profile` line. The explore wrappers SHALL keep their `Receipt:` line before the fetch skill. The `commit`, `archive`, and `backfill` wrappers SHALL keep their existing direct form. No wrapper of either harness SHALL carry the retired clean-start line. Claude Code and opencode SHALL stay in parity.
 
 #### Scenario: A utility wrapper fetches its body directly
 
 - **WHEN** `commands/claude/sai-status.md` or `commands/opencode/sai-status.md` is read
-- **THEN** its body is the harness fetch skill, the capability-profile line, `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the envelope, with no boot adapter or `command-bootstrap.md` fetch and no clean-start line
+- **THEN** its body is the harness fetch skill, `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the envelope, with no capability-profile line, no boot adapter or `command-bootstrap.md` fetch, and no clean-start line
 
-#### Scenario: The explore wrapper keeps its harness-specific load
+#### Scenario: The explore wrapper keeps its receipt line
 
 - **WHEN** either harness's `sai-explore.md` wrapper is read
-- **THEN** it carries the `Receipt:` line first, then the fetch skill, the capability-profile line, the harness `idea-list-render.md` load, and the `sai/commands/explore/body.md` fetch, with no clean-start line
+- **THEN** it carries the `Receipt:` line first, then the fetch skill and the `sai/commands/explore/body.md` fetch, with no capability-profile line and no clean-start line
 
 ### Requirement: Utility cards carry the loads the boot adapter provided
 
-The body cards `sai/commands/{explore,retire-docs,status,worktree}/body.md` SHALL each load, besides `sai/policies/verified-precondition-handback.md`, the shared `sai/policies/public-chat.md`; SHALL run, as their first step, the wrapper's capability-profile check through `sai/policies/tool-access.md`, so a missing required tool is reported as before; and SHALL fetch `sai/policies/obstacle-escalation.md` and close the stop with its § Escalate to the user when a run stops on an error or an unexpected condition. The explore card SHALL run its `prereqs.js` check right after the capability-profile check and before every remaining step. `/sai-retire-docs`, `/sai-status`, and `/sai-worktree` SHALL otherwise behave as before, reading the request from the wrapper's `arguments_value`.
+The body cards `sai/commands/{explore,retire-docs,status,worktree}/body.md` SHALL each load the shared `sai/policies/public-chat.md`; SHALL fetch `sai/policies/verified-precondition-handback.md` only before sending the user to another command because a precondition looks unmet; and SHALL fetch `sai/policies/obstacle-escalation.md` and close the stop with its § Escalate to the user when a run stops on an error or an unexpected condition. No card SHALL run a capability-profile check or an OpenSpec prerequisite check: a denied or absent tool surfaces at first use and `sai/policies/obstacle-escalation.md` § Permission denial handles it. `/sai-retire-docs`, `/sai-status`, and `/sai-worktree` SHALL otherwise behave as before, reading the request from the wrapper's `arguments_value`.
 
-#### Scenario: A utility card checks its capability profile first
+#### Scenario: A utility card runs no capability check
 
 - **WHEN** `sai/commands/worktree/body.md` is read
-- **THEN** it fetches `sai/policies/public-chat.md`, names the `sai/policies/tool-access.md` capability-profile check as its first step, and fetches `sai/policies/obstacle-escalation.md` for a stop on an error or an unexpected condition
+- **THEN** it fetches `sai/policies/public-chat.md`, names no capability-profile check, and fetches `sai/policies/obstacle-escalation.md` for a stop on an error or an unexpected condition
 
-#### Scenario: Explore orders its prerequisite check after the capability check
+#### Scenario: Explore runs no prerequisite check
 
 - **WHEN** `sai/commands/explore/body.md` is read
-- **THEN** the `prereqs.js` check runs right after the capability-profile check and before every remaining step
+- **THEN** it runs no `prereqs.js` check and no capability-profile check before its load
 
 ### Requirement: Legacy orchestration surfaces are deleted
 

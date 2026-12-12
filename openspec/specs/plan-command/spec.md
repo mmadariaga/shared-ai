@@ -56,14 +56,14 @@ When both segments completed, or the spec segment counted as done and the design
 - **WHEN** both segments of a `/sai-plan` run complete
 - **THEN** the planning report closes with the `Plan done in openspec/changes/{name}/.` line naming `/sai-build {name}` with its publication flag, any publication of a `yes` answer has already run, the planning run closes, and no implementation is dispatched.
 
-### Requirement: Plan commands accept and ignore fast-track and supervised
+### Requirement: Plan commands do not accept fast-track or supervised
 
-`/sai-1-spec`, `/sai-2-design`, and `/sai-plan` SHALL drop every `--fast-track` and `--supervised` token from their invocation, activate nothing from them, and print no fast-track banner. `/sai-2-design` SHALL NOT be listed among the commands that parse `--fast-track` in `sai/policies/fast-track-flag.md`.
+`/sai-1-spec`, `/sai-2-design`, and `/sai-plan` SHALL NOT take `--fast-track` or `--supervised` out of their invocation: each token SHALL fall under the command's ordinary argument rules, activate nothing, and print no fast-track banner. `/sai-2-design` SHALL NOT be listed among the commands that parse `--fast-track` in `sai/policies/fast-track-flag.md`.
 
-#### Scenario: fast-track is ignored
+#### Scenario: fast-track is an unknown design option
 
 - **WHEN** `/sai-2-design {name} --fast-track` is invoked
-- **THEN** the token is dropped, no `> FAST-TRACK MODE ACTIVE` banner is printed, and the run behaves as without the token
+- **THEN** no `> FAST-TRACK MODE ACTIVE` banner is printed and the run ends with its unknown-option message, writing nothing
 
 ### Requirement: /sai-plan resolves its publication answer at the start of the run
 

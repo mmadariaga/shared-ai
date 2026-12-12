@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 49.1k; with every on-demand file: 94.0k. |
+| Size | Always loaded: 44.8k; with every on-demand file: 91.6k. |
 | Card | `sai/commands/commit/worker.md` → `sai/commands/commit/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/commit-worker.md` |
 | Dispatched by | [`/sai-commit`](../commands/sai-commit.md) (Start step 3) |
@@ -18,7 +18,7 @@ repository file, and never commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.2k; with every on-demand file: 18.2k.
+**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
 
 ```mermaid
 flowchart TD
@@ -36,7 +36,7 @@ flowchart TD
         S6 -->|no| DECL["completed: message ready to copy, nothing committed"]
     end
     STOP & DONE & DECL --> PUT
-    subgraph WK["commit/worker.md (2.9k)"]
+    subgraph WK["commit/worker.md (3.0k)"]
         PUT>"§ Result<br/>transfer.js put --exclusive → {path, sha256} + warming"]
     end
 ```
@@ -53,60 +53,60 @@ commit gate cites Step 1's sensitive-file heuristic. **§ Git:** read-only git,
 
 ## Load tree
 
-Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 49.1k; with every on-demand file: 94.0k.
+Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 44.8k; with every on-demand file: 91.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 5 conditional, 0 skills, 0 unresolved, 94.1k chars
-sai/commands/commit/worker.md  (2.9k)
-  sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/public-chat.md  (7.0k)
+graph: 1 entries, 13 nodes, 6 conditional, 0 skills, 0 unresolved, 91.8k chars
+sai/commands/commit/worker.md  (3.0k)
+  sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/stage-machine.md  (12.7k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.3k)
+    ? sai/policies/worker-report-budget.md  (5.2k)
   sai/commands/commit/instructions.md  (5.1k)
     sai/policies/commit-rules.md  (10.2k)
+  ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/commit/worker.md (2.9k)"]
+    N0["commands/commit/worker.md (3.0k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N2["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N3["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N11["commands/commit/instructions.md (5.1k)<br/>commit message steps"]
-        N12["policies/commit-rules.md (10.2k)<br/>commit message rules"]
+        N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N10["commands/commit/instructions.md (5.1k)<br/>commit message steps"]
+        N11["policies/commit-rules.md (10.2k)<br/>commit message rules"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N7["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N5["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N6["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N7["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
+        N8["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N9["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N12["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1
     N0 --> N2
-    N0 --> N3
-    N3 --> N4
-    N0 --> N5
-    N5 -.->|"progress report to a step machine"| N6
-    N6 --> N7
-    N5 -.->|"saving a report as a routed worker"| N8
-    N5 -.->|"subagent operation or report receipt"| N9
-    N5 -.->|"dispatching a budget agent"| N10
-    N0 --> N11
-    N11 --> N12
+    N2 --> N3
+    N0 --> N4
+    N4 -.->|"progress report to a step machine"| N5
+    N5 --> N6
+    N4 -.->|"saving a report as a routed worker"| N7
+    N4 -.->|"subagent operation or report receipt"| N8
+    N4 -.->|"dispatching a budget agent"| N9
+    N0 --> N10
+    N10 --> N11
+    N0 -.->|"before an improvised hand-back"| N12
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N9,N10 lazy
+    class N5,N6,N7,N8,N9,N12 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -58,6 +58,60 @@ test('CLI: spawn derives deterministic UUIDv4 from key (E3)', () => {
   cleanup([json1.id]);
 });
 
+test('CLI: spawn --reset puts the named machines back at their initial state in one call', () => {
+  const key = `spawn-reset-${process.pid}-${Date.now()}`;
+  const ids = [];
+  try {
+    const opened = JSON.parse(runCli(['spawn', '--key', key]).stdout);
+    ids.push(opened.id);
+    const moved = JSON.parse(invokeCommand('emit', opened.id, 'explore-idea@1', JSON.stringify({ intent: 'poc-lane' })).stdout);
+    assert.equal(moved.stage, 'poc-lane');
+    const before = JSON.parse(fs.readFileSync(sessionFile(opened.id), 'utf8')).stateByMachine['explore-idea@1'];
+
+    const result = runCli(['spawn', '--key', key, '--reset', 'explore-idea@1', '--reset', 'explore-slice@1']);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const { received_at: resetAt, ...resetPayload } = JSON.parse(result.stdout);
+    assert.ok(resetAt);
+    assert.deepEqual(resetPayload, { id: opened.id, reset: ['explore-idea@1', 'explore-slice@1'] });
+    const stored = JSON.parse(fs.readFileSync(sessionFile(opened.id), 'utf8')).stateByMachine;
+    assert.equal(stored['explore-idea@1'].rev, before.rev + 1);
+    assert.equal(stored['explore-idea@1'].lastEventId, '');
+    const status = JSON.parse(invokeCommand('emit', opened.id, 'explore-idea@1', JSON.stringify({ intent: 'status' })).stdout);
+    assert.equal(status.stage, 'explore-change');
+
+    const recovery = runCli(['spawn', '--key', key]);
+    const { received_at: recoveryAt, ...recoveryPayload } = JSON.parse(recovery.stdout);
+    assert.deepEqual(recoveryPayload, { id: opened.id });
+  } finally {
+    cleanup(ids);
+  }
+});
+
+test('CLI: spawn --reset keeps the session fields outside the reset machines', () => {
+  const key = `spawn-reset-fields-${process.pid}-${Date.now()}`;
+  const ids = [];
+  try {
+    const opened = JSON.parse(runCli(['spawn', '--key', key]).stdout);
+    ids.push(opened.id);
+    const file = sessionFile(opened.id);
+    const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ ...stored, blocks: { demo: { hash: 'h', text: 't' } } }));
+    assert.equal(runCli(['spawn', '--key', key, '--reset', 'explore-slice@1']).exitCode, 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).blocks, { demo: { hash: 'h', text: 't' } });
+  } finally {
+    cleanup(ids);
+  }
+});
+
+test('CLI: spawn --reset with an unknown machine writes nothing and fails', () => {
+  const key = `spawn-reset-unknown-${process.pid}-${Date.now()}`;
+  const result = runCli(['spawn', '--key', key, '--reset', 'no-such-machine@1']);
+  assert.equal(result.exitCode, 1);
+  assert.equal(JSON.parse(result.stdout).error, 'UNKNOWN_MACHINE');
+  assert.equal(JSON.parse(result.stdout).id, undefined);
+  assert.equal(runCli(['spawn', '--key', key, '--reset']).exitCode, 2);
+});
+
 test('CLI: spawn without key returns exit code 2', () => {
   const result = invokeCommand('spawn');
   assert.equal(result.exitCode, 2, 'spawn without key should fail with exit code 2');

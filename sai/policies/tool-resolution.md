@@ -26,7 +26,7 @@ begins with `sai/`, `commands/`, or `skills/`: a bare `bin/...` subpath is
 rejected by the fetch scope.
 
 - `sai/tools/<name>` for a tool of `sai/tools/` (substitute the concrete file
-  name for `<name>`, for example `prereqs.js`, `change-picker.js`, `commit.js`,
+  name for `<name>`, for example `change-picker.js`, `commit.js`,
   `check-delta-headers.js`, `worker-report-validator.js`, `to-pr.js`,
   `file-manifest.js`, `transfer.js`, `temp-root.js`, `change-telemetry.js`,
   `dispose-shells.js`).

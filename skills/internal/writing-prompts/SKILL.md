@@ -7,7 +7,7 @@ description: Write and revise shared-ai prompts to this repository's single prom
 
 ## Prerequisite
 
-Load the `writing-for-agents` skill with the skill tool before you draft or change a prompt. When the skill is unavailable, install it with the command from `docs/skills.md`:
+Load the `writing-for-agents` skill with the skill tool before you draft or change a prompt; this page adds only what is specific to this repository. When the skill is unavailable, install it with the command from `docs/skills.md`:
 
 ```bash
 npx skills@latest add mattpocock/skills --skill writing-for-agents
@@ -15,13 +15,17 @@ npx skills@latest add mattpocock/skills --skill writing-for-agents
 
 When installation is not possible, continue with this page alone after one notice.
 
+Load the `budget` skill with the skill tool as well, before the first lookup: a migration reads many cards, policies, and tests, and the budget agents do that reading and the verbose test runs so your own session keeps only the conclusions.
+
 ## Objective and completion criterion
 
-A prompt states one objective: the behavior it must produce. It opens with that objective and a completion criterion a reader can check, and it closes with its output contract.
+A prompt states one objective: the behavior it must produce, and why. Every card and every step opens with its objective, its reason, and a completion criterion a reader can check, and it closes with its output contract, where the model gives the most attention.
 
-An objective names the outcome, not the activity. A completion criterion names a command, an exit status, or an observable state:
+An objective names the outcome, not the activity. A completion criterion names a command, an exit status, or an observable state; a tool verdict is the strongest form:
 
 > Done when `node sai/tools/validate-backfill-drafts.js validate --input-file <draft-set.json>` exits successfully and its JSON contains `"ok": true`. The input file is the draft-set input described by the tool's help.
+
+Write numbered steps only when their order matters or every one of them must run; elsewhere the objective and the completion criterion carry the work.
 
 ## Coverage
 
@@ -35,31 +39,45 @@ A format a prompt defines is closed: exact headings, exact field names, exact or
 
 Each statement appears once. Point to the single source rather than copying it: a skill with the skill tool, a policy or step with `Fetch @`, a tool by its path.
 
-A format owned by a tool lives in the tool. When you introduce or change one, update the example in the tool's `--help` and test that example with the validator. A prompt names the tool and does not copy the example.
+A format owned by a tool lives in the tool, and its validator is the single source of truth. When you introduce or change one, update the example in the tool's `--help`, with placeholders where real values would go, and add a test that passes that example through the validator so it cannot drift. A prompt names the tool and its `--help` and does not copy the example.
+
+Whoever writes an input that a tool validates runs that validator on it before handing it on.
 
 ## Minimal instructions
 
-Keep an instruction only when it changes the model's default behavior or blocks a known failure; delete an instruction that restates the default. Every kept rule carries its reason and its applicability condition, so a later reader can tell when it applies.
+Keep an instruction only when it changes the model's default behavior; delete an instruction that restates the default. Keep a guardrail even when it looks obvious, because it blocks a known failure. Every kept rule carries its reason and its applicability condition, so a later reader can tell when it applies.
 
-Write short, direct sentences and use typography for emphasis, never uppercase words.
+Prefer a criterion the agent can apply over a fixed prohibition: "match the comment density of the surrounding code" rather than "write no comments".
+
+Write short, direct sentences in a plain tone, and use typography for emphasis, never uppercase words.
 
 ## Inline, deferred, or subagent
 
 Place inline what every branch needs. Place what only some branches need behind a `Fetch?` pointer that names the target and the conditions for loading it.
 
-Run a stateful sequence through the Stage Machine (`sai-state`) so prose does not track transitions.
+Run a stateful sequence through the Stage Machine (`sai-state`) so prose does not track transitions: the agent sees only the current step, reached through the Next Pointer in `next.follow`.
+
+Delegate to a subagent when only the result matters, the task is understandable without further context, and the report can return as a file reference.
 
 For a subagent handoff, the prompt names the applicable artifact validator and the existing report field that permits its command and result. The subagent runs the validator before delivery and records that evidence in the named field. If a validator applies but no field permits its evidence, flag the gap when drafting the handoff and leave the report schema and final message unchanged.
 
-The subagent's final message is the report reference `{path, sha256}`, plus a `warming:` line only when the transport contract calls for it. The coordinator checks the receipt with `sai/tools/transfer.js accept` or `sai/tools/transfer.js receive`. If a domain validator applies, the coordinator re-runs the named validator without rereading the work; otherwise the receipt check suffices.
+The subagent's final message is the report reference `{path, sha256}`, plus a `warming:` line only when the transport contract calls for it. The coordinator checks the receipt with `sai/tools/transfer.js accept` or `sai/tools/transfer.js receive`. If a domain validator applies, the coordinator re-runs the named validator without rereading or redoing the work; otherwise the receipt check suffices. When the coordinator needs a check that no validator performs, turn that check into a validator first, because a manual check duplicates the worker's work.
+
+Batch deterministic work into a single tool call: fewer calls beat more prose. Create a narrow tool when it enforces a limit (it validates, signs, or refuses to proceed) or when evidence shows it helps; a general command covers the rest.
 
 ## Diagram or prose
 
-- Use ASCII indentation for trees.
-- Use Mermaid for a graph with a decision or several actors.
-- Use prose for rules.
+The shape of the content decides, not its complexity:
 
-Add one why-bullet to each non-obvious diagram decision.
+| Content | Format |
+|---|---|
+| Tree: one root, no cycles, no conditions on its edges | ASCII indentation |
+| Graph with a decision, a conditional edge, a loop back, or several actors | Mermaid |
+| Rules, exceptions, ambiguous order | Prose |
+
+Draw arrows only in Mermaid; ASCII carries indentation alone. Inside a card, a stateful flow is a Stage Machine, not a diagram.
+
+Under a diagram, add one why-bullet per decision it justifies, naming the node or edge, only when the reason is not visible in the drawing.
 
 ```
 skills/
@@ -81,4 +99,4 @@ When a prompt names a concept defined in `GLOSSARY.md`, use the glossary's exact
 
 ## Output contract
 
-Deliver the prompt once it satisfies every applicable rule above.
+Deliver the prompt once it satisfies every applicable rule above and `npm test` passes in full.

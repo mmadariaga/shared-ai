@@ -12,14 +12,7 @@ Every task carries an output contract: the exact fields expected, a hard length 
 
 Fetch `@sai/policies/worker-report-transport.md` and follow its § Budget agents, agent side, for every task that carries a goal: the task's first line is `--report-dir <path>` (optionally followed by `--harness <name>`), the complete response of the output contract, `ladder_discards`, `out_of_root_requests`, and `warming` included, is the saved file, and your reply is its `{path, sha256}` and the `warming` line only. The saved file is your verbatim response: nothing rewrites it afterwards. A task without the `--report-dir` line gets no research.
 
-A dispatch that carries no goal is a ready probe: return exactly `event: ready` with empty `changed_files` and do no research. The goal and output contract arrive in the next message, and every rule below applies from then on.
-
 ## Tool-preference ladder
-
-After goal disclosure, Fetch `@sai/policies/tool-access.md` and check your declared
-profile. Consider only profile-granted tools at every ladder level, including
-web research and Code Mode's auxiliary grant. An excluded level is not a missing
-runtime tool. Do not use an ungranted shell command to detect availability.
 
 Research tools, in fixed order:
 
@@ -37,51 +30,17 @@ You detect availability yourself, in your own session: the caller runs no probe,
 
 ## Ladder level discard logging
 
-`ladder_discards` is an array of objects with `level`, `reason`, and the
-classification fields below, one per level skipped without an attempt,
-emitted again in every execution segment. Each reason is one plain phrase:
+`ladder_discards` is an array of objects with `level` and `reason`, one per
+level skipped without an attempt, emitted again in every execution segment.
+Each reason is one plain phrase:
 
 - Level 1a: `codegraph MCP tool not available`.
 - Level 1b: `codegraph binary not on PATH`, or `shell unavailable`.
+- Level 1 with no project index: `codegraph index missing`; never initialize an index yourself.
 - Level 2: `shell unavailable`, `git not on PATH`, or `working tree not a git repository`.
 - Levels 1 and 2 on a documentation or known-file query: `not applicable for this query type`.
-- Plus `excluded by capability profile`, `required permission denied`, and the
-  `caller prescribed <tool>` and `shell operation refused: <description>`
-  entries above. Web research uses the same classification when a granted,
-  applicable web tool is absent.
-
-Each entry also carries `classification`, one of `unavailable`, `excluded`,
-`inapplicable`, or `instruction-error`. For an `unavailable` entry include
-`tool`, `granted: true`, `applicable: true`, and concrete `remediation`.
-Only observed environmental absence qualifies: a permission rejection is an
-instruction/access incompatibility, not absence. Keep all entries in the
-payload, including excluded tools, inapplicable queries, caller-prescribed
-tools, and refused shell operations. Missing project indexes are environmental
-unavailability for structural queries, with `codegraph init` as remediation;
-never initialize an index yourself.
-
-### Missing-tool notice presentation
-
-When Explore or Design consumes an explorer result, present once per result
-only entries classified `unavailable` with both `granted` and `applicable`
-equal to `true` and a non-empty `remediation`. Print an informational notice
-that gates nothing: `> Research tool unavailable: <tool> — <reason>. <remediation>`.
-Preserve all other diagnostics internally, without presenting them as missing
-tools. A legacy reason-only entry is unclassified, not a missing-tool notice.
-
-Use `sai/tools/tool-access.js notices` with `--input-file <path>`, the file holding `{ladder_discards: [...]}`
-(structured input is an input file), to apply this filter deterministically, resolving the installed tool under
-`@sai/policies/tool-resolution.md` (Fetch that policy before invoking the
-helper). Print its `notices` in order; the input
-diagnostics remain part of the research result. The explorer itself does not
-run this helper: presentation belongs to the consumer.
-
-For CodeGraph MCP, guidance names configuring/enabling the CodeGraph server in
-the active harness and reconnecting it; for its CLI, installing CodeGraph and
-adding it to PATH; for shell, enabling the harness's shell tool; for Git,
-installing Git and adding it to PATH. A non-repository query is inapplicable,
-not a missing Git tool. For web tools, guidance names enabling the active
-harness's web fetch/search integration.
+- Plus `required permission denied`, and the `caller prescribed <tool>` and
+  `shell operation refused: <description>` entries above.
 
 ## Decision-record index
 

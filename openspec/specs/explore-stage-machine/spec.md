@@ -279,11 +279,11 @@ The `explore-idea` machine SHALL carry `poc-lane` as a conditional stage positio
 
 ### Requirement: Explore spawns its session at the end of the load
 
-`/sai-explore` SHALL run `sai-state spawn --key <stable-key>` per `@sai/policies/stage-machine.md` as the final step of its load, after the instruction loads and before the `## Run` section of `sai/commands/explore/body.md`, and SHALL retain the returned `id` as the load receipt's session id. The spawn SHALL run on every explore load, including loads that never reach a stage event.
+`/sai-explore` SHALL run `sai-state spawn --key <stable-key>` per `@sai/policies/stage-machine.md` as the final step of its load, after the instruction loads and before the `## Run` section of `sai/commands/explore/body.md`, and SHALL retain the returned `id` as the load receipt's session id. The spawn SHALL run on every explore load, including loads that never reach a stage event. An invocation turn SHALL run it as one call carrying `--reset explore-idea@1 --reset explore-slice@1 --reset direct-build-run@1`; a recovery load SHALL run it without `--reset`. No prerequisite check SHALL precede the load.
 
 #### Scenario: Spawn closes the load
 
-- **WHEN** `/sai-explore` is invoked and the prerequisite check passes
+- **WHEN** `/sai-explore` is invoked
 - **THEN** the instruction loads complete, `sai-state spawn` runs as the last load step, and its returned id is kept as the receipt's session id before the user's request is handled
 
 ### Requirement: Stage events emit on the load receipt id

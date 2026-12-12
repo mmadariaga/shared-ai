@@ -241,6 +241,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0259 — The expert reviewer owns Direct Build code review with bounded feedback rounds](./0259-expert-owns-direct-build-review-with-bounded-feedback-rounds.md) — Supersedes 0251 (review-ownership clauses)
 - [0260 — The expert writes the exclusion marks of deep-review findings under a scoped write set](./0260-expert-marks-deep-review-findings.md) — Scopes the expert's write set for deep-review (ADR 0244 exception)
 - [0266 — Replace the unattended Plan route with a Plan hand-off](./0266-explore-plan-handoff.md) — Refs 0159c, Refs 0222
+- [0267 — Retire the run-time access and OpenSpec preflights](./0267-retire-runtime-access-and-openspec-preflights.md) — Refs 0102
+- [0268 — Explorers start without a ready handshake](./0268-explore-explorers-start-without-a-ready-handshake.md) — **Amends** 0188, Refs 0202
+- [0269 — Explore's issue import is one tool call](./0269-explore-issue-import-is-one-tool-call.md) — Refs 0209a
+- [0270 — Only `/sai-archive` and `/sai-backfill` accept `--fast-track`](./0270-only-archive-and-backfill-accept-fast-track.md) — **Amends** 0199, **Amends** 0201
 
 ### `/sai-backfill`
 
@@ -404,6 +408,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0252b — Retire the clean-start line](./0252b-retire-the-clean-start-line.md)
 
 ---
+- [0267 — Retire the run-time access and OpenSpec preflights](./0267-retire-runtime-access-and-openspec-preflights.md) — Refs 0102
 
 ## Cross-cutting categories
 
@@ -526,6 +531,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0149a — Parameterized terminal_navigation binds two actions; no phase fork](./0149a-parameterized-terminal-navigation-two-actions.md) — Refs 0083, Refs 0148a
 - [0156 — Build injects apply fast-track unconditionally; composition owns the banner](./0156-build-unconditional-apply-fast-track-banner-ownership.md) — Refs 0153b, Refs 0048, Refs 0051, Refs ddr:0052
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
+- [0270 — Only `/sai-archive` and `/sai-backfill` accept `--fast-track`](./0270-only-archive-and-backfill-accept-fast-track.md) — **Amends** 0199, **Amends** 0201
 
 ### Commit authorization, staging & message rules
 
@@ -592,6 +598,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0250 — Install the expert review worker from a self-contained prompt](./0250-install-the-expert-review-worker-from-a-self-contained-prompt.md) — Refs 0242
 - [0256 — Load budget dispatch policies lazily at the first dispatch](./0256-budget-dispatch-policies-load-lazily-at-first-dispatch.md) — **Amends** 0131
 - [0264 — The expert worker owns finishing a draft](./0264-expert-worker-owns-finishing-a-draft.md) — **Amends** 0242, Refs 0259
+- [0268 — Explorers start without a ready handshake](./0268-explore-explorers-start-without-a-ready-handshake.md) — **Amends** 0188, Refs 0202
 
 ### Testability routing & RED → GREEN
 
@@ -754,6 +761,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0259](./0259-expert-owns-direct-build-review-with-bounded-feedback-rounds.md) | supersedes (review-ownership clauses) | [0251](./0251-review-the-direct-build-change-before-archive.md) |
 | [0260](./0260-expert-marks-deep-review-findings.md) | scopes (ADR 0244 write set) | [0244](./0244-build-expert-reviewer-writes-production-files-only.md) |
 | [0262](./0262-tests-do-not-pin-instruction-prose.md) | supersedes | [0149b](./0149b-structural-tests-co-land-with-instruction-sources.md) |
+| [0268](./0268-explore-explorers-start-without-a-ready-handshake.md) | amends | [0188](./0188-subagents-open-with-a-ready-handshake-and-live-per-role.md) |
+| [0270](./0270-only-archive-and-backfill-accept-fast-track.md) | amends | [0199](./0199-spec-and-design-leave-the-shared-orchestration.md) |
+| [0270](./0270-only-archive-and-backfill-accept-fast-track.md) | amends | [0201](./0201-merge-leaves-the-shared-orchestration.md) |
 
 ## Superseded ADRs (historical)
 
