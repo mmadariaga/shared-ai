@@ -130,7 +130,7 @@ The review language gate SHALL affect review chat output only. It SHALL NOT chan
 
 ### Requirement: The artifact-review gate reads no project setting
 
-The artifact-review language gate SHALL read no project setting and SHALL keep its normal question. Only the crystallization language gate, which inherits this gate's persistence rule, SHALL additionally read `explore.readyToProposeLanguage` as read-only input.
+The artifact-review language gate SHALL read no project setting and SHALL keep its normal question. Only the crystallization language gate, which is self-contained and inherits nothing from this gate, SHALL read `explore.readyToProposeLanguage` as read-only input.
 
 #### Scenario: Configured explore language does not answer an artifact review
 - **WHEN** `explore.readyToProposeLanguage` is configured and the user starts a non-English review of an OpenSpec artifact

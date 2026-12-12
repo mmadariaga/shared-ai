@@ -17,7 +17,7 @@ The shared crystallization close SHALL emit every change document and the ordere
 
 ### Requirement: Three mandatory decision-facet sections in the single-change Ready to Propose block
 
-The single-change `Ready to Propose` block emitted by `sai-explore` (`sai/commands/explore/steps/crystallization-protocol.md` item 5) SHALL include three new sections, inserted in this exact order between `**Capabilities in scope**` and `**Key constraints**`:
+The single-change `Ready to Propose` block emitted by `sai-explore` (`sai/commands/explore/steps/crystallization-protocol.md` **Single change**) SHALL include three new sections, inserted in this exact order between `**Capabilities in scope**` and `**Key constraints**`:
 
 1. `**Decisions & Rationale**`
 2. `**Alternatives Considered**`
@@ -56,9 +56,9 @@ The single-change `Ready to Propose` block emitted by `sai-explore` SHALL includ
 
 ### Requirement: Sliced-feature protocol preserves existing sections while adding Edge Cases
 
-The sliced-feature `Ready to Propose` blocks emitted by `sai-explore` (`sai/commands/explore/steps/crystallization-protocol.md` item 6) SHALL preserve every existing block section, field, ordering, and language-gate invariant, and SHALL add only the dedicated `**Edge Cases**` section required by the `explore-handoff-edge-cases` capability. The `**Edge Cases**` section SHALL follow `**Key constraints**`, use the one agreed list mechanically partitioned by slice, and emit `- None` when no case is attributed to that slice.
+The sliced-feature `Ready to Propose` blocks emitted by `sai-explore` (`sai/commands/explore/steps/crystallization-protocol.md` **Sliced set**) SHALL preserve every existing block section, field, ordering, and language-gate invariant, and SHALL add only the dedicated `**Edge Cases**` section required by the `explore-handoff-edge-cases` capability. The `**Edge Cases**` section SHALL follow `**Key constraints**`, use the one agreed list mechanically partitioned by slice, and emit `- None` when no case is attributed to that slice.
 
-The companion `explore-handoff-edge-cases` capability governs the same `**Edge Cases**` rendering for the single-change protocol (`sai/commands/explore/steps/crystallization-protocol.md` item 5). Together, this modified requirement and that companion requirement explicitly cover both single-change and sliced crystallization protocols.
+The companion `explore-handoff-edge-cases` capability governs the same `**Edge Cases**` rendering for the single-change protocol (`sai/commands/explore/steps/crystallization-protocol.md` **Single change**). Together, this modified requirement and that companion requirement explicitly cover both single-change and sliced crystallization protocols.
 
 #### Scenario: Per-slice blocks retain their existing fields and add Edge Cases
 
@@ -72,17 +72,17 @@ The companion `explore-handoff-edge-cases` capability governs the same `**Edge C
 
 ### Requirement: Close crystallization with selector
 
-`sai-explore` SHALL define one authoritative crystallization-turn close in `sai/commands/explore/steps/crystallization-protocol.md`. The single-change and sliced-feature items SHALL compose their blocks and reference that definition rather than restating its emission sequence. No inline proposal refusal path exists outside the shared close. The shared close SHALL run, in order: stage-TODO panel handling; the block emit that validates the composed block or blocks and records the ordered inventory; and printing the blocks exactly as sent. After a successful block emit, the close SHALL load the actual `next.follow` before printing. When no slice is active, that pointer SHALL load `route-selector.md`, whose optional actions SHALL start after the printed blocks and whose native picker SHALL wait until both actions finish or are explicitly skipped. When a slice remains active, its returned pointer SHALL remain authoritative and new optional questions SHALL wait until it closes. A later valid picker answer SHALL control whether Manual emits its handoff and recommendation; Plan and Direct Build SHALL not emit that handoff.
+`sai-explore` SHALL define one authoritative crystallization-turn close in `sai/commands/explore/steps/crystallization-protocol.md`. The single-change and sliced-feature items SHALL compose their blocks and reference that definition rather than restating its emission sequence. No inline proposal refusal path exists outside the shared close. The shared close SHALL run, in order: the `change-document.js check-set` check of the composed block or blocks; the block emit that validates them and records the ordered inventory; printing the blocks exactly as sent; and following the actual `next.follow` the successful emit returned. When no slice is active, that pointer SHALL load `route-selector.md`, whose optional actions SHALL start after the printed blocks and whose native picker SHALL wait until both actions finish or are explicitly skipped. When a slice remains active, its returned pointer SHALL remain authoritative and new optional questions SHALL wait until it closes. A later valid picker answer SHALL control whether Manual emits its handoff and recommendation; Plan and Direct Build SHALL not emit that handoff.
 
 #### Scenario: single-change handoff uses the shared close
 
 - **WHEN** `sai-explore` composes the single-change `Ready to Propose` block in the same turn
-- **THEN** item 5 invokes the protocol-owned shared close, which handles the panel, records the inventory through the block emit, prints the block, and starts optional pre-route actions without starting a route
+- **THEN** the **Single change** paragraph invokes the protocol-owned shared close, which checks the block with `check-set`, records the inventory through the block emit, prints the block, and starts optional pre-route actions without starting a route
 
 #### Scenario: sliced output closes once after the final slice
 
 - **WHEN** `sai-explore` composes one `Ready to Propose` block per slice in the same turn
-- **THEN** item 6 invokes the protocol-owned shared close once for the complete ordered set, whose block emit extracts the names in display order and records the inventory once, with optional actions starting only after every block is printed and the picker waiting for their completion or explicit skip
+- **THEN** the **Sliced set** paragraph invokes the protocol-owned shared close once for the complete ordered set, whose block emit extracts the names in display order and records the inventory once, with optional actions starting only after every block is printed and the picker waiting for their completion or explicit skip
 
 #### Scenario: inline proposal refusal uses the shared close
 
@@ -104,10 +104,10 @@ The companion `explore-handoff-edge-cases` capability governs the same `**Edge C
 - **WHEN** a native picker answer resolves to Manual in a non-English conversation
 - **THEN** the post-Manual recommendation remains plain conversational text in the user language with `/sai-1-spec`, `/sai-2-design`, and `review-loop` verbatim in English
 
-#### Scenario: recommendation does not alter the block or the item-8 gate
+#### Scenario: recommendation does not alter the block or the crystallization language gate
 
 - **WHEN** the post-Manual closing recommendation is emitted
-- **THEN** the `Ready to Propose` block scaffolding and item-8 language-gate invariants stay unchanged with both literal tokens verbatim
+- **THEN** the `Ready to Propose` block scaffolding and crystallization language-gate invariants stay unchanged with both literal tokens verbatim
 
 ### Requirement: Sole edit target is sai/commands/explore/instructions.md
 

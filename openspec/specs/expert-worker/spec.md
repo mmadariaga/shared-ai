@@ -35,11 +35,11 @@ A `completed` report of the expert agent SHALL carry the closed `findings` list,
 
 ### Requirement: Document-mode expert pass
 
-The explore checkpoint SHALL take over every change document of the crystallized set in document mode: the coordinator SHALL export each document with its hash, and the worker SHALL verify each file against its hash before taking it over and SHALL return a corrected copy only when `change-document.js check` answers `ok: true` and `dispatchable: true`.
+The explore checkpoint SHALL take over every change document of the crystallized set in document mode: the coordinator SHALL export each document with its hash, and the worker SHALL verify each file against its hash before taking it over and SHALL return a corrected copy only when `change-document.js check-set`, run on the copy with `--slice` and `--cwd <project root>`, answers `ok: true` with the document dispatchable and an empty `references.missing`.
 
 #### Scenario: Corrected copy fails the document check
 
-- **WHEN** a corrected copy fails `change-document.js check`
+- **WHEN** a corrected copy fails `change-document.js check-set`
 - **THEN** the correction SHALL be discarded without amending the stored document, and the finding SHALL count as discarded in the closing report.
 
 ### Requirement: All-or-nothing verification of kept corrections

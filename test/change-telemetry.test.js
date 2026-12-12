@@ -22,6 +22,12 @@ const envelope = (name, args) => `Fetch the card.\n\nInvocationEnvelope:\n  comm
 
 const PART_COLUMNS = 'message_id text NOT NULL, session_id text NOT NULL, ordinal integer NOT NULL, type text NOT NULL, data text NOT NULL';
 
+// Both subcommands read `experimental.changeTelemetry` themselves: a scratch project turns it on (or writes `value`).
+function enableTelemetry(project, value = true) {
+  fs.mkdirSync(path.join(project, '.sai'), { recursive: true });
+  fs.writeFileSync(path.join(project, '.sai', 'settings.jsonc'), JSON.stringify({ experimental: { changeTelemetry: value } }));
+}
+
 // A scratch project, its opencode data home, and a builder for the database. `parts` creates the `session_part` table
 // of opencode v2.4.1 and stores the content of each request there (`data.content` stays empty); without it the
 // database has the legacy layout only.
@@ -30,6 +36,7 @@ function scratch({ parts = false } = {}) {
   const project = path.join(base, 'project');
   const data = path.join(base, 'data');
   fs.mkdirSync(path.join(project, 'openspec', 'changes', 'demo'), { recursive: true });
+  enableTelemetry(project);
   fs.mkdirSync(path.join(data, 'opencode'), { recursive: true });
   const env = { XDG_DATA_HOME: data };
   const file = path.join(data, 'opencode', 'opencode.db');
@@ -119,6 +126,7 @@ function claudeScratch() {
   const project = path.join(base, 'project');
   const config = path.join(base, 'config');
   fs.mkdirSync(path.join(project, 'openspec', 'changes', 'demo'), { recursive: true });
+  enableTelemetry(project);
   const folder = path.join(config, 'projects', project.replace(/[^A-Za-z0-9]/g, '-'));
   fs.mkdirSync(folder, { recursive: true });
   let seq = 0;
@@ -412,24 +420,60 @@ sqliteTest('claude and opencode executions share one telemetry.md: each section 
 const CLAUDE_ORIGIN = '11111111-1111-4111-8111-111111111111';
 const OTHER_CLAUDE = '22222222-2222-4222-8222-222222222222';
 
-test('claude explore-origin: the session itself is found when it holds a /sai-explore invocation, anything else is skipped (E9, E10)', () => {
+test('claude explore-origin: the session itself is appended when it holds a /sai-explore invocation, anything else leaves the list unchanged (E9, E10)', () => {
   const f = claudeScratch();
   try {
     f.command(f.root(CLAUDE_ORIGIN), CLAUDE_ORIGIN, 1, 'sai-explore', 'idea');
     f.command(f.root(OTHER_CLAUDE), OTHER_CLAUDE, 1, 'sai-plan', 'demo');
-    const run = session => main(['explore-origin', '--harness', 'claude', '--session', session], { env: f.env, cwd: f.project });
-    assert.deepEqual(run(CLAUDE_ORIGIN), { status: 0, payload: { outcome: 'found', session: CLAUDE_ORIGIN } });
-    assert.match(run(OTHER_CLAUDE).payload.reason, /holds no \/sai-explore invocation/);
+    const run = (session, extra = []) => main(['explore-origin', '--harness', 'claude', '--session', session, '--cwd', f.project, ...extra], { env: f.env });
+    assert.deepEqual(run(CLAUDE_ORIGIN), { status: 0, payload: { outcome: 'appended', value: `claude ${CLAUDE_ORIGIN}`, session: CLAUDE_ORIGIN } });
+    assert.deepEqual(run(CLAUDE_ORIGIN, ['--inherited', 'opencode ses_a, ses_b']).payload.value, `opencode ses_a, ses_b, claude ${CLAUDE_ORIGIN}`, 'an older prefix-less inherited entry stays as written');
+    const listed = run(CLAUDE_ORIGIN, ['--inherited', `opencode ses_a, claude ${CLAUDE_ORIGIN}`]).payload;
+    assert.equal(listed.outcome, 'unchanged');
+    assert.equal(listed.value, `opencode ses_a, claude ${CLAUDE_ORIGIN}`, 'no duplicate');
+    const other = run(OTHER_CLAUDE, ['--inherited', 'opencode ses_a']).payload;
+    assert.deepEqual([other.outcome, other.value, other.notice], ['unchanged', 'opencode ses_a', undefined]);
+    assert.match(other.reason, /holds no \/sai-explore invocation/);
     assert.match(run('33333333-3333-4333-8333-333333333333').payload.reason, /is not in the Claude Code transcripts/);
-    assert.match(main(['explore-origin', '--harness', 'claude', '--session', CLAUDE_ORIGIN], { env: { CLAUDE_CONFIG_DIR: path.join(f.base, 'elsewhere') }, cwd: f.project }).payload.reason, /No readable Claude Code transcript folder/);
+    assert.equal(run('33333333-3333-4333-8333-333333333333').payload.value, null, 'no session and no inherited list: omit the line');
+    assert.match(main(['explore-origin', '--harness', 'claude', '--session', CLAUDE_ORIGIN, '--cwd', f.project], { env: { CLAUDE_CONFIG_DIR: path.join(f.base, 'elsewhere') } }).payload.reason, /No readable Claude Code transcript folder/);
   } finally { f.close(); }
 });
 
-test('claude explore-origin: a session that is not a UUID is a usage error', () => {
-  for (const session of ['ses_x', '${CLAUDE_SESSION_ID}', 'not-a-uuid']) {
-    const { status, payload } = main(['explore-origin', '--harness', 'claude', '--session', session]);
-    assert.equal(status, 2, session);
-    assert.equal(payload.error.code, 'USAGE');
+test('claude explore-origin: a placeholder or non-UUID session appends nothing and returns a notice; the setting off leaves no trace', () => {
+  const f = claudeScratch();
+  try {
+    for (const session of ['${CLAUDE_SESSION_ID}', 'not-a-uuid', 'ses_x', null]) {
+      const args = ['explore-origin', '--harness', 'claude', '--cwd', f.project, '--inherited', 'opencode ses_a', ...(session === null ? [] : ['--session', session])];
+      const { status, payload } = main(args, { env: f.env });
+      assert.equal(status, 0, String(session));
+      assert.equal(payload.outcome, 'unchanged');
+      assert.equal(payload.value, 'opencode ses_a');
+      assert.match(payload.notice, /explore origin was not recorded/);
+    }
+    enableTelemetry(f.project, false);
+    const off = main(['explore-origin', '--harness', 'claude', '--session', '${CLAUDE_SESSION_ID}', '--cwd', f.project], { env: f.env }).payload;
+    assert.deepEqual([off.outcome, off.value, off.notice], ['unchanged', null, undefined]);
+    f.command(f.root(CLAUDE_ORIGIN), CLAUDE_ORIGIN, 1, 'sai-explore', 'idea');
+    const kept = main(['explore-origin', '--harness', 'claude', '--session', CLAUDE_ORIGIN, '--cwd', f.project, '--inherited', 'opencode ses_a'], { env: f.env }).payload;
+    assert.deepEqual([kept.outcome, kept.value], ['unchanged', 'opencode ses_a'], 'the setting off keeps the inherited list and appends nothing');
+    assert.match(kept.reason, /experimental\.changeTelemetry is not true/);
+  } finally { f.close(); }
+});
+
+test('explore-origin --help: the line format is stated, and the example output parses as an Explore origin value', () => {
+  const { status, payload } = main(['explore-origin', '--help']);
+  assert.equal(status, 0);
+  const notes = payload.notes.join('\n');
+  assert.match(notes, /<harness> <sessionID>\[, <harness> <sessionID>\.\.\.\]/);
+  assert.match(notes, /INVALID_EXPLORE_ORIGIN/);
+  const example = JSON.parse(notes.slice(notes.indexOf('Example output: ') + 'Example output: '.length).split('\n')[0]);
+  assert.deepEqual(Object.keys(example).sort(), ['outcome', 'session', 'value']);
+  const { parseExploreOrigin } = require('../sai/tools/change-document');
+  assert.deepEqual(parseExploreOrigin(example.value), ['11111111-1111-4111-8111-111111111111', example.session]);
+  for (const invocation of payload.examples) {
+    const args = require('../sai/tools/usage').exampleArguments(invocation);
+    assert.equal(require('../sai/tools/usage').check(require(TOOL).USAGE, args), null, invocation);
   }
 });
 
@@ -964,11 +1008,33 @@ test('usage errors exit 2 with their code and write nothing', () => {
 });
 
 test('the CLI prints one JSON line and exits 0 for a skipped collection', () => {
-  const result = spawnSync(process.execPath, [TOOL, 'collect', '--harness', 'claude', '--command', 'sai-build', '--change', 'demo', '--cwd', os.tmpdir(), '--status', 'completed'], { encoding: 'utf8' });
-  assert.equal(result.status, 0);
-  const lines = result.stdout.trim().split('\n');
-  assert.equal(lines.length, 1);
-  assert.deepEqual(JSON.parse(lines[0]), { outcome: 'skipped', reason: 'The change directory openspec/changes/demo/ was not found.' });
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'change-telemetry-cli-'));
+  try {
+    enableTelemetry(project);
+    const result = spawnSync(process.execPath, [TOOL, 'collect', '--harness', 'claude', '--command', 'sai-build', '--change', 'demo', '--cwd', project, '--status', 'completed'], { encoding: 'utf8' });
+    assert.equal(result.status, 0);
+    const lines = result.stdout.trim().split('\n');
+    assert.equal(lines.length, 1);
+    assert.deepEqual(JSON.parse(lines[0]), { outcome: 'skipped', reason: 'The change directory openspec/changes/demo/ was not found.' });
+  } finally { fs.rmSync(project, { recursive: true, force: true }); }
+});
+
+sqliteTest('collect reads experimental.changeTelemetry itself: off, absent, or unreadable is skipped and writes nothing', () => {
+  const f = planFixture();
+  try {
+    const file = path.join(f.project, 'openspec', 'changes', 'demo', 'telemetry.md');
+    for (const settings of ['{"experimental":{"changeTelemetry":false}}', '{}', '{ not json']) {
+      fs.writeFileSync(path.join(f.project, '.sai', 'settings.jsonc'), settings);
+      const result = collect(options(f), { env: f.env });
+      assert.equal(result.outcome, 'skipped', settings);
+      assert.match(result.reason, /experimental\.changeTelemetry is not true/);
+      assert.ok(!fs.existsSync(file), settings);
+    }
+    fs.rmSync(path.join(f.project, '.sai'), { recursive: true });
+    assert.equal(collect(options(f), { env: f.env }).outcome, 'skipped', 'no settings file');
+    enableTelemetry(f.project);
+    assert.equal(collect(options(f), { env: f.env }).outcome, 'written');
+  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
 // Exploration: the origin sessions listed in the change's .openspec.yaml.
@@ -1104,7 +1170,7 @@ sqliteTest('exploration: a session without a /sai-explore invocation is unavaila
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
-sqliteTest('explore-origin: a subagent session resolves to its explore root, anything else is skipped (E9)', () => {
+sqliteTest('explore-origin: a subagent session resolves to its explore root and is appended, anything else leaves the list unchanged (E9)', () => {
   const f = routeFixture();
   try {
     f.session('ses_helper', 'ses_spec', 'budget-explorer', 12);
@@ -1112,16 +1178,24 @@ sqliteTest('explore-origin: a subagent session resolves to its explore root, any
     f.invoke('ses_plain', 301, 'plan', 'other');
     f.session('ses_plain_child', 'ses_plain', 'budget-explorer', 302);
     f.db.close();
-    const run = session => main(['explore-origin', '--harness', 'opencode', '--session', session], { env: f.env });
-    assert.deepEqual(run('ses_helper'), { status: 0, payload: { outcome: 'found', session: 'ses_explore' } });
-    assert.deepEqual(run('ses_explore').payload, { outcome: 'found', session: 'ses_explore' });
+    const run = (session, extra = []) => main(['explore-origin', '--harness', 'opencode', ...(session ? ['--session', session] : []), '--cwd', f.project, ...extra], { env: f.env });
+    assert.deepEqual(run('ses_helper'), { status: 0, payload: { outcome: 'appended', value: 'opencode ses_explore', session: 'ses_explore' } });
+    assert.deepEqual(run('ses_explore', ['--inherited', `claude ${CLAUDE_ORIGIN}`]).payload, { outcome: 'appended', value: `claude ${CLAUDE_ORIGIN}, opencode ses_explore`, session: 'ses_explore' });
+    assert.equal(run('ses_helper', ['--inherited', 'opencode ses_explore']).payload.outcome, 'unchanged');
     assert.match(run('ses_plain_child').payload.reason, /root session ses_plain holds no \/sai-explore invocation/);
     assert.match(run('ses_unknown').payload.reason, /not in opencode\.db/);
+    const none = run(null, ['--inherited', 'opencode ses_a']).payload;
+    assert.deepEqual([none.outcome, none.value, none.notice], ['unchanged', 'opencode ses_a', undefined], 'no dispatched subagent: nothing appended, no notice');
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
-test('explore-origin: a missing or malformed session is a usage error', () => {
-  for (const args of [['explore-origin', '--harness', 'opencode'], ['explore-origin', '--harness', 'opencode', '--session', 'not a session'], ['explore-origin', '--harness', 'opencode', '--session', 'ses_a', '--cwd', '.']]) {
+test('explore-origin: a malformed opencode session, a malformed inherited list, or a missing --cwd is a usage error', () => {
+  for (const args of [
+    ['explore-origin', '--harness', 'opencode', '--session', 'not a session', '--cwd', '.'],
+    ['explore-origin', '--harness', 'opencode', '--session', 'ses_a'],
+    ['explore-origin', '--harness', 'opencode', '--session', 'ses_a', '--cwd', '.', '--inherited', 'nonsense'],
+    ['explore-origin', '--harness', 'claude', '--cwd', '.', '--inherited', 'claude ses_a'],
+  ]) {
     const { status, payload } = main(args);
     assert.equal(status, 2, args.join(' '));
     assert.equal(payload.error.code, 'USAGE');

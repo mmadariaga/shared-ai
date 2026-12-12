@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 115.9k; with every on-demand file: 173.4k. |
+| Size | Always loaded: 115.9k; with every on-demand file: 173.5k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 173.4k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 173.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.4k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.6k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.8k)
@@ -238,7 +238,7 @@ commands/sai-archive.md  (0.6k)
     sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
-    ? sai/policies/tool-results.md  (2.9k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
     ? sai/commands/archive/archive-commit-gate.instructions.md  (4.4k)
@@ -277,7 +277,7 @@ flowchart LR
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N18["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N27["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N28["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N28["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N29["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
         N30["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N31["commands/archive/archive-commit-gate.instructions.md (4.4k)<br/>post-archive commit gate"]

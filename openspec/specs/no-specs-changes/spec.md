@@ -68,27 +68,31 @@ When the received block declares `**Specs**: none — <reason>`, backfill, inclu
 - **THEN** the drafted `.openspec.yaml` carries no `skip_specs` key
 
 ### Requirement: Explore asks the no-specs question for a no-specs candidate
-On entry into `Crystallize`, after the slicing assessment and before the crystallization language gate, `/sai-explore` SHALL decide the `**Specs**` line of each block. A change or slice with no spec-level behavior, such as a pure refactor, tooling, or documentation change, is a no-specs candidate. For each candidate, and for each candidate slice in a sliced set, Explore SHALL ask once through the native picker with options `yes` and `no`, with a question that proposes a reason and states the consequence (no spec files and no delta sync at archive), and SHALL let the user edit the reason through the picker's free-text answer. Explore SHALL emit `**Specs**: none — <reason>` with the agreed reason only on a `yes` answer. For a change or slice that is not a candidate, Explore SHALL ask nothing and emit no `**Specs**` line. When the user asks for `**Specs**: none` on a change Explore did not judge a candidate, Explore SHALL state the same consequence and emit the line only after the user confirms.
+On entry into `Crystallize`, after the slicing assessment and before the crystallization language gate, `/sai-explore` SHALL decide the `Specs:` line of the `## Change` section of each change document. For each change, and each slice of a sliced set, Explore SHALL judge whether it has spec-level behavior; a pure refactor, tooling, or documentation change is the usual case without it, as a hint only. A change or slice is a no-specs candidate only when Explore recommends no specs for it. For each candidate, Explore SHALL ask once through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode), with `yes` first and marked recommended, then `no`, with a question that proposes a reason and states the consequence (no spec files and no delta sync at archive), and SHALL let the user edit the reason through the picker's free-text answer. Explore SHALL write `Specs: none — <reason>` with the agreed reason only on a `yes` answer. When Explore recommends specs for a change or slice, it SHALL ask nothing and write no `Specs:` line, whatever the kind of change, a refactor, tooling, or documentation change included. When the user asks for `Specs: none` on a change Explore did not recommend it for, Explore SHALL state the same consequence and write the line only after the user confirms.
 
-#### Scenario: A candidate gets the question and a yes emits the line
-- **WHEN** Explore crystallizes a no-specs candidate and the user answers `yes`
-- **THEN** the block carries `**Specs**: none — <reason>` with the agreed reason right after `**Why**`
+#### Scenario: A candidate gets the question and a yes writes the line
+- **WHEN** Explore recommends no specs for a change and the user answers `yes`
+- **THEN** the change document's `## Change` section carries `Specs: none — <reason>` with the agreed reason
 
-#### Scenario: A no answer emits no line
+#### Scenario: The question recommends yes
+- **WHEN** Explore asks the no-specs question
+- **THEN** the picker lists `yes` first, marked recommended, then `no`, and the reason is editable through the free-text answer
+
+#### Scenario: A no answer writes no line
 - **WHEN** Explore asks the no-specs question for a candidate and the user answers `no`
-- **THEN** the block carries no `**Specs**` line
+- **THEN** the change document carries no `Specs:` line
 
 #### Scenario: Each candidate slice is asked once
 - **WHEN** Explore crystallizes a sliced set that contains candidate slices
 - **THEN** it asks the no-specs question once for each candidate slice
 
-#### Scenario: A change with spec-level behavior gets no question
-- **WHEN** Explore crystallizes a change or slice that has spec-level behavior
-- **THEN** it asks no no-specs question and emits no `**Specs**` line
+#### Scenario: A change Explore recommends specs for gets no question
+- **WHEN** Explore recommends specs for a change or slice, even a refactor, tooling, or documentation change
+- **THEN** it asks no no-specs question and writes no `Specs:` line
 
-#### Scenario: A user request is confirmed before the line is emitted
-- **WHEN** the user asks for `**Specs**: none` on a change Explore did not judge a candidate
-- **THEN** Explore states that the change gets no spec files and no delta sync at archive, and emits the line only after the user confirms
+#### Scenario: A user request is confirmed before the line is written
+- **WHEN** the user asks for `Specs: none` on a change Explore did not recommend it for
+- **THEN** Explore states that the change gets no spec files and no delta sync at archive, and writes the line only after the user confirms
 
 ### Requirement: The Specs field rule points to the Explore question
 The `**Specs**` field rule in `sai/policies/ready-to-propose-format.md` SHALL name the no-specs question in `sai/commands/explore/steps/crystallization-protocol.md` as the step through which Explore agrees the field with the user, and the Explore step SHALL leave the line's format and validation to `sai/policies/ready-to-propose-format.md`.

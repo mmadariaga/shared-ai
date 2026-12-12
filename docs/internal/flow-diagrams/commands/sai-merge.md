@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 110.2k; with every on-demand file: 175.7k. |
+| Size | Always loaded: 110.2k; with every on-demand file: 175.8k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -200,12 +200,12 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.2k; with every on-demand file: 175.7k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.2k; with every on-demand file: 175.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.7k chars
+graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.8k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (35.3k)
@@ -226,7 +226,7 @@ commands/sai-merge.md  (0.7k)
       ? sai/policies/worker-report-budget.md  (5.2k)
     sai/policies/chat-language.md  (3.0k)
     sai/commands/merge/mechanics.md  (15.5k)
-    ? sai/policies/tool-results.md  (2.9k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/orchestration/workers/bindings/merge-worker.md  (2.6k)
       ? sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -257,7 +257,7 @@ flowchart LR
         N15["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N16["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N17["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N20["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N20["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N21["🔗 orchestration/workers/bindings/merge-worker.md (2.6k)<br/>binding: creates sai-merge-worker"]
         N22["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N23["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]

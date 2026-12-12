@@ -136,7 +136,7 @@ test('identifiers: list items need E#/I# and an I# appears once', () => {
   assert.ok(problems(doc.checkDocument(across)).includes('DUPLICATE_IMPLEMENTATION_ITEM'));
   const owned = doc.checkSet([
     documentText({ 'Out-of-scope implementation notes': '- I2: belongs to the second slice', Change: change(['Change name: first-slice']) }),
-    documentText({ 'Implementation notes': '- I2: second slice detail', Change: change(['Change name: second-slice', 'Depends on: first-slice']) }),
+    documentText({ 'Implementation notes': '- I2: belongs to the second slice', 'Out-of-scope implementation notes': '- I1: The banner reuses the existing renderer.', Change: change(['Change name: second-slice', 'Depends on: first-slice']) }),
   ]);
   assert.deepEqual(owned.violations, []);
   assert.deepEqual(owned.order, ['first-slice', 'second-slice']);
@@ -445,12 +445,12 @@ test('compose writes the literal issue text with the settled Change lines', () =
   }
 });
 
-test('compose replaces an existing Change section, keeps its Depends on, and omits absent options', () => {
+test('compose replaces an existing Change section, keeps every inherited line, and omits absent options', () => {
   const issue = documentText({ Change: change(['Change name: existing-name', 'Depends on: earlier-slice', `Explore origin: ${EXPLORE}`]) });
   const composed = doc.composeChangeDocument(issue, { backlogOrigin: 'https://github.com/owner/repo/issues/12' });
   assert.equal((composed.match(/## Change/g) || []).length, 1);
   assert.ok(composed.startsWith(issue.slice(0, issue.indexOf('## Change')).trimEnd()), 'the text before Change stays literal');
-  assert.match(composed, /- Change name: existing-name\n- Depends on: earlier-slice\n- Backlog origin: https:\/\/github\.com\/owner\/repo\/issues\/12\n$/);
+  assert.match(composed, /- Change name: existing-name\n- Depends on: earlier-slice\n- Backlog origin: https:\/\/github\.com\/owner\/repo\/issues\/12\n- Explore origin: claude 88a1341a-aab7-4efe-82d8-58de66098f65\n$/);
   assert.doesNotMatch(composed, /Specs:/);
   assert.doesNotMatch(composed, /Additional notes/);
   assert.equal(doc.checkDocument(composed).dispatchable, true);
@@ -511,4 +511,218 @@ test('check-set reads dependency issues through the bounded backlog process runn
   assert.match(runner, /require\('\.\/backlog-process'\)/);
   assert.match(runner, /runProcess\(/);
   assert.doesNotMatch(runner, /execFile/);
+});
+
+const os = require('node:os');
+const usageKit = require('../sai/tools/usage');
+
+function scratchDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'change-document-'));
+}
+
+/** A slice of a two-document set: I1 belongs to the first slice and I2 to the second. */
+function sliceText(name, { inScope, outOfScope, depends = 'None', extra = {} }) {
+  return documentText({
+    'Implementation notes': inScope,
+    'Out-of-scope implementation notes': outOfScope,
+    Change: change([`Change name: ${name}`, `Depends on: ${depends}`]),
+    ...extra,
+  });
+}
+const I1 = '- I1: The banner reuses the existing renderer.';
+const I2 = '- I2: The banner hides on small screens.';
+const goodPair = () => [
+  sliceText('first-slice', { inScope: I1, outOfScope: I2 }),
+  sliceText('second-slice', { inScope: I2, outOfScope: I1, depends: 'first-slice' }),
+];
+
+test('compose keeps every inherited Change line, and its flags override or merge', () => {
+  const ORIGIN = 'https://github.com/owner/repo/issues/7';
+  const OTHER = 'https://github.com/owner/repo/issues/12';
+  const issue = documentText({ Change: change([
+    'Change name: greeting-banner', 'Depends on: earlier-slice', `Backlog origin: ${ORIGIN}`,
+    'Explore origin: opencode ses_a1, ses_b2', 'Specs: none — documentation only', 'Creates: `src/banner.js`',
+  ]) });
+  const kept = doc.composeChangeDocument(issue);
+  assert.match(kept, /- Change name: greeting-banner\n- Depends on: earlier-slice\n- Backlog origin: https:\/\/github\.com\/owner\/repo\/issues\/7\n- Explore origin: opencode ses_a1, ses_b2\n- Specs: none — documentation only\n- Creates: `src\/banner\.js`\n$/);
+  const overridden = doc.composeChangeDocument(issue, {
+    backlogOrigin: OTHER,
+    specs: 'none — tooling only',
+    exploreOrigins: [`opencode ses_b2, ${EXPLORE}`, EXPLORE, 'opencode ses_c3'],
+  });
+  assert.match(overridden, /- Backlog origin: https:\/\/github\.com\/owner\/repo\/issues\/12\n/);
+  assert.match(overridden, /- Specs: none — tooling only\n/);
+  assert.match(overridden, /- Explore origin: opencode ses_a1, ses_b2, claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_c3\n/, 'the prefix-less inherited entry stays as written; known ids are skipped; each appended entry names its harness');
+  assert.equal(doc.checkDocument(overridden).ok, true);
+  assert.deepEqual(doc.checkDocument(overridden).change.explore_origin, ['ses_a1', 'ses_b2', '88a1341a-aab7-4efe-82d8-58de66098f65', 'ses_c3']);
+  assert.equal(doc.mergeExploreOrigin(null, []), null);
+  assert.equal(doc.mergeExploreOrigin(null, [`${EXPLORE}, opencode ses_x`]), `${EXPLORE}, opencode ses_x`);
+  assert.throws(() => doc.mergeExploreOrigin(null, ['ses_x']), (error) => error.usage === true);
+});
+
+test('compose --help: each content example composes a checkable document, and a full list value merges without duplicates', () => {
+  const dir = scratchDir();
+  try {
+    for (const { invocation, text } of doc.USAGE.subcommands.compose.content) {
+      fs.writeFileSync(path.join(dir, 'issue.md'), text);
+      const result = spawnSync(process.execPath, [toolPath, ...usageKit.exampleArguments(invocation)], { encoding: 'utf8', cwd: dir });
+      assert.equal(result.status, 0, result.stderr);
+      const composed = fs.readFileSync(path.join(dir, 'document.md'), 'utf8');
+      assert.deepEqual(Object.keys(JSON.parse(result.stdout)).sort(), ['document_file', 'hash']);
+      assert.deepEqual(doc.checkDocument(composed).violations, [], invocation);
+      if (/--explore-origin/.test(invocation)) assert.match(composed, /- Explore origin: opencode ses_0123456789abcdef, claude 88a1341a-aab7-4efe-82d8-58de66098f65\n/);
+    }
+    const help = spawnSync(process.execPath, [toolPath, 'compose', '--help'], { encoding: 'utf8' });
+    assert.match(help.stdout, /full list/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('check --help: the dispatchable example passes check, and the verdicts example clears the flagged variant', () => {
+  const help = spawnSync(process.execPath, [toolPath, 'check', '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  for (const line of doc.DISPATCHABLE_EXAMPLE.trimEnd().split('\n')) assert.ok(help.stdout.includes(`    ${line}`.trimEnd()), line);
+  assert.ok(help.stdout.includes(JSON.stringify(doc.VERDICTS_EXAMPLE, null, 2).split('\n')[2].trim()));
+  for (const clause of doc.HYGIENE_CLAUSES) assert.ok(help.stdout.includes(clause.id), clause.id);
+  const dir = scratchDir();
+  try {
+    const run = (...args) => spawnSync(process.execPath, [toolPath, 'check', ...args], { encoding: 'utf8' });
+    const file = path.join(dir, 'document.md');
+    fs.writeFileSync(file, doc.DISPATCHABLE_EXAMPLE);
+    const clean = run('--document-file', file);
+    assert.equal(clean.status, 0, clean.stdout);
+    assert.equal(JSON.parse(clean.stdout).dispatchable, true);
+    const lines = doc.DISPATCHABLE_EXAMPLE.split('\n');
+    lines[doc.FLAGGED_EXAMPLE_LINE.line - 1] = doc.FLAGGED_EXAMPLE_LINE.text;
+    fs.writeFileSync(file, lines.join('\n'));
+    const pending = JSON.parse(run('--document-file', file).stdout);
+    assert.deepEqual(pending.flagged, doc.VERDICTS_EXAMPLE.map(({ line, clause }) => ({ line, clause })));
+    assert.equal(pending.dispatchable, false);
+    const verdicts = path.join(dir, 'verdicts.json');
+    fs.writeFileSync(verdicts, JSON.stringify(doc.VERDICTS_EXAMPLE));
+    const cleared = run('--document-file', file, '--verdicts-file', verdicts);
+    assert.equal(cleared.status, 0, cleared.stdout);
+    assert.equal(JSON.parse(cleared.stdout).dispatchable, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('D9: a set of two or more documents covers every I# once per document, in order, with one text', () => {
+  const checkSet = (texts) => doc.checkSet(texts, new Map(), { coverage: true });
+  assert.deepEqual(checkSet(goodPair()).violations, []);
+  const problemsOf = (texts) => checkSet(texts).violations.map((entry) => entry.problem);
+  const uncovered = [sliceText('first-slice', { inScope: I1 }), sliceText('second-slice', { inScope: I2, outOfScope: I1, depends: 'first-slice' })];
+  const result = checkSet(uncovered);
+  assert.equal(result.ok, false);
+  assert.equal(doc.checkSet(uncovered).ok, true, 'a publication read of a stored set leaves the coverage rules out');
+  const entry = result.violations.find((item) => item.problem === 'IMPLEMENTATION_ITEM_NOT_COVERED');
+  assert.equal(entry.document, 1);
+  assert.match(entry.detail, /I2/);
+  const disordered = [sliceText('first-slice', { inScope: `${I2}\n${I1}` }), sliceText('second-slice', { inScope: I2, outOfScope: I1, depends: 'first-slice' })];
+  assert.ok(problemsOf(disordered).includes('IMPLEMENTATION_ITEM_ORDER'));
+  const reworded = [sliceText('first-slice', { inScope: I1, outOfScope: '- I2: The banner hides on phones.' }), sliceText('second-slice', { inScope: I2, outOfScope: I1, depends: 'first-slice' })];
+  const differs = checkSet(reworded).violations.filter((item) => item.problem === 'IMPLEMENTATION_ITEM_TEXT_DIFFERS');
+  assert.equal(differs.length, 1);
+  assert.equal(differs[0].document, 2);
+  assert.deepEqual(checkSet([sliceText('only-change', { inScope: `${I2}\n${I1}` })]).violations, [], 'a single change has no set-level item rules');
+});
+
+test('check-set --slice checks a lone document as a slice, without the set-level item rules', () => {
+  const member = goodPair()[1];
+  const sliced = doc.checkSet([member], new Map([['first-slice', { state: 'closed', reason: null }]]), { slice: true, coverage: true });
+  assert.deepEqual(sliced.violations, [], 'no dependency, UNOWNED, or coverage violation for a lone member');
+  assert.deepEqual(sliced.removed, [], 'a lone member keeps its Depends on, even on a closed dependency');
+  assert.deepEqual(sliced.dependencies, []);
+  assert.equal(sliced.ok, true);
+  const empty = doc.checkSet([documentText({ 'Implementation notes': null })], new Map(), { slice: true });
+  assert.ok(empty.documents[0].violations.some((entry) => entry.problem === 'NO_IMPLEMENTATION_ITEM'));
+  assert.equal(doc.checkSet([documentText({ 'Implementation notes': null })]).ok, true);
+});
+
+test('check-set pairs each verdicts file with its document, adds references with --cwd, and reports a dispatchable single change', () => {
+  const dir = scratchDir();
+  try {
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.writeFileSync(path.join(dir, 'src', 'present.js'), 'x\n');
+    const run = (args) => spawnSync(process.execPath, [toolPath, 'check-set', ...args], { encoding: 'utf8', cwd: dir });
+    const single = path.join(dir, 'single.md');
+    fs.writeFileSync(single, documentText({ Scope: '- Uses `src/present.js` and `src/missing.js` and creates `src/banner.js`.', Change: change(['Change name: greeting-banner', 'Creates: `src/banner.js`']) }));
+    const one = run(['--document-file', single, '--cwd', dir]);
+    assert.equal(one.status, 0, one.stdout + one.stderr);
+    const result = JSON.parse(one.stdout);
+    assert.equal(result.ok, true);
+    assert.equal(result.dispatchable, true);
+    assert.deepEqual(result.documents[0].references.missing, [{ kind: 'path', ref: 'src/missing.js', section: 'Scope' }], 'a missing reference never flips ok');
+    assert.equal(result.documents[0].references.checked, 2);
+    assert.equal(JSON.parse(run(['--document-file', single]).stdout).documents[0].references, undefined, 'no references without --cwd');
+
+    const [first, second] = goodPair();
+    const flaggedSecond = second.replace('- The banner shows the greeting text.', '- The banner explains what git commit does.');
+    const files = ['first.md', 'second.md'].map((name) => path.join(dir, name));
+    fs.writeFileSync(files[0], first);
+    fs.writeFileSync(files[1], flaggedSecond);
+    const line = doc.checkDocument(flaggedSecond).flagged[0].line;
+    const verdicts = path.join(dir, 'second.verdicts.json');
+    fs.writeFileSync(verdicts, JSON.stringify([{ clause: 'mutating-git', line, evidence: 'Describes the command.', verdict: 'context' }]));
+    const pending = run(['--document-file', files[0], '--document-file', files[1]]);
+    assert.equal(pending.status, 1);
+    const pendingResult = JSON.parse(pending.stdout);
+    assert.equal(pendingResult.ok, true, 'ok stays structural');
+    assert.equal(pendingResult.dispatchable, false);
+    assert.deepEqual(pendingResult.documents[1].judgment.pending, [{ line, clause: 'mutating-git' }]);
+    const cleared = run(['--document-file', files[0], '--document-file', files[1], '--verdicts-file', verdicts]);
+    assert.equal(cleared.status, 0, cleared.stdout);
+    assert.equal(JSON.parse(cleared.stdout).documents[1].dispatchable, true);
+    const misplaced = run(['--document-file', files[0], '--verdicts-file', verdicts, '--document-file', files[1]]);
+    assert.equal(misplaced.status, 1, 'a verdict paired with the wrong document clears nothing');
+    assert.equal(run(['--verdicts-file', verdicts, '--document-file', files[0]]).status, 2, 'an orphan verdicts file is a usage error');
+    assert.equal(run(['--document-file', files[0], '--verdicts-file', verdicts, '--verdicts-file', verdicts]).status, 2);
+    assert.equal(run(['--document-file', files[0], '--cwd', path.join(dir, 'absent')]).status, 2);
+    fs.writeFileSync(verdicts, 'not json');
+    const unparseable = JSON.parse(run(['--document-file', files[0], '--document-file', files[1], '--verdicts-file', verdicts]).stdout);
+    assert.ok(unparseable.documents[1].violations.some((entry) => entry.problem === 'VERDICTS_UNPARSEABLE'));
+    assert.equal(unparseable.ok, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  // A root the precheck cannot resolve makes it fail: the failure is reported, never thrown.
+  const referenced = documentText({ Scope: '- Uses `src/present.js`.' });
+  const failed = doc.checkSet([referenced], new Map(), { cwd: Symbol('unresolvable') });
+  assert.deepEqual(Object.keys(failed.documents[0].references).sort(), ['error', 'missing', 'unchecked']);
+  assert.equal(failed.documents[0].references.unchecked, null);
+  assert.equal(failed.ok, true, 'a failed precheck never flips ok');
+});
+
+test('check-set --help: the example invocations run, and the example output has the shape of a real result', () => {
+  const dir = scratchDir();
+  try {
+    const [first, second] = goodPair();
+    fs.writeFileSync(path.join(dir, 'slice-1.md'), first);
+    fs.writeFileSync(path.join(dir, 'slice-2.md'), second);
+    fs.writeFileSync(path.join(dir, 'document.md'), documentText());
+    for (const name of ['slice-1.verdicts.json', 'slice-2.verdicts.json', 'verdicts.json']) fs.writeFileSync(path.join(dir, name), '[]');
+    const results = doc.USAGE.subcommands['check-set'].examples.map((example) => {
+      const args = usageKit.exampleArguments(example);
+      // A lone --slice member reads no dependency state, so the example runs without a provider.
+      const result = spawnSync(process.execPath, [toolPath, ...args], { encoding: 'utf8', cwd: dir });
+      assert.notEqual(result.status, 2, `${example}: ${result.stderr}`);
+      return JSON.parse(result.stdout);
+    });
+    assert.equal(results[0].dispatchable, true, JSON.stringify(results[0].violations));
+    assert.equal(results[1].dispatchable, true);
+    assert.equal(results[2].dispatchable, true, JSON.stringify(results[2].violations));
+    const example = doc.CHECK_SET_OUTPUT_EXAMPLE;
+    assert.deepEqual(Object.keys(results[0]).sort(), Object.keys(example).sort());
+    for (const shown of example.documents) assert.deepEqual(Object.keys(results[0].documents[0]).sort(), Object.keys(shown).sort());
+    assert.deepEqual(Object.keys(results[0].documents[0].judgment).sort(), Object.keys(example.documents[0].judgment).sort());
+    assert.deepEqual(Object.keys(results[0].documents[0].references).sort(), Object.keys(example.documents[0].references).sort());
+    const help = spawnSync(process.execPath, [toolPath, 'check-set', '--help'], { encoding: 'utf8' });
+    const shown = help.stdout.slice(help.stdout.indexOf('Example output'), help.stdout.indexOf('\nExamples:')).split('\n').slice(1).join('\n');
+    assert.deepEqual(JSON.parse(shown), example, 'the example output in the help parses back to the declared example');
+    for (const problem of ['IMPLEMENTATION_ITEM_NOT_COVERED', 'IMPLEMENTATION_ITEM_ORDER', 'IMPLEMENTATION_ITEM_TEXT_DIFFERS', 'UNOWNED_IMPLEMENTATION_ITEM', 'INVALID_CREATES', '--slice']) assert.ok(help.stdout.includes(problem), problem);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

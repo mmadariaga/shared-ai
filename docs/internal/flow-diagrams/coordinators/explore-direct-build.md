@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 148.2k; with every on-demand file: 307.9k. |
+| Size | Always loaded: 148.2k; with every on-demand file: 307.5k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -200,12 +200,12 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 148.2k; with every on-demand file: 307.9k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 148.2k; with every on-demand file: 307.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 22 conditional, 3 skills, 0 unresolved, 307.5k chars
+graph: 1 entries, 37 nodes, 22 conditional, 3 skills, 0 unresolved, 307.2k chars
 sai/commands/explore/direct-build-coordinator.md  (66.1k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -228,7 +228,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.1k)
     sai/policies/worker-lifecycle.md  (17.1k)
   sai/policies/slice-path-scope.md  (3.9k)
   sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
-  ? sai/policies/tool-results.md  (2.9k)
+  ? sai/policies/tool-results.md  (3.0k)
   ? sai/policies/test-execution.md  (15.3k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
   ? sai/commands/explore/direct-build-resume.md  (5.3k)
@@ -244,7 +244,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.1k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
   ? sai/policies/decision-record-creation.md  (5.0k)
   ? sai/commands/explore/direct-build-expert.md  (5.4k)
-  ? sai/policies/change-telemetry.md  (15.6k)
+  ? sai/policies/change-telemetry.md  (15.1k)
   ? sai/commands/build/publication.md  (5.7k)
 ```
 
@@ -275,7 +275,7 @@ flowchart LR
         N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N22["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N22["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N23["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N24["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
         N25["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
@@ -291,7 +291,7 @@ flowchart LR
         N35["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N37["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
-        N38["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]
+        N38["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1

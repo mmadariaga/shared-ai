@@ -8,7 +8,7 @@ TBD - created by archiving change verify-code-references-at-crystallization. Upd
 
 ### Requirement: Crystallization checks references before a document is registered or shown
 
-Before a change document is registered or shown, the crystallization SHALL run `sai/tools/issue-precheck.js check` on the document file, with the project root as `--cwd`, once for each document of the set. It SHALL read the `missing` and `unchecked` lists of that check and SHALL NOT decide from its exit code. A missing reference that the document's own text says the change adds, creates, or introduces SHALL be added to the `Creates:` line of `## Change`, which the precheck skips, and the document SHALL be checked again. Any other missing reference outside Goal, Scope, and the `E` and `I` items SHALL be replaced with an existing equivalent, each replacement SHALL be shown to the user with the displayed document, and the document SHALL be checked again. A missing reference in Goal, Scope, or an `E` or `I` item, and a reference still missing after one replacement, SHALL be put to the user before registration or display.
+Before a change document is registered or shown, the crystallization SHALL run the reference precheck of `sai/tools/issue-precheck.js` on every document of the set through the pre-emit `change-document.js check-set` call with the project root as `--cwd`, which returns each document's `references`. It SHALL read the `missing` list and the `unchecked` count of each document's `references` and SHALL NOT decide from the exit code. A missing reference that the document's own text says the change adds, creates, or introduces SHALL be added to the `Creates:` line of `## Change`, which the precheck skips, and the document SHALL be checked again. Any other missing reference outside Goal, Scope, and the `E` and `I` items SHALL be replaced with an existing equivalent, each replacement SHALL be shown to the user with the displayed document, and the document SHALL be checked again. A missing reference in Goal, Scope, or an `E` or `I` item, and a reference still missing after one replacement, SHALL be put to the user before registration or display.
 
 #### Scenario: Missing reference with an existing equivalent is corrected
 
@@ -37,7 +37,7 @@ Before a change document is registered or shown, the crystallization SHALL run `
 
 ### Requirement: Unchecked references are never reported as missing
 
-When the precheck cannot search the working tree, the crystallization SHALL state how many references were not checked and SHALL NOT name any unchecked reference as missing. When the precheck cannot run or prints unreadable output, the crystallization SHALL state that the document's references were not checked and SHALL continue with registration and display.
+When the precheck cannot search the working tree, the crystallization SHALL state how many references were not checked and SHALL NOT name any unchecked reference as missing. When the precheck cannot run (a document's `references` carries an `error`), the crystallization SHALL state that the document's references were not checked and SHALL continue with registration and display.
 
 #### Scenario: Bare filename that git cannot locate is unchecked
 
@@ -46,7 +46,7 @@ When the precheck cannot search the working tree, the crystallization SHALL stat
 
 #### Scenario: Precheck cannot run
 
-- **WHEN** `issue-precheck.js` cannot run or prints unreadable output during crystallization
+- **WHEN** the reference precheck cannot run during crystallization and `check-set` returns a `references.error`
 - **THEN** the crystallization states that the document's references were not checked and continues with registration and display
 
 ### Requirement: Dotted symbol names are found through their declaration
@@ -79,7 +79,7 @@ Every amendment that stores new content of a change document SHALL run the refer
 
 ### Requirement: The reference precheck leaves the structural check unchanged and lets /sai-plan import declared references
 
-The reference precheck SHALL NOT change the result of `change-document.js check`. The precheck SHALL skip every reference the `Creates:` line of `## Change` declares; a declared path SHALL also cover its `path:line` references, its `./` form, and its bare filename, and a declared symbol its dotted members. The precheck SHALL check no reference of `## Change` itself. `/sai-plan` SHALL continue to refuse an issue import whose precheck reports a missing or unchecked reference, and SHALL import an issue whose only absent references are declared in `Creates:`; the composed document SHALL keep the `Creates:` line.
+The reference precheck SHALL NOT change the result of `change-document.js check`, nor the `ok` or `dispatchable` result of `check-set`. The precheck SHALL skip every reference the `Creates:` line of `## Change` declares; a declared path SHALL also cover its `path:line` references, its `./` form, and its bare filename, and a declared symbol its dotted members. The precheck SHALL check no reference of `## Change` itself. `/sai-plan` SHALL continue to refuse an issue import whose precheck reports a missing or unchecked reference, and SHALL import an issue whose only absent references are declared in `Creates:`; the composed document SHALL keep the `Creates:` line.
 
 #### Scenario: /sai-plan still refuses an undeclared missing reference
 
