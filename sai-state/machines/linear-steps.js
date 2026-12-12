@@ -8,7 +8,9 @@
 // unchanged two-line continuation (wire byte-identical). Routing-only: the
 // machine never writes artifacts.
 
-function createLinearStepMachine({ machineId, steps, stageFiles }) {
+const { stepMachineHelp } = require('../help.js');
+
+function createLinearStepMachine({ machineId, steps, stageFiles, summary }) {
   if (!machineId || !Array.isArray(steps) || !stageFiles || typeof stageFiles !== 'object') {
     throw new Error('createLinearStepMachine requires machineId, steps array, and stageFiles object');
   }
@@ -164,7 +166,9 @@ function createLinearStepMachine({ machineId, steps, stageFiles }) {
     return outcome(current);
   }
 
-  return { machineId, initialState, transition, project, firstFiled, STEPS, STAGE_FILES: STAGE_FILES_MAP, DONE_STAGE };
+  const HELP = stepMachineHelp({ steps: STEPS, summary });
+
+  return { machineId, initialState, transition, project, firstFiled, STEPS, STAGE_FILES: STAGE_FILES_MAP, DONE_STAGE, HELP };
 }
 
 module.exports = { createLinearStepMachine };

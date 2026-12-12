@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 28.2k; with every on-demand file: 106.3k. |
+| Size | Always loaded: 28.2k; with every on-demand file: 97.5k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,12 +71,12 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 28.2k; with every on-demand file: 106.3k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 28.2k; with every on-demand file: 97.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 106.5k chars
+graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 97.6k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (15.5k)
@@ -93,8 +93,8 @@ commands/sai-retire-docs.md  (0.5k)
     ? [skill] budget-subagent
     ? sai/policies/worker-report-budget.md  (5.2k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.7k)
+      ? sai/policies/stage-machine-steps.md  (3.6k)
+        ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/worker-lifecycle.md  (17.1k)
 ```
 
@@ -119,8 +119,8 @@ flowchart LR
         N13["🔗 budget-subagent skill"]
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N15["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N16["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N17["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     N0 --> N1

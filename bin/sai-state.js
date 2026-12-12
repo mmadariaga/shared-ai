@@ -1370,10 +1370,20 @@ const EMIT_SOURCES = { '--note': { once: true }, '--input-file': { once: true },
   '--ready-to-propose': true, '--block-file': true };
 
 const USAGE = {
+  notes: [
+    'Run --help <machineId> (for example --help explore-idea@1) for a machine\'s intents, events, and rejections.',
+    'Every stdout JSON response carries received_at as its first key. A usage error exits 2 and changes no state.',
+    'A machine error exits 1 with {error, next}: INVALID_EVENT (a missing @version or a transition the machine refuses; reason EVENT_UNPARSEABLE',
+    '  when the input cannot be parsed, DOCUMENT_READ_FAILED for an unreadable document file), UNKNOWN_MACHINE, or VERSION_MISMATCH.',
+    'A store write that does not complete exits 1 with no stage or next: STORE_WRITE_FAILED (detail carries the error; the file keeps its',
+    '  previous state) or STORE_CONFLICT (another writer changed the session file between this verb\'s read and its write; nothing written).',
+    'An unparseable session file is renamed to <session-file>.corrupt (.corrupt.1 … when taken) and the verb continues from the initial',
+    '  state; its response carries warnings [SESSION_FILE_CORRUPT] and corrupt_file.',
+  ],
   subcommands: {
     spawn: {
       usage: [`${SS} spawn [--note <text>] --key <stable-key> [--reset <machineId> ...]`],
-      notes: ['Opens (or finds) the store session of the stable key.',
+      notes: ['Opens (or finds) the store session of the stable key and returns {received_at, id}; the same key always yields the same id.',
         'Each --reset puts that machine back at its initial state in the same write; the response lists them under reset.', NOTE_FLAG],
       examples: [`${SS} spawn --note "open the implement session" --key implement-my-change`,
         `${SS} spawn --note "open the exploration session" --key explore-my-chat --reset explore-idea@1 --reset explore-slice@1`],
@@ -1398,6 +1408,17 @@ const USAGE = {
         '  --progress --input-file: the worker progress payload JSON is in the input file.',
         '  --document-file: one change document file per change, each optionally followed by its --verdicts-file.',
         '  --amend: the one amended change document of the named change.',
+        'A field name is a letter followed by letters, digits, or _; a --set or --add value matches [A-Za-z0-9][A-Za-z0-9._:-]*; a --set-path',
+        '  value holds no ", $, backtick, or control character. A field named twice, or flags combined with --input-file, -, --progress, or',
+        '  --document-file, is a usage error. Free text travels in an input file, read as UTF-8 with a leading BOM and surrounding whitespace',
+        '  stripped; a missing, unreadable, or empty input file exits 2.',
+        'An identifier emit returns {received_at, stage, next: {follow, hint}, rejected?, warnings?}, plus run when the machine has a run view.',
+        'The progress emit returns validation {ok, action, kind, errors} (outcome in the reference form); exit 1 covers an invalid verdict',
+        '  and a machine error alike: discriminate by validation.ok.',
+        'The document emit and --amend return validation {ok, structural_ok, profile, documents: [{index, violations, flagged}], violations,',
+        '  flagged, judgment: {ok, pending, violations, unknown, invalid}} (judgment.pending lists the flagged lines awaiting a verdict), plus the',
+        '  dependency order on a dispatchable set. A non-dispatchable set exits 1 and records nothing; a Ready to Propose block answers',
+        '  reason RETIRED_FORMAT; event JSON passed as an argument is a usage error.',
         NOTE_FLAG,
       ],
       examples: [
@@ -1423,21 +1444,25 @@ const USAGE = {
     },
     block: {
       usage: [`${SS} block [--note <text>] <id> <change-name> [--export --harness <claude|opencode>]`],
-      notes: ['Reads the stored change document of the change; --export writes it to a private file for the named harness.', NOTE_FLAG],
+      notes: ['Reads the stored change document of the change: {received_at, hash, text}. --export writes it to a private file for the named',
+        '  harness (--harness required) and returns {received_at, hash, document_file, transfer_dir} without text.',
+        'BLOCK_NOT_FOUND (exit 1) when the session, the stored documents, or that change name is absent; BLOCK_EXPORT_FAILED and its reason',
+        '  when the export fails.', NOTE_FLAG],
       examples: [`${SS} block --note "export the change document" explore-session my-change --export --harness claude`],
       flags: { '--export': false, '--harness': true, '--note': { once: true } },
       lenient: true,
     },
     reset: {
       usage: [`${SS} reset [--note <text>] <id> <machineId>`],
-      notes: ['Resets one machine of the session to its initial state; a step machine answers with the pointer of its first filed step.', NOTE_FLAG],
+      notes: ['Resets one machine of the session to its initial state and returns {received_at, reset}; a step machine also returns {stage, next}',
+        '  for its first filed step.', NOTE_FLAG],
       examples: [`${SS} reset --note "reset the review step machine" review-my-change review-steps@1`],
       flags: { '--note': { once: true } },
       lenient: true,
     },
     close: {
       usage: [`${SS} close [--note <text>] <id>`],
-      notes: ['Removes the session from the store.', NOTE_FLAG],
+      notes: ['Removes the session file and returns {received_at, closed}; the same id then starts from the initial state.', NOTE_FLAG],
       examples: [`${SS} close --note "close the implement session" implement-my-change`],
       flags: { '--note': { once: true } },
       lenient: true,
@@ -1445,11 +1470,28 @@ const USAGE = {
   },
 };
 
+// `--help <machineId>`: the help of one machine, from the `HELP` descriptor its
+// module exports beside its code (`sai-state/help.js` renders it). Any other
+// `--help` is the usage block of `usage.js`.
+function machineHelpOf(argv) {
+  if (!argv.some((token) => token === '--help' || token === '-h')) return null;
+  const machineId = argv.find((token) => registry.has(token));
+  if (machineId === undefined) return null;
+  const mod = registry.get(machineId);
+  if (!mod.HELP) return null;
+  return require('../sai-state/help.js').render(machineId, mod.HELP);
+}
+
 function main(argv) {
   usageKit = loadUsage();
   if (!usageKit) {
     process.stderr.write('sai-state could not load usage.js; tried: ' + USAGE_CANDIDATES.join(', ') + '\n');
     process.exitCode = 2;
+    return;
+  }
+  const machineHelp = machineHelpOf(argv);
+  if (machineHelp !== null) {
+    process.stdout.write(machineHelp + '\n');
     return;
   }
   const guarded = usageKit.handle(USAGE, argv);

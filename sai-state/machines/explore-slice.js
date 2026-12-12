@@ -600,6 +600,57 @@ function shouldResetDone(nextState, previousStates) {
   return nextVersion > previousVersion || nextEpoch > previousEpoch;
 }
 
+// `sai-state --help explore-slice@1`.
+const HELP = Object.freeze({
+  summary: 'the slice inventory of /sai-explore after crystallization: the route gate, the route of each slice, and the set-wide answers.',
+  stages: [IDLE_STAGE, WAITING_STAGE].concat(DIRECT_BUILD_STEPS),
+  intents: [
+    ['route-choice', 'after one valid route-picker answer at waiting: opens the route gate for the follow-up route intent'],
+    ['direct-build', 'starts the first pending slice on the Direct Build route once the gate is open'],
+    ['auto-continue', 'right after a clean Direct Build finish: starts the next first-pending slice as Direct Build'],
+    ['resume-direct-build', 'resumes the parked Direct Build cursor of the first pending slice; grants no new route authorization'],
+    ['complete', 'the active route item converged: moves to the next item; completing archive marks the slice done and clears active'],
+    ['fail | cancel', 'parks the active slice at its current item, releases active, and returns to waiting; the slice is not done'],
+    ['publication   [--set value=<yes|no>]', 'records the set-wide publication answer once per set (a new inventory clears it); without value it records nothing and returns the run view'],
+    ['branch-strategy   [--set value=<shared|per-slice|none>]', 'records the set-wide branch answer once per set, like publication'],
+    ['goto   --set target=<pending|build-implement|backfill|archive> --set reason=<user-request|correction> [--set slice=<name>] [--set reopen=true]',
+      'moves a slice (default: the active, else the first pending) backward, never past the route selector. pending discards its cursor (releasing it when running) and closes the route gate; a route item rewinds a running or parked slice. A Direct Build rewind past build-implement needs that item checkpointed in direct-build-run@1. A completed slice moves only with reopen=true, reason user-request, target pending. An accepted move is recorded in run.moves'],
+  ],
+  events: [
+    ['--document-file <path> [--verdicts-file <path>] ...', 'registers the change document set (validated by change-document.js) as the ordered inventory, in dependency order; a slice whose document hash is unchanged keeps its completion and parked cursor; publication and branch strategy stay while the change names are unchanged. Accepted only while explore-idea@1 is at crystallize (otherwise INVALID_EVENT, reason STAGE_NOT_CRYSTALLIZE). A non-dispatchable set exits 1 with validation and records nothing. Empties the stale-blocks list'],
+    ['--amend <change-name> --document-file <path> [--verdicts-file <path>]', 'replaces one slice\'s stored document; answers amend_kind: metadata (only Backlog origin or Explore origin changed) keeps the route authorization; content returns the slice to pending without a cursor and closes the route gate. Removes the slice from the stale-blocks list. INVALID_EVENT reasons: AMEND_NAME_MISMATCH (the document names another change), AMEND_DOCUMENT_COUNT (not exactly one document), AMEND_DEPENDENCIES_INVALID (the amended set has a missing dependency or a cycle), AMEND_REQUIRES_SET_REEMISSION (the amendment changes the dependency order: register the whole set again)'],
+    ['{"recordedList": [<change-name> ...]}', 'the inventory event the document emit derives; change names, never free text'],
+  ],
+  rejections: {
+    READINESS_IS_NOT_INTENT: 'an event with no recognized intent for the current stage',
+    INVENTORY_NOT_READY: 'a route, answer, or goto event before a complete inventory',
+    NOT_WAITING_FOR_ROUTE: 'route-choice outside the waiting stage',
+    ROUTE_CHOICE_REQUIRED: 'a route start before the route-picker answer opened the gate: present the route picker again',
+    RESUMPTION_REQUIRED: 'the first pending slice holds a parked Direct Build cursor: resume it instead of a new route start',
+    ALREADY_RUNNING: 'a slice is already active: acknowledge and dispatch nothing',
+    NO_PENDING_SLICE: 'no pending slice is left',
+    NO_PENDING_DIRECT_BUILD: 'resume-direct-build with no parked Direct Build cursor',
+    PARKED_IN_OTHER_MODE: 'the first pending slice is parked on another route',
+    UNKNOWN_SLICE: 'the named slice is not in the recorded inventory',
+    SLICE_COMPLETED: 'the slice is completed: amend is refused, and goto needs reopen=true, reason user-request, target pending',
+    INVALID_PUBLICATION: 'a publication value other than yes or no',
+    PUBLICATION_ALREADY_RECORDED: 'the publication answer of this set is already recorded',
+    INVALID_BRANCH_STRATEGY: 'a branch-strategy value other than shared, per-slice, or none',
+    BRANCH_STRATEGY_ALREADY_RECORDED: 'the branch answer of this set is already recorded',
+    GOTO_REASON_INVALID: 'a goto whose reason is not user-request or correction',
+    GOTO_UNKNOWN_TARGET: 'a goto to a target outside the slice\'s own route',
+    GOTO_ALREADY_AT_TARGET: 'a goto to the slice\'s current item',
+    GOTO_PAST_CEILING: 'a goto to a route start or a later item: no forward move',
+    MISSING_PRECONDITIONS: 'a Direct Build rewind to an item whose run state is not stored: missing [run-state], resume_at build-implement',
+    GOTO_ORDER_UNCERTAIN: 'a Direct Build rewind while an execute order\'s effect is uncertain',
+    GOTO_ORDER_CONSUMED: 'a Direct Build rewind that would renew a consumed archive order or commit grant',
+    BLOCKS_STALE: 'a route intent while explore-idea@1 went back from crystallize after the documents were registered: amend every stored document or register the set again',
+  },
+  notes: [
+    'Route events carry no slice name: the machine always takes the first pending slice. Every response carries run with the inventory view and run.moves.',
+  ],
+});
+
 module.exports = {
   machineId,
   initialState,
@@ -607,4 +658,5 @@ module.exports = {
   project,
   shouldResetDone,
   DIRECT_BUILD_STEPS,
+  HELP,
 };

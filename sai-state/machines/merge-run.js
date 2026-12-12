@@ -10,22 +10,8 @@
 // directory (the `shortcut` kind names a stop's `stop-{n}-shortcuts.md`), except the
 // `simulation` kind: the pre-launch simulation file sits in its own private directory under the SAI temp root.
 //
-// Events, all JSON with a `kind`:
-//   start      {dir}                                  opens the run; `dir` is the run directory;
-//                                                     a completed or stopped run starts fresh
-//   launch     {method, branch, head, baseline}       names the integration: method is merge | rebase |
-//                                                     rebase-squash, head is the pre-launch HEAD, baseline is the
-//                                                     path of the dirty git state recorded before the launch (the
-//                                                     uncommitted paths the run never owns, which `swap` honors)
-//   stop       {stop}                                 names the conflict stop now in progress (a positive integer)
-//   full-suite {tree}                                 records the tree hash of the last green full suite of the final
-//                                                     verification (E2 skip); a later run on the same tree skips it
-//   attempt    {obstacle}                             spends one of the obstacle's attempts
-//   escalate   {obstacle}                             the run waits for the user's answer
-//   answer     {obstacle, choice}                     `continue` resets the obstacle, `stop` stops the run
-//   record     {ref, path}                            ref: obstacle | finding | assumption | report-dir | shortcut | simulation
-//   close      {outcome}                              outcome: completed | escalated | stopped
-//   status     {}                                     changes nothing; returns the run state
+// Its events, record kinds, and closed choices are the `help` below, which
+// `sai-state --help merge-run@1` renders.
 
 const { createRunMachine } = require('./run-core.js');
 
@@ -87,6 +73,15 @@ module.exports = createRunMachine({
   refs: REFS,
   extraState: { method: '', branch: '', head: '', baseline: '', stop: '', full_suite_tree: '' },
   handleEvent,
+  help: {
+    summary: 'run state of /sai-merge: the coordinator\'s memory outside its context window.',
+    events: [
+      ['launch {method, branch, head, baseline}', 'names the integration: method merge | rebase | rebase-squash, head the pre-launch HEAD (7- to 64-hex), baseline the path of the dirty git state recorded before the launch'],
+      ['stop {stop}', 'names the conflict stop now in progress (a positive integer)'],
+      ['full-suite {tree}', 'the tree hash (7- to 64-hex) of the last green full suite of the final verification; a later run on the same tree skips it'],
+    ],
+    notes: ['record ref shortcut names a stop\'s stop-{n}-shortcuts.md; simulation names the pre-launch simulation file, in its own private directory under the SAI temp root.'],
+  },
   onClose(current) {
     current.stop = '';
   },
