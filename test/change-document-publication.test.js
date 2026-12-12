@@ -221,7 +221,7 @@ test('the origin transport covers a single publication and the route selector tr
   assert.match(policy, /attach-origin/);
   const selector = read('sai/commands/explore/steps/route-selector.md');
   assert.match(selector, /a completed single publication of exactly one stored change document transports its `issue\.url` into that document/);
-  assert.match(selector, /complete the single-document origin transport above before step 2/);
+  assert.match(selector, /complete the mode of that publication before resolving the branch name/);
   const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Slice branch chain'));
   assert.match(close, /first completes the single-document origin transport/);
 });

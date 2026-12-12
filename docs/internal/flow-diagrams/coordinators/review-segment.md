@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 97.1k; with every on-demand file: 130.7k. |
+| Size | Always loaded: 96.6k; with every on-demand file: 130.2k. |
 | Card | `sai/commands/review/coordinator.md` (+ `options.md`) |
 | Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Segments 1 (Start step 5). `/sai-build` does not run it: its review stage dispatches the worker directly in patch mode |
 | Worker | [`sai-4-review-worker`](../workers/sai-4-review-worker.md), review mode |
@@ -84,14 +84,14 @@ commit of review`, it emits `build_head`, and `Deep review done.` replaces
 
 ## Load tree
 
-Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/coordinator.md`. Always loaded: 97.1k; with every on-demand file: 130.7k.
+Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/coordinator.md`. Always loaded: 96.6k; with every on-demand file: 130.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 4 conditional, 2 skills, 0 unresolved, 130.5k chars
+graph: 1 entries, 19 nodes, 4 conditional, 2 skills, 0 unresolved, 130.1k chars
 sai/commands/review/coordinator.md  (13.5k)
-  sai/policies/public-chat.md  (7.1k)
+  sai/policies/public-chat.md  (7.0k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -101,7 +101,7 @@ sai/commands/review/coordinator.md  (13.5k)
   sai/policies/finding-state.md  (3.5k)
   sai/policies/stage-machine-steps.md  (5.6k)
     sai/policies/stage-machine.md  (12.5k)
-  sai/policies/worker-report-transport.md  (12.1k)
+  sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.3k)
@@ -117,7 +117,7 @@ sai/commands/review/coordinator.md  (13.5k)
 flowchart LR
     N0["commands/review/coordinator.md (13.5k)<br/>review segment"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
@@ -127,7 +127,7 @@ flowchart LR
         N8["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N11["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N11["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N15["commands/review/options.md (0.8k)<br/>review scope options"]
         N16["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
         N17["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]

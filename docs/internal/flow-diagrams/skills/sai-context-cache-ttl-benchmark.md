@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/sai-context-cache-ttl-benchmark`); `disable-model-invocation: true` |
-| Size | Always loaded: 38.4k; with every on-demand file: 38.4k. |
+| Size | Always loaded: 35.9k; with every on-demand file: 35.9k. |
 | Sources | `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md`, `measurement.md` |
 | Tools | `cache_ttl.js` (runner), `engine.js`, `adapters.js`, `warming_override.js` (`status`, `apply`, `verify`, `restore`), beside the installed skill |
 | Wrappers | `commands/{claude,opencode}/sai-context-cache-ttl-benchmark.md` (read the SKILL.md; the Claude Code wrapper adds the `Session id` line) |
@@ -21,7 +21,7 @@ whatever ends the run.
 
 ## Flow
 
-**Prompts:** Always loaded: 50.7k; with every on-demand file: 50.7k.
+**Prompts:** Always loaded: 48.2k; with every on-demand file: 48.2k.
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
         P1 --> P2["2. subagent: same-model child, kept for the run<br/>(Claude Code: Agent general-purpose, no model override)"]
         P2 --> P4>"4. cache_ttl.js --inspect (no model request)"]
         P4 --> WO1>"§ Warming override<br/>1. status (record-found → restore)"]
-        WO1 --> WO2(["2. cache-warming.md (27.3k) · permission to write .sai/settings.local.jsonc"])
+        WO1 --> WO2(["2. cache-warming.md (24.8k) · permission to write .sai/settings.local.jsonc"])
         WO2 -->|declined| STOP["Stop, nothing written"]
         WO2 -->|granted| WO3>"3. apply · 4. stop own waits, dispose armed agents → verify"]
         WO3 --> ST(["§ Start<br/>show tool, mode, model, parameters, limits ·<br/>billable, hours long, no other interactions: consent?"])
@@ -57,20 +57,20 @@ and subagent observations.
 
 ## Load tree
 
-Root: `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md`, installed as `skills/sai-context-cache-ttl-benchmark/SKILL.md`. Always loaded: 38.4k; with every on-demand file: 38.4k.
+Root: `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md`, installed as `skills/sai-context-cache-ttl-benchmark/SKILL.md`. Always loaded: 35.9k; with every on-demand file: 35.9k.
 
 Raw `fetch.js` output:
 
 ```text
 skills/sai-context-cache-ttl-benchmark/SKILL.md  (11.1k)
-  sai/policies/cache-warming.md  (27.3k)
+  sai/policies/cache-warming.md  (24.8k)
 ```
 
 ```mermaid
 flowchart LR
     N0["skills/sai-context-cache-ttl-benchmark/SKILL.md (11.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/cache-warming.md (27.3k)<br/>prompt-cache warming"]
+        N1["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
     end
     N0 --> N1
 ```

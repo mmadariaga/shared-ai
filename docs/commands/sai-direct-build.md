@@ -2,7 +2,7 @@
 
 ## Command function
 
-Builds a change from a stored change document in one unattended run, with no route picker. Its questions are the expert agent Start question when no flag or setting answers it, the one reconciliation question of an `ask` answer, and escalations on obstacles the run cannot resolve. It runs the Direct Build route that [`/sai-explore`](sai-explore.md) offers as **Direct Build - Unattended**: it implements the document, reviews the result, reconstructs the specs, archives the change, and makes one local commit.
+Builds a change from a stored change document in one unattended run, with no route picker. Its questions are the expert agent Start question when no flag or setting answers it, the one reconciliation question of an `ask` answer, and escalations on obstacles the run cannot resolve. It runs the Direct Build route that [`/sai-explore`](sai-explore.md) offers as **Direct build**: it implements the document, reviews the result, reconstructs the specs, archives the change, and makes one local commit.
 
 ## Flags and behavior modifiers
 

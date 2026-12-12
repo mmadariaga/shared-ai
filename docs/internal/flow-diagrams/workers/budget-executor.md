@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 40.0k; with every on-demand file: 84.9k. |
+| Size | Always loaded: 39.6k; with every on-demand file: 84.5k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -52,7 +52,7 @@ verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-rev
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 40.0k; with every on-demand file: 84.9k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 39.6k; with every on-demand file: 84.5k.
 
 Raw `fetch.js` output:
 
@@ -62,7 +62,7 @@ agents/budget-executor.md  (0.5k)
   sai/policies/tool-access.md  (4.2k)
   sai/policies/executor-agent.md  (3.4k)
     sai/policies/worker-lifecycle.md  (17.1k)
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
@@ -79,7 +79,7 @@ flowchart LR
         N2["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N3["policies/executor-agent.md (3.4k)<br/>executor contract"]
         N4["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N5["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

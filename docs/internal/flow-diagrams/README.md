@@ -103,7 +103,7 @@ flowchart LR
 - Steps reached through a state machine's `next.follow` are not marked: the
   machine, not a `Fetch?` line, loads them.
 - **Subagents:** a box whose work runs in a subagent of the session the page
-  draws (a routed worker, a budget agent, or the plan coordinator created by
+  draws (a routed worker or a budget agent, including the plan coordinator created by
   `/sai-explore`) has a dashed blue border (`classDef subagent`). A box that is
   both in a subagent and loaded on demand has a dotted blue border
   (`classDef lazysub`). Borders only, no fill: a fill hides the label text in

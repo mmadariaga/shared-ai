@@ -6,7 +6,7 @@ Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
 Fetch? `@sai/policies/obstacle-escalation.md` when an obstacle occurs.
 Fetch `@sai/policies/finding-state.md`
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Arm, wake, and window, § Retire at terminal output, § Warming diagnostic, and § Dispose. The Hand-off wait, Stop your own wait, and Duplicate signal sections stay out of this load.
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Arm, wake, and window, § Retire at terminal output, § Warming diagnostic, and § Dispose. The Stop your own wait and Duplicate signal sections stay out of this load.
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every audit report.
 

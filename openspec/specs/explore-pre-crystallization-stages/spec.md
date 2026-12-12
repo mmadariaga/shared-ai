@@ -175,12 +175,12 @@ The stage progression state SHALL be owned by the sidecar rather than held in co
 
 ### Requirement: Post-crystallization next-slice close
 
-After crystallization, Plan and Manual SHALL close the active slice only on the literal token `next-slice`, recognized by the same bare-token or dominant-intent rule as `next-step`. Mere containment of the string `next-slice` SHALL NOT fire the token, and a turn that negates, defers, quotes, or discusses the token SHALL NOT close the slice. Direct Build SHALL NEVER use `next-slice`; completing Archive marks the slice done and clears active. Plan's `next-slice`-on-implement rule lives in `pipeline-plan-unattended.md`; `next-slice` while Plan is still on sai-1 or sai-2 SHALL NOT complete Implement and SHALL NOT mark the slice done. Manual has no TODO; the user closes the slice with `next-slice`. Slice names come from Ready to Propose blocks in chat, not the wire.
+After crystallization, Direct Build SHALL close the active slice only when Archive completes; no token closes a slice. Mere containment of any token SHALL NOT complete a slice, and the Direct Build route SHALL never use a slice-close token. The Plan hand-off SHALL start no slice and SHALL close none. Slice names come from change documents in chat, not the wire.
 
 #### Scenario: Bare next-slice closes a Manual slice
 
-- **WHEN** the user sends the bare token `next-slice` after crystallization on Manual
-- **THEN** the active slice is closed and a turn that only mentions, quotes, or negates `next-slice` does not close it
+- **WHEN** the user sends the bare token `next-slice` after crystallization
+- **THEN** no slice closes, because the token is removed and only Direct Build Archive completion closes a slice
 
 ### Requirement: Early staged-progression ownership lives in common
 `sai/commands/explore/steps/common.md` SHALL own the pre-crystallization TODO, next-step advancement, the shared list-stage rules, and persistence mechanics, while the `Review edge cases` and `Implementation details` stage rules SHALL live in `steps/review-edge-cases.md` and `steps/implementation-details.md`, while post-crystallization next-slice close SHALL live only in `steps/slice.md` with recordedList-before-selector order preserved.

@@ -7,11 +7,11 @@ The `/sai-plan` command turns a crystallized Ready to Propose block into the ful
 
 ### Requirement: /sai-plan chains the spec and design segments in one session
 
-`/sai-plan` SHALL follow `sai/commands/spec/coordinator.md` and then `sai/commands/design/coordinator.md` as segments in one session, in the shape `/sai-build` uses for implement and review, without loading `composition.md` or `command-runner.md`. It SHALL accept a pasted Ready to Propose block, a `--block-file <path> --block-hash <sha256>` reference, or the name of a change, plus the optional `--publish [yes|no|draft]`, which answers its publication question (a bare `--publish` is `yes`, and `draft` is normalized to `yes` because the plan's request is always a draft), and the optional `--build-publish <yes|no|draft>`, which is the build hint override. No wrapper SHALL be entered again and no approval SHALL be asked between segments or after the publication answer; the artifacts on disk SHALL be the only interface between the segments. Invoking `/sai-plan` SHALL approve the specs. The Claude Code wrapper `commands/claude/sai-plan.md` and the opencode wrapper `commands/opencode/sai-plan.md` SHALL load the harness `fetch` skill and `sai/commands/plan/coordinator.md` directly, with no boot adapter and no `command-bootstrap.md`.
+`/sai-plan` SHALL follow `sai/commands/spec/coordinator.md` and then `sai/commands/design/coordinator.md` as segments in one session, in the shape `/sai-build` uses for implement and review, without loading `composition.md` or `command-runner.md`. It SHALL accept a pasted change document, a `--document-file <path> --document-hash <sha256>` reference, or the name of a change, plus the optional `--publish [yes|no|draft]`, which answers its publication question (a bare `--publish` is `yes`, and `draft` is normalized to `yes` because the plan's request is always a draft). No wrapper SHALL be entered again and no approval SHALL be asked between segments or after the publication answer; the artifacts on disk SHALL be the only interface between the segments. Invoking `/sai-plan` SHALL approve the specs. The Claude Code wrapper `commands/claude/sai-plan.md` and the opencode wrapper `commands/opencode/sai-plan.md` SHALL load the harness `fetch` skill and `sai/commands/plan/coordinator.md` directly, with no boot adapter and no `command-bootstrap.md`.
 
 #### Scenario: a block runs both segments
 
-- **WHEN** `/sai-plan` receives a dispatchable block for a change with no `proposal.md` and no specs
+- **WHEN** `/sai-plan` receives a dispatchable change document for a change with no `proposal.md` and no specs
 - **THEN** the spec segment runs first and the design segment starts only after the spec segment completed
 
 #### Scenario: both harness wrappers load the coordinator directly
@@ -136,17 +136,3 @@ When both segments completed (or the spec segment counted as done and the design
 
 - **WHEN** publication is skipped because the branch is the default branch, the provider or remote is missing, authentication fails, or the push is rejected
 - **THEN** the closing report gives the reason, planning stays completed, and nothing is retried with force
-
-### Requirement: The plan coordinator reports through the worker report transport as a subagent
-
-When the `/sai-explore` Plan - Unattended route creates the plan coordinator as a subagent, the coordinator SHALL deliver every result as a saved report under the `plan-coordinator` command of the worker report transport, carrying `closing_report` and `build_command` on `completed`, and SHALL keep its segment reports and terminal reports apart from the run directory it opens for the plan workers. Its standalone behavior under `/sai-plan` SHALL stay unchanged.
-
-#### Scenario: a subagent-mode result is a saved report
-
-- **WHEN** the coordinator runs in subagent mode and completes a segment or the run
-- **THEN** it saves the result as a report in its own report directory and returns only the report reference
-
-#### Scenario: standalone /sai-plan keeps its in-session results
-
-- **WHEN** `/sai-plan` runs the coordinator in its main session
-- **THEN** it produces no report transport and behaves as before

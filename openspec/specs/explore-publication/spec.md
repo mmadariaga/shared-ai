@@ -73,35 +73,6 @@ Round 3 of `/sai-explore` SHALL carry the publication question as a conditional 
 - **WHEN** a stored state that has no `publication` field is loaded
 - **THEN** the machine reads its publication answer as empty
 
-### Requirement: Explore routes apply the recorded publication answer
-
-Every slice of the set SHALL read the recorded answer and ask nothing. The Plan - Unattended route SHALL hand it to the plan coordinator as a `--publish <yes|no>` line, omitted only when the set holds no answer because HEAD was detached, so a `yes` publishes a draft request through `/sai-plan`. That route SHALL also hand a `--build-publish <yes|no|draft>` line derived from the `run` view of `explore-slice@1`: `no` when the set holds no answer or `no`; `draft` when the set holds `yes`, the `branch_strategy` is `shared` or `none`, and the `pending` list holds a slice other than the current one; `yes` otherwise (a `per-slice` strategy or the last pending slice). The plan coordinator SHALL print the only build hint. With a `yes`, the Direct Build - Unattended coordinator, not a worker, SHALL push the branch without force and publish its request by following `sai/commands/build/publication.md` with the request state that the set's branch strategy and pending slices decide (a draft while later slices of a set on one `shared` or `none` branch remain pending, ready for review otherwise), after the telemetry commit (or right after the archive worker's clean result when the telemetry collection was skipped) and before the slice transition; the archive worker SHALL keep its no-push rule and the publication SHALL create no commit. A Direct Build run that stopped before the archive worker's clean `completed` result SHALL publish nothing, and a block provider that supplies no answer SHALL mean `no`. A Manual slice SHALL ignore the answer. With a `shared` branch every publishing slice SHALL update the same request, and a request already ready for review SHALL stay ready when a later slice publishes it as a draft; with `per-slice` branches each publishing slice SHALL publish its own request. A failed or skipped publication SHALL NOT stop the slice, its transition, or the chain of slices. The round-3 publication question SHALL say that a Direct Build slice publishes a draft while later slices of a set on one shared branch remain pending and a request that is ready for review otherwise, and with a `shared` branch that the request stays a draft until the last slice of the set is built.
-
-#### Scenario: Plan slice hands the answer over
-
-- **WHEN** a Plan - Unattended slice starts and the set holds `yes`
-- **THEN** Explore follows the plan coordinator with `--publish yes`, and the coordinator asks no publication question
-
-#### Scenario: Plan slice hands the build hint value
-
-- **WHEN** a Plan - Unattended slice starts with the set answer `yes`, the branch strategy `shared`, and a later pending slice
-- **THEN** Explore follows the plan coordinator with `--build-publish draft`
-
-#### Scenario: Direct Build slice publishes a ready request
-
-- **WHEN** a Direct Build - Unattended slice of a single-slice set, or of a `per-slice` set, reaches a clean archive result and its telemetry commit with the set answer `yes`
-- **THEN** the coordinator pushes the branch without force and publishes a ready-for-review request before the slice transition
-
-#### Scenario: Failed publication keeps the chain going
-
-- **WHEN** the publication of one Direct Build slice fails or is skipped while later slices start automatically
-- **THEN** the slice transition and the next slice proceed, and the slice's terminal report states the reason
-
-#### Scenario: Manual slice ignores the answer
-
-- **WHEN** the route answer is Manual and the set holds `yes`
-- **THEN** nothing is pushed or published for that slice
-
 ### Requirement: Direct Build reports the publication outcome
 
 The Direct Build - Unattended terminal report SHALL state the publication outcome in What you need to know: the request URL with the state it published the request in after a publication (ready for review, or a draft with the number of slices of the set still pending, and when the last slice could not mark the request ready, that it stays a draft with the reason and that it can be marked ready by hand); the skip, refusal, or failure reason, with the confirmed push when there is one, when the answer was `yes` and the publication did not complete; and `Nothing was pushed.` when the answer was `no`, when none was recorded, or when no publication ran.
@@ -151,7 +122,7 @@ Standalone `/sai-direct-build` SHALL take no publication answer, SHALL keep its 
 
 ### Requirement: Direct Build keeps a shared request a draft until the last slice
 
-With the set answer `yes`, a Direct Build - Unattended slice SHALL hand `sai/commands/build/publication.md` the request state `publish_pr_as_draft: true` when the `branch_strategy` of the `explore-slice@1` `run` view is `shared` or `none` and its `pending` list holds a slice other than the current one, so a request that every slice of the set updates stays a draft until the last slice is built. In every other case (`per-slice`, no recorded strategy, a single-slice set, or no other pending slice) it SHALL hand `publish_pr_as_draft: false`. A pending slice SHALL count whatever route it takes later, so a set whose last slice is not Direct Build leaves the request a draft. A draft publication SHALL NOT turn an existing ready request back into a draft. When marking the request ready fails on the last slice, the request SHALL stay a draft, the report SHALL give the reason and say that it can be marked ready by hand, and the slice SHALL still count as completed. A slice that fails or stops SHALL publish nothing, so the request keeps its state.
+With the set answer `yes`, a Direct Build slice SHALL hand `sai/commands/build/publication.md` the request state `publish_pr_as_draft: true` when the `branch_strategy` of the `explore-slice@1` `run` view is `shared` or `none` and its `pending` list holds a slice other than the current one, so a request that every slice of the set updates stays a draft until the last slice is built. In every other case (`per-slice`, no recorded strategy, a single-slice set, or no other pending slice) it SHALL hand `publish_pr_as_draft: false`. A pending slice SHALL count whatever route it takes later, so a set whose last slice takes the Plan hand-off leaves the request a draft. A draft publication SHALL NOT turn an existing ready request back into a draft. When marking the request ready fails on the last slice, the request SHALL stay a draft, the report SHALL give the reason and say that it can be marked ready by hand, and the slice SHALL still count as completed. A slice that fails or stops SHALL publish nothing, so the request keeps its state.
 
 #### Scenario: Earlier slice of a shared set publishes a draft
 
@@ -170,7 +141,7 @@ With the set answer `yes`, a Direct Build - Unattended slice SHALL hand `sai/com
 
 #### Scenario: Last slice is not Direct Build
 
-- **WHEN** the last pending slice of a `shared` set takes the Plan or Manual route
+- **WHEN** the last pending slice of a `shared` set takes the Plan hand-off
 - **THEN** no slice marks the shared request ready and it stays a draft
 
 #### Scenario: Failed mark-ready on the last slice
@@ -191,3 +162,22 @@ When a Direct Build - Unattended slice publishes with the set answer `yes`, the 
 
 - **WHEN** the archive plan of the published slice carries no `closing_line`
 - **THEN** the publication receives `closing_change` with the archived change name and sends no closing line
+
+### Requirement: The Direct Build route applies the recorded publication answer
+
+Every Direct Build slice of the set SHALL read the answer recorded in `explore-slice@1` and ask nothing. With a `yes`, the Direct Build coordinator, not a worker, SHALL push the branch without force and publish its request by following `sai/commands/build/publication.md` with the request state that the set's branch strategy and pending slices decide (a draft while later slices of a set on one `shared` or `none` branch remain pending, ready for review otherwise), after the telemetry commit (or right after the archive worker's clean result when the telemetry collection was skipped) and before the slice transition; the archive worker SHALL keep its no-push rule and the publication SHALL create no commit. A Direct Build run that stopped before the archive worker's clean `completed` result SHALL publish nothing, and a caller that supplies no answer SHALL mean `no`. With a `shared` branch every publishing slice SHALL update the same request, and a request already ready for review SHALL stay ready when a later slice publishes it as a draft; with `per-slice` branches each publishing slice SHALL publish its own request. A failed or skipped publication SHALL NOT stop the slice, its transition, or the chain of slices. The Plan hand-off SHALL ignore the answer and publish nothing. The Direct Build batch publication question SHALL say that a Direct Build slice publishes a draft while later slices of a set on one shared branch remain pending and a request that is ready for review otherwise, and with a `shared` branch that the request stays a draft until the last slice of the set is built.
+
+#### Scenario: Direct Build slice publishes a ready request
+
+- **WHEN** a Direct Build slice of a single-slice set, or of a `per-slice` set, reaches a clean archive result and its telemetry commit with the set answer `yes`
+- **THEN** the coordinator pushes the branch without force and publishes a ready-for-review request before the slice transition
+
+#### Scenario: Failed publication keeps the chain going
+
+- **WHEN** the publication of one Direct Build slice fails or is skipped while later slices start automatically
+- **THEN** the slice transition and the next slice proceed, and the slice's terminal report states the reason
+
+#### Scenario: The Plan hand-off publishes nothing
+
+- **WHEN** the route answer is `Plan` and the set holds `yes`
+- **THEN** nothing is pushed or published and the hand-off starts no publication

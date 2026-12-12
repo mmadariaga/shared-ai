@@ -83,22 +83,9 @@ const EXPERT_ROLES = Object.freeze([
   }),
 ]);
 
-// Closed plan-coordinator role of the `/sai-explore` **Plan - Unattended** route,
-// appended after the expert agent. The coordinator itself runs as a routed
-// subagent whose contract is the plan coordinator card, so the route hands it only
-// the exported change document and the answers it already resolved.
-const PLAN_COORDINATOR_ROLES = Object.freeze([
-  Object.freeze({
-    phase: 'plan-coordinator',
-    workerName: 'sai-plan-coordinator',
-    workerContract: 'sai/commands/plan/coordinator.md',
-    bindingStem: 'plan-coordinator',
-  }),
-]);
-
 // Every role that pins its own contract and is validated by position after the
 // canonical phases.
-const PINNED_ROLES = Object.freeze([...DIRECT_BUILD_ROLES, ...IMPLEMENT_ROLES, ...PLAN_ROLES, ...EXPERT_ROLES, ...PLAN_COORDINATOR_ROLES]);
+const PINNED_ROLES = Object.freeze([...DIRECT_BUILD_ROLES, ...IMPLEMENT_ROLES, ...PLAN_ROLES, ...EXPERT_ROLES]);
 const PINNED_ROLE_BY_WORKER = Object.freeze(Object.fromEntries(
   PINNED_ROLES.map(role => [role.workerName, role]),
 ));
@@ -403,7 +390,6 @@ module.exports = {
   IMPLEMENT_ROLES,
   PLAN_ROLES,
   EXPERT_ROLES,
-  PLAN_COORDINATOR_ROLES,
   defineWorkerMatrix,
   renderWorkerTemplate,
   materializeWorkerMatrix,

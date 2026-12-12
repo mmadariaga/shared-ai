@@ -25,8 +25,8 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Boot Request**: "Retired with the **Harness Boot Adapter**: the opaque adapter input that once carried `command_name` and `arguments_value` to a boot adapter. Wrappers now forward an `InvocationEnvelope` straight to their command card."
 *Avoid*: adapter request, boot envelope, parsed request
 
-**Build Command**: "The un-numbered `/sai-build` command (cards at `sai/commands/build/`) that chains the implement segment, the expert stage, the review stage in patch mode, a final verification, and one squash commit, in one session for a disk-resolved change name, with no approval between segments. Not the explore crystallization-close **Direct Build - Unattended** lane (`direct-build-unattended` / `sai-direct-build-worker`)."
-*Avoid*: sai-9-build, implement-apply macro, batch apply, build worker, Direct Build - Unattended, direct-build-unattended, sai-direct-build-worker
+**Build Command**: "The un-numbered `/sai-build` command (cards at `sai/commands/build/`) that chains the implement segment, the expert stage, the review stage in patch mode, a final verification, and one squash commit, in one session for a disk-resolved change name, with no approval between segments. Not the explore crystallization-close **Direct build** lane (`direct-build` / `sai-direct-build-worker`)."
+*Avoid*: sai-9-build, implement-apply macro, batch apply, build worker, Direct build, direct-build, sai-direct-build-worker
 
 **Plan Command**: "The un-numbered `/sai-plan` command (cards at `sai/commands/plan/`) that chains the spec segment and the design segment as **Segments** in one session from a change document or a change that already has its specs, with no approval between segments; the spec segment and the design segment are always unattended goal-driven commands outside the shared orchestration."
 *Avoid*: plan pipeline, sai-0-plan, interactive spec, supervised spec phase
@@ -37,8 +37,8 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Assumption**: "An answer the coordinator of a plan **Segment** gives to a worker question, recorded with its source in the run directory and the closing report only."
 *Avoid*: auto-answer, decision record, persisted note
 
-**Direct Build - Unattended**: "The explore crystallization-close selector lane with route id `direct-build-unattended`, visible label `Direct Build - Unattended`, and managed implementer `sai-direct-build-worker` (matrix phase/binding `direct-build`); code-first unattended implementation from a change document, followed by backfill and archive under `--direct-build-prepare` / `--direct-build-execute`. Distinct from `/sai-build` / `meta-build`."
-*Avoid*: Auto, autofast, auto-fast, Build - Unattended, build-unattended, sai-build
+**Direct build**: "The explore crystallization-close selector lane with route id `direct-build`, visible label `Direct build`, and managed implementer `sai-direct-build-worker` (matrix phase/binding `direct-build`); code-first unattended implementation from a change document, followed by backfill and archive under `--direct-build-prepare` / `--direct-build-execute`. It is the only unattended route of `/sai-explore`, distinct from `/sai-build` / `meta-build`."
+*Avoid*: Auto, autofast, auto-fast, Direct Build - Unattended, direct-build-unattended, Build - Unattended, build-unattended, sai-build
 
 **Cause Locus**: "The coordinator's evidence-backed classification of a non-clean closure by ownership — inside the reporting worker's authorized boundary, inside the boundary of another worker still resumable in this run, or outside every in-run boundary — never by the kind of artifact the cause sits in."
 *Avoid*: cause location, recovery scope, failure class
@@ -159,7 +159,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Phase Review Pass**: "Retired term. No live worker-owned review surface uses this concept; use **Artifact Review** for the manual **Explore Review Engine** and the plan coordinators' incremental review rounds."
 *Avoid*: review round, review iteration, review cycle, reviewer call
 
-**Pipeline Selector**: "The three-option `Plan - Unattended` / `Direct Build - Unattended` / `Manual` native picker emitted at the close of every `sai-explore` crystallization turn — the explicit user act that authorizes the selected delegated route, and, after a clean Direct Build (unattended) slice completion while pending slices remain, re-presented as a per-slice authorization gate rather than a one-time authorization for the entire crystallized set."
+**Pipeline Selector**: "The three-option `Direct build` / `Plan` / `Parar` native picker emitted in the shared batch of every `sai-explore` crystallization turn — the explicit user act that authorizes the selected route, and, after a clean Direct build slice completion while pending slices remain, re-presented as a per-slice authorization gate rather than a one-time authorization for the entire crystallized set."
 *Avoid*: start-pipeline, start-pipeline token, pipeline token, auto picker, pipeline prompt
 
 **Prerequisite Verdict**: "The single `pass` / `halt` outcome that the delegated prerequisite-check budget subagent returns to the `sai-explore` main agent, carrying the verbatim remediation literal from `sai/policies/prereqs-check.md` on halt."
@@ -283,7 +283,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 - A **Command Card** belongs to exactly one `/sai-*` command and is either routed, with coordinator and worker surfaces, or utility, with a body-only surface.
 - A **Phase Adapter**, a **Phase Policy**, and the **Orchestration Core** are retired: each goal-driven card states its own lifecycle, and harness-specific dispatch lives in the standalone worker bindings.
 - The **Build Command** orders the implement segment, the expert stage, the review stage, and the final verification in one session; it is not a distinct worker identity. `/sai-deep-review` orders the review segment, the activated audits, an Assessment pass, and a run of the implement segment the same way.
-- The **Plan Command** orders the spec segment and the design segment in one session, runs both **Segments** unattended through the shared plan cycle, records its **Assumptions** in its run directory and closing report only, and is what the explore `Plan - Unattended` route follows.
+- The **Plan Command** orders the spec segment and the design segment in one session, runs both **Segments** unattended through the shared plan cycle, records its **Assumptions** in its run directory and closing report only, and is what the explore `Plan` hand-off invokes in another chat.
 - A **File Manifest** belongs to one **Target State** and answers which files will change.
 - A **File Manifest** is derived by a deterministic net fold over the per-step **File Change Type** tokens of a change's `tasks.md`; `tasks.md` remains the authority for per-step tokens and step attribution.
 - An **Envelope Contract Violation** is a **Failure Class** when a nested result cannot be trusted under its closed output shape.

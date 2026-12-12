@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 49.6k; with every on-demand file: 94.5k. |
+| Size | Always loaded: 49.1k; with every on-demand file: 94.0k. |
 | Card | `sai/commands/commit/worker.md` → `sai/commands/commit/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/commit-worker.md` |
 | Dispatched by | [`/sai-commit`](../commands/sai-commit.md) (Start step 3) |
@@ -53,18 +53,18 @@ commit gate cites Step 1's sensitive-file heuristic. **§ Git:** read-only git,
 
 ## Load tree
 
-Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 49.6k; with every on-demand file: 94.5k.
+Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 49.1k; with every on-demand file: 94.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 5 conditional, 0 skills, 0 unresolved, 94.5k chars
+graph: 1 entries, 13 nodes, 5 conditional, 0 skills, 0 unresolved, 94.1k chars
 sai/commands/commit/worker.md  (2.9k)
   sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/public-chat.md  (7.1k)
+  sai/policies/public-chat.md  (7.0k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/worker-report-transport.md  (12.1k)
+  sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
       ? sai/policies/stage-machine.md  (12.5k)
     ? sai/policies/worker-report-author.md  (2.6k)
@@ -79,10 +79,10 @@ flowchart LR
     N0["commands/commit/worker.md (2.9k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N2["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N2["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N3["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N11["commands/commit/instructions.md (5.1k)<br/>commit message steps"]
         N12["policies/commit-rules.md (10.2k)<br/>commit message rules"]
     end

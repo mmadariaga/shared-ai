@@ -8,12 +8,12 @@ Define the crystallized handoff format and closing behavior for `sai-explore`.
 
 ### Requirement: Close crystallization with the three named routes
 
-The shared crystallization close SHALL emit every `Ready to Propose` block and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector and no slice is active, the selector SHALL start its optional backlog-then-branch actions after displaying every block. It SHALL present the native three-option implementation route picker only after both actions finish or are explicitly skipped. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
+The shared crystallization close SHALL emit every change document and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector and no slice is active, the selector SHALL start the shared batch after displaying every document, carrying the backlog question, the conditional assignment question, and the route question. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
 
 #### Scenario: shared close remains final
 
-- **WHEN** a crystallization block or slice is emitted in the same turn and ordered inventory recording succeeds
-- **THEN** the selector starts its optional pre-route actions after displaying the complete block set, and route processing and dispatch remain locked until those actions finish or are skipped and a later explicit picker answer arrives
+- **WHEN** a crystallization document or slice set is emitted in the same turn and ordered inventory recording succeeds
+- **THEN** the selector starts the shared batch after displaying the complete document set, and route processing and dispatch remain locked until a later explicit picker answer arrives
 
 ### Requirement: Three mandatory decision-facet sections in the single-change Ready to Propose block
 

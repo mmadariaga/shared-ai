@@ -330,11 +330,11 @@ A capability profile's `write` value SHALL be `true`, `false`, or the scoped val
 
 ### Requirement: Delegating Claude Code agents carry restricted Agent targets
 
-When a Claude Code capability profile grants delegation, its translated `tools` line SHALL name each target in `Agent(<target>)` form and SHALL NOT name bare `Agent`, while a command's `allowed-tools` SHALL keep the bare tool name. The `plan-coordinator` profile SHALL inherit `coordinator`, replace its grants with native writes, shell `*`, task stop, and no question capability, and delegate only to the executor, explorer, budget agents, plan workers, and expert agent.
+When a Claude Code capability profile grants delegation, its translated `tools` line SHALL name each target in `Agent(<target>)` form and SHALL NOT name bare `Agent`, while a command's `allowed-tools` SHALL keep the bare tool name. Every agent profile SHALL delegate only to the targets its canonical profile lists, and the removed `plan-coordinator` profile SHALL grant nothing.
 
 #### Scenario: a delegating agent receives restricted targets
 
-- **WHEN** the `plan-coordinator` profile is translated for Claude Code
+- **WHEN** a delegating agent profile is translated for Claude Code
 - **THEN** its tools line names `Agent(<target>)` for every granted delegation target and no bare `Agent` entry
 
 #### Scenario: a command keeps the bare tool name

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 29.8k; with every on-demand file: 74.7k. |
+| Size | Always loaded: 29.4k; with every on-demand file: 74.3k. |
 | Card | `sai/commands/merge/worker.md` (+ the step file each `Active step` pointer names, under `sai/commands/merge/steps/`) |
 | Binding | `sai/orchestration/workers/bindings/merge-worker.md` |
 | Dispatched by | [`/sai-merge`](../commands/sai-merge.md): conflict stop steps 3–4 and review fix rounds, Final steps 1–3 |
@@ -68,18 +68,18 @@ in the step's schema is a `failed` report naming it and the path.
 
 ## Load tree
 
-Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 29.8k; with every on-demand file: 74.7k.
+Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 29.4k; with every on-demand file: 74.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 5 conditional, 1 skills, 0 unresolved, 74.7k chars
+graph: 1 entries, 10 nodes, 5 conditional, 1 skills, 0 unresolved, 74.4k chars
 sai/commands/merge/worker.md  (4.5k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/worker-report-transport.md  (12.1k)
+  sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
       ? sai/policies/stage-machine.md  (12.5k)
     ? sai/policies/worker-report-author.md  (2.6k)
@@ -95,7 +95,7 @@ flowchart LR
         N2["🔗 token-efficient-languages skill"]
         N3["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (5.6k)<br/>step machines"]

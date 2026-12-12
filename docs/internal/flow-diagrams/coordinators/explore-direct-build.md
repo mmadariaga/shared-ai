@@ -1,9 +1,9 @@
-# Direct Build - Unattended coordinator
+# Direct build coordinator
 
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 166.8k; with every on-demand file: 329.3k. |
+| Size | Always loaded: 166.3k; with every on-demand file: 328.4k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -46,7 +46,7 @@ flowchart TD
 ```
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
-> caller [`/sai-explore`](../commands/sai-explore.md#7-direct-build---unattended-route) ·
+> caller [`/sai-explore`](../commands/sai-explore.md#7-direct-build-route) ·
 > [section 2](#2-the-run)
 
 ## 2. The run
@@ -152,7 +152,7 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 114.2k; with every on-demand file: 114.2k.
+**Prompts:** Always loaded: 114.1k; with every on-demand file: 114.1k.
 
 ```mermaid
 sequenceDiagram
@@ -202,14 +202,14 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.8k; with every on-demand file: 329.3k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.3k; with every on-demand file: 328.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.9k chars
+graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.0k chars
 sai/commands/explore/direct-build-coordinator.md  (66.5k)
-  sai/policies/public-chat.md  (7.1k)
+  sai/policies/public-chat.md  (7.0k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -218,7 +218,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (5.1k)
   sai/policies/no-commit-guard.md  (11.2k)
-  sai/policies/worker-report-transport.md  (12.1k)
+  sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -235,7 +235,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
   ? sai/policies/test-execution.md  (15.4k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
   ? sai/commands/explore/direct-build-resume.md  (5.3k)
-  ? sai/policies/expert.md  (27.4k)
+  ? sai/policies/expert.md  (27.3k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -247,7 +247,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
   ? sai/policies/decision-record-creation.md  (5.0k)
   ? sai/commands/explore/direct-build-expert.md  (5.4k)
-  ? sai/policies/change-telemetry.md  (15.9k)
+  ? sai/policies/change-telemetry.md  (15.6k)
   ? sai/commands/build/publication.md  (5.7k)
 ```
 
@@ -255,7 +255,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
 flowchart LR
     N0["commands/explore/direct-build-coordinator.md (66.5k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
@@ -264,7 +264,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N9["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N10["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N15["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N16["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
         N17["policies/stage-machine-direct-build.md (1.4k)<br/>direct-build-run@1"]
@@ -283,7 +283,7 @@ flowchart LR
         N24["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
         N25["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
         N26["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
-        N27["policies/expert.md (27.4k)<br/>expert checkpoint"]
+        N27["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N28["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N29["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N30["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -295,7 +295,7 @@ flowchart LR
         N36["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N37["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N38["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
-        N39["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
+        N39["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]
         N40["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1

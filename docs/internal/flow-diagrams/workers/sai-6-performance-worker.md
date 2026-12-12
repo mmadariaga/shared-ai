@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 30.4k; with every on-demand file: 75.3k. |
+| Size | Always loaded: 30.0k; with every on-demand file: 74.9k. |
 | Card | `sai/commands/performance/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/performance/steps/common.md` |
 | Step files | `sai/commands/performance/steps/*.md` (pointers from `performance-steps@1`) |
 | Report template | `sai/commands/performance/performance-report.template.md` |
@@ -63,17 +63,17 @@ counts: {critical, high, medium, low, informational}   # all zero for Not Applic
 
 ## Load tree
 
-Root: `sai/commands/performance/worker.md`, installed as `sai/commands/performance/worker.md`. Always loaded: 30.4k; with every on-demand file: 75.3k.
+Root: `sai/commands/performance/worker.md`, installed as `sai/commands/performance/worker.md`. Always loaded: 30.0k; with every on-demand file: 74.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.3k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.0k chars
 sai/commands/performance/worker.md  (1.5k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
@@ -92,7 +92,7 @@ flowchart LR
         N1["commands/audit/worker-common.md (5.9k)<br/>audit worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N11["commands/performance/steps/common.md (4.6k)<br/>performance step rules"]
         N12["🔗 budget-ro skill"]

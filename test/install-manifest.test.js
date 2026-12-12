@@ -298,23 +298,6 @@ const MANAGED_WORKER_PROJECTIONS = {
       destinationPath: 'sai-expert-worker.md',
     },
   },
-  'sai-plan-coordinator': {
-    claudeBinding: {
-      id: 'claude-plan-coordinator-worker-binding',
-      sourcePath: 'sai/orchestration/workers/bindings/claude/plan-coordinator-worker.md',
-       destinationPath: 'orchestration/workers/bindings/plan-coordinator-worker.md',
-    },
-    opencodeBinding: {
-      id: 'opencode-plan-coordinator-worker-binding',
-      sourcePath: 'sai/orchestration/workers/bindings/opencode/plan-coordinator-worker.md',
-       destinationPath: 'orchestration/workers/bindings/plan-coordinator-worker.md',
-    },
-    claudeAgent: {
-      id: 'claude-sai-plan-coordinator',
-      sourcePath: 'agents/claude/sai-plan-coordinator.md',
-      destinationPath: 'sai-plan-coordinator.md',
-    },
-  },
 };
 
 function workerDestinationRoots(prefix) {

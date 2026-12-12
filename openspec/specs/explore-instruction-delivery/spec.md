@@ -102,12 +102,12 @@ The explore instruction SHALL NOT fetch the review-loop step at boot and SHALL t
 
 ### Requirement: Deliver optional preparation and route selection together through next follow
 
-Both optional pre-route questions and the existing native implementation route picker SHALL reside in `sai/commands/explore/steps/route-selector.md` and SHALL be delivered together when the existing state-machine `next.follow` names that file. Explore SHALL NOT preload those questions or either optional workflow skill at startup. It SHALL load each skill only after Yes or a clear free-text request for its action. Loaded sibling instructions and orientation guidance SHALL defer to the authoritative shared crystallization close and selector completion gate rather than requiring an immediate same-turn route picker. Claude Code and opencode SHALL follow the same delivery and ordering contract.
+The backlog question, the conditional assignment question, and the existing native route picker SHALL reside in `sai/commands/explore/steps/route-selector.md` and SHALL be delivered together when the existing state-machine `next.follow` names that file. Explore SHALL NOT preload those questions or either optional workflow skill at startup. It SHALL load each skill only after an affirmative answer or a clear free-text request for its action. Loaded sibling instructions and orientation guidance SHALL defer to the authoritative shared crystallization close and selector completion gate rather than requiring an immediate same-turn route picker. Claude Code and opencode SHALL follow the same delivery and ordering contract.
 
 #### Scenario: Successful inventory recording delivers the complete sequence
 
 - **WHEN** a successful inventory emit with no active slice returns `next.follow: sai/commands/explore/steps/route-selector.md`
-- **THEN** the loaded file supplies the backlog question, branch question, and native route picker together in that order, with picker presentation waiting for optional action completion
+- **THEN** the loaded file supplies the backlog question, the assignment question, and the native route picker together in the shared batch, with picker presentation waiting for the batch's answers
 
 #### Scenario: Explore starts before crystallization
 

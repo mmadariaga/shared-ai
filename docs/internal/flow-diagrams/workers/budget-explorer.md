@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 47.8k; with every on-demand file: 95.7k. |
+| Size | Always loaded: 47.4k; with every on-demand file: 95.3k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -66,7 +66,7 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 47.8k; with every on-demand file: 95.7k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 47.4k; with every on-demand file: 95.3k.
 
 Raw `fetch.js` output:
 
@@ -75,7 +75,7 @@ agents/budget-explorer.md  (0.5k)
   [skill] fetch
   sai/policies/explore-agent.md  (11.2k)
     sai/policies/worker-lifecycle.md  (17.1k)
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
@@ -93,7 +93,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["policies/explore-agent.md (11.2k)<br/>explorer contract"]
         N3["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N4["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N11["policies/tool-access.md (4.2k)<br/>capability profile check"]
     end

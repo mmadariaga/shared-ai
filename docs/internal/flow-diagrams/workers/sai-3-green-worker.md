@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.4k; with every on-demand file: 73.8k. |
+| Size | Always loaded: 19.4k; with every on-demand file: 73.4k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -72,12 +72,12 @@ notes: string            # extra production files, closure-criterion check
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 19.4k; with every on-demand file: 73.8k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 19.4k; with every on-demand file: 73.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 73.7k chars
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 73.4k chars
 sai/commands/implement/green-worker.md  (2.6k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
@@ -86,7 +86,7 @@ sai/commands/implement/green-worker.md  (2.6k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -106,7 +106,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N8["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

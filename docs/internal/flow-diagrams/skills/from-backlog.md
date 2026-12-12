@@ -42,7 +42,7 @@ flowchart TD
 
 ## Two ways SAI uses it
 
-**Prompts:** Always loaded: 15.1k; with every on-demand file: 15.1k.
+**Prompts:** Always loaded: 15.0k; with every on-demand file: 15.0k.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
     end
     subgraph TOOL["Tool and providers only (no skill flow)"]
         IUI["explore steps/issue-url-import.md (3.6k)"] --> II>"issue-import.js explore<br/>require('./from-backlog')"]
-        PII["plan/issue-import.md (6.6k)"] --> II2>"issue-import.js<br/>registry skills/from-backlog/providers"]
+        PII["plan/issue-import.md (6.4k)"] --> II2>"issue-import.js<br/>registry skills/from-backlog/providers"]
     end
     FB --> REG[("providers/registry.json")]
     II --> REG

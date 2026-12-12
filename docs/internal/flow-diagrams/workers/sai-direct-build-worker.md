@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 36.1k; with every on-demand file: 90.5k. |
+| Size | Always loaded: 36.0k; with every on-demand file: 90.0k. |
 | Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -70,12 +70,12 @@ On the full route the report is a file under `--report-dir`
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 36.1k; with every on-demand file: 90.5k.
+Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 36.0k; with every on-demand file: 90.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 14 nodes, 5 conditional, 1 skills, 0 unresolved, 90.4k chars
+graph: 1 entries, 14 nodes, 5 conditional, 1 skills, 0 unresolved, 90.0k chars
 sai/commands/explore/direct-build-worker.md  (10.4k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
@@ -84,13 +84,13 @@ sai/commands/explore/direct-build-worker.md  (10.4k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.3k)
   sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/public-chat.md  (7.1k)
+  sai/policies/public-chat.md  (7.0k)
 ```
 
 ```mermaid
@@ -105,10 +105,10 @@ flowchart LR
         N6["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N13["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N14["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N14["policies/public-chat.md (7.0k)<br/>chat voice and language"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N8["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

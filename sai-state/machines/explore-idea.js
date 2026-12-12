@@ -67,7 +67,7 @@ const GOTO_REASONS = Object.freeze(['user-request', 'correction']);
 
 // Targets that belong to `explore-slice@1`: a route start or a route step lies
 // past the route selector, which no forward move crosses.
-const PAST_CEILING_TARGETS = Object.freeze(['direct-build', 'plan', 'build-implement', 'backfill', 'archive', 'sai-1', 'sai-2', 'implement', 'pending', 'waiting']);
+const PAST_CEILING_TARGETS = Object.freeze(['direct-build', 'build-implement', 'backfill', 'archive', 'pending', 'waiting']);
 
 // The exploration's own life, apart from its stage: `active` is the exploration
 // the explore contract governs, `paused` keeps every stage, section, list, and

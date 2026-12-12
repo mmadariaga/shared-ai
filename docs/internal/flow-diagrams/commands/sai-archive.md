@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 118.7k; with every on-demand file: 190.4k. |
+| Size | Always loaded: 118.2k; with every on-demand file: 189.9k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -204,23 +204,23 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 118.7k; with every on-demand file: 190.4k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 118.2k; with every on-demand file: 189.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 10 conditional, 3 skills, 0 unresolved, 190.2k chars
+graph: 1 entries, 29 nodes, 10 conditional, 3 skills, 0 unresolved, 189.8k chars
 commands/sai-archive.md  (0.7k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.8k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -251,13 +251,13 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/archive/coordinator.md (19.8k)<br/>archive card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/remember.md (2.8k)<br/>standing session rules"]
         N6["🔗 token-efficient-languages skill"]
         N7["🔗 safe-operations skill"]
         N8["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N9["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N10["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N17["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
         N18["commands/archive/instructions.md (3.6k)<br/>archive plan tool"]

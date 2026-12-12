@@ -248,7 +248,6 @@ const MANAGED_WORKER_ORDER = Object.freeze([
   'sai-direct-build-worker',
   'sai-2-red-worker',
   'sai-expert-worker',
-  'sai-plan-coordinator',
 ]);
 
 function matrixRenderings(harness) {
@@ -419,8 +418,8 @@ function parseClaudeInitialDispatches(text, bindingPath) {
 function validateClaudeWorkerBindings() {
   assertBindingDirectoryUsesOneStringEnvelope(CLAUDE_BINDINGS_DIR);
   const roster = matrixWorkerRoster('claude');
-  if (roster.length !== 16) {
-    throw new Error('Claude worker roster cannot be derived from the validated Worker Matrix; expected the ordered sixteen-worker roster.');
+  if (roster.length !== 15) {
+    throw new Error('Claude worker roster cannot be derived from the validated Worker Matrix; expected the ordered fifteen-worker roster.');
   }
   const seenBy = new Map();
   for (const binding of matrixBindings('claude')) {
@@ -500,8 +499,8 @@ function validateOpencodeWorkerBindings(bindingsDir = OPENCODE_BINDINGS_DIR) {
         throw new Error(`Opencode worker "${workerName}" has no binding with a validated initial subagent dispatch.`);
       }
     }
-    if (seenBy.size !== 16) {
-      throw new Error('Opencode worker roster must contain exactly the ordered sixteen-worker roster.');
+    if (seenBy.size !== 15) {
+      throw new Error('Opencode worker roster must contain exactly the ordered fifteen-worker roster.');
     }
       return [...seenBy.keys()].sort((left, right) =>
         left.split(path.sep).join('/').localeCompare(right.split(path.sep).join('/')));
@@ -2051,12 +2050,12 @@ function printOpencodeConfigMessage(base, opencodeBaseForPattern, notices) {
   const agentsDisplay = opencodeAgentsDisplayFor(opencodeBaseForPattern);
   const examplePath = path.join(REPOSITORY_ROOT, 'configs', 'opencode.jsonc');
   const lines = [
-    `Opencode config already exists at ${base}. Ensure experimental.subagent_depth is set to 3:`,
+    `Opencode config already exists at ${base}. Ensure experimental.subagent_depth is set to 2:`,
     '  "experimental": {',
-    '    "subagent_depth": 3',
+    '    "subagent_depth": 2',
     '  }',
     `See ${examplePath} for a reference example.`,
-    `The installer only ensures experimental.subagent_depth = 3 in an existing config and leaves everything else untouched. The generic agents (budget-explorer, budget-executor, budget-subagent) are managed agent files under ${agentsDisplay} and need no config entry.`,
+    `The installer only ensures experimental.subagent_depth = 2 in an existing config and leaves everything else untouched. The generic agents (budget-explorer, budget-executor, budget-subagent) are managed agent files under ${agentsDisplay} and need no config entry.`,
   ];
   if (Array.isArray(notices)) {
     for (const line of lines) notices.push(line);
@@ -2194,18 +2193,18 @@ function mergeOpencodeAgents(text, permissionContext = createPermissionMatchCont
   const messages = [];
 
   // The only ensured write in an existing config is
-  // experimental.subagent_depth = 3: create the block when missing and raise
-  // it when below 3. Everything else — including permission.external_directory
+  // experimental.subagent_depth = 2: create the block when missing and raise
+  // it when below 2. Everything else — including permission.external_directory
   // with custom values and top-level subagent_depth — is left untouched.
   const needsExperimentalWrite = (() => {
     if (root.experimental === undefined) return true;
     if (!isPlainObject(root.experimental)) return true;
     if (!Object.hasOwn(root.experimental, 'subagent_depth')) return true;
     const value = root.experimental.subagent_depth;
-    return !(typeof value === 'number' && Number.isFinite(value) && value >= 3);
+    return !(typeof value === 'number' && Number.isFinite(value) && value >= 2);
   })();
   if (needsExperimentalWrite) {
-    out = applyEdits(out, modify(out, ['experimental', 'subagent_depth'], 3, { formattingOptions }));
+    out = applyEdits(out, modify(out, ['experimental', 'subagent_depth'], 2, { formattingOptions }));
   }
 
   return { text: out, messages, redundantKeys };

@@ -70,7 +70,7 @@ flowchart TD
 | Caller | Mode | Through |
 |---|---|---|
 | User | `/to-pr`, § 1–4 | — |
-| [`sai-plan-coordinator`](../coordinators/sai-plan.md), including the Plan route of [`/sai-explore`](../commands/sai-explore.md) | § 5, draft | `sai/commands/plan/publication.md` |
+| [plan coordinator](../coordinators/sai-plan.md) | § 5, draft | `sai/commands/plan/publication.md` |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md) (explore slice) | § 5, draft or ready per slice | [build publication](../shared/build-publication.md) |
 | [`/sai-build` coordinator](../coordinators/sai-build.md) | § 5, `yes` → ready, `draft` → draft | [build publication](../shared/build-publication.md) |
 
