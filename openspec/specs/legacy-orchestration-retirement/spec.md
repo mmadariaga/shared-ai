@@ -7,17 +7,17 @@ TBD - created by archiving change retire-legacy-orchestration. Update Purpose af
 
 ### Requirement: Utility commands enter their card directly
 
-The Claude Code and opencode wrappers of `/sai-explore`, `/sai-retire-docs`, `/sai-status`, and `/sai-worktree` SHALL take the form of the goal-driven wrappers: the harness fetch skill, then one fetch of `sai/commands/{name}/body.md` that forwards the InvocationEnvelope block. They SHALL NOT fetch a boot adapter or a `command-bootstrap.md`, and SHALL carry no `Required capability profile` line. The explore wrappers SHALL keep their `Receipt:` line before the fetch skill. The `commit`, `archive`, and `backfill` wrappers SHALL keep their existing direct form. No wrapper of either harness SHALL carry the retired clean-start line. Claude Code and opencode SHALL stay in parity.
+The Claude Code and opencode wrappers of `/sai-explore`, `/sai-retire-docs`, `/sai-status`, and `/sai-worktree` SHALL take the form of the goal-driven wrappers: the harness fetch skill, then one fetch of `sai/commands/{name}/body.md` that forwards the InvocationEnvelope block. They SHALL NOT fetch a boot adapter or a `command-bootstrap.md`, and SHALL carry no `Required capability profile` line. The `commit`, `archive`, and `backfill` wrappers SHALL keep their existing direct form. No wrapper of either harness SHALL carry the retired clean-start line. Claude Code and opencode SHALL stay in parity.
 
 #### Scenario: A utility wrapper fetches its body directly
 
 - **WHEN** `commands/claude/sai-status.md` or `commands/opencode/sai-status.md` is read
 - **THEN** its body is the harness fetch skill, `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the envelope, with no capability-profile line, no boot adapter or `command-bootstrap.md` fetch, and no clean-start line
 
-#### Scenario: The explore wrapper keeps its receipt line
+#### Scenario: The explore wrapper carries no receipt line
 
 - **WHEN** either harness's `sai-explore.md` wrapper is read
-- **THEN** it carries the `Receipt:` line first, then the fetch skill and the `sai/commands/explore/body.md` fetch, with no capability-profile line and no clean-start line
+- **THEN** it carries the fetch skill and the `sai/commands/explore/body.md` fetch, with no `Receipt:` line, no capability-profile line, and no clean-start line
 
 ### Requirement: Utility cards carry the loads the boot adapter provided
 

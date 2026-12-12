@@ -245,6 +245,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0268 — Explorers start without a ready handshake](./0268-explore-explorers-start-without-a-ready-handshake.md) — **Amends** 0188, Refs 0202
 - [0269 — Explore's issue import is one tool call](./0269-explore-issue-import-is-one-tool-call.md) — Refs 0209a
 - [0270 — Only `/sai-archive` and `/sai-backfill` accept `--fast-track`](./0270-only-archive-and-backfill-accept-fast-track.md) — **Amends** 0199, **Amends** 0201
+- [0271 — The `/sai-explore` wrapper carries no receipt pointer](./0271-explore-wrapper-carries-no-receipt-pointer.md)
+- [0272 — Native-picker restatements at call sites are guardrails](./0272-native-picker-restatements-are-guardrails.md)
 
 ### `/sai-backfill`
 
@@ -409,6 +411,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ---
 - [0267 — Retire the run-time access and OpenSpec preflights](./0267-retire-runtime-access-and-openspec-preflights.md) — Refs 0102
+- [0271 — The `/sai-explore` wrapper carries no receipt pointer](./0271-explore-wrapper-carries-no-receipt-pointer.md)
+- [0272 — Native-picker restatements at call sites are guardrails](./0272-native-picker-restatements-are-guardrails.md)
 
 ## Cross-cutting categories
 
@@ -631,6 +635,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0175a — Merge renders user-facing output through a coordinator-owned presentation seam](./0175a-merge-renders-through-a-coordinator-owned-presentation-seam.md) — Refs 0075, Refs 0083, Refs 0086 — Superseded by 0201
 - [0243 — Expert review answer is resolved once at Start](./0243-expert-review-answer-resolved-at-start.md)
 - [0245 — Expert review settings store ask as a real value](./0245-expert-review-settings-store-ask-as-a-real-value.md)
+- [0272 — Native-picker restatements at call sites are guardrails](./0272-native-picker-restatements-are-guardrails.md)
 
 ### Explore crystallization & the review loop
 

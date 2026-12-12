@@ -174,11 +174,11 @@ Clear `route_choice_reply_pending`, dispose the live explorers as `@sai/policies
 
 ## Leave selector (`Parar`)
 
-When the shared route answer is exactly `Parar`, start no route and emit no route intent. Open the leave selector of `instructions.md` rule 3 with the options `Stay` (`stay`), `Pause` (`pause`), and `Close` (`close`), in that order, naming the request that led out and what each option does. A cancelled, dismissed, or ambiguous answer counts as `Stay`.
+When the shared route answer is exactly `Parar`, start no route and emit no route intent. Open the leave selector of `instructions.md` rule 3 through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
 
 - **Stay.** Reopen only the route question of the shared batch: present it again through its native picker with its context, keeping the backlog and assignment answers as they are and never replaying or re-asking them. No route starts until a valid answer arrives.
-- **Pause.** Follow `instructions.md` rule 3 **Pause**: emit `--set intent=pause` to `explore-idea@1`, dispose the live explorers, retire the main-session chain, and handle the request that led out under its own rules.
-- **Close.** Follow `instructions.md` rule 3 **Close**: emit `--set intent=close-explore`, reset `explore-slice@1` and `direct-build-run@1`, end what the exploration holds, and handle the request that led out.
+- **Pause.** Follow `instructions.md` rule 3 **Pause**.
+- **Close.** Follow `instructions.md` rule 3 **Close**.
 
 `Parar` emits no `route-choice`, no slice intent, and no dispatch.
 
