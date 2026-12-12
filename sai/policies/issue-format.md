@@ -15,8 +15,6 @@ and verifies (§ Change document). One format records the agreement, so publishi
 it copies the document as it is and re-importing it loses no field. The
 `Ready to Propose` block and its tool are retired and never read.
 
-Fetch? `@sai/policies/stage-machine-documents.md` before the registration and export calls of § Change document (Transport).
-
 ## Agreement and update boundary
 
 **Agreed** means explicitly accepted by the user in the conversation. Agent
@@ -216,44 +214,30 @@ stays directly after Maturity, ahead of this section.
 
 - `Change name:` — required; the kebab-case name of the change.
 - `Depends on:` — optional; the immediate dependency change names, comma-separated,
-  or `None`: real immediate dependencies only, never branch ancestry. A change never
-  depends on itself and lists a dependency once. A slice set is validated as a whole
-  before storage, display, amendment, or publication, and the tool returns a stable
-  blocker-first order; a contradiction that needs an agreement change goes to the
-  user, and an agreed edge is never invented or deleted to pass validation. The one
-  exception: a dependency whose issue is closed is removed from `Depends on:` before
-  registration, and `None` is written when none remains; each removal is reported to
-  the user. A dependency whose issue is open or unreadable stays, with its reason.
+  or `None`: real immediate dependencies only, never branch ancestry. A
+  contradiction that needs an agreement change goes to the user, and an agreed edge
+  is never invented or deleted to pass validation. `change-document.js check-set`
+  validates a set and removes a dependency whose issue is closed (`--help`).
 - `Specs:` — optional; `none — <reason>` declares that the change has no
-  spec-level behavior (a pure refactor, tooling, or documentation change), with a
-  reason after the dash. The crystallization agrees it with the user and no worker
+  spec-level behavior. The crystallization agrees it with the user and no worker
   decides it. Every phase then honors it: the spec segment writes only `proposal.md`
-  and sets `skip_specs: true` in `.openspec.yaml`, the design and
-  implement segments work from the proposal, `/sai-status` shows the specs as
-  `skipped`, `/sai-archive` syncs no delta, and Direct Build backfills no spec. A
-  document without the line keeps the rule that every phase requires at least one
+  and sets `skip_specs: true` in `.openspec.yaml`, the design and implement segments
+  work from the proposal, `/sai-status` shows the specs as `skipped`, `/sai-archive`
+  syncs no delta, and Direct Build backfills no spec.
+  A document without the line keeps the rule that every phase requires at least one
   non-empty spec file, and files already under `specs/` win over the line.
 - `Creates:` — optional; the backticked references the change adds, comma-separated,
   such as `` `src/banner.js`, `BannerView` ``. The crystallization records each
-  reference that the reference precheck reports missing and that the change creates,
-  as agreed with the user. `issue-precheck.js` skips every declared reference, so
-  `/sai-plan` imports the published issue: a declared path also covers its
-  `path:line` references, its `./` form, and its bare filename, and a declared
-  symbol covers its dotted members. A declared reference is skipped even after it
-  comes to exist, so the precheck reports no drift for it. An absent line declares
-  nothing; a line with an item that is not backticked fails the check
-  (`INVALID_CREATES`) and declares nothing.
-- `Explore origin:` — optional; `<harness> <sessionID>[, <harness> <sessionID>…]`
-  with harness `opencode` (`ses_…`) or `claude` (a session UUID); an entry without
-  a harness inherits the previous entry's, so the first entry always names its own.
-  The ordered root sessions of the `/sai-explore` chats that crystallized the
-  document; a value in any other form, or an id whose shape does not match its
-  harness, fails the check (`INVALID_EXPLORE_ORIGIN`). Spec, backfill, and Direct
-  Build persist the bare ids as the `explore_origin` list in `.openspec.yaml`, and
-  the change's `telemetry.md` records each listed exploration
-  (`@sai/policies/change-telemetry.md` § Exploration). Re-crystallizing an imported
-  document copies the list in order and appends the current session when it
-  qualifies. Provenance only: no requirement, scenario, or scope derives from it.
+  missing reference the change creates, as agreed with the user, so the reference
+  check skips it and `/sai-plan` imports the published issue (`issue-precheck.js
+  --help`).
+- `Explore origin:` — optional; the ordered root sessions of the `/sai-explore`
+  chats that crystallized the document, each as `<harness> <sessionID>`
+  (`change-telemetry.js explore-origin --help`). Spec, backfill, and Direct Build
+  persist the bare ids as the `explore_origin` list in `.openspec.yaml`, and the
+  change's `telemetry.md` records each listed exploration
+  (`@sai/policies/change-telemetry.md` § Exploration). Provenance only: no
+  requirement, scenario, or scope derives from it.
 - `Backlog origin:` — optional; the canonical GitHub, GitLab, or Azure DevOps issue
   URL of the item the change came from. Provenance, not remote-mutation authority.
   Retain the selected child URL, never its parent context URL; Spec preserves it
@@ -298,131 +282,44 @@ horizontal rule. A slice set is several files, never several documents in one.
 CRLF copy hashes like its LF text. The hash identifies the stored agreement: every
 reader of an exported file verifies it before it reads the file.
 
-**Dispatchable.** A document is dispatchable when `change-document.js check` names
-no failed check and every line its lexical pre-filter flags carries a `context`
-verdict. The checks are:
-
-- the first line is `# <title>`, and there is no second document;
-- every `##` heading is a known section, appears once, and follows the order of
-  this format; an optional section that is present is not empty;
-- Problem, Goal, Scope, and Non-goals are agreed (not `Not agreed yet.`), and
-  Scope, Problem, and Goal are not empty;
-- Open questions reads `None.` and Maturity reads `Ready to propose`;
-- every item of Edge cases, Implementation notes, and Out-of-scope implementation
-  notes carries its `E#` or `I#`, and an `I#` appears once per document;
-- `## Change` is present, with a valid `Change name:` and only the known keys, each
-  value in its form.
-
-With Maturity at `Ready to propose`, an absent Edge cases or Implementation notes
-section means the set was agreed empty. In a slice set each document also carries
-at least one `I#` in Implementation notes, and `check-set` verifies the set: unique
-change names, every out-of-scope `I#` in scope of one document, and dependencies
-that exist and form no cycle. Before that check, `check-set` reads the issue state
-of each dependency outside the set through the provider adapter (a name inside the
-set is never read), removes each `closed` one (closed as completed), and rewrites that
-document's file with the new `Depends on:` value. It returns each removal in `removed` and each
-kept dependency, `open`, `closed-undelivered` (closed as not planned or as a duplicate), or
-`unknown`, with its reason in `dependencies`. Report
-both to the user, and send and display the rewritten file. The validator checks
-completeness, never contradictions inside the prose; the agreement and update boundary above handles
+**Dispatchable.** A document is dispatchable when `change-document.js check`, or
+`check-set` for the documents of a set, names no failed check and every line its
+lexical pre-filter flags carries a `context` verdict; `check --help` lists the
+checks with a dispatchable example, and `check-set --help` the set checks. Report
+the `removed` and `dependencies` entries of `check-set` to the user, and send and
+display the file it rewrote. The validator checks completeness, never
+contradictions inside the prose; the agreement and update boundary above handles
 those.
 
-**Hygiene.** A document never asks for planning artifacts, a mutating git command,
-subagent dispatch, or direct edits of published specs as implementation work. The
-tool flags candidate lines by pattern over the whole document, and each flagged
-line takes one `context` or `violation` verdict under
-`@sai/policies/block-hygiene-judgment.md`, with its four clauses unchanged. Verdicts
-travel as a JSON array in a file beside the document, with each `line` counted in
-the document file, because the hash covers the whole file and leaves no room for
-an appended marker.
+**Hygiene.** When a check flags a line, Fetch? `@sai/policies/block-hygiene-judgment.md` and follow it.
 
-**Transport.** The document and its verdicts travel as files: no document content
-passes through a shell command (no stdin pipe, heredoc, or here-string), on Claude
-Code and opencode alike. `node <tool-path> check --document-file <path>
-[--verdicts-file <path>] [--slice]` validates one document, `check-set` validates a
-set (`--document-file` once per document), `hash` prints the hash, `verify-file
---document-file <path> --document-hash <sha256>` verifies an exported file and
-changes nothing, and `compare --stored-file <path> --document-file <path>` reports
-`metadata` when only the `Backlog origin:` or `Explore origin:` lines of
-`## Change` changed and `content` otherwise. `change-document.js` is resolved per
+**Transport.** The document and its verdicts travel as files, never through a shell
+command (no stdin pipe, heredoc, or here-string), on Claude Code and opencode
+alike. `change-document.js --help` gives each verb's form; resolve the tool per
 `@sai/policies/tool-resolution.md`.
 
-- **Preparing a document.** Run `node <transfer-path> open --note "open the document directory" --harness <claude|opencode>`; it
-  creates one private directory under the SAI temp root and returns its absolute
-  `dir`. Write each document as UTF-8 to its own file in `dir`, exactly as it will be
-  displayed, with the harness-native file-write tool (`Write` on Claude Code,
-  `write` on opencode); `transfer.js put` is not used, because it reads its content
-  on stdin. The write goes outside the repository, so a `/sai-explore` session writes
-  no repository file. Run `check`, judge each flagged line, write the verdicts as one
-  JSON array (`[]` when no line is flagged), and run `check` again with
-  `--verdicts-file` to confirm `dispatchable: true`.
-- **Registering.** `node <sai-state-path> emit --note "register the change documents" <id> explore-slice@1 --document-file <path>
-  [--verdicts-file <path>] …` takes one repeatable `--document-file` per document,
-  each optionally followed by its own `--verdicts-file`, and stores `{text, hash,
-  verdicts}` per `Change name`. An amendment (`--amend <name> --document-file
-  <path>`) takes exactly one document. A document without a `# <title>` first line,
-  or a `Ready to Propose` block, is rejected (`RETIRED_FORMAT`), never converted.
-  Close the directory with `node <transfer-path> close --note "close the document directory" --dir <dir>` once the registration or
-  amendment is recorded.
-- **Dispatching.** The Direct build route dispatches a document
-  only from the `sai-state` store. Run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export
-  --harness <claude|opencode>` and send the returned `document_file` and `hash`
-  together as `--document-file <absolute path>` and `--document-hash <sha256>`
-  envelope lines. The tool writes the stored text into a private transfer file; no
-  model copies its content into a message or heredoc. Every receiving worker or
-  coordinator requires both lines and runs `verify-file` before dependent work. On a
-  missing, unreadable, unsafe, or mismatched file it returns `failed` with no
-  changes, naming the problem, and never reconstructs or repairs the document from
-  chat; it reads the verified file as the sole document input only after success.
-  Export anew after every amendment and before every fresh dispatch or replacement,
-  and carry the new file and its hash as one reference: a previous file is never
-  paired with a new hash. Retain transfer directories while any continuation or
-  recovery may need them. The Plan hand-off dispatches nothing and carries no hash.
+- **Preparing.** Write each document as UTF-8 to its own file in the directory
+  `transfer.js open` returns, exactly as it will be displayed, with the
+  harness-native file-write tool (`Write` on Claude Code, `write` on opencode);
+  `transfer.js put` reads stdin and is not used. The directory is outside the
+  repository, so a `/sai-explore` session writes no repository file.
+- **Registering and exporting.** Fetch? `@sai/policies/stage-machine-documents.md`
+  before a registration, an amendment, or an export, and follow its § Verbs and
+  § Document-emit delivery.
+- **Receiving.** A worker or coordinator that receives a document requires both the
+  `--document-file <absolute path>` and the `--document-hash <sha256>` line and runs
+  `verify-file` before dependent work. On a missing, unreadable, unsafe, or
+  mismatched file it returns `failed` with no changes, naming the problem, and never
+  reconstructs or repairs the document from chat; only after success does it read
+  the verified file, as the sole document input. Export anew after every amendment
+  and before every fresh dispatch or replacement, and carry the new file and its
+  hash as one reference: a previous file is never paired with a new hash. Retain
+  transfer directories while any continuation or recovery may need them. The Plan
+  hand-off dispatches nothing and carries no hash.
 - **Publishing.** The title line of the document is the issue title and the rest is
-  the description, with nothing rewritten: `split --document-file <path>` prints that
-  pair, and `to-backlog` takes a document by its verified file reference. Each child
-  issue of a published slice set is its document plus the `sai-backlog-slices@1`
-  correspondence marker. After a completed publication,
+  the description, with nothing rewritten (`split`). After a completed publication,
   `@sai/policies/backlog-origin-transport.md` gives each stored document its actual
-  issue URL as `Backlog origin:`: `set-origin` for a completed single publication of
-  one stored document, and `attach-origin` with the verified child correspondence for
-  a published set. `set-origin` also does the same for the imported URL of a single
-  stored document. Both write a new private file and its
-  hash, never amended text for a model to copy.
-
-An example of a dispatchable document:
-
-```markdown
-# Show the greeting in a banner
-
-## Problem
-The greeting is easy to miss.
-
-## Goal
-Show the greeting in a banner.
-
-## Scope
-- The banner shows the greeting text.
-
-## Non-goals
-None.
-
-## Edge cases
-- E1: An empty greeting shows no banner.
-
-## Implementation notes
-- I1: The banner reuses the existing renderer.
-
-## Open questions
-None.
-
-## Maturity
-Ready to propose
-
-## Change
-- Change name: greeting-banner
-- Depends on: None
-```
+  issue URL as `Backlog origin:`.
 
 ## Final drafting checks
 

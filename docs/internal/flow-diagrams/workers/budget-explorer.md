@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 40.6k; with every on-demand file: 79.7k. |
+| Size | Always loaded: 40.6k; with every on-demand file: 79.8k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -66,7 +66,7 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 40.6k; with every on-demand file: 79.7k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 40.6k; with every on-demand file: 79.8k.
 
 Raw `fetch.js` output:
 
@@ -82,7 +82,7 @@ agents/budget-explorer.md  (0.5k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
-    ? sai/policies/tool-results.md  (2.9k)
+    ? sai/policies/tool-results.md  (3.0k)
 ```
 
 ```mermaid
@@ -101,7 +101,7 @@ flowchart LR
         N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N11["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N11["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2

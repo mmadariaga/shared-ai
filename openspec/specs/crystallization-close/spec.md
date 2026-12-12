@@ -7,7 +7,7 @@ TBD - created by archiving change fix-crystallization-close-selector. Update Pur
 
 ### Requirement: Crystallization-close emission guarantee on every crystallization path
 
-The crystallization-close SHALL invoke the shared close exactly once for the complete change document set of a single-change turn or a sliced-feature turn. The close SHALL handle the stage panel. It SHALL then write each composed change document, exactly as it will be displayed and in display order, to its own file in a private `transfer.js open` directory, run `change-document.js check --document-file <path>` on each file (with `--slice` for a member of a slice set), write each document's verdicts file (`[]` when no line is flagged), and send the set through exactly one document emit (`sai-state emit <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> ...]`), preparing the files with the harness-native file-write tool so that no document content passes through a shell command. The emit validates the set, extracts each document's `Change name:` line in dependency order, and records the ordered inventory before any document is displayed. The close SHALL complete only when that emit succeeds in the `waiting` state and every document has then been printed exactly as sent. When no slice is active, the successful emit SHALL return the route-selector pointer, which SHALL present the native picker after the printed documents in the same assistant turn. The close SHALL not emit a route intent, create a route entry, or dispatch a worker until a valid picker answer arrives in a later turn. No inline-refusal path exists outside this close: every change document is printed through it.
+The crystallization-close SHALL invoke the shared close exactly once for the complete change document set of a single-change turn or a sliced-feature turn. The close SHALL handle the stage panel. It SHALL then write each composed change document, exactly as it will be displayed and in display order, to its own file in a private `transfer.js open` directory, run `change-document.js check-set` once with every document file in display order, the verdicts file of each judged document, and `--cwd <project-root>`, as the single pre-emit check of the set (structure, set rules, hygiene judgment, and reference precheck), and only after it passes send the set through exactly one document emit (`sai-state emit <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> ...]`), preparing the files with the harness-native file-write tool so that no document content passes through a shell command. The emit validates the set, extracts each document's `Change name:` line in dependency order, and records the ordered inventory before any document is displayed. The close SHALL complete only when that emit succeeds in the `waiting` state and every document has then been printed exactly as sent. When no slice is active, the successful emit SHALL return the route-selector pointer, which SHALL present the native picker after the printed documents in the same assistant turn. The close SHALL not emit a route intent, create a route entry, or dispatch a worker until a valid picker answer arrives in a later turn. No inline-refusal path exists outside this close: every change document is printed through it.
 
 #### Scenario: Single crystallization emits selector after recommendation
 
@@ -18,6 +18,11 @@ The crystallization-close SHALL invoke the shared close exactly once for the com
 
 - **WHEN** a composed set repeats a `Change name:`, or a `Depends on:` line names a change outside the set or forms a cycle
 - **THEN** the document emit rejects the whole set, nothing is stored, and no document is printed as recorded
+
+#### Scenario: One check-set call per round precedes the emit
+
+- **WHEN** a crystallization turn closes its composed set
+- **THEN** it runs one `change-document.js check-set` call over every document with `--cwd`, acts on its judgment and `references`, runs `check-set` again after any correction, and only then sends the document emit, prints the documents, and follows the returned pointer
 
 ### Requirement: Only native-picker selector counts with fixed English titles
 
@@ -30,7 +35,7 @@ After a successful close checkpoint, the route selector SHALL present one native
 
 ### Requirement: Language gate and fast-track never exempt selector
 
-The item-8 crystallization language gate SHALL not exempt the route picker, fast-track SHALL not exempt or auto-select it, and neither path SHALL create a route before a later explicit picker reply.
+The crystallization language gate SHALL not exempt the route picker, fast-track SHALL not exempt or auto-select it, and neither path SHALL create a route before a later explicit picker reply.
 
 #### Scenario: Fast-track still asks selector
 
@@ -75,7 +80,7 @@ The crystallization close SHALL discard a premature selector from a prior turn t
 
 ### Requirement: Crystallization close ends at block emission with cleared TODO
 
-The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. It SHALL create and clear no panel entries. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. It SHALL then load the returned pointer, print the blocks exactly as sent, and follow the successful selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
+The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. It SHALL create and clear no panel entries. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. Only after a valid emit SHALL it print the blocks exactly as sent, and then follow the returned pointer, which is the selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
 
 #### Scenario: Single crystallization stops after block with empty panel
 
@@ -139,7 +144,7 @@ No inline-refusal path bypasses the checkpoint with an immediate handoff. When t
 
 ### Requirement: Shared close single-source lives in crystallization protocol
 
-`sai/commands/explore/steps/crystallization-protocol.md` SHALL hold the sole full statement of the shared crystallization-turn close (stage panel, block emit, pointer load, block print, and action on the loaded file), including its failure handling and fast-track behavior. `sai/commands/explore/instructions.md`, `steps/common.md`, `steps/slice.md`, and `steps/route-selector.md` SHALL reference that sequence without contradicting its order. `route-selector.md` SHALL open with the instruction that, after the printed blocks, the native picker is the one remaining action. After a successful block emit, it SHALL consume the returned pointer to present the native picker, and it SHALL not duplicate the close procedure. A later valid picker answer SHALL be required before any route intent or dispatch.
+`sai/commands/explore/steps/crystallization-protocol.md` SHALL hold the sole full statement of the shared crystallization-turn close (the `check-set` check, the document emit, the document print, and the route follow of the returned pointer, in that order), including its failure handling and fast-track behavior. `sai/commands/explore/instructions.md`, `steps/common.md`, `steps/slice.md`, and `steps/route-selector.md` SHALL reference that sequence without contradicting its order. `route-selector.md` SHALL open with the instruction that, after the printed blocks, the native picker is the one remaining action. After a successful block emit, it SHALL consume the returned pointer to present the native picker, and it SHALL not duplicate the close procedure. A later valid picker answer SHALL be required before any route intent or dispatch.
 
 #### Scenario: Close sequence resolves from protocol
 
@@ -148,11 +153,11 @@ No inline-refusal path bypasses the checkpoint with an immediate handoff. When t
 
 ### Requirement: Block validation failures retry within a bounded limit and show only confirmed hygiene violations
 
-When the `check` of a document file returns `ok` false, or `dispatchable` false for a structural or hygiene reason, the machine SHALL stay untouched. For a structural failure the close SHALL correct the cited documents, rewrite their files, and resend the whole set without showing anything to the user, with at most two retries. For pending flagged lines (`judgment.pending` in the `check` output) the close SHALL judge them per `sai/policies/block-hygiene-judgment.md`, write the verdicts file with each `line` counted in the document file, and emit through the same `--document-file <path> --verdicts-file <path>` form. For a confirmed hygiene violation the close SHALL show each violation's clause, line number, and evidence, recompose the set, and resend it within the same retry limit, asking the user only when the correction would change an agreed `E` or `I` item or the scope. When the retries are exhausted, the close SHALL show each violation with its document index, line, and problem, print no document, open no picker, and wait for instructions. A delivery failure (`reason: "DOCUMENT_READ_FAILED"`, `reason: "EVENT_UNPARSEABLE"`, or an emit usage error) SHALL use the stage-machine corrective retry, whose counter of two is separate from the validation counter, rewriting the files when needed, and SHALL stop the same way when it is exhausted. When the transfer directory cannot be opened or a file cannot be written, the close SHALL stop at once and show the error, with no stdin fallback. Any other emit error or rejection SHALL follow the stage-machine error or acknowledgement path: print the document set, stop the close, and open no picker.
+When the pre-emit `change-document.js check-set` returns `ok` false, or a document that is not dispatchable for a structural or hygiene reason, the close SHALL not emit and the machine SHALL stay untouched. For a structural failure the close SHALL correct the cited documents, rewrite their files, and run `check-set` again without showing anything to the user, with at most two retries. For pending flagged lines (a document's `judgment.pending` in the `check-set` output) the close SHALL judge them per `sai/policies/block-hygiene-judgment.md`, write the verdicts file with each `line` counted in the document file, and pass it beside its document to `check-set` and then to the document emit. For a confirmed hygiene violation the close SHALL show each violation's clause, line number, and evidence, recompose the line, and check the set again within the same retry limit, asking the user only when the correction would change an agreed `E` or `I` item or the scope. When the retries are exhausted, the close SHALL show each violation with its document index, line, and problem, print no document, open no picker, and wait for instructions. A delivery failure (`reason: "DOCUMENT_READ_FAILED"`, `reason: "EVENT_UNPARSEABLE"`, or an emit usage error) SHALL use the stage-machine corrective retry, whose counter of two is separate from the validation counter, rewriting the files when needed, and SHALL stop the same way when it is exhausted. When the transfer directory cannot be opened or a file cannot be written, the close SHALL stop at once and show the error, with no stdin fallback. Any other emit error or rejection SHALL follow the stage-machine error or acknowledgement path: print the document set, stop the close, and open no picker.
 
 #### Scenario: Invalid set is corrected silently
 
-- **WHEN** the document validation rejects a document set and a corrected resend within two retries validates
+- **WHEN** the `check-set` validation rejects a document set and a corrected set within two retries validates
 - **THEN** the user sees only the final printed documents and the picker, and the inventory records the names from the corrected set
 
 #### Scenario: Exhausted validation retries stop without blocks
@@ -168,4 +173,4 @@ When the `check` of a document file returns `ok` false, or `dispatchable` false 
 #### Scenario: Confirmed hygiene violation is shown
 
 - **WHEN** the judgment confirms that a flagged line requests a forbidden action
-- **THEN** nothing is recorded, the clause, line number, and evidence are shown, and the close recomposes and re-emits the set
+- **THEN** nothing is recorded, the clause, line number, and evidence are shown, and the close recomposes the line and checks the set again before the emit

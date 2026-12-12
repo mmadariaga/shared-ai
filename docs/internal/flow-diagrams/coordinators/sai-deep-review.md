@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 269.3k; with every on-demand file: 345.5k. |
+| Size | Always loaded: 269.3k; with every on-demand file: 345.1k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -175,12 +175,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 269.3k; with every on-demand file: 345.5k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 269.3k; with every on-demand file: 345.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 345.3k chars
+graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 345.0k chars
 sai/commands/deep-review/coordinator.md  (37.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -200,7 +200,7 @@ sai/commands/deep-review/coordinator.md  (37.9k)
       sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
     ? sai/policies/stage-machine-documents.md  (2.9k)
-      ? sai/policies/tool-results.md  (2.9k)
+      ? sai/policies/tool-results.md  (3.0k)
   sai/commands/review/coordinator.md  (13.3k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/commands/review/options.md  (0.8k)
@@ -219,7 +219,7 @@ sai/commands/deep-review/coordinator.md  (37.9k)
       ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
-    ? sai/policies/change-telemetry.md  (15.6k)
+    ? sai/policies/change-telemetry.md  (15.1k)
     ? sai/commands/build/publication.md  (5.7k)
 ```
 
@@ -262,11 +262,11 @@ flowchart LR
         N13["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N18["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
-        N19["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N35["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
         N36["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N37["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
-        N38["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]
+        N38["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1

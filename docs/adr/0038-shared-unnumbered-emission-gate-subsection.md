@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR 0275](./0275-explore-readiness-lives-in-the-closure-rule.md)
 
 ## Context
 

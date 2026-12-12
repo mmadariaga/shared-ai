@@ -68,7 +68,7 @@ When the candidate idea was sliced, `sai-explore` SHALL emit one `Ready to Propo
 
 The sliced protocol composes with the refactor-first friction assessment: when friction fires, a behavior-preserving refactor is prepended as slice 0 ahead of the Walking Skeleton. Every feature slice other than slice 0 remains a user-facing outcome; slice 0 remains enabling and behavior-preserving.
 
-Each emitted feature block SHALL use the standard single-block format. The protocol defines feature-block composition and ordering. No uncertainty gate runs at emission time: when the POC lane ran at all, it closed through its verdict menu before `Review edge cases`, so nothing about that axis remains pending when the set is emitted.
+Each emitted feature block SHALL use the standard single-block format. The crystallization protocol defines feature-block composition; the **Routing** paragraph of `slicing-assessment.md` alone defines the shape and order of the set. No uncertainty gate runs at emission time: when the POC lane ran at all, it closed through its verdict menu before `Review edge cases`, so nothing about that axis remains pending when the set is emitted.
 
 #### Scenario: sliced feature crystallizes
 

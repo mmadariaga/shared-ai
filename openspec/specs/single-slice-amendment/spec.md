@@ -41,17 +41,17 @@ Define how one pending or stopped slice of a recorded crystallization set is cor
 
 ### Requirement: An accepted amendment replaces only its slice's stored entry
 
-An accepted amendment SHALL replace only that slice's stored text, hash, and verdicts in the session file, in the same session-file write as the machine outcome. The inventory order, the other slices' stored entries and parked cursors, and the completed slices SHALL stay unchanged; the amended slice's own cursor follows its `amend_kind`. The CLI SHALL compare the stored and the new block field by field and SHALL return `amend_kind` together with the block emit's `validation` block and the ordinary emit fields. An accepted amendment SHALL remove its slice from the session file's `staleBlocks` list. When that write fails, the response SHALL be the store failure (`STORE_WRITE_FAILED` or `STORE_CONFLICT`) with exit 1, and the previous entry SHALL remain stored. A rejected amendment SHALL store nothing.
+An accepted amendment SHALL replace only that slice's stored text and hash in the session file, storing no verdicts, in the same session-file write as the machine outcome. The inventory order, the other slices' stored entries and parked cursors, and the completed slices SHALL stay unchanged; the amended slice's own cursor follows its `amend_kind`. The CLI SHALL compare the stored and the new block field by field and SHALL return `amend_kind` together with the block emit's `validation` block and the ordinary emit fields. An accepted amendment SHALL remove its slice from the session file's `staleBlocks` list. When that write fails, the response SHALL be the store failure (`STORE_WRITE_FAILED` or `STORE_CONFLICT`) with exit 1, and the previous entry SHALL remain stored. A rejected amendment SHALL store nothing.
 
 #### Scenario: Pending slice is replaced alone
 
 - **WHEN** a pending slice of a recorded two-slice set is amended
-- **THEN** only that slice's stored text, hash, and verdicts change, and the inventory and the other slice's entry are unchanged
+- **THEN** only that slice's stored text and hash change, and the inventory and the other slice's entry are unchanged
 
-#### Scenario: Amended block carries its own verdicts
+#### Scenario: Amended block is validated with its own verdicts
 
 - **WHEN** an amended block with a flagged line is emitted with a `context` verdict for that line
-- **THEN** the stored entry holds the amended block's verdicts
+- **THEN** the amendment is validated with that verdict and the stored entry holds the amended text and hash, without the verdicts
 
 ### Requirement: A pending, stopped, or running slice is amendable
 

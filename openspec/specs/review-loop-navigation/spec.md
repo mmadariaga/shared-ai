@@ -310,7 +310,7 @@ The manual review loop SHALL remain picker-free at crystallization. The `Auto`/`
 
 When the loop terminates — the tracked set is exhausted through `Skip` or `Exit review loop` is selected — the loop SHALL print a minimal close acknowledgment (for example, `Loop closed`), unconditionally, whether or not any review happened during the loop; pure silence is NOT acceptable. The close SHALL NOT propose a new command prompt, including `/sai-1-spec`, `/sai-2-design`, `/sai-3-implement`, or any templated next-step prompt. This close rule applies only after the loop actually ran; the `review-loop` token fired against an empty tracked set keeps its distinct one-line acknowledgment.
 
-The loop SHALL NOT auto-emit a new `Ready to Propose` block. If the user wants the idea re-crystallized in light of the reviews, they SHALL explicitly request it; that request SHALL re-fire item 8's crystallization language gate afresh, and a revised block MAY then be emitted.
+The loop SHALL NOT auto-emit a new `Ready to Propose` block. If the user wants the idea re-crystallized in light of the reviews, they SHALL explicitly request it; that request SHALL re-enter the crystallization through `crystallization-protocol.md` and evaluate its crystallization language gate afresh, and a revised block MAY then be emitted.
 
 #### Scenario: close prints a minimal acknowledgment unconditionally
 
@@ -336,7 +336,7 @@ The loop SHALL NOT auto-emit a new `Ready to Propose` block. If the user wants t
 #### Scenario: explicit request re-fires the crystallization gate
 
 - **WHEN** the user explicitly requests re-crystallization after reviewing
-- **THEN** item 8's crystallization language gate is evaluated afresh and a revised block may be emitted
+- **THEN** the crystallization language gate is evaluated afresh and a revised block may be emitted
 
 ### Requirement: Review turns reuse the language gate without a fast-track skip
 

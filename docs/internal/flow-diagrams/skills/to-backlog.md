@@ -19,7 +19,7 @@ never redrafted. The skill never names its caller: a workflow drives it through
 
 ## Flow
 
-**Prompts:** Always loaded: 12.6k; with every on-demand file: 57.8k.
+**Prompts:** Always loaded: 12.6k; with every on-demand file: 51.9k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         SS -->|yes| SET[["slice-set.md (11.2k)"]]
         SS -->|no| DOC{"Stored change document?"}
         DOC -->|yes| PD>"Pass document_file + hash<br/>tool fills title / description"]
-        DOC -->|no| DR["Draft from issue-format.md (23.8k)"]
+        DOC -->|no| DR["Draft from issue-format.md (17.9k)"]
         PD & DR --> PR>"read-only proposal operation<br/>ready (token) / no_changes"]
         PR -->|no_changes| END0["End, nothing written"]
         PR -->|ready| MODE{"Caller mode?"}

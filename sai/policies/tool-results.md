@@ -18,12 +18,12 @@ What each tool's output means, moved out of `@sai/policies/tool-resolution.md` s
 - `risk-signals.js` always prints one JSON object: `status: ok` with the
   merge-base, fingerprint, and floors, or with the stored block's `state`; or
   `status: blocked` with a `message`.
-- `change-document.js` always prints one JSON verdict and takes no `--cwd`; `compose` prints `{document_file, hash}`.
+- `change-document.js` always prints one JSON verdict; `compose` prints `{document_file, hash}`. `check` and `check-set` exit 1 for a document that is not dispatchable: read `ok` and `dispatchable`, never the exit code.
 - `issue-precheck.js` always prints one JSON object `{checked, unchecked, missing}` (`unchecked`: the symbols git could not search) and exits 0 whether or not references are missing; exit 2 is a usage or I/O error. It informs and never decides.
 - `change-telemetry.js` always prints one JSON line (`written` or `skipped`),
   takes no `--json`, and exits 2 only for a usage error. `explore-origin` prints
-  `{"outcome": "found", "session": <explore root session>}` or
-  `{"outcome": "skipped", "reason": ...}`.
+  `{outcome, value, notice?}`: `value` is the `Explore origin:` line value, or
+  null for no line.
 - `decision-records.js` always prints one JSON object with `index_exists`,
   `records`, `next_number`, and `duplicates`, read from `docs/<family>/` and its
   `archive/` on disk.
