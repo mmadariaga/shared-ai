@@ -2,7 +2,7 @@
 
 All artifact paths below resolve under `openspec/changes/{change-name}/` (referred to as `{c}` for brevity).
 
-The phases of the pipeline run as segments of the main commands; no segment has a command of its own. [`/sai-plan`](commands/sai-plan.md) chains the spec segment and the design segment, then an optional expert review of the whole plan and one squashed commit. [`/sai-build`](commands/sai-build.md) chains the implement segment, an optional expert stage and patch-mode review stage, a final verification, and one squash commit. [`/sai-deep-review`](commands/sai-deep-review.md) chains the review segment, the audits you select at its start, an Assessment pass, an implement run for the findings the pass leaves, an optional expert stage, and one squash commit. The README emphasizes the composed workflow; this file describes what each segment does inside them.
+The phases of the pipeline run as segments of the main commands; no segment has a command of its own. [`/sai-plan`](commands/sai-plan.md) chains the spec segment and the design segment, then an optional expert agent pass over the whole plan and one squashed commit. [`/sai-build`](commands/sai-build.md) chains the implement segment, an optional expert stage and patch-mode review stage, a final verification, and one squash commit. [`/sai-deep-review`](commands/sai-deep-review.md) chains the review segment, the audits you select at its start, an Assessment pass, an implement run for the findings the pass leaves, an optional expert stage, and one squash commit. The README emphasizes the composed workflow; this file describes what each segment does inside them.
 
 | Segment | Run by | Output | Purpose |
 |---------|--------|--------|---------|

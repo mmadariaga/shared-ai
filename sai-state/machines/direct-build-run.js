@@ -20,9 +20,9 @@
 //                                           the final squash) | full_suite_tree (the tree hash of the last green
 //                                           full suite of Step 6d) | fix_rounds (Step 6c feedback rounds) |
 //                                           verify_rounds (Step 6d correction rounds) | gate_rounds
-//   expert_review {value}                   closed choice: no | auto | ask ('' until answered); an explicit
+//   expert_answer {value}                   closed choice: no | auto | ask ('' until answered); an explicit
 //                                           later value replaces the recorded one
-//   expert_review_checkpoint {value}        closed choice: done | skipped ('' until handled); a rewind to
+//   expert_checkpoint {value}        closed choice: done | skipped ('' until handled); a rewind to
 //                                           `backfill` or earlier clears it
 //   checkpoint   {item}                     the state a route item needs on entry is stored; item:
 //                                           build-implement | backfill | archive. Later items lose their
@@ -45,7 +45,7 @@
 //                                           which a resumed run reads to bring the run's files back)
 //   record       {ref: worker, role, handle, reason}
 //                                           registers the handle of the worker of a role (implementer,
-//                                           expert-review, backfill, archive); reason: create | replace | resume
+//                                           expert, backfill, archive); reason: create | replace | resume
 //   close        {outcome}                  outcome: completed | escalated | stopped
 //   status       {}                         changes nothing; returns the run state
 //
@@ -77,7 +77,7 @@ const BASE_STATE = Object.freeze(['base_sha', 'slice_snapshot', 'report_dirs']);
 const REQUIRED = Object.freeze({
   'build-implement': BASE_STATE,
   backfill: BASE_STATE.concat(['evidence']),
-  archive: BASE_STATE.concat(['evidence', 'route', 'transfer_dirs', 'expert_review_checkpoint']),
+  archive: BASE_STATE.concat(['evidence', 'route', 'transfer_dirs', 'expert_checkpoint']),
 });
 
 const REFS = Object.freeze({
@@ -211,8 +211,8 @@ function handleEvent(ctx, current, sig) {
       current.items = current.items.filter((item) => ITEMS.indexOf(item) <= index);
       current.step = ITEM_FIRST_STEP[sig.item];
       // A rewind to `backfill` or earlier regenerates the change artifacts, so
-      // the handled expert review no longer covers them and runs again.
-      if (index <= ITEMS.indexOf('backfill')) current.expert_review_checkpoint = '';
+      // the handled expert agent no longer covers them and runs again.
+      if (index <= ITEMS.indexOf('backfill')) current.expert_checkpoint = '';
       return ctx.outcome(current);
     }
 
@@ -244,7 +244,7 @@ const machine = createRunMachine({
     consumed: [],
     workers: [],
   },
-  choices: { expert_review: ['no', 'auto', 'ask'], expert_review_checkpoint: ['done', 'skipped'] },
+  choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['done', 'skipped'] },
   handleEvent,
   handleRecord: workerHandleRecord,
   onStart,

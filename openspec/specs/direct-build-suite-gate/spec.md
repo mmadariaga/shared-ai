@@ -83,7 +83,7 @@ Every failing test SHALL be classified lazily under `sai/policies/test-execution
 
 ### Requirement: Gate rounds correct new failures through the same implementer
 
-One gate round SHALL be one continuation of the same implementer worker carrying the new failures as an ordered finding list, the fix-loop continuation type, followed by one rerun of the gate's test set, computed again, through a fresh executor dispatch. The `gate_rounds` counter SHALL allow at most three completed gate rounds per slice attempt, SHALL reset on a new attempt, and SHALL be independent of `fix_rounds`; exhausting either counter SHALL NOT consume the other. A test that failed in no earlier run of the gate but passed in one with the change SHALL be a new failure directly, with no `base_sha` check. A gate round SHALL NOT reopen the Step 2 adversarial review. Every test file the implementer touches in a gate round SHALL be recorded for `Verification` and SHALL join the gate's indicated tests.
+One gate round SHALL be one continuation of the same implementer worker carrying the new failures as an ordered finding list, the fix-loop continuation type, followed by one rerun of the gate's test set, computed again, through a fresh executor dispatch. The `gate_rounds` counter SHALL allow at most three completed gate rounds per slice attempt, SHALL reset on a new attempt, and SHALL be independent of `fix_rounds`; exhausting either counter SHALL NOT consume the other. A test that failed in no earlier run of the gate but passed in one with the change SHALL be a new failure directly, with no `base_sha` check. A gate round SHALL NOT reopen the Step 2 expert agent pass. Every test file the implementer touches in a gate round SHALL be recorded for `Verification` and SHALL join the gate's indicated tests.
 
 #### Scenario: A correction breaks a previously green test
 
@@ -92,8 +92,8 @@ One gate round SHALL be one continuation of the same implementer worker carrying
 
 #### Scenario: Gate and fix-loop budgets are independent
 
-- **WHEN** the adversarial review exhausted `fix_rounds` or a gate round runs
-- **THEN** `gate_rounds` and `fix_rounds` are counted separately, and the gate round does not reopen the adversarial review
+- **WHEN** the expert agent pass exhausted `fix_rounds` or a gate round runs
+- **THEN** `gate_rounds` and `fix_rounds` are counted separately, and the gate round does not reopen the expert agent pass
 
 ### Requirement: Unresolved new failures or an unrunnable suite stop the route
 

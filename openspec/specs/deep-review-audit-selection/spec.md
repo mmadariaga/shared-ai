@@ -8,21 +8,21 @@ TBD - created by archiving change deep-review-audit-selection. Update Purpose af
 
 ### Requirement: Start asks the audit selection and the expert answer in one round
 
-`/sai-deep-review` without `--unattended` SHALL ask one round at Start with two independent questions: the audit question, always, as a multi-select of Security, Performance, and Accessibility, and the expert review question, only when no source resolves the expert review answer. A cancelled or dismissed audit question SHALL select no audit.
+`/sai-deep-review` without `--unattended` SHALL ask one round at Start with two independent questions: the audit question, always, as a multi-select of Security, Performance, and Accessibility, and the expert agent question, only when no source resolves the expert agent answer. A cancelled or dismissed audit question SHALL select no audit.
 
 #### Scenario: No source resolves the expert answer
 
-- **WHEN** `/sai-deep-review {name}` runs without `--unattended`, without `--expert-review`, without a recorded rerun answer, and without `expertReview.deepReview`
-- **THEN** the Start round asks the expert review question and the audit question together, before anything is written
+- **WHEN** `/sai-deep-review {name}` runs without `--unattended`, without `--expert`, without a recorded rerun answer, and without `expert.deepReview`
+- **THEN** the Start round asks the expert agent question and the audit question together, before anything is written
 
 #### Scenario: A source resolves the expert answer
 
-- **WHEN** `/sai-deep-review {name}` runs without `--unattended` and `--expert-review no` is given
+- **WHEN** `/sai-deep-review {name}` runs without `--unattended` and `--expert no` is given
 - **THEN** the Start round asks only the audit question and records the answer `no` from the argument
 
 ### Requirement: An empty audit selection ends the run before anything is written
 
-When no audit is selected at Start, `/sai-deep-review` SHALL end the run before it writes anything and before it records the expert review answer, with the message `Nothing to review for /sai-deep-review {name}: no audit was selected.`
+When no audit is selected at Start, `/sai-deep-review` SHALL end the run before it writes anything and before it records the expert agent answer, with the message `Nothing to review for /sai-deep-review {name}: no audit was selected.`
 
 #### Scenario: Empty selection
 
@@ -40,20 +40,20 @@ When no audit is selected at Start, `/sai-deep-review` SHALL end the run before 
 
 ### Requirement: Unattended mode asks no question and applies documented defaults
 
-With `--unattended`, `/sai-deep-review` SHALL ask no question from Start to Close. An expert review answer that no source resolves SHALL be `auto`, and the audits SHALL be every audit the triage activates.
+With `--unattended`, `/sai-deep-review` SHALL ask no question from Start to Close. An expert agent answer that no source resolves SHALL be `auto`, and the audits SHALL be every audit the triage activates.
 
 #### Scenario: Unattended run without an expert source
 
-- **WHEN** `/sai-deep-review {name} --unattended` runs with no `--expert-review`, no recorded rerun answer, and no `expertReview.deepReview` setting
+- **WHEN** `/sai-deep-review {name} --unattended` runs with no `--expert`, no recorded rerun answer, and no `expert.deepReview` setting
 - **THEN** the run records the expert answer `auto`, runs every triage-activated audit, and asks nothing
 
 ### Requirement: Unattended mode rejects an explicit ask
 
-`/sai-deep-review` SHALL reject `--unattended` together with an explicit `ask` given as `--expert-review ask` or `--expert-review=ask`, ending the run at Start with `Cannot start /sai-deep-review: --unattended takes no --expert-review ask.` and writing nothing.
+`/sai-deep-review` SHALL reject `--unattended` together with an explicit `ask` given as `--expert ask` or `--expert=ask`, ending the run at Start with `Cannot start /sai-deep-review: --unattended takes no --expert ask.` and writing nothing.
 
 #### Scenario: Contradictory arguments
 
-- **WHEN** the run is given `--unattended --expert-review ask`
+- **WHEN** the run is given `--unattended --expert ask`
 - **THEN** the run ends at Start with the argument error and writes nothing
 
 ### Requirement: Unattended mode skips the accessibility URL and resolves worker questions

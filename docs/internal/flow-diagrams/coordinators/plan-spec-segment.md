@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 163.0k; with every on-demand file: 186.7k. |
+| Size | Always loaded: 163.1k; with every on-demand file: 186.8k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -58,7 +58,7 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 163.0k; with every on-demand file: 186.7k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 163.1k; with every on-demand file: 186.8k.
 
 Raw `fetch.js` output:
 
@@ -75,7 +75,7 @@ sai/commands/spec/coordinator.md  (9.0k)
   sai/policies/cache-warming.md  (27.3k)
   sai/policies/stage-machine-steps.md  (5.6k)
     sai/policies/stage-machine.md  (12.5k)
-  sai/commands/plan/cycle.md  (19.5k)
+  sai/commands/plan/cycle.md  (19.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/policies/issue-format.md  (23.8k)
@@ -101,7 +101,7 @@ flowchart LR
         N8["policies/cache-warming.md (27.3k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (19.6k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/issue-format.md (23.8k)<br/>change document format"]

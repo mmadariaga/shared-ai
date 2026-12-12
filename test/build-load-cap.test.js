@@ -13,14 +13,14 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 204061, opencode: 205753 }],
-  ['implement/coordinator.md', null, { claude: 182415, opencode: 184107 }],
-  ['review/coordinator.md', null, { claude: 110386, opencode: 112091 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 184220, opencode: 187470 }],
+  ['build/coordinator.md', null, { claude: 204033, opencode: 205725 }],
+  ['implement/coordinator.md', null, { claude: 182399, opencode: 184091 }],
+  ['review/coordinator.md', null, { claude: 110392, opencode: 112097 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 184231, opencode: 187481 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 55351, opencode: 55492 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 54513, opencode: 54654 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 57673, opencode: 57977 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 79725, opencode: 79866 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 79722, opencode: 79863 }],
   ['backfill/worker.md', 'sai-backfill-worker', { claude: 131595, opencode: 131788 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 102512, opencode: 102653 }],
 ];
@@ -135,7 +135,7 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
 test('Direct Build rare branches and first-use policies remain conditional', () => {
   const core = fs.readFileSync(path.join(root, 'sai/commands/explore/direct-build-coordinator.md'), 'utf8');
   const wrapper = fs.readFileSync(path.join(root, 'sai/commands/direct-build/coordinator.md'), 'utf8');
-  for (const file of ['direct-build-resume.md', 'direct-build-expert-review.md']) {
+  for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
     const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/commands/explore/${file}`);
     assert.equal(directives.length, 1);
     assert.equal(directives[0].conditional, true);
@@ -157,8 +157,8 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
   assert.doesNotMatch(step('2. **Functional review**', '2b. **Suite gate**'), /incremental-review/);
   assert.match(step('3. **Sibling backfill preparation**', '4. **Spec review**'), /Fetch\? `@sai\/policies\/issue-origin-preservation\.md`/);
   assert.match(step('4. **Spec review**', '5. **ADR/DDR pass**'), /Fetch\? `@sai\/policies\/backfill-draft-validation\.md`/);
-  const checkpoint = step('6c. **Expert review**', '7. **Archive preparation**');
-  assert.match(checkpoint, /`no` runs nothing and records `skipped`\. Otherwise Fetch\? `@sai\/commands\/explore\/direct-build-expert-review\.md`/);
+  const checkpoint = step('6c. **Expert agent**', '7. **Archive preparation**');
+  assert.match(checkpoint, /`no` runs nothing and records `skipped`\. Otherwise Fetch\? `@sai\/commands\/explore\/direct-build-expert\.md`/);
   assert.match(core, /rare-branch fetch that does not resolve[\s\S]*force majeure[\s\S]*`fetch\.js` error[\s\S]*spend no attempt/);
   assert.match(core, /load it again after compaction when it no longer is/);
 });
@@ -188,8 +188,8 @@ for (const harness of ['claude', 'opencode']) {
     const installed = project(harness, cwd);
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 31020, `wrapper loads ${total} characters`);
-      for (const file of ['direct-build-resume.md', 'direct-build-expert-review.md']) {
+      assert.equal(total, 30931, `wrapper loads ${total} characters`);
+      for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }
     });

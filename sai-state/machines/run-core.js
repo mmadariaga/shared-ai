@@ -184,7 +184,7 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
 
     // A declared closed-choice field: its event name is the field name. A
     // completed run still takes one, so a composing command (such as /sai-build,
-    // whose expert review checkpoint runs after its implement segment closed)
+    // whose expert checkpoint runs after its implement segment closed)
     // can record a decision it makes after the segment's close. A field named in
     // `anyStageChoices` is taken in every stage.
     if (Object.prototype.hasOwnProperty.call(choiceFields, sig.kind)) {

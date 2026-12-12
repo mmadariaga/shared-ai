@@ -1,41 +1,41 @@
-# adversarial-expert-review Specification
+# expert-worker Specification
 
 ## Purpose
 
-Provide an independent, adversarial review of a product at the one checkpoint where it is complete and about to settle, with a worker that finds defects against the approved scope and corrects the ones it may correct, and a coordinator that keeps or reverts each correction.
+Provide an independent expert agent pass over a product at the one checkpoint where it is complete and about to settle, with a worker that finds defects against the approved scope and corrects the ones it may correct, and a coordinator that keeps or reverts each correction.
 
 ## Requirements
 
-### Requirement: Pinned adversarial expert reviewer worker
+### Requirement: Pinned expert agent worker
 
-The system SHALL provide the routed worker `sai-expert-worker`, with its contract at `sai/commands/expert/worker.md`, pinned in the worker matrix under the phase `expert-review` with the binding stem `expert`, and materialized for Claude Code and opencode.
+The system SHALL provide the routed worker `sai-expert-worker`, with its contract at `sai/commands/expert/worker.md`, pinned in the worker matrix under the phase `expert` with the binding stem `expert`, and materialized for Claude Code and opencode.
 
 #### Scenario: Managed roster materialization
 
 - **WHEN** the installer expands the worker matrix for either harness
-- **THEN** it SHALL produce sixteen worker bindings and sixteen managed agent files, including the expert reviewer binding and agent.
+- **THEN** it SHALL produce sixteen worker bindings and sixteen managed agent files, including the expert agent binding and agent.
 
 ### Requirement: Expert capability profile without delegation
 
-The `worker-expert` capability profile SHALL grant the reviewer read, edit, write, and shell access for read-only verification and `transfer.js`, and SHALL grant no subagent dispatch.
+The `worker-expert` capability profile SHALL grant the expert agent read, edit, write, and shell access for read-only verification and `transfer.js`, and SHALL grant no subagent dispatch.
 
-#### Scenario: Reviewer write scope
+#### Scenario: Expert write scope
 
-- **WHEN** the reviewer corrects a product
+- **WHEN** the expert agent corrects a product
 - **THEN** it SHALL write only its allowed write paths, the corrected-document copies in its report directory, and its own report, and it SHALL dispatch no subagent.
 
-### Requirement: Closed reviewer report shape
+### Requirement: Closed expert report shape
 
-A `completed` report of the reviewer SHALL carry the closed `findings` list, which MAY be empty, and, in document mode only, `corrected_documents`; each finding SHALL carry `identifier`, `severity`, `location`, `issue`, and `correction`, an optional `paths` list, and a severity of exactly `High`, `Medium`, or `Low`.
+A `completed` report of the expert agent SHALL carry the closed `findings` list, which MAY be empty, and, in document mode only, `corrected_documents`; each finding SHALL carry `identifier`, `severity`, `location`, `issue`, and `correction`, an optional `paths` list, and a severity of exactly `High`, `Medium`, or `Low`.
 
 #### Scenario: Invalid severity
 
 - **WHEN** a report carries a finding whose severity is outside `High`, `Medium`, and `Low`
 - **THEN** `worker-report-validator.js validate --command expert` SHALL reject the report with an error naming the finding and the closed severity set.
 
-### Requirement: Document-mode review of change documents
+### Requirement: Document-mode expert pass
 
-The explore checkpoint SHALL review every change document of the crystallized set in document mode: the coordinator SHALL export each document with its hash, and the worker SHALL verify each file against its hash before reviewing it and SHALL return a corrected copy only when `change-document.js check` answers `ok: true` and `dispatchable: true`.
+The explore checkpoint SHALL take over every change document of the crystallized set in document mode: the coordinator SHALL export each document with its hash, and the worker SHALL verify each file against its hash before taking it over and SHALL return a corrected copy only when `change-document.js check` answers `ok: true` and `dispatchable: true`.
 
 #### Scenario: Corrected copy fails the document check
 
@@ -57,7 +57,7 @@ The coordinator SHALL re-run the checks and tests the command names over the kep
 
 #### Scenario: Build checkpoint placement
 
-- **WHEN** a `/sai-build` run holds an `auto` or an `ask` expert review answer
+- **WHEN** a `/sai-build` run holds an `auto` or an `ask` expert agent answer
 - **THEN** the expert stage SHALL run after segment 1 completed, the review stage SHALL run after the expert stage, and both SHALL run before the final verification.
 
 ### Requirement: Production-only corrections in the build checkpoint
@@ -69,22 +69,22 @@ In the build expert and review stages the coordinator SHALL pass the files the b
 - **WHEN** the expert or the review worker changes a test path that `tasks.md` records during the build stages
 - **THEN** the coordinator's out-of-product check SHALL find it, the expert SHALL undo the change by editing the file, the closing report SHALL report it, and no such test file SHALL change.
 
-### Requirement: Agent-facing text review
+### Requirement: Agent-facing text corrections
 
-When the product is, or contains, text an agent will read, the reviewer SHALL load the `writing-for-agents` skill through the harness skill mechanism and review that text against it, and when the skill is unavailable it SHALL say so in one line of its `summary` and continue.
+When the product is, or contains, text an agent will read, the expert agent SHALL load the `writing-for-agents` skill through the harness skill mechanism and judge that text against it, and when the skill is unavailable it SHALL say so in one line of its `summary` and continue.
 
 #### Scenario: Skill unavailable
 
-- **WHEN** the reviewer cannot load the `writing-for-agents` skill
-- **THEN** it SHALL name that absence in one line of its `summary` and continue the review.
+- **WHEN** the expert agent cannot load the `writing-for-agents` skill
+- **THEN** it SHALL name that absence in one line of its `summary` and continue the pass.
 
 ### Requirement: Closing report of the checkpoint
 
-Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a review with no findings SHALL be reported as `Expert review: no findings.` with no findings list, no reconciliation question, no summary line, and no commit.
+Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a pass with no findings SHALL be reported as `Expert agent: no findings.` with no findings list, no reconciliation question, no summary line, and no commit.
 
-#### Scenario: Reviewer report missing or failed
+#### Scenario: Expert report missing or failed
 
-- **WHEN** the reviewer's report is missing, invalid, or failed
+- **WHEN** the expert agent's report is missing, invalid, or failed
 - **THEN** the run SHALL print one line naming that outcome and continue as after a `no` answer.
 
 ### Requirement: Findings stay out of the repository
@@ -98,11 +98,11 @@ The checkpoint SHALL write no repository report file, and a command's own review
 
 ### Requirement: Direct Build checkpoint position and product
 
-The Direct Build expert stage SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 6d final verification and the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and the expert decides alone, and `ask` runs it and asks the user one question when the feedback loop closes before keeping the expert's final corrections. Its owner SHALL be the expert reviewer, which reviews the whole product from `base_sha`. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production and test files of the run's first-seen changed-path union, the new test files the expert creates in the project's test locations, and the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Every other existing test file, main specs, and the archive SHALL stay outside the product, and a kept new test file SHALL join the first-seen changed-path union; on the `no-specs` route the product SHALL be the code and its tests, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
+The Direct Build expert stage SHALL run at `step-6c`, after the Step 6 backfill execution and before the Step 6d final verification and the Step 7 archive preparation, and it SHALL honor every resolved answer: `no` skips it, `auto` runs it and the expert decides alone, and `ask` runs it and asks the user one question when the feedback loop closes before keeping the expert's final corrections. Its owner SHALL be the expert agent, which takes over the whole product from `base_sha` and corrects it. Its mode SHALL be mutations, and its product and allowed write paths SHALL be the production and test files of the run's first-seen changed-path union, the new test files the expert creates in the project's test locations, and the change artifacts already on disk under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Every other existing test file, main specs, and the archive SHALL stay outside the product, and a kept new test file SHALL join the first-seen changed-path union; on the `no-specs` route the product SHALL be the code and its tests, because the drafts stay in the transfer directory. A write outside the product SHALL be reverted and reported.
 
 #### Scenario: Placement between suite gate and backfill
 
-- **WHEN** the Step 6 backfill execution returns a clean result and the resolved expert review answer is `auto` or `ask`
+- **WHEN** the Step 6 backfill execution returns a clean result and the resolved expert agent answer is `auto` or `ask`
 - **THEN** the expert stage runs at `step-6c`, after the backfill execution and before the Step 6d final verification.
 
 #### Scenario: Test file of the run is part of the product
@@ -144,23 +144,23 @@ After the expert's feedback rounds close, the Direct Build route SHALL run the f
 - **WHEN** the final verification produces a test failure that the Step 2b classification did not record as flaky or pre-existing
 - **THEN** the expert corrects it within its three rounds, and when the failure remains after the third round the route stops before archive and the closing report names the temporary commits.
 
-#### Scenario: A failing artifact check reverts the review
+#### Scenario: A failing artifact check reverts the expert stage
 
 - **WHEN** `openspec validate`, `check-delta-headers.js`, or the final verification still fails after the third expert round
 - **THEN** archive does not run, no final commit is made, the temporary commits stay on the branch unsquashed, and the closing report names the failed check.
 
 ### Requirement: Direct Build checkpoint answer recording
 
-The Direct Build run SHALL record the resolved answer as `expert_review` and the handled checkpoint as `expert_review_checkpoint` (`done`, or `skipped` when it ran nothing) in `direct-build-run@1` on the explore route, and in the conversation for `/sai-direct-build`. A resumed run SHALL reuse the recorded answer and SHALL NOT run the checkpoint twice.
+The Direct Build run SHALL record the resolved answer as `expert_answer` and the handled checkpoint as `expert_checkpoint` (`done`, or `skipped` when it ran nothing) in `direct-build-run@1` on the explore route, and in the conversation for `/sai-direct-build`. A resumed run SHALL reuse the recorded answer and SHALL NOT run the checkpoint twice.
 
 #### Scenario: Resumed run reuses the recorded checkpoint
 
-- **WHEN** a resumed Direct Build run finds `expert_review_checkpoint` recorded as `done`
+- **WHEN** a resumed Direct Build run finds `expert_checkpoint` recorded as `done`
 - **THEN** it does not run the checkpoint again, and the kept corrections already on disk travel in the archive commit.
 
 ### Requirement: Auto-mode findings summary
 
-In `auto` mode, once every finding is decided and before a discarded correction is reverted or a stored document is amended, the coordinator SHALL print one summary line with two counts per severity: the findings the review returned and the findings whose corrections the decision keeps, for example `Expert review: reported High=1 Medium=2 Low=0; accepted High=1 Medium=0 Low=0`. A kept correction that verification later reverts, and a corrected copy that is later discarded, SHALL be named in the closing report. A review with no findings SHALL print no summary line.
+In `auto` mode, once every finding is decided and before a discarded correction is reverted or a stored document is amended, the coordinator SHALL print one summary line with two counts per severity: the findings the expert agent reported and the findings whose corrections the decision keeps, for example `Expert agent: reported High=1 Medium=2 Low=0; accepted High=1 Medium=0 Low=0`. A kept correction that verification later reverts, and a corrected copy that is later discarded, SHALL be named in the closing report. A pass with no findings SHALL print no summary line.
 
 #### Scenario: Auto decision reports its counts
 
@@ -187,16 +187,16 @@ The coordinator SHALL read the diff from the previous temporary commit to the wo
 
 ### Requirement: Direct Build terminal report lists expert Pre-existing findings
 
-The Direct Build terminal report's execution details SHALL carry a `Pre-existing findings` record listing every `Pre-existing` finding of the expert review, one line each with its location and issue, and SHALL omit that record when there is none.
+The Direct Build terminal report's execution details SHALL carry a `Pre-existing findings` record listing every `Pre-existing` finding of the expert agent, one line each with its location and issue, and SHALL omit that record when there is none.
 
-#### Scenario: The expert review held Pre-existing findings
+#### Scenario: The expert agent held Pre-existing findings
 
-- **WHEN** the expert review marked at least one finding `Pre-existing`
+- **WHEN** the expert agent marked at least one finding `Pre-existing`
 - **THEN** the terminal report's execution details list each one under `Pre-existing findings`.
 
 ### Requirement: Closing report of the build stages
 
-For `/sai-build`, the run SHALL report each stage that ran with its rounds, each accepted and rejected change with its reason, each retired and countered justification, the temporary commit it made or that it made none, and every change outside the product that its owner undid, and SHALL report that no stage ran when the expert review answer is `no`.
+For `/sai-build`, the run SHALL report each stage that ran with its rounds, each accepted and rejected change with its reason, each retired and countered justification, the temporary commit it made or that it made none, and every change outside the product that its owner undid, and SHALL report that no stage ran when the expert agent answer is `no`.
 
 #### Scenario: Build reports each stage
 
@@ -205,7 +205,7 @@ For `/sai-build`, the run SHALL report each stage that ran with its rounds, each
 
 #### Scenario: Build with answer no reports no stage
 
-- **WHEN** a `/sai-build` run closes with the expert review answer `no`
+- **WHEN** a `/sai-build` run closes with the expert agent answer `no`
 - **THEN** the closing report says that no stage ran
 
 ### Requirement: Deep-review assessment mode
@@ -224,7 +224,7 @@ The expert worker SHALL accept `Mode: assessment` for `/sai-deep-review`. Its pr
 
 ### Requirement: Deep-review expert stage and answer
 
-`/sai-deep-review` SHALL use the same expert review answer, `no`, `auto`, or `ask`, and the same expert worker as `/sai-build` for its Assessment and its expert stage after the fix build. Its project setting SHALL be `expertReview.deepReview`. The expert stage SHALL reuse the build worker kept alive by the fix segment and dispose of it when the stage closes.
+`/sai-deep-review` SHALL use the same expert agent answer, `no`, `auto`, or `ask`, and the same expert worker as `/sai-build` for its Assessment and its expert stage after the fix build. Its project setting SHALL be `expert.deepReview`. The expert stage SHALL reuse the build worker kept alive by the fix segment and dispose of it when the stage closes.
 
 #### Scenario: Deep review uses the build expert procedures
 

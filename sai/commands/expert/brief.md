@@ -14,7 +14,7 @@ Document tool path: <absolute path of change-document.js; document mode only>
 Verdicts file: <absolute path of a verdicts file for change-document.js check; document mode only, when a flagged line needs a verdict>
 Report name: <the base name of the report files>
 Scratch folder: <the folder for drafts and long-command output>
-Chat language: <the language of the review>
+Chat language: <the language of the pass>
 Procedure: <the procedure below for the mode>
 ```
 
@@ -30,7 +30,7 @@ Form each finding with the shape, severity, and identifier scheme of your prompt
 
 Correct the findings you can correct within the allowed write paths, following the procedure of the mode below. A finding you cannot correct stays reported without a correction: say in its `correction` what a later run must do.
 
-When the product is, or contains, text an agent will read, load the `writing-for-agents` skill through the harness skill mechanism first and review that text against it. When the skill is unavailable, say so in one line of `summary` and continue.
+When the product is, or contains, text an agent will read, load the `writing-for-agents` skill through the harness skill mechanism first and judge that text against it. When the skill is unavailable, say so in one line of `summary` and continue.
 
 ## Procedure for document mode
 

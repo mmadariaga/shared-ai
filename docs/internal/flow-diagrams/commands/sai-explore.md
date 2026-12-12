@@ -301,15 +301,15 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 108.9k; with every on-demand file: 115.9k.
+**Prompts:** Always loaded: 108.8k; with every on-demand file: 115.8k.
 
 ```mermaid
 flowchart TD
     subgraph RSF["steps/route-selector.md (81.2k)"]
-        X{"<b>§ Expert review checkpoint</b><br/>1. The answer: expertReview.explore"}
+        X{"<b>§ Expert checkpoint</b><br/>1. The answer: expert.explore"}
         X -->|"unset / invalid"| XQ(["<b>2. The question</b><br/>canonical Start set"])
         X -->|"auto / ask"| XR
-        XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The review</b><br/>sai-expert-worker"]
+        XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The expert pass</b><br/>sai-expert-worker"]
         XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b>"]
         X -->|no| R1
@@ -365,7 +365,7 @@ How the rounds drive the skills:
 
 ## 6. Plan - Unattended route
 
-**Prompts:** Always loaded: 44.5k; with every on-demand file: 44.5k.
+**Prompts:** Always loaded: 44.1k; with every on-demand file: 44.1k.
 
 `steps/pipeline-plan-unattended.md`. Explore only supervises: the plan
 coordinator owns workers, checks, review rounds, and commits.
@@ -375,14 +375,14 @@ sequenceDiagram
     participant E as explore session<br/>steps/pipeline-plan-unattended.md (12.2k)
     participant S as sai-state (explore-slice@1)
     box rgba(37,99,235,0.12) Subagents
-        participant P as sai-plan-coordinator (subagent)<br/>plan/coordinator.md (25.3k)
+        participant P as sai-plan-coordinator (subagent)<br/>plan/coordinator.md (25.0k)
     end
     Note over E,S: Dispatch
     E->>S: block --export (first pending slice)
-    Note over E: Expert review: read expertReview.plan
+    Note over E: Expert agent: read expert.plan
     E->>P: ready prompt
     P-->>E: event: ready
-    E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert-review
+    E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert
     Note over E,P: Coordinator reports
     P-->>E: progress-sai-1.yaml
     E->>S: Slice machine: intent=complete (sai-1 → sai-2)
@@ -468,7 +468,7 @@ Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.2k chars
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.3k chars
 commands/sai-explore.md  (0.9k)
   [skill] fetch
   sai/commands/explore/body.md  (9.1k)

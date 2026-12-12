@@ -16,7 +16,7 @@ SAI SHALL ship a `/sai-direct-build` command on Claude Code and opencode whose w
 
 ### Requirement: Block reference arguments
 
-The command SHALL drop every `--fast-track` and `--supervised` token silently, with no banner. It SHALL take `--expert-review [no|auto|ask]` out, in the separate or the attached `--expert-review=<value>` form, where a bare flag is `auto` and the argument wins over the `expertReview.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert-review`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert-review takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, any other option, or a retired `--block-file` or `--block-hash` line), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing.
+The command SHALL drop every `--fast-track` and `--supervised` token silently, with no banner. It SHALL take `--expert [no|auto|ask]` out, in the separate or the attached `--expert=<value>` form, where a bare flag is `auto` and the argument wins over the `expert.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, any other option, or a retired `--block-file` or `--block-hash` line), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing.
 
 #### Scenario: Pasted block instead of a reference
 
@@ -96,33 +96,33 @@ After the archive worker's clean `completed` result and before its closing repor
 - **WHEN** the amendment of the archive commit's message fails
 - **THEN** the report names the affected commit and `Direct build done.` does not print
 
-### Requirement: Expert review answer resolved at Start
+### Requirement: Expert agent answer resolved at Start
 
-`/sai-direct-build` SHALL resolve its expert review answer once at Start, after the document hash and `Change name:` checks and before any write or worker dispatch, from the `--expert-review` value it kept, then the `expertReview.build` setting, then the Start question. It SHALL keep the answer in the conversation because the command has no store, and Step 6c SHALL read only that held answer and SHALL never read the setting again.
+`/sai-direct-build` SHALL resolve its expert agent answer once at Start, after the document hash and `Change name:` checks and before any write or worker dispatch, from the `--expert` value it kept, then the `expert.build` setting, then the Start question. It SHALL keep the answer in the conversation because the command has no store, and Step 6c SHALL read only that held answer and SHALL never read the setting again.
 
 #### Scenario: Answer resolved before the first write
 
-- **WHEN** the invocation carries no `--expert-review` and `expertReview.build` is absent, invalid, or unreadable
+- **WHEN** the invocation carries no `--expert` and `expert.build` is absent, invalid, or unreadable
 - **THEN** the command asks the Start question after the document hash and `Change name:` checks and before any write or worker dispatch, and keeps the answer in the conversation.
 
 #### Scenario: Argument answers without a question
 
-- **WHEN** the invocation carries `--expert-review no`
-- **THEN** no Start question is asked, the held answer is `no`, and Step 6c records `expert_review_checkpoint: skipped`.
+- **WHEN** the invocation carries `--expert no`
+- **THEN** no Start question is asked, the held answer is `no`, and Step 6c records `expert_checkpoint: skipped`.
 
 #### Scenario: A setting edited mid-run never changes the answer
 
 - **WHEN** the setting is edited after Start resolved the answer
 - **THEN** Step 6c uses the answer held from Start and the run is unchanged.
 
-### Requirement: Undeliverable expert review question stops the command
+### Requirement: Undeliverable expert agent question stops the command
 
-An absent, invalid, or unreadable `expertReview.build` SHALL reach the Start question and SHALL never resolve to `no`, and a dismissed question SHALL be `no`. Without the harness question tool (`AskUserQuestion` on Claude Code, `question` on opencode) in the live tool catalog, the command SHALL print `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.` and end the run, writing nothing and dispatching nothing.
+An absent, invalid, or unreadable `expert.build` SHALL reach the Start question and SHALL never resolve to `no`, and a dismissed question SHALL be `no`. Without the harness question tool (`AskUserQuestion` on Claude Code, `question` on opencode) in the live tool catalog, the command SHALL print `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.` and end the run, writing nothing and dispatching nothing.
 
 #### Scenario: Unpresentable question stops before any write
 
 - **WHEN** the live tool catalog holds no harness question tool and neither the argument nor the setting answers
-- **THEN** the command prints `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`, writes nothing, and dispatches nothing.
+- **THEN** the command prints `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`, writes nothing, and dispatches nothing.
 
 #### Scenario: Dismissed question is no
 

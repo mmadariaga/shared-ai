@@ -11,7 +11,7 @@ A coordinator disposes every worker and helper it creates, at each of these poin
 - **Last use.** After the last message the coordinator expects from the worker is read and handled, and no continuation is planned.
 - **Replacement.** Before the replacement receives its first message. A message the old worker still sends afterwards is not processed as a result.
 - **Abandon or stop.** When the user stops the run, abandons the route, or dismisses a question the worker was waiting on, before the coordinator resets any run or slice state.
-- **Close.** Before the `close` event or the closing report, in every outcome. A segment that ends inside a chain of segments is a close of its own: its workers are disposed before the next segment starts. The design segment of `/sai-plan` is the exception: its design and plan RED workers close with the plan stage, after the expert review of the whole plan has fed back to the design worker.
+- **Close.** Before the `close` event or the closing report, in every outcome. A segment that ends inside a chain of segments is a close of its own: its workers are disposed before the next segment starts. The design segment of `/sai-plan` is the exception: its design and plan RED workers close with the plan stage, after the expert agent pass over the whole plan has fed back to the design worker.
 
 A worker with a pending `needs_input` question has not reached its last use: it stays alive until the answer reaches it as a continuation.
 

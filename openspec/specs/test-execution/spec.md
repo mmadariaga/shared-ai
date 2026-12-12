@@ -183,7 +183,7 @@ The closing report of each test-running command SHALL list every test run with i
 
 ### Requirement: Close-only runner cache bypass
 
-Only the full-suite line of the final verification SHALL bypass a runner cache. On that line every command line for a group whose `cache_bypass` is set SHALL carry that option, and so SHALL the full-suite line of a `full` selection when the resolver's `command` answer carries one, passed where the runner receives it: after `--` when the command is an npm script (`npm test -- --force`), and appended to the line otherwise (`turbo run test --force`). No other run of the tests SHALL bypass a runner cache: a step run, Direct Build's suite gate, `/sai-merge` verification, and the `/sai-build` expert review check keep the current command.
+Only the full-suite line of the final verification SHALL bypass a runner cache. On that line every command line for a group whose `cache_bypass` is set SHALL carry that option, and so SHALL the full-suite line of a `full` selection when the resolver's `command` answer carries one, passed where the runner receives it: after `--` when the command is an npm script (`npm test -- --force`), and appended to the line otherwise (`turbo run test --force`). No other run of the tests SHALL bypass a runner cache: a step run, Direct Build's suite gate, `/sai-merge` verification, and the `/sai-build` expert agent check keep the current command.
 
 #### Scenario: The Close line for a turbo group carries its bypass option
 

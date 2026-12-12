@@ -1,0 +1,134 @@
+# expert-answer Specification
+
+## Purpose
+
+Define the adversarial expert agent answer of `/sai-plan` and `/sai-build`, the run-state fields that record it, and the reconciliation modes and questions the three offering commands share.
+
+## Requirements
+
+### Requirement: Answer sources and precedence
+
+`/sai-plan`, `/sai-build`, `/sai-direct-build`, and the Direct Build route of `/sai-explore` SHALL hold one expert agent answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the first source that yields a value, skipping every source the entry does not have: the `--expert [no|auto|ask]` argument, where a bare flag is `auto` and only `/sai-direct-build` holds it; the `expert_answer` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`; the project setting (`expert.plan` for `/sai-plan`, `expert.build` for `/sai-build`, `/sai-direct-build`, and the explore Direct Build route), read with its warnings printed verbatim and with one line naming the setting id and its value when it answers; then one native Start question. Both Direct Build entries SHALL resolve the answer after the change document verifies and before the implementer worker is created: the explore route after the run's `start` record, and `/sai-direct-build` after its document hash and `Change name:` checks and before any write or dispatch. An absent, invalid, or unreadable setting SHALL reach the Start question and SHALL never resolve to `no`. The explore route SHALL emit the answer to `direct-build-run@1` as `expert_answer` in the same Start step, whatever source answered; `/sai-direct-build` SHALL keep it in the conversation. Step 6c SHALL read only the recorded or held answer and SHALL never read the setting again, so a setting changed mid-run does not change the run. An `ask` answer runs the checkpoint and asks only its reconciliation question. The document checkpoint of `/sai-explore` SHALL read `expert.explore` before its per-set mode question and SHALL record no answer.
+
+#### Scenario: Recorded answer after resumption
+
+- **WHEN** a run resumes and its run state records `expert_answer: auto`
+- **THEN** the run SHALL use `auto` and SHALL ask no expert agent question.
+
+### Requirement: Closed flag value
+
+An `--expert` value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start {command}: --expert takes no, auto or ask.`
+
+#### Scenario: Invalid flag value
+
+- **WHEN** the invocation carries `--expert always`
+- **THEN** the run SHALL end before anything is written and print `Cannot start {command}: --expert takes no, auto or ask.`
+
+### Requirement: Recorded fields in the run state
+
+`plan-run@1`, `implement-run@1`, and `direct-build-run@1` SHALL provide the closed-choice fields `expert_answer`, with the values `no`, `auto`, and `ask`, and `expert_checkpoint`, with the values `done` and `skipped`; the shared run core SHALL accept a `choices` declaration that creates one state field, one event, and one `run` view field per declared field.
+
+#### Scenario: Checkpoint runs once
+
+- **WHEN** a resumed run finds `expert_checkpoint` recorded as `done`
+- **THEN** it SHALL NOT run the checkpoint again.
+
+### Requirement: Start question
+
+The Start question SHALL be presented through the harness's native picker with the options `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`, in that order, with the stable values `no`, `auto`, and `ask`, and a cancelled or dismissed question SHALL count as `no`. It SHALL be asked for `/sai-plan`, `/sai-build`, `/sai-deep-review`, and both Direct Build entries only when no earlier source yields a value, once per run and without a retry. `/sai-direct-build` SHALL check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — before it asks, and without that tool it SHALL end before any write with `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`; `/sai-deep-review` SHALL end before its review segment writes anything, when its Start round cannot be presented and the expert agent answer is still pending, with `Cannot start /sai-deep-review: the Start questions cannot be asked; pass --unattended to run without them. To choose the expert agent mode, pass --expert no or auto, or set expert.deepReview.`; on the explore route a question the picker cannot present SHALL be force majeure under the card's Obstacles, never a hidden `no`. The per-set mode question of the `/sai-explore` checkpoint SHALL reuse the Start options of `sai/policies/expert.md` without copying them into the Explore card.
+
+#### Scenario: Start question cancelled
+
+- **WHEN** the user cancels the Start question
+- **THEN** the answer SHALL be `no` and the run SHALL create no worker, no report directory, and no write.
+
+#### Scenario: Unpresentable Start question on the standalone command
+
+- **WHEN** `/sai-direct-build` reaches the Start question and the live tool catalog holds no harness question tool
+- **THEN** it prints `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`, writes nothing, and dispatches nothing.
+
+### Requirement: Reconciliation modes
+
+In `auto` mode the coordinator SHALL decide the fate of each finding itself. In `ask` mode it SHALL ask the reconciliation question once before keeping any correction. At the Explore document checkpoint, these rules SHALL apply to both stored and selected modes: `auto` decides every finding without asking; `ask` opens reconciliation only when at least one correction exists.
+
+#### Scenario: Auto mode decides without asking
+
+- **WHEN** the recorded answer is `auto`
+- **THEN** the coordinator SHALL keep or revert each correction by itself, state each decision with its reason, and ask no reconciliation question.
+
+### Requirement: Reconciliation question options
+
+The reconciliation question SHALL offer `Keep the recommended corrections`, `Keep all corrections`, and `Discard all corrections`, in that order, with the stable values `recommended`, `keep-all`, and `discard-all`, and SHALL offer only the options that differ in result. Only the findings that carry a correction count toward the option set. When every correction is recommended, the question SHALL offer only `keep-all`, marked as the recommendation, and `discard-all`. When no correction is recommended, the question SHALL offer only `keep-all` and `discard-all`, with `discard-all` marked as the recommendation. In every other case it SHALL offer all three options, with `recommended` marked as the recommendation. A free-text answer SHALL request exactly the corrections its identifiers name, in every case.
+
+#### Scenario: Findings sharing a path
+
+- **WHEN** two findings' corrections change the same path
+- **THEN** they SHALL be kept or reverted together, and the closing report SHALL name them together.
+
+#### Scenario: Every correction recommended
+
+- **WHEN** every correction of the expert agent pass is recommended
+- **THEN** the question SHALL offer only `Keep all corrections`, marked as the recommendation, and `Discard all corrections`.
+
+#### Scenario: No correction recommended
+
+- **WHEN** no correction is recommended
+- **THEN** the question SHALL offer only `Keep all corrections` and `Discard all corrections`, with `Discard all corrections` marked as the recommendation.
+
+#### Scenario: Some corrections recommended
+
+- **WHEN** some but not every correction is recommended
+- **THEN** the question SHALL offer `Keep the recommended corrections`, `Keep all corrections`, and `Discard all corrections`, in that order, with `Keep the recommended corrections` marked as the recommendation.
+
+### Requirement: Dismissed reconciliation question
+
+A dismissed reconciliation question SHALL keep no correction: mutations mode SHALL revert every worker change, document mode SHALL leave the stored documents unchanged, and the run SHALL continue as after a `no` answer; when every finding comes without a correction, the question SHALL NOT be asked.
+
+#### Scenario: Dismissed question in ask mode
+
+- **WHEN** the user dismisses the reconciliation question of an `ask` run
+- **THEN** every worker change SHALL be reverted, no document SHALL be amended, and the run SHALL continue as after `no`.
+
+### Requirement: Exempt callers
+
+The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL read `expert.explore` before its per-set mode question, and SHALL ask that question when the key is absent or invalid; the Plan - Unattended route SHALL pass `--expert auto` only when `expert.plan` is `auto` and `--expert no` otherwise, because the documents already passed explore's checkpoint and a segment never asks the question; and `/sai-3-implement` SHALL strip and ignore the argument.
+
+#### Scenario: Plan route disables the plan checkpoint
+
+- **WHEN** the Plan - Unattended route invokes `/sai-plan` while `expert.plan` is absent, `ask`, or `no`
+- **THEN** its `arguments_value` SHALL carry `--expert no`, and the plan run SHALL ask no expert agent question and create no expert agent worker.
+
+### Requirement: Explore checkpoint question
+
+After printing every document of the crystallized set and before round 1, Explore SHALL read `expert.explore`, print its warnings verbatim, and print the setting id and value when it answers. A valid stored `no`, `auto`, or `ask` SHALL apply without a mode question. If the setting is absent or invalid, Explore SHALL ask the mode question once for the set through the native picker in the conversation language. The question SHALL name the crystallized documents and the expert agent's pass over them against the agreed Goal, Scope, Capabilities, and Edge cases without promising that the user decides the corrections. Its options SHALL be the Start question's options, in the same order and with the same stable values. Explore SHALL hold the resolved mode only in the conversation for this invocation, without recording it, and SHALL read the setting again on a later invocation.
+
+A `no` answer, cancellation, or dismissal SHALL skip the expert agent pass and proceed to round 1 without a worker, report directory, or expert-related write. `auto` and `ask` SHALL run the checkpoint using the resolved mode. In `auto`, Explore SHALL print the summary counts only when the expert agent pass returns findings. A pass without findings SHALL print one line and open no reconciliation. Kept corrections SHALL amend the documents before round 1.
+
+#### Scenario: Explore question declined
+
+- **WHEN** the user answers `No`, cancels, or dismisses the Explore mode question
+- **THEN** no worker SHALL start, no report directory SHALL be opened, nothing expert-related SHALL be written, and the flow SHALL continue to round 1.
+
+#### Scenario: Explore question with no valid setting
+
+- **WHEN** Explore has printed the complete crystallized set and `expert.explore` is absent or invalid
+- **THEN** it SHALL present the canonical Start options once for that set before round 1.
+
+#### Scenario: No corrections in Explore ask mode
+
+- **WHEN** the Explore checkpoint uses stored or selected `ask` and the expert agent pass finds only findings without corrections
+- **THEN** it SHALL report those findings without opening reconciliation.
+
+### Requirement: Findings list before the reconciliation question
+
+Wherever the reconciliation question is asked, including when Explore uses stored or selected `ask`, the coordinator SHALL print the `Recommended:` line and then every finding before the picker, in the conversation language, with identifiers, paths, and severities literal. The `Recommended:` line SHALL name the corrections the coordinator recommends keeping as `Recommended: <ids>`, or read `Recommended: none` when it recommends none. The findings list SHALL order findings `High` → `Medium` → `Low` and by ascending identifier, and SHALL render each finding with the five fields and their order of `@sai/policies/artifact-review-contract.md` § Finding shape: `Identifier`, `Severity`, `Artifact location`, `Issue`, and `Recommended correction`. A finding without a correction SHALL appear in the list and stay outside the decision. The list SHALL live only in the chat: the checkpoint SHALL create no findings file, and the closing report SHALL keep the per-finding detail. A review with no findings SHALL open no reconciliation question and no findings list.
+
+#### Scenario: Ask mode shows the findings before the picker
+
+- **WHEN** the reconciliation question is due
+- **THEN** the coordinator SHALL print the `Recommended:` line and the ordered findings list before the reconciliation picker.
+
+#### Scenario: A finding without a correction
+
+- **WHEN** the reconciliation question is due and one of the findings carries no correction
+- **THEN** it SHALL appear in the findings list and stay outside the decision.

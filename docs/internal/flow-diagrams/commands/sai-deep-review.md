@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 282.4k; with every on-demand file: 366.3k. |
+| Size | Always loaded: 282.7k; with every on-demand file: 366.6k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -14,13 +14,13 @@
 
 Reviews a change, runs the audits the user selected and the review flags,
 lets an expert decide which findings get fixed, fixes them through
-the implement segment, has the expert review that build, and squashes every
+the implement segment, has the expert agent that build, and squashes every
 commit of the run into one local commit. It asks only at Start (one round), and
 `--unattended` asks nothing from Start to Close.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 53.3k; with every on-demand file: 53.3k.
+**Prompts:** Always loaded: 53.6k; with every on-demand file: 53.6k.
 
 ```mermaid
 flowchart TD
@@ -28,9 +28,9 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name deep-review, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["deep-review/coordinator.md (37.8k) › § Start"]
-        S1["1. Options = union of review, security, performance,<br/>accessibility options.md (1.0k) + --expert-review, --unattended"]
-        S1 -->|"unknown, --full + --parent-branch,<br/>--unattended + --expert-review ask"| BAD["Cannot start /sai-deep-review: … (end)"]
+    subgraph ST["deep-review/coordinator.md (38.0k) › § Start"]
+        S1["1. Options = union of review, security, performance,<br/>accessibility options.md (1.0k) + --expert, --unattended"]
+        S1 -->|"unknown, --full + --parent-branch,<br/>--unattended + --expert ask"| BAD["Cannot start /sai-deep-review: … (end)"]
         S1 --> S2["🔗 2. Resolve the change name (as the review segment does)"]
         S2 --> S3[["🔗 3. Start round (section 2)"]]
         S3 --> S4[("4. Squash base<br/>build_base, build_dir, build_owner deep-review")]
@@ -46,22 +46,22 @@ flowchart TD
 
 ## 2. Start round
 
-**Prompts:** Always loaded: 37.8k; with every on-demand file: 37.8k.
+**Prompts:** Always loaded: 38.0k; with every on-demand file: 38.0k.
 
 ```mermaid
 flowchart TD
-    subgraph SR["deep-review/coordinator.md (37.8k) › § Start › 3. Start round"]
+    subgraph SR["deep-review/coordinator.md (38.0k) › § Start › 3. Start round"]
         R[("status of implement-run@1")]
         R --> OWN{"build_owner = build?"}
         OWN -->|yes| DQ(["Discard and start / Stop<br/>(--unattended: stop)"])
         DQ -->|discard| RET["restore swaps · close stopped · build_reset ·<br/>remove its build directory"]
         OWN -->|no| ER
-        RET --> ER{"Expert review answer<br/>--expert-review → recorded → expertReview.deepReview"}
+        RET --> ER{"Expert agent answer<br/>--expert → recorded → expert.deepReview"}
         ER --> UN{"--unattended?"}
         UN -->|no| Q(["¶ Without --unattended: one round<br/>expert question (if unresolved): No / decide / ask me ·<br/>audit multi-select: Security, Performance, Accessibility"])
         UN -->|yes| DEF["¶ With --unattended<br/>no answer → auto · ask applied as auto ·<br/>every audit the triage activates"]
         Q -->|"no audit selected"| EMPTY["¶ Empty selection<br/>Nothing to review … (end)"]
-        Q --> REC[("record kind=expert_review")]
+        Q --> REC[("record kind=expert_answer")]
         DEF --> REC
     end
 ```
@@ -73,16 +73,16 @@ A rerun that reuses `review.md` marks each audit whose triage value is `Yes` as
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 61.1k; with every on-demand file: 61.1k.
+**Prompts:** Always loaded: 61.3k; with every on-demand file: 61.3k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-deep-review<br/>deep-review/coordinator.md (37.8k)
+    participant C as /sai-deep-review<br/>deep-review/coordinator.md (38.0k)
     box rgba(37,99,235,0.12) Subagents
         participant RV as sai-4-review-worker<br/>review/worker.md (5.9k)
         participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.4k)<br/>performance/worker.md (1.5k)<br/>accessibility/worker.md (2.1k)
-        participant X as expert reviewer<br/>expert/worker.md (9.3k)
+        participant X as expert agenter<br/>expert/worker.md (9.2k)
         participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (2.6k)
         participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
@@ -137,15 +137,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 282.4k; with every on-demand file: 366.3k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 282.7k; with every on-demand file: 366.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 11 conditional, 5 skills, 0 unresolved, 366.1k chars
+graph: 1 entries, 38 nodes, 11 conditional, 5 skills, 0 unresolved, 366.4k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
-  sai/commands/deep-review/coordinator.md  (37.8k)
+  sai/commands/deep-review/coordinator.md  (38.0k)
     sai/policies/public-chat.md  (7.1k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -159,7 +159,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.3k)
-    sai/policies/expert.md  (27.3k)
+    sai/policies/expert.md  (27.4k)
       sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
@@ -171,7 +171,7 @@ commands/sai-deep-review.md  (1.0k)
       sai/policies/prereqs-check.md  (1.9k)
       sai/policies/prereqs-paths.md  (0.8k)
       sai/orchestration/workers/bindings/review-worker.md  (2.6k)
-    sai/commands/build/expert-review-checkpoint.md  (9.7k)
+    sai/commands/build/expert-checkpoint.md  (9.7k)
     sai/policies/decision-record-creation.md  (5.0k)
     sai/commands/build/coordinator.md  (21.6k)
       sai/commands/implement/coordinator.md  (52.6k)
@@ -193,7 +193,7 @@ flowchart LR
     N0["commands/sai-deep-review.md (1.0k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/deep-review/coordinator.md (37.8k)<br/>deep-review card"]
+        N2["🔗 commands/deep-review/coordinator.md (38.0k)<br/>deep-review card"]
         N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
@@ -204,7 +204,7 @@ flowchart LR
         N10["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N11["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N12["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
-        N16["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N16["policies/expert.md (27.4k)<br/>expert checkpoint"]
         N17["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N22["🔗 commands/review/coordinator.md (13.5k)<br/>review segment"]
@@ -213,7 +213,7 @@ flowchart LR
         N25["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
         N26["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
         N27["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
-        N28["🔗 commands/build/expert-review-checkpoint.md (9.7k)<br/>expert and review stages"]
+        N28["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N29["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N30["🔗 commands/build/coordinator.md (21.6k)<br/>build card"]
         N31["🔗 commands/implement/coordinator.md (52.6k)<br/>implement segment"]

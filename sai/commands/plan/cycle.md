@@ -59,7 +59,7 @@ A check whose tool cannot be resolved per `tool-resolution.md` is reported as sk
 
 ## Review
 
-A segment runs no review round of its own. The expert review of the whole plan (specifications, design, and plan tests together) runs once, after both segments, in the plan stage of `/sai-plan` (`sai/commands/plan/coordinator.md` § Plan stage). The segment card's review criteria are the criteria that review applies to its artifacts. Its artifacts are checked mechanically, and an open finding of the expert review is never a segment obstacle. Scope observations are reported as `artifact-review-contract.md` § Scope observations gives them.
+A segment runs no review round of its own. The expert agent pass over the whole plan (specifications, design, and plan tests together) runs once, after both segments, in the plan stage of `/sai-plan` (`sai/commands/plan/coordinator.md` § Plan stage). The segment card's review criteria are the criteria that review applies to its artifacts. Its artifacts are checked mechanically, and an open finding of the expert agent is never a segment obstacle. Scope observations are reported as `artifact-review-contract.md` § Scope observations gives them.
 
 ## Commit
 

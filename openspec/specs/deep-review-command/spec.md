@@ -39,7 +39,7 @@ After a completed review segment, `/sai-deep-review` SHALL activate the audits w
 
 ### Requirement: /sai-deep-review accepts the union of its segments' options
 
-`/sai-deep-review` SHALL drop every `--fast-track` token silently and SHALL accept exactly the union of the options declared by `sai/commands/review/options.md`, `sai/commands/security/options.md`, `sai/commands/performance/options.md`, and `sai/commands/accessibility/options.md`, including `--full`, `--path`, `--tier`, `--runtime`, `--url`, and `--parent-branch`, plus `--expert-review [no|auto|ask]`, where a bare `--expert-review` is `auto`, and the bare flag `--unattended`, which it forwards to no segment. It SHALL keep no option list of its own. An unknown option, a second leftover token, a second `--unattended`, an option without its value, or a value outside a declared set SHALL print `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.` and end the run before any dispatch, writing nothing.
+`/sai-deep-review` SHALL drop every `--fast-track` token silently and SHALL accept exactly the union of the options declared by `sai/commands/review/options.md`, `sai/commands/security/options.md`, `sai/commands/performance/options.md`, and `sai/commands/accessibility/options.md`, including `--full`, `--path`, `--tier`, `--runtime`, `--url`, and `--parent-branch`, plus `--expert [no|auto|ask]`, where a bare `--expert` is `auto`, and the bare flag `--unattended`, which it forwards to no segment. It SHALL keep no option list of its own. An unknown option, a second leftover token, a second `--unattended`, an option without its value, or a value outside a declared set SHALL print `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.` and end the run before any dispatch, writing nothing.
 
 #### Scenario: Undeclared option
 
@@ -57,7 +57,7 @@ When `openspec/changes/{name}/` lacks `proposal.md` or `tasks.md`, or has neithe
 
 ### Requirement: /sai-deep-review runs unattended in the shape of /sai-build
 
-`sai/commands/deep-review/coordinator.md` SHALL be the single card of `/sai-deep-review` and SHALL chain, in one session and in this order, the review segment, the triage, the activated audit cycles, the Assessment pass, the `/sai-3-implement` fix segment, the expert stage, and the decision records with the final verification and the final commit; a segment SHALL start only when the previous one completed. At its start the coordinator SHALL load only `public-chat`, `remember`, `safe-operations`, `tool-resolution`, `finding-state`, `cache-warming`, `stage-machine-steps`, `worker-report-transport`, and `expert`, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, `bounded-dispatch-retry`, or `composition`. Without `--unattended`, between its start and its close the run SHALL ask the user only the Start round (the audit selection and, when no other source answers, the expert review Start question), the accessibility dev-server URL, an audit worker question that nothing answers and whose answer would change the report, the escalation of an obstacle in the review or fix segment, and the reconciliation questions of `ask`. With `--unattended` it SHALL ask none of them. The run SHALL have no human findings selection mode.
+`sai/commands/deep-review/coordinator.md` SHALL be the single card of `/sai-deep-review` and SHALL chain, in one session and in this order, the review segment, the triage, the activated audit cycles, the Assessment pass, the `/sai-3-implement` fix segment, the expert stage, and the decision records with the final verification and the final commit; a segment SHALL start only when the previous one completed. At its start the coordinator SHALL load only `public-chat`, `remember`, `safe-operations`, `tool-resolution`, `finding-state`, `cache-warming`, `stage-machine-steps`, `worker-report-transport`, and `expert`, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, `bounded-dispatch-retry`, or `composition`. Without `--unattended`, between its start and its close the run SHALL ask the user only the Start round (the audit selection and, when no other source answers, the expert agent Start question), the accessibility dev-server URL, an audit worker question that nothing answers and whose answer would change the report, the escalation of an obstacle in the review or fix segment, and the reconciliation questions of `ask`. With `--unattended` it SHALL ask none of them. The run SHALL have no human findings selection mode.
 
 #### Scenario: A run with findings asks no selection question
 
@@ -154,17 +154,17 @@ A rerun of an interrupted `/sai-deep-review`, a run that takes up the squash bas
 
 ### Requirement: Deep review never takes up the build state of `/sai-build`
 
-`/sai-deep-review` and `/sai-build` SHALL keep their build state in the same `implement-run@1` session, and each SHALL record its own name in its `build_owner` field together with the squash base, a start-over included. At Start, before any question and whatever its arguments, `/sai-deep-review` SHALL read that session when it exists; a `build_owner` of `build` SHALL first ask, without `--unattended`, whether to discard that state; a `discard` answer SHALL first restore every recorded `swap` (a failed restore ends the run), SHALL close a running or escalated implement run with outcome `stopped`, SHALL remove the discarded run's directories, emit `build_reset`, read the session again, take neither the recorded `expert_review` nor `publication` answer of the discarded run, and start a new run that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or `--unattended` SHALL end the run, writing nothing, with `Cannot start /sai-deep-review: an interrupted /sai-build of {name} holds its build state; rerun /sai-build {name} to finish it.` A rerun SHALL take up only a squash base whose `build_owner` is `deep-review` or empty, the empty owner of a state recorded before the field existed.
+`/sai-deep-review` and `/sai-build` SHALL keep their build state in the same `implement-run@1` session, and each SHALL record its own name in its `build_owner` field together with the squash base, a start-over included. At Start, before any question and whatever its arguments, `/sai-deep-review` SHALL read that session when it exists; a `build_owner` of `build` SHALL first ask, without `--unattended`, whether to discard that state; a `discard` answer SHALL first restore every recorded `swap` (a failed restore ends the run), SHALL close a running or escalated implement run with outcome `stopped`, SHALL remove the discarded run's directories, emit `build_reset`, read the session again, take neither the recorded `expert_answer` nor `publication` answer of the discarded run, and start a new run that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or `--unattended` SHALL end the run, writing nothing, with `Cannot start /sai-deep-review: an interrupted /sai-build of {name} holds its build state; rerun /sai-build {name} to finish it.` A rerun SHALL take up only a squash base whose `build_owner` is `deep-review` or empty, the empty owner of a state recorded before the field existed.
 
 #### Scenario: An interrupted build blocks a deep review of the same change
 
-- **WHEN** `/sai-build {name}` stopped after its first temporary commit and `/sai-deep-review {name} --expert-review auto --unattended` runs next
+- **WHEN** `/sai-build {name}` stopped after its first temporary commit and `/sai-deep-review {name} --expert auto --unattended` runs next
 - **THEN** the run ends before any question with the refusal naming `/sai-build {name}`, and the build's base, temporary commits, and expert answer stay untouched
 
 #### Scenario: An abandoned build is discarded
 
 - **WHEN** `/sai-build {name}` stopped and the user answers `discard` when `/sai-deep-review {name}` asks
-- **THEN** the deep review retires the build's implement run, emits `build_reset`, starts a new run (never a rerun) with `build_owner` `deep-review` that reuses neither the build's `review.md` triage nor its expert review answer, and its closing report names the build's temporary commits left unsquashed
+- **THEN** the deep review retires the build's implement run, emits `build_reset`, starts a new run (never a rerun) with `build_owner` `deep-review` that reuses neither the build's `review.md` triage nor its expert agent answer, and its closing report names the build's temporary commits left unsquashed
 
 ### Requirement: Temporary commits squash into one final commit
 
@@ -187,12 +187,12 @@ A rerun of an interrupted `/sai-deep-review`, a run that takes up the squash bas
 
 ### Requirement: The expert stage reviews the build of the fixes
 
-Under `auto` or `ask`, after the fix segment, `/sai-deep-review` SHALL run the expert stage of `sai/commands/build/expert-review-checkpoint.md` § Expert stage against the build worker that the fix segment kept alive, with at most three feedback rounds, and SHALL NOT run the review stage of `/sai-build`. When the stage closes, it SHALL record `expert_review_checkpoint` as `done`. Under `no`, it SHALL record `skipped`. An expert obstacle, or a change the expert's findings do not explain, SHALL stop the run with no final commit and keep its temporary commits for a resume. The run SHALL never fall back silently to the coordinator Assessment.
+Under `auto` or `ask`, after the fix segment, `/sai-deep-review` SHALL run the expert stage of `sai/commands/build/expert-checkpoint.md` § Expert stage against the build worker that the fix segment kept alive, with at most three feedback rounds, and SHALL NOT run the review stage of `/sai-build`. When the stage closes, it SHALL record `expert_checkpoint` as `done`. Under `no`, it SHALL record `skipped`. An expert obstacle, or a change the expert's findings do not explain, SHALL stop the run with no final commit and keep its temporary commits for a resume. The run SHALL never fall back silently to the coordinator Assessment.
 
 #### Scenario: Expert stage closes within three rounds
 
 - **WHEN** the expert accepts the build after its second feedback round
-- **THEN** the stage makes one temporary commit with the subject `chore(deep-review): temporary commit of expert stage`, records `expert_review_checkpoint` as `done`, and the run continues to the final commit
+- **THEN** the stage makes one temporary commit with the subject `chore(deep-review): temporary commit of expert stage`, records `expert_checkpoint` as `done`, and the run continues to the final commit
 
 #### Scenario: Expert unavailable stops the run
 
@@ -215,14 +215,19 @@ Under `ask`, `/sai-deep-review` SHALL ask the user at most twice. The first ques
 
 ### Requirement: The expert answer is resolved once at Start
 
-`/sai-deep-review` SHALL resolve the expert answer once at Start, after its change name resolves and before the review segment commits anything. The sources, in order, are the `--expert-review` argument, the recorded `expert_review` value, the `expertReview.deepReview` setting, and the expert review question of the Start round; with `--unattended` the last source is `auto` instead of the question. The answer SHALL be recorded in the `implement-run@1` state of key `implement-{name}`, after the audit selection and only when it is not empty, and a rerun SHALL reuse the recorded answer without asking again.
+`/sai-deep-review` SHALL resolve the expert answer once at Start, after its change name resolves and before the review segment commits anything. The sources, in order, are the `--expert` argument, the recorded `expert_answer` value, the `expert.deepReview` setting, and the expert agent question of the Start round; with `--unattended` the last source is `auto` instead of the question. The answer SHALL be recorded in the `implement-run@1` state of key `implement-{name}`, after the audit selection and only when it is not empty, and a rerun SHALL reuse the recorded answer without asking again.
 
 #### Scenario: Argument wins over the setting
 
-- **WHEN** `/sai-deep-review {name} --expert-review no` runs and `expertReview.deepReview` is `auto`
+- **WHEN** `/sai-deep-review {name} --expert no` runs and `expert.deepReview` is `auto`
 - **THEN** the run uses `no`, and the setting is not asked for an answer
 
-#### Scenario: Undeliverable Start question
+#### Scenario: Undeliverable Start question with a pending expert agent answer
 
-- **WHEN** the run has no `--unattended` and the harness question tool cannot present the Start round
+- **WHEN** the run has no `--unattended`, the harness question tool cannot present the Start round, and the expert agent answer is still pending
+- **THEN** the command ends before anything is written, with `Cannot start /sai-deep-review: the Start questions cannot be asked; pass --unattended to run without them. To choose the expert agent mode, pass --expert no or auto, or set expert.deepReview.`
+
+#### Scenario: Undeliverable Start question with only the audit question pending
+
+- **WHEN** the run has no `--unattended`, the harness question tool cannot present the Start round, and only the audit question is pending
 - **THEN** the command ends before anything is written, with `Cannot start /sai-deep-review: the Start questions cannot be asked; pass --unattended to run without them.`

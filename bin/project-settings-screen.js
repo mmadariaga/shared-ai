@@ -1,7 +1,7 @@
 'use strict';
 
 // The project setting screens of the post-setup menu: the `Language settings`, `Backlog and PR settings`, and
-// `Expert review` submenus and the `Telemetry` row of the main menu. Every value choice is saved at once through the settings
+// `Expert agent` submenus and the `Telemetry` row of the main menu. Every value choice is saved at once through the settings
 // writer, so no edit is pending and leaving a screen saves or discards nothing. A key that the hand-created
 // local settings file holds shows as an override and saves to that file. Both files are read again each time a
 // screen is drawn. Prompts are injected so tests drive it.
@@ -20,29 +20,29 @@ const HELP_LINES = Object.freeze({
   'explore.chatPublicLanguage': 'Language of the messages SAI shows you. Absent: your own language.',
   'pr.language': 'Language of PR/MR titles and descriptions. Absent: English.',
   'pr.publishAfterRun': 'affects sai-plan (draft), sai-build (ready for review), and sai-explore',
-  'expertReview.explore': 'Independent review of crystallized /sai-explore sets. Absent: asks each time.',
-  'expertReview.plan': 'Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes.',
-  'expertReview.build': 'Independent review in /sai-build and Direct Build. Absent: asks before running.',
-  'expertReview.deepReview': 'Independent review in /sai-deep-review. Absent: asks at Start; auto when unattended.',
+  'expert.explore': 'An independent expert agent takes over and finishes the change documents before you choose a route. Absent: asks once per set.',
+  'expert.plan': 'An independent expert agent takes over and finishes the plan: specs, design, and tests. Absent: asks at Start; the unattended plan route runs it only when set to auto.',
+  'expert.build': "An independent expert agent takes over and finishes the code /sai-build wrote, and Direct Build's. Absent: asks at Start.",
+  'expert.deepReview': 'An independent expert agent decides which audit findings to fix, and fixes them. Absent: asks at Start; --unattended decides.',
 });
 // The keys with three values, `ask`, `yes`, and `no`: `ask` is the absent-key answer and saves as the string `ask`.
 const THREE_VALUE_IDS = Object.freeze(['pr.publishAfterRun', 'archive.pushAfterRun']);
-// The expert review mode per offering command; its rows show the effective behavior.
-const EXPERT_REVIEW_IDS = Object.freeze(['expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview']);
+// The expert agent mode per offering command; its rows show the effective behavior.
+const EXPERT_IDS = Object.freeze(['expert.explore', 'expert.plan', 'expert.build', 'expert.deepReview']);
 const TELEMETRY_ID = 'experimental.changeTelemetry';
-const SETTING_IDS = Object.freeze([...LANGUAGE_IDS, ...BACKLOG_PR_IDS, ...EXPERT_REVIEW_IDS, TELEMETRY_ID]);
+const SETTING_IDS = Object.freeze([...LANGUAGE_IDS, ...BACKLOG_PR_IDS, ...EXPERT_IDS, TELEMETRY_ID]);
 // Keys that the menu edits as a boolean: the choices are `On` and `Off`.
 const BOOLEAN_IDS = Object.freeze([TELEMETRY_ID, 'publication.autoApprove']);
-// The expert review modes: the behavior label the rows and the picker show for each stored value,
-// and the order the picker offers its choices in, from never running the review to applying its
+// The expert agent modes: the behavior label the rows and the picker show for each stored value,
+// and the order the picker offers its choices in, from never bringing in the expert to applying its
 // corrections automatically. The absent-key choice sits between `no` and `ask`, and its text comes
 // from the catalogue.
-const EXPERT_REVIEW_LABELS = Object.freeze({
-  no: 'No, never run it',
-  ask: 'Run it, then ask which corrections to keep',
-  auto: 'Run it and apply corrections automatically',
+const EXPERT_LABELS = Object.freeze({
+  no: 'No, never bring in the expert',
+  ask: 'Bring in the expert, then ask me which corrections to keep',
+  auto: 'Bring in the expert and apply its corrections',
 });
-const EXPERT_REVIEW_ORDER = Object.freeze(['no', 'absent', 'ask', 'auto']);
+const EXPERT_ORDER = Object.freeze(['no', 'absent', 'ask', 'auto']);
 // The two provider settings share the catalogue label `Provider`; their submenu rows name the topic.
 const ROW_LABELS = Object.freeze({ 'backlog.provider': 'Backlog provider', 'pr.provider': 'Pull requests provider' });
 const REGISTRIES = Object.freeze([
@@ -76,15 +76,15 @@ function prProviderIdsFrom(packageRoot) {
 const absentText = id => CATALOGUE[id].absent ?? ASK;
 const showValue = value => (typeof value === 'boolean' ? (value ? 'on' : 'off') : value);
 const labelOf = id => ROW_LABELS[id] ?? CATALOGUE[id].label;
-// The visible text of a stored value: an expert review row names the mode's behavior, and every
+// The visible text of a stored value: an expert agent row names the mode's behavior, and every
 // other row keeps its current value text.
-const displayValue = (id, value) => (EXPERT_REVIEW_IDS.includes(id) ? EXPERT_REVIEW_LABELS[value] ?? showValue(value) : showValue(value));
-// The stored value of a chosen expert review label; the absent-key choice removes the key instead.
-const expertReviewChoiceValue = choice => EXPERT_REVIEW_ORDER.find(mode => mode !== 'absent' && EXPERT_REVIEW_LABELS[mode] === choice);
+const displayValue = (id, value) => (EXPERT_IDS.includes(id) ? EXPERT_LABELS[value] ?? showValue(value) : showValue(value));
+// The stored value of a chosen expert agent label; the absent-key choice removes the key instead.
+const expertChoiceValue = choice => EXPERT_ORDER.find(mode => mode !== 'absent' && EXPERT_LABELS[mode] === choice);
 
 function valueChoices(id, providerIds, prProviderIds) {
   if (BOOLEAN_IDS.includes(id)) return [ON, OFF];
-  if (EXPERT_REVIEW_IDS.includes(id)) return EXPERT_REVIEW_ORDER.map(mode => (mode === 'absent' ? absentText(id) : EXPERT_REVIEW_LABELS[mode]));
+  if (EXPERT_IDS.includes(id)) return EXPERT_ORDER.map(mode => (mode === 'absent' ? absentText(id) : EXPERT_LABELS[mode]));
   if (id === 'backlog.provider') return [ASK, ...providerIds];
   if (id === 'pr.provider') return [ASK, ...prProviderIds];
   if (THREE_VALUE_IDS.includes(id)) return [ASK, 'yes', 'no'];
@@ -191,9 +191,9 @@ function createSettingsEditor({
       if (value === BACK) return { status: 'back' };
     } else {
       // `On` saves true; `Off` removes the key, except in the local file, where it saves false so a shared true cannot apply.
-      // An expert review choice saves its mode, and the row's unset text removes the key.
-      const chosen = EXPERT_REVIEW_IDS.includes(id)
-        ? (choice === absentText(id) ? undefined : expertReviewChoiceValue(choice))
+      // An expert agent choice saves its mode, and the row's unset text removes the key.
+      const chosen = EXPERT_IDS.includes(id)
+        ? (choice === absentText(id) ? undefined : expertChoiceValue(choice))
         : BOOLEAN_IDS.includes(id) ? (choice === ON ? true : isLocal ? false : undefined) : choice;
       if (chosen === undefined || (CATALOGUE[id].absent && chosen === CATALOGUE[id].absent)) {
         value = undefined;
@@ -253,4 +253,4 @@ function createSettingsEditor({
   return { rowText, editSetting, runSection };
 }
 
-module.exports = { SETTING_IDS, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_REVIEW_IDS, TELEMETRY_ID, OTHER_LANGUAGE, providerIdsFrom, prProviderIdsFrom, createSettingsEditor };
+module.exports = { SETTING_IDS, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_IDS, TELEMETRY_ID, OTHER_LANGUAGE, providerIdsFrom, prProviderIdsFrom, createSettingsEditor };

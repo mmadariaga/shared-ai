@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 182.9k; with every on-demand file: 314.0k. |
+| Size | Always loaded: 182.9k; with every on-demand file: 314.1k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
-| Satellites | `sai/commands/build/expert-review-checkpoint.md`, `publication.md` |
+| Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
 | Segment | [implement segment](../coordinators/implement-segment.md) (`sai/commands/implement/coordinator.md`) |
 | State machines | `implement-run@1` (key `implement-{name}`), `red-steps@1`, `green-steps@1` |
 | User page | [`docs/commands/sai-build.md`](../../../commands/sai-build.md) |
@@ -33,17 +33,17 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> S
     subgraph ST["build/coordinator.md (21.6k) › § Start"]
-        S["Drop --fast-track · take --publish [yes|no|draft],<br/>--expert-review [no|auto|ask], --parent-branch &lt;branch&gt;"]
+        S["Drop --fast-track · take --publish [yes|no|draft],<br/>--expert [no|auto|ask], --parent-branch &lt;branch&gt;"]
         S --> BAD{"Bad or repeated option?"}
         BAD -->|yes| END1["Cannot start /sai-build: … (end, nothing written)"]
-        BAD -->|no| ARGS["Remainder = change name (or empty)<br/>→ segment 1 with --parent-branch, --expert-review no"]
+        BAD -->|no| ARGS["Remainder = change name (or empty)<br/>→ segment 1 with --parent-branch, --expert no"]
     end
     ARGS --> SEG[["🔗 implement/coordinator.md (52.6k) § Start 1–4<br/>prereqs · change name · startable · plan format"]]
     SEG -->|"not startable / earlier format / no plan tests"| END2["Cannot start /sai-build for {name}: … (end)"]
     SEG -->|"step 4 accepted the change"| Q[["🔗 Answers before step 5 (section 2)"]]
 ```
 
-`--expert-review no` always reaches the segment: the expert stages belong to
+`--expert no` always reaches the segment: the expert stages belong to
 `/sai-build`, never to the implement segment.
 
 > **Links:** [fetch](../skills/fetch.md) ·
@@ -70,13 +70,13 @@ flowchart TD
     OWN -->|no| ER
     RET --> ER
     subgraph ANS["build/coordinator.md (21.6k)"]
-        ER{"§ Expert review answer<br/>--expert-review → recorded → expertReview.build"}
+        ER{"§ Expert agent answer<br/>--expert → recorded → expert.build"}
         ER -->|unresolved| ERQ(["Start question<br/>(expert § The answer)<br/>No / auto / ask"])
         ER --> PA
         ERQ --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun"}
         PA -->|unresolved| PQ(["¶ The question<br/>Publish ready request / Publish draft request / Do not publish"])
         PA --> REC
-        PQ --> REC[("record after segment Start 5:<br/>kind=expert_review, kind=publication")]
+        PQ --> REC[("record after segment Start 5:<br/>kind=expert_answer, kind=publication")]
     end
     REC --> RUN[["🔗 sai-build coordinator § Segments (its section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -93,21 +93,21 @@ publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 51.5k; with every on-demand file: 51.5k.
+**Prompts:** Always loaded: 51.4k; with every on-demand file: 51.4k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (21.6k)<br/>build/expert-review-checkpoint.md (9.7k)
+    participant C as /sai-build<br/>build/coordinator.md (21.6k)<br/>build/expert-checkpoint.md (9.7k)
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
-        participant X as expert reviewer<br/>expert/worker.md (9.3k)
+        participant X as expert agenter<br/>expert/worker.md (9.2k)
         participant V as sai-4-review-worker<br/>review/worker.md (5.9k)
         participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: /sai-build <name> [options]
-    C->>U: discard, expert review, publication questions (only unresolved ones)
+    C->>U: discard, expert agent, publication questions (only unresolved ones)
     U-->>C: answers
     loop each step of tasks.md
         opt a finding needs a test
@@ -166,12 +166,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.9k; with every on-demand file: 314.0k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.9k; with every on-demand file: 314.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.8k chars
+graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.9k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (21.6k)
@@ -203,11 +203,11 @@ commands/sai-build.md  (0.8k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (27.3k)
+    ? sai/policies/expert.md  (27.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
-    ? sai/commands/build/expert-review-checkpoint.md  (9.7k)
+    ? sai/commands/build/expert-checkpoint.md  (9.7k)
       ? sai/orchestration/workers/bindings/review-worker.md  (2.6k)
     ? sai/policies/decision-record-creation.md  (5.0k)
     ? sai/policies/change-telemetry.md  (15.9k)
@@ -250,11 +250,11 @@ flowchart LR
         N28["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N29["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N31["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N31["policies/expert.md (27.4k)<br/>expert checkpoint"]
         N32["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N33["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N34["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N35["🔗 commands/build/expert-review-checkpoint.md (9.7k)<br/>expert and review stages"]
+        N35["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N36["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
         N37["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N38["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
@@ -290,7 +290,7 @@ flowchart LR
     N7 -.->|"Close 1, audit finding fixed"| N28
     N7 -.->|"Close 2, a deviation qualifies"| N29
     N2 -.->|"before reading a tool result"| N30
-    N2 -.->|"expert review answer"| N31
+    N2 -.->|"expert agent answer"| N31
     N31 --> N32
     N32 -.->|"route query answers opencode"| N33
     N31 -.->|"document registration, amendment, or export"| N34

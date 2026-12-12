@@ -3,18 +3,18 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 182.1k; with every on-demand file: 313.2k. |
+| Size | Always loaded: 182.1k; with every on-demand file: 313.3k. |
 | Card | `sai/commands/build/coordinator.md` |
-| Satellites | `expert-review-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
+| Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
 | State machine | `implement-run@1`, session key `implement-{name}`, kept open across the segment and closed at § Close |
 | Command page | [commands/sai-build.md](../commands/sai-build.md) (wrapper, start, questions) |
-| Also used by | [`/sai-deep-review` coordinator](sai-deep-review.md): § Build state (`build_owner` `deep-review`) and the expert stage of `expert-review-checkpoint.md` |
+| Also used by | [`/sai-deep-review` coordinator](sai-deep-review.md): § Build state (`build_owner` `deep-review`) and the expert stage of `expert-checkpoint.md` |
 
 ## Role
 
 Chains one build run in a single session. It owns the answers (publication,
-expert review), the build state that survives a stopped run, the two expert
+expert agent), the build state that survives a stopped run, the two expert
 stages, the decision records, the final verification, the squash into one local
 commit, the telemetry, and the publication. The implement segment does the
 step-by-step work and hands its GREEN worker over when the stages run.
@@ -25,7 +25,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
-`build_dir`, `build_owner`, `expert_review_checkpoint`.
+`build_dir`, `build_owner`, `expert_checkpoint`.
 
 ```mermaid
 flowchart TD
@@ -64,12 +64,12 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (21.6k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.6k)<br/>with --expert-review no"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.6k)<br/>with --expert no"]]
         S1 -->|"failed / stopped / blocked"| ENDB["Print its report, no closing line"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, no checkpoint?"}
     end
     S2 -.->|yes| XS
-    subgraph EXP["build/expert-review-checkpoint.md (9.7k)"]
+    subgraph EXP["build/expert-checkpoint.md (9.7k)"]
         XS[["🔗 § Expert stage (section 3)"]] --> RS[["🔗 § Review stage (section 3)"]]
     end
     S2 -->|no| DR
@@ -84,7 +84,7 @@ flowchart TD
 ```
 
 Segment 1 disposes its workers when it ends, except the GREEN worker, which it
-hands over as the **build worker** when the answer is `auto` or `ask`. The review
+hands over as the **build worker** when the answer is `auto` or `ask`. The expert pass
 coordinator and its `review.md` never run in `/sai-build`: the review stage
 dispatches the review worker directly, in patch mode.
 
@@ -95,15 +95,15 @@ dispatches the review worker directly, in patch mode.
 
 **Prompts:** Always loaded: 0.0k; with every on-demand file: 9.7k.
 
-`expert-review-checkpoint.md` runs only when the answer is `auto` or `ask` and no
-`expert_review_checkpoint` is recorded. The **product** is the build's changed
+`expert-checkpoint.md` runs only when the answer is `auto` or `ask` and no
+`expert_checkpoint` is recorded. The **product** is the build's changed
 paths against `base_sha`, minus the baseline-dirty paths, `openspec/`,
 `SAI_LEARNINGS.md`, and the plan's test paths: it is the write surface of the
 expert and of the review worker.
 
 ```mermaid
 flowchart TD
-    subgraph XS["expert-review-checkpoint.md (9.7k) › § Expert stage"]
+    subgraph XS["expert-checkpoint.md (9.7k) › § Expert stage"]
         X1["🔗 1. Create the expert<br/>sai-expert-worker, mode mutations,<br/>Product = Allowed write paths"]
         X1 --> X2["2. Receive its report<br/>(missing or invalid → bring the product back, no commit)"]
         X2 --> X3["3. Out-of-product check"]
@@ -117,7 +117,7 @@ flowchart TD
         X7B -->|no| XN["No temporary commit"]
     end
     X8 & XN --> V1
-    subgraph RS["expert-review-checkpoint.md (9.7k) › § Review stage"]
+    subgraph RS["expert-checkpoint.md (9.7k) › § Review stage"]
         V1["🔗 1. One task message, mode: patch<br/>sai-4-review-worker (review-worker binding)"]
         V1 --> V2{"2. Out-of-product check<br/>patches reported?"}
         V2 -->|none| V7
@@ -125,7 +125,7 @@ flowchart TD
         V3 --> V4["4. Retirements → review worker counters →<br/>expert (¶ Counters), at most 3 rounds"]
         V4 --> V5(["5. Under ask, a dispute still open: § Decision"])
         V5 --> V6["6. Temporary commit of review stage<br/>emit build_head"]
-        V6 --> V7[("7. emit expert_review_checkpoint done")]
+        V6 --> V7[("7. emit expert_checkpoint done")]
     end
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class X1,X4,X5,V1,V3,V4 subagent
@@ -187,12 +187,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 182.1k; with every on-demand file: 313.2k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 182.1k; with every on-demand file: 313.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 16 conditional, 4 skills, 0 unresolved, 313.0k chars
+graph: 1 entries, 34 nodes, 16 conditional, 4 skills, 0 unresolved, 313.1k chars
 sai/commands/build/coordinator.md  (21.6k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/tool-resolution.md  (7.7k)
@@ -222,11 +222,11 @@ sai/commands/build/coordinator.md  (21.6k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (7.9k)
   ? sai/policies/tool-results.md  (3.0k)
-  ? sai/policies/expert.md  (27.3k)
+  ? sai/policies/expert.md  (27.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
     ? sai/policies/stage-machine-documents.md  (10.0k)
-  ? sai/commands/build/expert-review-checkpoint.md  (9.7k)
+  ? sai/commands/build/expert-checkpoint.md  (9.7k)
     ? sai/orchestration/workers/bindings/review-worker.md  (2.6k)
   ? sai/policies/decision-record-creation.md  (5.0k)
   ? sai/policies/change-telemetry.md  (15.9k)
@@ -267,11 +267,11 @@ flowchart LR
         N26["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N27["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N28["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N29["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N29["policies/expert.md (27.4k)<br/>expert checkpoint"]
         N30["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N31["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N32["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N33["commands/build/expert-review-checkpoint.md (9.7k)<br/>expert and review stages"]
+        N33["commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N34["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N36["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
@@ -305,7 +305,7 @@ flowchart LR
     N5 -.->|"Close 1, audit finding fixed"| N26
     N5 -.->|"Close 2, a deviation qualifies"| N27
     N0 -.->|"before reading a tool result"| N28
-    N0 -.->|"expert review answer"| N29
+    N0 -.->|"expert agent answer"| N29
     N29 --> N30
     N30 -.->|"route query answers opencode"| N31
     N29 -.->|"document registration, amendment, or export"| N32

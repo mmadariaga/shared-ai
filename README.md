@@ -60,7 +60,7 @@ In the configured project, start with `/sai-explore`:
 
 **[Cost-effective by design.](#cost-effective-strategies)**
 
-- A cheap model drafts, an advanced model finishes: low-cost models do the work, and an [expert agent](#expert-agent) on an advanced model takes over and finishes the result at three points (the crystallized change, the plan, and the implementation). A CLI tool lets you customize models and effort levels for each project.
+- One agent drafts, an independent [expert agent](#expert-agent) finishes: the expert agent takes over and finishes the result at three points (the crystallized change, the plan, and the implementation), so the agent that produced a draft never judges it alone. A CLI tool lets you customize models and effort levels for each project.
 - The YAGNI philosophy (You Aren't Gonna Need It) focuses work on what the change actually requires, so tokens aren't wasted on unnecessary scope.
 - For codebase research, the research agent prefers CodeGraph for structural questions and `git grep` for text searches, reading specific files directly when needed.
 - Framework advantage: SAI already writes specs, ADRs, and DDRs and maintains their indexes, so research counts on it and knows where to start.
@@ -73,7 +73,7 @@ In the configured project, start with `/sai-explore`:
 
 **Expert agent out of the box.**
 
-- An independent [expert agent](#expert-agent) challenges and corrects the crystallized change in `/sai-explore`, the plan in `/sai-plan`, and the implementation in `/sai-build` before handing each back to you.
+- An independent [expert agent](#expert-agent) takes over and corrects the crystallized change in `/sai-explore`, the plan in `/sai-plan`, and the implementation in `/sai-build` before handing each back to you.
 - Optionally, run `/sai-deep-review` for specific security, performance, and accessibility audits.
 
 ## Project highlights
@@ -168,13 +168,13 @@ does not use the same RED → GREEN process; check its results before publishing
 The agents that produce a change also judge it, so they can share the same blind
 spots. The expert agent flips the roles at the end of a phase:
 
-1. **Ownership changes.** A fresh agent on an advanced model takes ownership of
-   the result and corrects it directly, instead of handing back a list of comments.
+1. **Ownership changes.** A fresh agent takes ownership of the result and
+   corrects it directly, instead of handing back a list of comments.
 2. **The original agent reviews.** The agent that produced the result now reviews
    the expert's version adversarially, and the expert accepts or rejects each
    objection. The expert has the last word.
 
-It is the "expert finish" of the [cost strategy](#cheap-draft-expert-finish).
+It is the expert stage of the [cost strategy](#cheap-draft-expert-agent).
 
 | Command | What the expert takes over |
 |---------|----------------------------|
@@ -184,10 +184,10 @@ It is the "expert finish" of the [cost strategy](#cheap-draft-expert-finish).
 | `/sai-deep-review` | The decision on which audit findings are worth fixing, and then the fixes. |
 
 Each command asks whether to bring in the expert agent. To stop the question, set a
-default per command in `setup` → **Expert review**: skip it, run it and keep the
+default per command in `setup` → **Expert agent**: skip it, run it and keep the
 expert's version, or run it and ask you when the expert and the agent that
 produced the result still disagree. Choose the expert's model in `setup` →
-**Model customization**. See [project settings](docs/project-settings.md#expert-review).
+**Model customization**. See [project settings](docs/project-settings.md#expert-agent).
 
 ## Main commands
 
@@ -251,12 +251,13 @@ supported references, destination settings, ordering limits, and recovery, and t
 
 Spend stronger models on decisions and cheaper models on routine work.
 
-### Cheap draft, expert finish
+### Cheap draft, expert agent
 
-A low-cost model makes the first pass. At the end of the phase, an advanced model,
-the [expert agent](#expert-agent), takes ownership and finishes it,
+A low-cost model makes the first pass. At the end of the phase, the
+[expert agent](#expert-agent) takes ownership and finishes it,
 and the low-cost model reviews the expert's version adversarially. The expert
-steps in at the end of three phases:
+agent's model is configured in Model customization and is not part of the
+promise. The expert steps in at the end of three phases:
 
 1. **Explore:** the crystallized change document, before you choose a route.
 2. **Plan:** the whole plan from `/sai-plan` (specs, design, and plan tests).
@@ -316,9 +317,9 @@ Load a preset with `npx --allow-git=all github:mmadariaga/shared-ai setup` → *
 
 ### Choosing your models
 
-**Recommended setup:** cheap models for every role except the
-`sai-expert-worker`, which gets an advanced model. This is the
-[cheap draft, expert finish](#cheap-draft-expert-finish) strategy, and the
+**Recommended setup:** cheap models for the routine roles; the
+`sai-expert-worker` model is chosen in Model customization. This is the
+[cheap draft, expert agent](#cheap-draft-expert-agent) strategy, and the
 [example presets](#example-presets) follow it.
 
 Use benchmarks to shortlist models, then test them on your project: a good
@@ -367,7 +368,7 @@ Restart Claude Code or opencode after installation to load the commands and agen
 
 Run `setup` on a project to pre-answer questions from the post-setup menu:
 **Language settings**, **Backlog and PR settings** (including **Publish without human
-review of the PR message**), **Expert review** for each
+review of the PR message**), **Expert agent** for each
 [expert agent](#expert-agent) checkpoint, and **Cache warming** per
 harness. Each value is saved at once. See [project settings](docs/project-settings.md).
 

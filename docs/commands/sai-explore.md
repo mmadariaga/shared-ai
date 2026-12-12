@@ -85,13 +85,13 @@ cannot be amended. Manual gives you the change document to paste into a new chat
 For the technical storage and verification rules, see
 [change document transport](../../sai/policies/issue-format.md#change-document).
 
-After displaying the complete change document set and before round 1, Explore asks once which expert review mode to use if `expertReview.explore` is absent or invalid. The native picker offers the same three answers as the Start question of the other commands, in order:
+After displaying the complete change document set and before round 1, Explore asks once which expert agent mode to use if `expert.explore` is absent or invalid. The native picker offers the same three answers as the Start question of the other commands, in order:
 
-- `No` skips the checkpoint, as does cancelling or dismissing the question. No worker starts, no report directory is created, and no review-related write occurs.
-- `Yes, decide the corrections` runs the review and settles every finding without asking.
-- `Yes, ask me before keeping them` runs the review and asks once which corrections to keep, only when there is at least one correction. You can choose from the offered keep or discard options, or name correction identifiers in a free-text answer.
+- `No` skips the checkpoint, as does cancelling or dismissing the question. No worker starts, no report directory is created, and no expert-related write occurs.
+- `Yes, decide the corrections` runs the expert agent pass and settles every finding without asking.
+- `Yes, ask me before keeping them` runs the expert agent pass and asks once which corrections to keep, only when there is at least one correction. You can choose from the offered keep or discard options, or name correction identifiers in a free-text answer.
 
-A stored `no`, `auto`, or `ask` skips the mode question and applies that mode. Explore does not save the answer and reads the setting again on a later invocation. If the review runs, one independent expert reads every document against its agreed Goal, Scope, Capabilities, and Edge cases. Kept corrections are validated, applied, and printed before round 1; a corrected copy that fails validation leaves the stored document unchanged. This is separate from the plan commands' review rounds.
+A stored `no`, `auto`, or `ask` skips the mode question and applies that mode. Explore does not save the answer and reads the setting again on a later invocation. If the expert agent pass runs, one independent expert reads every document against its agreed Goal, Scope, Capabilities, and Edge cases. Kept corrections are validated, applied, and printed before round 1; a corrected copy that fails validation leaves the stored document unchanged. This is separate from the plan commands' review rounds.
 
 It then asks, normally, in three conditional rounds, each one native interaction (on opencode, one call
 per question when its picker takes a single question; on Claude Code, a round with
@@ -230,18 +230,18 @@ After rounds 1 and 2 finish or are skipped (and unless you chose `Publish and st
 change document to paste into `/sai-plan` in a new chat. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
 for the first pending slice as a subagent of this chat: the plan coordinator starts from
 the stored document and the route answers and never reads the exploration, then spec and
-design run, the expert review of the whole plan runs when `expertReview.plan` is
+design run, the expert agent of the whole plan runs when `expert.plan` is
 `auto`, and the plan is squashed into one local commit (plus one for `telemetry.md` when
 [change telemetry](../project-settings.md#change-telemetry) is on), then it stops for your review before `/sai-build`.
 A worker question that nothing in the change document, the artifacts, or the repository settles
 still escalates; this chat relays it and returns your answer to the same coordinator. `Direct Build - Unattended` authorizes
-implementation, the optional expert review, retroactive specs, archive, and one final local commit
+implementation, the optional expert agent, retroactive specs, archive, and one final local commit
 (the archived change and its change telemetry); it pushes and publishes a request only when
-the set's publication answer is yes. It resolves the expert review answer once at Start (the
-`expertReview.build` setting, else a question with `No`, `Yes, decide the corrections`, and
-`Yes, ask me before keeping them`) and runs that review after the specs backfill and before the
-archive. `Plan - Unattended` runs the plan expert review only when `expertReview.plan` is `auto`,
-because Explore already offered its own review of the document. For slices, the selector repeats per slice.
+the set's publication answer is yes. It resolves the expert agent answer once at Start (the
+`expert.build` setting, else a question with `No`, `Yes, decide the corrections`, and
+`Yes, ask me before keeping them`) and runs that expert agent pass after the specs backfill and before the
+archive. `Plan - Unattended` runs the plan expert agent only when `expert.plan` is `auto`,
+because Explore already offered its own expert agent pass over the document. For slices, the selector repeats per slice.
 
 When a `Plan - Unattended` slice closes, or a sliced `Manual` hand-off is printed,
 and at least one other slice is still pending, you go to another chat and come back

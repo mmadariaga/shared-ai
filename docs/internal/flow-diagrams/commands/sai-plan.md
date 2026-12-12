@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 115.7k; with every on-demand file: 305.0k. |
+| Size | Always loaded: 115.5k; with every on-demand file: 304.9k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -22,7 +22,7 @@ only the standalone command does.
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 26.1k; with every on-demand file: 32.6k.
+**Prompts:** Always loaded: 25.8k; with every on-demand file: 32.3k.
 
 ```mermaid
 flowchart TD
@@ -30,8 +30,8 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["plan/coordinator.md (25.3k) › § Start"]
-        S1["1. Drop --fast-track / --supervised<br/>take --publish, --build-publish,<br/>--expert-review"]
+    subgraph ST["plan/coordinator.md (25.0k) › § Start"]
+        S1["1. Drop --fast-track / --supervised<br/>take --publish, --build-publish,<br/>--expert"]
         S1 --> IN{"Input form?"}
         IN -->|"pasted document"| DOC["Change document"]
         IN -->|"--document-file + --document-hash"| DOC
@@ -63,7 +63,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 31.8k; with every on-demand file: 31.8k.
+**Prompts:** Always loaded: 31.6k; with every on-demand file: 31.6k.
 
 Standalone is the only mode that asks at the start. Every start question comes
 before the first worker; after it, only the `ask` answer adds one question in
@@ -88,8 +88,8 @@ flowchart TD
     end
     ASG --> ER
     BIS --> ER
-    subgraph ANS["plan/coordinator.md (25.3k)"]
-        ER{"§ Expert review answer<br/>--expert-review → recorded → expertReview.plan"}
+    subgraph ANS["plan/coordinator.md (25.0k)"]
+        ER{"§ Expert agent answer<br/>--expert → recorded → expert.plan"}
         ER -->|unresolved| ERQ(["Start question<br/>(expert § The answer)<br/>No / auto / ask"])
         ER --> PA
         ERQ --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun"}
@@ -115,7 +115,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 70.9k; with every on-demand file: 70.9k.
+**Prompts:** Always loaded: 70.7k; with every on-demand file: 70.7k.
 
 The run itself is the coordinator's, identical in both modes:
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage).
@@ -125,22 +125,22 @@ What changes standalone:
 |---|---|---|
 | Worker questions the run cannot settle | Escalated to the user through the picker | `needs_input` report to the route |
 | Segment transitions | Printed reports | `progress-sai-1.yaml`, `progress-sai-2.yaml` |
-| Expert review | `no` / `auto` / `ask` | only `auto` runs |
+| Expert agent | `no` / `auto` / `ask` | only `auto` runs |
 | Publication | `plan/publication.md` → [to-pr](../skills/to-pr.md) § 5 when the answer is `yes` | Same, with the set's answer |
 | Last line | ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name} {build_publish}` in a new chat when ready.`` | Same line inside `closing_report` |
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan<br/>plan/coordinator.md (25.3k)<br/>plan/cycle.md (19.5k)
+    participant C as /sai-plan<br/>plan/coordinator.md (25.0k)<br/>plan/cycle.md (19.6k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.1k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.2k)
         participant R as sai-2-red-worker<br/>design/red-worker.md (4.5k)
-        participant X as expert reviewer<br/>expert/worker.md (9.3k)
+        participant X as expert agenter<br/>expert/worker.md (9.2k)
     end
     U->>C: /sai-plan <document | name | URL>
-    C->>U: start-up, expert review, publication questions (only unresolved ones)
+    C->>U: start-up, expert agent, publication questions (only unresolved ones)
     U-->>C: answers
     C->>S: spec segment (pointers, reports)
     S-->>C: proposal.md + specs/
@@ -175,26 +175,26 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.7k; with every on-demand file: 305.0k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.5k; with every on-demand file: 304.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.9k chars
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.7k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
-  sai/commands/plan/coordinator.md  (25.3k)
+  sai/commands/plan/coordinator.md  (25.0k)
     sai/policies/public-chat.md  (7.1k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/cache-warming.md  (27.3k)
-    sai/commands/plan/cycle.md  (19.5k)
+    sai/commands/plan/cycle.md  (19.6k)
       sai/policies/obstacle-escalation.md  (6.4k)
       sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/commands/plan/issue-import.md  (6.6k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
-    ? sai/policies/expert.md  (27.3k)
+    ? sai/policies/expert.md  (27.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
@@ -222,12 +222,12 @@ flowchart LR
     N0["commands/sai-plan.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/plan/coordinator.md (25.3k)<br/>plan card"]
+        N2["🔗 commands/plan/coordinator.md (25.0k)<br/>plan card"]
         N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["policies/cache-warming.md (27.3k)<br/>prompt-cache warming"]
-        N7["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+        N7["🔗 commands/plan/cycle.md (19.6k)<br/>segment cycle"]
         N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
     end
@@ -235,7 +235,7 @@ flowchart LR
         N10["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N11["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
         N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
-        N13["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N13["policies/expert.md (27.4k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N16["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
@@ -269,7 +269,7 @@ flowchart LR
     N2 -.->|"subagent mode"| N10
     N2 -.->|"request is one https URL"| N11
     N11 -.->|"assign or replace answer"| N12
-    N2 -.->|"expert review answer, plan stage"| N13
+    N2 -.->|"expert agent answer, plan stage"| N13
     N13 --> N14
     N14 --> N15
     N14 -.->|"route query answers opencode"| N16
