@@ -1051,22 +1051,32 @@ function terminalWidth(output) {
     : DEFAULT_TERMINAL_WIDTH;
 }
 
+// The style switch shared with the project settings screens: styling is on only when the output
+// stream is a TTY and NO_COLOR is unset or empty. The terminal decides how it renders the attribute.
+function styleEnabled(output) {
+  return Boolean(output && output.isTTY) && !process.env.NO_COLOR;
+}
+
 // Physical rows one logical line occupies once the terminal wraps it. The
 // frame is redrawn by moving the cursor up a row count, so a wrapped line that
 // counted as 1 would drift the whole frame by one row per keypress.
 function rowsFor(line, width) {
+  if (line === null) return 0;
   return line.split('\n').reduce((total, part) => {
     const visible = part.replace(ANSI_SEQUENCE, '').length;
     return total + Math.max(1, Math.ceil(visible / width));
   }, 0);
 }
 
-// A help line sits at the label column of its row (five columns: the cursor column, a space, the two-column
-// marker, and a space). A line wider than the terminal wraps at word boundaries, and each continuation row
-// starts at the same column. A single word wider than the room left is cut at that width.
-const HELP_LINE_INDENT = '     ';
-function wrapHelpLine(text, width) {
-  const available = Math.max(1, width - HELP_LINE_INDENT.length);
+// A help line sits one indent step below the label column of its row (seven columns: the cursor column,
+// a space, the two-column marker, a space, and a two-column step). A line wider than the terminal wraps
+// at word boundaries, and each continuation row starts at the same column. A single word wider than the
+// room left is cut at that width. At widths of seven columns or less the indent leaves no room, so the
+// line is omitted and reserves no row.
+const HELP_LINE_INDENT = '       ';
+function wrapHelpLine(text, width, styled = false) {
+  if (width <= HELP_LINE_INDENT.length) return null;
+  const available = width - HELP_LINE_INDENT.length;
   const rows = [];
   let current = '';
   const words = String(text).split(/\s+/).filter(Boolean)
@@ -1082,7 +1092,11 @@ function wrapHelpLine(text, width) {
     }
   }
   rows.push(current);
-  return rows.map(row => `${HELP_LINE_INDENT}${row}`).join('\n');
+  // Each row opens and closes its own italic style, so a continuation row and
+  // the next row or the footer never inherit it.
+  return rows
+    .map(row => (styled ? `${HELP_LINE_INDENT}\x1b[3m${row}\x1b[23m` : `${HELP_LINE_INDENT}${row}`))
+    .join('\n');
 }
 
 // An option can itself be taller than the window. Keep its arrow and leading
@@ -1218,7 +1232,7 @@ async function runNavigator({
   // A group header is an option whose own text is shown as a non-selectable row: the cursor skips it
   // like a blank separator, and it never joins a selection.
   const isGroupHeader = option => groupHeaders.includes(option);
-  // A help line is a non-selectable row under a setting row, indented to the label column.
+  // A help line is non-selectable and uses its own indent below the setting label.
   const isHelpLine = option => helpLines.includes(option);
   const isFixedRow = option => isChecklistSeparator(option) || isGroupHeader(option) || isHelpLine(option);
 
@@ -1244,7 +1258,7 @@ async function runNavigator({
         const label = Array.isArray(displayOptions) && displayOptions[i] !== undefined
           ? displayOptions[i]
           : option;
-        if (isHelpLine(option)) return wrapHelpLine(label, width);
+        if (isHelpLine(option)) return wrapHelpLine(label, width, styleEnabled(output));
         if (isGroupHeader(option)) return `  ${label}`;
         if (isFixedRow(option)) {
           return '';
@@ -1271,6 +1285,10 @@ async function runNavigator({
       while (viewStart < cursor && rowCount(optionLines.slice(viewStart, cursor + 1)) > available) {
         viewStart += 1;
       }
+      // Scrolling can leave a help option at the top after its setting has moved offscreen.
+      while (viewStart > 0 && viewStart < cursor && isHelpLine(options[viewStart])) {
+        viewStart += 1;
+      }
       const visible = [];
       let used = 0;
       for (let i = viewStart; i < optionLines.length; i += 1) {
@@ -1291,7 +1309,8 @@ async function runNavigator({
       // Reserve the cursor's final blank row: a newline at the bottom of the
       // terminal would otherwise scroll the first row out of reach.
       const budget = Math.max(1, height - 1);
-      const lines = frameLines(width, budget);
+      // A help line omitted at a width too narrow to indent it carries no row.
+      const lines = frameLines(width, budget).filter(line => line !== null);
       let frame = '';
       if (resized) {
         // Resize can reflow or discard old rows. Their old relative coordinates
@@ -1412,7 +1431,7 @@ function promptChecklist(items, defaultSelected, input, footer, navigatorOptions
 }
 
 // `navigatorOptions.groupHeaders` lists options that render as non-selectable group header rows;
-// `navigatorOptions.helpLines` lists options that render as non-selectable help lines at the label column;
+// `navigatorOptions.helpLines` lists non-selectable options rendered at the help-line indent;
 // `navigatorOptions.displayOptions` gives each option's visible text, index-aligned with `options`;
 // `navigatorOptions.initial` names the option the cursor starts on.
 async function promptSelect(question, options, input, footer = DEFAULT_SINGLE_SELECT_LEGEND, distinguishClosedInput = false, navigatorOptions = undefined) {
@@ -2232,6 +2251,7 @@ module.exports = {
   promptSelect,
   runNavigator,
   prepareLineInput,
+  styleEnabled,
   BACK,
   INPUT_CLOSED,
   CHECKLIST_SEPARATOR,

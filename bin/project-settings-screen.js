@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { CATALOGUE, readSettings, SETTINGS_FILE, LOCAL_SETTINGS_FILE } = require('../sai/tools/project-settings.js');
 const { checkValue, readStored, storedValue, saveSettings } = require('./project-settings-writer.js');
-const { BACK } = require('./install-flow.js');
+const { BACK, styleEnabled } = require('./install-flow.js');
 
 const LANGUAGE_IDS = Object.freeze(['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'pr.language']);
 const BACKLOG_PR_IDS = Object.freeze(['backlog.provider', 'pr.provider', 'pr.publishAfterRun', 'publication.autoApprove', 'archive.pushAfterRun']);
@@ -92,8 +92,6 @@ function valueChoices(id, providerIds, prProviderIds) {
   return [...new Set([absentText(id), 'English', OTHER_LANGUAGE])];
 }
 
-const colorEnabled = () => Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
-
 // An override row: the base value struck through, then the local value and a text marker that
 // stays visible when the terminal applies no styling.
 function overrideText(base, local, color) {
@@ -113,7 +111,7 @@ function createSettingsEditor({
   promptChoice,
   promptInput,
   log = console.log,
-  color = colorEnabled(),
+  color = styleEnabled(process.stdout),
 } = {}) {
   // The registries are read when a picker needs them. A package root without them only loses the provider
   // validation of the rows it draws, so drawing never fails on them; opening a picker does.
