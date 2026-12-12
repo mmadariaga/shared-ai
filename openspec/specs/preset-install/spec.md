@@ -121,12 +121,22 @@ Each harness installation SHALL recursively remove every regular file under its 
 
 ### Requirement: Installer refuses linked preset paths
 
-Before projecting or cleaning presets, a harness installation SHALL fail with an error that names the link when `sai`, `sai/presets`, or any component of a current preset destination below the harness root is a symbolic link. The installer SHALL skip other symbolic links within the preset library without reading or changing their targets. A harness installation SHALL NOT access another harness's library through a link.
+Before projecting or cleaning presets, a harness installation SHALL fail with an error that names the link when `sai`, `sai/presets`, or any component of a current preset destination below the harness root is a symbolic link that does not resolve, or whose real path is the other harness's root or lies inside it. A link at one of those paths that resolves outside the other harness's root, such as a `sai` directory shared by two roots of the same harness, SHALL be followed. The installer SHALL skip other symbolic links within the preset library without reading or changing their targets. A harness installation SHALL NOT access another harness's library through a link.
 
-#### Scenario: Linked preset library fails the install
+#### Scenario: Preset library linked into the other harness fails the install
 
-- **WHEN** a harness `sai/presets` path is a symbolic link to another harness preset library
+- **WHEN** a harness `sai/presets` path is a symbolic link to the other harness's preset library
 - **THEN** installation SHALL fail with an error naming the link, and the linked library and its files SHALL stay unchanged
+
+#### Scenario: Unresolvable preset link fails the install
+
+- **WHEN** a current preset destination is a symbolic link whose target does not exist
+- **THEN** installation SHALL fail with an error naming the link, and the link SHALL stay unchanged
+
+#### Scenario: Same-harness shared library installs through the link
+
+- **WHEN** a harness `sai` path is a symbolic link to the `sai` directory of another root of the same harness
+- **THEN** installation SHALL refresh the distributed defaults and remove stale distributed presets in the linked library, and the link SHALL stay in place
 
 #### Scenario: Nested symbolic links stay untouched
 

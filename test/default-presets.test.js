@@ -19,9 +19,9 @@ function presetLibrary(base) {
   return path.join(base, 'sai', 'presets');
 }
 
-for (const [harness, install, names] of [
-  ['claude', installClaude, ['Claude.json']],
-  ['opencode', installOpencode, ['openAI.json', 'opencodeGo.json']],
+for (const [harness, install, names, foreignOption] of [
+  ['claude', installClaude, ['Claude.json'], 'opencodeBase'],
+  ['opencode', installOpencode, ['openAI.json', 'opencodeGo.json'], 'claudeBase'],
 ]) {
   test(`${harness}: installation refreshes distributed defaults and removes stale reserved presets`, () => {
     const root = makeRoot();
@@ -64,7 +64,7 @@ for (const [harness, install, names] of [
     }
   });
 
-  test(`${harness}: a linked preset library fails the install without touching the other harness library`, () => {
+  test(`${harness}: a preset library linked into the other harness root fails the install without touching it`, () => {
     const root = makeRoot();
     try {
       const base = path.join(root, 'global');
@@ -76,8 +76,8 @@ for (const [harness, install, names] of [
       fs.mkdirSync(path.dirname(presetLibrary(base)), { recursive: true });
       fs.symlinkSync(otherPresets, presetLibrary(base), 'junction');
 
-      assert.throws(() => install(base), error => {
-        assert.match(error.message, /symbolic link/);
+      assert.throws(() => install(base, { [foreignOption]: otherBase }), error => {
+        assert.match(error.message, /symbolic link into the other harness root/);
         assert.ok(error.message.includes(presetLibrary(base)));
         return true;
       });
@@ -88,28 +88,61 @@ for (const [harness, install, names] of [
     }
   });
 
-  test(`${harness}: a link in sai or at a current preset destination is refused`, () => {
+  test(`${harness}: a link in sai or at a current preset destination is refused when it points into the other harness root or does not resolve`, () => {
     const root = makeRoot();
     try {
-      const target = path.join(root, 'target');
-      fs.mkdirSync(target);
-      for (const [base, link, destination, type] of [
-        ['linked-sai', 'sai', target, 'junction'],
-        ['linked-default', path.join('sai', 'presets', prefix + names[0]), path.join(target, 'missing.json'), 'file'],
+      const otherBase = path.join(root, 'other-global');
+      const target = path.join(otherBase, 'sai');
+      fs.mkdirSync(target, { recursive: true });
+      for (const [base, link, destination, type, message] of [
+        ['linked-sai', 'sai', target, 'junction', /into the other harness root/],
+        ['linked-default', path.join('sai', 'presets', prefix + names[0]), path.join(target, 'missing.json'), 'file', /does not resolve/],
       ]) {
         const installRoot = path.join(root, base);
         const linkedPath = path.join(installRoot, link);
         fs.mkdirSync(path.dirname(linkedPath), { recursive: true });
         fs.symlinkSync(destination, linkedPath, type);
 
-        assert.throws(() => install(installRoot), error => {
+        assert.throws(() => install(installRoot, { [foreignOption]: otherBase }), error => {
           assert.match(error.message, /symbolic link/);
+          assert.match(error.message, message);
           assert.ok(error.message.includes(linkedPath));
           return true;
         });
         assert.ok(fs.lstatSync(linkedPath).isSymbolicLink());
         assert.deepEqual(fs.readdirSync(target), []);
       }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test(`${harness}: a sai directory shared with another root of the same harness installs through the link`, () => {
+    const root = makeRoot();
+    try {
+      const sharedBase = path.join(root, 'profile-a');
+      const base = path.join(root, 'profile-b');
+      const otherBase = path.join(root, 'other-global');
+      fs.mkdirSync(otherBase, { recursive: true });
+      const sharedPresets = presetLibrary(sharedBase);
+      fs.mkdirSync(sharedPresets, { recursive: true });
+      fs.writeFileSync(path.join(sharedPresets, `${prefix}not-distributed.json`), 'stale default');
+      fs.writeFileSync(path.join(sharedPresets, 'personal.json'), 'personal');
+      fs.mkdirSync(base, { recursive: true });
+      const linkedSai = path.join(base, 'sai');
+      fs.symlinkSync(path.join(sharedBase, 'sai'), linkedSai, 'junction');
+
+      const removed = install(base, { [foreignOption]: otherBase });
+
+      assert.equal(removed, 1);
+      assert.ok(fs.lstatSync(linkedSai).isSymbolicLink());
+      assert.deepEqual(fs.readdirSync(sharedPresets).sort(),
+        ['personal.json', ...names.map(name => prefix + name)].sort());
+      for (const name of names) {
+        assert.equal(fs.readFileSync(path.join(sharedPresets, prefix + name), 'utf8'),
+          fs.readFileSync(path.join(repoRoot, 'sai', 'presets', harness, prefix + name), 'utf8'));
+      }
+      assert.deepEqual(fs.readdirSync(otherBase), []);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

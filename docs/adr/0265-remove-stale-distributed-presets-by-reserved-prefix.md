@@ -10,7 +10,7 @@ The installer refreshed the current distributed preset defaults but kept every p
 
 ## Decision
 
-`install` runs a dedicated cleanup after projecting the distributed defaults: it recursively removes every regular JSON file under the harness `sai/presets` library whose basename starts with `[sai-default]-` and whose path is not a current distributed destination. It matches by filename, never by file contents, and leaves personal presets, non-JSON files, directories, and symbolic links untouched. The cleanup runs only in `install`, not in `install setup`, `uninstall`, or the preset-key migration. A linked preset path, an unreadable directory, or an unremovable file fails `install` with the affected path named. `install` prints one line per harness when its removed count is above zero.
+`install` runs a dedicated cleanup after projecting the distributed defaults: it recursively removes every regular JSON file under the harness `sai/presets` library whose basename starts with `[sai-default]-` and whose path is not a current distributed destination. It matches by filename, never by file contents, and leaves personal presets, non-JSON files, directories, and symbolic links untouched. The cleanup runs only in `install`, not in `install setup`, `uninstall`, or the preset-key migration. A linked `sai`, library, or destination path is followed when it resolves outside the other harness's root, so roots of the same harness can share one library; a link that does not resolve or that reaches the other harness's root, an unreadable directory, or an unremovable file fails `install` with the affected path named. `install` prints one line per harness when its removed count is above zero.
 
 ## Alternatives Considered
 

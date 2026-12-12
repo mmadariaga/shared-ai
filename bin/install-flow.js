@@ -1865,10 +1865,14 @@ function distributedPresetDestinations(projections, targetPath) {
     });
 }
 
-// `sai`, the library, and every component of a current preset destination must
-// be real paths below the harness root, so neither the projection nor the
-// cleanup can reach another harness library through a link.
-function assertPresetPathsAreReal(targetPath, destinations) {
+// A link at `sai`, at the library, or at any component of a current preset
+// destination below the harness root may point elsewhere for the same harness,
+// such as a library shared by two Claude Code roots. It must resolve, and its
+// real path must lie outside the other harness's root, so neither the
+// projection nor the cleanup can reach another harness library through it.
+// `foreignRoot` is called only when a link is found, so an install without
+// links never resolves the other harness's root.
+function assertPresetPathsAreReal(targetPath, destinations, foreignRoot) {
   const root = path.resolve(targetPath);
   const candidates = new Set([
     path.join(root, 'sai'),
@@ -1881,6 +1885,7 @@ function assertPresetPathsAreReal(targetPath, destinations) {
     }
     for (const component of components.reverse()) candidates.add(component);
   }
+  let foreign;
   for (const candidate of candidates) {
     let stat;
     try {
@@ -1889,10 +1894,31 @@ function assertPresetPathsAreReal(targetPath, destinations) {
       if (error.code === 'ENOENT') continue;
       throw new Error(`Cannot inspect preset path ${candidate}: ${error.code || error.message}`);
     }
-    if (stat.isSymbolicLink()) {
-      throw new Error(`Cannot install presets: ${candidate} is a symbolic link.`);
+    if (!stat.isSymbolicLink()) continue;
+    let real;
+    try {
+      real = fs.realpathSync(candidate);
+    } catch (error) {
+      throw new Error(`Cannot install presets: ${candidate} is a symbolic link that does not resolve (${error.code || error.message}).`);
+    }
+    if (foreign === undefined) foreign = realOrResolved(foreignRoot());
+    if (isSameOrInside(real, foreign)) {
+      throw new Error(`Cannot install presets: ${candidate} is a symbolic link into the other harness root ${foreign}.`);
     }
   }
+}
+
+function realOrResolved(target) {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return path.resolve(target);
+  }
+}
+
+function isSameOrInside(candidate, parent) {
+  const relative = path.relative(parent, candidate);
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 }
 
 // A regular JSON file with the reserved prefix is a distributed default that
@@ -1980,14 +2006,14 @@ function assertInstalledMarkdownSourcesUseOneStringEnvelope() {
   }
 }
 
-function installClaude(destBase, { projectPath, notices } = {}) {
+function installClaude(destBase, { projectPath, notices, opencodeBase } = {}) {
   assertHarnessCommandsUseOneStringEnvelope('claude');
   validateClaudeWorkerBindings();
   assertInstalledMarkdownSourcesUseOneStringEnvelope();
   const targetPath = destBase || CLAUDE_BASE;
   const projections = expandForInstall('claude', { base: targetPath });
   const presetDestinations = distributedPresetDestinations(projections, targetPath);
-  assertPresetPathsAreReal(targetPath, presetDestinations);
+  assertPresetPathsAreReal(targetPath, presetDestinations, () => opencodeBase || resolveOpencodeBase());
   require('./audit-name-migration').prepare(targetPath);
   const retired = cleanupRetiredProjections('claude', { base: targetPath }, { notices });
   for (const projection of projections) installProjection(projection, targetPath);
@@ -1999,7 +2025,7 @@ function installClaude(destBase, { projectPath, notices } = {}) {
   return removeStaleDistributedPresets(targetPath, presetDestinations);
 }
 
-function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, projectPath } = {}) {
+function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, projectPath, claudeBase } = {}) {
   assertHarnessCommandsUseOneStringEnvelope('opencode');
   validateOpencodeWorkerBindings();
   assertInstalledMarkdownSourcesUseOneStringEnvelope();
@@ -2010,7 +2036,7 @@ function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, p
   const projections = expandForInstall('opencode', { base: targetPath });
   assertProjectionInputsUseOneStringEnvelope(projections, 'Opencode');
   const presetDestinations = distributedPresetDestinations(projections, targetPath);
-  assertPresetPathsAreReal(targetPath, presetDestinations);
+  assertPresetPathsAreReal(targetPath, presetDestinations, () => claudeBase || CLAUDE_BASE);
   require('./audit-name-migration').prepare(targetPath);
   const retired = cleanupRetiredProjections('opencode', { base: targetPath }, { notices });
   for (const projection of projections) installProjection(projection, targetPath, notices);
@@ -2368,7 +2394,7 @@ async function main() {
 
   if (choices.includes('Claude Code')) {
     const claudeProjectRoot = gitTopLevel(process.cwd());
-    const claudeRemoved = installClaude(undefined, { projectPath: claudeProjectRoot || undefined, notices });
+    const claudeRemoved = installClaude(undefined, { projectPath: claudeProjectRoot || undefined, notices, opencodeBase: resolvedOpencodeBase });
     if (claudeRemoved > 0) console.log(`Removed ${claudeRemoved} stale distributed preset(s) from the Claude Code preset library.`);
     console.log(claudeProjectRoot
       ? `Claude commands installed to: ${path.join(claudeProjectRoot, '.claude', 'commands')} (per project: run setup <dir> in each other project that needs them)`
