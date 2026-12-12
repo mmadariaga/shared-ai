@@ -338,8 +338,20 @@ test('the issue-intake section reading keeps its stage state, open questions, an
   assert.equal(read.sections['explore-change'].status, 'present');
   assert.equal(read.sections['review-edge-cases'].status, 'present');
   assert.equal(read.open_questions.length, 1);
-  assert.equal(read.seed.sections['review-edge-cases'].state, 'open');
-  assert.deepEqual(read.seed.sections['implementation-details'].list, ['I1']);
+  assert.deepEqual(read.seed, {
+    sections: {
+      'explore-change': { state: 'agreed' },
+      'review-edge-cases': { state: 'open' },
+      'implementation-details': { state: 'agreed' },
+    },
+  }, 'the seed records only each section state');
+  const none = doc.readIssue(documentText({ 'Edge cases': '- None.' }));
+  assert.equal(none.sections['review-edge-cases'].status, 'explicitly-empty');
+  assert.deepEqual(none.seed.sections['review-edge-cases'], { state: 'agreed' });
+  const missing = doc.readIssue('## Problem\nNot agreed yet.\n');
+  for (const stage of ['explore-change', 'review-edge-cases', 'implementation-details']) {
+    assert.deepEqual(missing.seed.sections[stage], { state: 'open' }, stage);
+  }
   assert.equal(doc.readIssue(documentText()).ready_to_propose_form, true);
   const html = doc.readIssue('<h2>Problem</h2><p>p</p><h2>Goal</h2><p>g</p><h2>Scope</h2><ul><li>s</li></ul><h2>Maturity</h2><p>Ready to propose.</p>');
   assert.equal(html.ready_to_propose_form, true);

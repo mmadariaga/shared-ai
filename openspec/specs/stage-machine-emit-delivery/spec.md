@@ -51,9 +51,9 @@ The stage-machine policy SHALL let a caller retry an emit without asking the use
 ### Requirement: Recorded lists carry identifiers only
 The stage-machine policy SHALL require that events carry identifiers, never free text, and the help of each machine that takes a recordedList (`sai-state --help <machineId>`) SHALL state that it carries only list identifiers (such as E1, E2, I1, or Step ids) and never item text, because the machine uses the list only for its recorded or empty state. Explore-slice is the sole exception: its recordedList carries change names, which are kebab-case identifiers, because that machine tracks slices by name. Route events SHALL carry no slice name and no pick; the machine always chooses the first pending entry in that ordered inventory.
 
-#### Scenario: Caller records an agreed edge-case list
-- **WHEN** a caller records an agreed edge-case list through a recordedList emit
-- **THEN** the payload carries identifiers such as E1,E2 and no item text
+#### Scenario: Caller records a slice inventory
+- **WHEN** a caller records the slice inventory through a recordedList emit to explore-slice
+- **THEN** the payload carries change names and no item text
 
 #### Scenario: Explore route emits carry no slice name
 - **WHEN** a Plan or Direct Build route emits to explore-slice

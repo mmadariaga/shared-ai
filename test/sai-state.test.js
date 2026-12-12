@@ -657,8 +657,9 @@ test('stdin emit: BOM plus CRLF payload is accepted and advances the machine', (
 test('stdin emit: payload with spaces and non-ASCII placeholders is accepted as received', () => {
   const id = spawnTestSession('test-stdin-spaces');
   try {
-    const result = runCli(['emit', id, 'explore-idea@1', '-'], '{"recordedList":["E1","a b ?"]}');
+    const result = runCli(['emit', id, 'explore-idea@1', '-'], '{"intent":"goto","target":"a b ?","reason":"user-request"}');
     assert.equal(result.exitCode, 0, 'payload with spaces and ? should succeed');
+    assert.equal(JSON.parse(result.stdout).rejected, 'GOTO_UNKNOWN_TARGET', 'the payload reached the machine as received');
   } finally {
     cleanup([id]);
   }
@@ -1170,13 +1171,13 @@ test('flags (E6): --set and --set-path drive a run machine and --add records a l
     assert.equal(record.exitCode, 0, record.stderr);
     assert.deepEqual(storedState(id, 'merge-run@1').report_dirs, [runDir]);
 
-    const added = runCli(['emit', id, 'explore-idea@1', '--add', 'recordedList=first', '--add', 'recordedList=second.2']);
+    const added = runCli(['emit', id, 'explore-slice@1', '--add', 'recordedList=first', '--add', 'recordedList=second.2']);
     assert.equal(added.exitCode, 0, added.stderr);
-    assert.deepEqual(storedState(id, 'explore-idea@1').ideaList, ['first', 'second.2']);
+    assert.deepEqual(storedState(id, 'explore-slice@1').set, ['first', 'second.2']);
 
-    const emptied = runCli(['emit', id, 'explore-idea@1', '--add', 'recordedList=']);
+    const emptied = runCli(['emit', id, 'explore-slice@1', '--add', 'recordedList=']);
     assert.equal(emptied.exitCode, 0, emptied.stderr);
-    assert.deepEqual(storedState(id, 'explore-idea@1').ideaList, []);
+    assert.deepEqual(storedState(id, 'explore-slice@1').set, []);
   } finally {
     fs.rmSync(runDir, { recursive: true, force: true });
     cleanup([id]);

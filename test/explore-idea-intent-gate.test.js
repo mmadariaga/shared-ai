@@ -32,36 +32,68 @@ test('idea intent allowlist: next-step advances exactly one stage per emit', () 
   assert.ok(!('rejected' in s4));
 });
 
-test('idea recordedList records without advancing; empty list auto-advances only on later no-intent emit', () => {
-  const recorded = idea.transition(idea.initialState, { recordedList: ['a'] });
-  assert.equal(recorded.state.stage, 'explore-change');
-  assert.deepEqual(recorded.state.ideaList, ['a']);
-  assert.ok(!('rejected' in recorded));
-
-  const atEdge = idea.transition(idea.initialState, { intent: 'next-step' });
-  assert.equal(atEdge.state.stage, 'review-edge-cases');
-  const recordedEmpty = idea.transition(atEdge.state, { recordedList: [] });
-  assert.equal(recordedEmpty.state.stage, 'review-edge-cases');
-  assert.deepEqual(recordedEmpty.state.edgeCaseList, []);
-
-  const auto = idea.transition(recordedEmpty.state, {});
-  assert.equal(auto.state.stage, 'implementation-details');
-  assert.ok(!('rejected' in auto));
+test('a recordedList is no longer an event: it is rejected at every stage and records nothing', () => {
+  for (const stage of ['explore-change', 'poc-lane', 'review-edge-cases', 'implementation-details', 'crystallize']) {
+    for (const recordedList of [['a'], []]) {
+      const emitted = idea.transition({ stage }, { recordedList });
+      assert.equal(emitted.rejected, 'READINESS_IS_NOT_INTENT', stage);
+      assert.equal(emitted.state.stage, stage);
+      assert.deepEqual(emitted.state, idea.project({ stage }).snapshot.state);
+    }
+  }
 });
 
-test('poc-lane enters the conditional stage from explore-change without touching the lists', () => {
-  const start = { stage: 'explore-change', ideaList: ['a'], edgeCaseList: null, implementationDetailsList: null };
-  const lane = idea.transition(start, { intent: 'poc-lane' });
+test('an intent-less emit at review-edge-cases no longer advances, whatever was stored before', () => {
+  const legacy = { stage: 'review-edge-cases', edgeCaseList: [] };
+  for (const signal of [{}, { intent: '' }, { intent: null }]) {
+    const emitted = idea.transition(legacy, signal);
+    assert.equal(emitted.state.stage, 'review-edge-cases');
+    assert.equal(emitted.rejected, 'READINESS_IS_NOT_INTENT');
+  }
+});
+
+test('old stored state with the retired fields loads and drops them', () => {
+  const legacy = {
+    exploration: 'active',
+    stage: 'implementation-details',
+    ideaList: ['a'],
+    candidateList: ['C1'],
+    edgeCaseList: ['E1'],
+    implementationDetailsList: [],
+    pocLane: true,
+    sections: {
+      'explore-change': { state: 'agreed', source: 'issue' },
+      'review-edge-cases': { state: 'agreed', source: 'conversation' },
+      'implementation-details': { state: 'open', source: null },
+    },
+    moves: [],
+  };
+  const projected = idea.project(legacy).snapshot.state;
+  assert.deepEqual(projected, {
+    exploration: 'active',
+    stage: 'implementation-details',
+    sections: {
+      'explore-change': { state: 'agreed' },
+      'review-edge-cases': { state: 'agreed' },
+      'implementation-details': { state: 'open' },
+    },
+    moves: [],
+  });
+  const advanced = idea.transition(legacy, { intent: 'next-step' });
+  assert.equal(advanced.state.stage, 'crystallize');
+  assert.deepEqual(Object.keys(advanced.state).sort(), ['exploration', 'moves', 'sections', 'stage']);
+});
+
+test('poc-lane enters the conditional stage from explore-change and agrees the explore-change section', () => {
+  const lane = idea.transition(idea.initialState, { intent: 'poc-lane' });
 
   assert.equal(lane.state.stage, 'poc-lane');
-  assert.equal(lane.state.pocLane, true);
   assert.equal(lane.next.follow, 'sai/commands/explore/steps/poc-lane.md');
   assert.match(lane.next.hint, /^load and follow /);
   assert.ok(!('rejected' in lane));
-  assert.deepEqual(lane.state.ideaList, ['a']);
-  assert.equal(lane.state.edgeCaseList, null);
-  assert.equal(lane.state.implementationDetailsList, null);
-  assert.equal(lane.state.candidateList, null);
+  assert.deepEqual(lane.state.sections['explore-change'], { state: 'agreed' });
+  assert.equal(lane.state.sections['review-edge-cases'].state, 'open');
+  assert.equal(lane.state.sections['implementation-details'].state, 'open');
 });
 
 test('the lane is left by ordinary next-step advancement into review-edge-cases', () => {
@@ -71,14 +103,11 @@ test('the lane is left by ordinary next-step advancement into review-edge-cases'
   assert.equal(back.state.stage, 'review-edge-cases');
   assert.equal(back.next.follow, 'sai/commands/explore/steps/review-edge-cases.md');
   assert.ok(!('rejected' in back));
-  // The fifth painted entry survives the lane it belongs to.
-  assert.equal(back.state.pocLane, true);
 });
 
 test('ordinary advancement from explore-change skips the conditional POC stage', () => {
   const skipped = idea.transition(idea.initialState, { intent: 'next-step' });
   assert.equal(skipped.state.stage, 'review-edge-cases');
-  assert.equal(skipped.state.pocLane, false);
 });
 
 test('the lane pointer is re-derived from persisted state, not only from the entry emit', () => {
@@ -94,64 +123,46 @@ test('the lane pointer is re-derived from persisted state, not only from the ent
   const parked = idea.transition(lane.state, {});
   assert.equal(parked.rejected, 'READINESS_IS_NOT_INTENT');
   assert.equal(parked.next.follow, 'sai/commands/explore/steps/poc-lane.md');
-
-  // The agreed candidate list records at the lane without advancing.
-  const candidates = idea.transition(parked.state, { recordedList: ['C1', 'C2'] });
-  assert.equal(candidates.state.stage, 'poc-lane');
-  assert.deepEqual(candidates.state.candidateList, ['C1', 'C2']);
-  assert.equal(candidates.next.follow, 'sai/commands/explore/steps/poc-lane.md');
-
-  // An empty candidate list never auto-advances the lane.
-  const emptyCandidates = idea.transition(lane.state, { recordedList: [] });
-  const stillThere = idea.transition(emptyCandidates.state, {});
-  assert.equal(stillThere.state.stage, 'poc-lane');
-  assert.equal(stillThere.rejected, 'READINESS_IS_NOT_INTENT');
 });
 
 test('the lane entry intent is rejected outside the explore-change stage', () => {
   for (const stage of ['review-edge-cases', 'implementation-details', 'crystallize']) {
-    const late = idea.transition({ stage, ideaList: [], edgeCaseList: ['E1'], implementationDetailsList: ['I1'] }, { intent: 'poc-lane' });
+    const late = idea.transition({ stage }, { intent: 'poc-lane' });
     assert.equal(late.state.stage, stage);
-    assert.equal(late.state.pocLane, false);
     assert.equal(late.rejected, 'READINESS_IS_NOT_INTENT');
   }
 
   // The retired routing intent is just an unknown intent now.
-  const retired = idea.transition({ stage: 'crystallize', ideaList: [] }, { intent: 'crystallize-resume' });
+  const retired = idea.transition({ stage: 'crystallize' }, { intent: 'crystallize-resume' });
   assert.equal(retired.state.stage, 'crystallize');
   assert.equal(retired.rejected, 'READINESS_IS_NOT_INTENT');
   assert.equal(retired.next.follow, 'sai/commands/explore/steps/crystallization-protocol.md');
 });
 
-test('the late entry intent enters the same lane from stages 2 through 4 without touching agreed lists', () => {
+test('the late entry intent enters the same lane from stages 2 through 4 without touching agreed sections', () => {
+  const agreed = {
+    'explore-change': { state: 'agreed' },
+    'review-edge-cases': { state: 'agreed' },
+    'implementation-details': { state: 'agreed' },
+  };
   for (const stage of ['review-edge-cases', 'implementation-details', 'crystallize']) {
-    const late = idea.transition(
-      { stage, ideaList: ['a'], edgeCaseList: ['E1'], implementationDetailsList: ['I1'] },
-      { intent: 'poc-lane-late' },
-    );
+    const late = idea.transition({ stage, sections: agreed }, { intent: 'poc-lane-late' });
 
     assert.equal(late.state.stage, 'poc-lane');
-    assert.equal(late.state.pocLane, true);
     assert.equal(late.next.follow, 'sai/commands/explore/steps/poc-lane.md');
     assert.ok(!('rejected' in late));
-    // An agreed edge-case or implementation-detail list survives the detour.
-    assert.deepEqual(late.state.edgeCaseList, ['E1']);
-    assert.deepEqual(late.state.implementationDetailsList, ['I1']);
-    assert.equal(late.state.candidateList, null);
+    assert.deepEqual(late.state.sections, agreed);
 
     // The lane closes back into stage 2 whichever stage it was entered from.
     const back = idea.transition(late.state, { intent: 'next-step' });
     assert.equal(back.state.stage, 'review-edge-cases');
-    assert.deepEqual(back.state.edgeCaseList, ['E1']);
-    assert.deepEqual(back.state.implementationDetailsList, ['I1']);
-    assert.equal(back.state.pocLane, true);
+    assert.deepEqual(back.state.sections, agreed);
   }
 });
 
 test('the late entry intent is rejected at stage 1 and inside the lane itself', () => {
   const atStage1 = idea.transition(idea.initialState, { intent: 'poc-lane-late' });
   assert.equal(atStage1.state.stage, 'explore-change');
-  assert.equal(atStage1.state.pocLane, false);
   assert.equal(atStage1.rejected, 'READINESS_IS_NOT_INTENT');
 
   const lane = idea.transition(idea.initialState, { intent: 'poc-lane' });
@@ -160,86 +171,54 @@ test('the late entry intent is rejected at stage 1 and inside the lane itself', 
   assert.equal(reEntry.rejected, 'READINESS_IS_NOT_INTENT');
 });
 
-test('an empty recorded list does not turn an unrecognized intent into an advance', () => {
-  const stages = [
-    { stage: 'review-edge-cases', edgeCaseList: [], implementationDetailsList: null },
-    { stage: 'implementation-details', edgeCaseList: ['E1'], implementationDetailsList: [] },
-  ];
+test('an unrecognized or missing intent never advances from stages 2 and 3', () => {
+  for (const stage of ['review-edge-cases', 'implementation-details']) {
+    const start = { stage };
 
-  for (const base of stages) {
-    const start = Object.assign({ ideaList: ['a'], candidateList: null }, base);
-
-    for (const intent of ['banana', 'crystallize-resume', 'poc-lane']) {
-      const emitted = idea.transition(start, { intent });
-      assert.equal(emitted.state.stage, base.stage);
-      assert.equal(emitted.state.pocLane, false);
+    for (const signal of [{ intent: 'banana' }, { intent: 'crystallize-resume' }, { intent: 'poc-lane' }, {}, { intent: '' }]) {
+      const emitted = idea.transition(start, signal);
+      assert.equal(emitted.state.stage, stage);
       assert.equal(emitted.rejected, 'READINESS_IS_NOT_INTENT');
     }
 
     const explicit = idea.transition(start, { intent: 'next-step' });
     assert.ok(!('rejected' in explicit));
-    assert.notEqual(explicit.state.stage, base.stage);
+    assert.notEqual(explicit.state.stage, stage);
 
-    const auto = idea.transition(start, {});
-    const emptyIntent = idea.transition(start, { intent: '' });
-    if (base.stage === 'review-edge-cases') {
-      // E3: an empty edge-case list still advances without an intent.
-      assert.ok(!('rejected' in auto));
-      assert.equal(explicit.state.stage, auto.state.stage);
-      assert.equal(emptyIntent.state.stage, auto.state.stage);
-      assert.ok(!('rejected' in emptyIntent));
-    } else {
-      // E3: an empty implementation-details list advances only on `next-step`.
-      for (const emitted of [auto, emptyIntent]) {
-        assert.equal(emitted.state.stage, 'implementation-details');
-        assert.equal(emitted.rejected, 'READINESS_IS_NOT_INTENT');
-      }
-    }
-
-    // E3: conditional entry is evaluated before the auto-advance, so a valid
-    // late entry still enters the lane from an empty-list stage.
     const late = idea.transition(start, { intent: 'poc-lane-late' });
     assert.equal(late.state.stage, 'poc-lane');
-    assert.equal(late.state.pocLane, true);
     assert.ok(!('rejected' in late));
   }
 });
 
 const SEED = {
   sections: {
-    'explore-change': { state: 'agreed', source: 'issue' },
-    'review-edge-cases': { state: 'agreed', source: 'issue', list: ['E1', 'E4'] },
-    'implementation-details': { state: 'agreed', source: 'issue', list: [] },
+    'explore-change': { state: 'agreed' },
+    'review-edge-cases': { state: 'agreed' },
+    'implementation-details': { state: 'agreed' },
   },
 };
 
-test('section seeding records state, source, and the issue lists without moving the stage', () => {
+test('section seeding records only the state without moving the stage', () => {
   const seeded = idea.transition(idea.initialState, SEED);
 
   assert.ok(!('rejected' in seeded));
   assert.equal(seeded.state.stage, 'explore-change');
-  assert.deepEqual(seeded.state.edgeCaseList, ['E1', 'E4']);
-  assert.deepEqual(seeded.state.implementationDetailsList, []);
-  assert.deepEqual(seeded.state.sections['explore-change'], { state: 'agreed', source: 'issue' });
-  assert.deepEqual(seeded.state.sections['implementation-details'], { state: 'agreed', source: 'issue' });
+  assert.deepEqual(seeded.state.sections, SEED.sections);
+  assert.deepEqual(Object.keys(seeded.state).sort(), ['exploration', 'moves', 'sections', 'stage']);
 });
 
-test('an open seeded section keeps its list as the starting proposal', () => {
-  const seeded = idea.transition(idea.initialState, { sections: { 'review-edge-cases': { state: 'open', source: 'issue', list: ['E1'] } } });
-
-  assert.equal(seeded.state.sections['review-edge-cases'].state, 'open');
-  assert.deepEqual(seeded.state.edgeCaseList, ['E1']);
-});
-
-test('malformed section events are rejected and change nothing', () => {
+test('malformed section events, including a source or a list, are rejected and change nothing', () => {
   for (const bad of [
-    { sections: { crystallize: { state: 'agreed', source: 'issue' } } },
-    { sections: { 'review-edge-cases': { state: 'done', source: 'issue' } } },
-    { sections: { 'review-edge-cases': { state: 'agreed', source: 'chat' } } },
-    { sections: { 'review-edge-cases': { state: 'agreed' } } },
-    { sections: { 'review-edge-cases': { state: 'open', list: 'E1' } } },
-    { sections: { 'explore-change': { state: 'open', list: ['x'] } } },
-    { sections: { 'review-edge-cases': { state: 'open', list: ['E1 free text is not an identifier'] } } },
+    { sections: { crystallize: { state: 'agreed' } } },
+    { sections: { 'review-edge-cases': { state: 'done' } } },
+    { sections: { 'review-edge-cases': {} } },
+    { sections: { 'review-edge-cases': { state: 'agreed', source: 'issue' } } },
+    { sections: { 'review-edge-cases': { state: 'open', source: 'conversation' } } },
+    { sections: { 'review-edge-cases': { state: 'open', list: ['E1'] } } },
+    { sections: { 'implementation-details': { state: 'agreed', list: [] } } },
+    { sections: { 'explore-change': { state: 'agreed' }, 'review-edge-cases': { state: 'agreed', source: 'issue' } } },
+    { sections: { 'review-edge-cases': [] } },
     { sections: [] },
   ]) {
     const rejected = idea.transition(idea.initialState, bad);
@@ -260,7 +239,7 @@ test('goto moves forward to crystallize once every section is agreed, and record
 });
 
 test('E2: a forward goto whose preconditions fail names every absent section and changes nothing', () => {
-  const seeded = idea.transition(idea.initialState, { sections: { 'explore-change': { state: 'agreed', source: 'issue' } } }).state;
+  const seeded = idea.transition(idea.initialState, { sections: { 'explore-change': { state: 'agreed' } } }).state;
   const rejected = idea.transition(seeded, { intent: 'goto', target: 'crystallize', reason: 'user-request' });
 
   assert.equal(rejected.rejected, 'MISSING_PRECONDITIONS');
@@ -297,7 +276,6 @@ test('E3: a backward goto is always accepted and later sections keep their agree
   assert.ok(!('rejected' in back));
   assert.equal(back.state.stage, 'explore-change');
   assert.deepEqual(back.state.sections, seeded.sections);
-  assert.deepEqual(back.state.edgeCaseList, ['E1', 'E4']);
   assert.equal(back.run.moves.length, 2);
 
   // The next forward move skips every stage whose section is still agreed.
@@ -305,24 +283,23 @@ test('E3: a backward goto is always accepted and later sections keep their agree
   assert.equal(forward.state.stage, 'crystallize');
 });
 
-test('E4: a rewound What/Why change reopens every later section and keeps its content', () => {
+test('E4: after a backward goto, reopening sections is the sections event, and next-step re-agrees the stage it closes', () => {
   const seeded = idea.transition(idea.initialState, SEED).state;
   const atCrystallize = idea.transition(seeded, { intent: 'goto', target: 'crystallize', reason: 'user-request' }).state;
   const back = idea.transition(atCrystallize, { intent: 'goto', target: 'explore-change', reason: 'correction' }).state;
 
-  const same = idea.transition(back, { recordedList: [] });
-  assert.equal(same.state.sections['review-edge-cases'].state, 'agreed', 'an unchanged list reopens nothing');
+  const reopened = idea.transition(back, {
+    sections: {
+      'explore-change': { state: 'open' },
+      'review-edge-cases': { state: 'open' },
+      'implementation-details': { state: 'open' },
+    },
+  });
+  assert.ok(!('rejected' in reopened));
 
-  const changed = idea.transition(back, { recordedList: ['a new idea'] });
-  assert.equal(changed.state.sections['explore-change'].state, 'open');
-  assert.equal(changed.state.sections['review-edge-cases'].state, 'open');
-  assert.equal(changed.state.sections['implementation-details'].state, 'open');
-  assert.deepEqual(changed.state.edgeCaseList, ['E1', 'E4'], 'content stays as the starting proposal');
-
-  const next = idea.transition(changed.state, { intent: 'next-step' });
+  const next = idea.transition(reopened.state, { intent: 'next-step' });
   assert.equal(next.state.stage, 'review-edge-cases', 'the reopened stage is discussed again');
-  assert.equal(next.state.sections['explore-change'].state, 'agreed');
-  assert.equal(next.state.sections['explore-change'].source, 'conversation');
+  assert.deepEqual(next.state.sections['explore-change'], { state: 'agreed' });
 });
 
 test('E8: marking one section open reopens only that stage on the next forward move', () => {
@@ -334,35 +311,18 @@ test('E8: marking one section open reopens only that stage on the next forward m
   assert.equal(marked.sections['review-edge-cases'].state, 'agreed');
 });
 
-test('E5: a section agrees only through the user confirmation of next-step, so a proposed list stays open', () => {
-  const recorded = idea.transition(idea.initialState, { recordedList: ['a'] }).state;
-  assert.equal(recorded.sections['explore-change'].state, 'open');
-  assert.equal(idea.transition(recorded, { intent: 'goto', target: 'review-edge-cases', reason: 'user-request' }).rejected, 'MISSING_PRECONDITIONS');
+test('E5: a section agrees through the user confirmation of next-step', () => {
+  const start = idea.project(idea.initialState).snapshot.state;
+  assert.equal(start.sections['explore-change'].state, 'open');
+  assert.equal(idea.transition(start, { intent: 'goto', target: 'review-edge-cases', reason: 'user-request' }).rejected, 'MISSING_PRECONDITIONS');
 
-  const confirmed = idea.transition(recorded, { intent: 'next-step' }).state;
-  assert.deepEqual(confirmed.sections['explore-change'], { state: 'agreed', source: 'conversation' });
+  const confirmed = idea.transition(start, { intent: 'next-step' }).state;
+  assert.deepEqual(confirmed.sections['explore-change'], { state: 'agreed' });
 });
 
 test('the retired issue-shortcut intent is an unknown intent', () => {
-  const retired = idea.transition(idea.initialState, { intent: 'issue-shortcut', edgeCaseList: [], implementationDetailsList: [] });
+  const retired = idea.transition(idea.initialState, { intent: 'issue-shortcut' });
 
   assert.equal(retired.rejected, 'READINESS_IS_NOT_INTENT');
   assert.equal(retired.state.stage, 'explore-change');
 });
-
-test('an empty implementation-details list advances only on next-step (E3)', () => {
-  const at = { stage: 'implementation-details', ideaList: ['a'], candidateList: null, edgeCaseList: ['E1'], implementationDetailsList: null, pocLane: false };
-  const recorded = idea.transition(at, { recordedList: [] });
-  assert.equal(recorded.state.stage, 'implementation-details');
-  assert.deepEqual(recorded.state.implementationDetailsList, []);
-
-  const intentless = idea.transition(recorded.state, {});
-  assert.equal(intentless.state.stage, 'implementation-details');
-  assert.equal(intentless.rejected, 'READINESS_IS_NOT_INTENT');
-
-  const confirmed = idea.transition(recorded.state, { intent: 'next-step' });
-  assert.equal(confirmed.state.stage, 'crystallize');
-  assert.ok(!('rejected' in confirmed));
-  assert.deepEqual(confirmed.state.implementationDetailsList, []);
-});
-

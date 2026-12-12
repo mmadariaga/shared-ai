@@ -21,7 +21,7 @@ This applies to issue work, drift and shortcut questions; open decisions; artifa
 
 ### Requirement: Explicit picker wording preserves existing question semantics
 
-The added presentation instructions MUST retain existing question wording, options, applicability, ordering, skip conditions, and surrounding presentation requirements. Explicitly conversational questions SHALL remain plain text. The shared native-picker-unavailable and capacity fallbacks SHALL remain authoritative, and optional native selectors SHALL retain their existing capability conditions and text-only fallback.
+The added presentation instructions MUST retain existing question wording, options, applicability, ordering, skip conditions, and surrounding presentation requirements. Explicitly conversational questions SHALL remain plain text. The shared native-picker-unavailable and capacity fallbacks SHALL remain authoritative, and the native stage selectors SHALL keep their text questions authoritative.
 
 #### Scenario: A question is explicitly conversational
 - **WHEN** Explore presents the global semantic-path review invitation, list-stage agreement, or POC candidate-list agreement
