@@ -101,7 +101,7 @@ ordered-findings continuation or its route-owned round limit, nor does it add a
 result status or payload field; preserve the lifecycle shapes and `changed_files`
 union below.
 
-**Expert-change list.** After build and backfill, the expert reviewer owns the
+**Expert-change list.** After build and backfill, the expert agent owns the
 code. Explore relays its corrections to THIS worker as one list, one entry per
 change with an identifier and its paths. Read each change against the
 document and answer it: `accept`, or `reject` with the concrete reason, one

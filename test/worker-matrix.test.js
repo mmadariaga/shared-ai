@@ -67,8 +67,8 @@ const IMPLEMENT_ROLE = {
   'sai-2-red-worker': 'design-red',
 };
 
-const EXPERT_REVIEW_ROLE = {
-  'sai-expert-worker': 'expert-review',
+const EXPERT_ROLE = {
+  'sai-expert-worker': 'expert',
 };
 
 const PLAN_COORDINATOR_ROLE = {
@@ -105,9 +105,9 @@ function directBuildEntry(workerName, overrides = {}) {
   return { ...base, ...overrides };
 }
 
-function expertReviewEntry(workerName) {
+function expertEntry(workerName) {
   return {
-    phase: EXPERT_REVIEW_ROLE[workerName],
+    phase: EXPERT_ROLE[workerName],
     workerName,
     workerContract: 'sai/commands/expert/worker.md',
     bindingStem: 'expert',
@@ -135,7 +135,7 @@ function sixteenEntries() {
     implementEntry('sai-3-green-worker'),
     implementEntry('sai-4-review-worker'),
     implementEntry('sai-2-red-worker'),
-    expertReviewEntry('sai-expert-worker'),
+    expertEntry('sai-expert-worker'),
     planCoordinatorEntry('sai-plan-coordinator'),
   ];
 }
@@ -206,7 +206,7 @@ const TEMPLATES = {
   opencodeAgent: OPENCODE_AGENT_TEMPLATE,
 };
 
-test('defineWorkerMatrix returns the frozen matrix with the nine canonical phases, one direct-build implementer, the RED, GREEN, and review roles, the expert reviewer, and the plan coordinator', () => {
+test('defineWorkerMatrix returns the frozen matrix with the nine canonical phases, one direct-build implementer, the RED, GREEN, and review roles, the expert agent, and the plan coordinator', () => {
   assert.equal(PHASE_ORDER.length, 9, 'PHASE_ORDER should declare exactly nine phases');
   assert.deepEqual(PHASE_ORDER, CANONICAL_PHASE_ORDER,
     'PHASE_ORDER should be spec, design, security, performance, accessibility, commit, archive, backfill, merge');
@@ -225,20 +225,20 @@ test('defineWorkerMatrix returns the frozen matrix with the nine canonical phase
   }
 });
 
-test('defineWorkerMatrix yields entries with nine phase identities followed by the direct-build, RED, GREEN, review, expert review, and plan coordinator identities', () => {
+test('defineWorkerMatrix yields entries with nine phase identities followed by the direct-build, RED, GREEN, review, expert agent, and plan coordinator identities', () => {
   const matrix = defineOrNull(twelveEntries());
   assert.ok(matrix, 'defineWorkerMatrix should accept the nine phase entries plus the six role entries');
   assert.equal(matrix.entries.length, 16, 'the matrix should yield sixteen entries');
   assert.deepEqual(matrix.entries.slice(0, 9).map(item => item.workerName), Object.values(WORKER_NAME),
     'the nine phase identities should be unchanged');
-  const [directBuild, red, green, review, designRed, expertReview, planCoordinator] = matrix.entries.slice(9);
+  const [directBuild, red, green, review, designRed, expert, planCoordinator] = matrix.entries.slice(9);
   assert.equal(directBuild.workerName, 'sai-direct-build-worker', 'the tenth entry should be the direct-build worker');
   assert.equal(red.workerName, 'sai-3-red-worker', 'the eleventh entry should be the RED worker');
   assert.equal(green.workerName, 'sai-3-green-worker', 'the twelfth entry should be the GREEN worker');
   assert.equal(review.workerName, 'sai-4-review-worker', 'the thirteenth entry should be the review worker');
-  assert.equal(expertReview.workerName, 'sai-expert-worker', 'the fifteenth entry should be the expert reviewer');
-  assert.equal(expertReview.phase, 'expert-review', 'the expert reviewer should pin its own phase');
-  assert.equal(expertReview.bindingStem, 'expert', 'the expert reviewer should pin its binding stem');
+  assert.equal(expert.workerName, 'sai-expert-worker', 'the fifteenth entry should be the expert agent');
+  assert.equal(expert.phase, 'expert', 'the expert agent should pin its own phase');
+  assert.equal(expert.bindingStem, 'expert', 'the expert agent should pin its binding stem');
   assert.equal(planCoordinator.workerName, 'sai-plan-coordinator', 'the sixteenth entry should be the plan coordinator');
   assert.equal(planCoordinator.phase, 'plan-coordinator', 'the plan coordinator should pin its own phase');
   assert.equal(planCoordinator.bindingStem, 'plan-coordinator', 'the plan coordinator should pin its binding stem');
@@ -248,7 +248,7 @@ test('defineWorkerMatrix yields entries with nine phase identities followed by t
     'GREEN should pin its role-specific implement contract');
   assert.equal(review.workerContract, 'sai/commands/review/worker.md',
     'review should pin its review contract');
-  assert.equal(new Set([red.bindingStem, green.bindingStem, review.bindingStem, expertReview.bindingStem]).size, 4,
+  assert.equal(new Set([red.bindingStem, green.bindingStem, review.bindingStem, expert.bindingStem]).size, 4,
     'the role entries should carry unique binding stems');
 });
 
@@ -457,7 +457,7 @@ test('materializeWorkerMatrix returns one binding and one agent per phase and ha
   assert.equal(projections.filter(item => item.kind === 'agent').length, 32,
     'there should be 32 agent projections');
   for (const harness of ['claude', 'opencode']) {
-    for (const phase of [...CANONICAL_PHASE_ORDER, 'direct-build', ...Object.values(IMPLEMENT_ROLE), ...Object.values(EXPERT_REVIEW_ROLE), ...Object.values(PLAN_COORDINATOR_ROLE)]) {
+    for (const phase of [...CANONICAL_PHASE_ORDER, 'direct-build', ...Object.values(IMPLEMENT_ROLE), ...Object.values(EXPERT_ROLE), ...Object.values(PLAN_COORDINATOR_ROLE)]) {
       const bindings = projections.filter(item =>
         item.kind === 'binding' && item.harness === harness && item.phase === phase);
       const agents = projections.filter(item =>
@@ -527,7 +527,7 @@ test('materializeWorkerMatrix renders non-empty content carrying the canonical F
     } else if (item.phase === 'direct-build') {
       assert.match(item.text, /Fetch `@sai\/commands\/explore\/direct-build-worker\.md` and follow it exactly\./,
         `${item.destinationName} should carry its explore-owned direct-build Fetch target`);
-    } else if (item.phase === 'expert-review') {
+    } else if (item.phase === 'expert') {
       assert.match(item.text, /Fetch `@sai\/commands\/expert\/worker\.md` and follow it exactly\./,
         `${item.destinationName} should carry its expert Fetch target`);
     } else if (item.phase === 'plan-coordinator') {
@@ -630,7 +630,7 @@ const PROMPT_BINDING_TEMPLATE = [
 ].join('\n');
 
 function selfContainedEntries() {
-  return twelveEntries().map(item => item.phase === 'expert-review'
+  return twelveEntries().map(item => item.phase === 'expert'
     ? {
       ...item,
       selfContained: true,
@@ -641,24 +641,24 @@ function selfContainedEntries() {
 
 test('defineWorkerMatrix pairs selfContained with a dispatchPrompt in both directions', () => {
   assert.throws(
-    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert-review'
+    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
       ? { ...item, selfContained: true } : item)),
     error => String(error && error.message || error).includes('self-contained and must declare a dispatchPrompt'),
     'a self-contained entry without a dispatch prompt should be rejected');
   assert.throws(
-    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert-review'
+    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
       ? { ...item, dispatchPrompt: 'Ready.' } : item)),
     error => String(error && error.message || error).includes('declares a dispatchPrompt without selfContained'),
     'a dispatch prompt without selfContained should be rejected');
   for (const value of ['yes', 1, null]) {
     assert.throws(
-      () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert-review'
+      () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
         ? { ...item, selfContained: value } : item)),
       error => String(error && error.message || error).includes('selfContained must be a boolean'),
       `a non-boolean selfContained value (${JSON.stringify(value)}) should be rejected`);
   }
   assert.throws(
-    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert-review'
+    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
       ? { ...item, selfContained: true, dispatchPrompt: '  ' } : item)),
     error => String(error && error.message || error).includes('dispatchPrompt must be a non-empty string'),
     'a blank dispatch prompt should be rejected');
@@ -666,7 +666,7 @@ test('defineWorkerMatrix pairs selfContained with a dispatchPrompt in both direc
 });
 
 test('materializeWorkerMatrix inlines a self-contained contract and renders its ready-only prompt', () => {
-  const contractBody = '# Adversarial expert review worker\n\nSelf-contained contract.';
+  const contractBody = '# Adversarial expert agent worker\n\nSelf-contained contract.';
   const matrix = defineOrNull(selfContainedEntries());
   assert.ok(matrix, 'the self-contained matrix should validate');
   const templates = {
@@ -683,12 +683,12 @@ test('materializeWorkerMatrix inlines a self-contained contract and renders its 
   });
   for (const harness of ['claude', 'opencode']) {
     const agent = projections.find(item =>
-      item.kind === 'agent' && item.harness === harness && item.phase === 'expert-review');
+      item.kind === 'agent' && item.harness === harness && item.phase === 'expert');
     assert.equal(agent.text,
       `---\nname: sai-expert-worker\n---\n\n${contractBody}\n\n<!-- User customizations below this line -->`,
       `${harness} should inline the contract between the frontmatter and the customization marker`);
     const binding = projections.find(item =>
-      item.kind === 'binding' && item.harness === harness && item.phase === 'expert-review');
+      item.kind === 'binding' && item.harness === harness && item.phase === 'expert');
     assert.ok(binding.text.includes('prompt: "Return event: ready now; await task disclosure in the same-worker continuation.\\n\\nReturn exactly:\\n```yaml\\nevent: ready\\nchanged_files: []\\n```"'),
       `${harness} should render the entry's ready-only dispatch prompt`);
     assert.equal(binding.text.includes('Worker contract: Fetch'), false,
@@ -756,7 +756,7 @@ test('defineWorkerMatrix rejects reversed RED and GREEN role order', () => {
     implementEntry('sai-3-red-worker'),
     implementEntry('sai-4-review-worker'),
     implementEntry('sai-2-red-worker'),
-    expertReviewEntry('sai-expert-worker'),
+    expertEntry('sai-expert-worker'),
     planCoordinatorEntry('sai-plan-coordinator'),
   ];
   assert.throws(
@@ -811,9 +811,9 @@ test('assertWorkerIdentity preserves the existing phase pins and adds the role p
     assert.doesNotThrow(() => assertWorkerIdentity(implementEntry(workerName)),
       `${workerName} should be accepted with its implement or review contract`);
   }
-  for (const workerName of Object.keys(EXPERT_REVIEW_ROLE)) {
-    assert.doesNotThrow(() => assertWorkerIdentity(expertReviewEntry(workerName)),
-      `${workerName} should be accepted with its expert review contract`);
+  for (const workerName of Object.keys(EXPERT_ROLE)) {
+    assert.doesNotThrow(() => assertWorkerIdentity(expertEntry(workerName)),
+      `${workerName} should be accepted with its expert agent contract`);
   }
   for (const workerName of Object.keys(PLAN_COORDINATOR_ROLE)) {
     assert.doesNotThrow(() => assertWorkerIdentity(planCoordinatorEntry(workerName)),

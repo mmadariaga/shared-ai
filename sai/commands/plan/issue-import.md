@@ -30,7 +30,7 @@ The script produces these messages, and each ends the run:
 
 ## Result
 
-The import succeeds with the composed document at `document_file` (`<dir>/document.md`) and its `hash`. `coordinator.md` Start step 2 then continues as if the arguments were `--document-file <dir>/document.md --document-hash <hash>`, with the `--publish`, `--build-publish`, and `--expert-review` values it already took out. Start step 3 decides the segments from the `change_name` the result carries. The directory stays open because the spec segment validates the document from it again.
+The import succeeds with the composed document at `document_file` (`<dir>/document.md`) and its `hash`. `coordinator.md` Start step 2 then continues as if the arguments were `--document-file <dir>/document.md --document-hash <hash>`, with the `--publish`, `--build-publish`, and `--expert` values it already took out. Start step 3 decides the segments from the `change_name` the result carries. The directory stays open because the spec segment validates the document from it again.
 
 ## Start-up questions
 

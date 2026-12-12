@@ -135,7 +135,7 @@ function fullMatrixEntries() {
     roleMatrixEntry('green', 'sai-3-green-worker', 'sai/commands/implement/green-worker.md'),
     roleMatrixEntry('review', 'sai-4-review-worker', 'sai/commands/review/worker.md'),
     roleMatrixEntry('design-red', 'sai-2-red-worker', 'sai/commands/design/red-worker.md'),
-    roleMatrixEntry('expert-review', 'sai-expert-worker', 'sai/commands/expert/worker.md'),
+    roleMatrixEntry('expert', 'sai-expert-worker', 'sai/commands/expert/worker.md'),
     roleMatrixEntry('plan-coordinator', 'sai-plan-coordinator', 'sai/commands/plan/coordinator.md'),
   ];
 }
@@ -536,7 +536,7 @@ test('missing, duplicated, or misassigned matrix entries fail at manifest expans
   );
 });
 
-test('the canonical manifest declares the sixteen-entry matrix with the direct-build implementer followed by the RED, GREEN, review, expert review, and plan coordinator roles', () => {
+test('the canonical manifest declares the sixteen-entry matrix with the direct-build implementer followed by the RED, GREEN, review, expert agent, and plan coordinator roles', () => {
   const manifest = loadInstallManifest(REPO_ROOT);
   const entries = manifest['worker-matrix'].entries;
   assert.ok(Array.isArray(entries), 'the manifest should carry a worker-matrix entry list');
@@ -549,8 +549,8 @@ test('the canonical manifest declares the sixteen-entry matrix with the direct-b
   const roleEntries = entries.slice(PHASE_ORDER.length);
   assert.deepEqual(roleEntries.map(entry => entry.workerName),
     ['sai-direct-build-worker', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-expert-worker', 'sai-plan-coordinator'],
-    'the direct-build implementer should precede the RED, GREEN, review, plan RED, expert review, and plan coordinator roles');
-  assert.deepEqual(roleEntries.map(entry => entry.phase), ['direct-build', 'red', 'green', 'review', 'design-red', 'expert-review', 'plan-coordinator'],
+    'the direct-build implementer should precede the RED, GREEN, review, plan RED, expert agent, and plan coordinator roles');
+  assert.deepEqual(roleEntries.map(entry => entry.phase), ['direct-build', 'red', 'green', 'review', 'design-red', 'expert', 'plan-coordinator'],
     'each role entry should declare its own phase');
   assert.deepEqual(roleEntries.map(entry => entry.workerContract), [
     'sai/commands/explore/direct-build-worker.md',

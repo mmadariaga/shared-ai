@@ -10,7 +10,7 @@ const read = relative => fs.readFileSync(path.join(repoRoot, relative), 'utf8');
 
 const POLICY = 'sai/policies/expert.md';
 const STEP = 'sai/commands/explore/steps/route-selector.md';
-const HEADING = '## Expert review checkpoint';
+const HEADING = '## Expert checkpoint';
 
 function startQuestion() {
   const paragraph = read(POLICY).split('\n').find(line => line.startsWith('**The Start question.**'));

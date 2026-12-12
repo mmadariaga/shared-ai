@@ -62,7 +62,7 @@ briefs/<brief>/acceptance/   the hidden suite, with suite.json
 }
 ```
 
-- `route` is `plan` (launches `/sai-build <change>` on a base project that holds the fixed plan) or `direct-build` (launches `/sai-direct-build --document-file --document-hash --expert-review no`; the explicit `no` keeps a headless run from waiting on the expert review Start question, which it cannot present).
+- `route` is `plan` (launches `/sai-build <change>` on a base project that holds the fixed plan) or `direct-build` (launches `/sai-direct-build --document-file --document-hash --expert no`; the explicit `no` keeps a headless run from waiting on the expert agent Start question, which it cannot present).
 - `models` maps worker roles to their agent-file tunables: `model` and `effort` on Claude Code, `model` and `variant` on opencode. The runner writes them as project-local agent files inside the container.
 - `env` names the credential environment variables. The runner passes them to the container by name; their values never reach the corpus or the reports.
 - `prices` is checked for shape only: a date and, per entry, `inputPerMTok` and `outputPerMTok`, with `cacheReadPerMTok`, `cacheWrite5mPerMTok`, and `cacheWrite1hPerMTok` optional. A configured model may have no entry. The `prices` date appears in the reports. Prices change, so the table lives in the corpus; updating it needs no change to `shared-ai`.

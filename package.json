@@ -1,6 +1,6 @@
 {
   "name": "shared-ai",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "bin": {
     "shared-ai": "bin/install.js",
     "sai-state": "bin/sai-state.js"

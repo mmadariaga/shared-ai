@@ -261,7 +261,7 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
   const manifest = loadInstallManifest(repoRoot);
   const phases = ['spec', 'design', 'review', 'security', 'performance', 'accessibility', 'commit', 'archive', 'backfill', 'merge'];
   const applyBindings = ['red-worker.md', 'green-worker.md', 'design-red-worker.md'];
-  const expertReviewBindings = ['expert-worker.md'];
+  const expertBindings = ['expert-worker.md'];
   const directBuildBindings = ['direct-build-worker.md'];
   const planCoordinatorBindings = ['plan-coordinator-worker.md'];
   const workers = [
@@ -297,13 +297,13 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
         .split(path.sep).join('/').startsWith('orchestration/workers/bindings/') &&
         (phases.includes(path.basename(projection.destinationPath, '-worker.md')) ||
          applyBindings.includes(path.basename(projection.destinationPath)) ||
-         expertReviewBindings.includes(path.basename(projection.destinationPath)) ||
+         expertBindings.includes(path.basename(projection.destinationPath)) ||
          directBuildBindings.includes(path.basename(projection.destinationPath)) ||
          planCoordinatorBindings.includes(path.basename(projection.destinationPath))))
       .map(projection => path.basename(projection.destinationPath));
     assert.equal(bindingNames.length, 16, `${harness} should project exactly sixteen worker bindings`);
     assert.deepEqual(bindingNames.sort(),
-      [...phases.map(phase => `${phase}-worker.md`), ...applyBindings, ...directBuildBindings, ...expertReviewBindings, ...planCoordinatorBindings].sort(),
+      [...phases.map(phase => `${phase}-worker.md`), ...applyBindings, ...directBuildBindings, ...expertBindings, ...planCoordinatorBindings].sort(),
       `${harness} worker binding names should match the canonical phase matrix plus the RED, GREEN, and direct-build role bindings`);
     assert.equal(bindingNames.includes('idea-list-render.md'), false,
       `${harness} must not project an idea-list-render matrix binding`);

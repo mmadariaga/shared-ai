@@ -1,6 +1,6 @@
 ---
-description: Build a change from a change document file in one unattended run — implement, review, reconstruct specs, archive, and make one local commit. Accepts --document-file <path> --document-hash <sha256>, --expert-review [no|auto|ask].
-argument-hint: "--document-file <path> --document-hash <sha256> [--expert-review [no|auto|ask]]"
+description: Build a change from a change document file in one unattended run — implement, review, reconstruct specs, archive, and make one local commit. Accepts --document-file <path> --document-hash <sha256>, --expert [no|auto|ask].
+argument-hint: "--document-file <path> --document-hash <sha256> [--expert [no|auto|ask]]"
 model: haiku
 effort: high
 allowed-tools: {{capabilityAllowedTools}}

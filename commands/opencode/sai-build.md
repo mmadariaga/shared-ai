@@ -1,5 +1,5 @@
 ---
-description: Build a change in one run — the implement segment, then optional expert and patching review stages, a final full-suite verification, and one squashed local commit (commits pre-authorized, no stop between stages). Accepts --publish [yes|no|draft], --parent-branch <branch>, --expert-review [no|auto|ask].
+description: Build a change in one run — the implement segment, then optional expert and patching review stages, a final full-suite verification, and one squashed local commit (commits pre-authorized, no stop between stages). Accepts --publish [yes|no|draft], --parent-branch <branch>, --expert [no|auto|ask].
 model: opencode-go/deepseek-v4.1-flash#max
 subtask: false
 ---

@@ -108,6 +108,34 @@ for (const harness of ['claude', 'opencode']) {
   });
 }
 
+for (const harness of ['claude', 'opencode']) {
+  test(`${harness}: the retired expert cards are removed when managed and preserved when edited`, t => {
+    const base = tempDir(t, 'sai-retire-expert-cards-');
+    const retirements = expandRetirementManifest(manifest, { harness, repoRoot, destinationRoot: roots(base) });
+    const fixtures = {
+      'retired-build-expert-review-checkpoint': 'expert-review-checkpoint.md',
+      'retired-direct-build-expert-review': 'direct-build-expert-review.md',
+    };
+    const fixtureText = name => fs.readFileSync(path.join(__dirname, 'fixtures', 'retired-expert-cards', name), 'utf8');
+    for (const [id, fixture] of Object.entries(fixtures)) {
+      const retirement = retirements.find(item => item.id === id);
+      write(retirement.destinationPath, fixtureText(fixture));
+    }
+    const managed = flow.cleanupRetiredProjections(harness, roots(base), { notices: [] });
+    for (const id of Object.keys(fixtures)) {
+      assert.equal(managed.find(item => item.id === id).action, 'deleted', id);
+      assert.equal(fs.existsSync(retirements.find(item => item.id === id).destinationPath), false, id);
+    }
+    const edited = retirements.find(item => item.id === 'retired-build-expert-review-checkpoint');
+    write(edited.destinationPath, `${fixtureText(fixtures[edited.id])}\nA local note.\n`);
+    const notices = [];
+    const kept = flow.cleanupRetiredProjections(harness, roots(base), { notices });
+    assert.equal(kept.find(item => item.id === edited.id).action, 'skipped');
+    assert.equal(fs.existsSync(edited.destinationPath), true, 'a locally edited copy is preserved');
+    assert.ok(notices.some(line => line.includes(edited.destinationPath) && /does not match a managed version/.test(line)));
+  });
+}
+
 test('retirement removes a file symlink itself, skips a directory destination, and deletes no linked content', t => {
   const root = tempDir(t, 'sai-retire-links-');
   const base = path.join(root, 'global');

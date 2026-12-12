@@ -1,4 +1,4 @@
-# plan-whole-plan-expert-review Specification
+# plan-whole-plan-expert Specification
 
 ## Purpose
 
@@ -8,39 +8,39 @@ TBD - created by archiving change plan-expert-reviews-whole-plan-once. Update Pu
 
 ### Requirement: The plan stage reviews the whole plan once
 
-The `/sai-plan` coordinator SHALL run one plan stage after the design segment completes. The plan stage SHALL run the expert review once over the whole plan, covering the specifications, the design, the stubs, and the plan tests together. Neither segment SHALL run an expert review.
+The `/sai-plan` coordinator SHALL run one plan stage after the design segment completes. The plan stage SHALL run the expert agent once over the whole plan, covering the specifications, the design, the stubs, and the plan tests together. Neither segment SHALL run an expert agent.
 
 #### Scenario: a plan run reviews the whole plan once
 
-- **WHEN** `/sai-plan` completes both segments with an `auto` or `ask` expert review answer
-- **THEN** the expert reviews the specifications, the design, and the plan tests in one plan stage after the design segment, and neither segment runs a review
+- **WHEN** `/sai-plan` completes both segments with an `auto` or `ask` expert agent answer
+- **THEN** the expert agent takes over the specifications, the design, and the plan tests in one plan stage after the design segment and corrects them, and neither segment runs a review
 
 ### Requirement: The plan stage makes temporary commits and one final commit
 
-The plan stage SHALL make a temporary commit of the plan paths before the expert review. It SHALL make a second temporary commit only when the expert changed a plan path. After the final verification passes, it SHALL squash the temporary commits into one final commit from the run base recorded in `base.txt`. The change telemetry commit SHALL NOT be squashed into the final commit.
+The plan stage SHALL make a temporary commit of the plan paths before the expert agent. It SHALL make a second temporary commit only when the expert changed a plan path. After the final verification passes, it SHALL squash the temporary commits into one final commit from the run base recorded in `base.txt`. The change telemetry commit SHALL NOT be squashed into the final commit.
 
 #### Scenario: an expert change to a plan path adds a second temporary commit
 
 - **WHEN** the expert changes a plan path during the review
 - **THEN** the plan stage makes a second temporary commit, and the final commit squashes the temporary commits into one commit
 
-#### Scenario: an expert review that changes nothing adds no second commit
+#### Scenario: an expert agent that changes nothing adds no second commit
 
 - **WHEN** the expert changes no plan path
 - **THEN** no second temporary commit is made, and the final commit squashes the first temporary commit into one commit
 
 ### Requirement: A failed final verification stops the run and keeps the temporary commits
 
-The plan stage SHALL run the final verification on the complete state: the plan test acceptance and a whole-solution compile with the resolved `build_command`, skipped when that command is `null`. When the expert review is on, the expert SHALL correct a failing verification in at most three rounds. A failure after the last round SHALL stop the run with a stopped closing report that names the temporary commits, and SHALL make no final commit. With `--expert-review no`, a failing verification SHALL stop the run at once.
+The plan stage SHALL run the final verification on the complete state: the plan test acceptance and a whole-solution compile with the resolved `build_command`, skipped when that command is `null`. When the expert agent is on, the expert SHALL correct a failing verification in at most three rounds. A failure after the last round SHALL stop the run with a stopped closing report that names the temporary commits, and SHALL make no final commit. With `--expert no`, a failing verification SHALL stop the run at once.
 
 #### Scenario: a failure after the expert's last round keeps the temporary commits
 
 - **WHEN** the final verification still fails after the expert's third correction round
 - **THEN** the run stops with a stopped closing report that names the temporary commits, and no final commit is made
 
-#### Scenario: no expert review stops at the first failure
+#### Scenario: no expert agent stops at the first failure
 
-- **WHEN** the final verification fails and the expert review answer is `no`
+- **WHEN** the final verification fails and the expert agent answer is `no`
 - **THEN** the run stops at once without a correction round
 
 ### Requirement: The expert's changes reach the design worker as one list

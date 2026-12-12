@@ -40,7 +40,7 @@ const worker = [
 
 function atArchive(...more) {
   return run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence,
-    { kind: 'expert_review_checkpoint', value: 'skipped' }, { kind: 'checkpoint', item: 'backfill' }, ...worker, { kind: 'checkpoint', item: 'archive' }, ...more);
+    { kind: 'expert_checkpoint', value: 'skipped' }, { kind: 'checkpoint', item: 'backfill' }, ...worker, { kind: 'checkpoint', item: 'archive' }, ...more);
 }
 
 test('direct-build-run@1 is registered, sits on the run core, and declares the machine contract', () => {
@@ -111,7 +111,7 @@ test('E1: a checkpoint is accepted only when the state its item needs is stored'
   assert.equal(backfill.run.step, 'step-3');
 
   const noRoute = machine.transition(backfill.state, { kind: 'checkpoint', item: 'archive' });
-  assert.deepEqual(noRoute.missing, ['route', 'transfer_dirs', 'expert_review_checkpoint']);
+  assert.deepEqual(noRoute.missing, ['route', 'transfer_dirs', 'expert_checkpoint']);
   const archive = atArchive();
   assert.deepEqual(archive.run.items, ['build-implement', 'backfill', 'archive']);
   assert.equal(archive.run.step, 'step-7');
@@ -279,7 +279,7 @@ function startedSlice(store, names = ['demo', 'next']) {
   assert.equal(store.slice({ intent: 'direct-build' }).payload.stage, 'build-implement');
   assert.equal(store.runState(start).payload.stage, 'running');
   for (const event of [...base, { kind: 'checkpoint', item: 'build-implement' }, evidence,
-    { kind: 'expert_review_checkpoint', value: 'done' }, { kind: 'checkpoint', item: 'backfill' }]) store.runState(event);
+    { kind: 'expert_checkpoint', value: 'done' }, { kind: 'checkpoint', item: 'backfill' }]) store.runState(event);
   store.slice({ intent: 'complete' });
   store.runState({ kind: 'step', step: 'step-3' });
   for (const event of [...worker, { kind: 'checkpoint', item: 'archive' }]) store.runState(event);
@@ -439,7 +439,7 @@ test('E4: a session that never stored a run state rejects every rewind past the 
   }
 });
 
-test('step-6c sits after the backfill execution and before Step 7, and the expert review fields are closed choices', () => {
+test('step-6c sits after the backfill execution and before Step 7, and the expert agent fields are closed choices', () => {
   assert.deepEqual(machine.STEPS.slice(0, 6), ['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5']);
   assert.deepEqual(machine.STEPS.slice(6), ['step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
   assert.equal(machine.transition(run(start).state, { kind: 'step', step: 'step-6d' }).run.step, 'step-6d');
@@ -447,30 +447,30 @@ test('step-6c sits after the backfill execution and before Step 7, and the exper
   const open = run(start).state;
   assert.equal(machine.transition(open, { kind: 'step', step: 'step-6c' }).run.step, 'step-6c');
   const set = (kind, value) => machine.transition(open, { kind, value });
-  for (const value of ['no', 'auto', 'ask']) assert.equal(set('expert_review', value).run.expert_review, value, value);
-  assert.equal(set('expert_review', 'yes').rejected, 'expert_review must be no or auto or ask');
-  for (const value of ['done', 'skipped']) assert.equal(set('expert_review_checkpoint', value).run.expert_review_checkpoint, value, value);
-  assert.equal(set('expert_review_checkpoint', 'ran').rejected, 'expert_review_checkpoint must be done or skipped');
-  assert.equal(machine.initialState.expert_review, '');
-  assert.equal(machine.initialState.expert_review_checkpoint, '');
+  for (const value of ['no', 'auto', 'ask']) assert.equal(set('expert_answer', value).run.expert_answer, value, value);
+  assert.equal(set('expert_answer', 'yes').rejected, 'expert_answer must be no or auto or ask');
+  for (const value of ['done', 'skipped']) assert.equal(set('expert_checkpoint', value).run.expert_checkpoint, value, value);
+  assert.equal(set('expert_checkpoint', 'ran').rejected, 'expert_checkpoint must be done or skipped');
+  assert.equal(machine.initialState.expert_answer, '');
+  assert.equal(machine.initialState.expert_checkpoint, '');
 });
 
-test('the expert review answer is recorded at Start, survives a resume, and resets with a fresh run', () => {
+test('the expert agent answer is recorded at Start, survives a resume, and resets with a fresh run', () => {
   const open = run(start).state;
   for (const value of ['no', 'auto', 'ask']) {
-    assert.equal(machine.transition(open, { kind: 'expert_review', value }).run.expert_review, value, `${value} resolves at Start`);
+    assert.equal(machine.transition(open, { kind: 'expert_answer', value }).run.expert_answer, value, `${value} resolves at Start`);
   }
-  const chosen = machine.transition(open, { kind: 'expert_review', value: 'ask' }).state;
+  const chosen = machine.transition(open, { kind: 'expert_answer', value: 'ask' }).state;
   const parked = machine.transition(chosen, { kind: 'close', outcome: 'stopped' });
   const resumed = machine.transition(parked.state, { kind: 'resume', change: 'demo' });
   assert.equal(resumed.state.stage, 'running');
-  assert.equal(resumed.run.expert_review, 'ask', 'a resumed run reuses the recorded answer and asks nothing');
+  assert.equal(resumed.run.expert_answer, 'ask', 'a resumed run reuses the recorded answer and asks nothing');
   const fresh = machine.transition(parked.state, start);
   assert.equal(fresh.state.stage, 'running');
-  assert.equal(fresh.run.expert_review, '', 'a fresh run resolves the answer again');
+  assert.equal(fresh.run.expert_answer, '', 'a fresh run resolves the answer again');
 });
 
-test('M1: the backfill checkpoint needs no expert review, and the archive checkpoint needs the handled one', () => {
+test('M1: the backfill checkpoint needs no expert agent, and the archive checkpoint needs the handled one', () => {
   const beforeReview = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence);
   const accepted = machine.transition(beforeReview.state, { kind: 'checkpoint', item: 'backfill' });
   assert.equal(accepted.rejected, undefined);
@@ -479,23 +479,40 @@ test('M1: the backfill checkpoint needs no expert review, and the archive checkp
     { kind: 'checkpoint', item: 'backfill' }, ...worker);
   const refused = machine.transition(noReview.state, { kind: 'checkpoint', item: 'archive' });
   assert.equal(refused.rejected, 'run state incomplete');
-  assert.deepEqual(refused.missing, ['expert_review_checkpoint']);
-  const handled = machine.transition(noReview.state, { kind: 'expert_review_checkpoint', value: 'done' });
+  assert.deepEqual(refused.missing, ['expert_checkpoint']);
+  const handled = machine.transition(noReview.state, { kind: 'expert_checkpoint', value: 'done' });
   const checkpointed = machine.transition(handled.state, { kind: 'checkpoint', item: 'archive' });
   assert.equal(checkpointed.rejected, undefined);
   assert.equal(checkpointed.run.step, 'step-7');
 });
 
-test('M2: a rewind to backfill or earlier clears the handled expert review, and a rewind to archive keeps it', () => {
+test('a legacy Direct Build resume keeps its pending step and consumed grant but cannot checkpoint archive', () => {
+  const pending = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' }, evidence,
+    { kind: 'checkpoint', item: 'backfill' }, ...worker, { kind: 'step', step: 'step-6d' },
+    { kind: 'consume', grant: 'stage-two-commit' }, { kind: 'close', outcome: 'stopped' });
+  const legacy = { ...pending.state, expert_review: 'auto', expert_review_checkpoint: 'done' };
+  delete legacy.expert_answer;
+  delete legacy.expert_checkpoint;
+  const resumed = machine.transition(legacy, { kind: 'resume', change: 'demo' });
+  assert.equal(resumed.run.step, 'step-6d');
+  assert.equal(resumed.run.expert_answer, '');
+  assert.equal(resumed.run.expert_checkpoint, '');
+  assert.deepEqual(resumed.run.consumed, pending.run.consumed);
+  const refused = machine.transition(resumed.state, { kind: 'checkpoint', item: 'archive' });
+  assert.equal(refused.run.step, 'step-6d');
+  assert.deepEqual(refused.missing, ['expert_checkpoint']);
+});
+
+test('M2: a rewind to backfill or earlier clears the handled expert agent, and a rewind to archive keeps it', () => {
   const archived = atArchive();
-  const checkpointed = machine.transition(archived.state, { kind: 'expert_review_checkpoint', value: 'done' });
-  assert.equal(checkpointed.run.expert_review_checkpoint, 'done');
+  const checkpointed = machine.transition(archived.state, { kind: 'expert_checkpoint', value: 'done' });
+  assert.equal(checkpointed.run.expert_checkpoint, 'done');
   const toArchive = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'archive' });
-  assert.equal(toArchive.run.expert_review_checkpoint, 'done');
+  assert.equal(toArchive.run.expert_checkpoint, 'done');
   const toBackfill = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'backfill' });
-  assert.equal(toBackfill.run.expert_review_checkpoint, '');
+  assert.equal(toBackfill.run.expert_checkpoint, '');
   assert.equal(toBackfill.run.step, 'step-3');
   const toFirst = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'build-implement' });
-  assert.equal(toFirst.run.expert_review_checkpoint, '');
+  assert.equal(toFirst.run.expert_checkpoint, '');
   assert.equal(toFirst.run.status, 'idle', 'a rewind to the first item discards the run state');
 });

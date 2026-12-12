@@ -111,7 +111,7 @@ Supervised gate auto-proceed SHALL NOT create any advance path over a phase work
 
 ### Requirement: Direct Build - Unattended eight-step unattended flow
 
-On a Direct Build - Unattended selection, explore SHALL follow the Direct Build coordinator card and run one unattended code-first flow in fixed order without dispatching `/sai-3-implement` or re-entering a routed phase command. After implementation review and the Step 2b suite gate, it SHALL prepare backfill drafts, validate them read-only, run the ADR/DDR routing test, execute the validated backfill draft write, run the Step 6c expert review checkpoint when its resolved answer is `auto` or `ask` and record it as `skipped` when the answer is `no`, prepare archive preflight, and resolve the unchecked-items gate under fast-track semantics. Archive execution SHALL run exactly `openspec archive <name> --yes --json` as the sole synchronization-and-move primitive, then stage only approved owned paths and perform the archived change's pre-authorized local commit. After that clean `completed` result, the flow SHALL record the change telemetry with its own route command and make the second pre-authorized local commit before the terminal report. When the crystallized set's recorded publication answer is `yes`, the coordinator SHALL then, before the slice transition, push the branch without force and publish a ready-for-review request by following `sai/commands/build/publication.md`; this is the only push of the flow, the archive worker SHALL never push, and a failed or skipped publication SHALL NOT stop the slice. The flow SHALL never use manual synchronization or archive movement, retry a failed CLI operation, push except for that publication, or amend, except for the closing-footer correction of the archive commit that the archive step defines.
+On a Direct Build - Unattended selection, explore SHALL follow the Direct Build coordinator card and run one unattended code-first flow in fixed order without dispatching `/sai-3-implement` or re-entering a routed phase command. After implementation review and the Step 2b suite gate, it SHALL prepare backfill drafts, validate them read-only, run the ADR/DDR routing test, execute the validated backfill draft write, run the Step 6c expert checkpoint when its resolved answer is `auto` or `ask` and record it as `skipped` when the answer is `no`, prepare archive preflight, and resolve the unchecked-items gate under fast-track semantics. Archive execution SHALL run exactly `openspec archive <name> --yes --json` as the sole synchronization-and-move primitive, then stage only approved owned paths and perform the archived change's pre-authorized local commit. After that clean `completed` result, the flow SHALL record the change telemetry with its own route command and make the second pre-authorized local commit before the terminal report. When the crystallized set's recorded publication answer is `yes`, the coordinator SHALL then, before the slice transition, push the branch without force and publish a ready-for-review request by following `sai/commands/build/publication.md`; this is the only push of the flow, the archive worker SHALL never push, and a failed or skipped publication SHALL NOT stop the slice. The flow SHALL never use manual synchronization or archive movement, retry a failed CLI operation, push except for that publication, or amend, except for the closing-footer correction of the archive commit that the archive step defines.
 
 At the existing completed or stopped terminal close, the full route SHALL use `sai/policies/implementation-closing-report.md` as its single format authority. What you need to know SHALL summarize material repository changes and, on success, name the archive destination and the local commit short SHA and subject of the archived change and of its change telemetry and state the publication outcome: the request URL with its verified state after a publication, the skip or failure reason when a `yes` answer did not publish, and `Nothing was pushed.` when the answer was `no`, when none was recorded, or when no publication ran. If archiving or a commit did not complete, the report SHALL use the stopped status and identify completed and remaining work. Relevant verification limitations, pre-existing or new failures, and incidents with their known effects SHALL appear in the concise summary before Execution details. Next step SHALL retain existing outcome-appropriate navigation and retry guidance. After an escalation, the options of `sai/policies/obstacle-escalation.md` SHALL follow Execution details as a separate question; cancellation and a stop the user chose SHALL get no options.
 
@@ -511,12 +511,12 @@ The explore route `Plan - Unattended` SHALL export the first pending slice's sto
 
 ### Requirement: Direct Build - Unattended follows the Direct Build coordinator card
 
-The explore route `Direct Build - Unattended` SHALL export the first pending slice's stored block with `sai-state block <id> <change-name> --export --harness <claude|opencode>` and follow `sai/commands/explore/direct-build-coordinator.md` in the explore session with `--block-file` and `--block-hash`, as it follows `sai/commands/plan/coordinator.md` for Plan. The card SHALL be a goal-driven card with Goal, Start, run, Obstacles, and Close sections; it SHALL own the nine steps, the Step 2b suite gate, the Step 6c expert review checkpoint, the three guard windows, the run state, the Execute orders rule, resumption, and the terminal report; it SHALL dispatch only `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`; and it SHALL NOT load `sai/orchestration/command-runner.md`, `sai/orchestration/worker-core.md`, `bounded-recovery.md`, `stop-options.md`, or `unattended-runtime-recovery.md`. Obstacles SHALL follow `sai/policies/obstacle-escalation.md` with one budget of 3 attempts per step, named `step-1`, `step-2`, `step-2b`, `step-3` through `step-8`, `step-6c` included. `sai/commands/explore/steps/pipeline-direct-build.md` SHALL keep only what is explore's own: the delegated write-scope exception, ordered slice selection, the dispatchable-blocks rule, the stored-block export, the fetch of the card with its arguments, the `--no-specs` POC profile, the slice-machine emits, the route projection, and the slice completion transition. On `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED`, explore SHALL dispatch nothing and escalate under the obstacle policy with options that include retrying the export and re-emitting the block (`--amend` for one pending or stopped slice). The `--no-specs` POC profile SHALL run only the card's Step 1 and Step 2 and SHALL spend no recovery attempt.
+The explore route `Direct Build - Unattended` SHALL export the first pending slice's stored block with `sai-state block <id> <change-name> --export --harness <claude|opencode>` and follow `sai/commands/explore/direct-build-coordinator.md` in the explore session with `--block-file` and `--block-hash`, as it follows `sai/commands/plan/coordinator.md` for Plan. The card SHALL be a goal-driven card with Goal, Start, run, Obstacles, and Close sections; it SHALL own the nine steps, the Step 2b suite gate, the Step 6c expert checkpoint, the three guard windows, the run state, the Execute orders rule, resumption, and the terminal report; it SHALL dispatch only `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`; and it SHALL NOT load `sai/orchestration/command-runner.md`, `sai/orchestration/worker-core.md`, `bounded-recovery.md`, `stop-options.md`, or `unattended-runtime-recovery.md`. Obstacles SHALL follow `sai/policies/obstacle-escalation.md` with one budget of 3 attempts per step, named `step-1`, `step-2`, `step-2b`, `step-3` through `step-8`, `step-6c` included. `sai/commands/explore/steps/pipeline-direct-build.md` SHALL keep only what is explore's own: the delegated write-scope exception, ordered slice selection, the dispatchable-blocks rule, the stored-block export, the fetch of the card with its arguments, the `--no-specs` POC profile, the slice-machine emits, the route projection, and the slice completion transition. On `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED`, explore SHALL dispatch nothing and escalate under the obstacle policy with options that include retrying the export and re-emitting the block (`--amend` for one pending or stopped slice). The `--no-specs` POC profile SHALL run only the card's Step 1 and Step 2 and SHALL spend no recovery attempt.
 
 #### Scenario: Direct Build route follows the card
 
 - **WHEN** the user selects `Direct Build - Unattended` for a dispatchable slice
-- **THEN** explore exports the slice's block and follows `sai/commands/explore/direct-build-coordinator.md` with the block reference, and the card dispatches the Direct Build workers, the expert reviewer included when Step 6c runs
+- **THEN** explore exports the slice's block and follows `sai/commands/explore/direct-build-coordinator.md` with the block reference, and the card dispatches the Direct Build workers, the expert agent included when Step 6c runs
 
 #### Scenario: The card carries no legacy orchestration
 
@@ -554,7 +554,7 @@ The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for
 
 #### Scenario: The reviewer binding is fetched before the step-2c dispatch
 
-- **WHEN** the Direct Build route reaches its `step-6c` expert review checkpoint
+- **WHEN** the Direct Build route reaches its `step-6c` expert checkpoint
 - **THEN** `sai/policies/expert.md` fetches `@sai/orchestration/workers/bindings/expert-worker.md` and uses it before creating `sai-expert-worker`
 
 #### Scenario: The wrappers and body preload no worker binding
@@ -590,19 +590,19 @@ On Claude Code and opencode, `sai-explore` SHALL act only as the lifecycle coord
 
 ### Requirement: Direct Build loads rare coordinator branches at use
 
-The shared Direct Build coordinator SHALL load resume and expert-review instructions only when their respective branches are reached. The standalone `/sai-direct-build` entry SHALL continue to exclude parked-run resumption.
+The shared Direct Build coordinator SHALL load resume and expert agent instructions only when their respective branches are reached. The standalone `/sai-direct-build` entry SHALL continue to exclude parked-run resumption.
 
 #### Scenario: A parked explore slice resumes
 - **WHEN** the explore route reaches `resume-direct-build`
 - **THEN** the coordinator loads and follows the resume instructions before resuming the slice
 
-#### Scenario: Expert review is skipped
-- **WHEN** the resolved expert-review answer is `no`
-- **THEN** Step 6c records the checkpoint as skipped without loading the expert-review branch file
+#### Scenario: Expert agent is skipped
+- **WHEN** the resolved expert agent answer is `no`
+- **THEN** Step 6c records the checkpoint as skipped without loading the expert agent branch file
 
-#### Scenario: Expert review runs
-- **WHEN** the resolved expert-review answer is `auto` or `ask`
-- **THEN** the coordinator loads the expert-review branch file before creating its review worker
+#### Scenario: Expert agent runs
+- **WHEN** the resolved expert agent answer is `auto` or `ask`
+- **THEN** the coordinator loads the expert agent branch file before creating its expert worker
 
 #### Scenario: A rare branch cannot be loaded
 - **WHEN** the required rare-branch file does not resolve

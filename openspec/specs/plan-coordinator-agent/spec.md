@@ -8,7 +8,7 @@ Define the routed `sai-plan-coordinator` agent that runs the `/sai-plan` coordin
 
 ### Requirement: The plan coordinator is a pinned worker-matrix role
 
-The worker matrix SHALL declare the role `plan-coordinator` with worker name `sai-plan-coordinator`, contract `sai/commands/plan/coordinator.md`, and binding stem `plan-coordinator`, and SHALL materialize one binding and one managed agent file for it on Claude Code and on opencode. The role SHALL be validated by position after the expert review role, and the manifest SHALL declare its Claude Code model and effort and its opencode model and variant as for every other role.
+The worker matrix SHALL declare the role `plan-coordinator` with worker name `sai-plan-coordinator`, contract `sai/commands/plan/coordinator.md`, and binding stem `plan-coordinator`, and SHALL materialize one binding and one managed agent file for it on Claude Code and on opencode. The role SHALL be validated by position after the expert agent role, and the manifest SHALL declare its Claude Code model and effort and its opencode model and variant as for every other role.
 
 #### Scenario: both harnesses materialize the coordinator
 

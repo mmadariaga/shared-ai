@@ -5,7 +5,7 @@ to change individual models, or **Load preset** to start from a subscription-spe
 mix. Both Claude Code
 and opencode support project-local overrides. See
 [model selection and presets](../README.md#models) for the quick guide.
-Language, backlog, pull request, expert review, telemetry, and cache warming settings, which are not
+Language, backlog, pull request, expert agent, telemetry, and cache warming settings, which are not
 models, have their own entries in the same menu; see [project settings](project-settings.md).
 
 OpenCode model and variant discovery works without opening its interface first.
@@ -38,7 +38,7 @@ rather than treating model families and effort levels as one ordered scale.
 The recommended setup puts low-cost models on every role and an advanced model only
 on `sai-expert-worker`, the expert agent that takes ownership of
 the result at the end of explore, plan, and build (see the
-[cost strategy](../README.md#cheap-draft-expert-finish)). The distributed
+[cost strategy](../README.md#cheap-draft-expert-agent)). The distributed
 `[sai-default]-` presets and the shipped defaults of both harnesses follow it.
 
 ## Full opencode defaults

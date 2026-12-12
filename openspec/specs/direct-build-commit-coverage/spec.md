@@ -113,7 +113,7 @@ Each Direct Build stage SHALL end with one local temporary commit made by the co
 
 #### Scenario: Expert stage that changes nothing makes no commit
 
-- **WHEN** the expert review of a Direct Build run changes no file
+- **WHEN** the expert agent of a Direct Build run changes no file
 - **THEN** the coordinator makes no stage-two temporary commit
 
 #### Scenario: Archive result is squashed into the final commit

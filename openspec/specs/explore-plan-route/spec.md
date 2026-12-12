@@ -8,12 +8,12 @@ Define how the `/sai-explore` **Plan - Unattended** route runs the `/sai-plan` c
 
 ### Requirement: The route creates the plan coordinator as a routed subagent
 
-On a **Plan - Unattended** selection, explore SHALL export the slice's stored document, open a report directory, fetch the plan-coordinator binding, and create the `sai-plan-coordinator` agent through it. The creation dispatch SHALL carry only the ready prompt; the next message to that coordinator SHALL carry only `--document-file`, `--document-hash`, the resolved `--publish`, `--build-publish`, and `--expert-review`, and the `--report-dir` line. Explore SHALL pass nothing else.
+On a **Plan - Unattended** selection, explore SHALL export the slice's stored document, open a report directory, fetch the plan-coordinator binding, and create the `sai-plan-coordinator` agent through it. The creation dispatch SHALL carry only the ready prompt; the next message to that coordinator SHALL carry only `--document-file`, `--document-hash`, the resolved `--publish`, `--build-publish`, and `--expert`, and the `--report-dir` line. Explore SHALL pass nothing else.
 
 #### Scenario: the coordinator receives only the document and the resolved answers
 
 - **WHEN** explore dispatches a **Plan - Unattended** run for a slice
-- **THEN** the coordinator's task message carries the exported document file and hash, the publication answer, the build hint value, the expert review answer, and its report directory line, and carries no exploration conversation
+- **THEN** the coordinator's task message carries the exported document file and hash, the publication answer, the build hint value, the expert agent answer, and its report directory line, and carries no exploration conversation
 
 #### Scenario: the export fails before any dispatch
 

@@ -95,16 +95,16 @@ function validateWarming(value) {
   return null;
 }
 
-// The `expertReview.*` keys: the expert review mode of the command that owns
+// The `expert.*` keys: the expert agent mode of the command that owns
 // each key. `no`, `auto`, and `ask` are all real values, so a key with `askIsValue` keeps
 // `ask` as its value instead of reading it as the absence marker.
-const EXPERT_REVIEW_COMMANDS = ['explore', 'plan', 'build', 'deepReview'];
-const EXPERT_REVIEW_MODES = ['no', 'auto', 'ask'];
-const expertReviewMode = value => (typeof value === 'string' && EXPERT_REVIEW_MODES.includes(value.trim().toLowerCase())
+const EXPERT_COMMANDS = ['explore', 'plan', 'build', 'deepReview'];
+const EXPERT_MODES = ['no', 'auto', 'ask'];
+const expertMode = value => (typeof value === 'string' && EXPERT_MODES.includes(value.trim().toLowerCase())
   ? null
   : 'must be no, auto, or ask');
 // Splits a camel-case key into words: `deepReview` reads as `Deep review`.
-const expertReviewLabel = command => {
+const expertLabel = command => {
   const words = command.replace(/([A-Z])/g, ' $1').toLowerCase().trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
@@ -192,14 +192,14 @@ const CATALOGUE = {
     absent: 'off',
     fallback: 'it reads as false and every publication approval is asked',
   },
-  // The expert review mode of `/sai-explore`, `/sai-plan`, and `/sai-build`.
+  // The expert agent mode of `/sai-explore`, `/sai-plan`, and `/sai-build`.
   // A real `ask` value (`askIsValue`) makes a configured ask mode distinguishable from an
   // unset key; an absent key keeps the command's current behavior (E1, E2).
-  ...Object.fromEntries(EXPERT_REVIEW_COMMANDS.map(command => [`expertReview.${command}`, {
-    validate: expertReviewMode,
+  ...Object.fromEntries(EXPERT_COMMANDS.map(command => [`expert.${command}`, {
+    validate: expertMode,
     normalize: value => value.trim().toLowerCase(),
     askIsValue: true,
-    label: expertReviewLabel(command),
+    label: expertLabel(command),
     absent: 'Ask me before running (default)',
     fallback: 'the command behaves as if the key were absent',
   }])),

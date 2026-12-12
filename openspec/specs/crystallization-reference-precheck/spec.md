@@ -65,7 +65,7 @@ The precheck SHALL find a dotted `Class.Method` name when the repository contain
 
 ### Requirement: Each content amendment of a document is checked again
 
-Every amendment that stores new content of a change document SHALL run the reference precheck on that version before the version is shown again: the expert review amendment and the single-slice amendment of the route selector. The origin amendments of the backlog origin transport change only metadata and SHALL NOT run the precheck, so they stay `metadata` amendments and keep the route authorization.
+Every amendment that stores new content of a change document SHALL run the reference precheck on that version before the version is shown again: the expert agent amendment and the single-slice amendment of the route selector. The origin amendments of the backlog origin transport change only metadata and SHALL NOT run the precheck, so they stay `metadata` amendments and keep the route authorization.
 
 #### Scenario: Amended document is checked before it is shown
 

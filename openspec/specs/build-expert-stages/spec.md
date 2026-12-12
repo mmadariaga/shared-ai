@@ -1,4 +1,4 @@
-# build-expert-review-stages Specification
+# build-expert-stages Specification
 
 ## Purpose
 
@@ -8,16 +8,16 @@ TBD - created by archiving change build-expert-and-review-worker-patch. Update P
 
 ### Requirement: Expert and review stages run only for an auto or ask answer
 
-The `/sai-build` coordinator SHALL run the expert stage and the review stage only when the expert review answer is `auto` or `ask`, after segment 1 completed and before the final verification. With the answer `no`, the build SHALL go straight from segment 1 to the final verification.
+The `/sai-build` coordinator SHALL run the expert stage and the review stage only when the expert agent answer is `auto` or `ask`, after segment 1 completed and before the final verification. With the answer `no`, the build SHALL go straight from segment 1 to the final verification.
 
 #### Scenario: Answer no skips both stages
 
-- **WHEN** the expert review answer is `no`
+- **WHEN** the expert agent answer is `no`
 - **THEN** no stage runs and the build proceeds to the final verification
 
 #### Scenario: Answer auto runs the expert stage before the review stage
 
-- **WHEN** the expert review answer is `auto` and segment 1 completed
+- **WHEN** the expert agent answer is `auto` and segment 1 completed
 - **THEN** the expert stage runs first, the review stage runs after it has closed, and the final verification follows both
 
 ### Requirement: Expert changes are relayed to the build worker as one list
@@ -31,7 +31,7 @@ The expert stage SHALL relay the expert's changes to the build worker of segment
 
 ### Requirement: The build worker stays alive for the expert stage
 
-When the expert review answer is `auto` or `ask`, segment 1 SHALL keep its build worker alive instead of disposing it at the end of segment 1, and the coordinator SHALL dispose that worker when the expert stage closes.
+When the expert agent answer is `auto` or `ask`, segment 1 SHALL keep its build worker alive instead of disposing it at the end of segment 1, and the coordinator SHALL dispose that worker when the expert stage closes.
 
 #### Scenario: Build worker survives segment 1
 
@@ -54,16 +54,16 @@ The expert stage SHALL run at most three feedback rounds with the build worker, 
 
 ### Requirement: The ask answer asks the user once per stage
 
-With the expert review answer `ask`, the coordinator SHALL ask the user one question for a stage when that stage ends its feedback rounds with a disagreement still open, asking whether to keep or revert it, and a revert SHALL go back to the owner, which undoes it by editing the file. With the answer `auto`, the expert SHALL decide alone and the coordinator SHALL ask nothing.
+With the expert agent answer `ask`, the coordinator SHALL ask the user one question for a stage when that stage ends its feedback rounds with a disagreement still open, asking whether to keep or revert it, and a revert SHALL go back to the owner, which undoes it by editing the file. With the answer `auto`, the expert SHALL decide alone and the coordinator SHALL ask nothing.
 
 #### Scenario: Open disagreement under ask is put to the user
 
-- **WHEN** the expert review answer is `ask` and a stage ends its third round with a disagreement still open
+- **WHEN** the expert agent answer is `ask` and a stage ends its third round with a disagreement still open
 - **THEN** the user is asked once whether to keep or revert that disagreement
 
 #### Scenario: Auto asks nothing
 
-- **WHEN** the expert review answer is `auto` and a stage ends with a disagreement still open
+- **WHEN** the expert agent answer is `auto` and a stage ends with a disagreement still open
 - **THEN** the coordinator asks the user nothing
 
 ### Requirement: A stage that changes nothing closes without a commit
@@ -127,16 +127,16 @@ When the expert stage relays its first expert-change list, the coordinator SHALL
 
 ### Requirement: The build state survives a stopped run
 
-The coordinator SHALL record the run base, the last temporary commit, the build directory with its dirty baseline, and the handled stages in `implement-run@1`, in fields that survive a fresh start of the implement run. A retry SHALL reuse the recorded run base, SHALL skip the stages when they are recorded as handled, and SHALL start over, saying so, when the run base is no longer an ancestor of `HEAD` or `HEAD` moved after the stages closed. The composing command owns these fields and the `expert_review` answer, so `implement-run@1` SHALL accept them in every stage of the implement run: an idle session before the implement segment's first `start` (`/sai-deep-review` records them at Start, segments before its implement segment), a running or completed run, and a stopped one that a rerun takes up. The publication answer SHALL keep needing a running or completed run.
+The coordinator SHALL record the run base, the last temporary commit, the build directory with its dirty baseline, and the handled stages in `implement-run@1`, in fields that survive a fresh start of the implement run. A retry SHALL reuse the recorded run base, SHALL skip the stages when they are recorded as handled, and SHALL start over, saying so, when the run base is no longer an ancestor of `HEAD` or `HEAD` moved after the stages closed. The composing command owns these fields and the `expert_answer` answer, so `implement-run@1` SHALL accept them in every stage of the implement run: an idle session before the implement segment's first `start` (`/sai-deep-review` records them at Start, segments before its implement segment), a running or completed run, and a stopped one that a rerun takes up. The publication answer SHALL keep needing a running or completed run.
 
 #### Scenario: Deep review records its build state before its implement segment starts
 
-- **WHEN** `/sai-deep-review` emits `expert_review`, `build_base`, `build_dir`, and `build_head` on an `implement-run@1` session that no `start` has opened yet
+- **WHEN** `/sai-deep-review` emits `expert_answer`, `build_base`, `build_dir`, and `build_head` on an `implement-run@1` session that no `start` has opened yet
 - **THEN** the machine records each of them, the session stays idle, and the build fields survive the `start` of the implement segment
 
 ### Requirement: The build state names its owning command
 
-`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included. Before any question and whatever its arguments, `/sai-build` SHALL read the session; a `build_owner` of `deep-review` SHALL first ask whether to discard that state; a `discard` answer SHALL first restore every recorded `swap` (a failed restore ends the run), SHALL close a running or escalated implement run with outcome `stopped`, SHALL remove the discarded run's directories, emit `build_reset`, read the session again, take neither the recorded `expert_review` nor `publication` answer of the discarded run, and start a new build that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or a run that cannot ask SHALL end the run, writing nothing, with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.`
+`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included. Before any question and whatever its arguments, `/sai-build` SHALL read the session; a `build_owner` of `deep-review` SHALL first ask whether to discard that state; a `discard` answer SHALL first restore every recorded `swap` (a failed restore ends the run), SHALL close a running or escalated implement run with outcome `stopped`, SHALL remove the discarded run's directories, emit `build_reset`, read the session again, take neither the recorded `expert_answer` nor `publication` answer of the discarded run, and start a new build that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or a run that cannot ask SHALL end the run, writing nothing, with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.`
 
 #### Scenario: An interrupted deep review blocks a build of the same change
 

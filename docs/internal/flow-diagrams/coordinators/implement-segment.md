@@ -27,7 +27,7 @@ the calling command's final verification does.
 flowchart TD
     subgraph ST["coordinator.md (52.6k) › § Start"]
         S1>"1. prereqs-check.md (1.9k) · prereqs-paths.md (0.8k)"]
-        S1 --> S2["2. Drop --fast-track · take --parent-branch ·<br/>ignore --expert-review · resolve the change name"]
+        S1 --> S2["2. Drop --fast-track · take --parent-branch ·<br/>ignore --expert · resolve the change name"]
         S2 -->|"bad --parent-branch, or no / several changes with tasks.md"| END2["🔗 Cannot start /sai-build: … (end, nothing written)"]
         S2 --> S3>"3. Startable? proposal + tasks + specs or skip_specs ·<br/>file-manifest.js format: plan format with plan tests"]
         S3 -->|no| END["Cannot start …: missing items or plan format (end, nothing written)"]

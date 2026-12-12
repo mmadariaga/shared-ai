@@ -76,7 +76,7 @@ prefixed `Inferred:` rather than presented as observed behavior.
 ## Findings the run fixes
 
 After the audits, `/sai-deep-review` runs an **Assessment pass**. Under an expert
-review answer of `auto` or `ask` the expert performs it; under `no`
+agent answer of `auto` or `ask` the expert performs it; under `no`
 the coordinator does. With `ask`, you are asked once after the pass whether to keep
 the expert's exclusions. The pass judges each fixable finding of `review.md` and of the reports of
 the audits that finished in this run, and either leaves it to fix or appends
@@ -94,8 +94,8 @@ When every fixable finding is excluded, no fix runs.
 Otherwise the implement segment fixes the findings left to fix through
 RED → GREEN, reviews each step, makes a temporary commit per step (never a push),
 and appends ` (FIXED)` to each resolved finding heading in the same commit. Under
-`auto` or `ask` the expert then reviews those fixes in an expert stage of at most
-three feedback rounds. The final verification runs the full suite once, when the
+`auto` or `ask` the expert then takes over those fixes and corrects them in an
+expert stage of at most three feedback rounds. The final verification runs the full suite once, when the
 run changed a production file. Finding bodies and the
 original tally remain unchanged. The implement segment acts only on **open** findings that carry no excluded mark. Regenerating a report
 replaces its findings and marks, so the next review checks the current code afresh.

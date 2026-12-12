@@ -255,12 +255,12 @@ test('implement-run@1 carries the publication answer of /sai-build: recorded, re
   assert.equal(withWorker.run.publication, 'yes', 'the other events leave the answer alone');
   const closed = machine.transition(yes.state, { kind: 'close', outcome: 'completed' });
   assert.equal(closed.run.publication, 'yes');
-  const checkpoint = machine.transition(closed.state, { kind: 'expert_review_checkpoint', value: 'done' });
+  const checkpoint = machine.transition(closed.state, { kind: 'expert_checkpoint', value: 'done' });
   assert.equal(checkpoint.rejected, undefined, '/sai-build records its checkpoint after the segment closed its run');
-  assert.equal(checkpoint.run.expert_review_checkpoint, 'done');
+  assert.equal(checkpoint.run.expert_checkpoint, 'done');
   const stopped = machine.transition(yes.state, { kind: 'close', outcome: 'stopped' });
   assert.equal(machine.transition(stopped.state, { kind: 'publication', value: 'no' }).rejected, 'run is not running', 'a stopped run takes no publication answer');
-  assert.equal(machine.transition(stopped.state, { kind: 'expert_review_checkpoint', value: 'done' }).run.expert_review_checkpoint, 'done', 'the composing command records its checkpoint over a stopped segment');
+  assert.equal(machine.transition(stopped.state, { kind: 'expert_checkpoint', value: 'done' }).run.expert_checkpoint, 'done', 'the composing command records its checkpoint over a stopped segment');
   const carried = machine.transition(closed.state, { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-2c3d' });
   assert.equal(carried.run.status, 'running');
   assert.equal(carried.run.publication, '', 'a completed run starts fresh, so /sai-build records the answer again in segment 3');
@@ -297,7 +297,7 @@ test('implement-run@1 keeps the /sai-build run base, last temporary commit, dire
     { kind: 'build_dir', dir: '/tmp/claude-1000/sai/build-demo-1a2b' },
     { kind: 'close', outcome: 'completed' },
     { kind: 'build_head', commit: head },
-    { kind: 'expert_review_checkpoint', value: 'done' },
+    { kind: 'expert_checkpoint', value: 'done' },
     { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-3c4d' },
   );
   assert.equal(recorded.state.stage, 'running');
@@ -305,14 +305,14 @@ test('implement-run@1 keeps the /sai-build run base, last temporary commit, dire
   assert.equal(recorded.run.build_base, base);
   assert.equal(recorded.run.build_head, head);
   assert.equal(recorded.run.build_dir, '/tmp/claude-1000/sai/build-demo-1a2b');
-  assert.equal(recorded.run.expert_review_checkpoint, 'done');
+  assert.equal(recorded.run.expert_checkpoint, 'done');
   assert.deepEqual(recorded.state.committed, []);
 
   const reset = machine.transition(recorded.state, { kind: 'build_reset' });
   assert.equal(reset.run.build_base, '');
   assert.equal(reset.run.build_head, '');
   assert.equal(reset.run.build_dir, '');
-  assert.equal(reset.run.expert_review_checkpoint, '');
+  assert.equal(reset.run.expert_checkpoint, '');
 });
 
 test('implement-run@1 records the composing command that owns the build fields, keeps it across a fresh run, and drops it on build_reset', () => {
@@ -336,14 +336,14 @@ test('/sai-deep-review records its answer and build state before its implement s
   const base = 'a'.repeat(40);
   const head = 'b'.repeat(40);
   const idle = run(
-    { kind: 'expert_review', value: 'auto' },
+    { kind: 'expert_answer', value: 'auto' },
     { kind: 'build_base', commit: base },
     { kind: 'build_dir', dir: '/tmp/claude-1000/sai/build-demo-1a2b' },
     { kind: 'build_head', commit: head },
   );
   assert.equal(idle.rejected, undefined);
   assert.equal(idle.state.stage, 'idle', 'recording the composing command state starts no implement run');
-  assert.equal(idle.run.expert_review, 'auto', 'a rerun reads the answer before the implement segment ran');
+  assert.equal(idle.run.expert_answer, 'auto', 'a rerun reads the answer before the implement segment ran');
   assert.equal(idle.run.build_base, base);
   assert.equal(idle.run.build_head, head);
 
@@ -352,7 +352,7 @@ test('/sai-deep-review records its answer and build state before its implement s
   assert.equal(started.run.build_base, base, 'the squash base survives the start of the implement segment');
   assert.equal(started.run.build_head, head);
   assert.equal(started.run.build_dir, '/tmp/claude-1000/sai/build-demo-1a2b');
-  assert.equal(started.run.expert_review, '', 'a fresh implement run resets the answer, which the composing command records again');
+  assert.equal(started.run.expert_answer, '', 'a fresh implement run resets the answer, which the composing command records again');
 
   const stopped = machine.transition(started.state, { kind: 'close', outcome: 'stopped' });
   const rerun = machine.transition(stopped.state, { kind: 'build_head', commit: 'c'.repeat(40) });

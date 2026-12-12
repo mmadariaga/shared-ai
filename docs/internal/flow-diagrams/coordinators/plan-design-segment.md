@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 148.3k; with every on-demand file: 158.1k. |
+| Size | Always loaded: 148.4k; with every on-demand file: 158.2k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -22,7 +22,7 @@ Invoking the segment approves the specs. No review round and no commit.
 ```mermaid
 flowchart TD
     subgraph ST["design/coordinator.md (15.5k) › § Start"]
-        S1["1. Drop --fast-track / --supervised / --expert-review"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
+        S1["1. Drop --fast-track / --supervised / --expert"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
         S2 -->|"none or several"| STOP2["🔗 Cannot start /sai-plan: … (end, nothing written)"]
         S2 --> S3{"3. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
@@ -67,7 +67,7 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 148.3k; with every on-demand file: 158.1k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 148.4k; with every on-demand file: 158.2k.
 
 Raw `fetch.js` output:
 
@@ -84,7 +84,7 @@ sai/commands/design/coordinator.md  (15.5k)
   sai/policies/cache-warming.md  (27.3k)
   sai/policies/stage-machine-steps.md  (5.6k)
     sai/policies/stage-machine.md  (12.5k)
-  sai/commands/plan/cycle.md  (19.5k)
+  sai/commands/plan/cycle.md  (19.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/orchestration/workers/bindings/design-worker.md  (2.6k)
@@ -108,7 +108,7 @@ flowchart LR
         N8["policies/cache-warming.md (27.3k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (19.6k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]

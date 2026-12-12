@@ -209,6 +209,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0161 — In-memory authoritative conversation snapshots](./0161-in-memory-authoritative-conversation-snapshots.md)
 - [0162 — `received_at` is the CLI response clock; verdicts are timeless](./0162-received-at-is-the-cli-response-clock.md) — **Amends** 0140, **Amends** 0141
 - [0163 — The learnings file is coordinator-owned and promoted at every closing report](./0163-learnings-file-is-coordinator-owned-and-promoted-at-every-closing-report.md) — **Amends** 0155
+- [0166 — The expert feature is named "Expert agent" and the old names are removed](./0166-expert-agent-rename-and-clean-break.md) — Refs adr:0264
 
 ### Fetch resolution & path conventions
 
@@ -311,6 +312,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 | [0164](./0164-project-settings-answer-the-overview-language-gate-read-only.md) | amends | [0123c](./0123c-invocation-scoped-overview-language-selection.md) |
 | [0165](./0165-overview-language-option-and-setting-are-retired.md) | supersedes | [0164](./0164-project-settings-answer-the-overview-language-gate-read-only.md) |
 | [0165](./0165-overview-language-option-and-setting-are-retired.md) | supersedes | [0123c](./0123c-invocation-scoped-overview-language-selection.md) |
+| [0166](./0166-expert-agent-rename-and-clean-break.md) | refs | [adr:0264](../adr/0264-expert-worker-owns-finishing-a-draft.md) |
 
 | [0160](./0160-multi-dispatcher-phases-validate-at-the-worker.md) | refs | [adr:0048](../adr/0048-single-source-fast-track-parse-in-body-file.md) |
 

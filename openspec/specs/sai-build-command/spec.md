@@ -35,7 +35,7 @@ A blocked, stopped, or failed segment SHALL end the run without starting any lat
 
 ### Requirement: Build is a routed composition coordinator with expert and review stages
 
-The `/sai-build` command SHALL use one ordinary routed coordinator card and the shared chained composition contract. Its implementation segment (`/sai-3-implement`) SHALL run at position 0, followed by the expert stage and the review stage of `build-expert-review-stages` and then the final verification. It SHALL not use explore supervision, conversation-held dispatch state, a new orchestration primitive, or a build-only design approval gate.
+The `/sai-build` command SHALL use one ordinary routed coordinator card and the shared chained composition contract. Its implementation segment (`/sai-3-implement`) SHALL run at position 0, followed by the expert stage and the review stage of `build-expert-stages` and then the final verification. It SHALL not use explore supervision, conversation-held dispatch state, a new orchestration primitive, or a build-only design approval gate.
 
 #### Scenario: Build card declares implement then the stages
 
@@ -57,7 +57,7 @@ Re-entry after interruption or partial fixing SHALL start at the implementation 
 
 #### Scenario: Completed re-entry continues into the stages
 - **WHEN** the implementation segment of a re-run over a partly implemented change ends completed
-- **THEN** build continues with the expert and review stages, or with the final verification when the expert review answer is `no`
+- **THEN** build continues with the expert and review stages, or with the final verification when the expert agent answer is `no`
 
 #### Scenario: Incomplete re-entry blocks later work
 - **WHEN** the implementation segment of a re-run ends failed or blocked
@@ -101,7 +101,7 @@ When an obstacle of an implementation segment exhausts its three attempts, the i
 
 ### Requirement: Build final navigation closes the run
 
-When the run completes, build SHALL print the report of each segment and stage that ran, or that no stage ran when the expert review answer is `no`, then the archive hint, and end with exactly `Build done.`. It SHALL run no audit, SHALL print no recommended audits block, and SHALL NOT chain another segment. The resolved change name SHALL replace `{name}` wherever it appears.
+When the run completes, build SHALL print the report of each segment and stage that ran, or that no stage ran when the expert agent answer is `no`, then the archive hint, and end with exactly `Build done.`. It SHALL run no audit, SHALL print no recommended audits block, and SHALL NOT chain another segment. The resolved change name SHALL replace `{name}` wherever it appears.
 
 #### Scenario: Successful build closes after the stages
 
@@ -125,7 +125,7 @@ When the run completes, build SHALL print the report of each segment and stage t
 
 #### Scenario: No-stage close reports that no stage ran
 
-- **WHEN** the expert review answer is `no` and no stage runs
+- **WHEN** the expert agent answer is `no` and no stage runs
 - **THEN** the close prints that no stage ran, and the archive hint follows only the final commit
 
 ### Requirement: Build close names the archive push value
@@ -163,7 +163,7 @@ A run whose final verification still failed after the expert's last round SHALL 
 
 ### Requirement: Change resolution is delegated to segment 1
 
-The coordinator SHALL pass one `arguments_value` string to segment 1: the change name, followed by `--parent-branch <branch>` when one was given and by `--expert-review no`. It SHALL resolve nothing itself: segment 1 resolves the change in its own Start step. Segment 1 SHALL NOT be re-entered through a wrapper, and no segment SHALL re-run the change picker once the change name is resolved.
+The coordinator SHALL pass one `arguments_value` string to segment 1: the change name, followed by `--parent-branch <branch>` when one was given and by `--expert no`. It SHALL resolve nothing itself: segment 1 resolves the change in its own Start step. Segment 1 SHALL NOT be re-entered through a wrapper, and no segment SHALL re-run the change picker once the change name is resolved.
 
 #### Scenario: Segment 1 receives one resolved name
 
@@ -172,4 +172,4 @@ The coordinator SHALL pass one `arguments_value` string to segment 1: the change
 
 #### Scenario: Segment 1 receives one argument value
 - **WHEN** `/sai-build` runs with a change name and `--parent-branch feature/x`
-- **THEN** segment 1 is invoked once with the change name, `--parent-branch feature/x`, and `--expert-review no` in one `arguments_value`, and no wrapper is entered again
+- **THEN** segment 1 is invoked once with the change name, `--parent-branch feature/x`, and `--expert no` in one `arguments_value`, and no wrapper is entered again

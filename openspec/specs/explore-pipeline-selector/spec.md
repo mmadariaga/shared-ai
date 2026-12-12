@@ -26,12 +26,12 @@ Selecting Plan - Unattended SHALL dispatch only the existing supervised sai-1 an
 
 ### Requirement: Preserve Direct Build (unattended) behavior
 
-Selecting Direct Build - Unattended SHALL preserve the direct implementation, functional-fix, suite-gate, backfill, expert-review, archive, and exactly-one-local-commit order. Its route identity SHALL be `direct-build-unattended`, and its panel projection SHALL contain only Build/Implement, Backfill, and Archive.
+Selecting Direct Build - Unattended SHALL preserve the direct implementation, functional-fix, suite-gate, backfill, expert agent, archive, and exactly-one-local-commit order. Its route identity SHALL be `direct-build-unattended`, and its panel projection SHALL contain only Build/Implement, Backfill, and Archive.
 
 #### Scenario: Build uses the existing closed flow
 
 - **WHEN** Direct Build - Unattended is selected for an eligible slice
-- **THEN** the existing Direct Build flow, now including the Step 6c expert review checkpoint after the backfill, remains authoritative without re-entering `/sai-build`.
+- **THEN** the existing Direct Build flow, now including the Step 6c expert checkpoint after the backfill, remains authoritative without re-entering `/sai-build`.
 
 ### Requirement: Preserve Manual and fast-track gates
 

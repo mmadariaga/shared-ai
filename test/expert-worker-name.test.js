@@ -1,6 +1,6 @@
 'use strict';
 
-// E8, I2: no live git-tracked file names the expert review worker by its old
+// E8, I2: no live git-tracked file names the expert agent worker by its old
 // name. The old names are built from their parts so this guard does not match
 // itself.
 
@@ -41,7 +41,7 @@ function liveText(relative, text) {
   return JSON.stringify(manifest);
 }
 
-test('no live tracked file names the expert review worker by its old name', () => {
+test('no live tracked file names the expert agent worker by its old name', () => {
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8' })
     .split('\0')
     .filter(Boolean)

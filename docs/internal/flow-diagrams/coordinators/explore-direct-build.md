@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 166.8k; with every on-demand file: 328.5k. |
+| Size | Always loaded: 166.8k; with every on-demand file: 329.3k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
-| Satellites | `direct-build-resume.md`, `direct-build-expert-review.md` (same folder) |
+| Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
 | Input | `--document-file <path>` + `--document-hash <sha256>` from `sai-state block --export` |
 | State machine | `direct-build-run@1` (beside `explore-slice@1`, same session id) |
@@ -20,7 +20,7 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 76.9k; with every on-demand file: 81.6k.
+**Prompts:** Always loaded: 76.9k; with every on-demand file: 82.2k.
 
 ```mermaid
 flowchart TD
@@ -29,12 +29,12 @@ flowchart TD
         N -->|new| INIT["<b>1.</b> Init run state, counters = 0"]
         INIT --> V{"<b>2.</b> Document file matches hash?"}
         V -->|yes| DIRS>"<b>3.</b> report dir + run dir<br/>(temp-root.js mkdtemp) → store start"]
-        DIRS --> ER["<b>3b.</b> Resolve expert review answer once"]
+        DIRS --> ER["<b>3b.</b> Resolve expert agent answer once"]
         ER --> BIND["<b>4.</b> Binding direct-build-worker.md (10.4k)<br/>ready prompt only"]
         BIND --> RDY{"event: ready?"}
     end
     N -.->|resume| RES
-    subgraph RSM["direct-build-resume.md (4.6k) › § Resume"]
+    subgraph RSM["direct-build-resume.md (5.3k) › § Resume"]
         RES["<b>1.</b> Recheck evidence · <b>2.</b> continue retained handles<br/><b>3.</b> deliver reports · <b>4.</b> No-effect check"]
     end
     V -->|no| FM["<b>§ Obstacles</b>: force majeure"]
@@ -81,7 +81,7 @@ flowchart TD
         NSQ -->|no| S6["<b>6. Backfill execution</b><br/>backfill writes the validated drafts"]
         NSQ -->|yes| S6N["<b>6. Backfill execution</b><br/>no worker, nothing written: references pass to Step 7"]
         S6 & S6N --> T1["<b>¶ Temporary commits</b>: stage one"]
-        T1 --> S6C[["🔗 <b>6c. Expert review</b> (section 3)"]]
+        T1 --> S6C[["🔗 <b>6c. Expert agent</b> (section 3)"]]
         S6C --> T2["<b>¶ Temporary commits</b>: stage two<br/>only if the expert changed files"]
         T2 --> S6D>"<b>6d. Final verification</b><br/>related tests + one full suite"]
         S6D --> S7>"<b>7. Archive preparation</b><br/>archive-plan.js plan"]
@@ -114,15 +114,15 @@ Step 1 assigns the linked issue through the
 > [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) ·
 > [budget-executor](../workers/budget-executor.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
 > [sai-archive-worker](../workers/sai-archive-worker.md) ·
-> [section 3](#3-expert-review-stage-step-6c)
+> [section 3](#3-expert-agent-stage-step-6c)
 
-## 3. Expert review stage (Step 6c)
+## 3. Expert agent stage (Step 6c)
 
 **Prompts:** Always loaded: 0.0k; with every on-demand file: 5.4k.
 
 ```mermaid
 flowchart TD
-    subgraph ER["direct-build-expert-review.md (5.4k)"]
+    subgraph ER["direct-build-expert.md (5.4k)"]
         WS["🔗 <b>§ Worker and scope</b><br/>sai-expert-worker"] --> FR["<b>1. First review</b><br/>expert corrects code and artifacts from base_sha"]
         FR --> DC{"<b>2. Diff check</b> + <b>¶ Test check</b><br/>within run paths?"}
         DC --> RL["<b>3. Relay</b><br/>expert-change list → same implementer"]
@@ -161,7 +161,7 @@ sequenceDiagram
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.4k)
         participant X as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
-        participant E as sai-expert-worker<br/>expert/worker.md (9.3k)
+        participant E as sai-expert-worker<br/>expert/worker.md (9.2k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
     end
     C->>I: ready prompt
@@ -202,12 +202,12 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.8k; with every on-demand file: 328.5k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.8k; with every on-demand file: 329.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.1k chars
+graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.9k chars
 sai/commands/explore/direct-build-coordinator.md  (66.5k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)
@@ -234,8 +234,8 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
   ? sai/policies/tool-results.md  (3.0k)
   ? sai/policies/test-execution.md  (15.4k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
-  ? sai/commands/explore/direct-build-resume.md  (4.6k)
-  ? sai/policies/expert.md  (27.3k)
+  ? sai/commands/explore/direct-build-resume.md  (5.3k)
+  ? sai/policies/expert.md  (27.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -246,7 +246,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
   ? sai/policies/backfill-draft-validation.md  (3.8k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
   ? sai/policies/decision-record-creation.md  (5.0k)
-  ? sai/commands/explore/direct-build-expert-review.md  (5.4k)
+  ? sai/commands/explore/direct-build-expert.md  (5.4k)
   ? sai/policies/change-telemetry.md  (15.9k)
   ? sai/commands/build/publication.md  (5.7k)
 ```
@@ -282,8 +282,8 @@ flowchart LR
         N23["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N24["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
         N25["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
-        N26["commands/explore/direct-build-resume.md (4.6k)<br/>resume a parked slice"]
-        N27["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N26["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
+        N27["policies/expert.md (27.4k)<br/>expert checkpoint"]
         N28["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N29["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N30["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -294,7 +294,7 @@ flowchart LR
         N35["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
         N36["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N37["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N38["commands/explore/direct-build-expert-review.md (5.4k)<br/>Step 6c expert stage"]
+        N38["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
         N39["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
         N40["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
