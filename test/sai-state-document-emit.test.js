@@ -66,7 +66,7 @@ function doc(name, { goal = 'Adds a thing.', problem = 'Because it is needed.', 
 }
 
 /** Write each document to its own transfer file and emit the set (or one amendment). */
-function emitSet(id, docs, { machine = MACHINE, amend = null, verdicts = [], extraArgs = [] } = {}) {
+function emitSet(id, docs, { machine = MACHINE, amend = null, verdicts = [], changeVerdicts = undefined, extraArgs = [] } = {}) {
   const { dir } = transfer.open('claude');
   try {
     const args = ['emit', id, machine];
@@ -76,14 +76,24 @@ function emitSet(id, docs, { machine = MACHINE, amend = null, verdicts = [], ext
       if (verdicts[index] !== undefined) args.push('--verdicts-file', transfer.put(dir, `verdicts-${index}.json`, JSON.stringify(verdicts[index])).path);
     });
     if (amend) args.push('--amend', amend);
+    if (changeVerdicts !== undefined) args.push('--change-verdicts-file', transfer.put(dir, 'change-verdicts.json', JSON.stringify(changeVerdicts)).path);
     return runCli([...args, ...extraArgs]);
   } finally {
     transfer.close(dir);
   }
 }
 
-function amendEmit(id, name, text, options = {}) {
-  return emitSet(id, [text], { ...options, amend: name });
+/**
+ * Emit one amendment. When the comparison returns hunks to judge, the amendment is emitted again with every
+ * hunk judged `judge` (default `content`); `judge: null` returns the first answer as it is.
+ */
+function amendEmit(id, name, text, { judge = 'content', ...options } = {}) {
+  const first = emitSet(id, [text], { ...options, amend: name });
+  if (judge === null || options.changeVerdicts !== undefined || first.exitCode !== 1) return first;
+  const body = JSON.parse(first.stdout);
+  if (body.reason !== 'AMEND_CHANGE_VERDICTS_REQUIRED') return first;
+  const changeVerdicts = { comparison_hash: body.comparison_hash, verdicts: body.hunks.map((hunk) => ({ hunk: hunk.id, verdict: judge })) };
+  return emitSet(id, [text], { ...options, amend: name, changeVerdicts });
 }
 
 function readSet(id) {
@@ -397,7 +407,7 @@ test('the amend response reports the amend kind: metadata for origin lines only,
     const metadata = amendEmit(id, 'slice-a', doc('slice-a', { origin: ORIGIN }));
     assert.equal(metadata.exitCode, 0, metadata.stderr);
     assert.equal(JSON.parse(metadata.stdout).amend_kind, 'metadata');
-    const content = amendEmit(id, 'slice-a', doc('slice-a', { origin: ORIGIN, goal: 'Adds another thing.' }));
+    const content = amendEmit(id, 'slice-a', doc('slice-a', { origin: ORIGIN, goal: 'Adds another thing.' }), { judge: 'content' });
     assert.equal(JSON.parse(content.stdout).amend_kind, 'content');
   } finally {
     cleanup(id);
@@ -450,7 +460,7 @@ test('document emit: a multi-slice set records every name in dependency order', 
   }
 });
 
-test('document emit: the verdict projects no change name, and only the pending list of the run view carries them', () => {
+test('document emit: the verdict projects no change name, and only the set, active, and pending fields of the run view carry them', () => {
   const id = spawnSession('doc-wire');
   try {
     const result = emitSet(id, [doc('secret-name')]);
@@ -458,7 +468,9 @@ test('document emit: the verdict projects no change name, and only the pending l
     const json = JSON.parse(result.stdout);
     assert.doesNotMatch(JSON.stringify(json.validation), /secret-name/);
     assert.deepEqual(json.run.pending, ['secret-name']);
-    const { pending, ...rest } = json.run;
+    assert.deepEqual(json.run.set, ['secret-name']);
+    assert.equal(json.run.active, null);
+    const { pending, set, active, ...rest } = json.run;
     assert.doesNotMatch(JSON.stringify(rest), /secret-name/);
     assert.equal(json.validation.names, undefined);
     assert.equal(json.validation.documents[0].name, undefined);
@@ -778,7 +790,7 @@ test('amend: a content amendment of a stopped slice drops its cursor and present
     assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
     parkSlice(id);
     const amended = doc('slice-a', { goal: 'Adds the corrected thing.' });
-    const result = amendEmit(id, 'slice-a', amended);
+    const result = amendEmit(id, 'slice-a', amended, { judge: 'content' });
     assert.equal(result.exitCode, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).amend_kind, 'content');
     assert.deepEqual(readState(id).parked, {});
@@ -916,6 +928,79 @@ test('document emit: a slice set whose documents do not each cover every impleme
     const problems = JSON.parse(result.stdout).validation.violations.map((entry) => entry.problem);
     assert.deepEqual(problems, ['IMPLEMENTATION_ITEM_NOT_COVERED', 'IMPLEMENTATION_ITEM_NOT_COVERED']);
     assert.equal(readSet(id), null);
+  } finally {
+    cleanup(id);
+  }
+});
+
+test('amend: hunks without change verdicts answer AMEND_CHANGE_VERDICTS_REQUIRED and record nothing', () => {
+  const id = spawnSession('doc-amend-verdicts-required');
+  try {
+    const original = doc('slice-a');
+    assert.equal(emitSet(id, [original]).exitCode, 0);
+    const before = fs.readFileSync(sessionFile(id), 'utf8');
+    const amended = doc('slice-a', { goal: 'Adds a Thing.' });
+    const result = amendEmit(id, 'slice-a', amended, { judge: null });
+    assert.equal(result.exitCode, 1);
+    const body = JSON.parse(result.stdout);
+    assert.equal(body.error, 'INVALID_EVENT');
+    assert.equal(body.reason, 'AMEND_CHANGE_VERDICTS_REQUIRED');
+    assert.deepEqual(body.hunks, [{ id: 'h1', field: 'Goal', stored: 'thing.', amended: 'Thing.', before: 'Adds a', after: '' }]);
+    assert.match(body.comparison_hash, /^[0-9a-f]{64}$/);
+    assert.equal(body.validation.ok, true);
+    assert.equal(fs.readFileSync(sessionFile(id), 'utf8'), before, 'the session file is untouched');
+
+    const invalid = amendEmit(id, 'slice-a', amended, { changeVerdicts: { comparison_hash: '0'.repeat(64), verdicts: [{ hunk: 'h1', verdict: 'typographic' }] } });
+    assert.equal(invalid.exitCode, 1);
+    assert.equal(JSON.parse(invalid.stdout).reason, 'AMEND_CHANGE_VERDICTS_INVALID');
+    assert.match(JSON.parse(invalid.stdout).detail, /comparison_hash/);
+    assert.equal(fs.readFileSync(sessionFile(id), 'utf8'), before);
+
+    const typographic = amendEmit(id, 'slice-a', amended, { changeVerdicts: { comparison_hash: body.comparison_hash, verdicts: [{ hunk: 'h1', verdict: 'typographic' }] } });
+    assert.equal(typographic.exitCode, 0, typographic.stderr);
+    assert.equal(JSON.parse(typographic.stdout).amend_kind, 'metadata');
+    assert.equal(readStoredDocuments(id)['slice-a'].text, amended);
+  } finally {
+    cleanup(id);
+  }
+});
+
+test('amend: one content verdict among typographic ones makes the amendment content', () => {
+  const id = spawnSession('doc-amend-verdicts-content');
+  try {
+    assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
+    const amended = doc('slice-a', { goal: 'Adds a Thing.', problem: 'Because it is not needed.' });
+    const pending = JSON.parse(amendEmit(id, 'slice-a', amended, { judge: null }).stdout);
+    assert.deepEqual(pending.hunks.map((hunk) => [hunk.id, hunk.field]), [['h1', 'Problem'], ['h2', 'Goal']]);
+    const changeVerdicts = { comparison_hash: pending.comparison_hash, verdicts: [{ hunk: 'h1', verdict: 'content' }, { hunk: 'h2', verdict: 'typographic' }] };
+    const result = amendEmit(id, 'slice-a', amended, { changeVerdicts });
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).amend_kind, 'content');
+  } finally {
+    cleanup(id);
+  }
+});
+
+test('emit: --change-verdicts-file is accepted only with --amend', () => {
+  const id = spawnSession('doc-change-verdicts-usage');
+  try {
+    const result = emitSet(id, [doc('slice-a')], { changeVerdicts: { comparison_hash: '0'.repeat(64), verdicts: [] } });
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /only with --amend/);
+  } finally {
+    cleanup(id);
+  }
+});
+
+test('the archive complete of a slice carries the continuation field in the CLI response', () => {
+  const id = spawnSession('doc-archive-continuation');
+  try {
+    assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
+    slice(id, 'route-choice');
+    slice(id, 'direct-build');
+    let last;
+    for (let i = 0; i < 3; i++) last = slice(id, 'complete');
+    assert.equal(last.continuation, 'set_complete');
   } finally {
     cleanup(id);
   }

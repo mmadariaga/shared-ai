@@ -7,7 +7,7 @@ const { extractInputFile, readInput } = require('./input-reader');
 const { readRequest, normalizeRequestText } = require('./yaml-subset');
 const projectSettings = require('./project-settings');
 const usageKit = require('./usage');
-const OPERATIONS = ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'propose-assignment', 'assign', 'verify-assignment'];
+const OPERATIONS = ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'inspect-assignment-set', 'propose-assignment', 'assign', 'verify-assignment'];
 
 const TB = 'node sai/tools/to-backlog.js';
 
@@ -52,6 +52,12 @@ const DOCUMENT_EXAMPLE = {
   document_file: '/absolute/document.md',
   document_hash: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
 };
+// The set inspection derives its references from the documents, so a caller cannot leave one out.
+const ASSIGNMENT_SET_NOTE = [
+  'Each document\'s `Backlog origin:` line is its linked reference; a document without one is listed in `unlinked`. Each reference, and `origin` when given, is resolved to its provider like `resolve-origin` and inspected with `inspect-assignment`, all in this one call.',
+  'Result: {"status": "complete", "form": "concrete|intent|omit-keep", "issues": [{"change_name": "<name>|null", "reference": "<url>", "status": "complete|failed", "actor": "<id>|null", "assignees": ["<id>"]|null, "parent": "<url>|null", "error": "<message>|null"}], "unlinked": ["<change name>"]}. `change_name` is null for the `origin` entry.',
+  'form: `omit-keep` when every document is linked and each document\'s own issue was inspected completely with its actor as its only assignee (a document linked to a parent fails inspection, so it is never omit-keep); the `origin` entry is inspected and listed but never decides omit-keep, unless a document is linked to it; `intent` when no document is linked and no `origin` is given; `concrete` otherwise.',
+];
 const INPUT = {
   resolve: { required: [], optional: ['explicit'], example: { explicit: { repository: 'https://github.com/owner/repo' } } },
   'resolve-origin': { required: ['reference'], optional: ['provider'], example: { reference: 'https://github.com/owner/repo/issues/7' } },
@@ -72,6 +78,7 @@ const INPUT = {
   'continue-set-update': { required: ['provider', 'receipt', 'confirmation'], optional: ['automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
   'lookup-slice': { required: ['provider', 'repository', 'change_name'], optional: ['project', 'type'], example: { provider: 'github', repository: 'owner/repo', change_name: 'add-export' } },
   'inspect-assignment': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
+  'inspect-assignment-set': { required: ['documents'], optional: ['origin'], note: ASSIGNMENT_SET_NOTE, example: { documents: [DOCUMENT_EXAMPLE, { ...DOCUMENT_EXAMPLE, document_file: '/absolute/second-document.md' }], origin: 'https://github.com/owner/repo/issues/7' } },
   'propose-assignment': { required: ['provider', 'reference'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign' } },
   assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
   'verify-assignment': { required: ['provider', 'reference', 'expected_parent'], optional: ['choice', 'expected_assignees', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', expected_parent: null, choice: 'keep', expected_assignees: ['octocat'], confirmation: 'token-from-propose-assignment' } },
@@ -85,7 +92,7 @@ function inputNotes(operation) {
   for (const name of spec.required) lines.push(`  required ${name}: ${FIELD[name]}`);
   for (const name of spec.optional) lines.push(`  optional ${name}: ${FIELD[name]}`);
   if (!spec.required.length && !spec.optional.length) lines.push('  none');
-  if (spec.note) lines.push(spec.note);
+  if (spec.note) lines.push(...[].concat(spec.note));
   return lines;
 }
 
@@ -163,6 +170,77 @@ function resolveDocuments(request, documents = require('./change-document')) {
   return resolved;
 }
 
+// The registered providers a work-item reference can belong to: the named provider, a domainless path's provider, or the
+// providers its address matches. `resolve-origin` and the assignment set share this resolution.
+function originCandidates(reference, registry, provider) {
+  if (provider) return registry.providers.filter(entry => entry.id === provider);
+  if (typeof reference === 'string' && reference.startsWith('/') && !reference.startsWith('//')) return registry.providers.filter(entry => entry.originDomainless);
+  return detect(reference, registry).map(row => registry.providers.find(entry => entry.id === row.provider));
+}
+
+const DOCUMENT_REFERENCE_KEYS = ['document_file', 'document_hash'];
+// The closed request format of `inspect-assignment-set`; the help example passes it.
+function validateAssignmentSetRequest(request) {
+  if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('The request must be an object');
+  const unknown = Object.keys(request).filter(key => !['documents', 'origin'].includes(key));
+  if (unknown.length) throw new Error(`Unknown request field: ${unknown.join(', ')}`);
+  if (!Array.isArray(request.documents) || !request.documents.length) throw new Error('documents must list at least one change document reference');
+  for (const [index, reference] of request.documents.entries()) {
+    if (!reference || typeof reference !== 'object' || Array.isArray(reference)) throw new Error(`documents[${index}] must be {document_file, document_hash}`);
+    const extra = Object.keys(reference).filter(key => !DOCUMENT_REFERENCE_KEYS.includes(key));
+    if (extra.length) throw new Error(`documents[${index}] has unknown field: ${extra.join(', ')}`);
+    if (typeof reference.document_file !== 'string' || !path.isAbsolute(reference.document_file)) throw new Error(`documents[${index}].document_file must be an absolute path`);
+    if (typeof reference.document_hash !== 'string' || !/^[0-9a-f]{64}$/.test(reference.document_hash)) throw new Error(`documents[${index}].document_hash must be a sha256 hex digest`);
+  }
+  if (request.origin !== undefined && (typeof request.origin !== 'string' || !request.origin.trim())) throw new Error('origin must be the URL of the originating issue');
+  return request;
+}
+
+// One inspection per distinct reference; a failure is reported per issue, never thrown, so one bad issue cannot hide the others.
+async function inspectReference(reference, registry, io) {
+  const candidates = originCandidates(reference, registry);
+  if (candidates.length !== 1) return { status: 'failed', error: 'origin-provider-ambiguous: the reference matches no single registered provider' };
+  try {
+    const result = await dispatch('inspect-assignment', { provider: candidates[0].id, reference }, registry, io);
+    if (result.status !== 'complete') return { status: 'failed', error: [result.status, result.reason, result.message].filter(Boolean).join(': ') };
+    return { status: 'complete', actor: result.actor, assignees: result.assignees, parent: result.parent ?? null };
+  } catch (error) {
+    return { status: 'failed', error: error.message };
+  }
+}
+
+// Every linked reference of a set, derived from its verified documents, and the originating issue, inspected in one call.
+async function inspectAssignmentSet(request, registry, io = {}, documents = require('./change-document')) {
+  validateAssignmentSetRequest(request);
+  const linked = [], unlinked = [];
+  for (const reference of request.documents) {
+    const text = documents.verifyDocumentFile(reference.document_file, reference.document_hash);
+    const checked = documents.checkDocument(text);
+    if (!checked.name) throw new Error(`${reference.document_file} has no Change name`);
+    const invalidOrigin = checked.violations.find(entry => entry.problem === 'INVALID_BACKLOG_ORIGIN');
+    if (invalidOrigin) throw new Error(`${checked.name}: ${invalidOrigin.detail}`);
+    if (checked.change.backlog_origin) linked.push({ change_name: checked.name, reference: checked.change.backlog_origin });
+    else unlinked.push(checked.name);
+  }
+  const rows = [...linked];
+  if (request.origin !== undefined && !linked.some(row => row.reference === request.origin)) rows.push({ change_name: null, reference: request.origin });
+  const inspected = new Map();
+  for (const row of rows) if (!inspected.has(row.reference)) inspected.set(row.reference, await inspectReference(row.reference, registry, io));
+  const issues = rows.map(row => {
+    const result = inspected.get(row.reference);
+    return result.status === 'complete'
+      ? { ...row, status: 'complete', actor: result.actor, assignees: result.assignees, parent: result.parent, error: null }
+      : { ...row, status: 'failed', actor: null, assignees: null, parent: null, error: result.error };
+  });
+  const soleSelf = issue => issue.status === 'complete' && issue.assignees.length === 1 && issue.assignees[0] === issue.actor;
+  let form = 'concrete';
+  // The origin entry is listed so the question can name it, but only the documents' own issues decide omit-keep.
+  const own = issues.filter(issue => issue.change_name !== null);
+  if (!unlinked.length && own.length && own.every(soleSelf)) form = 'omit-keep';
+  else if (!linked.length && request.origin === undefined) form = 'intent';
+  return { status: 'complete', form, issues, unlinked };
+}
+
 // `provider-not-registered` when the registry lacks the provider; `capability-missing` when it lacks the operation.
 function unsupportedReason(entry) {
   return entry ? 'capability-missing' : 'provider-not-registered';
@@ -171,7 +249,7 @@ function unsupportedReason(entry) {
 async function dispatch(operation, request, registry, io) {
   const entry = registry.providers.find(item => item.id === request.provider);
   if (!entry?.capabilities.includes(operation)) return { status: 'unsupported', provider: request.provider, reason: unsupportedReason(entry) };
-  const adapter = loadAdapter(entry);
+  const adapter = (io?.loadAdapter || loadAdapter)(entry);
   if (typeof adapter[operation] !== 'function') throw new Error(`Registered provider ${entry.id} does not implement ${operation}`);
   return await adapter[operation](request, io);
 }
@@ -262,11 +340,10 @@ async function main(rawArgv) {
     const cwd = process.cwd();
     const io = { run: async (command, args, input) => await run(command, args, cwd, input), progress };
     let result;
-    if (operation === 'resolve-origin') {
-      const candidates = request.provider ? registry.providers.filter(entry => entry.id === request.provider)
-        : typeof request.reference === 'string' && request.reference.startsWith('/') && !request.reference.startsWith('//')
-          ? registry.providers.filter(entry => entry.originDomainless)
-          : detect(request.reference, registry).map(row => registry.providers.find(entry => entry.id === row.provider));
+    if (operation === 'inspect-assignment-set') {
+      result = await inspectAssignmentSet(request, registry, withAutoApprove(io, cwd));
+    } else if (operation === 'resolve-origin') {
+      const candidates = originCandidates(request.reference, registry, request.provider);
       if (candidates.length !== 1 || !candidates[0].capabilities.includes('read-update')) result = { status: 'needs_input', reason: 'origin-provider-ambiguous' };
       else {
         const entry = candidates[0];
@@ -298,4 +375,4 @@ async function main(rawArgv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { run, address, detect, resolve, resolveDocuments, dispatch, withAutoApprove, main, USAGE };
+module.exports = { run, address, detect, resolve, resolveDocuments, dispatch, originCandidates, validateAssignmentSetRequest, inspectAssignmentSet, withAutoApprove, main, USAGE };

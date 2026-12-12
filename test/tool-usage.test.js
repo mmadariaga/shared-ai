@@ -16,8 +16,8 @@ const ROOT = path.join(__dirname, '..');
 // without subcommands lists none.
 const TOOLS = [
   { name: 'commit', file: 'sai/tools/commit.js', kind: 'text', subcommands: ['collect', 'apply'] },
-  { name: 'to-pr', file: 'sai/tools/to-pr.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['prepare', 'collect', 'resolve', 'destination', 'query', 'push-query', 'push', 'publish', 'recover', 'resume', 'plan-query', 'plan-commit'] },
-  { name: 'to-backlog', file: 'sai/tools/to-backlog.js', kind: 'json', keep: { status: 'failure_before_publication' }, subcommands: ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'propose-assignment', 'assign', 'verify-assignment'] },
+  { name: 'to-pr', file: 'sai/tools/to-pr.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['prepare', 'collect', 'resolve', 'destination', 'query', 'push-query', 'push', 'publish', 'recover', 'resume', 'plan-query', 'plan-commit', 'target'] },
+  { name: 'to-backlog', file: 'sai/tools/to-backlog.js', kind: 'json', keep: { status: 'failure_before_publication' }, subcommands: ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'inspect-assignment-set', 'propose-assignment', 'assign', 'verify-assignment'] },
   { name: 'from-backlog', file: 'sai/tools/from-backlog.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['resolve', 'read', 'detect'] },
   { name: 'from-next-backlog-item', file: 'sai/tools/from-next-backlog-item.js', kind: 'json', keep: { status: 'pending', reason: 'usage' }, subcommands: ['select'] },
   { name: 'file-manifest', file: 'sai/tools/file-manifest.js', kind: 'text', subcommands: ['fold', 'verify', 'format', 'writeback'] },
@@ -28,7 +28,7 @@ const TOOLS = [
   { name: 'backfill-no-specs', file: 'sai/tools/backfill-no-specs.js', kind: 'json', keep: { ok: false }, subcommands: ['compose'] },
   { name: 'worker-report-validator', file: 'sai/tools/worker-report-validator.js', kind: 'text', subcommands: ['validate'] },
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },
-  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
+  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
   { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan'] },
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
@@ -517,6 +517,8 @@ const PRODUCTION_CHECK = {
     const request = normalizeRequestText(readRequest(text));
     if (subcommand === 'resolve') {
       assert.equal((await backlog.resolve(request, publishRegistry, { run: noRemote })).status, 'resolved');
+    } else if (subcommand === 'inspect-assignment-set') {
+      backlog.validateAssignmentSetRequest(request);
     } else if (subcommand !== 'resolve-origin') {
       const documents = require('../sai/tools/change-document');
       const prepared = backlog.resolveDocuments(request, {
