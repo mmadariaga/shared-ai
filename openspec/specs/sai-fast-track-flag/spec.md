@@ -2,22 +2,22 @@
 
 ## Purpose
 
-Enables the `--fast-track` per-invocation flag on `sai-archive` and `sai-backfill`, defining each command's opt-out set, auto-stay behavior under fast-track mode, the single-canonical-membership rule, and the cross-command guardrails that survive fast-track. The goal-driven commands that already run unattended accept and ignore the token.
+Enables the `--fast-track` per-invocation flag on `sai-archive` and `sai-backfill`, defining each command's opt-out set, auto-stay behavior under fast-track mode, the single-canonical-membership rule, and the cross-command guardrails that survive fast-track. Every other command treats the token under its ordinary argument rules.
 
 ## Requirements
 
-### Requirement: sai-2-design accepts and ignores fast-track and keeps its automatic specs approval
+### Requirement: sai-2-design is not a fast-track member and keeps its automatic specs approval
 
-`/sai-2-design` SHALL accept an explicit `--fast-track` token and ignore it: the token SHALL activate nothing and SHALL print no `> FAST-TRACK MODE ACTIVE` banner, and `/sai-2-design` SHALL NOT be a member of the fast-track parser. The specs approval is an automatic stamp presented to nobody, so the token has no approval question to auto-answer, and the approval metadata SHALL be written identically with and without the token.
+`/sai-2-design` SHALL NOT be a member of the fast-track parser: an explicit `--fast-track` token SHALL fall under its ordinary argument rules as an unknown option, activating nothing and printing no `> FAST-TRACK MODE ACTIVE` banner. The specs approval is an automatic stamp presented to nobody, so no token has an approval question to auto-answer.
 
-#### Scenario: fast-track does not change approval behavior
+#### Scenario: approval is stamped with no question
 
-- **WHEN** `/sai-2-design {name} --fast-track` runs and `/sai-2-design {name}` runs on an otherwise identical change
-- **THEN** both invocations stamp `approval.specs.approved_at` (only when absent or empty) and `approval.specs.notes` as an empty string, with no question presented in either case
+- **WHEN** `/sai-2-design {name}` runs
+- **THEN** it stamps `approval.specs.approved_at` (only when absent or empty) and `approval.specs.notes` as an empty string, with no question presented
 
-#### Scenario: the token is ignored with no banner
+#### Scenario: the token is an unknown option
 - **WHEN** `/sai-2-design {name} --fast-track` runs
-- **THEN** no fast-track banner is printed and the run behaves exactly as `/sai-2-design {name}`
+- **THEN** no fast-track banner is printed and the run ends with its unknown-option message before anything is written
 
 ### Requirement: sai-archive under fast-track auto-proceeds the unchecked-items gate and conditionally the delta-spec sync gate
 
@@ -104,7 +104,7 @@ For each parser-member command, `--fast-track` SHALL opt out of exactly the name
 
 #### Scenario: uncertainty menus are never auto-approved
 
-- **WHEN** `/sai-explore` received `--fast-track` and a POC reaches a verdict of `<Cn> wins` or `none`
+- **WHEN** a `/sai-explore` request carries the text `--fast-track` and a POC reaches a verdict of `<Cn> wins` or `none`
 - **THEN** the verdict menu is presented rather than auto-approved
 
 ### Requirement: Fast-track behavior is harness-agnostic and documented
@@ -116,7 +116,7 @@ The `--fast-track` behavior SHALL be identical under Claude Code and opencode, a
 
 ### Requirement: The canonical fast-track policy is scoped to archive and backfill
 
-`sai/policies/fast-track-flag.md` SHALL state in a Scope section that its canonical model governs only `/sai-archive` and `/sai-backfill`, the two commands where the flag skips real questions and gates. The policy SHALL name the archive coordinator as the owner of both the parse and the banner for `sai-archive`, SHALL keep `sai-backfill` as the phase-owned worker-side parse exception with no banner, and SHALL state that `/sai-explore` strips the token silently, with no banner, no `fast_track_active` state, and no behavioral effect. The policy SHALL NOT carry an explore-specific exception for the POC lane, the language gates, or the open-decision reconfirmation. The canonical parse order SHALL run the fast-track presence-plus-strip parse first and every other validation afterwards on the cleaned remainder. The backfill exception SHALL state that a standalone run keeps its interview as user questions and that the flag skips exactly the generated reconciliation questions, the spec-conflict decision, and the change-name confirmation. `/sai-archive` with `--fast-track` SHALL skip exactly the gates it skipped before this scoping, and without the flag every archive gate SHALL still ask.
+`sai/policies/fast-track-flag.md` SHALL state in a Scope section that its canonical model governs only `/sai-archive` and `/sai-backfill`, the two commands where the flag skips real questions and gates. The policy SHALL name the archive coordinator as the owner of both the parse and the banner for `sai-archive`, SHALL keep `sai-backfill` as the phase-owned worker-side parse exception with no banner, and SHALL state that no other command takes part in the model or accepts the token. The policy SHALL NOT carry an explore-specific exception for the POC lane, the language gates, or the open-decision reconfirmation. The canonical parse order SHALL run the fast-track presence-plus-strip parse first and every other validation afterwards on the cleaned remainder. The backfill exception SHALL state that a standalone run keeps its interview as user questions and that the flag skips exactly the generated reconciliation questions, the spec-conflict decision, and the change-name confirmation. `/sai-archive` with `--fast-track` SHALL skip exactly the gates it skipped before this scoping, and without the flag every archive gate SHALL still ask.
 
 #### Scenario: The policy names its two governed commands
 
@@ -125,22 +125,22 @@ The `--fast-track` behavior SHALL be identical under Claude Code and opencode, a
 
 #### Scenario: Explore stays outside the model
 
-- **WHEN** the policy's documented exceptions are read
-- **THEN** `/sai-explore` is listed as stripping the token silently with no behavioral effect, and the policy no longer names `sai-explore` as a parse-and-banner owner or as keeping its own parse
+- **WHEN** the policy is read
+- **THEN** its Scope section states that no command other than `/sai-archive` and `/sai-backfill` takes part in the model or accepts the token, and the policy names `sai-explore` neither as a parse-and-banner owner nor as keeping its own parse
 
-### Requirement: sai-explore strips --fast-track silently
+### Requirement: sai-explore does not accept --fast-track
 
-`/sai-explore` SHALL remove a `--fast-track` token from `arguments_value` and trim the surrounding whitespace silently, before the cleaned remainder is inspected, and treat the remainder as the request: it SHALL print no `> FAST-TRACK MODE ACTIVE` banner, keep no fast-track state, and change no behavior, so runs with and without the token behave identically. Every explore question and gate SHALL stay as it is without the token, including the artifact-review and crystallization language gates, the open-decision reconfirmation, the POC lane's three stops, and the route picker. The Claude Code `/sai-explore` wrapper SHALL NOT advertise `--fast-track` in its `argument-hint`.
+`/sai-explore` SHALL NOT parse or strip a `--fast-track` token: the token SHALL stay in `arguments_value` and be read as part of the user's request under its ordinary argument rules. It SHALL print no `> FAST-TRACK MODE ACTIVE` banner, keep no fast-track state, and skip no question or gate. Every explore question and gate SHALL stay as it is, including the artifact-review and crystallization language gates, the open-decision reconfirmation, the POC lane's three stops, and the route picker. The Claude Code `/sai-explore` wrapper SHALL NOT advertise `--fast-track` in its `argument-hint`.
 
-#### Scenario: The token is stripped with no effect
+#### Scenario: The token stays in the request
 
 - **WHEN** `/sai-explore my-topic --fast-track` runs
-- **THEN** the request is `my-topic`, no banner is printed, and the run asks every question and gate it asks without the token
+- **THEN** the request is `my-topic --fast-track`, no banner is printed, and the run asks every question and gate it asks without the token
 
 #### Scenario: The language gates still ask
 
 - **WHEN** `/sai-explore` runs with `--fast-track` in a non-English conversation and reaches an artifact review or the crystallization language gate with no project setting answering it
-- **THEN** the language question is asked as it is without the token
+- **THEN** the language question is asked as it is without the token in the request
 
 #### Scenario: The argument hint omits the token
 
@@ -149,7 +149,7 @@ The `--fast-track` behavior SHALL be identical under Claude Code and opencode, a
 
 ### Requirement: Fast-track parse membership is archive and backfill
 
-Exactly two commands — `/sai-archive` and `/sai-backfill` — SHALL accept a `--fast-track` token and activate fast-track on it, per `sai/policies/fast-track-flag.md`. The archive coordinator SHALL parse the token from `arguments_value` before the change-picker and print the banner; the backfill worker card SHALL parse it with the diff-source tokens per its Envelope Tokens procedure and print no banner. After extraction the token SHALL be removed and the cleaned remainder SHALL remain authoritative downstream. `/sai-1-spec`, `/sai-2-design`, `/sai-plan`, `/sai-deep-review`, `/sai-build`, `/sai-3-implement`, `/sai-4-review`, and `/sai-merge` SHALL accept and ignore the token, activating nothing and printing no banner, and `/sai-explore` SHALL strip it silently. The parse SHALL be single-sourced in one location per command so that all harness thin wrappers inherit identical behavior.
+Exactly two commands — `/sai-archive` and `/sai-backfill` — SHALL accept a `--fast-track` token and activate fast-track on it, per `sai/policies/fast-track-flag.md`. The archive coordinator SHALL parse the token from `arguments_value` before the change-picker and print the banner; the backfill worker card SHALL parse it with the diff-source tokens per its Envelope Tokens procedure and print no banner. After extraction the token SHALL be removed and the cleaned remainder SHALL remain authoritative downstream. Every other command, `/sai-explore`, `/sai-1-spec`, `/sai-2-design`, `/sai-plan`, `/sai-deep-review`, `/sai-build`, `/sai-3-implement`, `/sai-4-review`, `/sai-5-security`, `/sai-6-performance`, `/sai-7-accessibility`, `/sai-merge`, and `/sai-direct-build` included, SHALL NOT accept the token: it SHALL fall under that command's ordinary argument rules, activating nothing and printing no banner. The parse SHALL be single-sourced in one location per command so that all harness thin wrappers inherit identical behavior.
 
 #### Scenario: Archive strips the flag before picking
 
@@ -161,15 +161,15 @@ Exactly two commands — `/sai-archive` and `/sai-backfill` — SHALL accept a `
 - **WHEN** a user runs `/sai-backfill my-change --staged --fast-track`
 - **THEN** the worker card activates fast-track, resolves `--staged` as the diff source, and reads `my-change` as the explicit request-body identifier with no residual token text
 
-#### Scenario: Other commands accept and ignore the token
+#### Scenario: Other commands apply their ordinary argument rules
 
 - **WHEN** `--fast-track` is passed to `/sai-1-spec`, `/sai-4-review`, `/sai-build`, `/sai-merge`, or `/sai-explore`
-- **THEN** the command activates nothing, prints no banner, and its gates are unaffected
+- **THEN** the command activates nothing, prints no banner, and handles the token as it handles any other argument it does not declare: an unknown option where the command rejects one, request text in `/sai-explore`
 
 ### Requirement: Fast-track parse runs first and travels as session state
 
 On every surface that also validates other options, the fast-track presence-plus-strip parse SHALL run FIRST, and every other flag validation SHALL run afterwards on the cleaned remainder; the activation signal SHALL travel everywhere as invocation-scoped session state named exactly `fast_track_active`, never as an envelope key and never persisted to any file or configuration.
 
-#### Scenario: Explore strips the token before validating other options
-- **WHEN** `sai-explore` receives `{name} --unknown-flag fr --fast-track`
-- **THEN** the fast-track token is stripped silently, with no banner and no `fast_track_active` state, before the cleaned remainder is inspected
+#### Scenario: The activation stays in session state
+- **WHEN** `/sai-archive {name} --fast-track` activates fast-track
+- **THEN** `fast_track_active` is held as invocation-scoped session state and is written to no file, envelope key, or configuration

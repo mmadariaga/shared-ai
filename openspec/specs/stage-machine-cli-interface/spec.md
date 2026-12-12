@@ -92,7 +92,7 @@ Every failed emit (invalid event, unknown machine, version mismatch) SHALL retur
 
 ### Requirement: Minimal wire outcomes
 Each CLI verb SHALL return minimal JSON without state serialization, with `received_at` as the first key of every response:
-- `spawn`: `{received_at, id}`
+- `spawn`: `{received_at, id}`, or `{received_at, id, reset: [<machineId>, ...]}` when it carries `--reset`
 - `emit` success: `{received_at, stage, next: {follow, hint}, rejected?, unknown_ids?, warnings?, corrupt_file?}`
 - `emit` failure: `{received_at, error: <name>, reason?, next: {follow, hint}}`, where the existing reason vocabulary additionally permits `STAGE_NOT_CRYSTALLIZE` and file-backed `BLOCK_COMPOSITION_FAILED`; composition failure before state reads omits `next`
 - store failure of `emit`, `spawn`, or `reset`: `{received_at, error: "STORE_WRITE_FAILED" | "STORE_CONFLICT", detail, warnings?, corrupt_file?}`, with no `stage` and no `next`
@@ -247,7 +247,7 @@ The block emit SHALL additionally accept `--block-file <path> --verdicts-file <p
 
 ### Requirement: Local CLI verb interface
 The stage machine store SHALL provide five CLI verbs via the `sai-state` script:
-1. `spawn --key <stable-key>` initializes or locates a session, deriving a deterministic UUIDv4 from the stable key, and returns `{received_at, id}` on success.
+1. `spawn --key <stable-key> [--reset <machineId> ...]` initializes or locates a session, deriving a deterministic UUIDv4 from the stable key, and returns `{received_at, id}` on success; with `--reset` it also resets the named machines (see Spawn resets machines in the same write).
 2. `emit <id> <machineId> -` applies a transition. It accepts the session id and target machine id as arguments and reads the JSON event object from stdin, and it returns the minimal wire outcome. In progress mode, `emit <id> <machineId> --progress -`, it instead reads a worker progress payload from stdin. It validates the payload, derives the event `{"step_ids": [...]}` from a valid payload, and returns the timeless verdict as `validation` alongside the minimal wire outcome and the top-level `received_at`. With `--ready-to-propose` on `explore-slice@1` it reads a block set as text, and with `--ready-to-propose --amend <change-name>` one amended block.
 3. `reset <id> <machineId>` clears only that machine's state to its initialState with an atomic write, leaves other machines untouched, and returns `{received_at, reset: <machineId>}` on success. When the machine exposes a first filed step (the first step whose `follow` is a file), the success response additionally carries `stage` and `next: {follow, hint}` for that step; a machine without one, or whose lookup fails or yields a malformed pointer, returns only `{received_at, reset: <machineId>}`.
 4. `close <id>` terminates a session by deleting the session file and returns `{received_at, closed: id}` on success.
@@ -283,6 +283,22 @@ Ready to Propose registration and amendment SHALL also accept paired block/verdi
 #### Scenario: CLI block returns the stored block
 - **WHEN** the caller invokes `sai-state block <id> <change-name>` for a recorded slice
 - **THEN** the process outputs `{received_at, hash, text}` with exit code 0
+
+### Requirement: Spawn resets machines in the same write
+
+`spawn --key <stable-key>` SHALL accept a repeatable `--reset <machineId>` option, in the separate or the attached `--reset=<machineId>` form. Before reading or writing the session file, it SHALL resolve every named machine against the registry: a malformed machine id SHALL return `{received_at, error: "INVALID_EVENT"}` and an unregistered one `{received_at, error: "UNKNOWN_MACHINE"}`, each with exit code 1 and no write. A `--reset` without a machine id SHALL be a usage error with exit code 2. When every machine resolves, `spawn` SHALL open or locate the session and set each named machine back to its initial state, exactly as `reset <id> <machineId>` does, leaving every other machine untouched, in one atomic session-file write, and SHALL return `{received_at, id, reset: [<machineId>, ...]}` naming the machines in the order given. A store failure of that write SHALL be reported as any `spawn` store failure. Without `--reset`, `spawn` SHALL behave as before.
+
+#### Scenario: Three machines reset in one call
+- **WHEN** the caller invokes `sai-state spawn --key <key> --reset explore-idea@1 --reset explore-slice@1 --reset direct-build-run@1` on a session whose machines hold progress
+- **THEN** the process exits 0 with `{received_at, id, reset: ["explore-idea@1", "explore-slice@1", "direct-build-run@1"]}`, the three machines are at their initial state, and the session file was written once
+
+#### Scenario: Unknown machine fails before writing
+- **WHEN** the caller invokes `sai-state spawn --key <key> --reset explore-idea@1 --reset no-such-machine@1`
+- **THEN** the process exits 1 with `error: "UNKNOWN_MACHINE"`, and the session file is neither created nor changed
+
+#### Scenario: Missing machine id is a usage error
+- **WHEN** the caller invokes `sai-state spawn --key <key> --reset`
+- **THEN** the process exits 2 and writes nothing
 
 ### Requirement: Store write failures are reported, never swallowed
 

@@ -1,6 +1,6 @@
 # Archive Worker
 
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
 Use its author side only; this worker dispatches no subagents.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.

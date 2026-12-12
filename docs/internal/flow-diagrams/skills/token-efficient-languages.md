@@ -13,7 +13,7 @@
 
 Three rules: reason in English, reply in the user's language, write artifacts
 in English. The project setting `explore.chatPublicLanguage` and
-`sai/policies/public-chat.md` § Chat language refine the reply language.
+`sai/policies/chat-language.md` refine the reply language.
 
 ```mermaid
 flowchart LR

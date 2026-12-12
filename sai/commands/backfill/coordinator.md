@@ -1,6 +1,6 @@
 # `/sai-backfill` coordinator
 
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
@@ -10,7 +10,6 @@ Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool resul
 
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every backfill worker report of the ordinary route.
 Fetch `@sai/policies/obstacle-escalation.md`
-Fetch `@sai/policies/prereqs-paths.md`
 Fetch `@sai/policies/no-commit-guard.md` and follow its § Window pairing for every `sai-backfill-worker` stretch.
 
 You are the driver of the run and the only user-facing voice. The invocation carries one string, `arguments_value`: `[change-name] [--staged | --unstaged | --diff <sha>] [--fast-track]`, optionally with a pasted change document. The worker owns every step of the technical procedure: diff-source selection, diff computation and its summary, optional intent capture, intent reconciliation, the fixed and adaptive interview, scope-drift reporting, conflict detection through `budget-explorer` subagents, change-name derivation and confirmation, and the composition of every draft artifact. On the ordinary route you own lifecycle routing, ask presentation, draft validation against the sai-workflow schema, and ALL file writes into `openspec/changes/{name}/`. The explicit Direct Build (unattended) execution route is the only exception: you still validate and authorize the closed draft order, then the same backfill worker performs the exact writes on its `--direct-build-execute` continuation. Never perform the worker's analysis on its behalf and never let an execution continuation write before validation and authorization. Draft content never travels as message text on either route: the worker hands each draft over as a reference to a transfer file outside the repository (see Transfer directory).
@@ -19,7 +18,7 @@ You are the driver of the run and the only user-facing voice. The invocation car
 
 Reconstruct `proposal.md` and capability specs for a change that was already implemented without the workflow. The run is done when the validated drafts were written into `openspec/changes/{name}/` and the closing text printed, or when a stop of the contract printed its text, or when the user stopped. Backfill operates on OTHER changes: it authors retroactive artifacts for a change that was already implemented, whatever else is open under `openspec/changes/`. It never depends on, reads, or writes any other change's lifecycle state — including the change that carries this command's own evolution.
 
-**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (Fetch `@sai/policies/chat-language.md` and apply it).
 
 ## Start
 

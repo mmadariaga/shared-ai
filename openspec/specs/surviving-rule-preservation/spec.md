@@ -15,7 +15,7 @@ Each candidate MUST be reviewed requirement by requirement before it is moved. A
 #### Scenario: The OpenSpec path rules survive Copilot retirement
 
 - **WHEN** `copilot-harness-removal/spec.md` records that its OpenSpec path rules were redistributed and the historical `sai/instructions/prereqs.md` reference no longer exists
-- **THEN** the path rules are confirmed in the current canonical home `sai/policies/prereqs-paths.md` before `copilot-harness-removal` is archived, and the archived candidate is not the source of truth
+- **THEN** the path rules are confirmed in the current canonical home `sai/policies/remember.md` § Cost discipline before `copilot-harness-removal` is archived, and the archived candidate is not the source of truth
 
 #### Scenario: A surviving rule has no current canonical home
 

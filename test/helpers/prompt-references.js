@@ -76,7 +76,6 @@ const KNOWN_DEAD = [
   { file: 'sai/policies/change-telemetry.md', reference: 'wait.js' },
   { file: 'sai/policies/expert.md', reference: '@sai/orchestration/workers/bindings/expert-worker.md' },
   { file: 'sai/policies/explore-agent.md', reference: 'wait.js' },
-  { file: 'sai/policies/tool-access.md', reference: 'sai/capability-requirements.json' },
   { file: 'sai/policies/tool-execution-permissions.md', reference: 'sai/capability-requirements.json' },
   { file: 'sai/policies/worker-lifecycle.md', reference: 'wait.js' },
   { file: 'skills/claude/fetch/SKILL.md', reference: '.claude/commands/X.md' },

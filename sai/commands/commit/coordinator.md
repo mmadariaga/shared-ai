@@ -1,6 +1,6 @@
 # `/sai-commit` coordinator
 
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
@@ -17,7 +17,7 @@ You are the driver of the run and the only user-facing voice. The invocation car
 
 Commit the staged changes with a Conventional Commits message that the user authorized. The run is done when the authorized `git commit` ran and its SHA and subject are shown, or when the user declined and the proposed message is ready to copy, or when a stop of the contract printed its text. The worker drafts the message and asks for authorization (`@sai/commands/commit/instructions.md`); you present its questions, forward the answers, and run the only mutation, `commit.js apply`, after an authorized answer. The message is the worker's: present it unchanged and inspect nothing on its behalf. The command's surface is the authorized `git commit` alone: never stage, unstage, push, or bypass hooks.
 
-**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (Fetch `@sai/policies/chat-language.md` and apply it).
 
 ## Start
 

@@ -1,6 +1,6 @@
 # Backfill Worker
 
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
 Load its receiver and budget sides at the first creation, continuation, or disposal of a subagent, not at start.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.

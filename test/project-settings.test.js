@@ -451,19 +451,20 @@ test('I1: the catalogue labels the screen keys, carries no unread section metada
   assert.deepEqual([settings.get('explore.chatPublicLanguage', { cwd: bad }).value, settings.get('explore.chatPublicLanguage', { cwd: bad }).warnings.length], [null, 1]);
 });
 
-test('I7: the explore load reads explore.chatPublicLanguage after spawn and its resets, and points to the shared chat-language rule', () => {
+test('I7: the explore load reads the chat language after the spawn that carries its resets, through the shared chat-language rule', () => {
   const body = fs.readFileSync(path.join(root, 'sai/commands/explore/body.md'), 'utf8');
-  const spawn = body.indexOf('Run `node <sai-state-path> spawn');
-  const reset = body.indexOf('reset --note "reset the slice machine" <id> explore-slice@1');
-  const chat = body.indexOf('get explore.chatPublicLanguage --json');
-  assert.ok(spawn > 0 && reset > spawn && chat > reset, 'the chat language read follows the spawn and its resets');
-  assert.match(body, /public-chat\.md` § Chat language/);
-  assert.match(body, /only the user's explicit request for another language replaces it/);
+  const spawn = body.indexOf('--reset explore-idea@1 --reset explore-slice@1 --reset direct-build-run@1');
+  const chat = body.indexOf('Chat language: after `spawn`');
+  assert.ok(spawn > 0 && chat > spawn, 'the chat language read follows the spawn and its resets');
+  assert.match(body, /Fetch `@sai\/policies\/chat-language\.md` and read and apply the chat language/);
 });
 
-test('I7: the shared public-chat policy owns the chat-language rule and names the setting', () => {
-  const policy = fs.readFileSync(path.join(root, 'sai/policies/public-chat.md'), 'utf8');
-  assert.match(policy, /^## Chat language$/m);
+test('I7: the chat-language policy owns the rule and names the setting, and public-chat only points to it', () => {
+  const publicChat = fs.readFileSync(path.join(root, 'sai/policies/public-chat.md'), 'utf8');
+  assert.match(publicChat, /^## Chat language$/m);
+  assert.match(publicChat, /resolves it per `sai\/policies\/chat-language\.md`/);
+  assert.doesNotMatch(publicChat, /Fetch\??\s*`@sai\/policies\/chat-language\.md`/, 'workers that load public-chat do not load the rule');
+  const policy = fs.readFileSync(path.join(root, 'sai/policies/chat-language.md'), 'utf8');
   assert.match(policy, /explore\.chatPublicLanguage/);
   assert.match(policy, /Chat language: <value>/);
   assert.match(policy, /Write the user-facing question, message, and summary fields in this language\./, 'workers that do not load the policy still get the rule');
@@ -484,7 +485,7 @@ test('I8: the thirteen unnumbered commands read the chat language and the number
     'sai/commands/review/coordinator.md', 'sai/commands/audit/coordinator.md',
   ];
   for (const card of unnumbered) {
-    assert.match(fs.readFileSync(path.join(root, card), 'utf8'), /get explore\.chatPublicLanguage/, card);
+    assert.match(fs.readFileSync(path.join(root, card), 'utf8'), /@sai\/policies\/chat-language\.md/, card);
   }
   for (const card of numbered) {
     assert.equal(fs.readFileSync(path.join(root, card), 'utf8').includes('chatPublicLanguage'), false, card);

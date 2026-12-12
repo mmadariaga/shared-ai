@@ -150,7 +150,7 @@ The test suite SHALL compare the part of each copied instruction outside the SAI
 - **THEN** the drift test passes
 
 ### Requirement: The copied text uses only commands of the reference CLI
-The copied upstream text SHALL cite only `openspec` subcommands and options that exist in the reference CLI 1.13.0, and no CLI version check SHALL be added to the prerequisite check.
+The copied upstream text SHALL cite only `openspec` subcommands and options that exist in the reference CLI 1.13.0.
 
 #### Scenario: A cited command absent from CLI 1.13.0 fails the suite
 - **WHEN** the copied text cites an `openspec` subcommand or option outside the CLI 1.13.0 set

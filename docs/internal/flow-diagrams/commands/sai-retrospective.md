@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker, no subagent) |
-| Size | Always loaded: 26.9k; with every on-demand file: 33.3k. |
+| Size | Always loaded: 21.2k; with every on-demand file: 29.4k. |
 | Wrappers | `commands/claude/sai-retrospective.md`, `commands/opencode/sai-retrospective.md` |
 | Card | `sai/commands/retrospective/body.md` (only this command loads it) |
 | Tool | `sai/tools/retrospective.js` (`index`, `excerpt`): reads Claude Code transcripts and the opencode database, read-only |
@@ -21,16 +21,16 @@ improvement.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 15.3k; with every on-demand file: 15.3k.
+**Prompts:** Always loaded: 11.1k; with every on-demand file: 11.1k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-retrospective.md (0.7k)"]
+    subgraph WR["commands/{harness}/sai-retrospective.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name retrospective, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> B
     subgraph BD["retrospective/body.md (8.4k) › § Run"]
-        B["First step: tool-access.md (4.2k) capability check · ¶ Chat language ·<br/>question-context.md (2.0k)"]
+        B["¶ Chat language ·<br/>question-context.md (2.0k)"]
         B --> S1{"§ Step 1 — Read the arguments<br/>&lt;target&gt; [--paths] [--with-worktrees] [--limit N]"}
         S1 -->|"no target"| ASK(["Ask for a session ID or command name"])
         ASK --> S1
@@ -55,38 +55,38 @@ request, and the `unread` list names what stays unanalyzed.
 
 ## Load tree
 
-Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 26.9k; with every on-demand file: 33.3k.
+Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 21.2k; with every on-demand file: 29.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 33.4k chars
-commands/sai-retrospective.md  (0.7k)
+graph: 1 entries, 8 nodes, 2 conditional, 2 skills, 0 unresolved, 29.6k chars
+commands/sai-retrospective.md  (0.6k)
   [skill] fetch
   sai/commands/retrospective/body.md  (8.4k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
-    sai/policies/tool-access.md  (4.2k)
+    sai/policies/public-chat.md  (4.4k)
+    sai/policies/chat-language.md  (3.0k)
     sai/policies/question-context.md  (2.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-retrospective.md (0.7k)"]
+    N0["commands/sai-retrospective.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/retrospective/body.md (8.4k)<br/>retrospective card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
-        N6["policies/question-context.md (2.0k)<br/>question shape"]
-        N7["policies/remember.md (2.8k)<br/>standing session rules"]
-        N8["🔗 token-efficient-languages skill"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N5["policies/question-context.md (2.0k)<br/>question shape"]
+        N6["policies/remember.md (2.8k)<br/>standing session rules"]
+        N7["🔗 token-efficient-languages skill"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
+        N8["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
@@ -95,11 +95,11 @@ flowchart LR
     N2 --> N4
     N2 --> N5
     N2 --> N6
-    N2 --> N7
-    N7 --> N8
+    N6 --> N7
+    N2 -.->|"before an improvised hand-back"| N8
     N2 -.->|"a stop on an error"| N9
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N9 lazy
+    class N8,N9 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

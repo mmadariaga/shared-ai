@@ -24,6 +24,30 @@ In explore mode a `detect` verdict of `none` SHALL return a status under which `
 - **WHEN** the URL's `detect` verdict is `none` in explore mode
 - **THEN** the script returns a status that makes the URL ordinary idea content and imports nothing
 
+### Requirement: Explore mode takes the reference directly and opens its own directory
+
+`issue-import.js explore` SHALL accept `--reference <url> --harness <claude|opencode> [--cwd <project-root>]`. In that form, without `--dir`, the script SHALL open its own transfer directory with `transfer.js open` for the named harness only after an issue was read, and SHALL return it as `dir`, so a `not-issue`, `detect-failed`, or `read-failed` outcome leaves no directory behind. Without a registry argument it SHALL use the `from-backlog` provider registry installed beside it. Every failure of the script itself in explore mode, usage errors included, SHALL print `status: detect-failed`. An imported closed issue SHALL add `Issue <url> is closed.` to `notices`, and an imported issue without a description SHALL add `**Description missing**` to `notices`. The `explore [<registry.json>] --input-file <path> --dir <transfer-dir>` form SHALL keep working, and `plan` mode SHALL be unchanged.
+
+#### Scenario: Explore import with a reference
+
+- **WHEN** `issue-import.js explore --reference <issue url> --harness claude` reads an issue
+- **THEN** the script opens one transfer directory for Claude Code, writes the issue parts there, and returns that directory as `dir`
+
+#### Scenario: Non-issue reference leaves no directory
+
+- **WHEN** `issue-import.js explore --reference <url> --harness opencode` is given a URL that is not an issue
+- **THEN** it returns `status: not-issue` and opens no transfer directory
+
+#### Scenario: Usage error in explore mode
+
+- **WHEN** `issue-import.js explore` is run with both `--reference` and `--input-file`, or with `--reference` and neither `--harness` nor `--dir`
+- **THEN** it prints `status: detect-failed` with `reason: usage`
+
+#### Scenario: Closed issue notice
+
+- **WHEN** the imported issue is closed
+- **THEN** `notices` holds the line `Issue <url> is closed.`
+
 ### Requirement: Plan mode refuses an issue that is not ready before composing a document
 
 In plan mode the script SHALL refuse a closed issue, a parent issue, a non-issue URL, an issue that names no change, and an issue whose Maturity is not `Ready to propose`, each with its current message. A refused import SHALL yield no partial text. For an accepted issue the script SHALL require `ready_to_propose_form`, run the precheck, compose the change document, run `check`, and print the hash, the change name, and the transfer directory.

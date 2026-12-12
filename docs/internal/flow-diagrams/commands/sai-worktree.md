@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 23.4k; with every on-demand file: 40.2k. |
+| Size | Always loaded: 17.8k; with every on-demand file: 36.4k. |
 | Wrappers | `commands/claude/sai-worktree.md`, `commands/opencode/sai-worktree.md` |
 | Card | `sai/commands/worktree/body.md` → `instructions.md` (only this command loads them) |
 | Tool | `sai/tools/worktree.js` (`inventory`, `create`, `index`, `remove`, `delete-branch`) |
@@ -21,7 +21,7 @@ confirms losing changes or an unmerged branch. No OpenSpec prerequisite.
 
 ## 1. Load and selector loop
 
-**Prompts:** Always loaded: 11.8k; with every on-demand file: 11.8k.
+**Prompts:** Always loaded: 7.6k; with every on-demand file: 7.6k.
 
 ```mermaid
 flowchart TD
@@ -30,7 +30,7 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> B
     subgraph BD["worktree/body.md (1.2k)"]
-        B["🔗 First step: tool-access.md (4.2k) capability check<br/>¶ Chat language · § Load behaviors › safe-operations skill"]
+        B["🔗 ¶ Chat language · § Load behaviors › safe-operations skill"]
     end
     B --> S1
     subgraph IN["worktree/instructions.md (5.9k) › § Workflow"]
@@ -68,22 +68,22 @@ prune` and the best-effort CodeGraph index of a new worktree.
 
 ## Load tree
 
-Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 23.4k; with every on-demand file: 40.2k.
+Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.8k; with every on-demand file: 36.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 3 conditional, 3 skills, 0 unresolved, 40.3k chars
+graph: 1 entries, 10 nodes, 4 conditional, 3 skills, 0 unresolved, 36.5k chars
 commands/sai-worktree.md  (0.5k)
   [skill] fetch
   sai/commands/worktree/body.md  (1.2k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
-    sai/policies/tool-access.md  (4.2k)
+    sai/policies/public-chat.md  (4.4k)
+    sai/policies/chat-language.md  (3.0k)
     [skill] safe-operations
     sai/commands/worktree/instructions.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-resolution.md  (7.7k)
       ? sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -95,15 +95,15 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/worktree/body.md (1.2k)<br/>worktree card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
-        N6["🔗 safe-operations skill"]
-        N7["commands/worktree/instructions.md (5.9k)<br/>worktree selector loop"]
-        N8["policies/remember.md (2.8k)<br/>standing session rules"]
-        N9["🔗 token-efficient-languages skill"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N5["🔗 safe-operations skill"]
+        N6["commands/worktree/instructions.md (5.9k)<br/>worktree selector loop"]
+        N7["policies/remember.md (2.8k)<br/>standing session rules"]
+        N8["🔗 token-efficient-languages skill"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
+        N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N10["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -115,13 +115,13 @@ flowchart LR
     N2 --> N5
     N2 --> N6
     N2 --> N7
-    N2 --> N8
-    N8 --> N9
+    N7 --> N8
+    N2 -.->|"before an improvised hand-back"| N9
     N2 -.->|"chat language read"| N10
     N10 --> N11
     N2 -.->|"a stop on an error"| N12
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N10,N11,N12 lazy
+    class N9,N10,N11,N12 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

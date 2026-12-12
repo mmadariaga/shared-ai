@@ -252,21 +252,16 @@ When the test command line fails to start, the merge tool SHALL return `verifica
 
 ### Requirement: Merge runs unattended from its arguments
 
-`/sai-merge` SHALL run as one goal-driven coordinator, `sai/commands/merge/coordinator.md`, whose invocation is `/sai-merge [<branch>] [--rebase|--squash]`. It SHALL ask only at the start (the branch when no branch argument is given, the method when no method option is given, and autostash when a rebase or squash needs it) and on escalation, and SHALL run unattended otherwise. Without a method option the method SHALL be asked at the start, with a merge when no native picker is available; `--rebase` SHALL replay the current branch onto the named branch, and `--squash` SHALL first turn the current branch's own commits since the merge base into one local commit and then rebase it; `--squash` SHALL win when both options are given. `--fast-track` SHALL be accepted and ignored with no banner. A second branch or any other option SHALL end the run with `Cannot start /sai-merge: {the cause}. Usage: /sai-merge [<branch>] [--rebase|--squash]` before anything is written. The run SHALL ask no working-language or strategy question, its only start questions SHALL be the branch, method, and autostash questions, and its closing report SHALL use the language of the chat. The coordinator's Goal, `docs/commands/sai-merge.md`, the `/sai-merge` row of `docs/on-demand-commands.md`, the Claude Code and opencode `sai-merge.md` wrapper descriptions, and the merge section of `AGENTS.md` SHALL state this same rule and SHALL NOT describe the command as running with no human in the loop.
+`/sai-merge` SHALL run as one goal-driven coordinator, `sai/commands/merge/coordinator.md`, whose invocation is `/sai-merge [<branch>] [--rebase|--squash]`. It SHALL ask only at the start (the branch when no branch argument is given, the method when no method option is given, and autostash when a rebase or squash needs it) and on escalation, and SHALL run unattended otherwise. Without a method option the method SHALL be asked at the start, with a merge when no native picker is available; `--rebase` SHALL replay the current branch onto the named branch, and `--squash` SHALL first turn the current branch's own commits since the merge base into one local commit and then rebase it; `--squash` SHALL win when both options are given. A second branch or any other option, `--fast-track` included, SHALL end the run with `Cannot start /sai-merge: {the cause}. Usage: /sai-merge [<branch>] [--rebase|--squash]` before anything is written. The run SHALL ask no working-language or strategy question, its only start questions SHALL be the branch, method, and autostash questions, and its closing report SHALL use the language of the chat. The coordinator's Goal, `docs/commands/sai-merge.md`, the `/sai-merge` row of `docs/on-demand-commands.md`, the Claude Code and opencode `sai-merge.md` wrapper descriptions, and the merge section of `AGENTS.md` SHALL state this same rule and SHALL NOT describe the command as running with no human in the loop.
 
 #### Scenario: Both method options select the squash
 
 - **WHEN** `/sai-merge feature --rebase --squash` is invoked
 - **THEN** the run squashes the current branch's own commits into one local commit and rebases it onto `feature`
 
-#### Scenario: Fast-track is ignored
-
-- **WHEN** `/sai-merge feature --fast-track` is invoked
-- **THEN** the run behaves exactly as without the token and prints no fast-track banner
-
 #### Scenario: Unknown option ends the run before any write
 
-- **WHEN** the arguments carry an option other than `--rebase`, `--squash`, or `--fast-track`
+- **WHEN** the arguments carry an option other than `--rebase` or `--squash`, `--fast-track` included
 - **THEN** the run prints the usage line with the cause and writes nothing
 
 #### Scenario: Every description states when the command asks
@@ -400,7 +395,7 @@ The run SHALL close when the integration is finalized, when the branch was alrea
 
 ### Requirement: Merge coordinator loads only its own contracts
 
-Both `/sai-merge` wrappers SHALL load the harness fetch skill and `sai/commands/merge/coordinator.md` directly, with no boot adapter and no command bootstrap. The coordinator SHALL load only `public-chat`, `remember`, `safe-operations`, `tool-resolution`, `obstacle-escalation`, `incremental-review`, and `worker-report-transport` (whose receiver side it follows for every merge worker report), SHALL resolve `merge.js`, `temp-root.js`, `transfer.js`, `worker-report-validator.js`, `review-delta.js`, and the `sai-state` CLI per `tool-resolution`, SHALL load no budget binding, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, or `no-commit-guard`. The only subagent of a run SHALL be the merge worker; lookups that shared policies delegate to a `budget-explorer` SHALL be done by the coordinator itself.
+Both `/sai-merge` wrappers SHALL load the harness fetch skill and `sai/commands/merge/coordinator.md` directly, with no boot adapter and no command bootstrap. The coordinator SHALL load only `public-chat`, `chat-language`, `remember`, `safe-operations`, `tool-resolution`, `obstacle-escalation`, `incremental-review`, and `worker-report-transport` (whose receiver side it follows for every merge worker report), SHALL resolve `merge.js`, `temp-root.js`, `transfer.js`, `worker-report-validator.js`, `review-delta.js`, and the `sai-state` CLI per `tool-resolution`, SHALL load no budget binding, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, or `no-commit-guard`. The only subagent of a run SHALL be the merge worker; lookups that shared policies delegate to a `budget-explorer` SHALL be done by the coordinator itself.
 
 #### Scenario: Wrapper reaches the coordinator directly
 

@@ -9,11 +9,11 @@ TBD - created by archiving change worker-fast-handshake. Update Purpose after ar
 
 The worker SHALL return event ready as its first nonterminal return before any expensive work on every routed stretch with no per-phase exemption including every RED and GREEN dispatch, and the coordinator SHALL retain the harness-native handle before opening any guard window.
 
-A handshake is the trivial first nonterminal ready return carrying no expensive work and no task content under strict zero with no change name, flags, provenance, or derivatives. The ready return SHALL carry no summary and SHALL carry an empty changed_files list. Every routed worker SHALL return its ready handshake as soon as prerequisite checks pass and required change or scope resolution completes, and before dispatching any subagent, reading beyond what resolution requires, writing any artifact, or beginning any analysis, research, or review pass.
+A handshake is the trivial first nonterminal ready return carrying no expensive work and no task content under strict zero with no change name, flags, provenance, or derivatives. The ready return SHALL carry no summary and SHALL carry an empty changed_files list. Every routed worker SHALL return its ready handshake as soon as required change or scope resolution completes, and before dispatching any subagent, reading beyond what resolution requires, writing any artifact, or beginning any analysis, research, or review pass.
 
 #### Scenario: Handshake precedes expensive work
 
-- **WHEN** any routed worker passes prerequisites and resolution with no exemption
+- **WHEN** any routed worker completes resolution with no exemption
 - **THEN** its first nonterminal return SHALL be ready and no subagent dispatch, excess read, artifact write, or analysis SHALL precede it
 
 ### Requirement: Late Or Duplicate Handshake Is Non-Resumable
