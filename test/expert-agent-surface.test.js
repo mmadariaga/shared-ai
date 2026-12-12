@@ -20,7 +20,7 @@ test('the expert agent closing lines carry the new name', () => {
 
 test('the explore checkpoint question is the signed-off one', () => {
   const card = read('sai/commands/explore/steps/route-selector.md');
-  assert.match(card, /`Hand these change documents to the expert agent before this Direct build starts\? A new worker reads them against the agreed Goal, Scope, Capabilities, and Edge cases, and proposes corrections.`/);
+  assert.match(card, /`Hand these change documents to the expert agent before continuing\? A new worker reads them against the agreed Goal, Scope, Capabilities, and Edge cases, and proposes corrections.`/);
 });
 
 test('the deep-review unpresentable Start round names the expert agent literal when its answer is pending', () => {
