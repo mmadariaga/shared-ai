@@ -7,7 +7,7 @@ TBD - created by archiving change update-claude-factory-models-efforts. Update P
 
 ### Requirement: Utility command seed defaults
 
-The Claude Code sai-commit wrapper SHALL declare model haiku with effort medium. The sai-status and sai-worktree wrappers SHALL declare model haiku with effort medium. The sai-retire-docs and sai-retrospective wrappers SHALL declare model haiku with effort high. These shipped defaults SHALL match their command or utility entries in the pinned default table in `test/claude-default-preset-alignment.test.js` and in `sai/presets/claude/[sai-default]-Claude.json`.
+The Claude Code sai-commit wrapper SHALL declare model haiku with effort medium. The sai-status and sai-worktree wrappers SHALL declare model haiku with effort medium. The sai-retire-docs and sai-retrospective wrappers SHALL declare model opus with effort medium. These shipped defaults SHALL match their command or utility entries in the pinned default table in `test/claude-default-preset-alignment.test.js` and in `sai/presets/claude/[sai-default]-Claude.json`.
 
 #### Scenario: Utility factory seed is observed
 - **WHEN** a fresh install materializes the Claude Code sai-commit command wrapper
@@ -19,7 +19,11 @@ The Claude Code sai-commit wrapper SHALL declare model haiku with effort medium.
 
 #### Scenario: Documentation retirement factory seed is observed
 - **WHEN** a fresh install materializes the Claude Code sai-retire-docs command wrapper
-- **THEN** its frontmatter declares model haiku with effort high
+- **THEN** its frontmatter declares model opus with effort medium
+
+#### Scenario: Retrospective factory seed is observed
+- **WHEN** a fresh install materializes the Claude Code sai-retrospective command wrapper
+- **THEN** its frontmatter declares model opus with effort medium
 
 ### Requirement: Security command seed defaults
 
@@ -39,4 +43,4 @@ The Claude Code command wrapper defaults SHALL match each corresponding command 
 
 #### Scenario: Build command default follows the preset
 - **WHEN** a fresh install materializes the Claude Code sai-build command wrapper
-- **THEN** its frontmatter declares model haiku with effort high, and no Claude Code command wrapper with a preset entry declares model opus
+- **THEN** its frontmatter declares model haiku with effort high, and no Claude Code orchestrator command wrapper with a preset entry declares model opus

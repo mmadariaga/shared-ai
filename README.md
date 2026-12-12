@@ -311,7 +311,7 @@ presets but keeps personal presets and does not change your project's selections
 |--------|---------------|
 | `[sai-default]-opencodeGo.json` | OpenCode Go models throughout: DeepSeek V4.1 Flash for every role except the expert agent, which uses GLM 5.3. |
 | `[sai-default]-openAI.json` | OpenAI Luna for every role, with GPT-5.6 Luna for demanding work, except the expert agent, which uses GPT-6.2 Sol at medium. |
-| `[sai-default]-Claude.json` | Claude Code at low cost: Haiku for every role (medium effort for light roles, high for the rest), Opus at medium effort for the expert agent. |
+| `[sai-default]-Claude.json` | Opus at medium effort for the expert agent, `/sai-retire-docs`, and `/sai-retrospective`; Haiku for all other preset roles (medium effort for light roles, high otherwise). |
 
 Load a preset with `npx --allow-git=all github:mmadariaga/shared-ai setup` → **Model customization** → **Load preset** → **OpenCode** or **Claude Code** → preset name.
 
