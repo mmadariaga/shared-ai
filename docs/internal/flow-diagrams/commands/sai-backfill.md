@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 102.2k; with every on-demand file: 152.8k. |
+| Size | Always loaded: 102.2k; with every on-demand file: 154.2k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` → `instructions.md`) |
@@ -124,12 +124,12 @@ replay an executed order.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 102.2k; with every on-demand file: 152.8k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 102.2k; with every on-demand file: 154.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 9 conditional, 3 skills, 0 unresolved, 152.8k chars
+graph: 1 entries, 24 nodes, 9 conditional, 3 skills, 0 unresolved, 154.2k chars
 commands/sai-backfill.md  (0.6k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (21.3k)
@@ -152,7 +152,7 @@ commands/sai-backfill.md  (0.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
     sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (2.9k)
+      ? sai/policies/stage-machine-documents.md  (4.3k)
     sai/policies/scenario-preservation.md  (3.2k)
     sai/policies/backfill-draft-validation.md  (3.8k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -188,7 +188,7 @@ flowchart LR
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N20["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N22["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N22["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N25["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N26["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end

@@ -4,17 +4,13 @@ Explore calls this owner after a completed backlog publication on any supported
 provider and before its optional branch action or route picker. A completed single
 publication of one stored change document and a completed slice-set publication
 each take their own mode below; no other publication has a transport operation.
-This is provenance transport only: publication confirmation remains owned by
-`to-backlog`; no implementation or assignment runs. The protocol is identical in
-Claude Code and opencode.
+This is provenance transport only: no implementation or assignment runs.
 
 Fetch `@sai/policies/stage-machine.md` and use it for the store.
-Fetch `@sai/policies/stage-machine-documents.md` and use its stored-document and amendment protocol.
+Fetch `@sai/policies/stage-machine-documents.md` and use its stored-document export and § Document amend procedure.
 Fetch `@sai/policies/tool-resolution.md` to locate `change-document.js`.
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
-
-Fetch `@sai/policies/block-hygiene-judgment.md` for amendment validation.
 
 ## Single publication
 
@@ -43,10 +39,8 @@ the origin the document already carries and is never rewritten.
    - `kept` means the document names a different origin: the transport refuses
      without amending, closes the returned directory, reports the conflict, and
      stops before the branch action and the route selector.
-3. On `inserted`, validate the returned file with the dispatchable contract and
-   bounded hygiene judgment. Save its verdicts in a separate JSON-array file and use the
-   `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <name> --document-file <new path> --verdicts-file <path>`
-   operation. The amendment is metadata-only (`change-document.js compare` reports
+3. On `inserted`, amend the stored document with the returned file through
+   § Document amend procedure. The amendment is metadata-only (`change-document.js compare` reports
    `metadata`); it preserves the other bytes, dependencies, E/I items, and the
    route authorization or parked cursor, and adds no store field.
 4. Export the amended document again and require its file bytes/hash to equal the
@@ -76,10 +70,8 @@ selection, or any cold worker dispatch.
    E/I items, and scope. A document whose origin is the set's parent (an adopted
    originating issue) gets its child URL in that place. It refuses incomplete
    mappings or any other conflicting origin.
-3. Validate each returned file with the dispatchable contract and bounded
-   hygiene judgment. Save its verdicts in a separate JSON-array file and use
-   `node <sai-state-path> emit --note "amend the change document" <id> explore-slice@1 --amend <name> --document-file <new path> --verdicts-file <path>`
-   operation. Preserve the inventory and route state. The store recomputes the
+3. Amend each stored document with its returned file through § Document amend
+   procedure. Preserve the inventory and route state. The store recomputes the
    hashes; never patch the session file or reuse an old hash/verdict line number.
 4. Export every amended document again. Require its file bytes/hash to equal the tool's amended
    output through a mechanical comparison, and the validator-extracted `backlog_origin` to match the selected

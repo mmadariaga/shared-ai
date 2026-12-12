@@ -652,11 +652,12 @@ test('per-slice chain: later branches start from the previous branch, hold on un
     assert.equal(git('rev-parse', '--verify', 'refs/heads/feat/12_second_slice'), second.sha);
   } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
 });
-test('the shared branch strategy reuses one initial branch, and the chain tracks only conversation state', () => {
+test('the shared branch strategy reuses one initial branch, and the machine owns the strategy', () => {
   const text = fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/route-selector.md'), 'utf8');
-  assert.match(text, /originating principal issue's identity for `shared`; reuse an already-prepared initial branch/);
-  assert.match(text, /`shared` creates nothing more/);
-  assert.match(text, /Keep `branch_strategy` in conversation state/);
+  assert.match(text, /the originating principal issue for `shared`; reuse an already-prepared initial branch/);
+  assert.match(text, /`shared` creates one branch, named for the originating principal issue when there is one, which every slice reuses/);
+  assert.match(text, /`slice_branches` \(slice name to its branch\) lives in conversation state for the set/);
+  assert.match(text, /read them from the `run` view of its latest response \(`run\.set`, `run\.pending`, `run\.active`, `run\.publication`, `run\.withheld`, `run\.branch_strategy`/);
 });
 
 // An originating issue becomes the set parent; nothing replaces it.

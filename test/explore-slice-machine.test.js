@@ -394,12 +394,11 @@ test('fail or cancel with no active slice changes nothing', () => {
   assert.deepEqual(failed.state.parked, {});
 });
 
-test('route-selector acknowledges NO_PENDING_SLICE as missing inventory without dispatch', () => {
+test('route-selector reads the machine rejections from --help and leaves an unmapped route answer unresolved', () => {
   const selector = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'route-selector.md'), 'utf8');
-  assert.match(selector, /NO_PENDING_SLICE/);
-  assert.match(selector, /no change has been crystallized/);
-  assert.match(selector, /document-first/);
-  assert.match(selector, /an answer that does not map to exactly one fixed picker option leaves the route question unresolved/i);
+  assert.match(selector, /read its rejections and their meaning in `node <sai-state-path> --help explore-slice@1`/);
+  assert.ok(slice.HELP.rejections.NO_PENDING_SLICE, 'the machine help names NO_PENDING_SLICE');
+  assert.match(selector, /an answer that maps to no single option leaves the question unresolved/i);
   assert.doesNotMatch(selector, /maps to neither route option is treated as \*\*Manual\*\*/i);
 });
 
