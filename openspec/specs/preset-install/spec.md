@@ -7,12 +7,12 @@ TBD - created by archiving change opencode-preset-examples. Update Purpose after
 
 ### Requirement: Installer preserves existing destination presets
 
-OpenCode preset installation SHALL preserve existing files that are not destinations of distributed SAI default projections. Outside the targeted audit-role key migration, it SHALL NOT delete or migrate old unprefixed preset files, overwrite personal presets, or overwrite arbitrary files solely because their filenames start with `[sai-default]-`. The targeted migration SHALL update recognized retired audit command and worker keys while preserving unrelated entries and any explicit new destination key.
+OpenCode preset installation SHALL preserve files and other entries in its `sai/presets` library except for current distributed destinations and stale files covered by the cleanup requirement below. The targeted migration SHALL update recognized retired audit command and worker keys while preserving unrelated entries and any explicit new destination key.
 
 #### Scenario: Reinstall with customized preset
 
-- **WHEN** the OpenCode preset library contains legacy unprefixed files, personal presets, or reserved-prefix files not distributed by SAI
-- **THEN** installation SHALL preserve those files and their unrelated entries, applying only targeted retired audit-role key migration while refreshing the distributed defaults
+- **WHEN** the OpenCode preset library contains legacy unprefixed files, personal presets, non-JSON files, directories, or symbolic links that are not current distributed destinations
+- **THEN** installation SHALL preserve those entries, applying only the targeted migration to eligible preset contents while refreshing the distributed defaults
 
 ### Requirement: Opencode preset install stays harness-isolated
 Opencode preset projection SHALL never read or write the Claude preset library.
@@ -34,12 +34,12 @@ Uninstall SHALL preserve a customized example preset via the override guard and 
 
 ### Requirement: Installer preserves existing Claude destination preset
 
-Claude Code preset installation SHALL preserve existing files that are not destinations of distributed SAI default projections. Outside the targeted audit-role key migration, it SHALL NOT delete or migrate old unprefixed preset files, overwrite personal presets, or overwrite arbitrary files solely because their filenames start with `[sai-default]-`. The targeted migration SHALL update recognized retired audit command and worker keys while preserving unrelated entries and any explicit new destination key.
+Claude Code preset installation SHALL preserve files and other entries in its `sai/presets` library except for current distributed destinations and stale files covered by the cleanup requirement below. The targeted migration SHALL update recognized retired audit command and worker keys while preserving unrelated entries and any explicit new destination key.
 
 #### Scenario: Reinstall with customized Claude preset
 
-- **WHEN** the Claude Code preset library contains an old unprefixed OPUS.json, personal presets, or reserved-prefix files not distributed by SAI
-- **THEN** installation SHALL preserve those files and their unrelated entries, applying only targeted retired audit-role key migration while refreshing `[sai-default]-Claude.json`
+- **WHEN** the Claude Code preset library contains an old unprefixed OPUS.json, personal presets, non-JSON files, directories, or symbolic links that are not current distributed destinations
+- **THEN** installation SHALL preserve those entries, applying only the targeted migration to eligible preset contents while refreshing `[sai-default]-Claude.json`
 
 ### Requirement: Claude preset install stays harness-isolated
 Claude preset projection SHALL never read or write the opencode preset library.
@@ -104,3 +104,59 @@ Existing targeted audit preset-key migration SHALL remain separate from definiti
 #### Scenario: Preset compatibility does not clone definitions
 - **WHEN** installation prepares old audit preset keys and encounters retired audit definitions
 - **THEN** preset entries follow the existing role-key mapping while exact retired files are deleted without importing their settings or instructions into current-name definitions
+
+### Requirement: Installer removes stale distributed preset files
+
+Each harness installation SHALL recursively remove every regular file under its own `sai/presets` library whose basename starts with the literal `[sai-default]-` and ends with `.json`, except for the directory entries at current distributed destinations. It SHALL match by filename and path, never by file contents, and SHALL cover nested files. A differently cased path that resolves to the same directory entry on a case-insensitive filesystem is still the current destination. The cleanup SHALL run only in `install`, after the distributed defaults are refreshed; `install setup`, `uninstall`, and the preset-key migration SHALL NOT run it.
+
+#### Scenario: Stale and nested reserved presets are removed
+
+- **WHEN** a harness preset library contains an undistributed reserved-prefix JSON file, a nested reserved-prefix JSON file, the current distributed defaults, a personal preset, a non-JSON file, and a directory
+- **THEN** installation SHALL remove both stale reserved-prefix files, refresh the current defaults, and leave the personal preset, non-JSON file, and directory in place
+
+#### Scenario: Repeated installation removes nothing
+
+- **WHEN** installation runs again after a successful cleanup with no new stale preset added
+- **THEN** it SHALL refresh the current defaults and remove zero presets
+
+### Requirement: Installer refuses linked preset paths
+
+Before projecting or cleaning presets, a harness installation SHALL fail with an error that names the link when `sai`, `sai/presets`, or any component of a current preset destination below the harness root is a symbolic link. The installer SHALL skip other symbolic links within the preset library without reading or changing their targets. A harness installation SHALL NOT access another harness's library through a link.
+
+#### Scenario: Linked preset library fails the install
+
+- **WHEN** a harness `sai/presets` path is a symbolic link to another harness preset library
+- **THEN** installation SHALL fail with an error naming the link, and the linked library and its files SHALL stay unchanged
+
+#### Scenario: Nested symbolic links stay untouched
+
+- **WHEN** the preset library contains a file symbolic link and a directory symbolic link
+- **THEN** installation SHALL complete and leave both links and their targets unchanged
+
+### Requirement: Installer reports preset cleanup failures by path
+
+When a preset directory cannot be inspected or a matching stale preset cannot be removed, the harness installation SHALL fail with an error that names the affected path. It SHALL NOT report a silent partial success.
+
+#### Scenario: Removal failure names the file and fails the install
+
+- **WHEN** removing a stale reserved-prefix preset fails
+- **THEN** installation SHALL fail with an error naming that file, and the file SHALL remain
+
+#### Scenario: Inspection failure names the directory and fails the install
+
+- **WHEN** inspecting a preset directory during cleanup fails
+- **THEN** installation SHALL fail with an error naming that directory
+
+### Requirement: Installer reports removed preset counts
+
+When a harness installation removes one or more stale distributed presets, `install` SHALL print one line naming the removed count for that harness. When it removes none, it SHALL print no such line.
+
+#### Scenario: Removal count is printed when above zero
+
+- **WHEN** installation removes stale distributed presets from a harness library
+- **THEN** it SHALL print one line naming the removed count for that harness
+
+#### Scenario: No count line is printed when nothing is removed
+
+- **WHEN** installation removes no stale distributed preset from a harness library
+- **THEN** it SHALL print no removal count line for that harness
