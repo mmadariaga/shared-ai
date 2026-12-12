@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 40.6k; with every on-demand file: 88.5k. |
+| Size | Always loaded: 40.6k; with every on-demand file: 79.7k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -66,7 +66,7 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 40.6k; with every on-demand file: 88.5k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 40.6k; with every on-demand file: 79.7k.
 
 Raw `fetch.js` output:
 
@@ -77,8 +77,8 @@ agents/budget-explorer.md  (0.5k)
     sai/policies/worker-lifecycle.md  (17.1k)
     sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.7k)
+      ? sai/policies/stage-machine-steps.md  (3.6k)
+        ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
@@ -96,8 +96,8 @@ flowchart LR
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N7["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]

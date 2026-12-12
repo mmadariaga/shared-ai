@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 108.9k; with every on-demand file: 294.7k. |
+| Size | Always loaded: 108.9k; with every on-demand file: 278.8k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -175,12 +175,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 108.9k; with every on-demand file: 294.7k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 108.9k; with every on-demand file: 278.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 23 conditional, 4 skills, 0 unresolved, 294.8k chars
+graph: 1 entries, 30 nodes, 23 conditional, 4 skills, 0 unresolved, 278.7k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (20.8k)
@@ -198,15 +198,15 @@ commands/sai-plan.md  (0.7k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
-      ? sai/policies/stage-machine-documents.md  (10.0k)
-        ? sai/policies/stage-machine.md  (12.7k)
+      ? sai/policies/stage-machine-documents.md  (2.9k)
+        ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/tool-results.md  (2.9k)
     ? sai/commands/spec/coordinator.md  (8.8k)
       ? sai/policies/remember.md  (2.8k)
         ? [skill] token-efficient-languages
       ? [skill] safe-operations
       ? [skill] budget
-      ? sai/policies/stage-machine-steps.md  (5.6k)
+      ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/issue-format.md  (23.8k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
       ? sai/policies/block-hygiene-judgment.md  (3.9k)
@@ -239,15 +239,15 @@ flowchart LR
         N14["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N16["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N17["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N18["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N17["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N19["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N20["🔗 commands/spec/coordinator.md (8.8k)<br/>spec segment"]
         N21["policies/remember.md (2.8k)<br/>standing session rules"]
         N22["🔗 token-efficient-languages skill"]
         N23["🔗 safe-operations skill"]
         N24["🔗 budget skill"]
-        N25["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
+        N25["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N26["policies/issue-format.md (23.8k)<br/>change document format"]
         N27["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N28["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]

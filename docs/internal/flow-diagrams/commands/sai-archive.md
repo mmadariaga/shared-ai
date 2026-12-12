@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 115.9k; with every on-demand file: 189.3k. |
+| Size | Always loaded: 115.9k; with every on-demand file: 173.4k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 189.3k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 173.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 189.5k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.4k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.8k)
@@ -220,15 +220,15 @@ commands/sai-archive.md  (0.6k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/worker-report-transport.md  (11.7k)
-      ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.7k)
+      ? sai/policies/stage-machine-steps.md  (3.6k)
+        ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/commands/archive/instructions.md  (3.6k)
       sai/policies/issue-origin-preservation.md  (3.7k)
-        ? sai/policies/stage-machine-documents.md  (10.0k)
+        ? sai/policies/stage-machine-documents.md  (2.9k)
     sai/commands/archive/retirement-declaration.md  (5.7k)
       sai/policies/command-execution.md  (5.1k)
     sai/policies/scenario-preservation.md  (3.2k)
@@ -270,12 +270,12 @@ flowchart LR
         N26["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N10["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N11["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N18["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N18["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N27["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N28["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N29["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]

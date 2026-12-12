@@ -13,11 +13,11 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 const CORE = 'sai/policies/stage-machine.md';
 const SECTIONS = {
-  explore: 'sai/policies/stage-machine-explore.md',
   documents: 'sai/policies/stage-machine-documents.md',
   steps: 'sai/policies/stage-machine-steps.md',
-  'direct-build': 'sai/policies/stage-machine-direct-build.md',
 };
+// Retired section files: the machine contract they held is the tool's per-machine help.
+const RETIRED = ['sai/policies/stage-machine-explore.md', 'sai/policies/stage-machine-direct-build.md'];
 const SECTION_FILES = new Set([CORE, ...Object.values(SECTIONS)]);
 
 // A `sai-state` run form that only the section file of its `section` owns.
@@ -27,7 +27,6 @@ const OWNED_FORMS = [
   { section: 'documents', form: 'a block call', pattern: /sai-state(?:-path)?`?>?[ \t]+block\b/ },
   { section: 'steps', form: 'an emit with --progress', pattern: /sai-state(?:-path)?`?>?[ \t]+emit\b[^\n]*--progress\b/ },
   { section: 'steps', form: 'the reset of a step machine', pattern: /\breset\b[^\n]*-steps@\d/ },
-  { section: 'direct-build', form: 'an emit to direct-build-run@1', pattern: /sai-state(?:-path)?`?>?[ \t]+emit\b[^\n]*direct-build-run@1/ },
 ];
 
 const markdownFiles = directory => fs
@@ -88,10 +87,6 @@ test('the core policy keeps the shared sections and each section file carries th
     assert.doesNotMatch(core, new RegExp(`^${escapeRegExp(bullet)}`, 'm'), `the core drops ${bullet}`);
   }
 
-  const explore = read(SECTIONS.explore);
-  assert.match(explore, /^## Explore movement$/m);
-  assert.match(explore, /^## Explore pause and close$/m);
-
   const documents = read(SECTIONS.documents);
   for (const bullet of ['- **Document emit**', '- **Document amend**', '- **Block**']) {
     assert.match(documents, new RegExp(`^${escapeRegExp(bullet)}`, 'm'), `the documents file holds ${bullet}`);
@@ -101,10 +96,16 @@ test('the core policy keeps the shared sections and each section file carries th
   const steps = read(SECTIONS.steps);
   assert.match(steps, /^- \*\*Progress emit\*\*/m);
   assert.match(steps, /^## Step machines$/m);
+});
 
-  const directBuild = read(SECTIONS['direct-build']);
-  assert.match(directBuild, /^## Direct Build run state$/m);
-  assert.match(directBuild, /`direct-build-run@1`, on the shared run core/);
+test('the machine contract is the tool\'s per-machine help, not a policy file', () => {
+  assert.match(read(CORE), /--help <machineId>/, 'the core points to the per-machine help');
+  const sources = [...markdownFiles('sai/commands'), ...markdownFiles('sai/policies')];
+  for (const retired of RETIRED) {
+    assert.ok(!fs.existsSync(path.join(root, retired)), `${retired} is retired`);
+    const name = path.posix.basename(retired);
+    assert.deepEqual(sources.filter(file => read(file).includes(name)), [], `no instruction names ${name}`);
+  }
 });
 
 test('each section file fetches the core policy it split from', () => {

@@ -409,4 +409,44 @@ function transition(state, signal) {
   return result(advanceState(current));
 }
 
-module.exports = { machineId, initialState, transition, project, STAGES, PRECONDITIONS, SECTION_STAGES, EXPLORATIONS };
+// `sai-state --help explore-idea@1`.
+const HELP = Object.freeze({
+  summary: 'the pre-crystallization stages of /sai-explore and the life of the exploration.',
+  stages: STAGES.slice(),
+  intents: [
+    ['next-step', 'agrees the section of the stage it closes and moves to the next stage, skipping every stage whose section is still agreed (leaving poc-lane always returns to review-edge-cases); ordinary advancement never enters poc-lane'],
+    ['poc-lane', 'at explore-change: enters the conditional poc-lane stage and agrees the explore-change section'],
+    ['poc-lane-late', 'at review-edge-cases, implementation-details, or crystallize: enters poc-lane; recorded lists stay'],
+    ['goto   --set target=<explore-change|review-edge-cases|implementation-details|crystallize> --set reason=<user-request|correction>',
+      'moves to the target: backward always, keeping every section; forward only when every earlier section is agreed, and never past crystallize. An accepted move is recorded in run.moves as {target, reason, received_at}'],
+    ['pause', 'the exploration becomes paused; every stage, section, list, and move stays'],
+    ['resume', 'a paused exploration becomes active at the stage it was paused in'],
+    ['close-explore', 'the exploration becomes closed and the stage, sections, lists, and moves return to their initial values; only a reset leaves closed'],
+    ['status', 'reads the exploration (run.exploration) and changes nothing, in any exploration'],
+  ],
+  events: [
+    ['{"recordedList": [<id> ...]}   (--add recordedList=<id> ..., --add recordedList= for an empty list)',
+      'records the current stage\'s list (identifiers only) without advancing; a list that differs from the stored one reopens its section, and a changed explore-change list reopens every later section'],
+    ['(no intent) at review-edge-cases with an empty recorded list', 'advances by content'],
+    ['{"sections": {"<stage>": {"state": "agreed|open", "source": "issue|conversation", "list": [<id> ...]}}}   (input file)',
+      'records the state, source, and starting list of each named section (explore-change, review-edge-cases, implementation-details) without moving the stage; an agreed section needs a source'],
+  ],
+  rejections: {
+    READINESS_IS_NOT_INTENT: 'an event that carries no valid intent for the stage: nothing advances',
+    SECTIONS_INVALID: 'a sections event with an unknown stage, state, or source, a non-identifier list entry, or a list for explore-change',
+    MISSING_PRECONDITIONS: 'a forward goto whose earlier sections are not all agreed; missing lists each absent section and resume_at the earliest stage that owns one',
+    GOTO_PAST_CEILING: 'a goto to a route start or a route step: no goto crosses the route selector',
+    GOTO_UNKNOWN_TARGET: 'a goto to a target the machine does not know',
+    GOTO_ALREADY_AT_TARGET: 'a goto to the current stage',
+    GOTO_REASON_INVALID: 'a goto whose reason is not user-request or correction',
+    EXPLORATION_PAUSED: 'while paused, every event but resume and status',
+    EXPLORATION_CLOSED: 'while closed, every event but status',
+    NOT_PAUSED: 'resume while the exploration is active',
+  },
+  notes: [
+    'Every response carries run: {exploration, moves}. A rejected event records nothing.',
+    'An accepted backward goto from crystallize after blocks were registered locks the route intents of explore-slice@1 (BLOCKS_STALE).',
+  ],
+});
+
+module.exports = { machineId, initialState, transition, project, STAGES, PRECONDITIONS, SECTION_STAGES, EXPLORATIONS, HELP };

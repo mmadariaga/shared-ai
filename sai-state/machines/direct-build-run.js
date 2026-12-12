@@ -10,52 +10,10 @@
 // identifiers and paths only: reports and free text stay in the run directory,
 // and `/sai-direct-build` never writes to it.
 //
-// Events, all JSON with a `kind`:
-//   start        {dir, change}              opens the run of one slice; `dir` is the run directory
-//   resume       {change}                   reopens the parked run of that slice (stopped, escalated, or running)
-//   step         {step}                     the pending step: step-1, step-2, step-2b, step-3 … step-6,
-//                                           step-6c, step-6d, step-7, step-8
-//   field        {field, value}             field: base_sha | slice_snapshot | route (no-specs | worker) |
-//                                           temp_head (the last temporary commit) | squash_from (HEAD before
-//                                           the final squash) | full_suite_tree (the tree hash of the last green
-//                                           full suite of Step 6d) | fix_rounds (Step 6c feedback rounds) |
-//                                           verify_rounds (Step 6d correction rounds) | gate_rounds
-//   expert_answer {value}                   closed choice: no | auto | ask ('' until answered); an explicit
-//                                           later value replaces the recorded one
-//   expert_checkpoint {value}        closed choice: done | skipped ('' until handled); a rewind to
-//                                           `backfill` or earlier clears it
-//   checkpoint   {item}                     the state a route item needs on entry is stored; item:
-//                                           build-implement | backfill | archive. Later items lose their
-//                                           checkpoint, because their state is recomputed from here
-//   order        {order, snapshot}          an execute order (backfill-execute | archive-execute) is about to
-//                                           be sent, with its No-effect check reference; its effect is
-//                                           uncertain until `order-result`
-//   order-result {result}                   done (the order took effect: an archive order is consumed) |
-//                                           no-effect (verified none) | uncertain (the check was inconclusive)
-//   consume      {grant}                    a commit grant is consumed: stage-one-commit | stage-two-commit |
-//                                           final-commit
-//   attempt      {obstacle}                 spends one of the obstacle's attempts (obstacle: step-1 … step-8,
-//                                           step-6c and step-6d included)
-//   escalate     {obstacle}                 the run waits for the user's answer
-//   answer       {obstacle, choice}         `continue` resets the obstacle, `stop` stops the run
-//   record       {ref, path}                ref: report-dir | transfer-dir | evidence | project-dir | commit |
-//                                           baseline | swap (`baseline` points only to the dirty git state, the
-//                                           uncommitted paths the run never owns, recorded when the implementer is
-//                                           dispatched; `swap` points to the record file of a test classification,
-//                                           which a resumed run reads to bring the run's files back)
-//   record       {ref: worker, role, handle, reason}
-//                                           registers the handle of the worker of a role (implementer,
-//                                           expert, backfill, archive); reason: create | replace | resume
-//   close        {outcome}                  outcome: completed | escalated | stopped
-//   status       {}                         changes nothing; returns the run state
-//
-// Two events belong to `explore-slice@1`, whose CLI applies them in the same
-// store write as the slice outcome: `discard {change}` returns a slice's run
-// state to the initial state, and `rewind {change, item}` drops the checkpoints
-// after `item` (the first item discards everything). Both leave another
-// slice's state alone.
+// Its events, record kinds, closed choices, and the life of its state are the
+// `help` below, which `sai-state --help direct-build-run@1` renders.
 
-const { createRunMachine, workerHandleRecord } = require('./run-core.js');
+const { createRunMachine, workerHandleRecord, WORKER_HELP } = require('./run-core.js');
 const { DIRECT_BUILD_STEPS: ITEMS } = require('./explore-slice.js');
 
 const machineId = 'direct-build-run@1';
@@ -248,6 +206,27 @@ const machine = createRunMachine({
   handleEvent,
   handleRecord: workerHandleRecord,
   onStart,
+  help: {
+    summary: 'run state of one slice\'s Direct Build route of /sai-explore, beside explore-slice@1 in the explore session: identifiers and paths only.',
+    events: [
+      ['start {dir, change}', 'opens the run of one slice; dir is the run directory'],
+      ['resume {change}', 'reopens the parked run of that slice (stopped, escalated, or running)'],
+      ['step {step}', 'the pending step: step-1, step-2, step-2b, step-3 … step-6, step-6c, step-6d, step-7, step-8'],
+      ['field {field, value}', 'field: base_sha | slice_snapshot | route (no-specs | worker) | temp_head | squash_from | full_suite_tree | fix_rounds | verify_rounds | gate_rounds'],
+      ['checkpoint {item}', 'the state a route item needs on entry is stored; item: build-implement | backfill | archive; later items lose their checkpoint. Refused with `missing` while that state is incomplete'],
+      ['order {order, snapshot}', 'an execute order (backfill-execute | archive-execute) is about to be sent, with its No-effect check reference; its effect is uncertain until order-result'],
+      ['order-result {result}', 'done (the order took effect; an archive order is consumed) | no-effect | uncertain'],
+      ['consume {grant}', 'a commit grant is consumed: stage-one-commit | stage-two-commit | final-commit'],
+      ['discard {change}', 'returns that slice\'s run state to the initial state; the CLI applies it with an explore-slice@1 outcome, no card emits it'],
+      ['rewind {change, item}', 'drops the checkpoints after item (the first item discards everything); the CLI applies it with an explore-slice@1 goto, no card emits it'],
+    ].concat(WORKER_HELP.events),
+    warnings: WORKER_HELP.warnings,
+    notes: [
+      'attempt and escalate take obstacle step-1 … step-8 (step-6c and step-6d included). A rewind to backfill or earlier clears expert_checkpoint.',
+      'The run state follows the slice cursor of explore-slice@1, whose outcome the CLI applies through discard and rewind in the same store write: goto pending, a content amendment, a reopened slice, and a re-registration that drops the cursor discard it; a metadata amendment, fail, cancel, and resume-direct-build keep it; a Direct Build slice that starts fresh clears every earlier one; reset clears it all.',
+      'An explore-slice@1 goto to a later route item is accepted only for a checkpointed item, and is held while an order is uncertain or the archive order or final commit was consumed.',
+    ],
+  },
 });
 
 // What `explore-slice@1` needs to judge a rewind, passed in its `goto` event:
