@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 34.6k; with every on-demand file: 46.3k. |
+| Size | Always loaded: 34.6k; with every on-demand file: 46.4k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -62,12 +62,12 @@ plus `research_files` on `completed`.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 34.6k; with every on-demand file: 46.3k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 34.6k; with every on-demand file: 46.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 46.2k chars
+graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 46.4k chars
 sai/commands/spec/worker.md  (6.9k)
   sai/commands/plan/worker-common.md  (5.4k)
     sai/policies/remember.md  (2.8k)
@@ -79,7 +79,7 @@ sai/commands/spec/worker.md  (6.9k)
     sai/policies/glossary-format.md  (2.4k)
     [skill] budget-ro
   sai/policies/issue-origin-preservation.md  (3.7k)
-    ? sai/policies/tool-results.md  (2.9k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/stage-machine-documents.md  (2.9k)
       ? sai/policies/stage-machine.md  (5.9k)
 ```
@@ -100,7 +100,7 @@ flowchart LR
         N10["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N11["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N12["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
     end

@@ -354,7 +354,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
   const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/commands/explore/steps/common.md'], { cwd, home });
   assert.equal(result.code, 0);
   const expected = [
-    summary(2, 17, 10, 2, 0, chars),
+    summary(2, 18, 11, 2, 0, chars),
     LEGEND,
     `${slashes(bodyFile)}  (${k(bodyText)}) (project)`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/public-chat.md'))}`,
@@ -375,6 +375,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/resume.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/stage-selectors.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/poc-entry.md'))}`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/artifact-review-language-gate.md'))}`,
     '',
   ].join('\n');
   assert.equal(result.out, expected);

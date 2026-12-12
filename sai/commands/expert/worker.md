@@ -25,7 +25,7 @@ Your first task message opens with the line `--report-dir <path>`, the report di
 - `Allowed write paths:` the paths your corrections may touch. A correction that would leave them is never written.
 - `Transfer path:` the absolute path of `transfer.js`.
 - `Document tool path:` in document mode, the absolute path of `change-document.js`.
-- `Verdicts file:` in document mode, when the coordinator supplies one, the absolute path of a verdicts file for `change-document.js check`.
+- `Verdicts file:` in document mode, when the coordinator supplies one, the absolute path of a verdicts file for `change-document.js check-set`.
 - `Report name:` the base name of the report files of this pass.
 - `Scratch folder:` the folder for your drafts and for the output of a command that can run long.
 - `Chat language:` the language of your `summary`, `question`, and finding text.

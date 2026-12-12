@@ -4,7 +4,8 @@
 // validates the change document set named by the repeatable `--document-file`
 // flags (each optionally followed by its `--verdicts-file`) with
 // `change-document.js`, and only then records the extracted change names as the
-// explore slice inventory and stores each document's text, hash, and verdicts.
+// explore slice inventory and stores each document's text and hash (the verdicts
+// are validated, never stored).
 // Every case spawns the CLI as a real process.
 
 const { test } = require('node:test');
@@ -54,9 +55,10 @@ function cleanup(id) {
 }
 
 /** One dispatchable change document; `implementation: null` omits the section. */
-function doc(name, { goal = 'Adds a thing.', problem = 'Because it is needed.', depends = 'None', implementation = '- I1: add the module.', origin = null, extra = [] } = {}) {
+function doc(name, { goal = 'Adds a thing.', problem = 'Because it is needed.', depends = 'None', implementation = '- I1: add the module.', outOfScope = null, origin = null, extra = [] } = {}) {
   const lines = [`# Add ${name}`, '', '## Problem', problem, '', '## Goal', goal, '', '## Scope', '- The thing works.', '', '## Non-goals', 'None.', '', '## Edge cases', '- E1: empty input fails.', ''];
   if (implementation !== null) lines.push('## Implementation notes', implementation, '');
+  if (outOfScope !== null) lines.push('## Out-of-scope implementation notes', outOfScope, '');
   lines.push('## Open questions', 'None.', '', '## Maturity', 'Ready to propose', '', '## Change', `- Change name: ${name}`, `- Depends on: ${depends}`);
   if (origin) lines.push(`- Backlog origin: ${origin}`);
   lines.push(...extra);
@@ -222,7 +224,7 @@ test('document emit: a valid single document records its name and returns the ro
     const stored = readStoredDocuments(id)['one-change'];
     assert.equal(stored.text, doc('one-change'));
     assert.equal(stored.hash, hashDocument(doc('one-change')));
-    assert.deepEqual(stored.verdicts, []);
+    assert.deepEqual(Object.keys(stored).sort(), ['hash', 'text'], 'the store keeps text and hash only');
   } finally {
     cleanup(id);
   }
@@ -405,7 +407,7 @@ test('the amend response reports the amend kind: metadata for origin lines only,
 test('dependency set storage orders blockers and records the dependency order', () => {
   const id = spawnSession('doc-dependency-set');
   try {
-    const result = emitSet(id, [doc('dependent', { depends: 'blocker', implementation: '- I2: add the dependent.' }), doc('blocker')]);
+    const result = emitSet(id, [doc('dependent', { depends: 'blocker', implementation: '- I2: add the dependent.', outOfScope: '- I1: add the module.' }), doc('blocker', { outOfScope: '- I2: add the dependent.' })]);
     assert.equal(result.exitCode, 0, result.stdout + result.stderr);
     assert.deepEqual(readSet(id), ['blocker', 'dependent']);
     assert.deepEqual(Object.keys(readStoredDocuments(id)).sort(), ['blocker', 'dependent']);
@@ -440,7 +442,7 @@ test('E7: a set with a repeated change name, a missing dependency, or a cycle is
 test('document emit: a multi-slice set records every name in dependency order', () => {
   const id = spawnSession('doc-multi');
   try {
-    const result = emitSet(id, [doc('skeleton-slice'), doc('backlog-slice', { depends: 'skeleton-slice', implementation: '- I2: add the backlog part.' })]);
+    const result = emitSet(id, [doc('skeleton-slice', { outOfScope: '- I2: add the backlog part.' }), doc('backlog-slice', { depends: 'skeleton-slice', implementation: '- I2: add the backlog part.', outOfScope: '- I1: add the module.' })]);
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(readSet(id), ['skeleton-slice', 'backlog-slice']);
   } finally {
@@ -624,7 +626,7 @@ test('document emit: a flagged line without a verdict records nothing and is rep
   }
 });
 
-test('document emit: context verdicts record the set and store text, hash, and verdicts per change name', () => {
+test('document emit: context verdicts record the set and store text and hash per change name, never the verdicts', () => {
   const id = spawnSession('doc-verdicts');
   try {
     const text = doc('verdict-change', { problem: 'The change documents git commit behavior.' });
@@ -636,7 +638,8 @@ test('document emit: context verdicts record the set and store text, hash, and v
     const stored = readStoredDocuments(id)['verdict-change'];
     assert.equal(stored.text, text);
     assert.equal(stored.hash, hashDocument(text));
-    assert.deepEqual(stored.verdicts.map((entry) => entry.line), verdicts.map((entry) => entry.line));
+    assert.equal(stored.verdicts, undefined, 'the verdicts are validated at emit and never stored');
+    assert.equal(emitSet(id, [text]).exitCode, 1, 'the same document without its verdicts is still rejected');
   } finally {
     cleanup(id);
   }
@@ -726,7 +729,7 @@ test('amend: a pending slice is replaced and no other stored entry or inventory 
   }
 });
 
-test('amend: the amended document carries its own verdicts', () => {
+test('amend: the amended document is validated with its own verdicts, which are not stored', () => {
   const id = spawnSession('doc-amend-verdicts');
   try {
     assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
@@ -734,7 +737,9 @@ test('amend: the amended document carries its own verdicts', () => {
     const verdicts = checkDocument(amended).flagged.map((entry) => ({ ...entry, verdict: 'context', evidence: 'Problem names the subject.' }));
     const result = amendEmit(id, 'slice-a', amended, { verdicts: [verdicts] });
     assert.equal(result.exitCode, 0, result.stderr);
-    assert.deepEqual(readStoredDocuments(id)['slice-a'].verdicts.map((entry) => entry.line), verdicts.map((entry) => entry.line));
+    assert.equal(readStoredDocuments(id)['slice-a'].text, amended);
+    assert.equal(readStoredDocuments(id)['slice-a'].verdicts, undefined);
+    assert.equal(amendEmit(id, 'slice-a', `${amended}`.replace('git commit messages', 'git push messages')).exitCode, 1, 'an amendment without verdicts for its flagged line is rejected');
   } finally {
     cleanup(id);
   }
@@ -880,12 +885,12 @@ test('amend: exactly one document carrying the amended change name is required',
 test('amend: a change of the amended slice that breaks the set is rejected without replacement', () => {
   const id = spawnSession('doc-amend-set');
   try {
-    assert.equal(emitSet(id, [doc('dependent', { depends: 'blocker', implementation: '- I2: add the dependent.' }), doc('blocker')]).exitCode, 0);
+    assert.equal(emitSet(id, [doc('dependent', { depends: 'blocker', implementation: '- I2: add the dependent.', outOfScope: '- I1: add the module.' }), doc('blocker', { outOfScope: '- I2: add the dependent.' })]).exitCode, 0);
     const before = readStoredDocuments(id);
-    const missing = amendEmit(id, 'dependent', doc('dependent', { depends: 'absent-change', implementation: '- I2: add the dependent.' }));
+    const missing = amendEmit(id, 'dependent', doc('dependent', { depends: 'absent-change', implementation: '- I2: add the dependent.', outOfScope: '- I1: add the module.' }));
     assert.equal(missing.exitCode, 1);
     assert.equal(JSON.parse(missing.stdout).reason, 'AMEND_DEPENDENCIES_INVALID');
-    const cycle = amendEmit(id, 'blocker', doc('blocker', { depends: 'dependent' }));
+    const cycle = amendEmit(id, 'blocker', doc('blocker', { depends: 'dependent', outOfScope: '- I2: add the dependent.' }));
     assert.equal(cycle.exitCode, 1);
     assert.deepEqual(readStoredDocuments(id), before);
   } finally {
@@ -898,6 +903,19 @@ test('amend: usage errors exit 2 (no name, other machine)', () => {
   try {
     assert.equal(emitSet(id, [doc('slice-a')], { extraArgs: ['--amend'] }).exitCode, 2);
     assert.equal(amendEmit(id, 'slice-a', doc('slice-a'), { machine: IDEA_MACHINE }).exitCode, 2);
+  } finally {
+    cleanup(id);
+  }
+});
+
+test('document emit: a slice set whose documents do not each cover every implementation item records nothing', () => {
+  const id = spawnSession('doc-coverage');
+  try {
+    const result = emitSet(id, [doc('skeleton-slice'), doc('backlog-slice', { depends: 'skeleton-slice', implementation: '- I2: add the backlog part.' })]);
+    assert.equal(result.exitCode, 1);
+    const problems = JSON.parse(result.stdout).validation.violations.map((entry) => entry.problem);
+    assert.deepEqual(problems, ['IMPLEMENTATION_ITEM_NOT_COVERED', 'IMPLEMENTATION_ITEM_NOT_COVERED']);
+    assert.equal(readSet(id), null);
   } finally {
     cleanup(id);
   }

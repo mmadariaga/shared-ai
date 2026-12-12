@@ -6,11 +6,11 @@ How `/sai-plan`, `/sai-build`, and the `/sai-explore` in-session routes record t
 
 ## When it runs
 
-Run it only when all of these hold; otherwise do nothing, with no tool call, no file, no commit, and no line in the report:
+It records only when all of these hold. When either of the first two fails, do nothing, with no tool call, no file, no commit, and no line in the report; the collector checks the third:
 
 - The run is a direct `/sai-plan`, a direct `/sai-build`, or the in-session **Direct Build - Unattended** route run inside the `/sai-explore` chat. When `/sai-deep-review` composes a segment, record nothing.
 - The run resolved its change name and its folder exists, active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`.
-- `experimental.changeTelemetry` is `true`. Read it with `node <tool-path> get experimental.changeTelemetry --json --cwd <project-root>` (`project-settings.js`, resolved per `@sai/policies/tool-resolution.md`) and take its `value`. A value other than `true` (absent, `false`, an unreadable file, or a failing tool) means do nothing.
+- `experimental.changeTelemetry` is `true`. The collector reads the setting itself: a run it skips because of the setting leaves no trace.
 
 ## In-session routes
 
@@ -29,7 +29,7 @@ A change whose `.openspec.yaml` carries `explore_origin` (the list of origin ses
 - A session that is not in the local data of its harness (`opencode.db` or the Claude Code transcripts of the project: another machine, a pruned database, a deleted transcript), or holds no `/sai-explore` invocation, is recorded as `unavailable`, and so is an origin of a harness whose data is absent on the machine that collects; the other segments and the route execution are still recorded.
 - A proof-of-concept worker of the exploration falls inside the segment, under "Other agents"; the proof of concept yields no telemetry of its own.
 
-The explore coordinator finds the session it lists with `node <tool-path> explore-origin --harness <claude|opencode> --session <sessionID>` (`change-telemetry.js`, resolved per `tool-resolution.md`). On opencode it passes the `sessionID` of a subagent it already dispatched in this chat. On Claude Code it passes its own session id, which the wrapper's `Session id: ${CLAUDE_SESSION_ID}` line carries; a value still reading `${CLAUDE_SESSION_ID}` is absent and records no origin. See `sai/commands/explore/steps/crystallization-protocol.md` § Explore origin.
+The explore coordinator writes the `Explore origin:` line from `change-telemetry.js explore-origin`, which reads the setting itself (`sai/commands/explore/steps/crystallization-protocol.md` § Explore origin).
 
 ## Cache-warming wakes
 

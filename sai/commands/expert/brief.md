@@ -11,7 +11,7 @@ Approved scope: <the files and sections that bound the product, or "none — the
 Allowed write paths: <the paths the corrections may touch>
 Transfer path: <absolute path of transfer.js>
 Document tool path: <absolute path of change-document.js; document mode only>
-Verdicts file: <absolute path of a verdicts file for change-document.js check; document mode only, when a flagged line needs a verdict>
+Verdicts file: <absolute path of a verdicts file for change-document.js check-set; document mode only, when a flagged line needs a verdict>
 Report name: <the base name of the report files>
 Scratch folder: <the folder for drafts and long-command output>
 Chat language: <the language of the pass>
@@ -39,10 +39,10 @@ Verify each product file against its hash first, and treat a missing, unreadable
 Write a corrected copy of each change document you changed to a new file in the report directory, never over the product file. Keep every unchanged section verbatim and change only what the finding needs. Run:
 
 ```
-node "<document tool path>" check --document-file <corrected file> --slice
+node "<document tool path>" check-set --document-file <corrected file> --slice --cwd <your working directory, the project root>
 ```
 
-and, when this brief carries a `Verdicts file`, pass `--verdicts-file <that path>` too: the coordinator supplies it when the check flags a line and the line takes a `context` verdict. Return a corrected copy only when its reply is `ok: true` and `dispatchable: true`; otherwise report that finding without a correction, naming the failed check in the finding's issue. List every corrected copy you returned in `corrected_documents`, with its path, its sha256, and its document's `Change name:` value.
+and, when this brief carries a `Verdicts file`, pass `--verdicts-file <that path>` right after the document: the coordinator supplies it when the check flags a line and the line takes a `context` verdict. Return a corrected copy only when its reply is `ok: true` and its document is dispatchable with an empty `references.missing`; otherwise report that finding without a correction, naming the failed check in the finding's issue. List every corrected copy you returned in `corrected_documents`, with its path, its sha256, and its document's `Change name:` value.
 
 ## Procedure for mutations mode
 

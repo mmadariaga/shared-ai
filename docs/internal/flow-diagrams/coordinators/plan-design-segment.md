@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 134.3k; with every on-demand file: 143.9k. |
+| Size | Always loaded: 134.3k; with every on-demand file: 144.0k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -67,12 +67,12 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 134.3k; with every on-demand file: 143.9k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 134.3k; with every on-demand file: 144.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 143.9k chars
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 144.0k chars
 sai/commands/design/coordinator.md  (15.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -91,7 +91,7 @@ sai/commands/design/coordinator.md  (15.3k)
     sai/policies/worker-lifecycle.md  (17.1k)
     ? sai/policies/opencode-dispatch.md  (6.7k)
   sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
-  ? sai/policies/tool-results.md  (2.9k)
+  ? sai/policies/tool-results.md  (3.0k)
 ```
 
 ```mermaid
@@ -117,7 +117,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N16["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N18["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2

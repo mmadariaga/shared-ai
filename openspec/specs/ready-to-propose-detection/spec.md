@@ -50,12 +50,22 @@ The issue description HTML detection of `sai/tools/change-document.js` SHALL set
 
 ### Requirement: Change document set check validates a slice set
 
-`sai/tools/change-document.js check-set` SHALL take one `--document-file` per document of a set, check each document as a slice member when the set holds more than one, and SHALL refuse a set with a repeated change name, an out-of-scope `I#` that no document holds in Implementation notes, a dependency on a change absent from the set, or a dependency cycle. It SHALL print the dependency order of the set and exit 0 only when the set and every document pass.
+`sai/tools/change-document.js check-set` SHALL take one `--document-file` per document of a set, each optionally followed by its own `--verdicts-file`, check each document as a slice member when the set holds more than one, report each document's `judgment` as `check` does, and SHALL refuse a set with a repeated change name, an out-of-scope `I#` that no document holds in Implementation notes, a dependency on a change absent from the set, or a dependency cycle. In a set of two or more documents it SHALL also refuse a document that does not list each `I#` of the set exactly once across Implementation notes and Out-of-scope implementation notes, a section that does not list its `I#` in ascending global order, and an `I#` whose text differs between documents. With `--cwd <project-root>` it SHALL add to each document its `references` from the reference precheck of `issue-precheck.js`, honoring `Creates:`, as `{missing, unchecked}` or with an `error` when the precheck failed, without changing `ok` or `dispatchable`. It SHALL print the dependency order of the set and exit 0 only when the set and every document pass.
 
 #### Scenario: A dependency cycle is refused
 
 - **WHEN** two documents of a set depend on each other
 - **THEN** `check-set` exits 1 and names the dependency cycle.
+
+#### Scenario: A slice that omits an implementation item is refused
+
+- **WHEN** a document of a two-document set lists an `I#` of the set in neither Implementation notes nor Out-of-scope implementation notes
+- **THEN** `check-set` exits 1 and names the uncovered item and its document.
+
+#### Scenario: References are reported per document
+
+- **WHEN** `check-set` runs with `--cwd` on a document that cites a path absent from the working tree and not declared in `Creates:`
+- **THEN** that document's `references.missing` lists the path, and `ok` is unchanged by it.
 
 ### Requirement: Change document compare classifies an amendment
 

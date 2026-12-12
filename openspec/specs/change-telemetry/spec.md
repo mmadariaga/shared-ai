@@ -7,11 +7,11 @@ Record the cost and review figures of each direct `/sai-plan` and `/sai-build` e
 
 ### Requirement: An experimental project setting gates change telemetry
 
-The settings catalogue in `sai/tools/project-settings.js` SHALL declare the boolean key `experimental.changeTelemetry` with the label `Telemetry`, the section `Experimental`, and the absent text `off`, so the post-setup menu shows it as its `Telemetry` row; the key MAY also be edited by hand. A non-boolean value SHALL be dropped with a warning that it must be true or false. A coordinator SHALL treat any value other than `true`, including an absent key or a failing settings read, as disabled.
+The settings catalogue in `sai/tools/project-settings.js` SHALL declare the boolean key `experimental.changeTelemetry` with the label `Telemetry`, the section `Experimental`, and the absent text `off`, so the post-setup menu shows it as its `Telemetry` row; the key MAY also be edited by hand. A non-boolean value SHALL be dropped with a warning that it must be true or false. The collector and `explore-origin` SHALL read the setting themselves and treat any value other than `true`, including an absent key or a failing settings read, as disabled; a coordinator SHALL NOT read the setting.
 
 #### Scenario: an absent key leaves the close unchanged
 - **WHEN** `/sai-plan` or `/sai-build` closes in a project whose settings do not set `experimental.changeTelemetry` to `true`
-- **THEN** the command runs no collector, writes no `telemetry.md`, makes no telemetry commit, and adds no telemetry line to its report
+- **THEN** the collector it runs skips because of the setting, no `telemetry.md` is written, the command makes no telemetry commit, and adds no telemetry line to its report
 
 #### Scenario: a local override disables the setting
 - **WHEN** `.sai/settings.jsonc` sets `experimental.changeTelemetry` to `true` and `.sai/settings.local.jsonc` sets it to `false`
@@ -59,7 +59,7 @@ The collector SHALL print one JSON line, `{"outcome": "written", "path", "messag
 
 ### Requirement: A skipped collection gives a one-line reason and never changes the command outcome
 
-On a `skipped` outcome, the coordinator SHALL add the reason as one line to its closing report and commit nothing; a tool that cannot run or prints no JSON line SHALL be handled the same way, with one line naming the failure. A skip SHALL write or modify no `telemetry.md`. The command SHALL close with its normal result whatever the collector does.
+On a `skipped` outcome, the coordinator SHALL add the reason as one line to its closing report and commit nothing, except a skip because the setting is not `true`, which leaves no trace; a tool that cannot run or prints no JSON line SHALL be handled the same way, with one line naming the failure. A skip SHALL write or modify no `telemetry.md`. The command SHALL close with its normal result whatever the collector does.
 
 #### Scenario: an unreadable database leaves the command result intact
 - **WHEN** the collector cannot open `opencode.db`
@@ -271,7 +271,7 @@ The collector SHALL head an in-session section with `sai-explore (Direct Build -
 
 ### Requirement: Only the coordinator that owns a run records telemetry
 
-The plan and build coordinators and the `/sai-explore` Direct Build route SHALL record telemetry only when the run resolved its change name, the change's folder exists either active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`, and the setting is `true`. `/sai-deep-review` SHALL record nothing. Only the run's owning coordinator SHALL record it; a segment worker SHALL NOT.
+The plan and build coordinators and the `/sai-explore` Direct Build route SHALL record telemetry only when the run resolved its change name, the change's folder exists either active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`, and the setting is `true`, which the collector checks itself. `/sai-deep-review` SHALL record nothing. Only the run's owning coordinator SHALL record it; a segment worker SHALL NOT.
 
 #### Scenario: a deep-review run records nothing
 - **WHEN** `/sai-deep-review` closes with the setting enabled
@@ -335,23 +335,31 @@ When a listed session is not a root session in the local data of its harness (`o
 
 ### Requirement: The collector resolves the explore root session of a subagent
 
-`sai/tools/change-telemetry.js` SHALL offer the sub-command `explore-origin --harness <claude|opencode> --session <sessionID>`. On opencode it SHALL resolve the root session of the given session through `opencodeRoot` and print `{"outcome": "found", "session": <root sessionID>}` only when that root holds a `/sai-explore` invocation; otherwise, and with an unreadable database, it SHALL print `{"outcome": "skipped", "reason": ...}` and exit 0. On Claude Code it SHALL print `{"outcome": "found", "session": <sessionID>}` with the given session itself only when that session is a root session of the project's Claude Code transcripts and holds a `/sai-explore` invocation; otherwise, and with an unreadable transcript folder, it SHALL print `{"outcome": "skipped", "reason": ...}` and exit 0. A missing session, an opencode session that does not match `ses_...`, or a Claude Code session that is not a UUID SHALL be a usage error that exits 2. `sai/policies/tool-resolution.md` SHALL state what `explore-origin` prints beside what `collect` prints, and `sai/policies/change-telemetry.md` SHALL carry its invocation form.
+`sai/tools/change-telemetry.js` SHALL offer the sub-command `explore-origin --harness <claude|opencode> [--session <sessionID>] --cwd <project-root> [--inherited "<explore-origin-list>"]`, which computes the value of the `Explore origin:` line of a crystallized change document. It SHALL read `experimental.changeTelemetry` itself and SHALL print one JSON object `{outcome, value, notice?}` and exit 0, where `value` is the full line value or `null` to omit the line. It SHALL copy the `--inherited` list in order and as written, and SHALL append the current session, with its own harness prefix, only when the setting is `true`, the session id has its harness's shape, the session resolves to a `/sai-explore` root session, and the list does not hold it yet. On opencode it SHALL resolve the root session of the given session through `opencodeRoot`; on Claude Code the given session itself SHALL be a root session of the project's Claude Code transcripts that holds a `/sai-explore` invocation. With the setting off or unreadable, with no opencode session, or with a session that does not resolve, `value` SHALL be the inherited list unchanged, or `null` without one. On Claude Code, a missing session, a placeholder such as `${CLAUDE_SESSION_ID}`, or a value that is not a UUID SHALL append nothing and SHALL add a `notice` line saying that the explore origin was not recorded. A malformed opencode session or `--inherited` value SHALL be a usage error that exits 2. `sai/policies/tool-results.md` SHALL state what `explore-origin` prints beside what `collect` prints.
 
 #### Scenario: a subagent of an explore session
-- **WHEN** `explore-origin --harness opencode --session <explorer sessionID>` runs for an explorer dispatched by a `/sai-explore` root session
-- **THEN** it prints `{"outcome": "found", "session": <that root sessionID>}`
+- **WHEN** `explore-origin --harness opencode --session <explorer sessionID>` runs with the setting `true` for an explorer dispatched by a `/sai-explore` root session
+- **THEN** its `value` ends with `opencode <that root sessionID>`
 
-#### Scenario: a malformed session is a usage error
-- **WHEN** `explore-origin` runs with `--session` missing, with `--harness opencode` and a value not matching `ses_...`, or with `--harness claude` and a value that is not a UUID
+#### Scenario: a malformed opencode session is a usage error
+- **WHEN** `explore-origin` runs with `--harness opencode` and a `--session` value not matching `ses_...`
 - **THEN** it exits 2 with a usage error
 
-#### Scenario: a Claude Code explore session is found
-- **WHEN** `explore-origin --harness claude --session <uuid>` runs for a root session of the project's transcripts that holds a `/sai-explore` invocation
-- **THEN** it prints `{"outcome": "found", "session": <uuid>}`
+#### Scenario: a Claude Code placeholder records no origin
+- **WHEN** `explore-origin --harness claude` runs with a `--session` that still reads `${CLAUDE_SESSION_ID}` or is not a UUID
+- **THEN** it exits 0, `value` is the inherited list unchanged (or `null`), and a `notice` says that the explore origin was not recorded
 
-#### Scenario: a Claude Code session without an explore invocation is skipped
+#### Scenario: a Claude Code explore session is appended
+- **WHEN** `explore-origin --harness claude --session <uuid> --inherited "opencode ses_a"` runs with the setting `true` for a root session of the project's transcripts that holds a `/sai-explore` invocation
+- **THEN** `value` reads `opencode ses_a, claude <uuid>`
+
+#### Scenario: a Claude Code session without an explore invocation appends nothing
 - **WHEN** `explore-origin --harness claude --session <uuid>` runs for a session that is not in the project's transcripts or holds no `/sai-explore` invocation
-- **THEN** it prints `{"outcome": "skipped", "reason": ...}` and exits 0
+- **THEN** it exits 0 and `value` is the inherited list unchanged, or `null` without one
+
+#### Scenario: the setting off keeps the inherited list
+- **WHEN** `explore-origin` runs while `experimental.changeTelemetry` is not `true`
+- **THEN** `value` is the inherited list unchanged, or `null` without one, and nothing is appended
 
 ### Requirement: The exploration record is documented
 

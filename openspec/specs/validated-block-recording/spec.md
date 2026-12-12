@@ -1,7 +1,7 @@
 # validated-block-recording Specification
 
 ## Purpose
-Record only dispatchable Ready to Propose sets at Explore's crystallization emit and store each recorded block's text, hash, and verdicts for later use.
+Record only dispatchable Ready to Propose sets at Explore's crystallization emit and store each recorded block's text and hash for later use.
 
 ## Requirements
 
@@ -24,14 +24,14 @@ Record only dispatchable Ready to Propose sets at Explore's crystallization emit
 - **WHEN** a dispatchable set is emitted while the session's `explore-idea@1` stage is not `crystallize`
 - **THEN** the emit exits 1 with `reason: "STAGE_NOT_CRYSTALLIZE"` and records nothing
 
-### Requirement: Recorded blocks are stored with text, hash, and verdicts
+### Requirement: Recorded blocks are stored with text and hash
 
-On a dispatchable set the emit SHALL store in the session file a top-level `blocks` map keyed by change name, each entry holding the block `text`, its sha256 `hash`, and the `context` verdicts `{clause, line, evidence, verdict}` of its flagged lines, in the same session-file write as the inventory. A later successful block emit SHALL replace the whole map together with the inventory. An accepted single-slice amendment (`--amend <change-name>`) SHALL instead replace only that slice's entry, leaving the inventory and every other entry unchanged.
+On a dispatchable set the emit SHALL store in the session file a top-level `blocks` map keyed by change name, each entry holding the block `text` and its sha256 `hash`, in the same session-file write as the inventory. The verdicts SHALL validate the set and SHALL NOT be stored. A later successful block emit SHALL replace the whole map together with the inventory. An accepted single-slice amendment (`--amend <change-name>`) SHALL instead replace only that slice's entry, leaving the inventory and every other entry unchanged.
 
 #### Scenario: Context verdicts record and store the set
 
 - **WHEN** a set whose flagged lines all carry `context` verdicts is emitted
-- **THEN** the inventory records its names and the session file stores each block's text, hash, and verdicts under its change name
+- **THEN** the inventory records its names and the session file stores each block's text and hash under its change name, without the verdicts
 
 #### Scenario: A later emit replaces the stored blocks
 
@@ -45,7 +45,7 @@ On a dispatchable set the emit SHALL store in the session file a top-level `bloc
 
 ### Requirement: Block storage failures are reported, never silent
 
-A block emit SHALL store the recorded inventory, the block texts, their hashes, and their verdicts in the same single session-file write as the machine outcome, and an accepted single-slice amendment SHALL write its replaced entry in the same single write as its machine outcome. When that write fails, the response SHALL be the store failure `STORE_WRITE_FAILED` (or `STORE_CONFLICT` for a crossed write) with exit 1 and no `stage` or `next`, and the earlier inventory and stored blocks SHALL stay intact. There SHALL be no separate confirmation, repair write, or `BLOCKS_NOT_STORED` warning.
+A block emit SHALL store the recorded inventory, the block texts and their hashes in the same single session-file write as the machine outcome, and an accepted single-slice amendment SHALL write its replaced entry in the same single write as its machine outcome. When that write fails, the response SHALL be the store failure `STORE_WRITE_FAILED` (or `STORE_CONFLICT` for a crossed write) with exit 1 and no `stage` or `next`, and the earlier inventory and stored blocks SHALL stay intact. There SHALL be no separate confirmation, repair write, or `BLOCKS_NOT_STORED` warning.
 
 #### Scenario: Unwritable session file is reported
 

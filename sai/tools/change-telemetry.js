@@ -10,7 +10,11 @@
  *           --command <sai-plan|sai-build|sai-explore-direct-build>
  *           --change <name> --cwd <project-dir>
  *           --status <completed|failed|stopped|blocked|unanswered> [--run-dir <dir>]
- *   explore-origin --harness <claude|opencode> --session <sessionID>
+ *   explore-origin --harness <claude|opencode> [--session <sessionID>] --cwd <project-dir>
+ *                  [--inherited "<explore-origin-list>"]
+ *
+ * Both subcommands read `experimental.changeTelemetry` themselves (project-settings.js): with the
+ * setting off, `collect` is skipped and writes nothing, and `explore-origin` appends nothing.
  *
  * The coordinator runs `collect` at its close, once. Every figure is read after the fact
  * from the harness's own record, through a source with one shape on both harnesses:
@@ -37,14 +41,15 @@
  * session, only up to the route's first worker). Each listed id is read with the
  * reader of its own harness (`ses_...` is opencode, a UUID is Claude Code), whatever
  * harness runs the collection, and an id whose data is absent on this machine is
- * marked unavailable. `explore-origin` resolves the session the block's `Explore
- * origin` lists: on opencode the explore root session of a subagent session, on
- * Claude Code the given session itself when it holds a `/sai-explore` invocation
+ * marked unavailable. `explore-origin` computes the `Explore origin:` value of a
+ * crystallized document: the inherited list plus the current explore session when it
+ * qualifies, resolved on opencode as the explore root session of a subagent session,
+ * on Claude Code as the given session itself when it holds a `/sai-explore` invocation
  * in the Claude Code transcripts of the working directory.
  *
  * It prints one JSON object and exits 0: `{outcome: "written", path, message}` or
- * `{outcome: "skipped", reason}`; `explore-origin` prints `{outcome: "found", session}`
- * or `{outcome: "skipped", reason}`. A usage error exits 2 with
+ * `{outcome: "skipped", reason}`; `explore-origin` prints `{outcome: "appended"|"unchanged",
+ * value, session?, reason?, notice?}`. A usage error exits 2 with
  * `{error: {code, message}}`.
  */
 
@@ -55,6 +60,7 @@ const { ClaudeUnavailable, openClaudeSource } = require('./claude-transcripts');
 const { readOpenspecYaml, exploreOriginHarness, OPENCODE_SESSION, CLAUDE_SESSION } = require('./openspec-yaml');
 const { PRICES, PER_MILLION, findPrice, priceFromTable } = require('./model-prices');
 const usageKit = require('./usage');
+const { parseExploreOrigin } = require('./change-document');
 
 const OPEN_END = Number.MAX_SAFE_INTEGER;
 const UNAVAILABLE = 'unavailable';
@@ -905,8 +911,17 @@ function changeDirectory(cwd, change) {
 
 const skipped = reason => ({ outcome: 'skipped', reason });
 
+// `experimental.changeTelemetry` of the project, read through project-settings.js: only a stored `true` is on; an absent
+// key, `false`, an unreadable file, or a failing read is off.
+function telemetryEnabled(cwd) {
+  try { return require('./project-settings').get('experimental.changeTelemetry', { cwd }).value === true; } catch { return false; }
+}
+
+const SETTING_OFF = 'experimental.changeTelemetry is not true for this project, so no telemetry is recorded.';
+
 function collect(options, { env = process.env, loadSqlite = defaultLoadSqlite } = {}) {
   const { harness, command, change, cwd } = options;
+  if (!telemetryEnabled(cwd)) return skipped(SETTING_OFF);
   const directory = changeDirectory(cwd, change);
   if (!directory) return skipped(`The change directory openspec/changes/${change}/ was not found.`);
   const relative = `${directory.relative}/telemetry.md`;
@@ -938,10 +953,10 @@ function collect(options, { env = process.env, loadSqlite = defaultLoadSqlite } 
   return { outcome: 'written', path: relative, message: `Change telemetry written to ${relative} (execution ${sections.length}).` };
 }
 
-// The session an `Explore origin` lists. On opencode, the explore root session of a subagent
+// The explore root session of the current chat. On opencode, the explore root session of a subagent
 // session of the current explore session; on Claude Code, the given session itself. Only a
 // session that holds a `/sai-explore` invocation counts.
-function exploreOrigin({ harness, session }, { env = process.env, loadSqlite = defaultLoadSqlite, cwd = process.cwd() } = {}) {
+function resolveExploreSession({ harness, session }, { env = process.env, loadSqlite = defaultLoadSqlite, cwd = process.cwd() } = {}) {
   if (harness === 'claude') {
     let source;
     try { source = openClaudeSource({ cwd: path.resolve(cwd), env }); } catch (error) {
@@ -968,6 +983,32 @@ function exploreOrigin({ harness, session }, { env = process.env, loadSqlite = d
   } finally { db.close(); }
 }
 
+const NOT_RECORDED = 'The explore origin was not recorded: this Claude Code session has no usable session id.';
+
+/**
+ * The `Explore origin:` value of a crystallized document: the inherited list as written, plus the current explore
+ * session when it qualifies (the setting is on, the session id has its harness's shape, and it resolves to an explore
+ * root session that the list does not hold yet). Returns `{outcome: "appended"|"unchanged", value, session?, reason?,
+ * notice?}`; `value` is the full line value, or null when the document carries no `Explore origin:` line.
+ */
+function exploreOrigin({ harness, session, inherited = null }, deps = {}) {
+  const cwd = deps.cwd ?? process.cwd();
+  const list = inherited === null || inherited === undefined || inherited.trim() === '' ? null : inherited.trim();
+  const ids = list === null ? [] : parseExploreOrigin(list);
+  const unchanged = (reason, extra = {}) => ({ outcome: 'unchanged', value: list, reason, ...extra });
+  if (!ids) throw new UsageError(`--inherited must be an Explore origin value ("<harness> <sessionID>[, <harness> <sessionID>...]"): ${inherited}`);
+  if (!telemetryEnabled(cwd)) return unchanged(SETTING_OFF);
+  if (harness === 'claude' && (session === undefined || !CLAUDE_SESSION.test(session))) {
+    return unchanged(session === undefined ? 'No Claude Code session id was given.' : `${session} is not a Claude Code session id (a UUID).`, { notice: NOT_RECORDED });
+  }
+  if (session === undefined) return unchanged('No opencode session id was given: no subagent session of this chat is known.');
+  const found = resolveExploreSession({ harness, session }, { ...deps, cwd });
+  if (found.outcome !== 'found') return unchanged(found.reason);
+  if (ids.includes(found.session)) return unchanged(`The session ${found.session} is already listed.`, { session: found.session });
+  const entry = `${harness} ${found.session}`;
+  return { outcome: 'appended', value: list === null ? entry : `${list}, ${entry}`, session: found.session };
+}
+
 const CT = 'node sai/tools/change-telemetry.js';
 
 const USAGE = {
@@ -977,6 +1018,7 @@ const USAGE = {
       usage: [`${CT} collect --harness <claude|opencode> --command <name> --change <change-name> --cwd <project-root> --status <status> [--run-dir <dir>]`],
       notes: [
         `--command is one of: ${Object.keys(COMMANDS).join(', ')}. --status is one of: ${STATUSES.join(', ')}.`,
+        'It reads experimental.changeTelemetry from the project settings itself: unless it is true, it prints skipped and writes nothing.',
         'It always prints one JSON line (`written` or `skipped`) and exits 2 only for a usage error.',
       ],
       examples: [`${CT} collect --harness claude --command sai-build --change my-change --cwd /path/to/project --status completed`],
@@ -984,11 +1026,29 @@ const USAGE = {
       required: ['--harness', '--command', '--change', '--cwd', '--status'],
     },
     'explore-origin': {
-      usage: [`${CT} explore-origin --harness <claude|opencode> --session <session-id>`],
-      notes: ['Prints {"outcome": "found", "session": ...} or {"outcome": "skipped", "reason": ...}.'],
-      examples: [`${CT} explore-origin --harness opencode --session ses_0123456789abcdef`],
-      flags: { '--harness': HARNESSES, '--session': true },
-      required: ['--harness', '--session'],
+      usage: [`${CT} explore-origin --harness <claude|opencode> [--session <session-id>] --cwd <project-root> [--inherited "<explore-origin-list>"]`],
+      notes: [
+        'Computes the value of the "Explore origin:" line of a crystallized change document: the inherited list, plus the current explore session when it qualifies.',
+        'Line format: "Explore origin: <harness> <sessionID>[, <harness> <sessionID>...]", harness opencode (a ses_... id) or claude (a session UUID).',
+        '  An entry without a harness inherits the previous entry\'s, so the first entry always names its own; one list may mix both harnesses.',
+        '  Any other form, or an id whose shape does not match its harness, fails change-document.js check (INVALID_EXPLORE_ORIGIN).',
+        '  The ordered root sessions of the /sai-explore chats that crystallized the document; provenance only.',
+        '--inherited: the Explore origin value of an imported change document, copied in order and as written (an older prefix-less entry stays).',
+        '--session: on claude the id of the invocation\'s "Session id:" line; on opencode the sessionID of a subagent this chat dispatched (omit it when there is none).',
+        'The current session is appended, with its own harness prefix, only when experimental.changeTelemetry is true in the project settings (read here),',
+        '  the session id has its harness\'s shape, it resolves to an explore root session, and the list does not hold it yet.',
+        'Prints {outcome: "appended"|"unchanged", value, session?, reason?, notice?} and exits 0: value is the full line value, or null to omit the line.',
+        '  On claude, a missing session, a placeholder such as ${CLAUDE_SESSION_ID}, or a non-UUID adds notice, a line to print saying that the explore origin',
+        '  was not recorded. With the setting off or unreadable, value is the inherited list unchanged (null without one). A malformed opencode session or',
+        '  --inherited value is a usage error (exit 2).',
+        'Example output: {"outcome": "appended", "value": "claude 11111111-1111-4111-8111-111111111111, opencode ses_0123456789abcdef", "session": "ses_0123456789abcdef"}',
+      ],
+      examples: [
+        `${CT} explore-origin --harness opencode --session ses_0123456789abcdef --cwd /path/to/project --inherited "claude 11111111-1111-4111-8111-111111111111"`,
+        `${CT} explore-origin --harness claude --session 11111111-1111-4111-8111-111111111111 --cwd /path/to/project`,
+      ],
+      flags: { '--harness': HARNESSES, '--session': true, '--cwd': true, '--inherited': true },
+      required: ['--harness', '--cwd'],
     },
   },
 };
@@ -997,7 +1057,7 @@ function parseOptions(argv) {
   const [subcommand, ...rest] = argv;
   if (!['collect', 'explore-origin'].includes(subcommand)) throw new UsageError('The sub-commands are collect and explore-origin');
   const values = { subcommand };
-  const flags = subcommand === 'collect' ? ['--harness', '--command', '--change', '--cwd', '--status', '--run-dir'] : ['--harness', '--session'];
+  const flags = subcommand === 'collect' ? ['--harness', '--command', '--change', '--cwd', '--status', '--run-dir'] : ['--harness', '--session', '--cwd', '--inherited'];
   for (let i = 0; i < rest.length; i += 2) {
     const flag = rest[i];
     if (!flags.includes(flag) || rest[i + 1] === undefined) throw new UsageError(`Unknown or incomplete option ${flag}`);
@@ -1005,9 +1065,10 @@ function parseOptions(argv) {
   }
   if (!HARNESSES.includes(values.harness)) throw new UsageError(`--harness must be one of ${HARNESSES.join(', ')}`);
   if (subcommand === 'explore-origin') {
-    if (values.harness === 'claude' ? !CLAUDE_SESSION.test(values.session ?? '') : !OPENCODE_SESSION.test(values.session ?? '')) {
-      throw new UsageError(values.harness === 'claude' ? '--session must be a Claude Code session ID (a UUID)' : '--session must be an opencode session ID (ses_...)');
-    }
+    // A Claude Code session id of the wrong shape (an unexpanded placeholder) is answered with a notice, not refused.
+    if (values.harness === 'opencode' && values.session !== undefined && !OPENCODE_SESSION.test(values.session)) throw new UsageError('--session must be an opencode session ID (ses_...)');
+    if (!values.cwd) throw new UsageError('--cwd is required');
+    if (values.inherited !== undefined && values.inherited.trim() !== '' && !parseExploreOrigin(values.inherited.trim())) throw new UsageError(`--inherited must be an Explore origin value ("<harness> <sessionID>[, <harness> <sessionID>...]"): ${values.inherited}`);
     return values;
   }
   if (!COMMANDS[values.command]) throw new UsageError(`--command must be one of ${Object.keys(COMMANDS).join(', ')}`);
@@ -1021,7 +1082,7 @@ function main(argv, deps) {
   const found = usageKit.preflight(USAGE, argv);
   if (found) {
     const { cause, ...block } = found;
-    return { status: found.help ? 0 : 2, payload: found.help ? { usage: block.usage, examples: block.examples } : { error: { code: 'USAGE', message: cause }, usage: block.usage, examples: block.examples } };
+    return { status: found.help ? 0 : 2, payload: found.help ? { usage: block.usage, notes: block.notes, examples: block.examples } : { error: { code: 'USAGE', message: cause }, usage: block.usage, examples: block.examples } };
   }
   let options;
   try { options = parseOptions(argv); } catch (error) {
@@ -1030,7 +1091,7 @@ function main(argv, deps) {
   }
   // The command closes with its normal result whatever happens here, so a failure is a skipped collection.
   try {
-    if (options.subcommand === 'explore-origin') return { status: 0, payload: exploreOrigin(options, deps) };
+    if (options.subcommand === 'explore-origin') return { status: 0, payload: exploreOrigin(options, { ...deps, cwd: path.resolve(options.cwd) }) };
     return { status: 0, payload: collect({ ...options, cwd: path.resolve(options.cwd) }, deps) };
   } catch (error) {
     return { status: 0, payload: skipped(`Change telemetry collection failed: ${error.message}`) };
@@ -1043,4 +1104,4 @@ if (require.main === module) {
   process.exitCode = status;
 }
 
-module.exports = { collect, exploreOrigin, main, USAGE };
+module.exports = { collect, exploreOrigin, resolveExploreSession, telemetryEnabled, main, USAGE };

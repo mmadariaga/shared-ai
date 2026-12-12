@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 160.9k; with every on-demand file: 320.6k. |
+| Size | Always loaded: 160.9k; with every on-demand file: 320.2k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -21,7 +21,7 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 33.4k; with every on-demand file: 33.4k.
+**Prompts:** Always loaded: 27.5k; with every on-demand file: 27.5k.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
         S1["1. Take --expert"]
         S1 --> S2{"2. Exactly one --document-file<br/>and one --document-hash?"}
         S2 -->|no| E1["Cannot start … pass --document-file and --document-hash (end)"]
-        S2 -->|yes| S3>"3. change-document.js verify-file<br/>(issue-format.md (23.8k) § Change document (Transport))"]
+        S2 -->|yes| S3>"3. change-document.js verify-file<br/>(issue-format.md (17.9k) § Change document (Transport))"]
         S3 -->|"missing, unsafe, retired block, hash mismatch"| E2["Cannot start … does not verify (end)"]
         S3 --> S4["4. Change name: line of ## Change"]
         S4 --> S5{"5. Expert agent answer<br/>--expert → expert.build → Start question"}
@@ -124,12 +124,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 160.9k; with every on-demand file: 320.6k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 160.9k; with every on-demand file: 320.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 320.2k chars
+graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 319.9k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (9.0k)
@@ -168,9 +168,9 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/policies/adr-ddr-criteria.md  (1.9k)
       ? sai/policies/decision-record-creation.md  (5.0k)
       ? sai/commands/explore/direct-build-expert.md  (5.4k)
-      ? sai/policies/change-telemetry.md  (15.6k)
+      ? sai/policies/change-telemetry.md  (15.1k)
       ? sai/commands/build/publication.md  (5.7k)
-    ? sai/policies/tool-results.md  (2.9k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/expert.md  (27.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -219,9 +219,9 @@ flowchart LR
         N35["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N37["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
-        N38["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]
+        N38["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
-        N40["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N40["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N41["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N42["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N43["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]

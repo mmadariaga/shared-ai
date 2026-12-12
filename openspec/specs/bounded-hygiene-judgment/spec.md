@@ -30,17 +30,17 @@ The judgment SHALL decide each flagged `(line, clause)` pair and nothing else, w
 
 ### Requirement: Verdict shape and transport
 
-Each verdict SHALL be `{clause, line, evidence, verdict}` with `verdict` either `violation` or `context`, collected in a JSON array. For registration and amendment alike, callers SHALL keep block content and verdicts in separate UTF-8 files and use the shared `ready-to-propose.js compose` interface or the equivalent file options on `sai-state emit` and `check --profile dispatchable`. The composer SHALL put `<<<VERDICTS>>>` on a separate line, adding the separating newline only to delivery, outside the hashed block. Parsing SHALL remain strict. Line numbers SHALL refer to the exact block text; editing SHALL require a new check and judgment.
+Each verdict SHALL be `{clause, line, evidence, verdict}` with `verdict` either `violation` or `context`, collected in one JSON array, and `sai/tools/change-document.js check --help` SHALL show that shape. For registration and amendment alike, callers SHALL keep the document and its verdicts in separate UTF-8 files and pass the verdicts file beside its document file to `change-document.js check` or `check-set` and to the `sai-state` document emit or amendment. `sai-state` SHALL validate the document with the supplied verdicts file and SHALL NOT store the verdicts. Parsing SHALL remain strict. Line numbers SHALL refer to the exact document file text; editing SHALL require a new check and judgment.
 
 #### Scenario: Edited block is judged again
 
 - **WHEN** a block is corrected after a violation verdict
 - **THEN** the corrected set is checked again and its flagged lines receive fresh verdicts
 
-#### Scenario: No final newline still separates verdicts
+#### Scenario: Verdicts validate the emit but are not stored
 
-- **WHEN** a complete block without a final newline is composed with valid verdicts
-- **THEN** the marker occupies its own line, the block hash stays unchanged, and dispatchable validation succeeds.
+- **WHEN** a document is registered or amended with its verdicts file
+- **THEN** `sai-state` validates the document with those verdicts and stores the document without them
 
 ### Requirement: A violation makes the block undispatchable
 
@@ -53,7 +53,7 @@ A `violation` verdict SHALL mean the block cannot be dispatched; its clause, lin
 
 ### Requirement: Hygiene judgment runs over a whole change document
 
-`sai/tools/change-document.js check` SHALL run the lexical hygiene pre-filter over every line of a change document, with the four clauses of `sai/policies/block-hygiene-judgment.md` unchanged, and SHALL take the verdicts as a JSON array in a separate `--verdicts-file`, each verdict's `line` counted in the document file. A flagged line SHALL be cleared only by a `context` verdict with non-empty evidence; a `violation` verdict, a missing verdict, a verdict for a line that is not flagged, or a malformed verdict SHALL keep the document from being dispatchable, and a verdicts file that is not a JSON array SHALL be reported as unparseable.
+`sai/tools/change-document.js check` and `check-set` SHALL run the lexical hygiene pre-filter over every line of a change document, with the four clauses of `sai/policies/block-hygiene-judgment.md` unchanged, and SHALL take the verdicts as a JSON array in a separate `--verdicts-file` (in `check-set`, the one following its `--document-file`), each verdict's `line` counted in the document file. A flagged line SHALL be cleared only by a `context` verdict with non-empty evidence; a `violation` verdict, a missing verdict, a verdict for a line that is not flagged, or a malformed verdict SHALL keep the document from being dispatchable, and a verdicts file that is not a JSON array SHALL be reported as unparseable.
 
 #### Scenario: A flagged line is cleared by context
 
