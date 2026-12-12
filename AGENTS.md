@@ -110,8 +110,9 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 
 ## How to change this repo
 
-- **Card, policy, or step:** edit the canonical file under `sai/`. Load the
-  `writing-for-agents` skill before changing any prompt.
+- **Card, policy, or step:** edit the canonical file under `sai/`.
+- **Prompt writing:** before drafting or migrating a wrapper, card, step, policy, agent file, or skill, read `skills/internal/writing-prompts/SKILL.md` and follow its prerequisite and writing rules.
+  For other edits to an existing prompt, load `writing-for-agents` before changing it.
 - **Installable surface:** update `sai/install-manifest.json` and keep both
   harness projections mirrored; install, `doctor`, and the tests read the same
   manifest.
