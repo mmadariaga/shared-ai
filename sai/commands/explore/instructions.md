@@ -38,7 +38,7 @@ Load any other step file only when a returned `next.follow` names that exact fil
 
 **Stage machines.** Pre-crystallization progression consumes `explore-idea@1`; after crystallization the same chat consumes `explore-slice@1` for slice inventory and Direct Build. Each stage event uses the owning machine and receipt id (`body.md` § Load receipt). Follow `@sai/policies/stage-machine.md` § Event delivery: `{intent: <name>}` means `--set intent=<name>` and a recorded list means one `--add recordedList=<id>` per entry (`--add recordedList=` for an empty list). The machine consumes recordings of agreed or empty lists, not readiness judgments. Entering crystallize does not close the session.
 
-On a completed crystallization, follow the shared close in `steps/crystallization-protocol.md`, then the returned pointer. `route-selector.md` owns both batches, each route's authorization, and the later-slice choices. Presentation authorizes nothing. If the user revises the proposal instead of choosing a route, follow the material-change rule rather than acting on the stale set.
+On a completed crystallization, follow the shared close in `steps/crystallization-protocol.md`, then the returned pointer. `route-selector.md` owns the expert checkpoint, both batches, each route's authorization, and the later-slice choices. The expert checkpoint is a scoped exception to rule 1 for private exports, worker reports, and storage of accepted amendments; it grants no repository writes. Presentation authorizes nothing. If the user revises the proposal instead of choosing a route, follow the material-change rule rather than acting on the stale set.
 
 **Step map** (each reached through `next.follow` unless noted):
 - Pre-crystallization stage progression, `next-step` advancement, persistence — `steps/common.md`
@@ -47,5 +47,5 @@ On a completed crystallization, follow the shared close in `steps/crystallizatio
 - `Implementation details` stage — `steps/implementation-details.md`
 - Crystallization-turn close — `steps/crystallization-protocol.md`
 - `review-loop` token — `steps/review-loop.md` (fetched directly, per the exception above)
-- Deferred route choice — `steps/route-selector.md` (loaded after complete inventory recording; owns the shared batch and each route's next action); Direct Build supervision — `steps/pipeline-selector.md`
+- Deferred route choice — `steps/route-selector.md` (loaded after complete inventory recording; owns the expert checkpoint, the shared batch, and each route's next action); Direct Build supervision — `steps/pipeline-selector.md`
 - Direct Build slice close and inventory — `steps/slice.md`
