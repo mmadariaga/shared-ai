@@ -95,7 +95,23 @@ const USAGE = {
         'Writes **Tests**, **Test Command**, and the [regression guard] marks into tasks.md from the accepted plan RED report given with --input-file.',
         '--guard marks one more test as a regression guard (repeatable).',
       ],
-      examples: [`${FM} writeback my-change --input-file red-report.json --guard "test/a.test.js :: keeps the old behavior" --json --cwd /path/to/project`],
+      examples: [`${FM} writeback my-change --input-file red-report.json --guard "test/banner.test.js :: shows the greeting in a banner" --json --cwd /path/to/project`],
+      content: [{
+        invocation: `${FM} writeback my-change --input-file red-report.json --guard "test/banner.test.js :: shows the greeting in a banner" --json --cwd /path/to/project`,
+        text: JSON.stringify({
+          status: 'completed',
+          summary: 'The RED step defines the banner contract.',
+          changed_files: ['test/banner.test.js'],
+          test_command: 'node --test test/banner.test.js',
+          notes: 'None.',
+          plan_tests: [{
+            step: 1,
+            test_command: 'node --test test/banner.test.js',
+            tests: [{ path: 'test/banner.test.js', name: 'shows the greeting in a banner' }],
+          }],
+          modified_tests: [],
+        }, null, 2),
+      }],
       flags: { ...FM_BASE, '--input-file': true, '--guard': true },
       positionals: FM_POSITIONALS,
     },
@@ -362,24 +378,32 @@ function planWriteback(tasksText, report, guardList) {
   return { errors: [], text: out.join(tasksText.includes('\r\n') ? '\r\n' : '\n'), steps: [...planned.keys()] };
 }
 
+// The production report parse and payload checks that precede the tasks write:
+// runWriteback and the help-example test share them.
+function parseWritebackReport(reportText) {
+  const validator = require('./worker-report-validator.js');
+  const parsed = validator.parsePayloadText(reportText);
+  if (parsed.error) throw new ToolError(`the report cannot be read: ${parsed.error}`);
+  const problems = validator.validatePayload(parsed.payload, 'terminal', { command: 'implement' });
+  if (problems.length > 0) throw new ToolError(`the report is not a valid implement report: ${problems.join('; ')}`);
+  if (parsed.payload.status !== 'completed') throw new ToolError(`the report status is ${parsed.payload.status}, not completed`);
+  if (!Array.isArray(parsed.payload.plan_tests) || parsed.payload.plan_tests.length === 0) throw new ToolError('the report carries no plan_tests');
+  return parsed.payload;
+}
+
 function runWriteback(changeName, cwd, inputFile, guardList) {
   if (!inputFile) throw new ToolError('writeback requires --input-file <accepted plan RED report>');
   const dir = path.join(path.resolve(cwd), 'openspec', 'changes', changeName);
   const tasksFile = path.join(dir, 'tasks.md');
   const tasks = readFile(tasksFile, 'tasks.md');
   const reportText = readFile(inputFile, 'the plan RED report');
-  const validator = require('./worker-report-validator.js');
-  const parsed = validator.parsePayloadText(reportText);
   const result = { mode: 'writeback', change: changeName, tasks: tasksFile };
   const fail = (message) => ({ ...result, ok: false, status: 'error', errors: [{ line: 0, step: null, message }] });
-  if (parsed.error) return fail(`the report cannot be read: ${parsed.error}`);
-  const problems = validator.validatePayload(parsed.payload, 'terminal', { command: 'implement' });
-  if (problems.length > 0) return fail(`the report is not a valid implement report: ${problems.join('; ')}`);
-  if (parsed.payload.status !== 'completed') return fail(`the report status is ${parsed.payload.status}, not completed`);
-  if (!Array.isArray(parsed.payload.plan_tests) || parsed.payload.plan_tests.length === 0) return fail('the report carries no plan_tests');
-  const plan = planWriteback(tasks, parsed.payload, guardList);
+  let payload;
+  try { payload = parseWritebackReport(reportText); } catch (error) { return fail(error.message); }
+  const plan = planWriteback(tasks, payload, guardList);
   if (plan.errors.length > 0) return { ...result, ok: false, status: 'error', errors: plan.errors };
-  const modified = parsed.payload.modified_tests || [];
+  const modified = payload.modified_tests || [];
   if (plan.text === tasks) return { ...result, ok: true, status: 'unchanged', steps: plan.steps, modified_tests: modified };
   fs.writeFileSync(tasksFile, plan.text);
   return { ...result, ok: true, status: 'written', steps: plan.steps, modified_tests: modified };
@@ -711,4 +735,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { USAGE, extractEntries, fold, run, main, EMPTY_LINE, RED_LINE, parseDeclaration, declarationsOverlap, parseSteps, formatCheck, planWriteback };
+module.exports = { USAGE, extractEntries, fold, run, main, EMPTY_LINE, RED_LINE, parseDeclaration, declarationsOverlap, parseSteps, formatCheck, planWriteback, parseWritebackReport };

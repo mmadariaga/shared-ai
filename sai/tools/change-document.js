@@ -1226,6 +1226,18 @@ function withAdditionalNote(text, note) {
   return lines.join('\n');
 }
 
+/** The production request parse and payload check of attach-origin, shared by the CLI and the help-example test. */
+function parseAttachOriginInput(text) {
+  const request = JSON.parse(text);
+  if (!Array.isArray(request.document_files)) throw new Error('attach-origin needs document_files: [{document_file, hash}]');
+  return request;
+}
+
+function prepareAttachOrigin(text, readDocument = verifyDocumentFile) {
+  const request = parseAttachOriginInput(text);
+  return attachBacklogOrigins(request.document_files.map(({ document_file, hash }) => readDocument(document_file, hash)), request.correspondence);
+}
+
 /**
  * Compose the change document of a mature issue: the literal issue text with
  * the `## Change` lines the intake settled on. It reads no repository and no
@@ -1269,6 +1281,47 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
 const HARNESSES = ['claude', 'opencode'];
 const CD = 'node sai/tools/change-document.js';
 
+const ISSUE_EXAMPLE = [
+  '# Show the greeting in a banner',
+  '',
+  '## Problem',
+  '',
+  'The greeting has no visual emphasis.',
+  '',
+  '## Goal',
+  '',
+  'Show the greeting in a banner.',
+  '',
+  '## Scope',
+  '',
+  '- The page header.',
+  '',
+  '## Non-goals',
+  '',
+  '- No other page.',
+  '',
+  '## Open questions',
+  '',
+  'None.',
+  '',
+  '## Maturity',
+  '',
+  'Ready to propose',
+  '',
+].join('\n');
+const ATTACH_EXAMPLE = JSON.stringify({
+  document_files: [{
+    document_file: '/path/to/document.md',
+    hash: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  }],
+  correspondence: {
+    version: 1,
+    platform: 'github',
+    role: 'parent',
+    parent: 'https://github.com/owner/repo/issues/7',
+    slices: [{ change_name: 'add-export', issue: 'https://github.com/owner/repo/issues/8', depends_on: [] }],
+  },
+}, null, 2);
 const USAGE = {
   subcommands: {
     check: {
@@ -1310,6 +1363,7 @@ const USAGE = {
       usage: [`${CD} sections [--origin <issue-url>] [--input-file <path>]`],
       notes: ['Reads the sections of an issue description (from the input file, or stdin) for the issue intake; --origin is the imported issue URL, which the reported backlog_origin always takes (a different Backlog origin named in the text is warned about, not taken).'],
       examples: [`${CD} sections --origin https://github.com/owner/repo/issues/12 --input-file issue.md`],
+      content: [{ invocation: `${CD} sections --origin https://github.com/owner/repo/issues/12 --input-file issue.md`, text: ISSUE_EXAMPLE }],
       flags: { '--origin': true, '--input-file': true, '--json': false },
     },
     compose: {
@@ -1319,6 +1373,7 @@ const USAGE = {
         `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`,
         `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65" --specs "none — documentation only" --declared-clean --output-file document.md`,
       ],
+      content: [{ invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`, text: ISSUE_EXAMPLE }],
       flags: { '--input-file': true, '--backlog-origin': true, '--output-file': true, '--change-name': true, '--explore-origin': true, '--specs': true, '--declared-clean': false, '--json': false },
       required: ['--input-file', '--output-file'],
     },
@@ -1344,8 +1399,9 @@ const USAGE = {
     },
     'attach-origin': {
       usage: [`${CD} attach-origin --input-file <path> [--harness <claude|opencode>]`],
-      notes: ['The input file holds the JSON {document_files: [{document_file, hash}], correspondence}. Each document of a published set takes its child issue URL as Backlog origin, and the amended documents go to a private directory.'],
+      notes: ['Use the verified document paths and hashes of the complete set and the parent/child correspondence returned by publication. Each document takes its child issue URL as Backlog origin, and the amended documents go to a private directory.'],
       examples: [`${CD} attach-origin --input-file attach.json --harness opencode`],
+      content: [{ invocation: `${CD} attach-origin --input-file attach.json --harness opencode`, text: ATTACH_EXAMPLE }],
       flags: { '--input-file': true, '--harness': HARNESSES, '--json': false },
       required: ['--input-file'],
     },
@@ -1497,9 +1553,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     }
     if (opts.command === 'attach-origin') {
       if (!opts['input-file']) throw Object.assign(new Error('attach-origin requires --input-file'), { usage: true });
-      const request = JSON.parse(inputReader.readInputFile(opts['input-file']));
-      if (!Array.isArray(request.document_files)) throw new Error('attach-origin needs document_files: [{document_file, hash}]');
-      const result = attachBacklogOrigins(request.document_files.map((reference) => verifyDocumentFile(reference.document_file, reference.hash)), request.correspondence);
+      const result = prepareAttachOrigin(inputReader.readInputFile(opts['input-file']));
       const transfer = require('./transfer');
       const { dir } = transfer.open(opts.harness);
       const documents = result.documents.map((document) => {
@@ -1588,6 +1642,7 @@ module.exports = {
   issueToMarkdown,
   isHtmlDescription,
   composeChangeDocument,
+  prepareAttachOrigin,
   parseExploreOrigin,
   main,
   USAGE,

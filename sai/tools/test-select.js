@@ -166,6 +166,10 @@ const USAGE = {
     select: {
       usage: ['node sai/tools/test-select.js select --input-file <path> [--change <name>] [--base <sha>] [--timeout-ms <n>] [--index-timeout-ms <n>] [--cwd <project-root>]'],
       examples: ['node sai/tools/test-select.js select --input-file changed-files.json --cwd /path/to/project'],
+      content: [{
+        invocation: 'node sai/tools/test-select.js select --input-file changed-files.json --cwd /path/to/project',
+        text: JSON.stringify(['src/app.js', 'test/app.test.js'], null, 2),
+      }],
       flags: { '--input-file': true, '--change': true, '--base': true, '--timeout-ms': true, '--index-timeout-ms': true, '--cwd': true },
       required: ['--input-file'],
     },
@@ -189,6 +193,10 @@ const USAGE = {
     classify: {
       usage: ['node sai/tools/test-select.js classify --input-file <path>'],
       examples: ['node sai/tools/test-select.js classify --input-file conflicted-files.json'],
+      content: [{
+        invocation: 'node sai/tools/test-select.js classify --input-file conflicted-files.json',
+        text: JSON.stringify(['src/app.js'], null, 2),
+      }],
       flags: { '--input-file': true },
       required: ['--input-file'],
     },
@@ -317,19 +325,24 @@ function codegraphJson(args, options) {
 const normalizePath = (file) => file.replace(/\\/g, '/').replace(/^\.\//, '');
 const isPlanArtifact = (file) => file === 'openspec' || file.startsWith('openspec/');
 
-function readFileList(inputFile) {
-  if (!inputFile) throw new UsageError('select requires --input-file <path>');
-  let files;
-  try {
-    files = JSON.parse(readInputFile(inputFile));
-  } catch (error) {
-    if (error instanceof InputFileError) throw new UsageError(error.message);
-    throw new UsageError(`${inputFile}: not valid JSON: ${error.message}`);
-  }
+/** The production payload check of the changed-file list, shared by the CLI and the help-example test. */
+function parseFileList(text) {
+  const files = JSON.parse(text);
   if (!Array.isArray(files) || files.some((file) => typeof file !== 'string' || !file.trim())) {
-    throw new UsageError(`${inputFile}: expected a JSON list of non-empty file paths`);
+    throw new UsageError('expected a JSON list of non-empty file paths');
   }
   return [...new Set(files.map(normalizePath))].filter((file) => !isPlanArtifact(file));
+}
+
+function readFileList(inputFile) {
+  if (!inputFile) throw new UsageError('select requires --input-file <path>');
+  try {
+    return parseFileList(readInputFile(inputFile));
+  } catch (error) {
+    if (error instanceof InputFileError) throw new UsageError(error.message);
+    if (error instanceof SyntaxError) throw new UsageError(`${inputFile}: not valid JSON: ${error.message}`);
+    throw new UsageError(`${inputFile}: ${error.message}`);
+  }
 }
 
 function stringList(value, what) {
@@ -1372,4 +1385,4 @@ async function main(argv) {
 const discoveredAsTest = Boolean(process.env.NODE_TEST_CONTEXT) && process.argv.length <= 2;
 if (require.main === module && !discoveredAsTest) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 
-module.exports = { main, selectTests, dirtyBaselinePaths, resolveCommand, classifyFiles, USAGE };
+module.exports = { main, selectTests, dirtyBaselinePaths, resolveCommand, classifyFiles, parseFileList, USAGE };
