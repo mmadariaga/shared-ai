@@ -64,12 +64,12 @@ Before the request that leads out runs, the session SHALL present one closed-cho
 
 ### Requirement: Pause keeps the exploration and suspends its contract
 
-On Pause the session SHALL emit `intent=pause` to `explore-idea@1`, keeping the stage, the sections, the agreed lists, and after crystallization the blocks and the slice inventory in the store. It SHALL then dispose the live explorers, stop an active hand-off wait, and retire the main session's cache-warming chain when it has one, tell the user in one line that `resume-explore` returns to the exploration, and handle the request that led out under that request's own rules. While paused, a turn SHALL NOT be an explore turn: no explore contract applies, the read-only rule included, and explore tokens such as `next-step`, `review-loop`, `poc-lane`, and `goto` SHALL be ordinary text.
+On Pause the session SHALL emit `intent=pause` to `explore-idea@1`, keeping the stage, the sections, and after crystallization the blocks and the slice inventory in the store. It SHALL then dispose the live explorers, stop an active hand-off wait, and retire the main session's cache-warming chain when it has one, tell the user in one line that `resume-explore` returns to the exploration, and handle the request that led out under that request's own rules. While paused, a turn SHALL NOT be an explore turn: no explore contract applies, the read-only rule included, and explore tokens such as `next-step`, `review-loop`, `poc-lane`, and `goto` SHALL be ordinary text.
 
-#### Scenario: Pause keeps the stage and lists
+#### Scenario: Pause keeps the stage and sections
 
-- **WHEN** the user picks Pause at a stage with agreed lists
-- **THEN** the stage and lists stay in the store, the explorers are disposed, the warming chain is retired, and the request that led out runs
+- **WHEN** the user picks Pause at a stage with agreed sections
+- **THEN** the stage and sections stay in the store, the explorers are disposed, the warming chain is retired, and the request that led out runs
 
 #### Scenario: Explore tokens are ordinary text while paused
 

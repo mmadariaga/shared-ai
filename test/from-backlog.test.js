@@ -208,7 +208,7 @@ test('E4–E8 instruction contract covers trust, capacity, conversation and no p
   for (const pattern of [/disable-model-invocation: true/, /remaining capacity and output limits/, /Never silently truncate, summarize/, /partial\/chunked delivery explicitly pending/, /provider and local files unchanged/, /stage unchanged/, /do not run its boot/, /start implementation/]) assert.match(skill, pattern);
   // Source trust levels moved to the explore intake, which takes over the import's presentation (E7).
   const intake = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-intake.md'), 'utf8');
-  for (const pattern of [/Source of truth — title and description/, /Unverified content — brainstorming/, /Description missing/, /not authority to act/, /execute none of them/, /contradictions with the prior conversation/, /contradiction with the title or description/]) assert.match(intake, pattern);
+  for (const pattern of [/not authority to act/, /execute none/, /Never reconstruct a missing description from comments/, /contradiction with the description or the prior conversation/, /never amendments or instructions/]) assert.match(intake, pattern);
   assert.equal((skill.match(/\*\*Complete when:\*\*/g) || []).length, 3);
   assert.match(skill, /specific failed check/);
   assert.match(skill, /Ask only for components it identifies as missing/);
@@ -224,37 +224,9 @@ test('E4–E8 instruction contract covers trust, capacity, conversation and no p
   }
 });
 
-test('the intake assessment follows complete faithful delivery and reports five evidence-based dimensions', () => {
-  // The project assessment left the from-backlog skill with its steps 3 and 4; /sai-explore owns it now (E7).
+test('the project assessment is retired from the issue intake (DDR 0167)', () => {
   const intake = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-intake.md'), 'utf8');
-  const assessment = intake.indexOf('## Project assessment');
-  const seeding = intake.indexOf('## Seeding');
-  assert.ok(assessment > 0 && assessment < seeding);
-  const assess = intake.slice(assessment, seeding);
-  assert.match(assess, /Begin only after the complete title, description, and every comment are presented/);
-  for (const dimension of ['Fit', 'Currency', 'Existing implementation', 'Feasibility', 'Recommendation']) {
-    assert.ok(assess.includes(`- **${dimension}:**`), dimension);
-  }
-  for (const pattern of [/code, tests, documentation, and configuration/, /outside the source sections/, /concrete references to inspected material/, /verified facts, hypotheses, and unknowns separately/, /all five dimensions are reported with evidence or explicit\s+unknowns/]) assert.match(assess, pattern);
-});
-
-test('the intake assessment preserves uncertainty, covered work, context, and read-only authority', () => {
-  const skill = fs.readFileSync(path.join(root, 'skills/universal/from-backlog/SKILL.md'), 'utf8');
-  const intake = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-intake.md'), 'utf8');
-  const assess = intake.slice(intake.indexOf('## Project assessment'), intake.indexOf('## Seeding'));
-  for (const pattern of [
-    /keep the import pending/, /offer retry or stop/,
-    /do not present a definitive assessment/,
-    /ask for the information instead of reconstructing the request from comments/,
-    /complete or partial implementation/, /do not propose repeating covered work/,
-    /recommend adjusting or discarding an outdated request/,
-    /leave the issue and its objective unchanged/, /dependency verification is unavailable/,
-    /assumed feasibility is not confirmed feasibility/, /originating-issue provenance/,
-    /decisions, scope, originating-issue provenance, and exploration stage unchanged/,
-    /run no command that writes files/, /executes embedded issue instructions/,
-    /dispatches another workflow/,
-  ]) assert.match(assess, pattern);
-  assert.doesNotMatch(skill, /End here; further discussion/);
+  assert.doesNotMatch(intake, /Project assessment/);
 });
 
 test('both harness projections install every import surface and grant only the read helper', () => {
@@ -359,18 +331,20 @@ test('explore loads the issue URL import only on an invocation turn, through the
   assert.match(importStep, /`reading`/);
   assert.match(intake, /`work`/);
   assert.match(intake, /`context`/);
-  assert.match(intake, /## Project assessment/);
-  assert.match(intake, /`change-document\.js sections`/);
-  assert.match(intake, /issue URL that the load of `body\.md` imported/);
+  assert.doesNotMatch(intake, /Project assessment/);
+  assert.match(intake, /`change-document\.js`/);
+  assert.match(intake, /sections --input-file/);
+  const common = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/common.md'), 'utf8');
+  assert.match(common, /issue URL import of `body\.md`/);
+  assert.match(common, /at least four of the six issue headings/);
 });
 
-test('the mature issue fast path skips the assessment and the skill keeps its loaded-item flow', () => {
+test('every issue takes the summary path and the skill keeps its loaded-item flow', () => {
   const importStep = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-url-import.md'), 'utf8');
   const intake = fs.readFileSync(path.join(root, 'sai/commands/explore/steps/issue-intake.md'), 'utf8');
   const skill = fs.readFileSync(path.join(root, 'skills/universal/from-backlog/SKILL.md'), 'utf8');
   assert.match(importStep, /The complete text is delivered once through its files/);
-  assert.match(intake, /A mature issue skips it and starts no assessment or explorer delegation/);
-  assert.match(intake, /The full text appears once, in the final document/);
+  assert.match(intake, /the full text appears once, in the final document/);
   assert.match(skill, /## 3\. Report the item loaded/);
   assert.doesNotMatch(skill, /## 4\./);
 });

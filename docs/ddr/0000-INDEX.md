@@ -131,6 +131,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0158 — The autofast implementer receives only the crystallized block](./0158-autofast-implementer-receives-only-the-block.md)
 - [0159 — Fast-lane selection consent pre-authorizes exactly one local commit](./0159-fast-lane-selection-pre-authorizes-one-local-commit.md) — Refs 0157, Refs 0052
 - [0165 — The overview-language option and setting are retired, not kept as no-ops](./0165-overview-language-option-and-setting-are-retired.md) — Supersedes 0164, Supersedes 0123c
+- [0167 — An issue is recognized by its form and takes one intake path](./0167-one-issue-intake-path.md) — Refs adr:0274
 
 ### `/sai-backfill`
 

@@ -48,6 +48,7 @@ const MARKDOWN_EDGE = /^[\[("'`\u201c]+|[\]"'\u201d`),;:.]+$/g;
 // Each entry names its file and the reference as the file writes it. Removing a stale rule
 // removes its entry; an entry that starts resolving fails the suite until it is deleted.
 const KNOWN_DEAD = [
+  { file: 'sai/commands/explore/steps/poc-lane.md', reference: '@sai/orchestration/workers/bindings/direct-build-worker.md' },
   { file: 'sai/commands/archive/coordinator.md', reference: '@sai/orchestration/workers/bindings/archive-worker.md' },
   { file: 'sai/commands/archive/coordinator.md', reference: '@sai/orchestration/workers/bindings/backfill-worker.md' },
   { file: 'sai/commands/backfill/coordinator.md', reference: '@sai/orchestration/workers/bindings/backfill-worker.md' },
