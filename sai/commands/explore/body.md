@@ -22,7 +22,7 @@
   Fetch `@skills/safe-operations/SKILL.md` and use it
   Fetch `@skills/budget/SKILL.md` and use it
   Delegate all discovery research to the budget-explorer subagent with a goal and an output contract. The main session reasons and synthesizes, reading directly only `openspec/` artifacts, its fetched instruction and policy files, and stage-machine state. `WebFetch`, `WebSearch`, and punctual `Glob`/`Grep`/`Read` are exceptions for a one-off verification or while the explorer is unavailable; re-delegate as soon as it is back. The explorer detects CodeGraph availability itself: its `ladder_discards` field is the only availability signal, so the main session runs no probe and prints no availability literal.
-  Before the first executor dispatch of pre-crystallization Explore, Fetch? `@sai/policies/investigation-batch.md` and follow it exactly.
+  Before the first command-runner dispatch of pre-crystallization Explore, Fetch? `@sai/policies/investigation-batch.md` and follow it exactly.
   Before the first pre-crystallization budget-explorer dispatch, Fetch? `@sai/commands/explore/steps/explorer-dispatch.md` and follow it exactly; before a later explorer dispatch, fetch it again when it is no longer in context.
 
   ## Fast-track token

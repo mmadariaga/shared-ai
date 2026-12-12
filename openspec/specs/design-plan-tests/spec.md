@@ -21,7 +21,7 @@ Defines how `/sai-2-design` turns the approved specs into a reduced `design.md` 
 
 ### Requirement: The coordinator accepts a plan test only when it is red by assertion
 
-After each plan RED report, the design coordinator SHALL run the plan tests through the budget executor with the `test_command` that the report's `plan_tests` gives for each step, from the project root, and SHALL check, for every test the report lists, that the test exists at the listed path under the listed name, that the name contains the literal title of a scenario the step lists, and that it fails by assertion on the behavior under test. A pass SHALL be accepted only for a test the report flags `regression_guard`, or when the coordinator decides from the specs and the code that it is a regression guard, records that as an assumption, and passes it to the write-back with `--guard`; only the write-back writes the `[regression guard]` mark. A test that fails to compile, fails for an import, syntax, or fixture error, passes without being flagged, or is skipped, disabled, or marked expected-to-fail SHALL go back to the plan RED as a corrected instruction counted as an attempt of the obstacle `plan-tests`.
+After each plan RED report, the design coordinator SHALL run the plan tests with the `test_command` that the report's `plan_tests` gives for each step, from the project root, and SHALL check, for every test the report lists, that the test exists at the listed path under the listed name, that the name contains the literal title of a scenario the step lists, and that it fails by assertion on the behavior under test. A pass SHALL be accepted only for a test the report flags `regression_guard`, or when the coordinator decides from the specs and the code that it is a regression guard, records that as an assumption, and passes it to the write-back with `--guard`; only the write-back writes the `[regression guard]` mark. A test that fails to compile, fails for an import, syntax, or fixture error, passes without being flagged, or is skipped, disabled, or marked expected-to-fail SHALL go back to the plan RED as a corrected instruction counted as an attempt of the obstacle `plan-tests`.
 
 #### Scenario: A plan test fails for an import error
 
@@ -35,7 +35,7 @@ After each plan RED report, the design coordinator SHALL run the plan tests thro
 
 #### Scenario: A plan test is skipped
 
-- **WHEN** the executor reports a plan test as skipped or expected-to-fail
+- **WHEN** a plan test is reported as skipped or expected-to-fail
 - **THEN** the coordinator rejects it, because the plan tests are committed failing
 
 ### Requirement: An unwritable plan test becomes a closure criterion
@@ -123,7 +123,7 @@ After each plan RED report, the design coordinator SHALL read its `modified_test
 
 ### Requirement: The design segment checks scenario coverage after the plan RED
 
-After the plan tests are accepted, the design coordinator SHALL run `scenario-coverage.js change {name} --cwd <project-root>` through the budget executor. `clean` and `n/a` (a change with `skip_specs: true`) SHALL pass. `missing` and `ambiguous` SHALL go back to the plan RED as a corrected instruction that names each scenario title, counted as an attempt of the obstacle `plan-tests`. A tool error SHALL be an obstacle of its own (`scenario-coverage`), never a finding. The check SHALL run again before each review round and before the segment closes.
+After the plan tests are accepted, the design coordinator SHALL run `scenario-coverage.js change {name} --cwd <project-root>`. `clean` and `n/a` (a change with `skip_specs: true`) SHALL pass. `missing` and `ambiguous` SHALL go back to the plan RED as a corrected instruction that names each scenario title, counted as an attempt of the obstacle `plan-tests`. A tool error SHALL be an obstacle of its own (`scenario-coverage`), never a finding. The check SHALL run again before each review round and before the segment closes.
 
 #### Scenario: A scenario without a test
 

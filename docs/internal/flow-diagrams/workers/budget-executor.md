@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 39.6k; with every on-demand file: 84.5k. |
+| Size | Always loaded: 39.8k; with every on-demand file: 84.7k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -52,12 +52,12 @@ verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-rev
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 39.6k; with every on-demand file: 84.5k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 39.8k; with every on-demand file: 84.7k.
 
 Raw `fetch.js` output:
 
 ```text
-agents/budget-executor.md  (0.5k)
+agents/budget-executor.md  (0.7k)
   [skill] fetch
   sai/policies/tool-access.md  (4.2k)
   sai/policies/executor-agent.md  (3.4k)
@@ -73,7 +73,7 @@ agents/budget-executor.md  (0.5k)
 
 ```mermaid
 flowchart LR
-    N0["agents/budget-executor.md (0.5k)"]
+    N0["agents/budget-executor.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/tool-access.md (4.2k)<br/>capability profile check"]

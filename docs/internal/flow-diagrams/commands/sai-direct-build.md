@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 176.1k; with every on-demand file: 338.2k. |
+| Size | Always loaded: 175.8k; with every on-demand file: 337.8k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -52,12 +52,12 @@ dismissed question is `no`.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 97.2k; with every on-demand file: 97.2k.
+**Prompts:** Always loaded: 96.9k; with every on-demand file: 96.9k.
 
 ```mermaid
 flowchart TD
     subgraph TR["direct-build/coordinator.md (9.1k) › § The run"]
-        R["🔗 Fetch explore/direct-build-coordinator.md (66.5k)<br/>this command is its document provider"]
+        R["🔗 Fetch explore/direct-build-coordinator.md (66.2k)<br/>this command is its document provider"]
     end
     R --> DB[["Direct Build card: Start 2–4, The run steps 1–8, final commit"]]
     DB --> CL
@@ -87,33 +87,32 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 123.2k; with every on-demand file: 123.2k.
+**Prompts:** Always loaded: 122.3k; with every on-demand file: 122.3k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-direct-build<br/>direct-build/coordinator.md (9.1k)<br/>explore/direct-build-coordinator.md (66.5k)
+    participant C as /sai-direct-build<br/>direct-build/coordinator.md (9.1k)<br/>explore/direct-build-coordinator.md (66.2k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.4k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
         participant X as expert agenter<br/>expert/worker.md (9.2k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
-        participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: --document-file, --document-hash [--expert]
     C->>C: verify document · resolve the answer
     C->>I: implement from the document
     I-->>C: changed_files
-    C->>E: suite gate
+    C->>C: suite gate
     C->>B: backfill drafts, then execute
     opt answer auto / ask
         C->>X: Step 6c expert agent
         C->>I: expert-change list
     end
     C->>A: archive execute order
-    C->>E: final commit (squash)
+    C->>C: final commit (squash)
     C-->>U: report + Direct build done.
 ```
 
@@ -125,19 +124,19 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 176.1k; with every on-demand file: 338.2k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 175.8k; with every on-demand file: 337.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 337.8k chars
+graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 337.4k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (9.1k)
     sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/commands/explore/direct-build-coordinator.md  (66.5k)
+    sai/commands/explore/direct-build-coordinator.md  (66.2k)
       sai/policies/remember.md  (2.8k)
         [skill] token-efficient-languages
       [skill] safe-operations
@@ -157,7 +156,7 @@ commands/sai-direct-build.md  (0.7k)
         sai/policies/worker-lifecycle.md  (17.1k)
       sai/policies/slice-path-scope.md  (3.9k)
       sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
-      ? sai/policies/test-execution.md  (15.4k)
+      ? sai/policies/test-execution.md  (15.3k)
       ? sai/policies/implementation-closing-report.md  (4.5k)
       ? sai/commands/explore/direct-build-resume.md  (5.3k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -186,7 +185,7 @@ flowchart LR
         N3["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N6["🔗 commands/explore/direct-build-coordinator.md (66.5k)<br/>Direct Build run"]
+        N6["🔗 commands/explore/direct-build-coordinator.md (66.2k)<br/>Direct Build run"]
         N7["policies/remember.md (2.8k)<br/>standing session rules"]
         N8["🔗 token-efficient-languages skill"]
         N9["🔗 safe-operations skill"]
@@ -208,7 +207,7 @@ flowchart LR
         N15["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N16["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N17["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N26["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N26["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N27["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
         N28["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
         N29["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

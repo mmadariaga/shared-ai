@@ -60,7 +60,7 @@ flowchart TD
         ST -->|"last step reported"| CHK
         ST -->|"failed / cancelled"| OBS
     end
-    CHK>"🔗 § Mechanical checks<br/>through budget-executor"]
+    CHK>"§ Mechanical checks"]
     CHK -->|fail| FIX["Fix message with the failing lines<br/>(an attempt of obstacle 'checks')"] --> CHK
     CHK -->|pass| CL["§ Closing the run<br/>dispose worker → segment-done"]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -111,7 +111,7 @@ Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. A
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.7k chars
+graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.6k chars
 sai/commands/plan/cycle.md  (19.5k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)

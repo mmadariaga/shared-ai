@@ -66,7 +66,7 @@ A worker report with `status: needs_input` SHALL be answered by the coordinator.
 
 ### Requirement: Mechanical checks are obstacles, not findings
 
-The coordinator SHALL run the segment's mechanical checks through the budget executor after the last step is reported, before each review round, and before the segment closes: `openspec validate {name}`, `check-delta-headers.js`, `check-cited-paths.js`, and, in the design segment, `file-manifest.js verify`. A failing check SHALL be an obstacle of the segment with a budget of 3 attempts, never a review finding, and the segment SHALL NOT close while a check fails. A check whose tool cannot be resolved SHALL be reported as skipped and SHALL NOT stop the run.
+The coordinator SHALL run the segment's mechanical checks after the last step is reported, before each review round, and before the segment closes: `openspec validate {name}`, `check-delta-headers.js`, `check-cited-paths.js`, and, in the design segment, `file-manifest.js verify`. A failing check SHALL be an obstacle of the segment with a budget of 3 attempts, never a review finding, and the segment SHALL NOT close while a check fails. A check whose tool cannot be resolved SHALL be reported as skipped and SHALL NOT stop the run.
 
 #### Scenario: a failing check blocks the segment close
 

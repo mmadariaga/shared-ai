@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 182.4k; with every on-demand file: 313.2k. |
+| Size | Always loaded: 182.0k; with every on-demand file: 312.8k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 75.0k; with every on-demand file: 75.0k.
+**Prompts:** Always loaded: 74.8k; with every on-demand file: 74.8k.
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
         BAD -->|yes| END1["Cannot start /sai-build: … (end, nothing written)"]
         BAD -->|no| ARGS["Remainder = change name (or empty)<br/>→ segment 1 with --parent-branch, --expert no"]
     end
-    ARGS --> SEG[["🔗 implement/coordinator.md (52.6k) § Start 1–4<br/>prereqs · change name · startable · plan format"]]
+    ARGS --> SEG[["🔗 implement/coordinator.md (52.3k) § Start 1–4<br/>prereqs · change name · startable · plan format"]]
     SEG -->|"not startable / earlier format / no plan tests"| END2["Cannot start /sai-build for {name}: … (end)"]
     SEG -->|"step 4 accepted the change"| Q[["🔗 Answers before step 5 (section 2)"]]
 ```
@@ -93,7 +93,7 @@ publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 51.4k; with every on-demand file: 51.4k.
+**Prompts:** Always loaded: 50.9k; with every on-demand file: 50.9k.
 
 ```mermaid
 sequenceDiagram
@@ -104,7 +104,6 @@ sequenceDiagram
         participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
         participant X as expert agenter<br/>expert/worker.md (9.2k)
         participant V as sai-4-review-worker<br/>review/worker.md (5.9k)
-        participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: /sai-build <name> [options]
     C->>U: discard, expert agent, publication questions (only unresolved ones)
@@ -116,8 +115,7 @@ sequenceDiagram
         end
         C->>G: step brief
         G-->>C: production code
-        C->>E: step tests + selection
-        E-->>C: results
+        C->>C: step tests + selection
         C->>C: review passes, step commit
     end
     C->>C: change-wide scenario coverage · audit findings (one step cycle each)
@@ -143,8 +141,7 @@ sequenceDiagram
         C->>C: temporary commit (review stage, when patched)
     end
     C->>C: decision records
-    C->>E: final verification (full suite once)
-    E-->>C: results
+    C->>C: final verification (full suite once)
     C->>C: squash → one commit → telemetry → publication
     C-->>U: reports + archive hint + Build done.
 ```
@@ -166,12 +163,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.4k; with every on-demand file: 313.2k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.0k; with every on-demand file: 312.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.1k chars
+graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 312.7k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (21.6k)
@@ -179,14 +176,14 @@ commands/sai-build.md  (0.8k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/finding-state.md  (3.5k)
-    sai/commands/implement/coordinator.md  (52.6k)
+    sai/commands/implement/coordinator.md  (52.3k)
       sai/policies/remember.md  (2.8k)
         [skill] token-efficient-languages
       [skill] safe-operations
       [skill] budget-executor
       [skill] budget-explorer
       sai/policies/obstacle-escalation.md  (6.4k)
-      sai/policies/test-execution.md  (15.4k)
+      sai/policies/test-execution.md  (15.3k)
       sai/policies/incremental-review.md  (4.7k)
       sai/policies/stage-machine-steps.md  (5.6k)
         sai/policies/stage-machine.md  (12.5k)
@@ -224,14 +221,14 @@ flowchart LR
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N7["🔗 commands/implement/coordinator.md (52.6k)<br/>implement segment"]
+        N7["🔗 commands/implement/coordinator.md (52.3k)<br/>implement segment"]
         N8["policies/remember.md (2.8k)<br/>standing session rules"]
         N9["🔗 token-efficient-languages skill"]
         N10["🔗 safe-operations skill"]
         N11["🔗 budget-executor skill"]
         N12["🔗 budget-explorer skill"]
         N13["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N14["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N14["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N15["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
         N16["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N17["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]

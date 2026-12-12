@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 107.9k; with every on-demand file: 294.1k. |
+| Size | Always loaded: 107.9k; with every on-demand file: 294.0k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -74,7 +74,7 @@ and nothing is asked.
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 20.9k; with every on-demand file: 50.4k.
+**Prompts:** Always loaded: 20.9k; with every on-demand file: 50.2k.
 
 ```mermaid
 flowchart TD
@@ -84,7 +84,7 @@ flowchart TD
         G1 -->|counted as done| G2
         SPEC -->|completed| G2["2. Design segment"]
         SPEC -->|"failed, stopped, blocked"| SEND["Print its report, no closing line,<br/>no design segment"]
-        G2 -.-> DES[["🔗 design/coordinator.md (15.5k)"]]
+        G2 -.-> DES[["🔗 design/coordinator.md (15.4k)"]]
         DES --> G3["3. Plan stage"]
     end
     G3 --> T1
@@ -128,18 +128,18 @@ closes, because the expert's feedback goes to the design worker.
 > [design segment](plan-design-segment.md) ·
 > [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
-> [budget-executor](../workers/budget-executor.md) (final verification) ·
+> [budget-executor](../workers/budget-executor.md) ·
 > [to-pr](../skills/to-pr.md) · [`/sai-build`](../commands/sai-build.md) (build hint)
 
 ## 4. Standalone segments
 
-**Prompts:** Always loaded: 45.4k; with every on-demand file: 45.4k.
+**Prompts:** Always loaded: 45.2k; with every on-demand file: 45.2k.
 
 ```mermaid
 sequenceDiagram
     participant P as sai-plan (main session)<br/>plan/coordinator.md (20.9k)
     participant S as spec segment<br/>spec/coordinator.md (9.0k)
-    participant D as design segment<br/>design/coordinator.md (15.5k)
+    participant D as design segment<br/>design/coordinator.md (15.4k)
     P->>S: run (sai-1-spec-proposal-worker)
     S-->>P: artifacts on disk
     P->>D: run (sai-2-design-worker, sai-2-red-worker)
@@ -150,12 +150,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 107.9k; with every on-demand file: 294.1k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 107.9k; with every on-demand file: 294.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 28 nodes, 23 conditional, 3 skills, 0 unresolved, 294.1k chars
+graph: 1 entries, 28 nodes, 23 conditional, 3 skills, 0 unresolved, 293.9k chars
 sai/commands/plan/coordinator.md  (20.9k)
   sai/policies/public-chat.md  (7.0k)
   sai/policies/tool-resolution.md  (7.7k)
@@ -182,7 +182,7 @@ sai/commands/plan/coordinator.md  (20.9k)
     ? sai/policies/issue-format.md  (23.8k)
     ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
     ? sai/policies/block-hygiene-judgment.md  (3.9k)
-  ? sai/commands/design/coordinator.md  (15.5k)
+  ? sai/commands/design/coordinator.md  (15.4k)
     ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
     ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
   ? sai/policies/change-telemetry.md  (15.6k)
@@ -220,7 +220,7 @@ flowchart LR
         N23["policies/issue-format.md (23.8k)<br/>change document format"]
         N24["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N25["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]
-        N26["🔗 commands/design/coordinator.md (15.5k)<br/>design segment"]
+        N26["🔗 commands/design/coordinator.md (15.4k)<br/>design segment"]
         N27["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N28["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
         N29["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]

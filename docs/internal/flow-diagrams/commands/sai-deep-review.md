@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 282.1k; with every on-demand file: 365.7k. |
+| Size | Always loaded: 281.7k; with every on-demand file: 365.3k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -73,7 +73,7 @@ A rerun that reuses `review.md` marks each audit whose triage value is `Yes` as
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 61.3k; with every on-demand file: 61.3k.
+**Prompts:** Always loaded: 60.7k; with every on-demand file: 60.7k.
 
 ```mermaid
 sequenceDiagram
@@ -84,7 +84,6 @@ sequenceDiagram
         participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.4k)<br/>performance/worker.md (1.5k)<br/>accessibility/worker.md (2.1k)
         participant X as expert agenter<br/>expert/worker.md (9.2k)
         participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (2.6k)
-        participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
     U->>C: /sai-deep-review <name> [options]
     C->>U: Start round (discard, expert answer, audit selection)
@@ -113,8 +112,7 @@ sequenceDiagram
         end
     end
     C->>C: decision records
-    C->>E: final verification (full suite only if production changed)
-    E-->>C: results
+    C->>C: final verification (full suite only if production changed)
     C->>C: squash → one commit
     C-->>U: report + Deep review done.
 ```
@@ -137,12 +135,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 282.1k; with every on-demand file: 365.7k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 281.7k; with every on-demand file: 365.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 11 conditional, 5 skills, 0 unresolved, 365.6k chars
+graph: 1 entries, 38 nodes, 11 conditional, 5 skills, 0 unresolved, 365.3k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (38.0k)
@@ -174,10 +172,10 @@ commands/sai-deep-review.md  (1.0k)
     sai/commands/build/expert-checkpoint.md  (9.7k)
     sai/policies/decision-record-creation.md  (5.0k)
     sai/commands/build/coordinator.md  (21.6k)
-      sai/commands/implement/coordinator.md  (52.6k)
+      sai/commands/implement/coordinator.md  (52.3k)
         [skill] budget-executor
         [skill] budget-explorer
-        sai/policies/test-execution.md  (15.4k)
+        sai/policies/test-execution.md  (15.3k)
         sai/policies/incremental-review.md  (4.7k)
         sai/policies/artifact-review-contract.md  (5.0k)
         sai/orchestration/workers/bindings/green-worker.md  (2.6k)
@@ -216,10 +214,10 @@ flowchart LR
         N28["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N29["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N30["🔗 commands/build/coordinator.md (21.6k)<br/>build card"]
-        N31["🔗 commands/implement/coordinator.md (52.6k)<br/>implement segment"]
+        N31["🔗 commands/implement/coordinator.md (52.3k)<br/>implement segment"]
         N32["🔗 budget-executor skill"]
         N33["🔗 budget-explorer skill"]
-        N34["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N34["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N35["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
         N36["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
         N37["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]

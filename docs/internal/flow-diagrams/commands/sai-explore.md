@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 90.5k; with every on-demand file: 225.4k. |
+| Size | Always loaded: 90.5k; with every on-demand file: 225.7k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 30.8k; with every on-demand file: 54.2k.
+**Prompts:** Always loaded: 30.7k; with every on-demand file: 54.2k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -80,7 +80,7 @@ flowchart TD
 > issue intake → [section 3.2](#32-decisions-per-stage) ·
 > [safe-operations](../skills/safe-operations.md) · [budget](../skills/budget.md) ·
 > [budget-explorer](../workers/budget-explorer.md) (two-phase startup) ·
-> [budget-executor](../workers/budget-executor.md) (`investigation-batch.md`) ·
+> [budget-executor](../workers/budget-executor.md) ·
 > [section 3](#3-idea-stages-explore-idea1)
 
 Load receipt (`body.md` § Load receipt) = the `verdict: pass` of `prereqs.js`
@@ -382,7 +382,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 155.6k; with every on-demand file: 155.6k.
+**Prompts:** Always loaded: 155.3k; with every on-demand file: 155.3k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -409,7 +409,7 @@ flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (15.2k)"]
         OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
         DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
-        SME --> CARD[["🔗 direct-build-coordinator.md (66.5k)"]]
+        SME --> CARD[["🔗 direct-build-coordinator.md (66.2k)"]]
         CARD --> TR["<b>¶ Terminal report</b>"]
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
@@ -429,12 +429,12 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 90.5k; with every on-demand file: 225.4k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 90.5k; with every on-demand file: 225.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 225.5k chars
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 225.7k chars
 commands/sai-explore.md  (0.9k)
   [skill] fetch
   sai/commands/explore/body.md  (8.9k)
@@ -468,7 +468,7 @@ commands/sai-explore.md  (0.9k)
     sai/policies/question-context.md  (2.0k)
     sai/policies/tool-resolution.md  (7.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
-    ? sai/policies/investigation-batch.md  (2.4k)
+    ? sai/policies/investigation-batch.md  (2.7k)
     ? sai/commands/explore/steps/explorer-dispatch.md  (3.2k)
     ? sai/policies/worker-lifecycle.md  (17.1k)
     ? sai/commands/explore/steps/issue-url-import.md  (3.6k)
@@ -512,7 +512,7 @@ flowchart LR
         N26["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
         N27["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N32["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N33["policies/investigation-batch.md (2.4k)<br/>executor batches before crystallization"]
+        N33["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
         N34["commands/explore/steps/explorer-dispatch.md (3.2k)<br/>two-phase explorer startup"]
         N35["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N36["commands/explore/steps/issue-url-import.md (3.6k)<br/>issue URL import"]
@@ -549,7 +549,7 @@ flowchart LR
     N2 --> N30
     N2 --> N31
     N2 -.->|"a stop on an error"| N32
-    N2 -.->|"first executor dispatch"| N33
+    N2 -.->|"first command-runner dispatch"| N33
     N2 -.->|"first explorer dispatch"| N34
     N2 -.->|"live workers of a parked slice"| N35
     N2 -.->|"request is one https URL"| N36

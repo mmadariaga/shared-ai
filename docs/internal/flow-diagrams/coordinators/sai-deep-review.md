@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 281.1k; with every on-demand file: 364.7k. |
+| Size | Always loaded: 280.7k; with every on-demand file: 364.3k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -20,7 +20,7 @@ from the reports and temporary commits it already has (§ Re-entry).
 
 ## 1. Segments
 
-**Prompts:** Always loaded: 104.1k; with every on-demand file: 104.1k.
+**Prompts:** Always loaded: 103.9k; with every on-demand file: 103.9k.
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
         G2 --> G3[["🔗 3. Audits, in parallel (section 2)"]]
         G3 --> G4[["🔗 4. Assessment pass (section 3)"]]
         G4 -->|"no open fixable finding"| G7
-        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (52.6k), Composition reports"]]
+        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (52.3k), Composition reports"]]
         G5 --> G6[["🔗 6. Expert stage (section 4)"]]
         G6 --> G7[["🔗 7. Decision records and final verification (section 4)"]]
         G7 --> CLOSE["§ Close<br/>Deep review done."]
@@ -119,12 +119,12 @@ commit; the coordinator never falls back to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 126.9k; with every on-demand file: 126.9k.
+**Prompts:** Always loaded: 126.7k; with every on-demand file: 126.7k.
 
 ```mermaid
 flowchart TD
     subgraph FS["coordinator.md (38.0k) › § Fixing › § Fix segment"]
-        F1["🔗 implement/coordinator.md (52.6k) with --expert no<br/>Composition reports = the run's reports"]
+        F1["🔗 implement/coordinator.md (52.3k) with --expert no<br/>Composition reports = the run's reports"]
         F1 --> F2["Record expert_answer again after its Start 5 ·<br/>FIXED marks · ratings block · no decision records"]
     end
     F2 --> XS
@@ -175,12 +175,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 281.1k; with every on-demand file: 364.7k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 280.7k; with every on-demand file: 364.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 11 conditional, 4 skills, 0 unresolved, 364.5k chars
+graph: 1 entries, 37 nodes, 11 conditional, 4 skills, 0 unresolved, 364.2k chars
 sai/commands/deep-review/coordinator.md  (38.0k)
   sai/policies/public-chat.md  (7.0k)
   sai/policies/remember.md  (2.8k)
@@ -210,10 +210,10 @@ sai/commands/deep-review/coordinator.md  (38.0k)
   sai/commands/build/expert-checkpoint.md  (9.7k)
   sai/policies/decision-record-creation.md  (5.0k)
   sai/commands/build/coordinator.md  (21.6k)
-    sai/commands/implement/coordinator.md  (52.6k)
+    sai/commands/implement/coordinator.md  (52.3k)
       [skill] budget-executor
       [skill] budget-explorer
-      sai/policies/test-execution.md  (15.4k)
+      sai/policies/test-execution.md  (15.3k)
       sai/policies/incremental-review.md  (4.7k)
       sai/policies/artifact-review-contract.md  (5.0k)
       sai/orchestration/workers/bindings/green-worker.md  (2.6k)
@@ -250,10 +250,10 @@ flowchart LR
         N26["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N27["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N28["🔗 commands/build/coordinator.md (21.6k)<br/>build card"]
-        N29["🔗 commands/implement/coordinator.md (52.6k)<br/>implement segment"]
+        N29["🔗 commands/implement/coordinator.md (52.3k)<br/>implement segment"]
         N30["🔗 budget-executor skill"]
         N31["🔗 budget-explorer skill"]
-        N32["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N32["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N33["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
         N34["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
         N35["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
