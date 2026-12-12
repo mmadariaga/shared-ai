@@ -412,6 +412,7 @@ test('E7/E8: a reset of the run machine clears every stored run state, and a fre
   const second = openStore();
   try {
     startedSlice(second, ['demo', 'next']);
+    second.slice({ intent: 'continuation', value: 'yes' });
     second.slice({ intent: 'complete' });
     second.runState({ kind: 'close', outcome: 'completed' });
     const next = second.slice({ intent: 'auto-continue' });
