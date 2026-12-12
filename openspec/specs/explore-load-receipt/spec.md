@@ -21,7 +21,7 @@ The `/sai-explore` load SHALL be the sequence of reads and calls of the command,
 
 ### Requirement: Every explore turn checks the load receipt
 
-Every turn after a `/sai-explore` invocation SHALL start by reading the exploration's state, then looking for the load receipt. A paused or closed exploration SHALL NOT be an explore turn: it SHALL run no recovery load and apply no explore contract, and the load receipt left in the chat SHALL NOT reopen it. The state SHALL be the `run.exploration` of the latest `explore-idea@1` response in the chat; when the chat holds none, the turn SHALL run `sai-state spawn` with the stable key and emit `intent=status` to `explore-idea@1` to read it before any recovery load. With the exploration active, the turn SHALL look for the load receipt. With the receipt present, the turn SHALL handle its message. With the receipt missing, including after an interrupted load, a compaction that removed the receipt, or a stale cached wrapper, the turn SHALL first complete the load (the instruction loads and `sai-state spawn`, with the invocation's arguments) and then handle its message. A recovery load, meaning a turn that is not an invocation, lacks the load receipt, and completes the load before answering, SHALL run `sai-state spawn` without `--reset` and SHALL NOT reset any explore machine. It SHALL keep the current stage, the agreed lists, and the slice inventory, because `sai-state spawn` with the same key returns the existing session.
+Every turn after a `/sai-explore` invocation SHALL start by reading the exploration's state, then looking for the load receipt. The state SHALL be the `run.exploration` of the latest `explore-idea@1` response in the chat; when the chat holds none, the turn SHALL run `sai-state spawn` with the stable key and emit `intent=status` to `explore-idea@1` to read it. A paused or closed exploration SHALL NOT be an explore turn: it SHALL run no recovery load and apply no explore contract, except to a resume request, which `sai/commands/explore/steps/common.md` recognizes. With the exploration active and the receipt present, the turn SHALL handle its message. With the receipt missing, the turn SHALL first run a recovery load and then handle its message. A recovery load, meaning a turn that is not an invocation, lacks the load receipt, and completes the load before answering, SHALL run `sai-state spawn` without `--reset` and SHALL NOT reset any explore machine. It SHALL keep the current stage, the agreed lists, and the slice inventory, because `sai-state spawn` with the same key returns the existing session.
 
 #### Scenario: Missing receipt triggers a recovery load
 
@@ -36,7 +36,7 @@ Every turn after a `/sai-explore` invocation SHALL start by reading the explorat
 #### Scenario: A paused or closed exploration is not reopened
 
 - **WHEN** a turn starts after the exploration was paused or closed, including after a context compaction that removed the latest response
-- **THEN** the turn reads `run.exploration` (through a `status` emit when the chat holds none), runs no recovery load, and applies no explore contract
+- **THEN** the turn reads `run.exploration` (through a `status` emit when the chat holds none), runs no recovery load, and applies no explore contract unless the message is a resume request
 
 ### Requirement: Spawn failure stops the load
 
@@ -46,20 +46,6 @@ When `sai-state spawn` fails during the load, the load SHALL stop with the store
 
 - **WHEN** `sai-state spawn` fails during the load
 - **THEN** the load stops with the store error visible and the next explore turn retries the load through the receipt check
-
-### Requirement: Explore wrappers carry a receipt pointer only
-
-The canonical wrapper sources `commands/claude/sai-explore.md` and `commands/opencode/sai-explore.md` SHALL each carry one context-pointer line placed first after the frontmatter, leading with `Receipt:` and pointing to `@sai/commands/explore/body.md § Load receipt`. The wrappers SHALL NOT restate the receipt rule; the rule text SHALL live only in `body.md`. The installed Claude Code and opencode `sai-explore` wrappers SHALL carry the same pointer line.
-
-#### Scenario: Pointer leads the wrapper body
-
-- **WHEN** either wrapper source is read
-- **THEN** the first line after the closing frontmatter delimiter starts with `Receipt:` and names `@sai/commands/explore/body.md § Load receipt`, and the wrapper contains no deferred-message rule text
-
-#### Scenario: Installed wrappers keep the pointer
-
-- **WHEN** the Claude Code or opencode installer projects `sai-explore.md`
-- **THEN** the installed wrapper contains a line starting with `Receipt:` that names `@sai/commands/explore/body.md § Load receipt`
 
 ### Requirement: An invocation resets both explore machines
 
