@@ -42,7 +42,7 @@ flowchart TD
 
 ## Two ways SAI uses it
 
-**Prompts:** Always loaded: 15.0k; with every on-demand file: 15.0k.
+**Prompts:** Always loaded: 13.8k; with every on-demand file: 13.8k.
 
 ```mermaid
 flowchart LR
@@ -51,7 +51,7 @@ flowchart LR
         NX["🔗 /from-next-backlog-item"] --> FB
     end
     subgraph TOOL["Tool and providers only (no skill flow)"]
-        IUI["explore steps/issue-url-import.md (3.6k)"] --> II>"issue-import.js explore<br/>require('./from-backlog')"]
+        IUI["explore steps/issue-url-import.md (2.4k)"] --> II>"issue-import.js explore<br/>require('./from-backlog')"]
         PII["plan/issue-import.md (6.4k)"] --> II2>"issue-import.js<br/>registry skills/from-backlog/providers"]
     end
     FB --> REG[("providers/registry.json")]
@@ -65,7 +65,7 @@ flowchart LR
 
 | Caller | How | Where |
 |---|---|---|
-| [`/sai-explore`](../commands/sai-explore.md) | A deferred `/from-backlog <url>` message runs under the explore contract; ending in a report is not *leaving* | `body.md` § Load receipt › ¶ Deferred messages, `instructions.md` rule 4 |
+| [`/sai-explore`](../commands/sai-explore.md) | A `/from-backlog <url>` message runs under the explore contract; ending in a report is not *leaving* | `instructions.md` rule 3 |
 | [`/sai-explore`](../commands/sai-explore.md) | Issue URL import reuses the tool and the registry, not the skill | `steps/issue-url-import.md` |
 | [`/sai-plan`](../commands/sai-plan.md) | Same reuse for an issue URL argument | `sai/commands/plan/issue-import.md` |
 | [`/from-next-backlog-item`](from-next-backlog-item.md) | Import continuation after its selector | `skills/universal/from-next-backlog-item/` |

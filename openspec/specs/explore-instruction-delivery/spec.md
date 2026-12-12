@@ -87,7 +87,7 @@ The explore instruction SHALL state that the command MUST NOT create, modify, or
 - **THEN** Explore invokes the existing scoped `to-backlog` workflow without treating acceptance as its publication confirmation
 
 ### Requirement: Generalize boot preload to instruction pack plus stage machine with generic follow loading
-The explore boot SHALL preload only the explore instruction pack and sai/policies/stage-machine.md and SHALL load every other step file only when a returned next.follow names that exact file, except a step file the card fetches through a marked conditional directive at its trigger point, as `sai/commands/explore/body.md` fetches `sai/commands/explore/steps/explorer-dispatch.md` before the first pre-crystallization budget-explorer dispatch.
+The explore boot SHALL preload only the explore instruction pack and sai/policies/stage-machine.md and SHALL load every other step file only when a returned next.follow names that exact file, except a step file the card fetches through a marked conditional directive at its trigger point, as `sai/commands/explore/body.md` fetches `sai/commands/explore/steps/issue-url-import.md` on an invocation turn whose `arguments_value` is exactly one `https://` URL.
 
 #### Scenario: deferred step loads only on follow pointer
 - **WHEN** an emit returns a next.follow naming a step file not in the boot pack

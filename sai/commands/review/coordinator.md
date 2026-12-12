@@ -11,7 +11,7 @@ Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command d
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every review report.
 Fetch `@sai/commands/review/options.md`. It declares the options this command accepts and the form of the parent branch.
 
-You are the driver of the run. The invocation carries one string, `arguments_value`: an optional change name and the options of step 2 of Start.
+You are the driver of the run. The invocation carries one string, `arguments_value`: an optional change name and the options of step 1 of Start.
 
 ## Goal
 
@@ -19,13 +19,12 @@ Review a change's scope (by default its diff against its parent branch; the whol
 
 ## Start
 
-1. Fetch `@sai/policies/prereqs-check.md` and run its check. A halt prints the matching literal and ends the run before anything else happens. Fetch `@sai/policies/prereqs-paths.md` for the artifact paths.
-2. Drop any `--fast-track` token from `arguments_value`. The remainder holds an optional change name, the first token that does not start with `--` and is not an option's value, and the options below. An unknown `--` token, a second positional value, or an option without its value prints this and ends the run, writing nothing: `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.`
+1. `arguments_value` holds an optional change name, the first token that does not start with `--` and is not an option's value, and the options below. An unknown `--` token, a second positional value, or an option without its value prints this and ends the run, writing nothing: `Cannot start /sai-deep-review: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.`
    - `--full`, `--path <dir>`, and `--parent-branch <branch>`: the scope of the run, as `sai/commands/review/options.md` defines it. Default with none: the diff against the parent branch the worker detects. `--full` with `--parent-branch` ends the run with `Cannot start /sai-deep-review: --full takes no --parent-branch.`, writing nothing.
-3. An empty change name takes the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`. When there are none or several, print this and end the run, without escalating and writing nothing: `Cannot start /sai-deep-review: name the change ({candidates, or none}).`
-4. The change is startable when `openspec/changes/{name}/proposal.md` exists. Otherwise print this and end the run, writing nothing: `Cannot start /sai-deep-review for {name}: missing proposal.md.`
-5. Open the step machine. `spawn` a `sai-state` session (key: `review-{name}`) and `reset` `review-steps@1`, resolving the CLI per `tool-resolution.md`. The `reset` response names the first pointer, `establish-diff-scope`. When the store fails, carry on with the static order: `establish-diff-scope`, `resolve-review-analysis`, `close-review-outcome`, each at `sai/commands/review/steps/{step}.md`.
-6. Open the report directory of the run with `node <transfer-path> open --note "open the report directory" --harness <claude|opencode>` (resolved per `tool-resolution.md`) and keep the `dir` it returns in the conversation, as the run's only memory of it. Open a second directory the same way as the worker's scratch folder and keep its `dir` with it. When the tool cannot open either directory, print its error and end the run before any dispatch, writing nothing.
+2. An empty change name takes the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`. When there are none or several, print this and end the run, without escalating and writing nothing: `Cannot start /sai-deep-review: name the change ({candidates, or none}).`
+3. The change is startable when `openspec/changes/{name}/proposal.md` exists. Otherwise print this and end the run, writing nothing: `Cannot start /sai-deep-review for {name}: missing proposal.md.`
+4. Open the step machine. `spawn` a `sai-state` session (key: `review-{name}`) and `reset` `review-steps@1`, resolving the CLI per `tool-resolution.md`. The `reset` response names the first pointer, `establish-diff-scope`. When the store fails, carry on with the static order: `establish-diff-scope`, `resolve-review-analysis`, `close-review-outcome`, each at `sai/commands/review/steps/{step}.md`.
+5. Open the report directory of the run with `node <transfer-path> open --note "open the report directory" --harness <claude|opencode>` (resolved per `tool-resolution.md`) and keep the `dir` it returns in the conversation, as the run's only memory of it. Open a second directory the same way as the worker's scratch folder and keep its `dir` with it. When the tool cannot open either directory, print its error and end the run before any dispatch, writing nothing.
 
 ## The worker
 

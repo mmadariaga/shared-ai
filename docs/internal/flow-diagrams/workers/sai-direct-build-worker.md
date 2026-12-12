@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 36.0k; with every on-demand file: 90.0k. |
+| Size | Always loaded: 31.7k; with every on-demand file: 87.6k. |
 | Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -18,11 +18,11 @@ never reviews its own work, never talks to the user.
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 10.4k; with every on-demand file: 10.4k.
+**Prompts:** Always loaded: 10.5k; with every on-demand file: 10.5k.
 
 ```mermaid
 flowchart TD
-    C["Creation: ready prompt only<br/>explore/direct-build-worker.md (10.4k)"] --> R["Return event: ready"]
+    C["Creation: ready prompt only<br/>explore/direct-build-worker.md (10.5k)"] --> R["Return event: ready"]
     R --> T["Continuation: task envelope"]
     T --> M{"First line"}
     M -->|"--direct-build"| VER{"--document-file + --document-hash<br/>verify?"}
@@ -45,11 +45,11 @@ flowchart TD
 
 ## 2. Implementation scope
 
-**Prompts:** Always loaded: 10.4k; with every on-demand file: 10.4k.
+**Prompts:** Always loaded: 10.5k; with every on-demand file: 10.5k.
 
 ```mermaid
 flowchart LR
-    DOC["Change document<br/>read as explore/direct-build-worker.md (10.4k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
+    DOC["Change document<br/>read as explore/direct-build-worker.md (10.5k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
     DOC --> CTX["Context only:<br/>Out-of-scope implementation notes,<br/>Research leads, Additional notes,<br/>SAI_LEARNINGS.md"]
     DOC --> NO["Never:<br/>design.md / tasks.md,<br/>anticipatory code for later slices"]
 ```
@@ -70,13 +70,13 @@ On the full route the report is a file under `--report-dir`
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 36.0k; with every on-demand file: 90.0k.
+Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 31.7k; with every on-demand file: 87.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 14 nodes, 5 conditional, 1 skills, 0 unresolved, 90.0k chars
-sai/commands/explore/direct-build-worker.md  (10.4k)
+graph: 1 entries, 14 nodes, 6 conditional, 1 skills, 0 unresolved, 87.7k chars
+sai/commands/explore/direct-build-worker.md  (10.5k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -86,16 +86,16 @@ sai/commands/explore/direct-build-worker.md  (10.4k)
       sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
-        ? sai/policies/stage-machine.md  (12.5k)
+        ? sai/policies/stage-machine.md  (12.7k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.3k)
-  sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/public-chat.md  (7.0k)
+      ? sai/policies/worker-report-budget.md  (5.2k)
+  sai/policies/public-chat.md  (4.4k)
+  ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-worker.md (10.4k)"]
+    N0["commands/explore/direct-build-worker.md (10.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (5.5k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -104,15 +104,15 @@ flowchart LR
         N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
         N6["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N13["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N14["policies/public-chat.md (7.0k)<br/>chat voice and language"]
+        N13["policies/public-chat.md (4.4k)<br/>chat voice and language"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N12["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N12["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N14["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1
     N1 --> N2
@@ -127,9 +127,9 @@ flowchart LR
     N8 -.->|"subagent operation or report receipt"| N11
     N8 -.->|"dispatching a budget agent"| N12
     N0 --> N13
-    N0 --> N14
+    N0 -.->|"before an improvised hand-back"| N14
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N8,N9,N10,N11,N12 lazy
+    class N8,N9,N10,N11,N12,N14 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

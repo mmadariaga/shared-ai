@@ -4,7 +4,6 @@ model: opencode-go/deepseek-v4.1-flash#high
 subtask: false
 ---
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/commit/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 
 InvocationEnvelope:

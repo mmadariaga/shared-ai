@@ -531,7 +531,7 @@ const DOCUMENT_FLAGS = new Set(['document-file', 'verdicts-file']);
 const EVENT_FLAGS = new Set(['set', 'add', 'set-path']);
 
 function parseArgs(argv) {
-  const out = { command: null, positional: [], named: {}, eventFlags: [], documents: [], orphanVerdicts: false, flagError: null };
+  const out = { command: null, positional: [], named: {}, resets: [], eventFlags: [], documents: [], orphanVerdicts: false, flagError: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg.startsWith('--')) {
@@ -550,6 +550,17 @@ function parseArgs(argv) {
           return out;
         }
         out.named.note = value;
+        continue;
+      }
+      if (flagName === 'reset') {
+        let value = null;
+        if (eqIdx > 0) value = arg.slice(eqIdx + 1);
+        else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) value = argv[++i];
+        if (value === null || value === '') {
+          out.flagError = '--reset requires a machine id';
+          return out;
+        }
+        out.resets.push(value);
         continue;
       }
       if (DOCUMENT_FLAGS.has(flagName)) {
@@ -607,31 +618,77 @@ function storeFailure(err, loadWarnings) {
   return withWarnings({ error, detail: err && err.message ? err.message : String(err) }, loadWarnings);
 }
 
-function commandSpawn(key) {
+// Resolves the machine ids a `spawn --reset` names, before anything is written.
+// Returns the registry modules in order, or the error literal of the first bad id.
+function resolveResetTargets(machineIds) {
+  const targets = [];
+  for (const machineIdArg of machineIds) {
+    const parsed = typeof machineIdArg === 'string' ? envelope.parseTarget(machineIdArg) : null;
+    if (!parsed) return { error: 'INVALID_EVENT' };
+    let mod = null;
+    try { mod = registry.get(parsed.key); } catch (err) { mod = null; }
+    if (!mod) return { error: 'UNKNOWN_MACHINE' };
+    targets.push({ key: parsed.key, mod });
+  }
+  return { targets };
+}
+
+// The record with each target machine back at its initial state; every other
+// machine stays as read.
+function recordWithResets(record, targets) {
+  const base = (record && typeof record === 'object' && !Array.isArray(record)) ? record : {};
+  const siblings = stateByMachineMap(record);
+  const merged = Object.assign({}, base);
+  merged.createdAt = (typeof base.createdAt === 'number') ? base.createdAt : Date.now();
+  merged.stateVersion = STATE_VERSION;
+  merged.stateByMachine = {};
+  const resetKeys = new Set(targets.map(target => target.key));
+  for (const key of Object.keys(siblings)) {
+    if (resetKeys.has(key)) continue;
+    const entry = siblings[key];
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) merged.stateByMachine[key] = entry;
+  }
+  for (const { key, mod } of targets) {
+    const prior = (siblings[key] && typeof siblings[key] === 'object' && !Array.isArray(siblings[key])) ? siblings[key] : {};
+    merged.stateByMachine[key] = { state: mod.initialState, rev: entryRev(prior) + 1, lastEventId: '', lastOutcome: null };
+  }
+  return merged;
+}
+
+function commandSpawn(key, resetIds = []) {
   if (typeof key !== 'string' || !key) {
     usageFailure('spawn', 'spawn requires --key <stable-key>');
     process.exitCode = 2;
+    return;
+  }
+  const resolved = resolveResetTargets(resetIds);
+  if (resolved.error) {
+    writeResponse({ error: resolved.error });
+    process.exitCode = 1;
     return;
   }
   const id = deriveUuidFromKey(key);
   const loaded = readSessionRecord(id);
   const record = loaded.record;
   const loadWarnings = loaded.warnings;
+  const response = resetIds.length > 0 ? { id, reset: [...resetIds] } : { id };
 
-  if (record && record.stateVersion === STATE_VERSION) {
-    const payload = withWarnings({ id }, loadWarnings);
-    writeResponse(payload);
+  if (record && record.stateVersion === STATE_VERSION && resolved.targets.length === 0) {
+    writeResponse(withWarnings(response, loadWarnings));
     process.exitCode = 0;
     return;
   }
 
   const previous = (record && typeof record === 'object' && !Array.isArray(record)) ? record : null;
   const carriedState = (previous && previous.stateByMachine && typeof previous.stateByMachine === 'object' && !Array.isArray(previous.stateByMachine)) ? previous.stateByMachine : {};
-  const newRecord = {
+  const opened = {
     createdAt: (previous && typeof previous.createdAt === 'number') ? previous.createdAt : Date.now(),
     stateVersion: STATE_VERSION,
     stateByMachine: carriedState,
   };
+  // A current record keeps every top-level field (stored blocks included), as the separate `reset` calls did.
+  const base = record && record.stateVersion === STATE_VERSION ? record : opened;
+  const newRecord = resolved.targets.length > 0 ? recordWithResets(base, resolved.targets) : opened;
   try {
     writeSessionFile(id, newRecord, revisionOf(record));
   } catch (err) {
@@ -639,8 +696,8 @@ function commandSpawn(key) {
     process.exitCode = 1;
     return;
   }
-  const payload = withWarnings({ id }, loadWarnings);
-  writeResponse(payload);
+  sessions.delete(id);
+  writeResponse(withWarnings(response, loadWarnings));
   process.exitCode = 0;
 }
 
@@ -1245,27 +1302,8 @@ function commandReset(id, machineIdArg) {
     return;
   }
 
-  // Build the new record with this machine reset to initialState; siblings stay as read
-  const base = (record && typeof record === 'object' && !Array.isArray(record)) ? record : {};
-  const siblings = stateByMachineMap(record);
-  const merged = Object.assign({}, base);
-  merged.createdAt = (typeof base.createdAt === 'number') ? base.createdAt : Date.now();
-  merged.stateVersion = STATE_VERSION;
-  merged.stateByMachine = {};
-  for (const key of Object.keys(siblings)) {
-    if (key === targetId) continue;
-    const entry = siblings[key];
-    if (entry && typeof entry === 'object' && !Array.isArray(entry)) merged.stateByMachine[key] = entry;
-  }
-
-  // Reset just this machine to initial state
-  const priorTarget = (siblings[targetId] && typeof siblings[targetId] === 'object' && !Array.isArray(siblings[targetId])) ? siblings[targetId] : {};
-  merged.stateByMachine[targetId] = {
-    state: mod.initialState,
-    rev: entryRev(priorTarget) + 1,
-    lastEventId: '',
-    lastOutcome: null,
-  };
+  // Reset just this machine to its initial state; siblings stay as read.
+  const merged = recordWithResets(record, [{ key: targetId, mod }]);
 
   try {
     writeSessionFile(id, merged, revisionOf(record));
@@ -1334,10 +1372,12 @@ const EMIT_SOURCES = { '--note': { once: true }, '--input-file': { once: true },
 const USAGE = {
   subcommands: {
     spawn: {
-      usage: [`${SS} spawn [--note <text>] --key <stable-key>`],
-      notes: ['Opens (or finds) the store session of the stable key.', NOTE_FLAG],
-      examples: [`${SS} spawn --note "open the implement session" --key implement-my-change`],
-      flags: { '--key': { once: true }, '--note': { once: true } },
+      usage: [`${SS} spawn [--note <text>] --key <stable-key> [--reset <machineId> ...]`],
+      notes: ['Opens (or finds) the store session of the stable key.',
+        'Each --reset puts that machine back at its initial state in the same write; the response lists them under reset.', NOTE_FLAG],
+      examples: [`${SS} spawn --note "open the implement session" --key implement-my-change`,
+        `${SS} spawn --note "open the exploration session" --key explore-my-chat --reset explore-idea@1 --reset explore-slice@1`],
+      flags: { '--key': { once: true }, '--note': { once: true }, '--reset': true },
       lenient: true,
     },
     emit: {
@@ -1461,7 +1501,7 @@ function main(argv) {
     }
   }
   if (parsed.command === 'spawn') {
-    commandSpawn(parsed.named.key);
+    commandSpawn(parsed.named.key, parsed.resets);
     return;
   }
   if (parsed.command === 'emit' && parsed.eventFlags.length > 0) {

@@ -31,7 +31,7 @@ The sai-1-spec worker's instruction mass SHALL be split into exactly five step f
 #### Scenario: dispatch loads common.md once
 
 - **WHEN** the spec-proposal worker is dispatched
-- **THEN** its fixed fetches are verified-precondition-handback, worker-core, bounded-dispatch-retry, the spec phase contract, and `sai/commands/spec/steps/common.md`, with no other step file referenced by the worker contract
+- **THEN** its fixed fetches are `sai/commands/plan/worker-common.md`, bounded-dispatch-retry, and `sai/commands/spec/steps/common.md`, with no verified-precondition-handback fetch and no other step file referenced by the worker contract
 
 #### Scenario: step paths arrive solely through continuations
 

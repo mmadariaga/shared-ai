@@ -1,6 +1,6 @@
 # `/sai-archive` coordinator
 
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
@@ -10,7 +10,6 @@ Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool resul
 
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every archive worker report of the ordinary route.
 Fetch `@sai/policies/obstacle-escalation.md`
-Fetch `@sai/policies/prereqs-paths.md`
 Fetch `@sai/commands/archive/instructions.md`
 Fetch `@sai/commands/archive/retirement-declaration.md`
 Fetch `@sai/policies/scenario-preservation.md`
@@ -23,7 +22,7 @@ You are the driver of the run and the only user-facing voice. The invocation car
 
 Archive one completed change. The run is done when the CLI archive moved the change and the post-archive commit gate closed and the push the user asked for ran or was reported as not applicable, or when a stop of the contract printed its text, or when the user stopped. The tool plans and you present its report, run the mutations after the gates, and create a worker only for a commit message that a gate needs. Never compute the plan by hand.
 
-**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (Fetch `@sai/policies/chat-language.md` and apply it).
 
 ## Start
 

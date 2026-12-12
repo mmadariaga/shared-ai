@@ -51,7 +51,7 @@ The ordinary coordinator SHALL run exactly `openspec archive <name> --yes --json
 
 ### Requirement: Openspec prerequisite REQUIRED carried by the coordinator card
 
-`sai-archive` SHALL operate on an openspec project, but the archive coordinator card SHALL NOT fetch `@sai/policies/prereqs.md` or run any prerequisite check; that check belongs to `/sai-explore` alone. The coordinator SHALL fetch `@sai/policies/prereqs-paths.md` for the artifact path table before fast-track parsing, change resolution, or worker dispatch.
+`sai-archive` SHALL operate on an openspec project, but the archive coordinator card SHALL NOT fetch a prerequisite policy or run any prerequisite check; no command runs one. The coordinator SHALL read OpenSpec artifacts at their direct paths per `sai/policies/remember.md` § Cost discipline.
 
 #### Scenario: Archive halts outside openspec projects
 - **WHEN** `sai-archive` runs in a project where the openspec CLI, directory, or schema is missing

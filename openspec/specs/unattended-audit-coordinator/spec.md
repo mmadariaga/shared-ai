@@ -16,11 +16,11 @@ The Claude Code and opencode wrappers of `/sai-5-security`, `/sai-6-performance`
 
 ### Requirement: The audit coordinator validates arguments and resolves the change itself
 
-The coordinator SHALL drop every `--fast-track` token silently, with no banner. It SHALL end the run writing nothing, printing `Cannot start {command}: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.`, when the arguments carry an unknown `--` token, a second positional value, an option without its value, or a value outside the set its `options.md` declares. With no change name it SHALL take the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`, and with none or several it SHALL print `Cannot start {command}: name the change ({candidates, or none}).` and end without escalating. A named change without `proposal.md` SHALL end the run with `Cannot start {command} for {name}: missing proposal.md.`. The audit workers SHALL NOT resolve the change.
+The coordinator SHALL end the run writing nothing, printing `Cannot start {command}: unknown or malformed argument '{token}'. The parent branch is passed as --parent-branch <branch>.`, when the arguments carry an unknown `--` token (`--fast-track` included), a second positional value, an option without its value, or a value outside the set its `options.md` declares. With no change name it SHALL take the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`, and with none or several it SHALL print `Cannot start {command}: name the change ({candidates, or none}).` and end without escalating. A named change without `proposal.md` SHALL end the run with `Cannot start {command} for {name}: missing proposal.md.`. The audit workers SHALL NOT resolve the change.
 
-#### Scenario: Fast-track is ignored
+#### Scenario: Fast-track is an unknown option
 - **WHEN** a user invokes `/sai-5-security my-change --fast-track`
-- **THEN** the coordinator drops `--fast-track` with no banner and audits `my-change`
+- **THEN** the coordinator prints `Cannot start /sai-5-security: unknown or malformed argument '--fast-track'. The parent branch is passed as --parent-branch <branch>.` and writes nothing
 
 #### Scenario: Several candidate changes
 - **WHEN** no change name is given and two change directories have a `proposal.md`

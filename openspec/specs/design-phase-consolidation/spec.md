@@ -35,6 +35,6 @@ Step instruction files under `sai/commands/design/steps/` SHALL denote the resol
 - **AND** no occurrence of `$ARGUMENTS` remains in any step file
 
 #### Scenario: A flag-bearing envelope does not corrupt the path
-- **WHEN** the worker resolves a change from an envelope such as `{name} --fast-track --supervised`
+- **WHEN** the change is resolved from an envelope such as `{name} --expert auto`
 - **THEN** the artifact path derives from the resolved change name alone
 - **AND** no flag token appears in any path segment

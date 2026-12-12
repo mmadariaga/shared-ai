@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 145.6k; with every on-demand file: 155.4k. |
+| Size | Always loaded: 143.1k; with every on-demand file: 152.7k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -17,12 +17,12 @@ Invoking the segment approves the specs. No review round and no commit.
 
 ## Flow
 
-**Prompts:** Always loaded: 20.6k; with every on-demand file: 20.6k.
+**Prompts:** Always loaded: 20.4k; with every on-demand file: 20.4k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (15.4k) › § Start"]
-        S1["1. Drop --fast-track / --supervised / --expert"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
+    subgraph ST["design/coordinator.md (15.3k) › § Start"]
+        S1["1. Take --expert out and ignore it"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
         S2 -->|"none or several"| STOP2["🔗 Cannot start /sai-plan: … (end, nothing written)"]
         S2 --> S3{"3. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
@@ -67,14 +67,14 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 145.6k; with every on-demand file: 155.4k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 143.1k; with every on-demand file: 152.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 155.4k chars
-sai/commands/design/coordinator.md  (15.4k)
-  sai/policies/public-chat.md  (7.0k)
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 152.8k chars
+sai/commands/design/coordinator.md  (15.3k)
+  sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -83,22 +83,22 @@ sai/commands/design/coordinator.md  (15.4k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/cache-warming.md  (24.8k)
   sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.5k)
+    sai/policies/stage-machine.md  (12.7k)
   sai/commands/plan/cycle.md  (19.5k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/orchestration/workers/bindings/design-worker.md  (2.6k)
     sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/policies/opencode-dispatch.md  (6.8k)
+    ? sai/policies/opencode-dispatch.md  (6.7k)
   sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
-  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/tool-results.md  (2.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (15.4k)<br/>design segment"]
+    N0["commands/design/coordinator.md (15.3k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
+        N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
@@ -107,7 +107,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
@@ -116,8 +116,8 @@ flowchart LR
         N17["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N16["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
-        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N16["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N18["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2

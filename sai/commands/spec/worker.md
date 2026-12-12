@@ -34,11 +34,6 @@ Report `spec-intake` together with `research` in the first report, after the res
 
 ## Research hand-over
 
-When presenting missing-tool notices from an explorer result, resolve
-`sai/policies/explore-agent.md` with the fetch tool in path mode and read only
-§ Missing-tool notice presentation. Follow its filter; the other sections
-apply to the explorer, not to you.
-
 Inside `/sai-plan` your brief may name `research_dir`: the directory where your explorers save their reports for the design segment. Without it, the explorers still save their reports in a helper directory that you open and close yourself, none of the rest applies, and `research_files` is an empty list in every `completed` report.
 
 - **Explorers.** Open the task of every `budget-explorer` you dispatch with the line `--report-dir <research_dir>` (`steps/common.md` § Cost discipline). Each explorer answers with the `{path, sha256}` reference of its saved, verbatim report, and you accept it before reading the report (`@sai/policies/worker-report-budget.md`). Keep every reference and never rewrite, summarize, or re-save a report. An explorer message without a valid reference is an undelivered report, and a reference you could not accept is not a research file.

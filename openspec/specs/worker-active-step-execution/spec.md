@@ -19,14 +19,14 @@ The spec-proposal worker SHALL execute only the step file named by the coordinat
 - **WHEN** consecutive progress continuations name different active steps
 - **THEN** the worker executes each named step exactly when its pointer arrives, without loading future step files early
 
-### Requirement: prereqs-and-change runs before any pointer
+### Requirement: spec-intake runs before any pointer
 
-The `prereqs-and-change` step SHALL have no step file of its own: it runs from the worker card plus `common.md` before the worker follows any pointer, and the first delivered pointer targets `research`. That pointer SHALL arrive as the first line of the task-disclosure continuation, before `arguments_value`. The worker SHALL report `prereqs-and-change` and `research` together in its first progress event.
+The `spec-intake` step SHALL have no step file of its own: it runs from the worker card plus `common.md` before the worker follows any pointer, and the first delivered pointer targets `research`. That pointer SHALL arrive as the first line of the task-disclosure continuation, before `arguments_value`. The worker SHALL run no OpenSpec prerequisite check. The worker SHALL report `spec-intake` and `research` together in its first progress event.
 
 #### Scenario: first delivered pointer targets research
 
 - **WHEN** the spec worker receives its task-disclosure continuation after `event: ready`
-- **THEN** that continuation's first line is the first pointer line of the run, naming the `research` step, and once prerequisite checks, change resolution, and research complete, the worker's first progress event carries `prereqs-and-change` and `research`
+- **THEN** that continuation's first line is the first pointer line of the run, naming the `research` step, and once intake and research complete, the worker's first progress event carries `spec-intake` and `research`
 
 ### Requirement: The design worker executes only the coordinator-named active step
 
@@ -37,14 +37,14 @@ The design worker SHALL execute only the step file named by the coordinator's mo
 - **WHEN** consecutive progress continuations name different design steps
 - **THEN** the worker executes each named step exactly when its pointer arrives, without loading future step files early
 
-#### Scenario: prereqs-resolution precedes the first pointer
+#### Scenario: design-intake precedes the first pointer
 
-- **WHEN** prerequisite checks pass and change resolution completes on the design worker's sealed initial surface
-- **THEN** the worker follows the `research` pointer from the task-disclosure continuation and returns one progress event carrying `prereqs-resolution` and `research`
+- **WHEN** the `design-intake` step completes on the design worker's sealed initial surface, with no OpenSpec prerequisite check
+- **THEN** the worker follows the `research` pointer from the task-disclosure continuation and returns one progress event carrying `design-intake` and `research`
 
 ### Requirement: The review worker executes only the coordinator-named active step
 
-The review worker SHALL execute only the step file named by the coordinator's most recent `Active step:` pointer, following it exactly, and SHALL never prefetch, open, or follow other step instructions. Worker contract plus common.md SHALL be the sealed initial surface. The fileless `resolve-change` SHALL pass before following `establish-diff-scope`, whose pointer arrives with task disclosure. The first event SHALL carry both ids; later pointers SHALL name analysis then close, with no mutation step or replacement gate. Non-pointer continuations SHALL preserve the active step. Coordinator state, replacement reconstruction, and just-in-time delivery SHALL remain unchanged.
+The review worker SHALL execute only the step file named by the coordinator's most recent `Active step:` pointer, following it exactly, and SHALL never prefetch, open, or follow other step instructions. Worker contract plus common.md SHALL be the sealed initial surface. The fileless `review-intake` SHALL pass before following `establish-diff-scope`, whose pointer arrives with task disclosure. The first event SHALL carry both ids; later pointers SHALL name analysis then close, with no mutation step or replacement gate. Non-pointer continuations SHALL preserve the active step. Coordinator state, replacement reconstruction, and just-in-time delivery SHALL remain unchanged.
 
 #### Scenario: review steps execute in pointer order
 - **WHEN** consecutive progress continuations name different review steps

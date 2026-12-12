@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 47.5k; with every on-demand file: 65.6k. |
+| Size | Always loaded: 47.5k; with every on-demand file: 65.8k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -106,18 +106,18 @@ means the question was not answered: ask it again.
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.5k; with every on-demand file: 65.6k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.5k; with every on-demand file: 65.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.6k chars
+graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.8k chars
 sai/commands/plan/cycle.md  (19.5k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)
     sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.5k)
+      ? sai/policies/stage-machine.md  (12.7k)
 ```
 
 ```mermaid
@@ -130,7 +130,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N4["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N5["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N5["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
     end
     N0 --> N1
     N0 --> N2

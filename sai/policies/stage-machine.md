@@ -46,9 +46,11 @@ copy. Below, `sai-state <verb>` is shorthand for the spelled invocation
 `@sai/policies/tool-call-notes.md`; the verbs take neither `--json` nor `--cwd`.
 A missing argument is a usage error (exit 2).
 
-- **Spawn**: `node <sai-state-path> spawn --note "open the session" --key <stable-key>` initializes or locates the
+- **Spawn**: `node <sai-state-path> spawn --note "open the session" --key <stable-key> [--reset <machineId> ...]` initializes or locates the
   session for that key and returns `{received_at, id}`. Derive the key from the harness
-  session identifier; the same key always yields the same id.
+  session identifier; the same key always yields the same id. Each `--reset` puts that
+  machine back at its initial state in the same write, and the response lists them as
+  `reset`; an unknown machine fails the call before anything is written.
 - **Emit**: `node <sai-state-path> emit --note "record the event" <id> <machineId> --set <field>=<id> ...` builds one
   identifier event from flags (§ Event delivery), sends it to one machine, and
   returns

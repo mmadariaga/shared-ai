@@ -8,7 +8,7 @@ Define the canonical spec progress plan: its three ordered steps, their one-to-o
 
 ### Requirement: spec-plan-steps-match-phase-sequence
 
-The spec plan steps SHALL correspond one-to-one to the spec-proposal phase sequence: `prereqs-and-change` covers prerequisite checks and change resolution; `research` covers the worker's structured research of the change request, including codebase context, relevant internal documentation, applicable design patterns, and any required external dependency investigation, and closes at the existing approximately 80% research-confidence threshold defined by `spec-research-consumption` for every resolved request, with or without a Ready to Propose handoff; `proposal` covers writing `proposal.md`; `specs` covers writing the change's `specs/**/*.md` together with any permitted root `GLOSSARY.md` update and any consistency-driven re-edit of `proposal.md` made while writing the specs; `validation` covers the pre-completion artifact verification, self-consistency and source-grounding checks, and decision-summary derivation; `review` covers the worker-owned automated artifact review defined by `planning-artifact-review-loop`. The plan SHALL NOT include a `specs-approval` step: the specs approval gate belongs to the design phase.
+The spec plan steps SHALL correspond one-to-one to the spec-proposal phase sequence: `spec-intake` covers the intake of the change request and change resolution, with no OpenSpec prerequisite check; `research` covers the worker's structured research of the change request, including codebase context, relevant internal documentation, applicable design patterns, and any required external dependency investigation, and closes at the existing approximately 80% research-confidence threshold defined by `spec-research-consumption` for every resolved request, with or without a Ready to Propose handoff; `proposal` covers writing `proposal.md`; `specs` covers writing the change's `specs/**/*.md` together with any permitted root `GLOSSARY.md` update and any consistency-driven re-edit of `proposal.md` made while writing the specs; `validation` covers the pre-completion artifact verification, self-consistency and source-grounding checks, and decision-summary derivation; `review` covers the worker-owned automated artifact review defined by `planning-artifact-review-loop`. The plan SHALL NOT include a `specs-approval` step: the specs approval gate belongs to the design phase.
 
 Every step label SHALL be imperative (an instruction naming the act, e.g. `Write proposal.md`), not nominal. The research step SHALL remain in the static plan for every resolved spec request and SHALL be completed after the startup handshake and before proposal writing.
 
@@ -21,7 +21,7 @@ Every step label SHALL be imperative (an instruction naming the act, e.g. `Write
 
 - **WHEN** the spec worker completes the structured research required to understand the change request
 - **THEN** that act SHALL be reported under `research`
-- **AND** it SHALL occur after `prereqs-and-change` and before `proposal`
+- **AND** it SHALL occur after `spec-intake` and before `proposal`
 
 #### Scenario: validation step covers the completion phase
 
@@ -43,7 +43,7 @@ Every step label SHALL be imperative (an instruction naming the act, e.g. `Write
 
 The spec phase SHALL declare the existing six ordered progress steps and the worker contract SHALL enumerate the same ids and labels. The plan SHALL be fully known at dispatch and immutable for the invocation. A worker dispatch SHALL pass only `arguments_value`; the plan SHALL remain coordinator state.
 
-    prereqs-and-change: "Resolve change"
+    spec-intake: "Resolve change"
     research: "Research the change request"
     proposal: "Write proposal.md"
     specs: "Write specs/**"
@@ -61,7 +61,7 @@ The indented block above is illustrative of the ids and labels only; it is not t
 #### Scenario: spec worker contract mirrors the ids
 
 - **WHEN** the spec-proposal worker contract is read
-- **THEN** it SHALL enumerate exactly `prereqs-and-change`, `research`, `proposal`, `specs`, `validation`, and `review`, in that order, with the same labels the phase declares
+- **THEN** it SHALL enumerate exactly `spec-intake`, `research`, `proposal`, `specs`, `validation`, and `review`, in that order, with the same labels the phase declares
 - **AND** its declaration block SHALL compare equal to the coordinator file's declaration block by ordered id/label content after per-line indentation normalization, both rendered in those files' existing list form
 
 #### Scenario: envelope stays closed

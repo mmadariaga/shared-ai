@@ -18,7 +18,7 @@ expert's change list.
 
 ## Flow
 
-**Prompts:** Always loaded: 35.7k; with every on-demand file: 35.7k.
+**Prompts:** Always loaded: 35.4k; with every on-demand file: 35.4k.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
     end
     IN --> RS
     subgraph STEPS["design/steps/*.md (one per pointer)"]
-        RS["research.md (5.2k)<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
+        RS["research.md (5.0k)<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
         RS --> DS["steps/design.md (9.5k)<br/>§ Target State (authored first) · § Generate design.md"]
         DS -.-> SPP{"§ Spec-problem handling during design<br/>contradiction in proposal/specs?"}
         SPP -->|"coordinator answers in-place"| AM["Amend proposal / specs + audit entry"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (one cycle per audit), read by section by the `/sai-deep-review` main session |
-| Size | Always loaded: 68.7k; with every on-demand file: 101.9k. |
+| Size | Always loaded: 66.2k; with every on-demand file: 99.3k. |
 | Card | `sai/commands/audit/coordinator.md` (+ `sai/commands/{audit}/options.md`) |
 | Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Audits, which reads its Start steps 5–6, § The worker, § Close, and § Obstacles in path mode and replaces Start steps 1–4 |
 | Workers | [`sai-5-security-worker`](../workers/sai-5-security-worker.md), [`sai-6-performance-worker`](../workers/sai-6-performance-worker.md), [`sai-7-accessibility-worker`](../workers/sai-7-accessibility-worker.md), one per cycle |
@@ -19,17 +19,17 @@ commits. It fixes nothing.
 
 ## 1. Start and dispatch
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 15.2k.
+**Prompts:** Always loaded: 15.1k; with every on-demand file: 15.1k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (15.2k) › § Start"]
+    subgraph ST["coordinator.md (15.1k) › § Start"]
         S14["1–4. Options, change, proposal.md, dev-server URL<br/>(done by the deep-review coordinator in its place)"]
         S14 --> S5[("5. spawn {audit}-{name} · reset {audit}-steps@1")]
         S5 --> S6>"6. transfer.js open: report dir + scratch folder"]
     end
     S6 --> W1
-    subgraph WK["coordinator.md (15.2k) › § The worker"]
+    subgraph WK["coordinator.md (15.1k) › § The worker"]
         W1["Create the {audit} worker through its binding<br/>(security / performance / accessibility-worker.md)"]
         W1 --> W2["Task: --report-dir · Active step: … ·<br/>change, options as given, report path, scratch folder"]
         W2 --> W3>"receive: progress-… → emit --progress {audit}-steps@1<br/>(several ids = skipped stages)"]
@@ -51,11 +51,11 @@ flowchart TD
 
 ## 2. Close and obstacles
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 15.2k.
+**Prompts:** Always loaded: 15.1k; with every on-demand file: 15.1k.
 
 ```mermaid
 flowchart TD
-    subgraph CL["coordinator.md (15.2k) › § Close"]
+    subgraph CL["coordinator.md (15.1k) › § Close"]
         R{"Report"}
         R -->|failed| FL["Dispose · print summary · nothing committed"]
         R -->|completed| D["Dispose the worker (last use)"]
@@ -64,7 +64,7 @@ flowchart TD
         CM --> RP["¶ Report<br/>summary · assumptions · {Audit} audit done."]
     end
     V -->|fails| OB
-    subgraph OBS["coordinator.md (15.2k) › § Obstacles"]
+    subgraph OBS["coordinator.md (15.1k) › § Obstacles"]
         OB["audit-report: new worker or mechanical repair<br/>(the disposed worker gets no message)"]
     end
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -79,14 +79,14 @@ audit as `failed` instead of escalating, and the other audits finish.
 
 ## Load tree
 
-Root: `sai/commands/audit/coordinator.md`, installed as `sai/commands/audit/coordinator.md`. Always loaded: 68.7k; with every on-demand file: 101.9k.
+Root: `sai/commands/audit/coordinator.md`, installed as `sai/commands/audit/coordinator.md`. Always loaded: 66.2k; with every on-demand file: 99.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 102.0k chars
-sai/commands/audit/coordinator.md  (15.2k)
-  sai/policies/public-chat.md  (7.0k)
+graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 99.4k chars
+sai/commands/audit/coordinator.md  (15.1k)
+  sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -94,19 +94,19 @@ sai/commands/audit/coordinator.md  (15.2k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/finding-state.md  (3.5k)
   sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.5k)
+    sai/policies/stage-machine.md  (12.7k)
   sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.3k)
+    ? sai/policies/worker-report-budget.md  (5.2k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/audit/coordinator.md (15.2k)<br/>audit cycle"]
+    N0["commands/audit/coordinator.md (15.1k)<br/>audit cycle"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
+        N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
@@ -114,13 +114,13 @@ flowchart LR
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N8["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N9["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
+        N9["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N11["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N12["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N13["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
+        N13["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N14["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1

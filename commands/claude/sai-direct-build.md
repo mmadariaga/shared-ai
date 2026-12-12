@@ -6,7 +6,6 @@ effort: high
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
-Required capability profile: {{capabilityProfile}}.
 Fetch `@sai/commands/direct-build/coordinator.md` and follow it exactly, forwarding the InvocationEnvelope block below.
 
 InvocationEnvelope:

@@ -1,6 +1,6 @@
 # Commit Worker
 
-Fetch `@sai/policies/verified-precondition-handback.md`
+Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/tool-resolution.md` and use it when resolving `commit.js` and `transfer.js`.
 Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.

@@ -28,7 +28,7 @@ flowchart TD
 
 ## Callers
 
-[`/sai-explore`](../commands/sai-explore.md) § Behaviors, the
+The
 [Direct Build coordinator](../coordinators/explore-direct-build.md), the plan
 [segments](../coordinators/plan-spec-segment.md),
 [`sai-archive-worker`](../workers/sai-archive-worker.md), the

@@ -67,7 +67,7 @@ Running `/sai-2-design` again on a change that already has `design.md` SHALL upd
 
 ### Requirement: The design command rejects unknown options
 
-`/sai-2-design` SHALL accept and ignore `--fast-track` and `--supervised`. Any other token that starts with `--` SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
+`/sai-2-design` SHALL take `--expert <no|auto|ask>` out and ignore it. Any other token that starts with `--`, `--fast-track` and `--supervised` included, SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
 
 #### Scenario: The retired overview option is passed
 

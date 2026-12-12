@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 90.7k; with every on-demand file: 225.9k. |
+| Size | Always loaded: 78.3k; with every on-demand file: 155.6k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 31.0k; with every on-demand file: 54.4k.
+**Prompts:** Always loaded: 33.1k; with every on-demand file: 55.5k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -36,38 +36,32 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope:<br/>command_name, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]]
-    F --> TA
-    subgraph BODY["sai/commands/explore/body.md (8.9k)"]
-        TA["<b>First step</b><br/>tool-access.md (4.2k): check capability profile"]
-        TA --> PR>"<b>§ Prerequisite checks</b><br/>prereqs.js inline, never delegated"]
-        PR -->|verdict: halt| HALT["<b>§ Load receipt › ¶ Prerequisite halt</b><br/>print failed_check literal, close"]
-        PR -->|verdict: pass| BH["🔗 <b>§ Behaviors</b><br/>skills safe-operations, budget<br/>research → budget-explorer"]
-        BH --> FT["<b>§ Fast-track token</b><br/>strip --fast-track"]
-        FT --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (12.1k), remember.md (2.8k), question-context.md (2.0k)"]
-        LI --> SP[("sai-state spawn --key &lt;stable-key&gt;")]
-        SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>stop; next turn retries"]
-        SP --> INV{"Invocation turn?"}
+    F --> BH
+    subgraph BODY["sai/commands/explore/body.md (4.9k)"]
+        BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the route starts"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (11.8k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
+        LI --> INV{"Invocation turn?"}
         INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
-        HOW --> RST[("reset explore-idea@1<br/>reset explore-slice@1<br/>reset direct-build-run@1")]
-        INV -->|"no (recovery load)"| LANG
-        RST --> LANG>"<b>Chat language</b><br/>project-settings.js get explore.chatPublicLanguage"]
-        LANG --> URL{"<b>Issue URL import</b><br/>invocation turn and request = one https URL?"}
-        URL -->|no| RUN["<b>§ Run</b><br/>handle the cleaned request"]
+        HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
+        INV -->|"no (recovery load)"| SP[("sai-state spawn --key &lt;stable-key&gt;")]
+        SPR & SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>show the store error, stop"]
+        SPR --> LANG["<b>Chat language</b><br/>chat-language.md (3.0k)"]
+        SP --> LANG
+        LANG --> URL{"<b>Issue URL import</b><br/>invocation turn and arguments_value = one https URL?"}
+        URL -->|no| RUN["<b>§ Run</b><br/>handle arguments_value"]
     end
     URL -.->|yes| D1
-    subgraph IUI["steps/issue-url-import.md (3.6k)"]
-        D1["<b>1. Directory</b><br/>transfer.js open"] --> D2["<b>2. Request</b><br/>request.json"]
-        D2 --> D3>"<b>3. Import</b><br/>issue-import.js explore"]
-        D3 --> D4{"<b>4. Outcome</b><br/>status"}
+    subgraph IUI["steps/issue-url-import.md (2.4k)"]
+        D1>"<b>1. Import</b><br/>issue-import.js explore --reference"] --> D2{"<b>2. Outcome</b><br/>status"}
     end
-    D4 -->|"not-issue"| RUN
-    D4 -->|"detect-failed, tool error"| DF(["retry / continue without import"])
-    DF -->|retry| D3
+    D2 -->|"not-issue"| RUN
+    D2 -->|"detect-failed (script failures included)"| DF(["retry / continue without import"])
+    DF -->|retry| D1
     DF -->|"continue without import"| RUN
-    D4 -->|"read-failed"| RF(["retry / stop"])
-    RF -->|retry| D3
+    D2 -->|"read-failed"| RF(["retry / stop"])
+    RF -->|retry| D1
     RF -->|stop| RFS["Exploration stays active, no candidate idea"]
-    D4 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (19.9k) (section 3)"]]
+    D2 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (20.0k) (section 3)"]]
     INTAKE --> RUN
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class INTAKE lazy
@@ -76,27 +70,24 @@ flowchart TD
 
 > **Links:** [fetch](../skills/fetch.md) ·
 > [from-backlog](../skills/from-backlog.md) (`issue-import.js` reuses its tool and
-> provider registry; a deferred `/from-backlog <url>` runs after the receipt) ·
+> provider registry) ·
 > issue intake → [section 3.2](#32-decisions-per-stage) ·
-> [safe-operations](../skills/safe-operations.md) · [budget](../skills/budget.md) ·
-> [budget-explorer](../workers/budget-explorer.md) (two-phase startup) ·
-> [budget-executor](../workers/budget-executor.md) ·
+> [budget-explorer](../workers/budget-explorer.md) ·
+> [budget-executor](../workers/budget-executor.md) (loaded at the first command batch) ·
 > [section 3](#3-idea-stages-explore-idea1)
 
-Load receipt (`body.md` § Load receipt) = the `verdict: pass` of `prereqs.js`
-plus the id `sai-state spawn` returns, both after the latest `/sai-explore`
-invocation. Messages that arrive during the load are acknowledged in one line
-and handled after the receipt, in order. The full load is drawn in
+Load receipt (`body.md` § Load receipt) = the id `sai-state spawn` returns after
+the latest `/sai-explore` invocation. The full load is drawn in
 [Load tree](#load-tree).
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 40.1k; with every on-demand file: 41.7k.
+**Prompts:** Always loaded: 35.8k; with every on-demand file: 37.3k.
 
 ```mermaid
 flowchart TD
     T["New turn"] --> S
-    subgraph BODY["body.md (8.9k)"]
+    subgraph BODY["body.md (4.9k)"]
         S{"<b>§ Load receipt › ¶ Turn check</b><br/>run.exploration state"}
         S -->|active| R{"Receipt present?"}
         R -->|no| L["🔗 Recovery load (section 1, no resets)"]
@@ -105,10 +96,10 @@ flowchart TD
     NX -.->|resume-explore| RES[["steps/resume.md (1.6k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (12.1k)"]
-        H["Handle the message"] --> R3{"<b>3. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
+    subgraph INS["instructions.md (11.8k)"]
+        H["Handle the message"] --> R3{"<b>2. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
-        R3 -->|no| LV{"<b>4. Leave confirmation</b><br/>dominant intent leads out?"}
+        R3 -->|no| LV{"<b>3. Leave confirmation</b><br/>dominant intent leads out?"}
         LV -->|yes| LS(["<b>¶ Selector</b>: Stay / Pause / Close"])
         LS -->|Stay| STAY["<b>¶ Stay</b>: re-ask, run nothing"]
         LS -->|Pause| P[("<b>¶ Pause</b><br/>explore-idea@1 intent=pause")]
@@ -166,11 +157,11 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 41.0k; with every on-demand file: 66.2k.
+**Prompts:** Always loaded: 41.0k; with every on-demand file: 66.3k.
 
 ```mermaid
 flowchart TD
-    subgraph INTAKE["steps/issue-intake.md (19.9k) (when an issue enters)"]
+    subgraph INTAKE["steps/issue-intake.md (20.0k) (when an issue enters)"]
         IR["<b>¶ Intake reading</b>"] --> MAT{"<b>¶ Mature issue</b><br/>ready_to_propose_form?"}
         MAT -->|yes| FAST["<b>1. Precheck · 2. Summary</b>"]
         FAST --> FR3(["<b>3. One round</b><br/>work question + drift check"])
@@ -438,49 +429,40 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 90.7k; with every on-demand file: 225.9k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 78.3k; with every on-demand file: 155.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 225.9k chars
+graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 155.7k chars
 commands/sai-explore.md  (0.9k)
   [skill] fetch
-  sai/commands/explore/body.md  (8.9k)
-    sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.0k)
-    sai/policies/tool-access.md  (4.2k)
-    sai/policies/prereqs-paths.md  (0.8k)
-    sai/policies/prereqs-check.md  (1.9k)
-    [skill] safe-operations
-    [skill] budget
-    sai/commands/explore/instructions.md  (12.1k)
+  sai/commands/explore/body.md  (4.9k)
+    sai/policies/public-chat.md  (4.4k)
+    [skill] budget-explorer
+    sai/commands/explore/instructions.md  (11.8k)
       sai/commands/explore/steps/common.md  (19.1k)
-        ? sai/commands/explore/steps/issue-intake.md  (19.9k)
+        ? sai/commands/explore/steps/issue-intake.md  (20.0k)
           ? sai/policies/issue-origin-preservation.md  (3.7k)
+            ? sai/policies/tool-results.md  (2.9k)
             ? sai/policies/stage-machine-documents.md  (10.0k)
         ? sai/commands/explore/steps/resume.md  (1.6k)
         ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
         ? sai/commands/explore/steps/poc-entry.md  (5.4k)
-      sai/policies/stage-machine.md  (12.5k)
+      sai/policies/stage-machine.md  (12.7k)
         sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/stage-machine-explore.md  (6.3k)
-      ? sai/policies/explore-agent.md  (11.2k)
-        ? sai/policies/worker-report-transport.md  (11.7k)
-          ? sai/policies/stage-machine-steps.md  (5.6k)
-          ? sai/policies/worker-report-author.md  (2.6k)
-          ? sai/policies/worker-report-receiver.md  (18.9k)
-          ? sai/policies/worker-report-budget.md  (5.3k)
-        ? sai/policies/tool-results.md  (3.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
     sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/chat-language.md  (3.0k)
+    ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
+    ? [skill] budget-executor
     ? sai/policies/investigation-batch.md  (2.7k)
-    ? sai/commands/explore/steps/explorer-dispatch.md  (3.2k)
     ? sai/policies/worker-lifecycle.md  (17.1k)
-    ? sai/commands/explore/steps/issue-url-import.md  (3.6k)
+    ? sai/commands/explore/steps/issue-url-import.md  (2.4k)
 ```
 
 ```mermaid
@@ -488,89 +470,71 @@ flowchart LR
     N0["commands/sai-explore.md (0.9k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/explore/body.md (8.9k)<br/>explore card"]
-        N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
-        N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
-        N6["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
-        N7["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
-        N8["🔗 safe-operations skill"]
-        N9["🔗 budget skill"]
-        N10["commands/explore/instructions.md (12.1k)<br/>explore contract, step loading"]
-        N11["commands/explore/steps/common.md (19.1k)<br/>stage rules"]
-        N18["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N19["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N20["policies/stage-machine-explore.md (6.3k)<br/>explore machines"]
-        N28["policies/remember.md (2.8k)<br/>standing session rules"]
-        N29["🔗 token-efficient-languages skill"]
-        N30["policies/question-context.md (2.0k)<br/>question shape"]
-        N31["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N2["commands/explore/body.md (4.9k)<br/>explore card"]
+        N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N4["🔗 budget-explorer skill"]
+        N5["commands/explore/instructions.md (11.8k)<br/>explore contract, step loading"]
+        N6["commands/explore/steps/common.md (19.1k)<br/>stage rules"]
+        N14["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N16["policies/stage-machine-explore.md (6.3k)<br/>explore machines"]
+        N17["policies/remember.md (2.8k)<br/>standing session rules"]
+        N18["🔗 token-efficient-languages skill"]
+        N19["policies/question-context.md (2.0k)<br/>question shape"]
+        N20["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N21["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N12["commands/explore/steps/issue-intake.md (19.9k)<br/>issue intake"]
-        N13["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N14["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N15["commands/explore/steps/resume.md (1.6k)<br/>resume-explore"]
-        N16["commands/explore/steps/stage-selectors.md (3.3k)<br/>native stage selectors"]
-        N17["commands/explore/steps/poc-entry.md (5.4k)<br/>POC go/no-go"]
-        N21["policies/explore-agent.md (11.2k)<br/>explorer contract"]
-        N22["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N23["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N24["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N25["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N26["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
-        N27["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N32["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N33["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N34["commands/explore/steps/explorer-dispatch.md (3.2k)<br/>two-phase explorer startup"]
-        N35["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N36["commands/explore/steps/issue-url-import.md (3.6k)<br/>issue URL import"]
+        N7["commands/explore/steps/issue-intake.md (20.0k)<br/>issue intake"]
+        N8["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N9["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
+        N10["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N11["commands/explore/steps/resume.md (1.6k)<br/>resume-explore"]
+        N12["commands/explore/steps/stage-selectors.md (3.3k)<br/>native stage selectors"]
+        N13["commands/explore/steps/poc-entry.md (5.4k)<br/>POC go/no-go"]
+        N22["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N24["🔗 budget-executor skill"]
+        N25["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
+        N26["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N27["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
     N2 --> N4
     N2 --> N5
-    N2 --> N6
-    N2 --> N7
-    N2 --> N8
-    N2 --> N9
-    N2 --> N10
-    N10 --> N11
-    N11 -.->|"an issue enters"| N12
-    N12 --> N13
-    N13 -.->|"document registration, amendment, or export"| N14
-    N11 -.->|"resume-explore"| N15
-    N11 -.->|"maturity question selector"| N16
-    N11 -.->|"POC trigger or poc-lane"| N17
-    N10 --> N18
-    N18 --> N19
-    N10 --> N20
-    N10 -.->|"explorer result has ladder_discards"| N21
-    N21 --> N22
-    N22 -.->|"progress report to a step machine"| N23
-    N22 -.->|"saving a report as a routed worker"| N24
-    N22 -.->|"subagent operation or report receipt"| N25
-    N22 -.->|"dispatching a budget agent"| N26
-    N21 -.->|"before reading a tool result"| N27
-    N2 --> N28
-    N28 --> N29
-    N2 --> N30
-    N2 --> N31
-    N2 -.->|"a stop on an error"| N32
-    N2 -.->|"first command-runner dispatch"| N33
-    N2 -.->|"first explorer dispatch"| N34
-    N2 -.->|"live workers of a parked slice"| N35
-    N2 -.->|"request is one https URL"| N36
+    N5 --> N6
+    N6 -.->|"an issue enters"| N7
+    N7 --> N8
+    N8 -.->|"before reading a tool result"| N9
+    N8 -.->|"document registration, amendment, or export"| N10
+    N6 -.->|"resume-explore"| N11
+    N6 -.->|"maturity question selector"| N12
+    N6 -.->|"POC trigger or poc-lane"| N13
+    N5 --> N14
+    N14 --> N15
+    N5 --> N16
+    N2 --> N17
+    N17 --> N18
+    N2 --> N19
+    N2 --> N20
+    N2 --> N21
+    N2 -.->|"before an improvised hand-back"| N22
+    N2 -.->|"a stop on an error"| N23
+    N2 -.->|"on demand"| N24
+    N2 -.->|"first command-runner dispatch"| N25
+    N2 -.->|"live workers of a parked slice"| N26
+    N2 -.->|"request is one https URL"| N27
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N12,N13,N14,N15,N16,N17,N21,N22,N23,N24,N25,N26,N27,N32,N33,N34,N35,N36 lazy
+    class N7,N8,N9,N10,N11,N12,N13,N22,N23,N24,N25,N26,N27 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
-> **Links:** [budget](../skills/budget.md) ·
-> [fetch](../skills/fetch.md) ·
-> [safe-operations](../skills/safe-operations.md) ·
-> [token-efficient-languages](../skills/token-efficient-languages.md)
+> **Links:** [fetch](../skills/fetch.md) ·
+> [token-efficient-languages](../skills/token-efficient-languages.md) ·
+> [budget-executor](../workers/budget-executor.md) ·
+> [budget-explorer](../workers/budget-explorer.md)
 
 ## Links
 
@@ -582,13 +546,11 @@ Index of every node this page cites; each section also links its own at its foot
 | Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | `sai-direct-build-worker` (also POC lane) | [workers/sai-direct-build-worker.md](../workers/sai-direct-build-worker.md) |
 | `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
-| `budget-explorer` (two-phase ready → task) | [workers/budget-explorer.md](../workers/budget-explorer.md) |
+| `budget-explorer` | [workers/budget-explorer.md](../workers/budget-explorer.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | from-backlog skill | [skills/from-backlog.md](../skills/from-backlog.md) |
 | to-backlog skill | [skills/to-backlog.md](../skills/to-backlog.md) |
 | to-pr skill | [skills/to-pr.md](../skills/to-pr.md) |
 | new-change-branch skill | [skills/new-change-branch.md](../skills/new-change-branch.md) |
-| safe-operations skill | [skills/safe-operations.md](../skills/safe-operations.md) |
-| budget skill | [skills/budget.md](../skills/budget.md) |
 | token-efficient-languages skill | [skills/token-efficient-languages.md](../skills/token-efficient-languages.md) |
 | `/sai-plan` (Plan hand-off target) | [commands/sai-plan.md](sai-plan.md) |
