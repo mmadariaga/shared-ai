@@ -1002,7 +1002,7 @@ test('group headers render their visible text, are never under the cursor, and n
   assert.match(frame, /^> {4}Chat: ask$/m);
 });
 
-test('help lines sit at the label column, wrap at word boundaries, and are never under the cursor or confirmed', async () => {
+test('help lines sit below the label column, wrap at word boundaries, and are never under the cursor or confirmed', async () => {
   const help = 'Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes.';
   const enter = ['\r', keyInfo('return', '\r')];
   const down = ['', keyInfo('down', '\x1B[B')];
@@ -1025,7 +1025,7 @@ test('help lines sit at the label column, wrap at word boundaries, and are never
   const helpRows = first.lines.slice(planRow + 1, buildRow);
   assert.ok(helpRows.length > 1, 'the help line wraps onto continuation rows');
   for (const row of helpRows) {
-    assert.ok(row.startsWith('     '), `the help row starts at the label column: "${row}"`);
+    assert.ok(row.startsWith('       '), `the help row starts one indent step below the label column: "${row}"`);
     assert.ok(row.length <= 40, `the help row fits the terminal width: "${row}"`);
   }
   assert.equal(helpRows.map(row => row.trim()).join(' '), help, 'wrapping keeps every word in order');
@@ -1034,7 +1034,7 @@ test('help lines sit at the label column, wrap at word boundaries, and are never
   assert.deepEqual(crossing.outcome, { status: 'confirmed', items: ['build'] }, 'the cursor skips the help line');
 });
 
-test('a help line word wider than the room at the label column is cut so every row fits the terminal', async () => {
+test('a help line word wider than the room at the help indent is cut so every row fits the terminal', async () => {
   const input = createFakeInput(true);
   const output = createSizedOutput(12, 20);
   const promise = runNavigator({
@@ -1045,7 +1045,112 @@ test('a help line word wider than the room at the label column is cut so every r
   await promise;
   const lines = frameText(output.frames[0]).split('\n');
   const helpRows = lines.slice(lines.findIndex(line => line.includes('Plan')) + 1, lines.findIndex(line => line.includes('Build')));
-  assert.deepEqual(helpRows, ['     see', '     /sai-de', '     ep-revi', '     ew now']);
+  assert.deepEqual(helpRows, ['       see', '       /sai-', '       deep-', '       revie', '       w now']);
+});
+
+test('a help line is omitted at seven columns and returns when the width grows', async () => {
+  const input = createFakeInput(true);
+  const output = createSizedOutput(7, 20);
+  const promise = runNavigator({
+    mode: 'single', question: 'Q:', options: ['plan', 'help:plan', 'build'], defaultSelected: [], footer: 'F',
+    input, output, displayOptions: ['Plan', 'help text', 'Build'], helpLines: ['help:plan'],
+  });
+  assert.equal(frameText(output.frames[0]), 'Q:\n>    Plan\n     Build\nF',
+    'the omitted help line leaves no blank row at seven columns');
+
+  input.emit('keypress', '', keyInfo('down', '\x1B[B'));
+  assert.ok(output.frames[1].startsWith('\x1b[6A\x1b[0J'),
+    'redraw counts the title, two wrapped value rows and footer, with no row for help');
+  output.resize(8, 20);
+  const grown = frameText(output.frames.at(-1));
+  assert.match(grown, /^ {7}h$/m, 'the help line returns at eight columns, indented seven columns');
+  assert.match(grown, /^ {7}t$/m, 'every character wraps onto its own row in the one-column room left');
+
+  input.emit('keypress', '\r', keyInfo('return', '\r'));
+  assert.deepEqual(await promise, { status: 'confirmed', items: ['build'] }, 'the cursor still skips the help line');
+});
+
+test('help rows open and close their own italic style only with the style switch on', async () => {
+  const HELP = 'Independent review of the /sai-plan output. Absent: asks before running; skipped in unattended routes.';
+  const previous = process.env.NO_COLOR;
+  const run = async ({ tty, noColor }) => {
+    if (noColor === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = noColor;
+    const input = createFakeInput(true);
+    const output = createSizedOutput(40, 20);
+    output.isTTY = tty;
+    const promise = runNavigator({
+      mode: 'single', question: 'Q:', options: ['plan', 'help:plan', 'build'], defaultSelected: [], footer: 'F',
+      input, output, displayOptions: ['Plan: ask', HELP, 'Build: ask'], helpLines: ['help:plan'],
+    });
+    schedulePresses(input, [['\r', keyInfo('return', '\r')]]);
+    await promise;
+    return output.frames[0];
+  };
+  const helpRows = frame => frame.split('\n').filter(line => line.startsWith('       '));
+  try {
+    const styled = await run({ tty: true, noColor: undefined });
+    const styledRows = helpRows(styled);
+    assert.ok(styledRows.length > 1, 'the help line wraps onto continuation rows');
+    for (const row of styledRows) {
+      assert.ok(row.startsWith('       \x1b[3m'), `the help row opens its own italic style: ${JSON.stringify(row)}`);
+      assert.ok(row.endsWith('\x1b[23m'), `the help row closes its italic style: ${JSON.stringify(row)}`);
+    }
+    assert.equal(styledRows.map(row => row.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '').slice(7)).join(' '), HELP,
+      'removing the style keeps every word in order');
+    assert.doesNotMatch(styled, /^>.*\x1b\[3m/m, 'value rows carry no italic style');
+
+    const emptyNoColor = await run({ tty: true, noColor: '' });
+    assert.ok(emptyNoColor.includes('       \x1b[3mIndependent review'), 'an empty NO_COLOR on a TTY keeps italics');
+
+    const nonTty = await run({ tty: false, noColor: undefined });
+    assert.ok(nonTty.includes('       Independent review'), 'a non-TTY output renders plain help text');
+    assert.equal(nonTty.includes('\x1b[3m'), false);
+
+    const disabled = await run({ tty: true, noColor: '1' });
+    assert.ok(disabled.includes('       Independent review'), 'a non-empty NO_COLOR renders plain help text');
+    assert.equal(disabled.includes('\x1b[3m'), false);
+  } finally {
+    if (previous === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = previous;
+  }
+});
+
+test('a wrapped help option that does not fit the viewport is omitted whole, never clipped', async () => {
+  const input = createFakeInput(true);
+  const output = createSizedOutput(40, 4);
+  const promise = runNavigator({
+    mode: 'single', question: 'Q:', options: ['plan', 'help:plan', 'build'], defaultSelected: [], footer: 'F',
+    input, output, displayOptions: ['Plan', 'one two three four five six seven eight nine ten', 'Build'], helpLines: ['help:plan'],
+  });
+  schedulePresses(input, [['\r', keyInfo('return', '\r')]]);
+  await promise;
+  const frame = frameText(output.frames[0]);
+  assert.match(frame, /^Q:$/m);
+  assert.match(frame, />    Plan$/m);
+  assert.match(frame, /^F$/m);
+  assert.doesNotMatch(frame, /\b(?:one|two|three)\b/, 'no partial help row is shown');
+});
+
+test('scrolling a setting out of the viewport does not leave its wrapped help above another setting', async () => {
+  const input = createFakeInput(true);
+  const output = createSizedOutput(35, 7);
+  const promise = runNavigator({
+    mode: 'single', question: 'Q:', options: ['language', 'help:language', 'other'], defaultSelected: [], footer: 'F',
+    input, output, displayOptions: ['PR/MR language: English',
+      'Language of PR/MR titles and descriptions. Absent: English.', 'Other setting'], helpLines: ['help:language'],
+  });
+  const first = frameText(output.frames[0]);
+  input.emit('keypress', '', keyInfo('down', '\x1b[B'));
+  const scrolled = frameText(output.frames.at(-1));
+  input.emit('keypress', '', keyInfo('up', '\x1b[A'));
+  const returned = frameText(output.frames.at(-1));
+  input.emit('keypress', '\r', keyInfo('return', '\r'));
+
+  assert.match(first, /^ {7}Language of PR\/MR titles and$/m);
+  assert.equal(scrolled, 'Q:\n>    Other setting\nF');
+  assert.equal(returned, first);
+  assert.deepEqual(await promise, { status: 'confirmed', items: ['language'] });
 });
 
 test('promptSelect without group headers behaves as before', async () => {

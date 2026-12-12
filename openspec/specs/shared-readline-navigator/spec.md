@@ -238,12 +238,16 @@ The shared raw-readline navigator SHALL accept an optional `initial` value that 
 
 ### Requirement: Non-selectable help line rows
 
-The shared raw-readline navigator SHALL accept an optional `helpLines` list of options that render as help lines. A help line row SHALL start at the label column, five columns from the left edge, and a help line wider than the terminal SHALL wrap at word boundaries, with each continuation row starting at the same column and every row fitting the terminal width; a single word wider than the room left at the label column SHALL be cut at that width. A help line SHALL be skipped by the cursor on start and on up/down movement like a separator, SHALL be ignored by space and Enter, SHALL never join a selection or a bulk toggle, and SHALL carry no value. `promptSelect` SHALL forward `helpLines` in its `navigatorOptions`. Without `helpLines`, the navigator and `promptSelect` SHALL behave as before, and group header rows keep their own indentation.
+The shared raw-readline navigator SHALL accept an optional `helpLines` list of options that render as help lines. A help line row SHALL start seven columns from the left edge, one indent step deeper than the single-select label column. A help line wider than the room SHALL wrap at word boundaries, with each continuation row starting at the same seven-column indent and every visible row fitting the terminal width; a single word wider than the room left SHALL be cut at that width.
+
+When the terminal width is seven columns or less, the help line SHALL be omitted from the frame without reserving a row and SHALL become eligible to render again when the width grows above seven columns. If the remaining viewport height cannot fit the wrapped help line in full, the navigator SHALL omit it whole. When scrolling moves a setting above the viewport, the navigator SHALL also omit that setting's help line.
+
+Each visible help row SHALL render in italics only when the style switch is on, meaning the output stream is a TTY and `NO_COLOR` is unset or empty; each row SHALL open its own italic style after the indent and close it before the row ends, so a continuation row and the next row or footer do not inherit it. With the switch off, each help row SHALL render plain text with the same indentation and wrapping. A help line SHALL be skipped by the cursor on start and on up/down movement like a separator, SHALL be ignored by space and Enter, SHALL never join a selection or a bulk toggle, and SHALL carry no value. `promptSelect` SHALL forward `helpLines` in its `navigatorOptions`. Without `helpLines`, the navigator and `promptSelect` SHALL behave as before, and group header rows keep their own indentation.
 
 #### Scenario: Help line sits at the label column and wraps
 
 - **WHEN** `promptSelect` runs with a help line in `helpLines` that is wider than the terminal
-- **THEN** every row of the help line starts at the label column, every row fits the terminal width, and the words keep their order
+- **THEN** every row of the help line starts seven columns from the left edge, every row fits the terminal width, and the words keep their order
 
 #### Scenario: Help lines are never under the cursor or confirmed
 
@@ -254,3 +258,28 @@ The shared raw-readline navigator SHALL accept an optional `helpLines` list of o
 
 - **WHEN** `promptSelect` runs without `helpLines`
 - **THEN** group headers keep their indentation and it renders and resolves exactly as before
+
+#### Scenario: Help line is omitted when seven columns leave no room
+
+- **WHEN** `promptSelect` runs with a help line in `helpLines` in a terminal seven columns wide
+- **THEN** the frame includes no help row and reserves no row for it, and the cursor still skips the help line
+
+#### Scenario: Help line returns when the width grows
+
+- **WHEN** the terminal width grows from seven to eight columns while the menu is pending and the wrapped help line fits in the viewport
+- **THEN** the help line renders again with the seven-column indent
+
+#### Scenario: Help line scrolls out with its setting
+
+- **WHEN** the user moves to a later setting and scrolling moves the earlier setting above the viewport
+- **THEN** the earlier setting's help line is not displayed on its own above the selected row
+
+#### Scenario: Help rows follow the style switch
+
+- **WHEN** the output stream is a TTY and `NO_COLOR` is unset or empty
+- **THEN** every visible help row starts with the seven-column indent, then `\x1b[3m`, and ends with `\x1b[23m`, continuation rows included, while value rows carry no italic style
+
+#### Scenario: Without styling help rows stay plain
+
+- **WHEN** the output stream is not a TTY or `NO_COLOR` is non-empty
+- **THEN** every visible help row renders with the seven-column indent and no style escape
