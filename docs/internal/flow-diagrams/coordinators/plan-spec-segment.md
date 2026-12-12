@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 157.8k; with every on-demand file: 181.3k. |
+| Size | Always loaded: 149.0k; with every on-demand file: 165.4k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -58,12 +58,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 157.8k; with every on-demand file: 181.3k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 149.0k; with every on-demand file: 165.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 181.5k chars
+graph: 1 entries, 18 nodes, 4 conditional, 3 skills, 0 unresolved, 165.4k chars
 sai/commands/spec/coordinator.md  (8.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -73,8 +73,8 @@ sai/commands/spec/coordinator.md  (8.8k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/cache-warming.md  (24.8k)
-  sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.7k)
+  sai/policies/stage-machine-steps.md  (3.6k)
+    sai/policies/stage-machine.md  (5.9k)
   sai/commands/plan/cycle.md  (19.5k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
@@ -84,7 +84,7 @@ sai/commands/spec/coordinator.md  (8.8k)
     ? sai/policies/opencode-dispatch.md  (6.7k)
   ? sai/policies/tool-results.md  (2.9k)
   ? sai/policies/block-hygiene-judgment.md  (3.9k)
-    ? sai/policies/stage-machine-documents.md  (10.0k)
+    ? sai/policies/stage-machine-documents.md  (2.9k)
 ```
 
 ```mermaid
@@ -99,8 +99,8 @@ flowchart LR
         N6["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
-        N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
@@ -112,7 +112,7 @@ flowchart LR
         N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N18["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N19["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]
-        N20["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N20["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
     end
     N0 --> N1
     N0 --> N2

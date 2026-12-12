@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 44.8k; with every on-demand file: 91.6k. |
+| Size | Always loaded: 44.8k; with every on-demand file: 82.8k. |
 | Card | `sai/commands/commit/worker.md` → `sai/commands/commit/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/commit-worker.md` |
 | Dispatched by | [`/sai-commit`](../commands/sai-commit.md) (Start step 3) |
@@ -53,19 +53,19 @@ commit gate cites Step 1's sensitive-file heuristic. **§ Git:** read-only git,
 
 ## Load tree
 
-Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 44.8k; with every on-demand file: 91.6k.
+Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 44.8k; with every on-demand file: 82.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 6 conditional, 0 skills, 0 unresolved, 91.8k chars
+graph: 1 entries, 13 nodes, 6 conditional, 0 skills, 0 unresolved, 82.9k chars
 sai/commands/commit/worker.md  (3.0k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/worker-report-transport.md  (11.7k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.7k)
+    ? sai/policies/stage-machine-steps.md  (3.6k)
+      ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
@@ -86,8 +86,8 @@ flowchart LR
         N11["policies/commit-rules.md (10.2k)<br/>commit message rules"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N5["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N6["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N5["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N8["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N9["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]

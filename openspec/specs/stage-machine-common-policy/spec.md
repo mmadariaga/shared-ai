@@ -7,7 +7,7 @@ Post-hoc record of the implemented centralization of `sai-state` stage-machine o
 
 ### Requirement: Common operational policy source
 
-The stage machine policy family SHALL own the canonical stage-machine operational contract. `sai/policies/stage-machine.md` SHALL keep the local per-chat CLI store model, the `spawn`, `emit` (flag and input-file forms), `reset`, and `close` verbs, `machineId` handling, closed errors, Windows PowerShell quoting, Explore movement, Explore pause and close, Responses, Event delivery, Corrective retry, `next.follow` loading, and degraded-mode handling. `sai/policies/stage-machine-documents.md` SHALL hold Document emit, Document amend, Block, and document-emit delivery; `sai/policies/stage-machine-steps.md` SHALL hold Progress emit and Step machines; and `sai/policies/stage-machine-direct-build.md` SHALL hold Direct Build run state. Each moved contract SHALL live only in its section file, each section file SHALL fetch `sai/policies/stage-machine.md`, and the core summary SHALL name the three section files.
+The stage machine policy family SHALL own what a consumer decides and does with the store; the tool SHALL own its own contract. `sai/policies/stage-machine.md` SHALL keep the one-writer rule of the store, the `spawn`, `emit`, `reset`, and `close` verbs with the key and close rules, `machineId` handling, the handling of a rejection, a store conflict, and a corrupt session file, Event delivery, Corrective retry, `next.follow` loading, and degraded-mode handling, and SHALL point to `node <sai-state-path> --help` and `--help <machineId>`. `sai/policies/stage-machine-documents.md` SHALL hold Document emit, Document amend, Block, and document-emit delivery; `sai/policies/stage-machine-steps.md` SHALL hold Progress emit and Step machines. Each moved contract SHALL live only in its section file, and each section file SHALL fetch `sai/policies/stage-machine.md`. The verb syntax, response shapes, flag rules, and error codes SHALL live in the `sai-state` usage, and each machine's intents, events, and rejections in the `HELP` descriptor its module exports, rendered by `sai-state --help <machineId>`.
 
 #### Scenario: Operations resolve through the single source
 
@@ -17,11 +17,16 @@ The stage machine policy family SHALL own the canonical stage-machine operationa
 #### Scenario: A moved contract stays in its section file
 
 - **WHEN** a reader opens `sai/policies/stage-machine.md`
-- **THEN** it holds no Document emit, Document amend, Block, Document-emit delivery, Progress emit, Step machines, or Direct Build run state section, and each of those contracts is found in its own section file
+- **THEN** it holds no Document emit, Document amend, Block, Document-emit delivery, Progress emit, or Step machines section, and each of those contracts is found in its own section file
+
+#### Scenario: A machine contract is read from the tool
+
+- **WHEN** a consumer needs the intents, events, or rejections of a machine, such as the `goto` of `explore-idea@1` or the run state rules of `direct-build-run@1`
+- **THEN** it runs `node <sai-state-path> --help <machineId>`, and no policy file restates that contract
 
 ### Requirement: Command policy inclusion
 
-Every command that mentions `sai-state` SHALL fetch the stage machine policy file that owns the contract it uses and SHALL NOT restate it inline: `sai/policies/stage-machine.md` for the store, the shared verbs, the responses, event delivery, corrective retry, pointers, and degraded mode, and the matching section file for a moved verb form — `sai/policies/stage-machine-documents.md` for a document emit, a document amendment, a `block` call, or the document-emit delivery, `sai/policies/stage-machine-steps.md` for a progress emit or the reset of a step machine, and `sai/policies/stage-machine-direct-build.md` for an emit to `direct-build-run@1`. Each consuming command SHALL keep exactly its own event table, progress_plan, and step-routing specifics.
+Every command that mentions `sai-state` SHALL fetch the stage machine policy file that owns the contract it uses and SHALL NOT restate it inline: `sai/policies/stage-machine.md` for the store, the shared verbs, the responses, event delivery, corrective retry, pointers, and degraded mode, and the matching section file for a moved verb form — `sai/policies/stage-machine-documents.md` for a document emit, a document amendment, a `block` call, or the document-emit delivery, and `sai/policies/stage-machine-steps.md` for a progress emit or the reset of a step machine. Each consuming command SHALL keep exactly its own event table, progress_plan, and step-routing specifics.
 
 #### Scenario: Consuming prompt keeps only its event table
 
@@ -59,7 +64,7 @@ When a coordinator drives a step machine from its own card, `sai/policies/stage-
 
 ### Requirement: A moved verb form without its section file fails the test
 
-`test/stage-machine-section-fetches.test.js` SHALL fail when a file under `sai/commands/` or `sai/policies/` runs a `sai-state` form that a section file owns without that section file in its fetch closure, naming the file and the form. The owned forms SHALL be a document emit (`--document-file`), a document amendment (`--amend`), a `block` call, a progress emit (`--progress`), a step-machine reset, and an emit to `direct-build-run@1`.
+`test/stage-machine-section-fetches.test.js` SHALL fail when a file under `sai/commands/` or `sai/policies/` runs a `sai-state` form that a section file owns without that section file in its fetch closure, naming the file and the form. The owned forms SHALL be a document emit (`--document-file`), a document amendment (`--amend`), a `block` call, a progress emit (`--progress`), and a step-machine reset.
 
 #### Scenario: A moved verb without its section file fails the test
 
@@ -73,7 +78,7 @@ When a coordinator drives a step machine from its own card, `sai/policies/stage-
 
 ### Requirement: The test pins the core's shared sections
 
-The test SHALL assert that `sai/policies/stage-machine.md` keeps the store, verbs, Explore movement, Explore pause and close, responses, event delivery, corrective retry, `next.follow`, and degraded-mode headings, and holds none of the moved headings.
+The test SHALL assert that `sai/policies/stage-machine.md` keeps the store, verbs, responses, event delivery, corrective retry, `next.follow`, and degraded-mode headings, points to the per-machine help, and holds none of the moved headings; and that the retired `stage-machine-explore.md` and `stage-machine-direct-build.md` are gone and named by no instruction.
 
 #### Scenario: The core keeps the shared sections and drops the moved ones
 
@@ -82,7 +87,7 @@ The test SHALL assert that `sai/policies/stage-machine.md` keeps the store, verb
 
 ### Requirement: The test pins each section file's moved contract
 
-The test SHALL assert that `sai/policies/stage-machine-documents.md` holds the document-emit, document-amend, and block verb bullets and the document-emit delivery section, `sai/policies/stage-machine-steps.md` holds the progress-emit verb and the step machines section, and `sai/policies/stage-machine-direct-build.md` holds the Direct Build run state section.
+The test SHALL assert that `sai/policies/stage-machine-documents.md` holds the document-emit, document-amend, and block verb bullets and the document-emit delivery section, and `sai/policies/stage-machine-steps.md` holds the progress-emit verb and the step machines section.
 
 #### Scenario: Each section file holds its moved contract
 
@@ -91,7 +96,7 @@ The test SHALL assert that `sai/policies/stage-machine-documents.md` holds the d
 
 ### Requirement: The test asserts each section file fetches the core
 
-The test SHALL assert that each of the three section files opens with a fetch directive for `sai/policies/stage-machine.md`.
+The test SHALL assert that each of the two section files opens with a fetch directive for `sai/policies/stage-machine.md`.
 
 #### Scenario: A section file without the core fetch fails the test
 
@@ -100,9 +105,9 @@ The test SHALL assert that each of the three section files opens with a fetch di
 
 ### Requirement: The test asserts both harness projections
 
-The test SHALL assert that the install manifest projects `stage-machine-documents.md`, `stage-machine-steps.md`, and `stage-machine-direct-build.md` into the Claude Code and opencode projections.
+The test SHALL assert that the install manifest projects `stage-machine-documents.md` and `stage-machine-steps.md` into the Claude Code and opencode projections.
 
 #### Scenario: Section files install in both harnesses
 
 - **WHEN** the install manifest projections are expanded for Claude Code and opencode
-- **THEN** each of the three section files is projected into both harnesses
+- **THEN** each of the two section files is projected into both harnesses

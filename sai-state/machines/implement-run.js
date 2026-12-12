@@ -7,46 +7,10 @@
 // implement vocabulary: the current step, the committed steps, and the
 // reference kinds whose free text lives in files inside the run directory.
 //
-// Events, all JSON with a `kind`:
-//   start      {dir}                     opens the run; `dir` is the run directory;
-//                                        a completed or stopped run starts fresh
-//   step-start {step}                    names the step now in progress
-//   step-done  {step}                    the step is committed
-//   attempt    {obstacle}                spends one of the obstacle's attempts
-//   escalate   {obstacle}                the run waits for the user's answer
-//   answer     {obstacle, choice}        `continue` resets the obstacle, `stop` stops the run
-//   record     {ref, path}               ref: deviation | override | report | report-dir | finding | baseline | swap
-//                                        (`baseline` points only to the dirty baseline, the uncommitted paths the run
-//                                        never owns; `swap` points to the record file of the Close base check,
-//                                        which a resumed run reads to bring the change's files back to HEAD)
-//   record     {ref: worker, role, handle, reason}
-//                                        registers the handle of the worker of a role; reason:
-//                                        create | replace | resume. A second distinct handle for a
-//                                        role under reason create is recorded and answered with the
-//                                        warning WORKER_HANDLE_CHANGED (`warnings` in the response)
-//   close      {outcome}                 outcome: completed | escalated | stopped
-//   publication {value}                  records the publication answer (yes | no | draft) of `/sai-build`;
-//                                        an explicit later value replaces it; no other command emits it
-//   expert_answer {value}                records the expert agent answer of `/sai-build` or
-//                                        `/sai-deep-review` (no | auto | ask); an explicit later value replaces it
-//   expert_checkpoint {value}     records `done` or `skipped` once the build's expert and review
-//                                        stages are handled
-//   build_base {commit}                  records the commit the `/sai-build` or `/sai-deep-review` run started from
-//   build_head {commit}                  records the last temporary commit of that run
-//   build_dir  {dir}                     records that run's own directory (its dirty baseline)
-//   build_owner {value}                  records the composing command that owns the build fields
-//                                        (build | deep-review), so the other command never takes them up
-//   build_reset {}                       drops the five build fields above, for a build that starts over
-//                                        (build_base, build_head, build_dir, build_owner, and
-//                                        expert_checkpoint survive a fresh start of the implement run, so a retried build
-//                                        resumes from its last temporary commit; only the composing command
-//                                        emits them)
-// The composing command owns the build fields, `expert_answer`, and `expert_checkpoint`, and records
-// them outside the implement segment's own run: `/sai-deep-review` records them before its implement segment
-// starts, and a rerun records them over a stopped run. So the machine takes them in every stage.
-//   status     {}                        changes nothing; returns the run state
+// Its events, record kinds, and closed choices are the `help` below, which
+// `sai-state --help implement-run@1` renders.
 
-const { createRunMachine, workerHandleRecord } = require('./run-core.js');
+const { createRunMachine, workerHandleRecord, WORKER_HELP } = require('./run-core.js');
 
 const machineId = 'implement-run@1';
 
@@ -118,6 +82,22 @@ module.exports = createRunMachine({
   anyStageChoices: ['expert_answer', 'expert_checkpoint', 'build_owner'],
   handleEvent,
   handleRecord: workerHandleRecord,
+  help: {
+    summary: 'run state of the implement segment (/sai-build, /sai-deep-review): the coordinator\'s memory outside its context window.',
+    events: [
+      ['step-start {step}', 'names the step now in progress'],
+      ['step-done {step}', 'the step is committed'],
+      ['build_base {commit}', 'the commit the /sai-build or /sai-deep-review run started from (a full 40- or 64-hex commit id)'],
+      ['build_head {commit}', 'the last temporary commit of that run (a full commit id)'],
+      ['build_dir {dir}', 'that run\'s own directory (its dirty baseline)'],
+      ['build_reset {}', 'drops build_base, build_head, build_dir, build_owner, and expert_checkpoint, for a build that starts over'],
+    ].concat(WORKER_HELP.events),
+    warnings: WORKER_HELP.warnings,
+    notes: [
+      'record ref baseline points only to the dirty baseline (paths the run never owns); swap points to the record file of the Close base check.',
+      'The build fields, expert_answer, expert_checkpoint, and build_owner belong to the composing command and are taken in every stage. build_base, build_head, build_dir, build_owner, and expert_checkpoint survive a fresh start; expert_answer is cleared by start. publication (yes | no | draft) is emitted only by /sai-build.',
+    ],
+  },
   onClose(current) {
     current.step = '';
   },

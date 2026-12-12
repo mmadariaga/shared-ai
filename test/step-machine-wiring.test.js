@@ -141,7 +141,8 @@ function readRepo(relativePath) {
 test('the stage-machine policy states the first filed pointer rule and the active step of a replacement (E8)', () => {
   const stageMachine = readRepo('sai/policies/stage-machine.md');
   const steps = readRepo('sai/policies/stage-machine-steps.md');
-  assert.match(stageMachine, /\{stage, next: \{follow, hint\}\}` for its first filed step/);
+  assert.match(stageMachine, /--help <machineId>/);
+  assert.match(steps, /\{stage, next: \{follow, hint\}\}` for its first filed step/);
   assert.match(steps, /phase-neutral/);
   assert.match(steps, /Before the first progress event, that active step is the first filed step/);
 });

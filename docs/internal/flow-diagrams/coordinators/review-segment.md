@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 91.3k; with every on-demand file: 124.7k. |
+| Size | Always loaded: 82.5k; with every on-demand file: 115.9k. |
 | Card | `sai/commands/review/coordinator.md` (+ `options.md`) |
 | Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Segments 1 (Start step 5). `/sai-build` does not run it: its review stage dispatches the worker directly in patch mode |
 | Worker | [`sai-4-review-worker`](../workers/sai-4-review-worker.md), review mode |
@@ -83,12 +83,12 @@ commit of review`, it emits `build_head`, and `Deep review done.` replaces
 
 ## Load tree
 
-Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/coordinator.md`. Always loaded: 91.3k; with every on-demand file: 124.7k.
+Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/coordinator.md`. Always loaded: 82.5k; with every on-demand file: 115.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 4 conditional, 2 skills, 0 unresolved, 124.7k chars
+graph: 1 entries, 17 nodes, 4 conditional, 2 skills, 0 unresolved, 115.8k chars
 sai/commands/review/coordinator.md  (13.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -98,8 +98,8 @@ sai/commands/review/coordinator.md  (13.3k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/finding-state.md  (3.5k)
-  sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.7k)
+  sai/policies/stage-machine-steps.md  (3.6k)
+    sai/policies/stage-machine.md  (5.9k)
   sai/policies/worker-report-transport.md  (11.7k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -122,8 +122,8 @@ flowchart LR
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N7["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N8["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N15["commands/review/options.md (0.8k)<br/>review scope options"]
         N16["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]

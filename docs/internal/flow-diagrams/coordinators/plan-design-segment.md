@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 143.1k; with every on-demand file: 152.7k. |
+| Size | Always loaded: 134.3k; with every on-demand file: 143.9k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -67,12 +67,12 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 143.1k; with every on-demand file: 152.7k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 134.3k; with every on-demand file: 143.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 152.8k chars
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 143.9k chars
 sai/commands/design/coordinator.md  (15.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -82,8 +82,8 @@ sai/commands/design/coordinator.md  (15.3k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/cache-warming.md  (24.8k)
-  sai/policies/stage-machine-steps.md  (5.6k)
-    sai/policies/stage-machine.md  (12.7k)
+  sai/policies/stage-machine-steps.md  (3.6k)
+    sai/policies/stage-machine.md  (5.9k)
   sai/commands/plan/cycle.md  (19.5k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
@@ -106,8 +106,8 @@ flowchart LR
         N6["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
-        N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N10["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

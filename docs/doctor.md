@@ -82,5 +82,7 @@ the command's recovery options.
 
 For store identifiers, report transport, and temporary-root safety checks, see
 [`sai/policies/worker-report-transport.md`](../sai/policies/worker-report-transport.md),
-[`sai/policies/stage-machine.md`](../sai/policies/stage-machine.md), and the
-[temp-root tool](../sai/tools/temp-root.js).
+[`sai/policies/stage-machine.md`](../sai/policies/stage-machine.md), the
+[temp-root tool](../sai/tools/temp-root.js), and `node bin/sai-state.js --help`
+(add a machine id, such as `--help explore-idea@1`, for one machine's events and
+rejections).

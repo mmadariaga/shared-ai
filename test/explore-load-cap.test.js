@@ -13,6 +13,8 @@
 // The number was last updated by `honor-project-chat-language`: the chat-language rule that
 // every unnumbered command reads lives in `public-chat.md`, which the explore card fetches, so
 // the unconditional explore load grows by that section.
+// The number was last updated by `stage-machine-help`, which retired `stage-machine-explore.md`
+// and moved the machine contract of `stage-machine.md` into `sai-state --help <machineId>`.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +28,7 @@ const root = path.join(__dirname, '..');
 const fetch = require(path.join(root, 'skills/universal/fetch/fetch.js'));
 
 const CARD = 'sai/commands/explore/body.md';
-const CAP = 95257;
+const CAP = 60205;
 
 // `fetch.js` resolves the project-local root of the working directory first, so the
 // closure is measured from this repository's sources through a symlinked root.

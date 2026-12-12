@@ -3,52 +3,25 @@
 Fetch `@sai/policies/stage-machine.md` and follow it for the store, the verbs it
 keeps, the responses, and the degraded mode; this file holds what a goal-driven
 coordinator uses: the progress emit and the linear step-machine rules.
+`node <sai-state-path> --help <machineId>` describes a step machine's events and
+rejections.
 
 ## Verbs
 
-- **Progress emit**: `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256>`
-  takes the worker's progress report as a reference: it verifies the reference
-  once (directory, containment, symbolic links, sha256), validates those same
-  bytes, and advances the machine from them, so a report outside the directory
-  or with a different hash is refused (`validation.outcome` `delivery-failed`)
-  and the machine does not advance; the coordinator runs no separate
-  `validate`. `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --input-file <path>`
-  reads one worker progress payload
-  (`{event: "progress", step_ids, changed_files}`) as JSON from the input file
-  (or from stdin with `-`) instead
-  of a hand-composed event. It validates the raw input text, unnormalized,
-  through the worker-report validator module before any session, machine, or
-  registry read,
-  then derives the machine event `{"step_ids": [...]}` from the valid payload
-  and advances the machine. It always returns an object carrying
-  `received_at` and `validation: {ok, action, kind, errors}` (the reference mode
-  adds `outcome`) — the same timeless verdict
-  `worker-report-validator.js validate --kind progress` prints
-  without its `received_at` — and, only on a
-  valid verdict, the ordinary emit fields of `@sai/policies/stage-machine.md`
-  § Verbs. An invalid verdict never
-  reaches the machine; non-JSON input is an invalid verdict, not
-  `EVENT_UNPARSEABLE`. Exit 1 covers both an invalid verdict and a machine
-  error: discriminate by `validation.ok`. A validator module found in
-  neither location relative to the CLI exits 2 naming the tried paths and
-  emits nothing. Only the progress emit and the document emit load that module;
-  `spawn`, `reset`, `close`, `block`, and an identifier-event `emit` run without
-  it. Every verb takes `received_at` from its own clock module
-  (`sai/tools/received-at.js`, the single source the validator also uses), and a
-  clock module found in neither location exits 2 naming the tried paths. Every
-  stdout JSON response, machine errors (exit 1) included, carries `received_at`
-  as its first key; stderr carries no time.
+- **Progress emit**: when the worker returned a report reference, pass it
+  unchanged: `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256>`.
+  The CLI verifies and validates the report itself, so run no separate
+  `validate`. A progress payload in an input file travels as
+  `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --input-file <path>`.
+  Exit 1 covers both an invalid report and a machine error: discriminate by
+  `validation.ok`; `false` means the report was refused and the machine did not
+  advance.
 
 ## Step machines
 
-A linear step machine is advance-only, routing-only, one happy-path sequence
-of step files. The machine definition (step ids, step files, stage table,
-initial state) is a data module in `sai-state/machines/`. No card declares a
-`step_machine` adapter field any more: the goal-driven coordinators (for
-example `red-steps@1`, `green-steps@1`, `review-steps@1`, the audit
-`{audit}-steps@1`, `spec-steps@1`, and `design-steps@1`) drive their machines
-from their own card, which names the events it emits and its static step order.
-The rules below hold for every one of them.
+A linear step machine is advance-only and routing-only; each goal-driven
+coordinator drives its own from its card, which names the events it emits and
+its static step order. The rules below hold for every one of them.
 
 1. **Segment start**: `spawn`, then immediately `reset <id> <machineId>`.
    `reset` returns `{stage, next: {follow, hint}}` for its first filed step.
@@ -64,11 +37,9 @@ The rules below hold for every one of them.
    per-phase exception.
 2. **Each step report**: emit `{"step_ids":[...]}` with the ids the worker
    reported, in order, as its card says. The machine advances on declared new
-   ids. A report that names an id the machine does not declare changes nothing:
-   the response is `rejected: "UNKNOWN_STEP_ID"` (exit 0) with the unknown ids
-   in `unknown_ids` and `next` carrying the unchanged active pointer, and the
-   declared ids of that report are not applied, so the worker reports the whole
-   step again. Send the returned `next.follow` as
+   ids. A report that names an id the machine does not declare is rejected
+   whole (`rejected: "UNKNOWN_STEP_ID"`): the worker reports the whole step
+   again, steered by the returned `next`. Send the returned `next.follow` as
    `Active step: <id> — follow <path>`; `next.follow: none` is terminal.
 3. **Questions and replacements** do not invoke emit and do not consult the
    machine: the active step file persists across them, and the machine stays

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 70.1k; with every on-demand file: 129.8k. |
+| Size | Always loaded: 70.1k; with every on-demand file: 113.9k. |
 | Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
@@ -52,17 +52,17 @@ mutation there; the coordinator commits the returned `summary` with
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 70.1k; with every on-demand file: 129.8k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 70.1k; with every on-demand file: 113.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 8 conditional, 1 skills, 0 unresolved, 130.0k chars
+graph: 1 entries, 19 nodes, 8 conditional, 1 skills, 0 unresolved, 113.9k chars
 sai/commands/archive/worker.md  (12.7k)
   sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/stage-machine-steps.md  (5.6k)
-      ? sai/policies/stage-machine.md  (12.7k)
+    ? sai/policies/stage-machine-steps.md  (3.6k)
+      ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
@@ -70,7 +70,7 @@ sai/commands/archive/worker.md  (12.7k)
   sai/commands/archive/instructions.md  (3.6k)
     sai/policies/tool-resolution.md  (7.7k)
     sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (10.0k)
+      ? sai/policies/stage-machine-documents.md  (2.9k)
     ? sai/policies/tool-results.md  (2.9k)
   sai/commands/archive/retirement-declaration.md  (5.7k)
     sai/policies/command-execution.md  (5.1k)
@@ -97,12 +97,12 @@ flowchart LR
         N18["policies/foreign-index-preservation.md (2.6k)<br/>keep foreign staged entries"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N3["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
-        N4["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
+        N3["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N4["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N5["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N7["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N12["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
+        N12["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
         N13["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
