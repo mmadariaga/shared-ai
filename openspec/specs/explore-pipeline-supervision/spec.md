@@ -92,14 +92,14 @@ The report SHALL omit routine execution telemetry and verbatim worker summaries 
 - **THEN** explore amends that same local commit before the telemetry commit and publication, reports the corrected deviation with the amended short SHA, and still reaches the archived-and-committed state
 
 ### Requirement: Direct Build slice completion transition
-On a Direct Build - Unattended selection, explore SHALL execute the existing eight-step worker flow in fixed order for the first pending slice. After, and only after, the final direct-build-execute archive worker returns a clean terminal completed result, explore SHALL record that result in the first-seen changed-file union, add the selected change to completed_changes, preserve the completed slice progress states, and enter the completion transition exactly once. Failed, cancelled, incomplete-recovery, coordinator-disproved, or STOP-bearing results SHALL NOT mark the slice completed or start a later slice. The transition SHALL preserve existing worker order, worker payloads, commit ownership, and failure semantics.
+On a Direct Build - Unattended selection, explore SHALL execute the existing eight-step worker flow in fixed order for the first pending slice. After, and only after, the final direct-build-execute archive worker returns a clean terminal completed result, explore SHALL record that result in the first-seen changed-file union, mark the selected change completed through the archive `complete` of `explore-slice@1`, preserve the completed slice progress states, and enter the completion transition exactly once. Failed, cancelled, incomplete-recovery, coordinator-disproved, or STOP-bearing results SHALL NOT mark the slice completed or start a later slice. The transition SHALL preserve existing worker order, worker payloads, commit ownership, and failure semantics.
 
 #### Scenario: A cleanly completed slice hands off to the next slice
-- **WHEN** the final archive execution worker returns a clean terminal completed result and another crystallized slice is not in completed_changes
+- **WHEN** the final archive execution worker returns a clean terminal completed result and the `explore-slice@1` run view still lists another slice in `pending`
 - **THEN** explore records the completed slice before recomputing remaining slices; when continuation resolves to auto_continue it starts the first pending slice as Direct Build, and when it resolves to route_choice it dispatches no worker from the transition.
 
 ### Requirement: Direct Build re-entry uses deterministic selection
-When the completion transition finds uncompleted entries in last_crystallization_set, explore SHALL recompute them only by subtracting completed_changes, preserve crystallization order, route only the first pending slice, and apply the existing deterministic selection rules with no slice-name picker. The re-entered selector SHALL never select a completed name, run openspec list, or re-sort names; it SHALL retain the existing empty-set, exhausted-set, single-entry, and active-run behavior.
+When the completion transition finds pending slices, explore SHALL read them only from the `pending` list of the `explore-slice@1` run view, preserve its inventory order, route only the first pending slice, and apply the existing deterministic selection rules with no slice-name picker. The re-entered selector SHALL never select a completed name, run openspec list, or re-sort names; it SHALL retain the existing empty-set, exhausted-set, single-entry, and active-run behavior.
 
 #### Scenario: Re-entry excludes completed slices
 - **WHEN** a completed slice and one or more uncompleted slices remain in the crystallization set
@@ -123,22 +123,22 @@ Resumption of a pending execution in the same conversation SHALL preserve its ac
 
 ### Requirement: Direct Build terminal navigation waits for slice exhaustion
 
-Explore SHALL defer the existing Direct Build terminal report and navigation while any slice in `last_crystallization_set` remains uncompleted. When no uncompleted slice remains, including the single-slice case, explore SHALL emit the existing terminal report and navigation exactly once and clear `active_change`; the completion transition SHALL emit no premature terminal navigation.
+Explore SHALL defer the existing Direct Build terminal report and navigation while the `pending` list of the `explore-slice@1` run view is not empty. When no pending slice remains, including the single-slice case, explore SHALL emit the existing terminal report and navigation exactly once; the completion transition SHALL emit no premature terminal navigation.
 
 #### Scenario: Exhausted slices close once
 
 - **WHEN** the completion transition finds no uncompleted crystallized slice
-- **THEN** explore emits the existing terminal report and navigation once and clears `active_change` without showing another selector.
+- **THEN** explore emits the existing terminal report and navigation once without showing another selector.
 
 ### Requirement: Direct Build - Unattended deterministic selection inheritance
-On a Direct Build - Unattended selection, explore SHALL apply the first-pending ordered selection verbatim against last_crystallization_set and completed_changes including every degenerate state: an empty set acknowledges nothing crystallized and dispatches nothing; no uncompleted entry acknowledges completion and dispatches nothing; one or more uncompleted entries route only the first pending slice with no picker and no Cancel; and an active run rejects another selection for the full interval. It SHALL NOT run openspec list or re-sort names, and earlier clauses describing an ordered picker with Cancel are superseded for selection only.
+On a Direct Build - Unattended selection, explore SHALL apply the first-pending ordered selection verbatim against the `set` and `pending` lists of the `explore-slice@1` run view, including every degenerate state: an empty set acknowledges nothing crystallized and dispatches nothing; no uncompleted entry acknowledges completion and dispatches nothing; one or more uncompleted entries route only the first pending slice with no picker and no Cancel; and an active run rejects another selection for the full interval. It SHALL NOT run openspec list or re-sort names, and earlier clauses describing an ordered picker with Cancel are superseded for selection only.
 
 #### Scenario: Build inherits deterministic slice selection
 - **WHEN** Direct Build - Unattended is selected with multiple pending crystallized slices
 - **THEN** only the first pending slice is used without repository enumeration, re-sorting, picker, or Cancel.
 
 ### Requirement: Direct Build continuation preserves pending and completed slice state
-After a successful slice completion, explore SHALL preserve completed progress states, filter remaining slices from last_crystallization_set minus completed_changes in crystallization order, and defer terminal navigation while pending slices remain. Answer yes with no queued route request SHALL resolve to auto_continue; answer no or a queued route request SHALL resolve to route_choice.
+After a successful slice completion, explore SHALL preserve completed progress states, read the remaining slices from the `pending` list of the `explore-slice@1` run view in inventory order, and defer terminal navigation while pending slices remain. The archive `complete` of `explore-slice@1` SHALL resolve the transition from the machine's own state, not from conversation flags: no pending slice SHALL resolve to `set_complete`; a recorded `route-request` SHALL resolve to `route_choice`; a recorded continuation answer `yes` SHALL resolve to `auto_continue`; a `no` or unanswered continuation SHALL resolve to `route_choice`.
 
 #### Scenario: continuation has pending work
 - **WHEN** a clean completion leaves one or more uncompleted slices
@@ -233,7 +233,7 @@ Every dispatch of a Direct Build (unattended) run SHALL be guarded by the determ
 
 ### Requirement: Direct Build slice-machine emits
 
-After a valid native picker answer for `Direct build` activates `route-choice`, Explore SHALL emit intent `direct-build` with no slice name and no pick to `explore-slice@1`; the machine starts only the first pending slice. On an automatically authorized start after a clean Direct Build finish, Explore SHALL instead emit intent `auto-continue`, with no slice name and no pick, only when the authoritative continuation resolves to `auto_continue`. If the response carries rejected `ALREADY_RUNNING`, Explore SHALL acknowledge already running and dispatch nothing. If it carries rejected `RESUMPTION_REQUIRED`, Explore SHALL acknowledge that the first pending slice resumes its parked Direct Build execution, with no later slice bypass or dispatch. If it carries rejected `NO_PENDING_SLICE`, Explore SHALL distinguish empty from exhausted inventory, dispatch nothing, and prompt document-first when the inventory is empty. After each high-level route item converges (Build/Implement, then Backfill, then Archive), Explore SHALL emit intent `complete`. Completing Archive is the machine done signal. Every retryable non-clean ending SHALL emit intent `fail` without starting a later slice.
+After a valid native picker answer for `Direct build` activates `route-choice`, Explore SHALL emit intent `direct-build` with no slice name and no pick to `explore-slice@1`; the machine starts only the first pending slice. On an automatically authorized start after a clean Direct Build finish, Explore SHALL instead emit intent `auto-continue`, with no slice name and no pick, only when the archive `complete` of `explore-slice@1` returned `continuation: auto_continue`. If the response carries rejected `ALREADY_RUNNING`, Explore SHALL acknowledge already running and dispatch nothing. If it carries rejected `RESUMPTION_REQUIRED`, Explore SHALL acknowledge that the first pending slice resumes its parked Direct Build execution, with no later slice bypass or dispatch. If it carries rejected `NO_PENDING_SLICE`, Explore SHALL distinguish empty from exhausted inventory, dispatch nothing, and prompt document-first when the inventory is empty. After each high-level route item converges (Build/Implement, then Backfill, then Archive), Explore SHALL emit intent `complete`. Completing Archive is the machine done signal. Every retryable non-clean ending SHALL emit intent `fail` without starting a later slice.
 
 #### Scenario: Direct Build selection emits direct-build
 
@@ -435,7 +435,7 @@ The explore route `Direct Build - Unattended` SHALL export the first pending sli
 
 ### Requirement: Explore worker bindings load only at their dispatch points
 
-The Direct Build route of `/sai-explore` SHALL load the binding for each of its workers (`sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`) lazily at that worker's dispatch point in `sai/commands/explore/direct-build-coordinator.md`, and SHALL load the binding of `sai-expert-worker` through `sai/policies/expert.md` at the `step-6c` checkpoint. No explore wrapper and no `sai/commands/explore/body.md` load SHALL preload a worker binding, so explore sessions that never dispatch load no worker binding. Each dispatch SHALL occur only after its binding has been fetched and used, so the worker returns `event: ready` before its task and closed lifecycle results afterwards.
+The Direct Build route of `/sai-explore` SHALL load the binding for each of its workers (`sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`) lazily at that worker's dispatch point in `sai/commands/explore/direct-build-coordinator.md`, and SHALL load the binding of `sai-expert-worker` through `sai/commands/explore/direct-build-expert.md` at the `step-6c` checkpoint. No explore wrapper and no `sai/commands/explore/body.md` load SHALL preload a worker binding, so explore sessions that never dispatch load no worker binding. Each dispatch SHALL occur only after its binding has been fetched and used, so the worker returns `event: ready` before its task and closed lifecycle results afterwards.
 
 #### Scenario: The implementer binding is fetched before the step-1 dispatch
 
@@ -455,7 +455,7 @@ The Direct Build route of `/sai-explore` SHALL load the binding for each of its 
 #### Scenario: The reviewer binding is fetched before the step-2c dispatch
 
 - **WHEN** the Direct Build route reaches its `step-6c` expert checkpoint
-- **THEN** `sai/policies/expert.md` fetches `@sai/orchestration/workers/bindings/expert-worker.md` and uses it before creating `sai-expert-worker`
+- **THEN** `sai/commands/explore/direct-build-expert.md` fetches `@sai/orchestration/workers/bindings/expert-worker.md` and uses it before creating `sai-expert-worker`
 
 #### Scenario: The wrappers and body preload no worker binding
 

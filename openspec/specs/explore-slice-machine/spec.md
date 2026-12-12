@@ -7,7 +7,7 @@ TBD - created by archiving change explore-slice-machine. Update Purpose after ar
 
 ### Requirement: Combined slice inventory and Direct Build TODO
 
-The store CLI tool SHALL host `explore-slice@1` as the post-crystallization machine. The machine SHALL keep slice inventory readiness (`inventoryReady`, `set`, `active`, `done`), inventory version, block-emission closure, parked steps, and the Direct Build TODO in CLI-owned state. A successful `recordedList` event SHALL replace `set`, mark the new inventory ready, increment its version, and preserve a running route cursor. It SHALL keep in `done`, and keep the parked step of, only the slices the event names in `unchanged` (the names whose stored block hash equals the new one, computed by the CLI), clearing every other completion and discarding every other parked step; an event without `unchanged` keeps none. It SHALL keep the publication answer and the branch strategy when the set of change names is unchanged and clear both otherwise. When no slice is active, it SHALL return `next.follow: sai/commands/explore/steps/route-selector.md` so the selector can deliver its shared batch. The selector SHALL present the route question inside that batch and shall not start a route from presentation. `blockEmissionTurnClosed` SHALL remain true until the coordinator receives one valid picker answer and emits `route-choice`; Direct Build intents SHALL reject while that gate is true. Inventory, active, done, parked steps, mode, and the existing control fields SHALL not appear on the wire, except that the `run` view SHALL return the names of the pending slices, in inventory order, as `pending`.
+The store CLI tool SHALL host `explore-slice@1` as the post-crystallization machine. The machine SHALL keep slice inventory readiness (`inventoryReady`, `set`, `active`, `done`), inventory version, block-emission closure, parked steps, and the Direct Build TODO in CLI-owned state. A successful `recordedList` event SHALL replace `set`, mark the new inventory ready, increment its version, and preserve a running route cursor. It SHALL keep in `done`, and keep the parked step of, only the slices the event names in `unchanged` (the names whose stored block hash equals the new one, computed by the CLI), clearing every other completion and discarding every other parked step; an event without `unchanged` keeps none. It SHALL keep the publication answer with its withheld flag, the branch strategy, the Direct Build continuation answer, and a pending route request when the set of change names is unchanged and clear them otherwise. When no slice is active, it SHALL return `next.follow: sai/commands/explore/steps/route-selector.md` so the selector can deliver its shared batch. The selector SHALL present the route question inside that batch and shall not start a route from presentation. `blockEmissionTurnClosed` SHALL remain true until the coordinator receives one valid picker answer and emits `route-choice`; Direct Build intents SHALL reject while that gate is true. Done, parked steps, mode, and the existing control fields SHALL not appear on the wire, except that the `run` view SHALL return the ordered full inventory as `set`, the running slice name or `null` as `active`, and the names of the pending slices, in inventory order, as `pending`. The `run` view SHALL be the single source of the slice inventory, the publication answer, the branch strategy, and the continuation state; Explore SHALL keep no conversation copy of them.
 
 #### Scenario: Recording inventory does not move the cursor
 
@@ -22,11 +22,11 @@ The store CLI tool SHALL host `explore-slice@1` as the post-crystallization mach
 #### Scenario: Unchanged slices keep completion and parked cursor
 
 - **WHEN** the caller re-registers the same change names and one completed slice and one parked slice have unchanged block hashes
-- **THEN** the completed slice stays done, the parked slice keeps its cursor, and the publication answer and the branch strategy are kept
+- **THEN** the completed slice stays done, the parked slice keeps its cursor, and the publication answer, the branch strategy, and the continuation answer are kept
 
 ### Requirement: Direct Build cursor travels in stage
 
-Selecting Direct Build SHALL require a complete inventory and a later `route-choice` activation. The machine SHALL set active to the first pending inventory name, set mode to direct-build, and set stage to build-implement. Completing each route item SHALL emit intent complete and advance stage build-implement to backfill to archive. The wire SHALL keep stage as the cursor and SHALL not add response fields beyond stage, next, rejected, warnings, the `run` view (`publication`, `branch_strategy`, the `pending` slice names, and the accepted `goto` `moves`), and, on an amendment response, `amend_kind`.
+Selecting Direct Build SHALL require a complete inventory and a later `route-choice` activation. The machine SHALL set active to the first pending inventory name, set mode to direct-build, and set stage to build-implement. Completing each route item SHALL emit intent complete and advance stage build-implement to backfill to archive. The wire SHALL keep stage as the cursor and SHALL not add response fields beyond stage, next, rejected, warnings, the `run` view (`set`, `pending`, `active`, `publication`, `withheld`, `branch_strategy`, `continuation`, `route_requested`, and the accepted `goto` `moves`), on an amendment response `amend_kind`, and on the Archive `complete` response `continuation`.
 
 #### Scenario: Direct Build walks build-implement then backfill then archive
 
@@ -42,10 +42,36 @@ Selecting Direct Build SHALL require a complete inventory and a later `route-cho
 
 Completing Archive SHALL mark the active slice done, clear `active`, clear `mode`, and return `stage` to `waiting`. No token completes a slice; Archive completion is the only done signal.
 
+The Archive `complete` response SHALL carry a top-level `continuation` resolved in this order: no pending slice → `set_complete`; a recorded route request → `route_choice`; a recorded continuation answer `yes` → `auto_continue`; a `no` or unanswered continuation → `route_choice`. The resolution SHALL consume the route request, and only an `auto_continue` resolution SHALL set `autoContinueReady`.
+
 #### Scenario: Completing Archive clears active and records done
 
 - **WHEN** the caller emits `complete` while `explore-slice@1` is at `archive` with an active slice
 - **THEN** `stage` is `waiting`, `active` is null, `mode` is null, and the former active name is in `done`
+
+#### Scenario: Archive completion resolves the continuation
+
+- **WHEN** the caller emits `complete` at `archive` with another slice pending, continuation `yes` recorded, and no route request
+- **THEN** the response carries `continuation: auto_continue` and a later `auto-continue` starts the first pending slice
+
+#### Scenario: A route request wins over a yes continuation
+
+- **WHEN** the caller emitted `route-request` during the slice and then emits `complete` at `archive` with another slice pending and continuation `yes`
+- **THEN** the response carries `continuation: route_choice`, the route request is cleared, and `auto-continue` rejects `ROUTE_CHOICE_REQUIRED`
+
+### Requirement: Set-wide continuation, route request, and publication withhold
+
+`explore-slice@1` SHALL accept, each only after a complete inventory (`INVENTORY_NOT_READY` otherwise): `continuation` with an optional `value` of `yes` or `no`, which records the set's Direct Build continuation answer, lets a later explicit answer replace an earlier one, records nothing without a value, and rejects any other value with `INVALID_CONTINUATION`; `route-request`, which records that the user asked to choose another route until an Archive `complete` consumes it; and `publication-withhold`, which sets the publication answer to `no` whatever it was, never raises it, and sets `withheld: true` in the `run` view, while a later `publication` answer still rejects `PUBLICATION_ALREADY_RECORDED`.
+
+#### Scenario: Withholding publication after a recorded yes
+
+- **WHEN** the set's publication answer is `yes` and the caller emits `publication-withhold`
+- **THEN** the `run` view shows `publication: no` and `withheld: true`, and a later `publication --set value=yes` rejects `PUBLICATION_ALREADY_RECORDED`
+
+#### Scenario: Invalid continuation value
+
+- **WHEN** the caller emits `continuation` with a value other than `yes` or `no`
+- **THEN** the machine rejects `INVALID_CONTINUATION` and records nothing
 
 ### Requirement: Fail, cancel, already-running, and next-slice do not mark done
 

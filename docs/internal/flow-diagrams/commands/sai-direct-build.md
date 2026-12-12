@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 160.9k; with every on-demand file: 320.2k. |
+| Size | Always loaded: 162.3k; with every on-demand file: 307.1k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -124,12 +124,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 160.9k; with every on-demand file: 320.2k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 162.3k; with every on-demand file: 307.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 319.9k chars
+graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 306.9k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (9.0k)
@@ -150,7 +150,7 @@ commands/sai-direct-build.md  (0.7k)
         ? sai/policies/worker-report-receiver.md  (18.9k)
         ? sai/policies/worker-report-budget.md  (5.2k)
       sai/policies/stage-machine.md  (5.9k)
-      sai/policies/stage-machine-documents.md  (2.9k)
+      sai/policies/stage-machine-documents.md  (4.3k)
       sai/policies/repository-artifact-scope.md  (1.5k)
       sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
         sai/policies/worker-lifecycle.md  (17.1k)
@@ -158,7 +158,7 @@ commands/sai-direct-build.md  (0.7k)
       sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
       ? sai/policies/test-execution.md  (15.3k)
       ? sai/policies/implementation-closing-report.md  (4.5k)
-      ? sai/commands/explore/direct-build-resume.md  (5.3k)
+      ? sai/commands/explore/direct-build-resume.md  (6.9k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
       ? sai/policies/issue-origin-preservation.md  (3.7k)
@@ -167,11 +167,11 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/policies/backfill-draft-validation.md  (3.8k)
       ? sai/policies/adr-ddr-criteria.md  (1.9k)
       ? sai/policies/decision-record-creation.md  (5.0k)
-      ? sai/commands/explore/direct-build-expert.md  (5.4k)
+      ? sai/commands/explore/direct-build-expert.md  (6.2k)
       ? sai/policies/change-telemetry.md  (15.1k)
       ? sai/commands/build/publication.md  (5.7k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (27.3k)
+    ? sai/policies/expert.md  (10.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
 ```
@@ -195,7 +195,7 @@ flowchart LR
         N13["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
         N14["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N19["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N20["policies/stage-machine-documents.md (2.9k)<br/>document emit and export"]
+        N20["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N21["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N22["🔗 orchestration/workers/bindings/direct-build-worker.md (2.6k)<br/>binding: creates sai-direct-build-worker"]
         N23["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
@@ -209,7 +209,7 @@ flowchart LR
         N18["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
         N26["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N27["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
-        N28["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
+        N28["commands/explore/direct-build-resume.md (6.9k)<br/>resume a parked slice"]
         N29["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N30["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N31["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
@@ -218,11 +218,11 @@ flowchart LR
         N34["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
         N35["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N37["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
+        N37["commands/explore/direct-build-expert.md (6.2k)<br/>Step 6c expert stage"]
         N38["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
         N40["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N41["policies/expert.md (27.3k)<br/>expert checkpoint"]
+        N41["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N42["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N43["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
     end

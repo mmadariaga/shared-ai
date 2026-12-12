@@ -220,10 +220,10 @@ test('the origin transport covers a single publication and the route selector tr
   assert.match(policy, /## Set publication/);
   assert.match(policy, /attach-origin/);
   const selector = read('sai/commands/explore/steps/route-selector.md');
-  assert.match(selector, /a completed single publication of exactly one stored change document transports its `issue\.url` into that document/);
+  assert.match(policy, /It requires exactly one stored\s+document/);
   assert.match(selector, /complete the mode of that publication before resolving the branch name/);
-  const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Slice branch chain'));
-  assert.match(close, /first completes the single-document origin transport/);
+  const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Plan hand-off'));
+  assert.match(close, /A completed single publication of one stored document first runs its single-document origin transport/);
 });
 
 test('the command line splits a verified document and attaches the origins of a published set', t => {

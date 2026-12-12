@@ -2,6 +2,10 @@
 
 The expert agent owns the Direct Build product and its change artifacts after build and backfill, and before archive. The coordinator reviews nothing of its own: it supervises the contract, relays messages, runs the feedback rounds, and runs the final verification (E1).
 
+## Placement and record
+
+The checkpoint sits at Step 6c, after the backfill execution of Step 6 and before the archive preparation of Step 7, in mutations mode. Step 6c reads only the answer resolved at Start (the recorded `expert_answer` on the explore route, the held answer in `/sai-direct-build`) and never the setting again. It creates no commit and no commit grant: the kept corrections stay in the working tree until the stage-two temporary commit after the feedback rounds close, and the final commit squashes it. The kept paths join the run's changed-path union before Step 7, so the archive plan and its commit carry them. Record the handled checkpoint as `expert_checkpoint` (`done`, or `skipped` when it ran nothing) in `direct-build-run@1` on the explore route and in the conversation for `/sai-direct-build`, which has no store and no resume.
+
 ## Worker and scope
 
 Fetch? `@sai/orchestration/workers/bindings/expert-worker.md` before creating `sai-expert-worker`, and create it with the ready handshake and the slice's report directory. The same worker serves the whole stage and every continuation (E3). Its task message carries the `--report-dir` line and the brief of `sai/commands/expert/brief.md`.

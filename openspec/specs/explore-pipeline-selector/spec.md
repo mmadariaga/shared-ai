@@ -26,12 +26,12 @@ Selecting `Direct build` SHALL preserve the direct implementation, functional-fi
 
 ### Requirement: Preserve slice selection and retry behavior
 
-`Direct build` SHALL select only the first pending slice from `last_crystallization_set` in crystallization order and SHALL NOT present a slice-name picker. The Plan hand-off SHALL use the same first pending slice but SHALL record and mark none. Empty-set, completed-set, and single-change handling is preserved with no repository discovery or re-sorting. After a clean Direct Build slice completion with pending slices, the flow SHALL resolve the authoritative continuation state to `auto_continue` or `route_choice`; `route_choice` SHALL present a fresh native picker and SHALL wait for its valid answer. Failed, cancelled, STOP-bearing, coordinator-disproved, or unrecovered results SHALL leave the active route pending and retryable without starting a later route step.
+`Direct build` SHALL select only the first pending slice from the `pending` list of the `explore-slice@1` run view, in inventory order, and SHALL NOT present a slice-name picker. The Plan hand-off SHALL use the same first pending slice but SHALL record and mark none. Empty-set, completed-set, and single-change handling is preserved with no repository discovery or re-sorting. After a clean Direct Build slice completion with pending slices, the flow SHALL follow the `continuation` that the archive `complete` of `explore-slice@1` returns, `auto_continue` or `route_choice`; `route_choice` SHALL present a fresh native picker and SHALL wait for its valid answer. Failed, cancelled, STOP-bearing, coordinator-disproved, or unrecovered results SHALL leave the active route pending and retryable without starting a later route step.
 
 #### Scenario: Build re-enters for a pending slice
 
 - **WHEN** a Direct Build slice completes cleanly while another crystallized slice remains pending
-- **THEN** the authoritative continuation state resolves before any new dispatch begins and route-choice waits for a valid picker answer
+- **THEN** the `continuation` returned by the archive `complete` resolves before any new dispatch begins and route-choice waits for a valid picker answer
 
 #### Scenario: First pending runs without a name picker
 
@@ -105,12 +105,12 @@ Fast-track SHALL not auto-select `Direct build` or `Plan` and SHALL not suppress
 
 ### Requirement: Direct Build continuation requests authorization for each pending slice
 
-The system SHALL ask the one-time Direct Build continuation question once per crystallization set as a conditional question of the Direct Build batch, when more than one pending slice remains and the question has not been prompted for the set, even if earlier slices took the Plan hand-off or Parar. The answer SHALL take effect only when the same batch's route answer is `Direct build`; then the system SHALL mark the question prompted and keep the yes or no answer for the whole set. When the route answer is `Plan` or `Parar`, or no valid route was answered, the continuation answer SHALL authorize nothing, the question SHALL stay unprompted, and a later Direct Build batch SHALL ask it again. Despite the title wording for each pending slice, consent is once per set: later slices reuse the stored answer and are never re-asked for the same set. Continuation choices SHALL exclude completed slices and preserve crystallization order. Answer yes SHALL resolve to auto_continue, SHALL authorize only starting each later slice in order and that slice's two local commits — the archived change and its change telemetry — and SHALL authorize nothing else; switches between chained branches SHALL stay authorized by the `per-slice` answer of the branch question, assignment of each later slice's issue SHALL stay authorized only by the set-level assignment answer of the shared batch, and no continuation answer SHALL select another route; answer no or a queued route request SHALL resolve to route_choice. Choosing `Plan` at a later route selection SHALL dispatch nothing and preserve pending and completed state.
+The system SHALL ask the one-time Direct Build continuation question once per crystallization set as a conditional question of the Direct Build batch, when more than one pending slice remains and `explore-slice@1` records no continuation answer for the set, even if earlier slices took the Plan hand-off or Parar. The answer SHALL take effect only when the same batch's route answer is `Direct build`; then the system SHALL record the yes or no answer for the whole set with the `explore-slice@1` `continuation` intent, and SHALL keep no conversation copy of it. When the route answer is `Plan` or `Parar`, or no valid route was answered, the continuation answer SHALL authorize nothing and SHALL NOT be recorded, and a later Direct Build batch SHALL ask it again. Despite the title wording for each pending slice, consent is once per set: later slices reuse the stored answer and are never re-asked for the same set. Continuation choices SHALL exclude completed slices and preserve crystallization order. Answer yes SHALL resolve to auto_continue, SHALL authorize only starting each later slice in order and that slice's two local commits — the archived change and its change telemetry — and SHALL authorize nothing else; switches between chained branches SHALL stay authorized by the `per-slice` answer of the branch question, assignment of each later slice's issue SHALL stay authorized only by the set-level assignment answer of the shared batch, and no continuation answer SHALL select another route; answer no, no answer, or a route request recorded with the `route-request` intent SHALL resolve to route_choice. Choosing `Plan` at a later route selection SHALL dispatch nothing and preserve pending and completed state.
 
 #### Scenario: pending slices remain after clean completion
 
-- **WHEN** a clean Direct Build slice completes and pending_slices is non-empty
-- **THEN** the stored continuation answer resolves to auto_continue or route_choice before another slice starts.
+- **WHEN** a clean Direct Build slice completes and the `pending` list of the `explore-slice@1` run view is not empty
+- **THEN** the archive `complete` resolves the recorded continuation answer to auto_continue or route_choice before another slice starts.
 
 #### Scenario: fast-track reaches selector presentation
 
@@ -120,7 +120,7 @@ The system SHALL ask the one-time Direct Build continuation question once per cr
 #### Scenario: One-time consent with queued change applies after current slice
 
 - **WHEN** an explicit chat-stated yes, no, or route request arrives during an active slice
-- **THEN** it queues without interrupting the slice and applies after the clean terminal result.
+- **THEN** Explore records it at once without interrupting the slice, a yes or no through the `explore-slice@1` `continuation` intent (the latest explicit answer wins) and a route request through the `route-request` intent, and it applies when the archive `complete` resolves the slice's `continuation`.
 
 #### Scenario: Continuation answer ignored for a Plan route
 
@@ -148,16 +148,16 @@ No token or dominant-intent form SHALL dispatch supervision. When a user sends o
 
 ### Requirement: Auto dispatch source is the last crystallization set
 
-A valid `Direct build` picker answer SHALL operate only on uncompleted change names in `last_crystallization_set` in emission order and SHALL route only the first pending entry. It SHALL use `completed_changes` to skip completed changes; the Plan hand-off SHALL identify the first pending slice but SHALL route no work. It SHALL NOT discover repository changes, add an uncrystallized change, present a multi-change picker with Cancel, or re-sort names. Each valid selection SHALL select and dispatch at most one change.
+A valid `Direct build` picker answer SHALL operate only on the `pending` list of the `explore-slice@1` run view, in inventory order, and SHALL route only the first pending entry, so completed changes are skipped; the Plan hand-off SHALL identify the first pending slice but SHALL route no work. It SHALL NOT discover repository changes, add an uncrystallized change, present a multi-change picker with Cancel, or re-sort names. Each valid selection SHALL select and dispatch at most one change.
 
 #### Scenario: multiple uncompleted changes remain
 
-- **WHEN** `last_crystallization_set` contains multiple uncompleted changes and the native picker returns `Direct build`
+- **WHEN** the `pending` list holds multiple changes and the native picker returns `Direct build`
 - **THEN** Explore routes only the first pending change in emission order with no name picker
 
 #### Scenario: one uncompleted change remains
 
-- **WHEN** exactly one entry of `last_crystallization_set` is uncompleted and the native picker returns `Direct build`
+- **WHEN** the `pending` list holds exactly one change and the native picker returns `Direct build`
 - **THEN** Explore identifies that change and dispatches it without a redundant selection picker
 
 #### Scenario: user cancels selection
@@ -168,7 +168,7 @@ A valid `Direct build` picker answer SHALL operate only on uncompleted change na
 #### Scenario: failed Auto remains retryable from existing state
 
 - **WHEN** a Direct Build slice fails or is stopped before its Archive completes
-- **THEN** the name remains absent from `completed_changes`, and a later valid `Direct build` picker answer reuses `last_crystallization_set` and resumes the slice from its retained state, with no new state key or repository discovery
+- **THEN** the name stays in the `pending` list, and a later valid `Direct build` picker answer reuses the recorded inventory and resumes the slice from its retained state, with no new state key or repository discovery
 
 ### Requirement: Authorize Direct Build - Unattended dispatch
 
@@ -259,11 +259,11 @@ For the full Direct Build route, Step 1 SHALL complete `sai/policies/backlog-imp
 
 ### Requirement: Re-crystallization clears completed state
 
-A crystallization turn that re-emits an already-routed change name SHALL, when replacing `last_crystallization_set`, remove every name in the new set from `completed_changes`, so a later Plan - Unattended selection follows `/sai-plan` with the newly emitted block instead of acknowledging the change as completed. Whether the spec segment runs SHALL be decided by `/sai-plan` from the disk: existing `proposal.md` and specs count as a done spec segment and are not rewritten by the block.
+A crystallization turn that re-emits an already-routed change name with a changed block SHALL, through the block emit that replaces the `explore-slice@1` inventory, leave that name pending again, because the machine keeps completion only for slices whose stored hash is unchanged, so a later Plan - Unattended selection follows `/sai-plan` with the newly emitted block instead of acknowledging the change as completed. Whether the spec segment runs SHALL be decided by `/sai-plan` from the disk: existing `proposal.md` and specs count as a done spec segment and are not rewritten by the block.
 
 #### Scenario: a completed change is re-crystallized
 
-- **WHEN** a change name in `completed_changes` is re-emitted by a later crystallization turn and the user selects Plan - Unattended
+- **WHEN** a completed change name is re-emitted with a changed block by a later crystallization turn and the user selects Plan - Unattended
 - **THEN** explore follows `/sai-plan` with the newly emitted block reference and does not acknowledge the change as already completed
 
 #### Scenario: a change with specs on disk is re-crystallized
