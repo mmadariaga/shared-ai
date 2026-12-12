@@ -9,8 +9,13 @@ const DIRECT_BUILD_STEPS = Object.freeze(['build-implement', 'backfill', 'archiv
 const PUBLICATION_ANSWERS = Object.freeze(['yes', 'no']);
 // The branch answer of a slice set: one shared branch, one branch per slice, or the current branch.
 const BRANCH_STRATEGIES = Object.freeze(['shared', 'per-slice', 'none']);
+// The set's Direct Build continuation answer: whether a finished slice starts the next one.
+const CONTINUATION_ANSWERS = Object.freeze(['yes', 'no']);
+// What the archive `complete` of a slice resolves for the next one, in resolver order.
+const SET_COMPLETE = 'set_complete';
+const ROUTE_CHOICE = 'route_choice';
+const AUTO_CONTINUE = 'auto_continue';
 
-const SLICE_STEP = 'sai/commands/explore/steps/slice.md';
 const ROUTE_SELECTOR_STEP = 'sai/commands/explore/steps/route-selector.md';
 const DIRECT_BUILD_STEP = 'sai/commands/explore/steps/pipeline-direct-build.md';
 
@@ -55,7 +60,10 @@ const initialState = Object.freeze({
   mode: null,
   parked: {},
   publication: '',
+  publicationWithheld: false,
   branchStrategy: '',
+  continuation: '',
+  routeRequested: false,
   moves: [],
 });
 
@@ -97,6 +105,11 @@ function cloneBranchStrategy(value) {
   return BRANCH_STRATEGIES.indexOf(value) === -1 ? '' : value;
 }
 
+// The set-wide continuation answer: '' until recorded, then 'yes' or 'no'.
+function cloneContinuation(value) {
+  return CONTINUATION_ANSWERS.indexOf(value) === -1 ? '' : value;
+}
+
 function cloneState(state) {
   const src = state && typeof state === 'object' ? state : {};
   const set = Array.isArray(src.set) ? src.set.slice() : [];
@@ -125,10 +138,14 @@ function cloneState(state) {
   const mode = !retiredPlan && typeof src.mode === 'string' ? src.mode : null;
   const parked = cloneParked(src.parked);
   const publication = clonePublication(src.publication);
+  // Older records carry neither the withhold flag, the continuation answer, nor a route request.
+  const publicationWithheld = src.publicationWithheld === true;
   const branchStrategy = cloneBranchStrategy(src.branchStrategy);
+  const continuation = cloneContinuation(src.continuation);
+  const routeRequested = src.routeRequested === true;
   const doneEpoch = safeCount(src.doneEpoch);
   const moves = cloneMoves(src.moves);
-  return { stage, set, inventoryReady, inventoryVersion, doneEpoch, blockEmissionTurnClosed, autoContinueReady, active, done, mode, parked, publication, branchStrategy, moves };
+  return { stage, set, inventoryReady, inventoryVersion, doneEpoch, blockEmissionTurnClosed, autoContinueReady, active, done, mode, parked, publication, publicationWithheld, branchStrategy, continuation, routeRequested, moves };
 }
 
 function snapshotOf(current) {
@@ -145,17 +162,26 @@ function snapshotOf(current) {
     mode: current.mode,
     parked: cloneParked(current.parked),
     publication: current.publication,
+    publicationWithheld: current.publicationWithheld,
     branchStrategy: current.branchStrategy,
+    continuation: current.continuation,
+    routeRequested: current.routeRequested,
     moves: cloneMoves(current.moves),
   };
 }
 
-// Identifiers only: the set-wide answers, the pending slice names in order, and
-// the accepted moves travel to the coordinators as this view.
+// Identifiers only: the set-wide answers, the full inventory and the pending
+// slice names in order, the running slice, and the accepted moves travel to the
+// coordinators as this view.
 function viewOf(current) {
   return {
     publication: current.publication,
+    withheld: current.publicationWithheld,
     branch_strategy: current.branchStrategy,
+    continuation: current.continuation,
+    route_requested: current.routeRequested,
+    set: current.set.slice(),
+    active: current.active,
     pending: pendingOf(current),
     moves: cloneMoves(current.moves),
   };
@@ -169,7 +195,7 @@ function hintFor(stage, follow) {
 }
 
 function nextFor(stage) {
-  const follow = STAGE_FILES[stage] || SLICE_STEP;
+  const follow = STAGE_FILES[stage] || ROUTE_SELECTOR_STEP;
   return { follow, hint: hintFor(stage, follow) };
 }
 
@@ -215,19 +241,31 @@ function hasIntent(signal) {
   return Boolean(signal && typeof signal === 'object' && typeof signal.intent === 'string' && signal.intent.length > 0);
 }
 
+// What a finished slice leads to, in this order: no pending slice ends the set;
+// a route request asks for the route picker; a `yes` continuation answer starts
+// the next slice; a `no` or no answer asks for the route picker.
+function resolveContinuation(current) {
+  if (pendingOf(current).length === 0) return SET_COMPLETE;
+  if (current.routeRequested) return ROUTE_CHOICE;
+  return current.continuation === 'yes' ? AUTO_CONTINUE : ROUTE_CHOICE;
+}
+
 // Every slice close re-locks the route gate: the next slice needs a fresh
-// picker answer (`route-choice`) or, after a clean Direct Build slice only, the
-// coordinator's stored continuation consent (`auto-continue`).
+// picker answer (`route-choice`) or, when the close resolves `auto_continue`,
+// the coordinator's `auto-continue`. The resolution consumes a route request
+// and travels in the response as `continuation`.
 function finishSlice(current) {
   if (current.active != null && current.done.indexOf(current.active) === -1) {
     current.done = current.done.concat([current.active]);
   }
+  const continuation = resolveContinuation(current);
+  current.routeRequested = false;
   current.blockEmissionTurnClosed = true;
-  current.autoContinueReady = current.mode === DIRECT_BUILD_MODE;
+  current.autoContinueReady = continuation === AUTO_CONTINUE;
   current.active = null;
   current.mode = null;
   current.stage = WAITING_STAGE;
-  return outcome(current);
+  return outcome(current, null, { continuation });
 }
 
 // Route order is crystallization order: every route starts the first pending
@@ -390,13 +428,16 @@ function transition(state, signal) {
   // Inventory recording: a recordedList replaces `set` without moving the
   // Direct Build cursor of a running slice, and discards every parked cursor,
   // so a re-crystallized slice re-enters at its route's first step.
-  // Slice names persist in stage machine state; only the `pending` list of the run view carries them.
+  // Slice names persist in stage machine state; only the `set`, `active`, and `pending` fields of the run view carry them.
   if (Array.isArray(sig.recordedList)) {
     const previousSet = current.set;
     const previousDone = current.done;
     const previousParked = current.parked;
     const previousPublication = current.publication;
+    const previousWithheld = current.publicationWithheld;
     const previousBranchStrategy = current.branchStrategy;
+    const previousContinuation = current.continuation;
+    const previousRouteRequested = current.routeRequested;
     // A slice whose stored block hash is unchanged (`unchanged`, computed by the
     // CLI from the stored and the new block hashes) keeps its completion and its
     // parked cursor; an event without the list keeps none.
@@ -415,12 +456,16 @@ function transition(state, signal) {
     for (const name of keep) {
       if (previousParked[name]) current.parked[name] = previousParked[name];
     }
-    // The publication answer belongs to the set it was asked for: it survives a
-    // re-registration of the same change names.
+    // The set-wide answers belong to the set they were asked for: they survive a
+    // re-registration of the same change names, and so do the withhold flag and
+    // a route request.
     const sameNames = previousSet.length === current.set.length
       && previousSet.every((name) => current.set.indexOf(name) !== -1);
     current.publication = sameNames ? previousPublication : '';
+    current.publicationWithheld = sameNames ? previousWithheld : false;
     current.branchStrategy = sameNames ? previousBranchStrategy : '';
+    current.continuation = sameNames ? previousContinuation : '';
+    current.routeRequested = sameNames ? previousRouteRequested : false;
     // A slice keeps its run state only while it keeps a cursor.
     const dropped = previousSet.concat(current.set)
       .filter((name, i, all) => all.indexOf(name) === i && name !== current.active && !current.parked[name]);
@@ -505,6 +550,48 @@ function transition(state, signal) {
     return outcome(current);
   }
 
+  if (intent === 'publication-withhold') {
+    // Lowers the set's publication answer to `no`, never raises it: whether the
+    // answer was unrecorded, `yes`, or `no`, the set publishes nothing, and the
+    // view says the answer was withheld. A later `publication` answer is refused
+    // as already recorded.
+    if (!current.inventoryReady) {
+      return outcome(current, 'INVENTORY_NOT_READY');
+    }
+    current.publication = 'no';
+    current.publicationWithheld = true;
+    return outcome(current);
+  }
+
+  if (intent === 'continuation') {
+    // The set's Direct Build continuation answer. Unlike publication, the latest
+    // explicit answer replaces an earlier one at any time; the archive
+    // `complete` of a slice reads it. An event without `value` records nothing
+    // and returns the run view.
+    if (sig.value === undefined) {
+      return outcome(current);
+    }
+    if (!current.inventoryReady) {
+      return outcome(current, 'INVENTORY_NOT_READY');
+    }
+    if (CONTINUATION_ANSWERS.indexOf(sig.value) === -1) {
+      return outcome(current, 'INVALID_CONTINUATION');
+    }
+    current.continuation = sig.value;
+    return outcome(current);
+  }
+
+  if (intent === 'route-request') {
+    // The user asked to choose another route: the next archive `complete`
+    // resolves `route_choice`, whatever the continuation answer. That close or
+    // an accepted `route-choice` consumes the request.
+    if (!current.inventoryReady) {
+      return outcome(current, 'INVENTORY_NOT_READY');
+    }
+    current.routeRequested = true;
+    return outcome(current);
+  }
+
   if (intent === 'branch-strategy') {
     // The branch answer of the recorded set, recorded like the publication
     // answer: once per set, cleared by a new inventory, and read back by an
@@ -541,16 +628,16 @@ function transition(state, signal) {
     }
     // The coordinator emits this only after one valid native-picker answer.
     // It unlocks the follow-up route intent; it does not itself select a mode
-    // or change the ordered inventory.
+    // or change the ordered inventory. The answer consumes a route request.
     current.blockEmissionTurnClosed = false;
     current.autoContinueReady = false;
+    current.routeRequested = false;
     return outcome(current);
   }
 
   if (intent === 'auto-continue') {
-    // The coordinator emits this only when its stored continuation answer is
-    // `yes`. The machine accepts it only right after a clean Direct Build
-    // finish and starts the next first-pending slice as Direct Build.
+    // Accepted only right after a slice close that resolved `auto_continue`:
+    // starts the next first-pending slice as Direct Build.
     if (current.active != null) {
       return outcome(current, 'ALREADY_RUNNING');
     }
@@ -574,7 +661,8 @@ function transition(state, signal) {
     if (current.mode === DIRECT_BUILD_MODE && DIRECT_BUILD_STEPS.indexOf(current.stage) !== -1) {
       const idx = DIRECT_BUILD_STEPS.indexOf(current.stage);
       if (current.stage === 'archive') {
-        // Completing Archive marks the slice done and clears active.
+        // Completing Archive marks the slice done, clears active, and resolves
+        // the response's `continuation`.
         return finishSlice(current);
       }
       current.stage = DIRECT_BUILD_STEPS[idx + 1];
@@ -607,25 +695,28 @@ const HELP = Object.freeze({
   intents: [
     ['route-choice', 'after one valid route-picker answer at waiting: opens the route gate for the follow-up route intent'],
     ['direct-build', 'starts the first pending slice on the Direct Build route once the gate is open'],
-    ['auto-continue', 'right after a clean Direct Build finish: starts the next first-pending slice as Direct Build'],
+    ['auto-continue', 'only right after an archive complete that answered continuation auto_continue: starts the next first-pending slice as Direct Build; otherwise ROUTE_CHOICE_REQUIRED'],
     ['resume-direct-build', 'resumes the parked Direct Build cursor of the first pending slice; grants no new route authorization'],
-    ['complete', 'the active route item converged: moves to the next item; completing archive marks the slice done and clears active'],
+    ['complete', 'the active route item converged: moves to the next item; completing archive marks the slice done, clears active, and answers continuation: set_complete (no pending slice), else route_choice (a route request, consumed here), else auto_continue (continuation yes), else route_choice (no or unanswered)'],
     ['fail | cancel', 'parks the active slice at its current item, releases active, and returns to waiting; the slice is not done'],
     ['publication   [--set value=<yes|no>]', 'records the set-wide publication answer once per set (a new inventory clears it); without value it records nothing and returns the run view'],
+    ['publication-withhold', 'lowers the set-wide publication answer to no whether it was unanswered, yes, or no (never raises it) and sets run.withheld; a later publication answer is PUBLICATION_ALREADY_RECORDED. Kept and cleared like publication'],
     ['branch-strategy   [--set value=<shared|per-slice|none>]', 'records the set-wide branch answer once per set, like publication'],
+    ['continuation   [--set value=<yes|no>]', 'records the set-wide Direct Build continuation answer; the latest answer replaces an earlier one at any time. Without value it records nothing and returns the run view. Kept and cleared like publication'],
+    ['route-request', 'the user asked to choose another route: the next archive complete answers continuation route_choice; consumed by the next archive complete or an accepted route-choice. Kept and cleared like publication'],
     ['goto   --set target=<pending|build-implement|backfill|archive> --set reason=<user-request|correction> [--set slice=<name>] [--set reopen=true]',
       'moves a slice (default: the active, else the first pending) backward, never past the route selector. pending discards its cursor (releasing it when running) and closes the route gate; a route item rewinds a running or parked slice. A Direct Build rewind past build-implement needs that item checkpointed in direct-build-run@1. A completed slice moves only with reopen=true, reason user-request, target pending. An accepted move is recorded in run.moves'],
   ],
   events: [
-    ['--document-file <path> [--verdicts-file <path>] ...', 'registers the change document set (validated by change-document.js) as the ordered inventory, in dependency order; a slice whose document hash is unchanged keeps its completion and parked cursor; publication and branch strategy stay while the change names are unchanged. Accepted only while explore-idea@1 is at crystallize (otherwise INVALID_EVENT, reason STAGE_NOT_CRYSTALLIZE). A non-dispatchable set exits 1 with validation and records nothing. Empties the stale-blocks list'],
-    ['--amend <change-name> --document-file <path> [--verdicts-file <path>]', 'replaces one slice\'s stored document; answers amend_kind: metadata (only Backlog origin or Explore origin changed) keeps the route authorization; content returns the slice to pending without a cursor and closes the route gate. Removes the slice from the stale-blocks list. INVALID_EVENT reasons: AMEND_NAME_MISMATCH (the document names another change), AMEND_DOCUMENT_COUNT (not exactly one document), AMEND_DEPENDENCIES_INVALID (the amended set has a missing dependency or a cycle), AMEND_REQUIRES_SET_REEMISSION (the amendment changes the dependency order: register the whole set again)'],
+    ['--document-file <path> [--verdicts-file <path>] ...', 'registers the change document set (validated by change-document.js) as the ordered inventory, in dependency order; a slice whose document hash is unchanged keeps its completion and parked cursor; the set-wide answers, the withhold flag, and a route request stay while the change names are unchanged. Accepted only while explore-idea@1 is at crystallize (otherwise INVALID_EVENT, reason STAGE_NOT_CRYSTALLIZE). A non-dispatchable set exits 1 with validation and records nothing. Empties the stale-blocks list'],
+    ['--amend <change-name> --document-file <path> [--verdicts-file <path>] [--change-verdicts-file <path>]', 'replaces one slice\'s stored document; answers amend_kind: metadata (no content change: only the Backlog origin or Explore origin lines changed, or every changed hunk is judged typographic in the change verdicts file) keeps the route authorization; content (any other change) returns the slice to pending without a cursor and closes the route gate. Removes the slice from the stale-blocks list. INVALID_EVENT reasons: AMEND_CHANGE_VERDICTS_REQUIRED (changed hunks need a change verdicts file; the response carries hunks and comparison_hash, nothing is recorded), AMEND_CHANGE_VERDICTS_INVALID (the change verdicts file does not judge exactly those hunks or names another comparison_hash), AMEND_NAME_MISMATCH (the document names another change), AMEND_DOCUMENT_COUNT (not exactly one document), AMEND_DEPENDENCIES_INVALID (the amended set has a missing dependency or a cycle), AMEND_REQUIRES_SET_REEMISSION (the amendment changes the dependency order: register the whole set again)'],
     ['{"recordedList": [<change-name> ...]}', 'the inventory event the document emit derives; change names, never free text'],
   ],
   rejections: {
     READINESS_IS_NOT_INTENT: 'an event with no recognized intent for the current stage',
-    INVENTORY_NOT_READY: 'a route, answer, or goto event before a complete inventory',
+    INVENTORY_NOT_READY: 'a route, answer, withhold, route-request, or goto event before a complete inventory',
     NOT_WAITING_FOR_ROUTE: 'route-choice outside the waiting stage',
-    ROUTE_CHOICE_REQUIRED: 'a route start before the route-picker answer opened the gate: present the route picker again',
+    ROUTE_CHOICE_REQUIRED: 'a route start before the route-picker answer opened the gate, or auto-continue after a close that did not answer auto_continue: present the route picker again',
     RESUMPTION_REQUIRED: 'the first pending slice holds a parked Direct Build cursor: resume it instead of a new route start',
     ALREADY_RUNNING: 'a slice is already active: acknowledge and dispatch nothing',
     NO_PENDING_SLICE: 'no pending slice is left',
@@ -634,6 +725,7 @@ const HELP = Object.freeze({
     UNKNOWN_SLICE: 'the named slice is not in the recorded inventory',
     SLICE_COMPLETED: 'the slice is completed: amend is refused, and goto needs reopen=true, reason user-request, target pending',
     INVALID_PUBLICATION: 'a publication value other than yes or no',
+    INVALID_CONTINUATION: 'a continuation value other than yes or no',
     PUBLICATION_ALREADY_RECORDED: 'the publication answer of this set is already recorded',
     INVALID_BRANCH_STRATEGY: 'a branch-strategy value other than shared, per-slice, or none',
     BRANCH_STRATEGY_ALREADY_RECORDED: 'the branch answer of this set is already recorded',
@@ -647,7 +739,9 @@ const HELP = Object.freeze({
     BLOCKS_STALE: 'a route intent while explore-idea@1 went back from crystallize after the documents were registered: amend every stored document or register the set again',
   },
   notes: [
-    'Route events carry no slice name: the machine always takes the first pending slice. Every response carries run with the inventory view and run.moves.',
+    'Route events carry no slice name: the machine always takes the first pending slice.',
+    'Every response carries run: publication (\'\'|yes|no), withheld (true|false), branch_strategy (\'\'|shared|per-slice|none), continuation (\'\'|yes|no), route_requested (true|false), set (every change name in inventory order), active (the running slice name or null), pending (the unfinished names in order), and moves (the accepted gotos).',
+    'Lifetime of publication, withheld, branch_strategy, continuation, and route_requested: kept by a re-registration of the same change names, cleared by any other.',
   ],
 });
 

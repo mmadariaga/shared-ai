@@ -321,14 +321,22 @@ test('the hygiene clause ids match the judgment policy', () => {
 test('compare reports metadata only when just the origin lines of Change changed', () => {
   const stored = documentText({ Change: change(['Change name: ok-name']) });
   const withOrigins = documentText({ Change: change(['Change name: ok-name', `Explore origin: ${EXPLORE}`]) });
-  assert.deepEqual(doc.compareDocuments(stored, withOrigins), { amend_kind: 'metadata', changed_fields: ['Change: Explore origin'] });
+  const origins = doc.compareDocuments(stored, withOrigins);
+  assert.equal(origins.amend_kind, 'metadata');
+  assert.deepEqual(origins.changed_fields, ['Change: Explore origin']);
+  assert.deepEqual(origins.hunks, []);
   assert.equal(doc.compareDocuments(stored, stored).amend_kind, 'metadata');
   assert.deepEqual(doc.compareDocuments(stored, stored).changed_fields, []);
   const edited = documentText({ Goal: 'A different goal.', Change: change(['Change name: ok-name']) });
-  assert.deepEqual(doc.compareDocuments(stored, edited), { amend_kind: 'content', changed_fields: ['Goal'] });
+  const goal = doc.compareDocuments(stored, edited);
+  assert.equal(goal.amend_kind, null, 'a content hunk awaits its verdict');
+  assert.deepEqual(goal.changed_fields, ['Goal']);
+  const judged = (verdict) => (result) => ({ comparison_hash: result.comparison_hash, verdicts: result.hunks.map((hunk) => ({ hunk: hunk.id, verdict })) });
+  assert.equal(doc.compareDocuments(stored, edited, judged('content')(goal)).amend_kind, 'content');
   const renamed = documentText({ Change: change(['Change name: other-name']) });
-  assert.equal(doc.compareDocuments(stored, renamed).amend_kind, 'content');
-  assert.equal(doc.compareDocuments(stored, stored.replace('# Show', '# Display')).amend_kind, 'content');
+  assert.equal(doc.compareDocuments(stored, renamed).hunks[0].field, 'Change: Change name');
+  const retitled = doc.compareDocuments(stored, stored.replace('# Show', '# Display'));
+  assert.deepEqual(retitled.hunks.map((hunk) => [hunk.field, hunk.stored, hunk.amended]), [['Title', 'Show', 'Display']]);
 });
 
 test('the issue-intake section reading keeps its stage state, open questions, and seed', () => {

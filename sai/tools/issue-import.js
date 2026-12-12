@@ -324,4 +324,4 @@ async function main(rawArgv, io = {}) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { main, explore, plan, splitParts, parseRequest, USAGE, PART_LIMIT };
+module.exports = { main, explore, plan, splitParts, parseRequest, USAGE, PART_LIMIT, REGISTRY_CANDIDATES };

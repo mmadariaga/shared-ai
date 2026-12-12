@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const { extractInputFile, readInput } = require('./input-reader');
 const { readRequest, normalizeRequestText } = require('./yaml-subset');
 const backlog = require('./to-backlog');
@@ -542,8 +543,50 @@ const REQUEST_EXAMPLES = {
   },
 };
 
+// The publication target of a working tree, read-only: the branch a push would publish and the remote it would go to.
+// A pending branch (not created yet) has no configured remote, so only the single listed remote can be its remote.
+function gitRead(cwd, args) {
+  const result = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8', windowsHide: true, shell: false });
+  if (result.error) throw new Error(`git ${args[0]}: ${result.error.message}`);
+  return { status: result.status, stdout: (result.stdout || '').trim(), stderr: (result.stderr || '').trim() };
+}
+function target({ cwd, pendingBranch }) {
+  if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw new Error('--cwd must be an absolute path');
+  if (pendingBranch !== undefined && (typeof pendingBranch !== 'string' || !pendingBranch.trim())) throw new Error('--pending-branch needs a branch name');
+  const listed = gitRead(cwd, ['remote']);
+  if (listed.status !== 0) throw new Error(`git remote: ${listed.stderr || `exit ${listed.status}`}`);
+  const remotes = listed.stdout.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const onlyRemote = reason => {
+    if (remotes.length === 1) return { remote: remotes[0], remote_error: null };
+    if (!remotes.length) return { remote: null, remote_error: 'the repository has no remote' };
+    return { remote: null, remote_error: `${reason} and the repository has ${remotes.length} remotes (${remotes.join(', ')})` };
+  };
+  const shape = (branch, { remote, remote_error }) => ({ branch, remote, detached: false, remote_error });
+  if (pendingBranch !== undefined) return shape(pendingBranch, onlyRemote('the pending branch has no configured remote'));
+  const head = gitRead(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  if (head.status === 1) return { branch: null, remote: null, detached: true, remote_error: 'HEAD is detached: there is no branch to publish' };
+  if (head.status !== 0 || !head.stdout) throw new Error(`git symbolic-ref: ${head.stderr || `exit ${head.status}`}`);
+  const branch = head.stdout;
+  const configured = gitRead(cwd, ['config', '--get', `branch.${branch}.remote`]).stdout;
+  if (configured && remotes.includes(configured)) return shape(branch, { remote: configured, remote_error: null });
+  const reason = configured ? `branch.${branch}.remote names ${configured}, which is not a listed remote,` : `branch ${branch} has no configured remote`;
+  return shape(branch, onlyRemote(reason));
+}
+const TARGET_USAGE = {
+  usage: [`${TP} target --cwd <root> [--pending-branch <name>]`],
+  notes: [
+    'Read-only. Prints one JSON object: {"branch": "<name>|null", "remote": "<name>|null", "detached": true|false, "remote_error": "<why remote is null>|null"}.',
+    'Without --pending-branch: branch is the current branch (detached HEAD: branch null, detached true, remote null); remote is branch.<branch>.remote when it names a listed remote, else the only remote `git remote` lists, else null with remote_error.',
+    'With --pending-branch: branch is that name, detached is false, and remote is the only remote `git remote` lists, else null with remote_error.',
+  ],
+  examples: [`${TP} target --cwd /path/to/repo`, `${TP} target --cwd /path/to/repo --pending-branch feat/add-export`],
+  flags: { '--cwd': { once: true }, '--pending-branch': { once: true } },
+  required: ['--cwd'],
+  positionals: { min: 0, max: 0 },
+};
+
 const USAGE = {
-  subcommands: Object.fromEntries(PR_OPERATIONS.map(operation => {
+  subcommands: { ...Object.fromEntries(PR_OPERATIONS.map(operation => {
     const unattended = UNATTENDED_OPERATIONS.includes(operation);
     const example = `${TP} ${operation} providers/registry.json --input-file request.json`;
     const request = REQUEST_EXAMPLES[operation];
@@ -568,6 +611,7 @@ const USAGE = {
       messages: { unknown: { '--unattended': `--unattended applies only to ${UNATTENDED_OPERATIONS.join(', ')}` } },
     }];
   })),
+  target: TARGET_USAGE },
 };
 
 function parseRequest(text, unattended) {
@@ -579,12 +623,17 @@ function parseRequest(text, unattended) {
 
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
       : { status: 'blocked', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   let request;
   try {
+    const parsed = usageKit.parse(USAGE, rawArgv);
+    if (parsed.subcommand === 'target') {
+      process.stdout.write(JSON.stringify(target({ cwd: parsed.options.cwd, pendingBranch: parsed.options['pending-branch'] })) + '\n');
+      return 0;
+    }
     const unattended = rawArgv.includes('--unattended');
     const { argv, inputFile } = extractInputFile(rawArgv.filter(argument => argument !== '--unattended'));
     const [operation, registryPath] = argv;
@@ -607,4 +656,4 @@ async function main(rawArgv) {
   } catch (error) { process.stdout.write(JSON.stringify({ status: 'blocked', message: error.message, ...(error.code === 'description-too-long' ? { code: error.code, provider: error.provider, length: error.length, limit: error.limit, excess: error.excess } : {}), ...(error.refusal ? { refusal: error.refusal, ...(error.request ? { request: error.request } : {}) } : {}), ...(typeof request?.receipt === 'string' ? { receipt: request.receipt } : {}) }) + '\n'); return 2; }
 }
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { prepare, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };
+module.exports = { prepare, target, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };

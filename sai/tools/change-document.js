@@ -918,19 +918,263 @@ function documentFields(text) {
   return fields;
 }
 
+const CHANGE_VERDICT_VALUES = ['typographic', 'content'];
+const HUNK_CONTEXT_WORDS = 5;
+// Above this many cells the word diff of one field stops looking for common words
+// inside the differing middle and reports that middle as one hunk.
+const DIFF_CELL_LIMIT = 4000000;
+
+/** JSON with the keys of every object sorted: the canonical form a comparison hash is taken over. */
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
+function comparisonHash(hunks) {
+  return crypto.createHash('sha256').update(canonicalJson(hunks), 'utf8').digest('hex');
+}
+
+const wordsOf = (text) => (text || '').split(/\s+/).filter((word) => word !== '');
+
 /**
- * Field-by-field comparison of a stored document and its amended text:
- * `metadata` when only the `Backlog origin:` or `Explore origin:` lines of
- * `## Change` changed (an identical document included), `content` otherwise.
+ * The differing runs of two word lists, in order: `{start, end}` in each list (end exclusive).
+ * The common prefix and suffix are trimmed first; the middle is aligned by its longest common
+ * subsequence, unless it is too large, in which case it is one run.
  */
-function compareDocuments(storedText, amendedText) {
+function wordRuns(a, b) {
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head += 1;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail += 1;
+  const n = a.length - head - tail;
+  const m = b.length - head - tail;
+  if (n === 0 && m === 0) return [];
+  if (n === 0 || m === 0 || n * m > DIFF_CELL_LIMIT) return [{ aStart: head, aEnd: head + n, bStart: head, bEnd: head + m }];
+  // lcs[i][j]: the common subsequence length of a[head+i..] and b[head+j..].
+  const width = m + 1;
+  const lcs = new Uint32Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      lcs[i * width + j] = a[head + i] === b[head + j] ? lcs[(i + 1) * width + j + 1] + 1 : Math.max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
+    }
+  }
+  const runs = [];
+  let open = null;
+  let i = 0;
+  let j = 0;
+  const close = () => {
+    if (open) runs.push({ aStart: open.aStart, aEnd: head + i, bStart: open.bStart, bEnd: head + j });
+    open = null;
+  };
+  while (i < n || j < m) {
+    if (i < n && j < m && a[head + i] === b[head + j]) {
+      close();
+      i += 1;
+      j += 1;
+      continue;
+    }
+    if (!open) open = { aStart: head + i, bStart: head + j };
+    if (j < m && (i === n || lcs[i * width + j + 1] >= lcs[(i + 1) * width + j])) j += 1;
+    else i += 1;
+  }
+  close();
+  return runs;
+}
+
+/**
+ * The field-by-field differences of two documents: `changed_fields` (every field whose text is not
+ * identical, as the exact comparison reads it) and the word-level `hunks` of the fields whose text
+ * still differs once each whitespace run is one space. The metadata keys never produce hunks.
+ * Hunk ids are `<prefix>h<n>`, numbered from 1 in field order, then position.
+ */
+function diffDocuments(storedText, amendedText, prefix = '') {
   const stored = documentFields(storedText);
   const amended = documentFields(amendedText);
   const labels = [...new Set([...stored.keys(), ...amended.keys()])];
   const changed = labels.filter((label) => stored.get(label) !== amended.get(label));
   const metadata = AMEND_METADATA_KEYS.map((key) => `Change: ${key}`);
-  const content = changed.some((label) => !metadata.includes(label));
-  return { amend_kind: content ? 'content' : 'metadata', changed_fields: changed };
+  const hunks = [];
+  for (const label of changed) {
+    if (metadata.includes(label)) continue;
+    const a = wordsOf(stored.get(label));
+    const b = wordsOf(amended.get(label));
+    if (a.join(' ') === b.join(' ')) continue;
+    for (const run of wordRuns(a, b)) {
+      hunks.push({
+        id: `${prefix}h${hunks.length + 1}`,
+        field: label,
+        stored: a.slice(run.aStart, run.aEnd).join(' '),
+        amended: b.slice(run.bStart, run.bEnd).join(' '),
+        before: a.slice(Math.max(0, run.aStart - HUNK_CONTEXT_WORDS), run.aStart).join(' '),
+        after: a.slice(run.aEnd, run.aEnd + HUNK_CONTEXT_WORDS).join(' '),
+      });
+    }
+  }
+  return { changed_fields: changed, hunks };
+}
+
+/**
+ * Validate a change verdicts object against the hunks of one comparison and return the verdict of
+ * each hunk id. Throws an Error that names the first problem.
+ */
+function validateChangeVerdicts(verdicts, hunks, hash) {
+  if (!verdicts || typeof verdicts !== 'object' || Array.isArray(verdicts)) throw new Error('the change verdicts file must be one JSON object {"comparison_hash", "verdicts"}');
+  const extra = Object.keys(verdicts).filter((key) => !['comparison_hash', 'verdicts'].includes(key));
+  if (extra.length) throw new Error(`the change verdicts file has an unknown key: ${extra[0]}`);
+  if (verdicts.comparison_hash !== hash) throw new Error('the change verdicts file judges another comparison: its comparison_hash differs from this comparison\'s');
+  if (!Array.isArray(verdicts.verdicts)) throw new Error('the change verdicts file needs a "verdicts" array');
+  const ids = new Set(hunks.map((hunk) => hunk.id));
+  const judged = new Map();
+  verdicts.verdicts.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`verdict ${index + 1} must be an object {"hunk", "verdict"}`);
+    const unknown = Object.keys(entry).filter((key) => !['hunk', 'verdict'].includes(key));
+    if (unknown.length) throw new Error(`verdict ${index + 1} has an unknown key: ${unknown[0]}`);
+    if (!ids.has(entry.hunk)) throw new Error(`verdict ${index + 1} names a hunk this comparison does not have: ${JSON.stringify(entry.hunk)}`);
+    if (judged.has(entry.hunk)) throw new Error(`hunk ${entry.hunk} is judged more than once`);
+    if (!CHANGE_VERDICT_VALUES.includes(entry.verdict)) throw new Error(`verdict ${index + 1} must be ${CHANGE_VERDICT_VALUES.join(' or ')}, got ${JSON.stringify(entry.verdict)}`);
+    judged.set(entry.hunk, entry.verdict);
+  });
+  const missing = hunks.find((hunk) => !judged.has(hunk.id));
+  if (missing) throw new Error(`hunk ${missing.id} has no verdict`);
+  return judged;
+}
+
+/**
+ * The hybrid comparison of a stored document and its amended text. Whitespace-only differences are
+ * no hunks; every other difference of a non-metadata field is a word-level hunk the caller judges in
+ * `changeVerdicts` (`typographic` or `content`). `amend_kind` is `metadata` without hunks or with every
+ * hunk typographic, `content` with any content verdict, and null when hunks await verdicts. Invalid
+ * verdicts throw. A verdicts object is not read when there are no hunks.
+ */
+function compareDocuments(storedText, amendedText, changeVerdicts) {
+  const { changed_fields: changedFields, hunks } = diffDocuments(storedText, amendedText);
+  const hash = comparisonHash(hunks);
+  const result = { amend_kind: 'metadata', changed_fields: changedFields, hunks, comparison_hash: hash };
+  if (hunks.length === 0) return result;
+  if (changeVerdicts === undefined || changeVerdicts === null) return { ...result, amend_kind: null };
+  const judged = validateChangeVerdicts(changeVerdicts, hunks, hash);
+  return { ...result, amend_kind: [...judged.values()].includes('content') ? 'content' : 'metadata' };
+}
+
+/** The change name of a document, from its `Change name:` line (null without one). */
+function changeNameOf(text) {
+  const value = documentFields(text).get('Change: Change name');
+  return value ? value : null;
+}
+
+/** Read and validate the published file of `compare-set`: `[{change_name, text, hash}]` in publication order. */
+function readPublishedFile(file) {
+  let published;
+  try {
+    published = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') throw error;
+    throw new Error(`the published file is not JSON: ${error.message}`);
+  }
+  if (!published || typeof published !== 'object' || Array.isArray(published) || !Array.isArray(published.documents)) throw new Error('the published file must be one JSON object {"documents": [...]}');
+  const extra = Object.keys(published).filter((key) => key !== 'documents');
+  if (extra.length) throw new Error(`the published file has an unknown key: ${extra[0]}`);
+  const names = new Set();
+  return published.documents.map((entry, index) => {
+    const label = `published document ${index + 1}`;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label} must be an object {"change_name", "document_file", "hash"}`);
+    const unknown = Object.keys(entry).filter((key) => !['change_name', 'document_file', 'hash'].includes(key));
+    if (unknown.length) throw new Error(`${label} has an unknown key: ${unknown[0]}`);
+    if (typeof entry.change_name !== 'string' || !KEBAB_CASE.test(entry.change_name)) throw new Error(`${label} needs a kebab-case change_name`);
+    if (names.has(entry.change_name)) throw new Error(`${label} repeats the change name ${entry.change_name}`);
+    names.add(entry.change_name);
+    if (typeof entry.document_file !== 'string' || !path.isAbsolute(entry.document_file)) throw new Error(`${label} needs an absolute document_file`);
+    if (typeof entry.hash !== 'string' || !/^[0-9a-f]{64}$/.test(entry.hash)) throw new Error(`${label} needs a sha256 hash`);
+    const text = fs.readFileSync(entry.document_file, 'utf8');
+    if (hashDocument(text) !== entry.hash) throw new Error(`the document file of ${entry.change_name} does not match its published hash`);
+    return { change_name: entry.change_name, text, hash: entry.hash };
+  });
+}
+
+/**
+ * Compare a published document set with the current one (both in set order). Different ordered
+ * names are `membership`. Otherwise each document is `unchanged` (same hash, or only whitespace or
+ * metadata-line differences), or has hunks with ids `<change-name>:h<n>`, judged by one change
+ * verdicts object over the hunks of the whole set (one comparison_hash).
+ */
+function compareSet(published, currentTexts, changeVerdicts) {
+  const current = currentTexts.map((text, index) => {
+    const name = changeNameOf(text);
+    if (!name) throw new Error(`document ${index + 1} has no "Change name:" line`);
+    return { change_name: name, text, hash: hashDocument(text) };
+  });
+  const publishedNames = published.map((entry) => entry.change_name);
+  const currentNames = current.map((entry) => entry.change_name);
+  if (JSON.stringify(publishedNames) !== JSON.stringify(currentNames)) {
+    return { result: 'membership', published_names: publishedNames, current_names: currentNames, documents: [], hunks: [], comparison_hash: comparisonHash([]) };
+  }
+  const perDocument = current.map((entry, index) => {
+    const before = published[index];
+    if (before.hash === entry.hash) return { change_name: entry.change_name, hunks: [] };
+    return { change_name: entry.change_name, hunks: diffDocuments(before.text, entry.text, `${entry.change_name}:`).hunks };
+  });
+  const hunks = perDocument.flatMap((entry) => entry.hunks);
+  const hash = comparisonHash(hunks);
+  const judged = hunks.length > 0 && changeVerdicts !== undefined && changeVerdicts !== null ? validateChangeVerdicts(changeVerdicts, hunks, hash) : null;
+  const documents = perDocument.map((entry) => {
+    let result = 'unchanged';
+    if (entry.hunks.length > 0) {
+      if (!judged) result = 'verdicts_required';
+      else if (entry.hunks.some((hunk) => judged.get(hunk.id) === 'content')) result = 'content';
+    }
+    return { change_name: entry.change_name, result };
+  });
+  const results = documents.map((entry) => entry.result);
+  const result = results.includes('content') ? 'content' : results.includes('verdicts_required') ? 'verdicts_required' : 'unchanged';
+  return { result, documents, hunks, comparison_hash: hash };
+}
+
+/** Read a change verdicts file (closed format); a file that is not JSON throws. */
+function readChangeVerdictsFile(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') throw error;
+    throw new Error(`the change verdicts file is not JSON: ${error.message}`);
+  }
+}
+
+/** The issue-URL recognition of the /sai-plan import: one complete https issue URL of a registered provider. */
+function recognizedIssueUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\/\S+$/.test(value)) return false;
+  const { REGISTRY_CANDIDATES } = require('./issue-import');
+  const registryPath = REGISTRY_CANDIDATES.find((candidate) => fs.existsSync(candidate));
+  if (!registryPath) return false;
+  try {
+    return require('./from-backlog').detect(value, JSON.parse(fs.readFileSync(registryPath, 'utf8'))).verdict === 'issue';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The /sai-plan hand-off of an exported document: `/sai-plan <url>` when its `Backlog origin:` is
+ * one recognized issue URL that is this change's own issue (with `slice`, the correspondence must
+ * list this change with exactly that issue; without it, the correspondence, when given, must not
+ * name another issue for this change); otherwise `/sai-plan` and the first three non-blank lines
+ * of the document, then `...`, for the user to replace with the whole document.
+ */
+function planHandoff(text, { correspondence = null, slice = false } = {}) {
+  const fields = documentFields(text);
+  const origin = fields.get('Change: Backlog origin') || null;
+  const name = fields.get('Change: Change name') || null;
+  let slices = null;
+  if (correspondence !== null) slices = require('./backlog-slice-identity').checkIdentity(correspondence).slices;
+  const own = slices && name ? slices.find((entry) => entry.change_name === name) : null;
+  let usable = origin !== null && recognizedIssueUrl(origin);
+  if (usable && slice) usable = Boolean(own) && own.issue === origin;
+  else if (usable && own) usable = own.issue === origin;
+  const { fenced } = require('./backlog-slice-identity');
+  const block = usable
+    ? fenced(`/sai-plan ${origin}`)
+    : fenced(['/sai-plan', ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
+  return { usable, origin, block };
 }
 
 /**
@@ -1581,6 +1825,88 @@ const ATTACH_EXAMPLE = JSON.stringify({
     slices: [{ change_name: 'add-export', issue: 'https://github.com/owner/repo/issues/8', depends_on: [] }],
   },
 }, null, 2);
+/** The amended variant of the compare example: a letter-case fix in Goal and a different word in Scope. */
+const COMPARE_AMENDED_EXAMPLE = DISPATCHABLE_EXAMPLE
+  .replace('Show the greeting in a banner.', 'Show the greeting in a Banner.')
+  .replace('- The banner shows the greeting text.', '- The banner shows the welcome text.');
+const COMPARE_EXAMPLE = compareDocuments(DISPATCHABLE_EXAMPLE, COMPARE_AMENDED_EXAMPLE);
+/** The change verdicts example of `compare --help`, for the comparison of COMPARE_EXAMPLE. */
+const CHANGE_VERDICTS_EXAMPLE = {
+  comparison_hash: COMPARE_EXAMPLE.comparison_hash,
+  verdicts: [{ hunk: 'h1', verdict: 'typographic' }, { hunk: 'h2', verdict: 'content' }],
+};
+const PUBLISHED_EXAMPLE_FILE = '/path/to/published/greeting-banner.md';
+/** The published file example of `compare-set --help`: the dispatchable example published as one document. */
+const PUBLISHED_EXAMPLE = { documents: [{ change_name: 'greeting-banner', document_file: PUBLISHED_EXAMPLE_FILE, hash: hashDocument(DISPATCHABLE_EXAMPLE) }] };
+const HANDOFF_ORIGIN_EXAMPLE = 'https://github.com/owner/repo/issues/8';
+/** The correspondence example of `plan-handoff --help`: the `correspondence` object to-backlog returns for a published set. */
+const CORRESPONDENCE_EXAMPLE = {
+  version: 1,
+  platform: 'github',
+  role: 'parent',
+  parent: 'https://github.com/owner/repo/issues/7',
+  slices: [{ change_name: 'greeting-banner', issue: HANDOFF_ORIGIN_EXAMPLE, depends_on: [] }],
+};
+
+const CHANGE_VERDICTS_NOTES = [
+  'Change verdicts file (closed format): one JSON object, every hunk id of the comparison judged exactly once:',
+  '    {"comparison_hash": "<the comparison_hash printed>", "verdicts": [{"hunk": "<hunk id>", "verdict": "typographic|content"}, ...]}',
+  '  typographic: spacing, letter case, punctuation, accents or diacritics, or the spelling of the same word. Anything that can change',
+  '  the meaning (a negation, a number, a name, a different word) is content. A missing or repeated hunk, an unknown hunk or key, another',
+  '  comparison_hash, or another verdict value is invalid: exit 1 with {ok: false, error}. The file is not read when there are no hunks.',
+];
+
+const COMPARE_NOTES = [
+  'Compares a stored document with its amended text field by field (the title, each section, each "## Change" line) and prints',
+  '  {ok: true, amend_kind, changed_fields, hunks, comparison_hash}, plus verdicts_required: true when amend_kind is null.',
+  'changed_fields: every field whose text is not identical. A field whose text differs only in whitespace (each run read as one space)',
+  '  has no hunk; the Backlog origin and Explore origin lines never have hunks. Every other difference is one hunk per run of differing',
+  '  words: {id: "h<n>", field, stored, amended, before, after} (before and after: up to 5 unchanged words of the stored text around it);',
+  '  ids count from h1 in field order, then position, and the same two texts give the same hunks. comparison_hash: the sha256 of the',
+  '  canonical JSON (sorted keys) of the hunks array.',
+  'amend_kind: metadata without hunks, or with every hunk judged typographic; content when any hunk is judged content; null when hunks',
+  '  exist and no --change-verdicts-file was given (judge each hunk, then run compare again with the verdicts file).',
+  ...CHANGE_VERDICTS_NOTES,
+  `  Example: with stored.md the dispatchable example of check --help, and amended.md the same text with Goal reading "Show the greeting`,
+  '  in a Banner." and Scope reading "- The banner shows the welcome text.", hunks reads:',
+  ...indent(compactJson({ hunks: COMPARE_EXAMPLE.hunks })),
+  '  and the change verdicts file reads:',
+  ...indent(compactJson(CHANGE_VERDICTS_EXAMPLE)),
+  'Exit 0 with ok: true (amend_kind null included); 1 on an invalid change verdicts file; 2 on a usage or I/O error.',
+];
+
+const COMPARE_SET_NOTES = [
+  'Compares a published document set with the current documents of the set, both in set order, and prints',
+  '  {ok: true, result, documents: [{change_name, result}], hunks, comparison_hash}.',
+  'Published file (closed format): one JSON object, the documents in publication order; each hash is the sha256 of its document file',
+  '  (line endings normalized, as hash prints it):',
+  ...indent(compactJson(PUBLISHED_EXAMPLE)),
+  '  A file whose content does not match its hash, a repeated or non-kebab-case change_name, a relative document_file, or an unknown',
+  '  key exits 1 with {ok: false, error}.',
+  'Each --document-file is one current document; its change name is read from its "Change name:" line.',
+  'result: membership when the ordered change names differ (published_names and current_names are added; no documents, no hunks);',
+  '  otherwise each document is unchanged (same hash, or no hunks) or has hunks as compare reports them, with ids "<change-name>:h<n>".',
+  '  One comparison_hash covers the hunks of the whole set, and one --change-verdicts-file judges them (same closed format as compare,',
+  '  the hunk being the prefixed id). A document is content when any of its hunks is judged content, unchanged when every one is',
+  '  typographic, and verdicts_required without verdicts. The set result is content when any document is content, verdicts_required',
+  '  when any document needs verdicts and none is content, unchanged otherwise.',
+  'Exit 0 with ok: true; 1 on an invalid published file, a hash mismatch, a document without a change name, or invalid verdicts; 2 on a usage or I/O error.',
+];
+
+const PLAN_HANDOFF_NOTES = [
+  'Prints the /sai-plan hand-off of an exported document: {ok: true, usable, origin, block}. origin: the document\'s Backlog origin, or null.',
+  'usable: the Backlog origin is one https issue URL of a registered provider (the recognition of the /sai-plan issue import), and',
+  '  without --slice the correspondence, when given, names no other issue for this change; with --slice the correspondence lists this',
+  '  change name with exactly that issue (no correspondence: not usable).',
+  'block, a fenced code block to print as is: usable reads /sai-plan <url> inside the fence; otherwise /sai-plan, the first 3 non-blank',
+  '  lines of the document, and a "..." line, a placeholder for the whole document. The fence is longer than any backtick run inside.',
+  'Correspondence file: the correspondence object to-backlog returns ({version, platform, role, parent, slices: [{change_name, issue,',
+  '  depends_on}]}), checked as to-backlog checks it; an invalid one exits 1 with {ok: false, error}. Example:',
+  ...indent(compactJson(CORRESPONDENCE_EXAMPLE)),
+  `  With it, a document named greeting-banner whose Backlog origin is ${HANDOFF_ORIGIN_EXAMPLE} is usable under --slice.`,
+  'Exit 0 with ok: true; 1 on an invalid correspondence file; 2 on a usage or I/O error.',
+];
+
 const USAGE = {
   subcommands: {
     check: {
@@ -1616,11 +1942,28 @@ const USAGE = {
       required: ['--document-file', '--document-hash'],
     },
     compare: {
-      usage: [`${CD} compare --stored-file <path> --document-file <path>`],
-      notes: ['Reports whether the amended document differs from the stored one in content or in metadata only.'],
-      examples: [`${CD} compare --stored-file stored.md --document-file amended.md`],
-      flags: { '--stored-file': true, '--document-file': true, '--json': false },
+      usage: [`${CD} compare --stored-file <path> --document-file <path> [--change-verdicts-file <path>]`],
+      notes: COMPARE_NOTES,
+      examples: [`${CD} compare --stored-file stored.md --document-file amended.md`, `${CD} compare --stored-file stored.md --document-file amended.md --change-verdicts-file change-verdicts.json`],
+      flags: { '--stored-file': true, '--document-file': true, '--change-verdicts-file': { once: true }, '--json': false },
       required: ['--stored-file', '--document-file'],
+    },
+    'compare-set': {
+      usage: [`${CD} compare-set --published-file <path> --document-file <path> [--document-file <path> ...] [--change-verdicts-file <path>]`],
+      notes: COMPARE_SET_NOTES,
+      examples: [
+        `${CD} compare-set --published-file published.json --document-file first-slice.md --document-file second-slice.md`,
+        `${CD} compare-set --published-file published.json --document-file document.md --change-verdicts-file change-verdicts.json`,
+      ],
+      flags: { '--published-file': { once: true }, '--document-file': { repeat: true }, '--change-verdicts-file': { once: true }, '--json': false },
+      required: ['--published-file', '--document-file'],
+    },
+    'plan-handoff': {
+      usage: [`${CD} plan-handoff --document-file <path> [--correspondence-file <path>] [--slice]`],
+      notes: PLAN_HANDOFF_NOTES,
+      examples: [`${CD} plan-handoff --document-file document.md`, `${CD} plan-handoff --document-file document.md --correspondence-file correspondence.json --slice`],
+      flags: { '--document-file': { once: true }, '--correspondence-file': { once: true }, '--slice': false, '--json': false },
+      required: ['--document-file'],
     },
     sections: {
       usage: [`${CD} sections [--origin <issue-url>] [--input-file <path>]`],
@@ -1686,7 +2029,7 @@ function usage() {
 }
 
 const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
-  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd'];
+  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd', '--change-verdicts-file', '--published-file', '--correspondence-file'];
 
 function parseArgs(argv) {
   // `pairedVerdicts[i]` is the verdicts file that follows the i-th --document-file (check-set); `orphanVerdicts` marks one with no document before it.
@@ -1813,7 +2156,31 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     }
     if (opts.command === 'compare') {
       if (!opts['stored-file'] || opts.documents.length !== 1) throw Object.assign(new Error('compare requires --stored-file and --document-file'), { usage: true });
-      emit(Object.assign({ ok: true }, compareDocuments(readDocument(opts['stored-file']), readDocument(opts.documents[0]))));
+      const verdicts = opts['change-verdicts-file'] ? readChangeVerdictsFile(opts['change-verdicts-file']) : undefined;
+      const result = compareDocuments(readDocument(opts['stored-file']), readDocument(opts.documents[0]), verdicts);
+      emit(Object.assign({ ok: true }, result, result.amend_kind === null ? { verdicts_required: true } : {}));
+      return 0;
+    }
+    if (opts.command === 'compare-set') {
+      if (!opts['published-file'] || opts.documents.length === 0) throw Object.assign(new Error('compare-set requires --published-file and at least one --document-file'), { usage: true });
+      const published = readPublishedFile(opts['published-file']);
+      const texts = opts.documents.map(readDocument);
+      const verdicts = opts['change-verdicts-file'] ? readChangeVerdictsFile(opts['change-verdicts-file']) : undefined;
+      emit(Object.assign({ ok: true }, compareSet(published, texts, verdicts)));
+      return 0;
+    }
+    if (opts.command === 'plan-handoff') {
+      const text = readDocument(single());
+      let correspondence = null;
+      if (opts['correspondence-file']) {
+        try {
+          correspondence = JSON.parse(fs.readFileSync(opts['correspondence-file'], 'utf8'));
+        } catch (error) {
+          if (error.code === 'ENOENT') throw error;
+          throw new Error(`the correspondence file is not JSON: ${error.message}`);
+        }
+      }
+      emit(Object.assign({ ok: true }, planHandoff(text, { correspondence, slice: opts.slice })));
       return 0;
     }
     if (opts.command === 'sections') {
@@ -1866,14 +2233,14 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
       process.stderr.write(`${error.message}\n`);
       return 2;
     }
-    if (['verify-file', 'compare', 'attach-origin', 'set-origin'].includes(opts.command)) {
+    if (['verify-file', 'compare', 'compare-set', 'plan-handoff', 'attach-origin', 'set-origin'].includes(opts.command)) {
       emit({ ok: false, error: error.message });
       return 1;
     }
     process.stderr.write(`${error.message}\n`);
     return 2;
   }
-  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "compare", "sections", "compose", "split", "set-origin" or "attach-origin" required.\n${usage()}\n`);
+  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin" or "attach-origin" required.\n${usage()}\n`);
   return 2;
 }
 
@@ -1929,6 +2296,20 @@ module.exports = {
   documentShape,
   verifyDocumentFile,
   compareDocuments,
+  diffDocuments,
+  validateChangeVerdicts,
+  compareSet,
+  changeNameOf,
+  readPublishedFile,
+  planHandoff,
+  comparisonHash,
+  CHANGE_VERDICT_VALUES,
+  COMPARE_AMENDED_EXAMPLE,
+  CHANGE_VERDICTS_EXAMPLE,
+  PUBLISHED_EXAMPLE,
+  PUBLISHED_EXAMPLE_FILE,
+  CORRESPONDENCE_EXAMPLE,
+  HANDOFF_ORIGIN_EXAMPLE,
   splitDocument,
   readSet,
   setChangeLine,
