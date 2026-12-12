@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 166.3k; with every on-demand file: 328.4k. |
+| Size | Always loaded: 166.0k; with every on-demand file: 328.0k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -20,11 +20,11 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 76.9k; with every on-demand file: 82.2k.
+**Prompts:** Always loaded: 76.6k; with every on-demand file: 81.9k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["direct-build-coordinator.md (66.5k) › § Start"]
+    subgraph ST["direct-build-coordinator.md (66.2k) › § Start"]
         N{"<b>1.</b> New slice or<br/>intent=resume-direct-build?"}
         N -->|new| INIT["<b>1.</b> Init run state, counters = 0"]
         INIT --> V{"<b>2.</b> Document file matches hash?"}
@@ -51,7 +51,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 66.5k; with every on-demand file: 66.5k.
+**Prompts:** Always loaded: 66.2k; with every on-demand file: 66.2k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -59,10 +59,10 @@ a hand-over.
 
 ```mermaid
 flowchart TD
-    subgraph RUN["direct-build-coordinator.md (66.5k) › § The run"]
+    subgraph RUN["direct-build-coordinator.md (66.2k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>backlog-implementation-start → base_sha, slice_snapshot<br/>→ sai-direct-build-worker"]
         S1 --> S2["<b>2. Functional review</b><br/>not run on this route"]
-        S2 --> G>"🔗 <b>2b. Suite gate › ¶ Command · ¶ Test set · ¶ Suite run</b><br/>test-select.js via budget-executor"]
+        S2 --> G>"<b>2b. Suite gate › ¶ Command · ¶ Test set · ¶ Suite run</b><br/>test-select.js"]
         G -->|"none: no test suite"| S3
         G -->|"<b>¶ Green</b>"| S3
         G -->|failures| CLS{"<b>¶ Classification</b><br/>flaky / pre-existing / new?"}
@@ -88,11 +88,11 @@ flowchart TD
         S7 --> S7B{"<b>7b. Prepare-time coverage check</b><br/>uncovered empty?"}
         S7B -->|no| FM2["Obstacle: no execute order"]
         S7B -->|yes| S8["🔗 <b>8. Archive execution</b><br/>sai-archive-worker: sync, move, stage"]
-        S8 --> SQ["🔗 <b>¶ Final commit (squash)</b><br/>1. squash_from · 2. foreign index aside · 3. reset --soft base_sha<br/>4. message by archive worker · 5. git commit via budget-executor"]
+        S8 --> SQ["<b>¶ Final commit (squash)</b><br/>1. squash_from · 2. foreign index aside · 3. reset --soft base_sha<br/>4. message by archive worker · 5. git commit"]
         SQ --> CF>"<b>¶ Closing footer</b><br/>archive-plan.js footer"]
     end
     CF --> CL
-    subgraph CLOSE["direct-build-coordinator.md (66.5k) › § Close"]
+    subgraph CLOSE["direct-build-coordinator.md (66.2k) › § Close"]
         CL["<b>¶ Run state</b>: store close"] --> TEL["<b>¶ Change telemetry</b>"] --> PUB{"<b>¶ Publication</b><br/>set answer = yes?"}
         PUB --> REP["Dispose workers → report:<br/>What you need to know · Next step · Execution details"]
     end
@@ -152,14 +152,13 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 114.1k; with every on-demand file: 114.1k.
+**Prompts:** Always loaded: 113.3k; with every on-demand file: 113.3k.
 
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (66.5k)
+    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (66.2k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.4k)
-        participant X as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.8k)
         participant E as sai-expert-worker<br/>expert/worker.md (9.2k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.6k)
@@ -168,8 +167,7 @@ sequenceDiagram
     I-->>C: event: ready
     C->>I: --direct-build + document ref
     I-->>C: report ref (changed_files)
-    C->>X: suite gate commands
-    X-->>C: results
+    C->>C: suite gate commands · results
     opt new failures (≤ 3 rounds)
         C->>I: ordered finding list
         I-->>C: report ref
@@ -186,7 +184,7 @@ sequenceDiagram
     A-->>C: staged paths
     C->>A: --archive-commit-message
     A-->>C: message
-    C->>X: git commit -F -
+    C->>C: git commit -F -
 ```
 
 Every worker stretch runs inside a **no-commit guard window**
@@ -202,13 +200,13 @@ agreed content) escalates at once. A non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.3k; with every on-demand file: 328.4k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 166.0k; with every on-demand file: 328.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 328.0k chars
-sai/commands/explore/direct-build-coordinator.md  (66.5k)
+graph: 1 entries, 38 nodes, 22 conditional, 3 skills, 0 unresolved, 327.6k chars
+sai/commands/explore/direct-build-coordinator.md  (66.2k)
   sai/policies/public-chat.md  (7.0k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -232,7 +230,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
   sai/policies/slice-path-scope.md  (3.9k)
   sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
   ? sai/policies/tool-results.md  (3.0k)
-  ? sai/policies/test-execution.md  (15.4k)
+  ? sai/policies/test-execution.md  (15.3k)
   ? sai/policies/implementation-closing-report.md  (4.5k)
   ? sai/commands/explore/direct-build-resume.md  (5.3k)
   ? sai/policies/expert.md  (27.3k)
@@ -253,7 +251,7 @@ sai/commands/explore/direct-build-coordinator.md  (66.5k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-coordinator.md (66.5k)<br/>Direct Build run"]
+    N0["commands/explore/direct-build-coordinator.md (66.2k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -280,7 +278,7 @@ flowchart LR
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["policies/worker-report-budget.md (5.3k)<br/>explorer, executor, subagent reports"]
         N23["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N24["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N24["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N25["policies/implementation-closing-report.md (4.5k)<br/>closing report format"]
         N26["commands/explore/direct-build-resume.md (5.3k)<br/>resume a parked slice"]
         N27["policies/expert.md (27.3k)<br/>expert checkpoint"]

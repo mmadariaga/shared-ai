@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 181.6k; with every on-demand file: 312.4k. |
+| Size | Always loaded: 181.2k; with every on-demand file: 312.0k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -59,12 +59,12 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 74.2k; with every on-demand file: 83.9k.
+**Prompts:** Always loaded: 74.0k; with every on-demand file: 83.7k.
 
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (21.6k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.6k)<br/>with --expert no"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.3k)<br/>with --expert no"]]
         S1 -->|"failed / stopped / blocked"| ENDB["Print its report, no closing line"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, no checkpoint?"}
     end
@@ -153,7 +153,7 @@ verification ends.
 ```mermaid
 flowchart TD
     subgraph FV["coordinator.md (21.6k) › § Final verification and final commit"]
-        F1["🔗 1. Final verification (I4)<br/>full suite once (skip rule E2) via budget-executor ·<br/>openspec validate · check-delta-headers"]
+        F1["1. Final verification (I4)<br/>full suite once (skip rule E2) ·<br/>openspec validate · check-delta-headers"]
         F1 -->|"fails, answer auto or ask"| F2["🔗 2. Expert correction on failure<br/>sai-expert-worker, ≤ 3 rounds<br/>(¶ Verification failure)"]
         F1 -->|"fails, answer no (no expert)"| F3
         F2 -->|passes| F4
@@ -187,25 +187,25 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 181.6k; with every on-demand file: 312.4k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 181.2k; with every on-demand file: 312.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 16 conditional, 4 skills, 0 unresolved, 312.2k chars
+graph: 1 entries, 34 nodes, 16 conditional, 4 skills, 0 unresolved, 311.9k chars
 sai/commands/build/coordinator.md  (21.6k)
   sai/policies/public-chat.md  (7.0k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/finding-state.md  (3.5k)
-  sai/commands/implement/coordinator.md  (52.6k)
+  sai/commands/implement/coordinator.md  (52.3k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
     [skill] budget-executor
     [skill] budget-explorer
     sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/test-execution.md  (15.4k)
+    sai/policies/test-execution.md  (15.3k)
     sai/policies/incremental-review.md  (4.7k)
     sai/policies/stage-machine-steps.md  (5.6k)
       sai/policies/stage-machine.md  (12.5k)
@@ -241,14 +241,14 @@ flowchart LR
         N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N4["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N5["🔗 commands/implement/coordinator.md (52.6k)<br/>implement segment"]
+        N5["🔗 commands/implement/coordinator.md (52.3k)<br/>implement segment"]
         N6["policies/remember.md (2.8k)<br/>standing session rules"]
         N7["🔗 token-efficient-languages skill"]
         N8["🔗 safe-operations skill"]
         N9["🔗 budget-executor skill"]
         N10["🔗 budget-explorer skill"]
         N11["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N12["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N12["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N13["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
         N14["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N15["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]

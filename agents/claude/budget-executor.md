@@ -1,6 +1,6 @@
 ---
 name: budget-executor
-description: Execute-only command runner. Runs the named commands, or the narrowest one for a stated goal (tests, builds, linters), and returns a low-output report of exit codes and failures. Fixes stay with the caller.
+description: Execute-only command runner on a cheap model. Runs the named commands, or the narrowest one for a stated goal (tests, builds, linters, git), and returns a low-output report of exit codes and failures. Use it for verbose CLI commands whose output you need only as a result or a small subset; run short commands on your own shell when you need their full output. Fixes stay with the caller.
 model: haiku
 effort: medium
 tools: {{capabilityTools}}

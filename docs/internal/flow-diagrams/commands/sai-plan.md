@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 108.6k; with every on-demand file: 294.8k. |
+| Size | Always loaded: 108.6k; with every on-demand file: 294.7k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -22,7 +22,7 @@ only the standalone command does.
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 21.6k; with every on-demand file: 28.1k.
+**Prompts:** Always loaded: 21.6k; with every on-demand file: 28.0k.
 
 ```mermaid
 flowchart TD
@@ -115,7 +115,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 66.5k; with every on-demand file: 66.5k.
+**Prompts:** Always loaded: 66.4k; with every on-demand file: 66.4k.
 
 The run itself is the coordinator's, identical in both modes:
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage).
@@ -175,12 +175,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 108.6k; with every on-demand file: 294.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 108.6k; with every on-demand file: 294.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 23 conditional, 4 skills, 0 unresolved, 294.8k chars
+graph: 1 entries, 29 nodes, 23 conditional, 4 skills, 0 unresolved, 294.7k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (20.9k)
@@ -209,7 +209,7 @@ commands/sai-plan.md  (0.7k)
       ? sai/policies/issue-format.md  (23.8k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
       ? sai/policies/block-hygiene-judgment.md  (3.9k)
-    ? sai/commands/design/coordinator.md  (15.5k)
+    ? sai/commands/design/coordinator.md  (15.4k)
       ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
     ? sai/policies/change-telemetry.md  (15.6k)
@@ -249,7 +249,7 @@ flowchart LR
         N25["policies/issue-format.md (23.8k)<br/>change document format"]
         N26["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N27["policies/block-hygiene-judgment.md (3.9k)<br/>flagged-line verdicts"]
-        N28["🔗 commands/design/coordinator.md (15.5k)<br/>design segment"]
+        N28["🔗 commands/design/coordinator.md (15.4k)<br/>design segment"]
         N29["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N30["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
         N31["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]

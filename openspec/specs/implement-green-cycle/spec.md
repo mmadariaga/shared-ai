@@ -26,7 +26,7 @@ The implement coordinator SHALL run the OpenSpec prerequisite check first, SHALL
 
 ### Requirement: Implement checks that the plan tests are still red
 
-Before the first step, after recording the dirty baseline and without running any baseline suite, the coordinator SHALL run each unclosed step's `**Test Command**` through the executor and SHALL check that every plan test is still red by assertion and every `[regression guard]` passes. A test that now fails to compile, or already passes without being a guard, SHALL be the obstacle `plan-tests`, whose approach is the fix RED realigning the test to the spec, recorded as a deviation. Every plan test SHALL be green at Close.
+Before the first step, after recording the dirty baseline and without running any baseline suite, the coordinator SHALL run each unclosed step's `**Test Command**` and SHALL check that every plan test is still red by assertion and every `[regression guard]` passes. A test that now fails to compile, or already passes without being a guard, SHALL be the obstacle `plan-tests`, whose approach is the fix RED realigning the test to the spec, recorded as a deviation. Every plan test SHALL be green at Close.
 
 #### Scenario: The branch changed after the plan
 
@@ -37,7 +37,7 @@ Before the first step, after recording the dirty baseline and without running an
 
 Each step SHALL be one GREEN, review, and commit cycle, normally one `## Step N` of `tasks.md`. Its brief SHALL carry the goal, the task ids, the step's scenarios, the step's tests and `**Test Command**` or its closure criterion, `**Files Affected**`, and `**What Changes**`, the `path :: signature` entries of `design.md` `## Target State` that the step's tests exercise or that its files touch, the spec files the step's scenarios belong to, and the production paths GREEN may write: for a step with tests, the paths of those `path :: signature` entries and any other production file the step's behavior needs; for a step without tests, its `**Files Affected**`. The brief SHALL never name a test path among the writable paths and SHALL carry no `## Required Documentation` entries. GREEN SHALL be closed when the step's own `**Test Command**` and the tests that the test selection adds for the files the step changed (or the full suite, when the selection cannot be trusted) pass, and no test file and no stub signature the tests depend on changed since the step began; a selected test that `tasks.md` lists under a later step MAY stay red or turn green early. The coordinator SHALL NOT run the tests of every earlier step as a separate rule. A step with a closure criterion SHALL be closed when the review confirms the criterion holds. The run SHALL end with every test of the change green.
 
-A verification-only step, one whose `**Files Affected**` holds only the `None` sentinel (`None — no files affected`), SHALL be an exception to that cycle: the coordinator SHALL check it and close it with no GREEN dispatch, running or reading what its `**Closure criterion**` names, itself or through the executor, and SHALL commit it like any other step. A criterion that does not hold SHALL be an obstacle of the step with its budget of 3 attempts, and the coordinator SHALL correct the criterion itself only when the evidence shows the criterion is wrong, recording the correction as a deviation.
+A verification-only step, one whose `**Files Affected**` holds only the `None` sentinel (`None — no files affected`), SHALL be an exception to that cycle: the coordinator SHALL check it and close it with no GREEN dispatch, running or reading what its `**Closure criterion**` names, and SHALL commit it like any other step. A criterion that does not hold SHALL be an obstacle of the step with its budget of 3 attempts, and the coordinator SHALL correct the criterion itself only when the evidence shows the criterion is wrong, recording the correction as a deviation.
 
 #### Scenario: Earlier tests stay green
 
@@ -62,7 +62,7 @@ A verification-only step, one whose `**Files Affected**` holds only the `None` s
 #### Scenario: A verification-only step closes without GREEN
 
 - **WHEN** a step's `**Files Affected**` holds only `None — no files affected`
-- **THEN** the coordinator checks its `**Closure criterion**` itself, creates no GREEN worker for it, and commits the step with its `**Verified**` field like any other closed step
+- **THEN** the coordinator checks its `**Closure criterion**`, creates no GREEN worker for it, and commits the step with its `**Verified**` field like any other closed step
 
 #### Scenario: A verification-only criterion does not hold
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 110.0k; with every on-demand file: 184.4k. |
+| Size | Always loaded: 109.9k; with every on-demand file: 184.3k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -112,7 +112,7 @@ several, all with the same worker.
 
 ## 3. Final
 
-**Prompts:** Always loaded: 50.7k; with every on-demand file: 50.7k.
+**Prompts:** Always loaded: 50.6k; with every on-demand file: 50.6k.
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ flowchart TD
         F1>"1. Final-tree review<br/>diff vs source over every touched file ·<br/>merge.js duplicates → final-review.md"]
         F1 -->|findings| FC["🔗 Active step: final-correction → sai-merge-worker<br/>merge.js correction → resolve with the snapshot"]
         FC --> F1
-        F1 --> F2>"2. Verify<br/>test-execution.md (15.4k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
+        F1 --> F2>"2. Verify<br/>test-execution.md (15.3k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
         F2 -->|"new failure"| TC["🔗 Active step: test-correction → sai-merge-worker<br/>merge.js correction → resolve · verify again"]
         TC --> F2
         F2 --> FS{"classify conflicted files:<br/>production or build?"}
@@ -200,7 +200,7 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.0k; with every on-demand file: 184.4k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 109.9k; with every on-demand file: 184.3k.
 
 Raw `fetch.js` output:
 
@@ -217,7 +217,7 @@ commands/sai-merge.md  (0.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/incremental-review.md  (4.7k)
-    sai/policies/test-execution.md  (15.4k)
+    sai/policies/test-execution.md  (15.3k)
     sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
@@ -245,7 +245,7 @@ flowchart LR
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
-        N11["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N11["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N12["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N18["commands/merge/mechanics.md (15.5k)<br/>merge.js evidence"]
     end

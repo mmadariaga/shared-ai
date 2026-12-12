@@ -13,10 +13,10 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 203510, opencode: 205202 }],
-  ['implement/coordinator.md', null, { claude: 181876, opencode: 183568 }],
-  ['review/coordinator.md', null, { claude: 109869, opencode: 111574 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 183686, opencode: 186936 }],
+  ['build/coordinator.md', null, { claude: 203203, opencode: 204895 }],
+  ['implement/coordinator.md', null, { claude: 181569, opencode: 183261 }],
+  ['review/coordinator.md', null, { claude: 109876, opencode: 111581 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 183375, opencode: 186625 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 54959, opencode: 55100 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 54121, opencode: 54262 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 57281, opencode: 57585 }],

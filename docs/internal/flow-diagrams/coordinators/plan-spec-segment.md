@@ -16,7 +16,7 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 11.6k; with every on-demand file: 11.6k.
+**Prompts:** Always loaded: 11.5k; with every on-demand file: 11.5k.
 
 ```mermaid
 flowchart TD
@@ -54,7 +54,7 @@ flowchart TD
 
 > **Links:** [plan segment cycle](plan-cycle.md) ·
 > [sai-1-spec-proposal-worker](../workers/sai-1-spec-proposal-worker.md) ·
-> [budget-executor](../workers/budget-executor.md) (checks)
+> [budget-executor](../workers/budget-executor.md)
 
 ## Load tree
 
