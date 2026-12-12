@@ -112,12 +112,12 @@
     "effort": "medium"
   },
   "utility:sai-retire-docs": {
-    "model": "haiku",
-    "effort": "high"
+    "model": "opus",
+    "effort": "medium"
   },
   "utility:sai-retrospective": {
-    "model": "haiku",
-    "effort": "high"
+    "model": "opus",
+    "effort": "medium"
   },
   "utility:sai-status": {
     "model": "haiku",

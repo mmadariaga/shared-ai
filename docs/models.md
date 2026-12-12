@@ -32,14 +32,14 @@ Choose the `/sai-plan` and design-worker models for planning quality and the
 corrections to the plan. GREEN needs to follow the resulting contracts. These
 roles do not imply a strict capability ranking: Claude Code's defaults use
 Haiku/high for `/sai-plan`, `/sai-build`, and the design worker, and Opus/medium
-for the expert worker. Validate a model mix on your project
-rather than treating model families and effort levels as one ordered scale.
+for the expert worker, `/sai-retire-docs`, and `/sai-retrospective`. Validate a
+model mix on your project rather than treating model families and effort levels
+as one ordered scale.
 
-The recommended setup puts low-cost models on every role and an advanced model only
-on `sai-expert-worker`, the expert agent that takes ownership of
-the result at the end of explore, plan, and build (see the
-[cost strategy](../README.md#cheap-draft-expert-agent)). The distributed
-`[sai-default]-` presets and the shipped defaults of both harnesses follow it.
+The [cost strategy](../README.md#cheap-draft-expert-agent) uses low-cost
+models for routine roles and a stronger model for the expert worker that
+reviews the result of explore, plan, and build. Claude Code also uses a
+stronger model for the two utilities named above.
 
 ## Full opencode defaults
 
@@ -85,13 +85,13 @@ the result at the end of explore, plan, and build (see the
       UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
-Claude Code's shipped defaults are the values of the `[sai-default]-Claude.json`
-preset: Haiku for every command and worker, at medium effort for the light roles
-(budget agents, the build RED worker, commit and archive, status and
-worktree utilities) and high effort for the rest, and Opus at medium effort for
-the expert worker. These are starting points, not a guarantee
-for every project; test alternatives on your own work before switching the whole
-pipeline.
+Claude Code's shipped defaults match the `[sai-default]-Claude.json` preset.
+The expert worker, `/sai-retire-docs`, and `/sai-retrospective` use Opus at
+medium effort. The other preset roles use Haiku: medium effort for the
+budget agents, the build RED worker, commit and archive commands and workers,
+and status and worktree utilities; high effort otherwise.
+These are starting points, not a guarantee for every project; test alternatives
+on your own work before switching the whole pipeline.
 
 ## Keeping your configuration
 

@@ -38,8 +38,8 @@ const preset = {
   'worker:sai-merge-worker': { model: 'haiku', effort: 'high' },
   'command:sai-commit': { model: 'haiku', effort: 'medium' },
   'worker:sai-commit-worker': { model: 'haiku', effort: 'medium' },
-  'utility:sai-retire-docs': { model: 'haiku', effort: 'high' },
-  'utility:sai-retrospective': { model: 'haiku', effort: 'high' },
+  'utility:sai-retire-docs': { model: 'opus', effort: 'medium' },
+  'utility:sai-retrospective': { model: 'opus', effort: 'medium' },
   'utility:sai-status': { model: 'haiku', effort: 'medium' },
   'utility:sai-worktree': { model: 'haiku', effort: 'medium' },
 };
@@ -105,6 +105,13 @@ test('all 32 pinned Claude shipped roles carry their default model and effort', 
   assert.deepEqual(counts, { agent: 3, command: 9, worker: 16, utility: 4 });
   for (const name of ['to-pr', 'to-backlog', 'from-backlog', 'from-next-backlog-item']) {
     assert.ok(!Object.hasOwn(preset, `command:${name}`));
+  }
+});
+
+test('the distributed Claude preset matches the pinned defaults for retire-docs and retrospective', () => {
+  const distributed = require('../sai/presets/claude/[sai-default]-Claude.json');
+  for (const role of ['utility:sai-retire-docs', 'utility:sai-retrospective']) {
+    assert.deepEqual(distributed[role], preset[role], role);
   }
 });
 

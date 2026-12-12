@@ -1,8 +1,8 @@
 ---
 description: Read-only retrospective on historical SAI command executions — collects the matching sessions and their principal workers, then discusses runtime errors, instruction drift, and improvements. Writes nothing.
 argument-hint: "<session-id|sai-command> [--paths \"<p1>,<p2>\"] [--limit <N>]"
-model: haiku
-effort: high
+model: opus
+effort: medium
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
