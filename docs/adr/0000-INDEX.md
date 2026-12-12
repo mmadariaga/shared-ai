@@ -348,6 +348,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0146b — Command-owned files live in their consuming command's directory](./0146b-command-owned-files-live-in-their-consuming-command-directory.md) — Supersedes 0003, Refs 0004, Refs 0138, Refs ddr:0123b, Refs ddr:0149
 - [0211 — Per-harness cache warming settings](./0211-per-harness-cache-warming-settings.md)
 - [0257 — Install Claude Code commands per project only](./0257-install-claude-code-commands-per-project.md) — Refs 0084, Refs 0057
+- [0264 — Managed-content retirement gate for installed files](./0264-managed-content-retirement-gate-for-installed-files.md) — Refs 0134, Refs 0138
 
 ### Harness wrappers & the shared instruction layer
 

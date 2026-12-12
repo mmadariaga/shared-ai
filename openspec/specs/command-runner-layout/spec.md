@@ -50,11 +50,11 @@ When newly introduced root protocol files and command-card sources under the new
 
 ### Requirement: Deterministic two-harness projection
 
-The manifest SHALL describe command-card and adapter sources for both supported harnesses. Expansion, installation, doctor, and uninstall SHALL consume that inventory with collision checks and harness isolation. Commands SHALL use customizable-copy and managed agents tunable-seed, preserving current tuning and exact user suffixes during managed refresh. Doctor SHALL ignore tuning and suffixes for managed identity; guarded uninstall SHALL retain custom suffixes and other body changes. Exact retired-path installation cleanup SHALL be independent of historical hashes and SHALL NOT migrate old settings; doctor and guarded uninstall SHALL retain historical recognition.
+The manifest SHALL describe command-card and adapter sources for both supported harnesses. Expansion, installation, doctor, and uninstall SHALL consume that inventory with collision checks and harness isolation. Commands SHALL use customizable-copy and managed agents tunable-seed, preserving current tuning and exact user suffixes during managed refresh. Doctor SHALL ignore tuning and suffixes for managed identity; guarded uninstall SHALL retain custom suffixes and other body changes. Exact retired-path installation cleanup SHALL delete a regular file only when its content matches a managed variant and SHALL unlink a destination file symlink without touching its target; an unrecognized regular copy SHALL be preserved. Doctor and guarded uninstall SHALL retain historical recognition.
 
 #### Scenario: relocation is reflected by every inventory consumer
 - **WHEN** install, doctor, or uninstall evaluates the relocated idea-list render binding
-- **THEN** all derive active and retired paths from the manifest; installation deletes exact retired files without hash gating while doctor and guarded uninstall retain their respective protections
+- **THEN** all derive active and retired paths from the manifest; installation deletes recognized retired files and preserves unrecognized ones, while doctor and guarded uninstall retain their respective protections
 
 #### Scenario: Fresh installation projects the new layout
 - **WHEN** a supported harness is installed from the manifest

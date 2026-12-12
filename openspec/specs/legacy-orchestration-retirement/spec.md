@@ -63,15 +63,15 @@ The source tree SHALL NOT contain `sai/adapters/claude/boot.md`, `sai/adapters/o
 
 ### Requirement: Retired files leave installs through retirement entries
 
-The manifest SHALL project none of the deleted files and SHALL retain retirement entries with historical hashes for deleted installed command bootstraps, boot adapters, orchestration contracts, and recovery policies. Rendered, never-installed worker-template.md bindings SHALL need no retirement entry. Installation and project refresh SHALL delete every exact retired regular file or file symlink including edited copies without hash matching or migration. Directories and linked parent directories SHALL be skipped. Doctor SHALL remain read-only and guarded uninstall SHALL retain historical recognition and modified-file protection.
+The manifest SHALL project none of the deleted files and SHALL retain retirement entries with historical hashes for deleted installed command bootstraps, boot adapters, orchestration contracts, and recovery policies. Rendered, never-installed worker-template.md bindings SHALL need no retirement entry. Installation and project refresh SHALL delete an exact retired regular file only when its content matches a managed variant of the record, and SHALL unlink an exact retired file symlink without touching its target; an unrecognized regular retired copy SHALL be preserved with a notice. Linked parent directories below the harness root SHALL be traversed, and a destination that is a directory or other non-regular, non-link entry SHALL be skipped. Doctor SHALL remain read-only and guarded uninstall SHALL retain historical recognition and modified-file protection.
 
 #### Scenario: An upgrade removes managed retired copies
 - **WHEN** upgrade installation finds an unmodified retired file on either supported harness
-- **THEN** it deletes the exact retired file without requiring a matching historical hash
+- **THEN** it deletes the exact retired file without migration
 
 #### Scenario: A customized retired copy stays
-- **WHEN** upgrade installation finds a customized declared retired regular file
-- **THEN** it deletes that exact file without migration; guarded uninstall remains the operation preserving unrecognized customized copies
+- **WHEN** upgrade installation finds a customized declared retired regular file whose content matches no managed variant
+- **THEN** it preserves that exact file with a notice; guarded uninstall remains the operation preserving unrecognized customized copies
 
 #### Scenario: A fresh install carries no retired file
 - **WHEN** a fresh install runs on Claude Code or opencode
