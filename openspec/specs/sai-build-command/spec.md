@@ -73,7 +73,7 @@ Re-entry after interruption or partial fixing SHALL start at the implementation 
 
 ### Requirement: Build keeps the implement stops and worker isolation
 
-Build SHALL preserve the implementation segment's escalation stops, its three-attempt obstacle budgets, RED blindness to GREEN, and GREEN's test-file prohibition. It SHALL dispatch only the existing RED and GREEN workers, the review worker in build patch mode, and the adversarial expert reviewer, and SHALL add no build worker or matrix entry.
+Build SHALL preserve the implementation segment's escalation stops, its three-attempt obstacle budgets, RED blindness to GREEN, and GREEN's test-file prohibition. It SHALL dispatch only the existing RED and GREEN workers, the review worker in build patch mode, and the expert worker, and SHALL add no build worker or matrix entry.
 
 #### Scenario: Non-removable stop prevents completion
 - **WHEN** a segment reaches a retained stop

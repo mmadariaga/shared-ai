@@ -58,7 +58,7 @@ Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 5 conditional, 0 skills, 0 unresolved, 94.6k chars
+graph: 1 entries, 13 nodes, 5 conditional, 0 skills, 0 unresolved, 94.5k chars
 sai/commands/commit/worker.md  (2.9k)
   sai/policies/verified-precondition-handback.md  (1.8k)
   sai/policies/public-chat.md  (7.1k)

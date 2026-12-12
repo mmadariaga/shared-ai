@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 182.3k; with every on-demand file: 313.3k. |
+| Size | Always loaded: 182.1k; with every on-demand file: 312.7k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-review-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -21,7 +21,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
-**Prompts:** Always loaded: 21.7k; with every on-demand file: 21.7k.
+**Prompts:** Always loaded: 21.6k; with every on-demand file: 21.6k.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
@@ -29,7 +29,7 @@ fields survive a fresh start of that run: `build_base`, `build_head`,
 
 ```mermaid
 flowchart TD
-    subgraph BS["coordinator.md (21.7k) › § Build state"]
+    subgraph BS["coordinator.md (21.6k) › § Build state"]
         R[("1. Read<br/>between segment Start 4 and 5")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
@@ -59,22 +59,22 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 74.2k; with every on-demand file: 84.0k.
+**Prompts:** Always loaded: 74.2k; with every on-demand file: 83.9k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (21.7k) › § Segments"]
+    subgraph SEGS["coordinator.md (21.6k) › § Segments"]
         S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.6k)<br/>with --expert-review no"]]
         S1 -->|"failed / stopped / blocked"| ENDB["Print its report, no closing line"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, no checkpoint?"}
     end
     S2 -.->|yes| XS
-    subgraph EXP["build/expert-review-checkpoint.md (9.8k)"]
+    subgraph EXP["build/expert-review-checkpoint.md (9.7k)"]
         XS[["🔗 § Expert stage (section 3)"]] --> RS[["🔗 § Review stage (section 3)"]]
     end
     S2 -->|no| DR
     RS --> DR
-    subgraph DRS["coordinator.md (21.7k)"]
+    subgraph DRS["coordinator.md (21.6k)"]
         DR["§ Decision records<br/>from the deviations of segment 1 and the stages"]
     end
     DR --> FV[["🔗 § Final verification and final commit (section 4)"]]
@@ -93,7 +93,7 @@ dispatches the review worker directly, in patch mode.
 
 ## 3. Expert and review stages
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 9.8k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 9.7k.
 
 `expert-review-checkpoint.md` runs only when the answer is `auto` or `ask` and no
 `expert_review_checkpoint` is recorded. The **product** is the build's changed
@@ -103,7 +103,7 @@ expert and of the review worker.
 
 ```mermaid
 flowchart TD
-    subgraph XS["expert-review-checkpoint.md (9.8k) › § Expert stage"]
+    subgraph XS["expert-review-checkpoint.md (9.7k) › § Expert stage"]
         X1["🔗 1. Create the expert<br/>sai-expert-worker, mode mutations,<br/>Product = Allowed write paths"]
         X1 --> X2["2. Receive its report<br/>(missing or invalid → bring the product back, no commit)"]
         X2 --> X3["3. Out-of-product check"]
@@ -117,7 +117,7 @@ flowchart TD
         X7B -->|no| XN["No temporary commit"]
     end
     X8 & XN --> V1
-    subgraph RS["expert-review-checkpoint.md (9.8k) › § Review stage"]
+    subgraph RS["expert-review-checkpoint.md (9.7k) › § Review stage"]
         V1["🔗 1. One task message, mode: patch<br/>sai-4-review-worker (review-worker binding)"]
         V1 --> V2{"2. Out-of-product check<br/>patches reported?"}
         V2 -->|none| V7
@@ -148,11 +148,11 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 21.7k; with every on-demand file: 27.4k.
+**Prompts:** Always loaded: 21.6k; with every on-demand file: 27.3k.
 
 ```mermaid
 flowchart TD
-    subgraph FV["coordinator.md (21.7k) › § Final verification and final commit"]
+    subgraph FV["coordinator.md (21.6k) › § Final verification and final commit"]
         F1["🔗 1. Final verification (I4)<br/>full suite once (skip rule E2) via budget-executor ·<br/>openspec validate · check-delta-headers"]
         F1 -->|"fails, answer auto or ask"| F2["🔗 2. Expert correction on failure<br/>sai-expert-worker, ≤ 3 rounds<br/>(¶ Verification failure)"]
         F1 -->|"fails, answer no (no expert)"| F3
@@ -163,7 +163,7 @@ flowchart TD
         F4 -->|no| F4C["reset --soft base_sha → one commit · emit build_reset"]
     end
     F4C --> CT
-    subgraph CL["coordinator.md (21.7k) › § Close"]
+    subgraph CL["coordinator.md (21.6k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"¶ Publication<br/>answer yes / draft?"}
         PB -.->|yes| PUB[["🔗 build/publication.md (5.7k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
@@ -187,13 +187,13 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 182.3k; with every on-demand file: 313.3k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 182.1k; with every on-demand file: 312.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 16 conditional, 4 skills, 0 unresolved, 313.0k chars
-sai/commands/build/coordinator.md  (21.7k)
+graph: 1 entries, 34 nodes, 16 conditional, 4 skills, 0 unresolved, 312.5k chars
+sai/commands/build/coordinator.md  (21.6k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -215,18 +215,18 @@ sai/commands/build/coordinator.md  (21.7k)
       ? sai/policies/worker-report-budget.md  (5.3k)
     sai/policies/prereqs-check.md  (1.9k)
     sai/policies/prereqs-paths.md  (0.8k)
-    sai/policies/artifact-review-contract.md  (5.1k)
+    sai/policies/artifact-review-contract.md  (5.0k)
     sai/orchestration/workers/bindings/green-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.1k)
     ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (7.9k)
   ? sai/policies/tool-results.md  (3.0k)
-  ? sai/policies/adversarial-expert-review.md  (27.1k)
+  ? sai/policies/expert.md  (26.8k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
     ? sai/policies/stage-machine-documents.md  (10.0k)
-  ? sai/commands/build/expert-review-checkpoint.md  (9.8k)
+  ? sai/commands/build/expert-review-checkpoint.md  (9.7k)
     ? sai/orchestration/workers/bindings/review-worker.md  (2.6k)
   ? sai/policies/decision-record-creation.md  (5.0k)
   ? sai/policies/change-telemetry.md  (15.9k)
@@ -235,7 +235,7 @@ sai/commands/build/coordinator.md  (21.7k)
 
 ```mermaid
 flowchart LR
-    N0["commands/build/coordinator.md (21.7k)<br/>build card"]
+    N0["commands/build/coordinator.md (21.6k)<br/>build card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
@@ -255,7 +255,7 @@ flowchart LR
         N16["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
         N20["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
         N21["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
-        N22["policies/artifact-review-contract.md (5.1k)<br/>finding shape"]
+        N22["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
         N23["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
         N24["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
@@ -267,11 +267,11 @@ flowchart LR
         N26["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N27["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N28["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N29["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
+        N29["policies/expert.md (26.8k)<br/>expert checkpoint"]
         N30["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N31["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N32["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N33["commands/build/expert-review-checkpoint.md (9.8k)<br/>expert and review stages"]
+        N33["commands/build/expert-review-checkpoint.md (9.7k)<br/>expert and review stages"]
         N34["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N36["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]

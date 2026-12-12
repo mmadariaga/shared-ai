@@ -63,7 +63,7 @@ const WORKER_CONTRACT_BY_NAME = {
   'sai-archive-worker': { phase: 'archive', binding: 'archive-worker.md' },
   'sai-backfill-worker': { phase: 'backfill', binding: 'backfill-worker.md' },
   'sai-merge-worker': { phase: 'merge', binding: 'merge-worker.md' },
-  'sai-expert-worker': { phase: 'adversarial-expert-review', binding: 'expert-worker.md' },
+  'sai-expert-worker': { phase: 'expert', binding: 'expert-worker.md' },
 };
 
 function expectedWorkerPrompt(phase) {
@@ -945,7 +945,7 @@ test('Step 1 Claude agent rows remain byte-preserving without ownership sidecars
           (text.match(/^Fetch `@sai\/commands\/[^\s`]+\.md` and follow it exactly\.$/gm) || []).length,
           0,
           `specs/managed-worker-registry/spec.md: ${workerName} carries its contract inline, with no canonical worker Fetch`);
-        assert.match(text, /^# Adversarial expert review worker$/m,
+        assert.match(text, /^# Expert worker$/m,
           `specs/managed-worker-registry/spec.md: ${workerName} should inline its worker contract as the body`);
       } else {
         assert.equal(
@@ -1139,7 +1139,7 @@ test('Step 3 install seeds the managed opencode worker agent files with their ca
           (text.match(/^Fetch `@sai\/commands\/[^\s`]+\.md` and follow it exactly\.$/gm) || []).length,
           0,
           `specs/managed-worker-registry/spec.md: ${worker} carries its contract inline, with no canonical worker Fetch`);
-        assert.match(text, /^# Adversarial expert review worker$/m,
+        assert.match(text, /^# Expert worker$/m,
           `specs/managed-worker-registry/spec.md: ${worker} should inline its worker contract as the body`);
       } else {
         assert.equal(

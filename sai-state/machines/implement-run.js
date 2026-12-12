@@ -27,7 +27,7 @@
 //   close      {outcome}                 outcome: completed | escalated | stopped
 //   publication {value}                  records the publication answer (yes | no | draft) of `/sai-build`;
 //                                        an explicit later value replaces it; no other command emits it
-//   expert_review {value}                records the adversarial expert review answer of `/sai-build` or
+//   expert_review {value}                records the expert review answer of `/sai-build` or
 //                                        `/sai-deep-review` (no | auto | ask); an explicit later value replaces it
 //   expert_review_checkpoint {value}     records `done` or `skipped` once the build's expert and review
 //                                        stages are handled

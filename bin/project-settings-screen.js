@@ -27,7 +27,7 @@ const HELP_LINES = Object.freeze({
 });
 // The keys with three values, `ask`, `yes`, and `no`: `ask` is the absent-key answer and saves as the string `ask`.
 const THREE_VALUE_IDS = Object.freeze(['pr.publishAfterRun', 'archive.pushAfterRun']);
-// The adversarial expert review mode per offering command; its rows show the effective behavior.
+// The expert review mode per offering command; its rows show the effective behavior.
 const EXPERT_REVIEW_IDS = Object.freeze(['expertReview.explore', 'expertReview.plan', 'expertReview.build', 'expertReview.deepReview']);
 const TELEMETRY_ID = 'experimental.changeTelemetry';
 const SETTING_IDS = Object.freeze([...LANGUAGE_IDS, ...BACKLOG_PR_IDS, ...EXPERT_REVIEW_IDS, TELEMETRY_ID]);

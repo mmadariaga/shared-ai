@@ -73,7 +73,7 @@ Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 5 conditional, 1 skills, 0 unresolved, 74.8k chars
+graph: 1 entries, 10 nodes, 5 conditional, 1 skills, 0 unresolved, 74.7k chars
 sai/commands/merge/worker.md  (4.5k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages

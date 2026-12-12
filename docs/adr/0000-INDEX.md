@@ -588,6 +588,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0242 — Adversarial expert review is a pinned routed worker](./0242-adversarial-expert-review-pinned-routed-worker.md)
 - [0250 — Install the expert review worker from a self-contained prompt](./0250-install-the-expert-review-worker-from-a-self-contained-prompt.md) — Refs 0242
 - [0256 — Load budget dispatch policies lazily at the first dispatch](./0256-budget-dispatch-policies-load-lazily-at-first-dispatch.md) — **Amends** 0131
+- [0264 — The expert worker owns finishing a draft](./0264-expert-worker-owns-finishing-a-draft.md) — **Amends** 0242, Refs 0259
 
 ### Testability routing & RED → GREEN
 

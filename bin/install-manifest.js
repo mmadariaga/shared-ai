@@ -165,7 +165,7 @@ const PINNED_CONTRACT_BY_WORKER = Object.freeze({
   'sai-3-green-worker': 'sai/commands/implement/green-worker.md',
   'sai-4-review-worker': 'sai/commands/review/worker.md',
   'sai-2-red-worker': 'sai/commands/design/red-worker.md',
-  'sai-expert-worker': 'sai/commands/adversarial-expert-review/worker.md',
+  'sai-expert-worker': 'sai/commands/expert/worker.md',
   'sai-plan-coordinator': 'sai/commands/plan/coordinator.md',
 });
 

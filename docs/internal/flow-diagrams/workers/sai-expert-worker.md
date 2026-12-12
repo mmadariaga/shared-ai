@@ -4,9 +4,9 @@
 |---|---|
 | Kind | Routed worker (subagent) |
 | Size | Always loaded: 9.3k; with every on-demand file: 9.3k. |
-| Card | `sai/commands/adversarial-expert-review/worker.md` (its whole standing contract) |
-| Brief | `sai/commands/adversarial-expert-review/brief.md` (what the coordinator sends) |
-| Policy (coordinator side) | `sai/policies/adversarial-expert-review.md` |
+| Card | `sai/commands/expert/worker.md` (its whole standing contract) |
+| Brief | `sai/commands/expert/brief.md` (what the coordinator sends) |
+| Policy (coordinator side) | `sai/policies/expert.md` |
 | Binding | `sai/orchestration/workers/bindings/expert-worker.md` |
 
 ## Role
@@ -29,7 +29,7 @@ flowchart TD
         MISS -->|yes| NI["needs_input naming the field"]
         MISS -->|no| MODE{"Mode"}
     end
-    subgraph B["brief.md (6.3k)"]
+    subgraph B["brief.md (6.2k)"]
         MODE -->|document| DOC["§ Procedure for document mode<br/>verify hashes → corrected copies →<br/>change-document.js check --slice"]
         MODE -->|mutations| MUT["§ Procedure for mutations mode<br/>edit product files in place, within allowed paths"]
         MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
@@ -56,17 +56,17 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/adversarial-expert-review/worker.md`, installed as `sai/commands/adversarial-expert-review/worker.md`. Always loaded: 9.3k; with every on-demand file: 9.3k.
+Root: `sai/commands/expert/worker.md`, installed as `sai/commands/expert/worker.md`. Always loaded: 9.3k; with every on-demand file: 9.3k.
 
 Raw `fetch.js` output:
 
 ```text
-sai/commands/adversarial-expert-review/worker.md  (9.3k)
+sai/commands/expert/worker.md  (9.3k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/adversarial-expert-review/worker.md (9.3k)"]
+    N0["commands/expert/worker.md (9.3k)"]
 ```
 
 ## Links

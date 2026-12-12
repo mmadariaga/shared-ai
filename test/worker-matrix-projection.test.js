@@ -135,7 +135,7 @@ function fullMatrixEntries() {
     roleMatrixEntry('green', 'sai-3-green-worker', 'sai/commands/implement/green-worker.md'),
     roleMatrixEntry('review', 'sai-4-review-worker', 'sai/commands/review/worker.md'),
     roleMatrixEntry('design-red', 'sai-2-red-worker', 'sai/commands/design/red-worker.md'),
-    roleMatrixEntry('expert-review', 'sai-expert-worker', 'sai/commands/adversarial-expert-review/worker.md'),
+    roleMatrixEntry('expert-review', 'sai-expert-worker', 'sai/commands/expert/worker.md'),
     roleMatrixEntry('plan-coordinator', 'sai-plan-coordinator', 'sai/commands/plan/coordinator.md'),
   ];
 }
@@ -558,7 +558,7 @@ test('the canonical manifest declares the sixteen-entry matrix with the direct-b
     'sai/commands/implement/green-worker.md',
     'sai/commands/review/worker.md',
     'sai/commands/design/red-worker.md',
-    'sai/commands/adversarial-expert-review/worker.md',
+    'sai/commands/expert/worker.md',
     'sai/commands/plan/coordinator.md',
   ], 'each role entry should pin its own contract');
   assert.equal(new Set(roleEntries.map(entry => entry.bindingStem)).size, roleEntries.length,

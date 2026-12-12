@@ -59,7 +59,7 @@ test('the standalone card resolves the expert review answer at Start and asks on
   assert.match(start, /The argument wins over the `expertReview\.build` setting; Start step 5 resolves the answer/);
   assert.match(start, /take the `--expert-review` value kept in step 1 when there is one, else read `expertReview\.build`/);
   assert.match(start, /check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode/);
-  assert.match(start, /Fetch\? `@sai\/policies\/adversarial-expert-review\.md` to ask its § The Start question once/);
+  assert.match(start, /Fetch\? `@sai\/policies\/expert\.md` to ask its § The Start question once/);
   assert.match(start, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`; a dismissed question is `no`/);
   assert.match(start, /the question is asked once and is not retried/);
   assert.match(start, /Cannot start \/sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview\.build\./);

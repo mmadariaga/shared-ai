@@ -109,7 +109,7 @@ function expertReviewEntry(workerName) {
   return {
     phase: EXPERT_REVIEW_ROLE[workerName],
     workerName,
-    workerContract: 'sai/commands/adversarial-expert-review/worker.md',
+    workerContract: 'sai/commands/expert/worker.md',
     bindingStem: 'expert',
     claudeAgent: { name: workerName, model: 'claude-expert-model', effort: 'high', keyword: 'claude-expert' },
     opencodeAgent: { name: workerName, model: 'opencode-expert-model', variant: 'max', keyword: 'opencode-expert' },
@@ -528,8 +528,8 @@ test('materializeWorkerMatrix renders non-empty content carrying the canonical F
       assert.match(item.text, /Fetch `@sai\/commands\/explore\/direct-build-worker\.md` and follow it exactly\./,
         `${item.destinationName} should carry its explore-owned direct-build Fetch target`);
     } else if (item.phase === 'expert-review') {
-      assert.match(item.text, /Fetch `@sai\/commands\/adversarial-expert-review\/worker\.md` and follow it exactly\./,
-        `${item.destinationName} should carry its adversarial-expert-review Fetch target`);
+      assert.match(item.text, /Fetch `@sai\/commands\/expert\/worker\.md` and follow it exactly\./,
+        `${item.destinationName} should carry its expert Fetch target`);
     } else if (item.phase === 'plan-coordinator') {
       assert.match(item.text, /Fetch `@sai\/commands\/plan\/coordinator\.md` and follow it exactly\./,
         `${item.destinationName} should carry the plan coordinator contract Fetch target`);

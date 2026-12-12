@@ -21,7 +21,7 @@
 //                                        `publicationAnswers` (yes | no), returned in the `run` view
 //                                        (`''` until answered); an explicit later value replaces the
 //                                        recorded one
-//   expert_review {value}                the adversarial expert review answer of the run, `no`, `auto`,
+//   expert_review {value}                the expert review answer of the run, `no`, `auto`,
 //                                        or `ask` ('' until answered); an explicit later value replaces
 //                                        the recorded one
 //   expert_review_checkpoint {value}     `done` or `skipped` once the run's checkpoint has been handled,

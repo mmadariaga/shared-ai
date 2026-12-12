@@ -4,7 +4,7 @@ The expert reviewer owns the Direct Build product and its change artifacts after
 
 ## Worker and scope
 
-Fetch? `@sai/orchestration/workers/bindings/expert-worker.md` before creating `sai-expert-worker`, and create it with the ready handshake and the slice's report directory. The same worker serves the whole stage and every continuation (E3). Its task message carries the `--report-dir` line and the brief of `sai/commands/adversarial-expert-review/brief.md`.
+Fetch? `@sai/orchestration/workers/bindings/expert-worker.md` before creating `sai-expert-worker`, and create it with the ready handshake and the slice's report directory. The same worker serves the whole stage and every continuation (E3). Its task message carries the `--report-dir` line and the brief of `sai/commands/expert/brief.md`.
 
 The worker writes only inside the run's paths (E10): the first-seen changed-path union of Step 1 (production files and the test files the implementer created or modified, deletions included), the new test files the expert creates in the project's test locations, and the change artifacts under `openspec/changes/{name}/`: `proposal.md`, `specs/**/*.md`, and `.openspec.yaml`. Every other existing test file, main specs, and the archive stay outside. A new test file the coordinator keeps joins the first-seen changed-path union, so the temporary commit and the Step 7 archive plan own it. On the no-specs route the product is the code and its tests; the generated drafts are not reviewed.
 
@@ -25,4 +25,4 @@ The coordinator runs the final verification on the complete state (Step 6d). Whe
 
 ## Report
 
-The expert reports with the closed report of its brief: `findings` and `corrected_documents`. The coordinator records in the closing report the rounds used, each accepted and rejected change with its reason, every path reverted by the diff check, each test change with its justification or its rejection, and any remaining disagreement.
+Receive each report with `transfer.js receive --kind terminal --command expert` before reading its fields. A completed mutations report carries `findings`, not `corrected_documents`. The coordinator records in the closing report the rounds used, each accepted and rejected change with its reason, every path reverted by the diff check, each test change with its justification or its rejection, and any remaining disagreement.

@@ -510,7 +510,7 @@ const CONTRACT_REPORTS = {
     patches: [{ identifier: 'P1', paths: 'src/app.js', justification: 'the loop never ends' }],
     counters: [],
   }),
-  'adversarial-expert-review': base({
+  'expert': base({
     findings: [
       { identifier: 'H1', severity: 'High', location: 'openspec/changes/x/proposal.md § Scope', issue: 'a behavior the scope asks for is missing', correction: 'state it' },
       { identifier: 'M1', severity: 'Medium', location: 'src/app.js', issue: 'a case is unhandled', correction: 'handle it', paths: ['src/app.js'] },
@@ -542,22 +542,30 @@ test('a spec report lists its research_files as {path, sha256} references, and a
   assert.ok(verdict({ ...CONTRACT_REPORTS.design, research_files: [] }, 'design').errors.some(error => /research_files/.test(error)), 'design does not list research_files');
 });
 
-test('an adversarial expert review report carries its closed finding list and document copies', () => {
-  const review = CONTRACT_REPORTS['adversarial-expert-review'];
-  assert.deepEqual(verdict({ ...review, findings: [] }, 'adversarial-expert-review').errors, [], 'an empty finding list is valid');
+test('an expert report carries its closed finding list and document copies', () => {
+  const review = CONTRACT_REPORTS['expert'];
+  assert.deepEqual(verdict({ ...review, findings: [] }, 'expert').errors, [], 'an empty finding list is valid');
   const noFindings = { ...review };
   delete noFindings.findings;
-  assert.deepEqual(verdict(noFindings, 'adversarial-expert-review').errors, ['findings is missing']);
+  assert.deepEqual(verdict(noFindings, 'expert').errors, ['findings is missing']);
   const wrongSeverity = { ...review, findings: [{ ...review.findings[0], severity: 'Critical' }] };
-  assert.ok(verdict(wrongSeverity, 'adversarial-expert-review').errors.some(error => /findings\[0\]\.severity must be one of \[High, Medium, Low\]/.test(error)));
+  assert.ok(verdict(wrongSeverity, 'expert').errors.some(error => /findings\[0\]\.severity must be one of \[High, Medium, Low\]/.test(error)));
   const missingCorrection = { ...review, findings: [{ identifier: 'H1', severity: 'High', location: 'a', issue: 'b' }] };
-  assert.ok(verdict(missingCorrection, 'adversarial-expert-review').errors.some(error => /findings\[0\]\.correction must be a non-empty string/.test(error)));
+  assert.ok(verdict(missingCorrection, 'expert').errors.some(error => /findings\[0\]\.correction must be a non-empty string/.test(error)));
   const unknownKey = { ...review, findings: [{ ...review.findings[0], summary: 'x' }] };
-  assert.ok(verdict(unknownKey, 'adversarial-expert-review').errors.some(error => /findings\[0\] has the unknown key summary/.test(error)));
+  assert.ok(verdict(unknownKey, 'expert').errors.some(error => /findings\[0\] has the unknown key summary/.test(error)));
   const wrongPaths = { ...review, findings: [{ ...review.findings[1], paths: 'src/app.js' }] };
-  assert.ok(verdict(wrongPaths, 'adversarial-expert-review').errors.some(error => /findings\[0\]\.paths must be an array of non-empty strings/.test(error)));
-  assert.deepEqual(verdict({ status: 'failed', summary: 'x', changed_files: [] }, 'adversarial-expert-review').errors, [], 'a failed report owes no finding list');
-  assert.ok(verdict(base({ ...review, status: 'failed' }), 'adversarial-expert-review').errors.some(error => error.includes('corrected_documents is allowed only on a completed report')));
+  assert.ok(verdict(wrongPaths, 'expert').errors.some(error => /findings\[0\]\.paths must be an array of non-empty strings/.test(error)));
+  assert.deepEqual(verdict({ status: 'failed', summary: 'x', changed_files: [] }, 'expert').errors, [], 'a failed report owes no finding list');
+  assert.ok(verdict(base({ ...review, status: 'failed' }), 'expert').errors.some(error => error.includes('corrected_documents is allowed only on a completed report')));
+});
+
+test('the retired expert report command is not an alias', () => {
+  const retired = 'adversarial-expert-review';
+  const result = tool(JSON.stringify(CONTRACT_REPORTS.expert),
+    ['validate', '--kind', 'terminal', '--command', retired, '--json']);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /invalid --command value: adversarial-expert-review/);
 });
 
 test('E1: a role field of the wrong type is rejected, and a missing required one too', () => {
@@ -663,7 +671,7 @@ test('every role field a worker card shapes is in its command\'s table', () => {
     accessibility: 'sai/commands/audit/worker-common.md',
     archive: 'sai/commands/archive/worker.md',
     commit: 'sai/commands/commit/worker.md',
-    'adversarial-expert-review': 'sai/commands/adversarial-expert-review/worker.md',
+    'expert': 'sai/commands/expert/worker.md',
     'plan-coordinator': 'sai/commands/plan/coordinator.md',
   };
   const baseKeys = new Set(['status', 'summary', 'changed_files', 'outcome', 'question', 'options', 'event', 'step_ids']);
