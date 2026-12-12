@@ -1,4 +1,4 @@
-# Adversarial expert review brief
+# Expert worker brief
 
 The coordinator sends one task message to `sai-expert-worker`: the `--report-dir <dir>` line, then the brief below with the values of this run and the procedure of the product's mode. Send the fields and the one applicable procedure as message text; the `Chat language` field names the language of the worker's summary, question, and findings. The worker reads no SAI policy or command file, so everything it needs beyond its own prompt travels in this message.
 
@@ -24,7 +24,7 @@ Name what the reviewed product was asked to deliver: in `/sai-explore`, the Goal
 
 ## Procedure for document and mutations modes
 
-Read the brief and the product. Review adversarially. Do not confirm what the producer already said; look for what it missed: a behavior the approved scope requires that the product does not deliver, an edge case with no answer, a contradiction between two statements, an instruction no reader can follow, a convention the product breaks. A defect is a defect even when the producer's own review passed it.
+Read the brief and the product. Finish it. Do not confirm what the producer already said; look for what it missed: a behavior the approved scope requires that the product does not deliver, an edge case with no answer, a contradiction between two statements, an instruction no reader can follow, a convention the product breaks. A defect is a defect even when the producer's own review passed it.
 
 Form each finding with the shape, severity, and identifier scheme of your prompt, and classify every observation against the approved scope before assigning it a severity.
 

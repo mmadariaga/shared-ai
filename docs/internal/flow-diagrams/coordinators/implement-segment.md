@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 160.6k; with every on-demand file: 217.9k. |
+| Size | Always loaded: 160.5k; with every on-demand file: 217.8k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |
@@ -184,12 +184,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 160.6k; with every on-demand file: 217.9k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 160.5k; with every on-demand file: 217.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 9 conditional, 4 skills, 0 unresolved, 217.7k chars
+graph: 1 entries, 26 nodes, 9 conditional, 4 skills, 0 unresolved, 217.6k chars
 sai/commands/implement/coordinator.md  (52.6k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)
@@ -211,7 +211,7 @@ sai/commands/implement/coordinator.md  (52.6k)
     ? sai/policies/worker-report-budget.md  (5.3k)
   sai/policies/prereqs-check.md  (1.9k)
   sai/policies/prereqs-paths.md  (0.8k)
-  sai/policies/artifact-review-contract.md  (5.1k)
+  sai/policies/artifact-review-contract.md  (5.0k)
   sai/orchestration/workers/bindings/green-worker.md  (2.6k)
     sai/policies/worker-lifecycle.md  (17.1k)
   ? sai/policies/tool-results.md  (3.0k)
@@ -243,7 +243,7 @@ flowchart LR
         N15["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
         N19["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
         N20["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
-        N21["policies/artifact-review-contract.md (5.1k)<br/>finding shape"]
+        N21["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
         N22["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
         N23["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end

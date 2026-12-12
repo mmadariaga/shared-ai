@@ -71,7 +71,7 @@ Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 77.5k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 77.4k chars
 sai/commands/accessibility/worker.md  (2.1k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)

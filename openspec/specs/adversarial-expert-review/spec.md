@@ -8,7 +8,7 @@ Provide an independent, adversarial review of a product at the one checkpoint wh
 
 ### Requirement: Pinned adversarial expert reviewer worker
 
-The system SHALL provide the routed worker `sai-expert-worker`, with its contract at `sai/commands/adversarial-expert-review/worker.md`, pinned in the worker matrix under the phase `expert-review` with the binding stem `expert`, and materialized for Claude Code and opencode.
+The system SHALL provide the routed worker `sai-expert-worker`, with its contract at `sai/commands/expert/worker.md`, pinned in the worker matrix under the phase `expert-review` with the binding stem `expert`, and materialized for Claude Code and opencode.
 
 #### Scenario: Managed roster materialization
 
@@ -31,7 +31,7 @@ A `completed` report of the reviewer SHALL carry the closed `findings` list, whi
 #### Scenario: Invalid severity
 
 - **WHEN** a report carries a finding whose severity is outside `High`, `Medium`, and `Low`
-- **THEN** `worker-report-validator.js validate --command adversarial-expert-review` SHALL reject the report with an error naming the finding and the closed severity set.
+- **THEN** `worker-report-validator.js validate --command expert` SHALL reject the report with an error naming the finding and the closed severity set.
 
 ### Requirement: Document-mode review of change documents
 
@@ -210,7 +210,7 @@ For `/sai-build`, the run SHALL report each stage that ran with its rounds, each
 
 ### Requirement: Deep-review assessment mode
 
-The adversarial expert review worker SHALL accept `Mode: assessment` for `/sai-deep-review`. Its product SHALL be the run's review reports, its allowed write paths SHALL be those report files, and its only edit SHALL be appending ` (EXCLUDED: <reason>)` to the heading of each fixable finding it excludes. It SHALL NOT mark a Question or a finding that already carries a mark, SHALL change nothing else in a report, and SHALL edit no code. Its report SHALL carry one finding per exclusion, with the source-qualified identifier, the finding's severity mapped to the report's closed `High`, `Medium`, `Low` set (a `Critical` finding reports as `High`), the report location and heading, the finding's title, the reason, and the marked report path in `paths`.
+The expert worker SHALL accept `Mode: assessment` for `/sai-deep-review`. Its product SHALL be the run's review reports, its allowed write paths SHALL be those report files, and its only edit SHALL be appending ` (EXCLUDED: <reason>)` to the heading of each fixable finding it excludes. It SHALL NOT mark a Question or a finding that already carries a mark, SHALL change nothing else in a report, and SHALL edit no code. Its report SHALL carry one finding per exclusion, with the source-qualified identifier, the finding's severity mapped to the report's closed `High`, `Medium`, `Low` set (a `Critical` finding reports as `High`), the report location and heading, the finding's title, the reason, and the marked report path in `paths`.
 
 #### Scenario: Assessment excludes one finding
 
@@ -224,7 +224,7 @@ The adversarial expert review worker SHALL accept `Mode: assessment` for `/sai-d
 
 ### Requirement: Deep-review expert stage and answer
 
-`/sai-deep-review` SHALL use the same adversarial expert answer, `no`, `auto`, or `ask`, and the same expert worker as `/sai-build` for its Assessment and its expert stage after the fix build. Its project setting SHALL be `expertReview.deepReview`. The expert stage SHALL reuse the build worker kept alive by the fix segment and dispose of it when the stage closes.
+`/sai-deep-review` SHALL use the same expert review answer, `no`, `auto`, or `ask`, and the same expert worker as `/sai-build` for its Assessment and its expert stage after the fix build. Its project setting SHALL be `expertReview.deepReview`. The expert stage SHALL reuse the build worker kept alive by the fix segment and dispose of it when the stage closes.
 
 #### Scenario: Deep review uses the build expert procedures
 

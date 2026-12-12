@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 183.1k; with every on-demand file: 314.1k. |
+| Size | Always loaded: 182.9k; with every on-demand file: 313.5k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-review-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 75.1k; with every on-demand file: 75.1k.
+**Prompts:** Always loaded: 75.0k; with every on-demand file: 75.0k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S
-    subgraph ST["build/coordinator.md (21.7k) › § Start"]
+    subgraph ST["build/coordinator.md (21.6k) › § Start"]
         S["Drop --fast-track · take --publish [yes|no|draft],<br/>--expert-review [no|auto|ask], --parent-branch &lt;branch&gt;"]
         S --> BAD{"Bad or repeated option?"}
         BAD -->|yes| END1["Cannot start /sai-build: … (end, nothing written)"]
@@ -52,7 +52,7 @@ flowchart TD
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 21.7k; with every on-demand file: 21.7k.
+**Prompts:** Always loaded: 21.6k; with every on-demand file: 21.6k.
 
 The answers are resolved between the implement segment's Start step 4 and step 5,
 so a run that ends at a prerequisite asks nothing, and no worker exists yet.
@@ -60,7 +60,7 @@ They are recorded in `implement-run@1` right after step 5 opens the run.
 
 ```mermaid
 flowchart TD
-    subgraph BS["build/coordinator.md (21.7k) › § Build state"]
+    subgraph BS["build/coordinator.md (21.6k) › § Build state"]
         R[("1. Read<br/>status of implement-run@1")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
@@ -69,9 +69,9 @@ flowchart TD
     end
     OWN -->|no| ER
     RET --> ER
-    subgraph ANS["build/coordinator.md (21.7k)"]
+    subgraph ANS["build/coordinator.md (21.6k)"]
         ER{"§ Expert review answer<br/>--expert-review → recorded → expertReview.build"}
-        ER -->|unresolved| ERQ(["Start question<br/>(adversarial-expert-review § The answer)<br/>No / auto / ask"])
+        ER -->|unresolved| ERQ(["Start question<br/>(expert § The answer)<br/>No / auto / ask"])
         ER --> PA
         ERQ --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun"}
         PA -->|unresolved| PQ(["¶ The question<br/>Publish ready request / Publish draft request / Do not publish"])
@@ -93,16 +93,16 @@ publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 51.6k; with every on-demand file: 51.6k.
+**Prompts:** Always loaded: 51.5k; with every on-demand file: 51.5k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (21.7k)<br/>build/expert-review-checkpoint.md (9.8k)
+    participant C as /sai-build<br/>build/coordinator.md (21.6k)<br/>build/expert-review-checkpoint.md (9.7k)
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
-        participant X as expert reviewer<br/>adversarial-expert-review/worker.md (9.3k)
+        participant X as expert reviewer<br/>expert/worker.md (9.3k)
         participant V as sai-4-review-worker<br/>review/worker.md (5.9k)
         participant E as budget-executor<br/>agents/{harness}/budget-executor.md (0.5k)
     end
@@ -166,15 +166,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 183.1k; with every on-demand file: 314.1k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 182.9k; with every on-demand file: 313.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.8k chars
+graph: 1 entries, 35 nodes, 16 conditional, 5 skills, 0 unresolved, 313.3k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
-  sai/commands/build/coordinator.md  (21.7k)
+  sai/commands/build/coordinator.md  (21.6k)
     sai/policies/public-chat.md  (7.1k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -196,18 +196,18 @@ commands/sai-build.md  (0.8k)
         ? sai/policies/worker-report-budget.md  (5.3k)
       sai/policies/prereqs-check.md  (1.9k)
       sai/policies/prereqs-paths.md  (0.8k)
-      sai/policies/artifact-review-contract.md  (5.1k)
+      sai/policies/artifact-review-contract.md  (5.0k)
       sai/orchestration/workers/bindings/green-worker.md  (2.6k)
         sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/adversarial-expert-review.md  (27.1k)
+    ? sai/policies/expert.md  (26.8k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
       ? sai/policies/stage-machine-documents.md  (10.0k)
-    ? sai/commands/build/expert-review-checkpoint.md  (9.8k)
+    ? sai/commands/build/expert-review-checkpoint.md  (9.7k)
       ? sai/orchestration/workers/bindings/review-worker.md  (2.6k)
     ? sai/policies/decision-record-creation.md  (5.0k)
     ? sai/policies/change-telemetry.md  (15.9k)
@@ -219,7 +219,7 @@ flowchart LR
     N0["commands/sai-build.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/build/coordinator.md (21.7k)<br/>build card"]
+        N2["🔗 commands/build/coordinator.md (21.6k)<br/>build card"]
         N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -238,7 +238,7 @@ flowchart LR
         N18["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
         N22["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
         N23["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
-        N24["policies/artifact-review-contract.md (5.1k)<br/>finding shape"]
+        N24["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
         N25["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
         N26["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
     end
@@ -250,11 +250,11 @@ flowchart LR
         N28["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N29["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N31["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
+        N31["policies/expert.md (26.8k)<br/>expert checkpoint"]
         N32["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N33["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
         N34["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N35["🔗 commands/build/expert-review-checkpoint.md (9.8k)<br/>expert and review stages"]
+        N35["🔗 commands/build/expert-review-checkpoint.md (9.7k)<br/>expert and review stages"]
         N36["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
         N37["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N38["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]

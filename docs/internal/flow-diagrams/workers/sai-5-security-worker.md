@@ -68,7 +68,7 @@ Root: `sai/commands/security/worker.md`, installed as `sai/commands/security/wor
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.2k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.1k chars
 sai/commands/security/worker.md  (1.4k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)

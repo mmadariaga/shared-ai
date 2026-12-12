@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan`, or a subagent created by the `/sai-explore` Plan - Unattended route |
-| Size | Always loaded: 114.9k; with every on-demand file: 304.0k. |
+| Size | Always loaded: 114.9k; with every on-demand file: 303.7k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Agent file (subagent mode) | `sai-plan-coordinator`, materialized from the manifest `worker-matrix` |
@@ -45,7 +45,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 25.3k; with every on-demand file: 31.9k.
+**Prompts:** Always loaded: 25.3k; with every on-demand file: 31.8k.
 
 ```mermaid
 flowchart TD
@@ -83,7 +83,7 @@ and nothing is asked.
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 25.3k; with every on-demand file: 54.8k.
+**Prompts:** Always loaded: 25.3k; with every on-demand file: 54.7k.
 
 ```mermaid
 flowchart TD
@@ -142,7 +142,7 @@ closes, because the expert's feedback goes to the design worker.
 
 ## 4. Subagent exchange with `/sai-explore`
 
-**Prompts:** Always loaded: 62.1k; with every on-demand file: 62.1k.
+**Prompts:** Always loaded: 62.0k; with every on-demand file: 62.0k.
 
 ```mermaid
 sequenceDiagram
@@ -167,12 +167,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 114.9k; with every on-demand file: 304.0k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 114.9k; with every on-demand file: 303.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 24 conditional, 3 skills, 0 unresolved, 304.0k chars
+graph: 1 entries, 29 nodes, 24 conditional, 3 skills, 0 unresolved, 303.6k chars
 sai/commands/plan/coordinator.md  (25.3k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/tool-resolution.md  (7.7k)
@@ -184,7 +184,7 @@ sai/commands/plan/coordinator.md  (25.3k)
   ? sai/policies/worker-report-author.md  (2.6k)
   ? sai/commands/plan/issue-import.md  (6.6k)
     ? sai/policies/backlog-implementation-start.md  (11.5k)
-  ? sai/policies/adversarial-expert-review.md  (27.1k)
+  ? sai/policies/expert.md  (26.8k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.8k)
@@ -223,7 +223,7 @@ flowchart LR
         N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N9["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
         N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
-        N11["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
+        N11["policies/expert.md (26.8k)<br/>expert checkpoint"]
         N12["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N13["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N14["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]

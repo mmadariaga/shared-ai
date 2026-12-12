@@ -76,7 +76,7 @@ prefixed `Inferred:` rather than presented as observed behavior.
 ## Findings the run fixes
 
 After the audits, `/sai-deep-review` runs an **Assessment pass**. Under an expert
-review answer of `auto` or `ask` the adversarial expert performs it; under `no`
+review answer of `auto` or `ask` the expert performs it; under `no`
 the coordinator does. With `ask`, you are asked once after the pass whether to keep
 the expert's exclusions. The pass judges each fixable finding of `review.md` and of the reports of
 the audits that finished in this run, and either leaves it to fix or appends

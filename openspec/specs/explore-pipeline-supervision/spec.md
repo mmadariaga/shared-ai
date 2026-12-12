@@ -117,7 +117,7 @@ At the existing completed or stopped terminal close, the full route SHALL use `s
 
 Execution details SHALL preserve the work and commit record, original tool-generated commit reports, and the Verification and Incidents diagnostic records. Verification SHALL always state the Step 2b suite-gate command and its observed result (green, red with the failing tests, cannot run with the error, or `no test suite found`), SHALL list pre-existing failures classified at `base_sha` separately from failures introduced or worsened by the run, and SHALL list every test file the implementer touched in a gate round. It SHALL state `No known verification issues.` only when the suite gate ran green, no pre-existing failure was found, and no test file was touched in a gate round. A pre-existing test failure SHALL remain a verification limitation, not an incident. Incidents SHALL report run-caused execution problems and contract violations with their violated rule and known effect and identify expected generated files excluded from the commit with their reasons.
 
-The report SHALL omit routine execution telemetry and verbatim worker summaries while preserving existing worker order, execution boundaries, archive and commit ownership, terminal timing, failure handling, and active-change cleanup. It SHALL report the Step 6c checkpoint with the lines of `sai/policies/adversarial-expert-review.md` § Closing report as part of the run's report. The `--no-specs` POC SHALL retain its own closing behavior.
+The report SHALL omit routine execution telemetry and verbatim worker summaries while preserving existing worker order, execution boundaries, archive and commit ownership, terminal timing, failure handling, and active-change cleanup. It SHALL report the Step 6c checkpoint with the lines of `sai/policies/expert.md` § Closing report as part of the run's report. The `--no-specs` POC SHALL retain its own closing behavior.
 
 #### Scenario: Unattended run reaches an archived, committed change
 
@@ -535,7 +535,7 @@ The explore route `Direct Build - Unattended` SHALL export the first pending sli
 
 ### Requirement: Explore worker bindings load only at their dispatch points
 
-The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for each of its workers (`sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`) lazily at that worker's dispatch point in `sai/commands/explore/direct-build-coordinator.md`, and SHALL load the binding of `sai-expert-worker` through `sai/policies/adversarial-expert-review.md` at the `step-6c` checkpoint. The Plan - Unattended route SHALL load its worker bindings at their dispatch points in the plan coordinators it follows. No explore wrapper and no `sai/commands/explore/body.md` load SHALL preload a worker binding, so explore sessions that never dispatch load no worker binding. Each dispatch SHALL occur only after its binding has been fetched and used, so the worker returns `event: ready` before its task and closed lifecycle results afterwards.
+The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for each of its workers (`sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`) lazily at that worker's dispatch point in `sai/commands/explore/direct-build-coordinator.md`, and SHALL load the binding of `sai-expert-worker` through `sai/policies/expert.md` at the `step-6c` checkpoint. The Plan - Unattended route SHALL load its worker bindings at their dispatch points in the plan coordinators it follows. No explore wrapper and no `sai/commands/explore/body.md` load SHALL preload a worker binding, so explore sessions that never dispatch load no worker binding. Each dispatch SHALL occur only after its binding has been fetched and used, so the worker returns `event: ready` before its task and closed lifecycle results afterwards.
 
 #### Scenario: The implementer binding is fetched before the step-1 dispatch
 
@@ -555,7 +555,7 @@ The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for
 #### Scenario: The reviewer binding is fetched before the step-2c dispatch
 
 - **WHEN** the Direct Build route reaches its `step-6c` expert review checkpoint
-- **THEN** `sai/policies/adversarial-expert-review.md` fetches `@sai/orchestration/workers/bindings/expert-worker.md` and uses it before creating `sai-expert-worker`
+- **THEN** `sai/policies/expert.md` fetches `@sai/orchestration/workers/bindings/expert-worker.md` and uses it before creating `sai-expert-worker`
 
 #### Scenario: The wrappers and body preload no worker binding
 

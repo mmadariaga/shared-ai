@@ -89,7 +89,7 @@ Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/co
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 4 conditional, 2 skills, 0 unresolved, 130.6k chars
+graph: 1 entries, 19 nodes, 4 conditional, 2 skills, 0 unresolved, 130.5k chars
 sai/commands/review/coordinator.md  (13.5k)
   sai/policies/public-chat.md  (7.1k)
   sai/policies/remember.md  (2.8k)

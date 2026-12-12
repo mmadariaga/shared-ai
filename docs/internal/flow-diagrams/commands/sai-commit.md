@@ -108,7 +108,7 @@ Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Al
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 149.1k chars
+graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 149.0k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (10.1k)

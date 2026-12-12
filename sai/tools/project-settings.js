@@ -95,7 +95,7 @@ function validateWarming(value) {
   return null;
 }
 
-// The `expertReview.*` keys: the adversarial expert review mode of the command that owns
+// The `expertReview.*` keys: the expert review mode of the command that owns
 // each key. `no`, `auto`, and `ask` are all real values, so a key with `askIsValue` keeps
 // `ask` as its value instead of reading it as the absence marker.
 const EXPERT_REVIEW_COMMANDS = ['explore', 'plan', 'build', 'deepReview'];
@@ -192,7 +192,7 @@ const CATALOGUE = {
     absent: 'off',
     fallback: 'it reads as false and every publication approval is asked',
   },
-  // The adversarial expert review mode of `/sai-explore`, `/sai-plan`, and `/sai-build`.
+  // The expert review mode of `/sai-explore`, `/sai-plan`, and `/sai-build`.
   // A real `ask` value (`askIsValue`) makes a configured ask mode distinguishable from an
   // unset key; an absent key keeps the command's current behavior (E1, E2).
   ...Object.fromEntries(EXPERT_REVIEW_COMMANDS.map(command => [`expertReview.${command}`, {

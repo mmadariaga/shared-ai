@@ -69,15 +69,15 @@ const PLAN_ROLES = Object.freeze([
   }),
 ]);
 
-// Closed adversarial expert review role of `/sai-explore`, `/sai-plan`, and
-// `/sai-build`, appended after the plan roles. The reviewer is an independent
-// worker on the expert tier: it reads a product and corrects it, and its
-// coordinator keeps or reverts each correction.
+// Closed expert role of `/sai-explore`, `/sai-plan`, and
+// `/sai-build`, appended after the plan roles. The expert is an independent
+// worker on the expert tier: it takes the draft and finishes it within the
+// approved scope, and its coordinator keeps or reverts each correction.
 const EXPERT_REVIEW_ROLES = Object.freeze([
   Object.freeze({
     phase: 'expert-review',
     workerName: 'sai-expert-worker',
-    workerContract: 'sai/commands/adversarial-expert-review/worker.md',
+    workerContract: 'sai/commands/expert/worker.md',
     bindingStem: 'expert',
     tier: 'expert',
   }),

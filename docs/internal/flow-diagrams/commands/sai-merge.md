@@ -205,7 +205,7 @@ Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Alwa
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 184.8k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 184.7k chars
 commands/sai-merge.md  (0.8k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (35.3k)

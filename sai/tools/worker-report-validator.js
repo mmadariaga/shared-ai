@@ -89,7 +89,7 @@ const COMMAND_OUTCOMES = Object.freeze({
   backfill: [],
   merge: [],
   'direct-build': [],
-  'adversarial-expert-review': [],
+  'expert': [],
   'build-review': [],
   'plan-coordinator': [],
 });
@@ -110,7 +110,7 @@ const oneOf = (...values) => ({ kind: 'enum', values });
 const PLAN_TESTS = { kind: 'plan-tests' };
 const FINDINGS = { kind: 'findings' };
 
-/** The closed severity set and finding keys of the adversarial expert review report. */
+/** The closed severity set and finding keys of the expert report. */
 const FINDING_SEVERITIES = Object.freeze(['High', 'Medium', 'Low']);
 const FINDING_REQUIRED_KEYS = Object.freeze(['identifier', 'severity', 'location', 'issue', 'correction']);
 const FINDING_KEYS = Object.freeze([...FINDING_REQUIRED_KEYS, 'paths']);
@@ -186,7 +186,7 @@ const COMMAND_FIELDS = Object.freeze({
     resolved_change_name: { type: STRING },
     ...FAILURE_FIELDS,
   },
-  'adversarial-expert-review': {
+  'expert': {
     // The closed artifact review finding list of the reviewed product, and the
     // corrected change documents of document mode, each with its hash and name.
     findings: { type: FINDINGS, required: ['completed'] },

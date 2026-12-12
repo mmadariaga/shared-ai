@@ -77,7 +77,7 @@ Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/imple
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 73.8k chars
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 73.7k chars
 sai/commands/implement/green-worker.md  (2.6k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)

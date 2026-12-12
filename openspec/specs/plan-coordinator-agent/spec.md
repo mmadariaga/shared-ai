@@ -64,12 +64,12 @@ A message that tells the coordinator to abandon the run SHALL end it as `cancell
 
 ### Requirement: The plan-coordinator profile delegates to the plan roles
 
-The `plan-coordinator` capability profile SHALL inherit `coordinator` and replace its grants with native writes, shell `*`, task stop, and no question capability, and SHALL delegate only to the executor, the explorer, the budget agents, the spec-proposal worker, the design worker, the plan RED worker, and the adversarial expert reviewer. On Claude Code its `tools` line SHALL carry each target as `Agent(<target>)`, never bare `Agent`; a command's `allowed-tools` keeps the bare name.
+The `plan-coordinator` capability profile SHALL inherit `coordinator` and replace its grants with native writes, shell `*`, task stop, and no question capability, and SHALL delegate only to the executor, the explorer, the budget agents, the spec-proposal worker, the design worker, the plan RED worker, and the expert worker. On Claude Code its `tools` line SHALL carry each target as `Agent(<target>)`, never bare `Agent`; a command's `allowed-tools` keeps the bare name.
 
 #### Scenario: Claude Code receives restricted delegation targets
 
 - **WHEN** the `plan-coordinator` profile is translated for Claude Code
-- **THEN** its tools line names `Agent(<target>)` for each plan worker, the expert reviewer, the executor, the explorer, and the budget agents, and names no bare `Agent`
+- **THEN** its tools line names `Agent(<target>)` for each plan worker, the expert worker, the executor, the explorer, and the budget agents, and names no bare `Agent`
 
 #### Scenario: a delegation target outside the profile is rejected
 

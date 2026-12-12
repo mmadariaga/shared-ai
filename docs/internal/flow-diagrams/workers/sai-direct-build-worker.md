@@ -75,7 +75,7 @@ Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 14 nodes, 5 conditional, 1 skills, 0 unresolved, 90.5k chars
+graph: 1 entries, 14 nodes, 5 conditional, 1 skills, 0 unresolved, 90.4k chars
 sai/commands/explore/direct-build-worker.md  (10.4k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)

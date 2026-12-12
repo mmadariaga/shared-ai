@@ -89,7 +89,7 @@ Claude Code's shipped defaults are the values of the `[sai-default]-Claude.json`
 preset: Haiku for every command and worker, at medium effort for the light roles
 (budget agents, the build RED worker, commit and archive, status and
 worktree utilities) and high effort for the rest, and Opus at medium effort for
-the adversarial expert review worker. These are starting points, not a guarantee
+the expert worker. These are starting points, not a guarantee
 for every project; test alternatives on your own work before switching the whole
 pipeline.
 

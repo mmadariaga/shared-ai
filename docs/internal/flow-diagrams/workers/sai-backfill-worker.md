@@ -58,7 +58,7 @@ Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/wor
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 7 conditional, 2 skills, 0 unresolved, 142.2k chars
+graph: 1 entries, 18 nodes, 7 conditional, 2 skills, 0 unresolved, 142.1k chars
 sai/commands/backfill/worker.md  (14.8k)
   sai/policies/verified-precondition-handback.md  (1.8k)
   sai/policies/worker-report-transport.md  (12.1k)

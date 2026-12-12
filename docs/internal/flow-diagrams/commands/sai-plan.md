@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 115.7k; with every on-demand file: 304.8k. |
+| Size | Always loaded: 115.7k; with every on-demand file: 304.5k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -22,7 +22,7 @@ only the standalone command does.
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 26.1k; with every on-demand file: 32.7k.
+**Prompts:** Always loaded: 26.1k; with every on-demand file: 32.6k.
 
 ```mermaid
 flowchart TD
@@ -63,7 +63,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 31.9k; with every on-demand file: 31.9k.
+**Prompts:** Always loaded: 31.8k; with every on-demand file: 31.8k.
 
 Standalone is the only mode that asks at the start. Every start question comes
 before the first worker; after it, only the `ask` answer adds one question in
@@ -90,7 +90,7 @@ flowchart TD
     BIS --> ER
     subgraph ANS["plan/coordinator.md (25.3k)"]
         ER{"§ Expert review answer<br/>--expert-review → recorded → expertReview.plan"}
-        ER -->|unresolved| ERQ(["Start question<br/>(adversarial-expert-review § The answer)<br/>No / auto / ask"])
+        ER -->|unresolved| ERQ(["Start question<br/>(expert § The answer)<br/>No / auto / ask"])
         ER --> PA
         ERQ --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun"}
         PA -->|unresolved| PQ(["¶ The question<br/>Publish a draft PR/MR of the plan … ?"])
@@ -115,7 +115,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 71.0k; with every on-demand file: 71.0k.
+**Prompts:** Always loaded: 70.9k; with every on-demand file: 70.9k.
 
 The run itself is the coordinator's, identical in both modes:
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage).
@@ -137,7 +137,7 @@ sequenceDiagram
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.1k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.2k)
         participant R as sai-2-red-worker<br/>design/red-worker.md (4.5k)
-        participant X as expert reviewer<br/>adversarial-expert-review/worker.md (9.3k)
+        participant X as expert reviewer<br/>expert/worker.md (9.3k)
     end
     U->>C: /sai-plan <document | name | URL>
     C->>U: start-up, expert review, publication questions (only unresolved ones)
@@ -175,12 +175,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.7k; with every on-demand file: 304.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 115.7k; with every on-demand file: 304.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.8k chars
+graph: 1 entries, 30 nodes, 24 conditional, 4 skills, 0 unresolved, 304.4k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (25.3k)
@@ -194,7 +194,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/commands/plan/issue-import.md  (6.6k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
-    ? sai/policies/adversarial-expert-review.md  (27.1k)
+    ? sai/policies/expert.md  (26.8k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.1k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
@@ -235,7 +235,7 @@ flowchart LR
         N10["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N11["commands/plan/issue-import.md (6.6k)<br/>issue URL import"]
         N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
-        N13["policies/adversarial-expert-review.md (27.1k)<br/>expert review checkpoint"]
+        N13["policies/expert.md (26.8k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N16["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]

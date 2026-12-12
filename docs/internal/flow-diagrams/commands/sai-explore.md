@@ -236,7 +236,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 117.5k; with every on-demand file: 120.2k.
+**Prompts:** Always loaded: 117.4k; with every on-demand file: 120.1k.
 
 ```mermaid
 flowchart TD
@@ -260,7 +260,7 @@ flowchart TD
         PRE>"<b>¶ Reference precheck</b><br/>issue-precheck.js check<br/>missing → Creates: / replace / ask"]
         EM[("<b>1. Document emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         HY{"check result"}
-        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (81.2k)"]
+        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (81.1k)"]
         PRINT["<b>3. Print the documents</b>"]
         ACT["<b>4. Act on the loaded file</b><br/>route_choice_reply_pending = true"]
     end
@@ -301,11 +301,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 108.9k; with every on-demand file: 115.8k.
+**Prompts:** Always loaded: 108.8k; with every on-demand file: 115.8k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (81.2k)"]
+    subgraph RSF["steps/route-selector.md (81.1k)"]
         X{"<b>§ Expert review checkpoint</b><br/>1. The answer: expertReview.explore"}
         X -->|unset| XQ(["<b>2. The question</b>: review with an expert?"])
         X -->|"auto / ask"| XR
@@ -412,7 +412,7 @@ With `--publish yes`, the plan coordinator publishes a draft request through
 
 ## 7. Direct Build - Unattended route
 
-**Prompts:** Always loaded: 163.2k; with every on-demand file: 163.2k.
+**Prompts:** Always loaded: 163.1k; with every on-demand file: 163.1k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -443,12 +443,12 @@ flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (15.5k)"]
         OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
         DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
-        SME --> CARD[["🔗 direct-build-coordinator.md (66.6k)"]]
+        SME --> CARD[["🔗 direct-build-coordinator.md (66.5k)"]]
         CARD --> TR["<b>¶ Terminal report</b>"]
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
         SSC -->|"yes, no uncompleted slice"| EXH["No selector: terminal report and navigation once"]
-        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.2k) § Native route picker"]]
+        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.1k) § Native route picker"]]
         SSC -->|no| PARK[("intent=fail → parked")]
     end
 ```
@@ -468,7 +468,7 @@ Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.3k chars
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.2k chars
 commands/sai-explore.md  (0.9k)
   [skill] fetch
   sai/commands/explore/body.md  (9.1k)

@@ -68,7 +68,7 @@ Root: `sai/commands/performance/worker.md`, installed as `sai/commands/performan
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.4k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.3k chars
 sai/commands/performance/worker.md  (1.5k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)

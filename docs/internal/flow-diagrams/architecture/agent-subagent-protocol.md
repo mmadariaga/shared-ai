@@ -95,7 +95,7 @@ flowchart TD
 `needs_input` (with `question` and `options`); a `completed` report may carry an
 `outcome` its command admits. `worker-report-validator.js` closes each command to
 its role fields (`implement`, `spec`, `design`, `review`, `build-review`,
-`adversarial-expert-review`, …). A message that carries its result inline is an
+`expert`, …). A message that carries its result inline is an
 invalid report.
 
 > **Links:** [section 3](#3-invalid-and-undelivered-reports)

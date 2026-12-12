@@ -57,7 +57,7 @@ Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worke
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 7 conditional, 1 skills, 0 unresolved, 132.9k chars
+graph: 1 entries, 19 nodes, 7 conditional, 1 skills, 0 unresolved, 132.8k chars
 sai/commands/archive/worker.md  (12.6k)
   sai/policies/verified-precondition-handback.md  (1.8k)
   sai/policies/worker-report-transport.md  (12.1k)
