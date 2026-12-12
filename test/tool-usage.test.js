@@ -33,6 +33,7 @@ const TOOLS = [
   { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan'] },
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
+  { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
   { name: 'tool-access', file: 'sai/tools/tool-access.js', kind: 'text', subcommands: ['verify', 'notices'] },
   { name: 'prereqs', file: 'sai/tools/prereqs.js', kind: 'text', subcommands: ['check'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
@@ -87,9 +88,9 @@ const declarationOf = tool => {
   return loaded.get(tool.name);
 };
 
-test('E11 the fixed list names the 39 agent-facing tools', () => {
-  assert.equal(TOOLS.length, 39);
-  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 39);
+test('E11 the fixed list names the 40 agent-facing tools', () => {
+  assert.equal(TOOLS.length, 40);
+  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 40);
 });
 
 test('E11 every tool exports a usage declaration whose subcommands are the ones its parser accepts, and whose examples use only declared subcommands and flags', () => {

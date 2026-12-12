@@ -18,7 +18,7 @@ are in the [backlog command reference](backlog-commands.md).
 | [`/sai-archive`](commands/sai-archive.md) | Sync specs, archive a completed change, and offer a local commit. `/sai-archive [change-name] [--fast-track] [--push yes\|no]` can also push the branch at the end, after a question or `--push`, without force. |
 | [`/sai-status`](commands/sai-status.md) | Show progress and a suggested next command for one change or all active changes, read-only. |
 | [`/sai-worktree`](commands/sai-worktree.md) | Create or remove separate Git working folders for parallel work, with confirmation before removal. |
-| [`/sai-retire-docs`](commands/sai-retire-docs.md) | Find obsolete decision records and specs; archive only candidates you approve. |
+| [`/sai-retire-docs`](commands/sai-retire-docs.md) | Find obsolete decision records, specs, and applied instruction passages; archive only candidates you approve. |
 | [`/sai-retrospective`](commands/sai-retrospective.md) | Analyze past command runs, errors, instruction drift, and costs without modifying anything. |
 | [`/sai-backfill`](commands/sai-backfill.md) | Reconstruct and validate proposal/specs from an implemented change and an intent interview. |
 
