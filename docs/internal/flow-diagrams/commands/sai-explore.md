@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 78.3k; with every on-demand file: 155.6k. |
+| Size | Always loaded: 72.9k; with every on-demand file: 149.3k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,21 +25,21 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 33.1k; with every on-demand file: 55.5k.
+**Prompts:** Always loaded: 29.7k; with every on-demand file: 52.0k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-explore.md (0.9k)"]
+    subgraph WR["commands/{harness}/sai-explore.md (0.7k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope:<br/>command_name, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]]
     F --> BH
-    subgraph BODY["sai/commands/explore/body.md (4.9k)"]
+    subgraph BODY["sai/commands/explore/body.md (4.5k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the route starts"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (11.8k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.9k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
         HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
@@ -82,21 +82,21 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 35.8k; with every on-demand file: 37.3k.
+**Prompts:** Always loaded: 30.7k; with every on-demand file: 31.5k.
 
 ```mermaid
 flowchart TD
     T["New turn"] --> S
-    subgraph BODY["body.md (4.9k)"]
+    subgraph BODY["body.md (4.5k)"]
         S{"<b>§ Load receipt › ¶ Turn check</b><br/>run.exploration state"}
         S -->|active| R{"Receipt present?"}
         R -->|no| L["🔗 Recovery load (section 1, no resets)"]
     end
-    S -->|paused / closed| NX["Not an explore turn:<br/>no contract, no load"]
-    NX -.->|resume-explore| RES[["steps/resume.md (1.6k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
+    S -->|paused / closed| NX["Not an explore turn:<br/>no contract, no load,<br/>except a resume request"]
+    NX -.->|resume-explore| RES[["steps/resume.md (0.7k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (11.8k)"]
+    subgraph INS["instructions.md (8.9k)"]
         H["Handle the message"] --> R3{"<b>2. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>3. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -108,27 +108,26 @@ flowchart TD
     LV -->|no| CL
     IDEA --> CL
     STAY --> CL
-    subgraph COM["steps/common.md (19.1k)"]
+    subgraph COM["steps/common.md (17.3k)"]
         CL["<b>¶ Pre-crystallization closure</b><br/>one genuine question, or the stage-aware next-step reminder"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class RES lazy
 ```
 
-A skill that ends only by reporting, such as
-[from-backlog](../skills/from-backlog.md), is not *leaving*: exploration stays at
-its stage. A user-invoked [to-backlog](../skills/to-backlog.md) capture is a
-scoped write exception of rule 1.
+A skill that ends only by reporting is not *leaving*: exploration stays at its
+stage. A user-invoked [to-backlog](../skills/to-backlog.md) capture is a scoped
+write exception of rule 1. The `resume-explore` token is recognized by
+`steps/common.md` ¶ Resume (`resume-explore` recognition), which loads `steps/resume.md`.
 
-> **Links:** [from-backlog](../skills/from-backlog.md) ·
-> [to-backlog](../skills/to-backlog.md) ·
+> **Links:** [to-backlog](../skills/to-backlog.md) ·
 > [section 1](#1-load)
 
 ## 3. Idea stages (`explore-idea@1`)
 
 ### 3.1 State machine
 
-**Prompts:** Always loaded: 25.3k; with every on-demand file: 25.3k.
+**Prompts:** Always loaded: 23.5k; with every on-demand file: 23.5k.
 
 ```mermaid
 stateDiagram-v2
@@ -148,7 +147,7 @@ stateDiagram-v2
     review_edge_cases: review-edge-cases (E1..En)
     implementation_details: implementation-details (I1..In)
     crystallize: crystallize
-    note right of explore_change: stage-machine-explore.md (6.3k) · steps/common.md (19.1k)
+    note right of explore_change: stage-machine-explore.md (6.2k) · steps/common.md (17.3k)
 ```
 
 `goto target=<stage> reason=<user-request|correction>` moves anywhere backward;
@@ -157,7 +156,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 41.0k; with every on-demand file: 66.3k.
+**Prompts:** Always loaded: 39.2k; with every on-demand file: 64.5k.
 
 ```mermaid
 flowchart TD
@@ -172,7 +171,7 @@ flowchart TD
         WQ -->|work| SEED["<b>§ Seeding</b> → <b>§ Drift check</b><br/>→ <b>§ Resume at the first open section</b>"]
         WQ -->|context| CTX["<b>¶ On context</b>: reference only"]
     end
-    subgraph COM["steps/common.md (19.1k) — stage 1"]
+    subgraph COM["steps/common.md (17.3k) — stage 1"]
         EC["<b>¶ Explore change stage</b><br/>open discovery"] --> AC{"<b>¶ Approach comparison</b><br/>several defensible approaches?"}
         AC -->|yes| ACQ(["Recommend + alternatives;<br/>user chooses"])
         AC -->|no| POT
@@ -227,7 +226,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 111.5k; with every on-demand file: 114.2k.
+**Prompts:** Always loaded: 111.0k; with every on-demand file: 113.7k.
 
 ```mermaid
 flowchart TD
@@ -251,7 +250,7 @@ flowchart TD
         PRE>"<b>¶ Reference precheck</b><br/>issue-precheck.js check<br/>missing → Creates: / replace / ask"]
         EM[("<b>1. Document emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         HY{"check result"}
-        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (75.1k)"]
+        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (74.6k)"]
         PRINT["<b>3. Print the documents</b>"]
         ACT["<b>4. Act on the loaded file</b><br/>expert checkpoint or active slice pointer"]
     end
@@ -292,11 +291,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 90.3k; with every on-demand file: 90.3k.
+**Prompts:** Always loaded: 89.9k; with every on-demand file: 89.9k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (75.1k)"]
+    subgraph RSF["steps/route-selector.md (74.6k)"]
         X{"<b>§ Expert checkpoint</b><br/>1. Reuse mode or read expert.explore"}
         X -->|"unset / invalid / unreadable"| XQ(["<b>2. The question</b><br/>canonical Start set"])
         X -->|"auto / ask"| XR
@@ -357,7 +356,7 @@ How the batches drive the skills:
 
 ## 6. Plan hand-off
 
-**Prompts:** Always loaded: 75.1k; with every on-demand file: 75.1k.
+**Prompts:** Always loaded: 74.6k; with every on-demand file: 74.6k.
 
 `steps/route-selector.md` § Plan hand-off. Explore prints one `/sai-plan` example
 for the first slice, using that slice's own published, importable backlog URL or
@@ -365,7 +364,7 @@ its intro placeholder, and ends the invocation. No worker, no branch, no wait.
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (75.1k) § Plan hand-off
+    participant E as explore session<br/>steps/route-selector.md (74.6k) § Plan hand-off
     participant U as user
     Note over E: Read the first slice's own Backlog origin
     alt usable URL
@@ -382,7 +381,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 156.5k; with every on-demand file: 156.5k.
+**Prompts:** Always loaded: 156.1k; with every on-demand file: 156.1k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -414,7 +413,7 @@ flowchart TD
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
         SSC -->|"yes, no uncompleted slice"| EXH["No selector: terminal report and navigation once"]
-        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (75.1k) § Shared batch"]]
+        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (74.6k) § Shared batch"]]
         SSC -->|no| PARK[("intent=fail → parked")]
     end
 ```
@@ -429,29 +428,29 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 78.3k; with every on-demand file: 155.6k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 72.9k; with every on-demand file: 149.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 155.7k chars
-commands/sai-explore.md  (0.9k)
+graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 149.5k chars
+commands/sai-explore.md  (0.7k)
   [skill] fetch
-  sai/commands/explore/body.md  (4.9k)
+  sai/commands/explore/body.md  (4.5k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
-    sai/commands/explore/instructions.md  (11.8k)
-      sai/commands/explore/steps/common.md  (19.1k)
+    sai/commands/explore/instructions.md  (8.9k)
+      sai/commands/explore/steps/common.md  (17.3k)
         ? sai/commands/explore/steps/issue-intake.md  (20.0k)
           ? sai/policies/issue-origin-preservation.md  (3.7k)
             ? sai/policies/tool-results.md  (2.9k)
             ? sai/policies/stage-machine-documents.md  (10.0k)
-        ? sai/commands/explore/steps/resume.md  (1.6k)
+        ? sai/commands/explore/steps/resume.md  (0.7k)
         ? sai/commands/explore/steps/stage-selectors.md  (3.3k)
         ? sai/commands/explore/steps/poc-entry.md  (5.4k)
       sai/policies/stage-machine.md  (12.7k)
         sai/policies/tool-call-notes.md  (2.7k)
-      sai/policies/stage-machine-explore.md  (6.3k)
+      sai/policies/stage-machine-explore.md  (6.2k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
@@ -467,17 +466,17 @@ commands/sai-explore.md  (0.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-explore.md (0.9k)"]
+    N0["commands/sai-explore.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/explore/body.md (4.9k)<br/>explore card"]
+        N2["commands/explore/body.md (4.5k)<br/>explore card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
-        N5["commands/explore/instructions.md (11.8k)<br/>explore contract, step loading"]
-        N6["commands/explore/steps/common.md (19.1k)<br/>stage rules"]
+        N5["commands/explore/instructions.md (8.9k)<br/>explore contract, step loading"]
+        N6["commands/explore/steps/common.md (17.3k)<br/>stage rules"]
         N14["policies/stage-machine.md (12.7k)<br/>sai-state store and verbs"]
         N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N16["policies/stage-machine-explore.md (6.3k)<br/>explore machines"]
+        N16["policies/stage-machine-explore.md (6.2k)<br/>explore machines"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]
         N19["policies/question-context.md (2.0k)<br/>question shape"]
@@ -489,7 +488,7 @@ flowchart LR
         N8["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N9["policies/tool-results.md (2.9k)<br/>meaning of tool outputs"]
         N10["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
-        N11["commands/explore/steps/resume.md (1.6k)<br/>resume-explore"]
+        N11["commands/explore/steps/resume.md (0.7k)<br/>resume-explore"]
         N12["commands/explore/steps/stage-selectors.md (3.3k)<br/>native stage selectors"]
         N13["commands/explore/steps/poc-entry.md (5.4k)<br/>POC go/no-go"]
         N22["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
