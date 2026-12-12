@@ -22,6 +22,7 @@ try {
 const CLAUDE_TUNABLE_KEYS = Object.freeze(['model', 'effort', 'harness']);
 const OPENCODE_TUNABLE_KEYS = Object.freeze(['model', 'variant', 'harness']);
 const { splitCustomizations, preserveCustomizations } = require('./managed-customizations');
+const { recognizedRetirement } = require('./retirement-identity');
 const { resolveGlobalRoot, parseOpencodeConfigLine } = require('../skills/universal/fetch/harness-root');
 const { CODEGRAPH_MIN_VERSION, OPENSPEC_MIN_VERSION, readVersion, compareVersions } = require('./cli-versions');
 
@@ -1674,79 +1675,146 @@ function cleanupRetiredProjections(harness, roots, { notices } = {}) {
     repoRoot: REPOSITORY_ROOT,
     destinationRoot: destinationRoots(harness, roots),
   });
-  const results = [];
   const base = path.resolve(roots.base);
-  for (const retirement of retirements) {
+  return retirements.map(retirement => {
     const destination = path.resolve(retirement.destinationPath);
-    // The harness root may itself be a link (for example into a dotfiles
-    // checkout); only links below it can lead outside the installation.
     const parents = [];
     for (let directory = path.dirname(destination); directory !== base; directory = path.dirname(directory)) {
       if (path.dirname(directory) === directory) throw new Error(`Retired path ${destination} is outside ${base}`);
       parents.unshift(directory);
     }
-    let action;
-    for (const [index, candidate] of [...parents, destination].entries()) {
-      let stat;
-      try { stat = fs.lstatSync(candidate); } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
-        action = 'not-found';
-        break;
-      }
-      const isFile = index === parents.length;
-      if (isFile ? !stat.isFile() && !stat.isSymbolicLink() : !stat.isDirectory()) {
-        action = 'skipped';
-        emitInstallerNotice(notices, `Skipped retired path: ${candidate} is a non-regular file or linked directory; no recursive or external deletion was performed.`);
-        break;
-      }
-    }
-    if (!action) {
-      // A retirement that names its replacement keeps the customizations below
-      // the marker line: the file stays until carryRetiredCustomizations has
-      // copied them into the replacement, then that function deletes it.
-      const customizations = retirement.customizationsTo ? readRetiredCustomizations(destination) : '';
-      if (customizations.trim() !== '') {
-        results.push({ ...retirement, action: 'pending-carry', customizations });
-        continue;
-      }
-      fs.unlinkSync(destination);
-      action = 'deleted';
-    }
-    results.push({ ...retirement, action });
-  }
-  return results;
+    // The global root may itself be linked. Check it explicitly so a broken
+    // root link is not mistaken for an absent ordinary directory.
+    return retireOneProjection(retirement, destination, [base, ...parents], notices);
+  });
 }
 
-// A retired link that leads to no readable file (dangling, looping, or to a
-// directory) holds no customizations to carry; it is deleted like any other
-// retired file. Any other read failure aborts, so no customization is lost.
-function readRetiredCustomizations(destination) {
+function skipRetiredPath(notices, candidate, reason) {
+  emitInstallerNotice(notices, `Skipped retired path: ${candidate} ${reason}.`);
+}
+
+function unlinkRetiredPath(destination, notices) {
   try {
-    return splitCustomizations(fs.readFileSync(destination, 'utf8')).suffix;
+    fs.unlinkSync(destination);
+    return 'deleted';
   } catch (error) {
-    if (['ENOENT', 'ELOOP', 'EISDIR'].includes(error.code)) return '';
-    throw error;
+    if (error.code === 'ENOENT') return 'not-found';
+    skipRetiredPath(notices, destination, `cannot be removed (${error.code || error.message})`);
+    return 'skipped';
   }
 }
 
-// Copies the customizations of each retired file still pending its carry into
-// the replacement the install has just written, then deletes the retired file.
+// Each intermediate directory may be a link (the reported layout links the
+// harness subdirectories to a sibling tree): follow it and require a directory.
+// The destination entry itself is inspected without following it.
+function retireOneProjection(retirement, destination, parents, notices) {
+  for (const candidate of parents) {
+    let stat;
+    try { stat = fs.lstatSync(candidate); } catch (error) {
+      if (error.code === 'ENOENT') return { ...retirement, action: 'not-found' };
+      skipRetiredPath(notices, candidate, `is an unusable ancestor (${error.code || error.message})`);
+      return { ...retirement, action: 'skipped' };
+    }
+    if (stat.isSymbolicLink()) {
+      try {
+        stat = fs.statSync(candidate);
+        // A directory can be stat-able even when its entries cannot be reached.
+        if (stat.isDirectory()) fs.accessSync(candidate, fs.constants.X_OK);
+      } catch (error) {
+        skipRetiredPath(notices, candidate, `is an unusable linked directory (${error.code || error.message})`);
+        return { ...retirement, action: 'skipped' };
+      }
+    }
+    if (!stat.isDirectory()) {
+      skipRetiredPath(notices, candidate, 'is not a directory');
+      return { ...retirement, action: 'skipped' };
+    }
+  }
+  let stat;
+  try { stat = fs.lstatSync(destination); } catch (error) {
+    if (error.code === 'ENOENT') return { ...retirement, action: 'not-found' };
+    skipRetiredPath(notices, destination, `is an unusable destination (${error.code || error.message})`);
+    return { ...retirement, action: 'skipped' };
+  }
+  if (stat.isSymbolicLink()) {
+    // A destination link is removed as a link: its target is never read or changed.
+    return { ...retirement, action: unlinkRetiredPath(destination, notices) };
+  }
+  if (!stat.isFile()) {
+    skipRetiredPath(notices, destination, 'is not a regular file or symbolic link');
+    return { ...retirement, action: 'skipped' };
+  }
+  let bytes;
+  try { bytes = fs.readFileSync(destination); } catch (error) {
+    skipRetiredPath(notices, destination, `cannot be read (${error.code || error.message}) and the file is preserved`);
+    return { ...retirement, action: 'skipped' };
+  }
+  // The content gate decides every regular-file deletion, including a file
+  // reached through a linked ancestor outside the installation.
+  if (!recognizedRetirement(bytes, retirement)) {
+    skipRetiredPath(notices, destination, 'does not match a managed version and the file is preserved');
+    return { ...retirement, action: 'skipped' };
+  }
+  // A retirement that names its replacement keeps the customizations below
+  // the marker line: the file stays until carryRetiredCustomizations has
+  // copied them into the replacement, then that function deletes it.
+  const customizations = retirement.customizationsTo ? splitCustomizations(bytes.toString('utf8')).suffix : '';
+  if (customizations.trim() !== '') return { ...retirement, action: 'pending-carry', customizations, retiredBytes: bytes };
+  return { ...retirement, action: unlinkRetiredPath(destination, notices) };
+}
+
+// Copies the customizations of each recognized retired file still pending its
+// carry into the replacement the install has just written, then deletes the
+// retired file. A failed carry reports why and leaves the retired file in place.
 // Runs after the projections of the same install.
 function carryRetiredCustomizations(results, { notices } = {}) {
   for (const result of results) {
     if (result.action !== 'pending-carry') continue;
     const target = path.join(path.dirname(result.destinationPath), result.customizationsTo);
-    const current = fs.existsSync(target) ? splitCustomizations(fs.readFileSync(target, 'utf8')) : { hasMarker: false };
+    const skipCarry = reason => {
+      emitInstallerNotice(notices, `Customizations of retired ${result.destinationPath} were not carried: ${reason}; the retired file is preserved.`);
+      result.action = 'skipped';
+    };
+    // Projection writes run between recognition and carry. Verify that we
+    // are still carrying from, and will unlink, the same recognized content.
+    try {
+      if (!fs.lstatSync(result.destinationPath).isFile() || !fs.readFileSync(result.destinationPath).equals(result.retiredBytes)) {
+        skipCarry('the retired destination changed since recognition');
+        continue;
+      }
+    } catch (error) {
+      skipCarry(`the retired destination cannot be verified (${error.code || error.message})`);
+      continue;
+    }
+    let current;
+    try {
+      // Like agent projection, carry must not write through a successor link.
+      if (!fs.lstatSync(target).isFile()) {
+        skipCarry(`successor ${target} is not a regular file`);
+        continue;
+      }
+      current = splitCustomizations(fs.readFileSync(target, 'utf8'));
+    } catch (error) {
+      skipCarry(error.code === 'ENOENT'
+        ? `successor ${target} is missing`
+        : `successor ${target} cannot be read (${error.code || error.message})`);
+      continue;
+    }
     if (!current.hasMarker) {
-      emitInstallerNotice(notices, `Customizations of retired ${result.destinationPath} were not carried: ${target} has no customization marker.`);
-    } else {
+      skipCarry(`${target} has no customization marker`);
+      continue;
+    }
+    // A previous attempt may already have copied the suffix but failed to unlink.
+    if (!current.suffix.endsWith(result.customizations)) {
       const suffix = current.suffix.trim() === ''
         ? result.customizations
         : `${current.suffix.endsWith('\n') ? current.suffix : `${current.suffix}\n`}${result.customizations}`;
-      fs.writeFileSync(target, current.managed + suffix);
+      try { fs.writeFileSync(target, current.managed + suffix); } catch (error) {
+        skipCarry(`successor ${target} cannot be written (${error.code || error.message})`);
+        continue;
+      }
     }
-    fs.unlinkSync(result.destinationPath);
-    result.action = 'deleted';
+    result.action = unlinkRetiredPath(result.destinationPath, notices);
   }
 }
 

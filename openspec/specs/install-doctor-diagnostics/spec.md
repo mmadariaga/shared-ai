@@ -29,11 +29,11 @@ Doctor MUST remain loadable when opencode managed-agent inventory derivation fai
 
 ### Requirement: Doctor distinguishes managed and customized retired audit files
 
-Doctor SHALL retain historical retirement recognition for legacy audit commands and workers on both harnesses. Records SHALL distinguish recognized copies, including permitted tuning-only differences, from customized bodies. Either identity SHALL receive a recommendation to rerun installation to delete the exact retired file, with no old settings or text migration. Doctor SHALL remain read-only and SHALL NOT recommend transferring old instructions.
+Doctor SHALL retain historical retirement recognition for legacy audit commands and workers on both harnesses. Records SHALL distinguish recognized copies, including permitted tuning-only differences, from customized bodies. A recognized copy SHALL receive a recommendation to rerun installation to delete the exact retired file, with no old settings or text migration. An unrecognized copy SHALL receive a recommendation to review the file and remove it manually when it is obsolete, because the installer preserves it. Doctor SHALL remain read-only and SHALL NOT recommend transferring old instructions.
 
 #### Scenario: Customized retired audit is still installed
 - **WHEN** doctor finds an old audit definition whose body is unrecognized
-- **THEN** it reports the file as unrecognized and recommends installer deletion without settings or text migration
+- **THEN** it reports the file as unrecognized and recommends manual review and removal when obsolete, without settings or text migration
 
 #### Scenario: Retired file differs only in tunables
 - **WHEN** doctor finds a retired audit matching its historical managed body after declared tunables are removed

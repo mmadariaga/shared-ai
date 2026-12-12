@@ -83,22 +83,32 @@ test('no retired path collides with an active projection on either harness', () 
 });
 
 for (const harness of ['claude', 'opencode']) {
-  test(`${harness}: cleanup removes every declared retired file regardless of contents and is idempotent`, t => {
+  test(`${harness}: cleanup deletes a recognized retired file, preserves an unrecognized copy, and is idempotent`, t => {
     const base = tempDir(t, 'sai-retire-owned-');
     const retirements = expandRetirementManifest(manifest, { harness, repoRoot, destinationRoot: roots(base) });
-    for (const retirement of retirements) write(retirement.destinationPath, '---\nmodel: old-custom-model\n---\nUnknown edited historical contents.\n');
+    const recognized = retirements.find(item => item.id === `retired-${harness}-retired-audit-sai-6-security`);
+    const preserved = retirements.find(item => item.destinationPath.endsWith(path.join('commands', 'sai-pr.md')));
+    write(recognized.destinationPath, fs.readFileSync(path.join(__dirname, 'fixtures', 'retired-audit-definitions', harness, 'commands', 'sai-6-security.md')));
+    write(preserved.destinationPath, '---\nmodel: old-custom-model\n---\nUnknown edited historical contents.\n');
     const unrelated = path.join(base, 'agents', 'my-own-agent.md');
     write(unrelated, 'Unrelated user definition.');
-    const results = flow.cleanupRetiredProjections(harness, roots(base));
-    assert.equal(results.length, retirements.length);
-    assert.ok(results.every(item => item.action === 'deleted'));
-    for (const retirement of retirements) assert.equal(fs.existsSync(retirement.destinationPath), false, retirement.id);
+
+    const notices = [];
+    const results = flow.cleanupRetiredProjections(harness, roots(base), { notices });
+    assert.equal(results.find(item => item.id === recognized.id).action, 'deleted');
+    assert.equal(fs.existsSync(recognized.destinationPath), false);
+    assert.equal(results.find(item => item.id === preserved.id).action, 'skipped');
+    assert.equal(fs.existsSync(preserved.destinationPath), true, 'bytes that match no managed version are preserved');
+    assert.ok(notices.some(line => line.includes(preserved.destinationPath) && /does not match a managed version/.test(line)));
     assert.equal(fs.readFileSync(unrelated, 'utf8'), 'Unrelated user definition.');
-    assert.ok(flow.cleanupRetiredProjections(harness, roots(base)).every(item => item.action === 'not-found'));
+
+    const again = flow.cleanupRetiredProjections(harness, roots(base), { notices: [] });
+    assert.equal(again.find(item => item.id === recognized.id).action, 'not-found');
+    assert.equal(again.find(item => item.id === preserved.id).action, 'skipped');
   });
 }
 
-test('retirement removes a file symlink itself, never follows directory links or recursively removes directories', t => {
+test('retirement removes a file symlink itself, skips a directory destination, and deletes no linked content', t => {
   const root = tempDir(t, 'sai-retire-links-');
   const base = path.join(root, 'global');
   const outside = path.join(root, 'outside');
@@ -125,6 +135,175 @@ test('retirement removes a file symlink itself, never follows directory links or
   assert.equal(fs.readFileSync(target, 'utf8'), 'Outside the install root.');
   assert.equal(fs.readFileSync(path.join(directory, 'keep.txt'), 'utf8'), 'Not a retired file.');
   assert.ok(results.some(item => item.destinationPath === directory && item.action === 'skipped'));
+});
+
+test('a linked ancestor directory is traversed and a recognized retired file is deleted', t => {
+  const root = tempDir(t, 'sai-retire-linked-ancestor-');
+  const base = path.join(root, 'global');
+  const shared = path.join(root, 'shared', 'agents');
+  fs.mkdirSync(base);
+  fs.mkdirSync(shared, { recursive: true });
+  const retiredName = 'sai-6-security-worker.md';
+  fs.copyFileSync(path.join(__dirname, 'fixtures', 'retired-audit-definitions', 'claude', 'agents', retiredName), path.join(shared, retiredName));
+  try {
+    fs.symlinkSync(shared, path.join(base, 'agents'), 'junction');
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) throw error;
+    t.skip(`Symbolic links unavailable: ${error.code}`);
+    return;
+  }
+
+  const notices = [];
+  const results = flow.cleanupRetiredProjections('claude', roots(base), { notices });
+  const destination = path.join(base, 'agents', retiredName);
+  assert.equal(results.find(item => item.destinationPath === destination).action, 'deleted');
+  assert.equal(fs.existsSync(path.join(shared, retiredName)), false);
+  assert.deepEqual(notices, []);
+});
+
+test('a linked ancestor with unrecognized content is preserved and reported by doctor', async t => {
+  const root = tempDir(t, 'sai-retire-linked-unrecognized-');
+  const base = path.join(root, 'claude');
+  const shared = path.join(root, 'shared-agents');
+  fs.mkdirSync(base);
+  fs.mkdirSync(shared, { recursive: true });
+  try {
+    fs.symlinkSync(shared, path.join(base, 'agents'), 'junction');
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) throw error;
+    t.skip(`Symbolic links unavailable: ${error.code}`);
+    return;
+  }
+  const project = openspecProject(root);
+  flow.installClaude(base);
+  const destination = path.join(shared, 'sai-6-security-worker.md');
+  write(destination, 'user-owned retired copy through a linked ancestor\n');
+
+  const notices = [];
+  const retired = flow.cleanupRetiredProjections('claude', roots(base), { notices });
+  const rule = 'retired-claude-retired-audit-sai-6-security-worker';
+  assert.equal(retired.find(item => item.id === rule).action, 'skipped');
+  assert.ok(notices.some(line => /does not match a managed version/.test(line)));
+  const { code, report } = await runDoctor({ projectRoot: project, claudeBase: base, opencodeBase: path.join(root, 'not-installed') });
+  assert.equal(code, 0);
+  const warning = (report['[Claude Code]']['retired-file'] || [])
+    .find(record => record.rule === rule);
+  assert.ok(warning, 'doctor identifies the retired destination through the linked ancestor');
+  assert.equal(warning.recognized, false);
+  assert.match(warning.message, /unrecognized retired loader/);
+  assert.equal(fs.readFileSync(destination, 'utf8'), 'user-owned retired copy through a linked ancestor\n');
+});
+
+test('doctor reports preserved project-local retired copies and handles directories at retired paths', async t => {
+  const root = tempDir(t, 'sai-doctor-local-retired-');
+  const projectRoot = openspecProject(root);
+  const claudeBase = path.join(root, 'claude');
+  const agents = path.join(claudeBase, 'agents');
+  const directory = path.join(agents, 'sai-6-security-worker.md');
+  fs.mkdirSync(directory, { recursive: true });
+  const retirement = manifest.retirements.find(item => item.harnesses.includes('claude') && item.customizationsTo);
+  const old = path.join(agents, retirement.destination.path);
+  const fixture = fs.readFileSync(path.join(__dirname, 'fixtures', 'retired-managed-content', `${retirement.managedHashes[0]}.b64`), 'utf8');
+  write(old, `${Buffer.from(fixture, 'base64').toString('utf8')}\nmy note\n`);
+  const local = path.join(projectRoot, '.claude', 'agents', 'sai-6-security-worker.md');
+  write(local, 'edited project agent\n');
+
+  const { report } = await runDoctor({ projectRoot, claudeBase, opencodeBase: path.join(root, 'not-installed') });
+  const warnings = report['[Claude Code]']['retired-file'];
+  assert.match(warnings.find(record => record.path === directory).message, /non-regular/);
+  const pending = warnings.find(record => record.path === old);
+  assert.equal(pending.recognized, true);
+  assert.match(pending.recommendation, /preserves this file until it can carry/);
+  assert.equal(warnings.find(record => record.path === local).recognized, false);
+  assert.equal(fs.readFileSync(local, 'utf8'), 'edited project agent\n');
+});
+
+test('a destination link under a linked ancestor is unlinked without touching its target', t => {
+  const root = tempDir(t, 'sai-retire-linked-destination-link-');
+  const base = path.join(root, 'global');
+  const shared = path.join(root, 'shared-agents');
+  const target = path.join(root, 'user-notes.md');
+  fs.mkdirSync(base);
+  fs.mkdirSync(shared, { recursive: true });
+  fs.writeFileSync(target, 'User text outside the installation.\n');
+  try {
+    fs.symlinkSync(shared, path.join(base, 'agents'), 'junction');
+    fs.symlinkSync(target, path.join(shared, 'sai-6-security-worker.md'), 'file');
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) throw error;
+    t.skip(`Symbolic links unavailable: ${error.code}`);
+    return;
+  }
+
+  const notices = [];
+  const results = flow.cleanupRetiredProjections('claude', roots(base), { notices });
+  const destination = path.join(base, 'agents', 'sai-6-security-worker.md');
+  assert.equal(results.find(item => item.destinationPath === destination).action, 'deleted');
+  assert.throws(() => fs.lstatSync(destination), { code: 'ENOENT' });
+  assert.equal(fs.readFileSync(target, 'utf8'), 'User text outside the installation.\n');
+  assert.deepEqual(notices, []);
+});
+
+test('a broken linked ancestor is skipped with a notice and removes nothing', t => {
+  const root = tempDir(t, 'sai-retire-broken-ancestor-');
+  const base = path.join(root, 'global');
+  fs.mkdirSync(base);
+  try {
+    fs.symlinkSync(path.join(root, 'missing-agents'), path.join(base, 'agents'), 'junction');
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) throw error;
+    t.skip(`Symbolic links unavailable: ${error.code}`);
+    return;
+  }
+
+  const notices = [];
+  const results = flow.cleanupRetiredProjections('claude', roots(base), { notices });
+  const agentResults = results.filter(item => item.destinationPath.startsWith(path.join(base, 'agents') + path.sep));
+  assert.ok(agentResults.length > 0);
+  assert.ok(agentResults.every(item => item.action === 'skipped'));
+  assert.ok(notices.some(line => line.includes(path.join(base, 'agents')) && /unusable linked directory/.test(line)));
+});
+
+test('a broken global root link is not mistaken for an absent root', t => {
+  const root = tempDir(t, 'sai-retire-broken-root-');
+  const base = path.join(root, 'global');
+  try {
+    fs.symlinkSync(path.join(root, 'missing'), base, 'junction');
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) throw error;
+    t.skip(`Symbolic links unavailable: ${error.code}`);
+    return;
+  }
+  const notices = [];
+  const results = flow.cleanupRetiredProjections('claude', roots(base), { notices });
+  assert.ok(results.length > 0 && results.every(item => item.action === 'skipped'));
+  assert.ok(notices.some(line => line.includes(`${base} is an unusable linked directory (ENOENT)`)));
+});
+
+test('a linked ancestor with a stat-able but unreachable target is named in the notice', t => {
+  const root = tempDir(t, 'sai-retire-unreachable-ancestor-');
+  const base = path.join(root, 'global');
+  const shared = path.join(root, 'shared');
+  const linked = path.join(base, 'agents');
+  fs.mkdirSync(base);
+  fs.mkdirSync(shared);
+  try {
+    fs.symlinkSync(shared, linked, 'junction');
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) throw error;
+    t.skip(`Symbolic links unavailable: ${error.code}`);
+    return;
+  }
+  const access = fs.accessSync;
+  t.mock.method(fs, 'accessSync', (file, mode) => {
+    if (file === linked && mode === fs.constants.X_OK) throw Object.assign(new Error('Permission denied'), { code: 'EACCES' });
+    return access(file, mode);
+  });
+  const notices = [];
+  const results = flow.cleanupRetiredProjections('claude', roots(base), { notices });
+  const agentResults = results.filter(item => item.destinationPath.startsWith(linked + path.sep));
+  assert.ok(agentResults.length > 0 && agentResults.every(item => item.action === 'skipped'));
+  assert.ok(notices.some(line => line.includes(`${linked} is an unusable linked directory (EACCES)`)));
 });
 
 test('a linked project harness root is skipped before retirement or refresh', t => {
@@ -177,23 +356,34 @@ test('guarded uninstall recognizes definitions installed by earlier releases, ig
 // --- Upgrade over a legacy tree: one full install per harness ----------------------------
 
 for (const harness of ['claude', 'opencode']) {
-  test(`${harness}: an upgrade over a legacy tree removes every retired copy, keeps user files, migrates no tunables, and leaves doctor clean`, async t => {
+  test(`${harness}: an upgrade over a legacy tree deletes recognized retired copies, preserves unrecognized ones, keeps user files, and migrates no tunables`, async t => {
     t.mock.method(console, 'warn', () => {});
     const root = tempDir(t, `sai-upgrade-${harness}-`);
     const base = path.join(root, 'global');
     const project = openspecProject(root);
     const retirements = expandRetirementManifest(manifest, { harness, repoRoot, destinationRoot: roots(base) });
     assert.ok(retirements.length > 0, 'the manifest declares retirements for this harness');
+    // Every declared retired path is planted. Bytes that match no managed
+    // version are preserved; the audit definitions have a managed fixture and
+    // are deleted.
     for (const retirement of retirements) write(retirement.destinationPath, '---\nmodel: never-migrate-this\n---\nOld custom body.\n');
+    const fixtureFor = (relative) => path.join(__dirname, 'fixtures', 'retired-audit-definitions', harness, relative);
+    const recognizedIds = new Set([`retired-${harness}-retired-audit-sai-6-security`, `retired-${harness}-retired-audit-sai-6-security-worker`]);
+    for (const retirement of retirements.filter(item => recognizedIds.has(item.id))) {
+      fs.writeFileSync(retirement.destinationPath, fs.readFileSync(fixtureFor(path.relative(base, retirement.destinationPath))));
+    }
     const unrelated = path.join(base, 'agents', 'my-own-agent.md');
     write(unrelated, 'Unrelated user definition.');
-    const localLegacy = path.join(project, harness === 'claude' ? '.claude' : '.opencode', 'agents', 'sai-review-fix-worker.md');
-    write(localLegacy, '---\nmodel: never-migrate-this\n---\nOld custom body.');
+    const localLegacy = path.join(project, harness === 'claude' ? '.claude' : '.opencode', 'agents', 'sai-6-security-worker.md');
+    write(localLegacy, fs.readFileSync(fixtureFor(path.join('agents', 'sai-6-security-worker.md'))));
 
     INSTALL[harness](base, { projectPath: project });
 
-    for (const retirement of retirements) assert.equal(fs.existsSync(retirement.destinationPath), false, retirement.id);
-    assert.equal(fs.existsSync(localLegacy), false, 'project-local retired agents are removed');
+    for (const retirement of retirements) {
+      if (recognizedIds.has(retirement.id)) assert.equal(fs.existsSync(retirement.destinationPath), false, retirement.id);
+      else assert.equal(fs.existsSync(retirement.destinationPath), true, `${retirement.id} matches no managed version and is preserved`);
+    }
+    assert.equal(fs.existsSync(localLegacy), false, 'a recognized project-local retired agent is removed');
     // Every active projection of the manifest lands: global ones under the base, and on
     // Claude Code the project-only command wrappers under the project, never the base.
     const active = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot: { ...roots(base), config: base, root: base } });
@@ -207,8 +397,10 @@ for (const harness of ['claude', 'opencode']) {
       assert.ok(projectOnly.length > 0);
       for (const projection of projectOnly) assert.ok(fs.existsSync(projection.destinationPath), `${projection.destinationPath} is installed in the project`);
       const userCommands = path.join(base, 'commands');
-      assert.deepEqual(fs.existsSync(userCommands) ? fs.readdirSync(userCommands).filter(name => name.endsWith('.md')) : [], [],
-        'Claude Code commands are project-only');
+      const retiredCommands = new Set(retirements.map(item => item.destinationPath));
+      const leftovers = fs.existsSync(userCommands) ? fs.readdirSync(userCommands).map(name => path.join(userCommands, name)) : [];
+      assert.ok(leftovers.every(file => retiredCommands.has(file)),
+        'Claude Code commands are project-only; only preserved retired files remain in the user root');
     }
     assert.equal(fs.readFileSync(unrelated, 'utf8'), 'Unrelated user definition.');
     const security = fs.readFileSync(path.join(base, 'agents', 'sai-5-security-worker.md'), 'utf8');
@@ -224,7 +416,9 @@ for (const harness of ['claude', 'opencode']) {
     const section = report[SECTION[harness]];
     assert.ok(section.files.length > 0);
     for (const record of section.files) assert.equal(record.severity, 'ok', record.name || record.path);
-    assert.deepEqual(section['retired-file'] || [], []);
+    const retiredWarnings = section['retired-file'] || [];
+    assert.equal(retiredWarnings.length, retirements.length - recognizedIds.size, 'doctor reports each preserved retired copy');
+    assert.ok(retiredWarnings.every(record => record.recognized === false));
   });
 }
 
@@ -254,12 +448,12 @@ test('doctor inventory: a retired copy warns without change, an extra file is un
     assert.ok(warning, 'doctor identifies the retired destination');
     assert.equal(warning.severity, 'warn');
     assert.equal(warning.recognized, false);
-    assert.match(warning.recommendation, /installer.*delete/i);
+    assert.match(warning.recommendation, /installer preserves/i);
     assert.equal(fs.readFileSync(destination, 'utf8'), 'user-owned retired copy\n');
     assert.equal((section.unexpected || []).some(record => record.path === destination), false);
     const human = await runDoctor({ projectRoot, claudeBase, opencodeBase, json: false });
     assert.equal(human.code, 0);
-    assert.match(human.text, /installer.*delete/i);
+    assert.match(human.text, /installer preserves/i);
     fs.rmSync(destination);
   });
 

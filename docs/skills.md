@@ -35,23 +35,40 @@ repository. The rules are in `sai/policies/worker-report-transport.md` § Budget
 
 ### Migrating existing opencode agents
 
-Installation deletes the retired `explore.md`, `executor.md`, and `budget.md`
-agent files from the opencode global root and the current project's `.opencode/`
-root, including customized copies. It does not migrate their models, variants,
-or instruction text. Existing `budget-*` definitions retain their own tunables
-and customization section; absent global definitions receive shipped defaults.
-The installer creates no local replacement files or aliases. Claude Code's
-generic-agent names do not change.
+Installation retires the `explore.md`, `executor.md`, and `budget.md` agent
+files from the opencode global root and the current project's `.opencode/`
+root when their content matches a managed version, including a copy whose only
+differences are its tunables. A copy whose body differs from every managed
+version is preserved and reported by `doctor`. The installer does not migrate
+these three files' models, variants, or instruction text.
+Existing `budget-*` definitions retain their own tunables and customization
+section; absent global definitions receive shipped defaults. The installer
+creates no local replacement files or aliases. Claude Code's generic-agent
+names do not change.
 
 Installation refreshes existing, current-name project-local SAI definitions in
 the current project, preserving tunables and the customization section described
 in [model configuration](models.md#keeping-your-configuration). Both harnesses
-delete all exact file paths declared retired in `sai/install-manifest.json`,
-regardless of their contents. Unrelated filenames stay intact. A retired file
-symlink is unlinked without touching its target; directories and paths through
-linked directories below the harness root are skipped, never recursively
-removed. A linked global harness root is still cleaned; a linked project root
-is skipped entirely, with one notice.
+retire the exact file paths declared retired in `sai/install-manifest.json`: a
+regular retired file is deleted only when its content matches a managed version
+of the record, and a copy that matches no managed version is preserved, with
+the skip reason in an installer notice and with `doctor` reporting an
+unrecognized retired copy. Unrelated filenames stay intact. A retired
+destination symbolic link is unlinked without reading or changing its target.
+Linked directories below the harness root are traversed, so a linked
+installation retires the same managed files as a plain one and the content gate
+still protects a file reached outside the installation. A broken or otherwise
+unusable linked directory, or a destination that is neither a regular file nor
+a symbolic link, is skipped with a notice. Retirement never removes a directory
+recursively. A usable linked global harness root is traversed; a linked project
+root is skipped entirely, with one notice.
+
+If a retirement record names a successor and the recognized regular file has
+nonblank text below its customization marker, the installer transfers that text
+before deleting the retired file. If the successor is missing, is not a regular
+file, has no marker, or cannot be read or written, the installer reports the
+reason and keeps the retired file. `doctor` stays read-only and recommends manual
+review for an unrecognized copy, because reinstall does not delete it.
 
 Update external dispatch references, permissions, and saved custom preset targets
 to use current names. Review legacy configuration entries manually: an

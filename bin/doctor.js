@@ -12,6 +12,8 @@ const flow = require('./install-flow');
 const uninstall = require('./uninstall-flow');
 const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
 const { loadInstallManifest, expandInstallManifest } = require('./install-manifest');
+const { recognizedRetirement } = require('./retirement-identity');
+const { splitCustomizations } = require('./managed-customizations');
 const { resolveOpencode, SHIM_UNRESOLVED } = require('../sai/tools/opencode-launcher');
 const {
   CODEGRAPH_MIN_VERSION,
@@ -187,21 +189,64 @@ function detectHarnesses({ claudeBase, opencodeBase }) {
 }
 
 function retiredFileRecords(section, entries) {
-  return entries
-    .filter(entry => entry.assetType === 'retired-managed-file' && fs.existsSync(entry.dest))
-    .map(entry => {
-      const recognized = require('./retirement-identity').recognizedRetirement(fs.readFileSync(entry.dest), entry);
-      return {
-        section,
-        name: 'retired-file',
-        severity: 'warn',
-        message: `${recognized ? 'recognized' : 'unrecognized'} retired loader: ${shorten(entry.dest)}`,
-        path: shorten(entry.dest),
-        rule: entry.ruleId,
-        recognized,
-        recommendation: 'Re-run the installer to delete this declared retired file; old settings and custom text are not migrated',
-      };
+  const customizationsTo = new Map(loadInstallManifest(REPO_ROOT_DEFAULT).retirements
+    .map(retirement => [retirement.id, retirement.customizationsTo]));
+  const records = [];
+  for (const entry of entries) {
+    if (entry.assetType !== 'retired-managed-file') continue;
+    const file = shorten(entry.dest);
+    const record = (message, recommendation, recognized = false) => ({
+      section, name: 'retired-file', severity: 'warn', message: `${message}: ${file}`,
+      path: file, rule: entry.ruleId, recognized, recommendation,
     });
+    let bytes;
+    try {
+      const stat = fs.lstatSync(entry.dest);
+      if (stat.isSymbolicLink()) {
+        records.push(record('retired symbolic link', 'Re-run the installer to unlink this entry without changing its target'));
+        continue;
+      }
+      if (!stat.isFile()) {
+        records.push(record('non-regular retired destination', 'The installer skips this entry; review it manually'));
+        continue;
+      }
+      bytes = fs.readFileSync(entry.dest);
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        records.push(record(`unreadable retired destination (${error.code || error.message})`, 'The installer skips an unreadable entry; review this path manually'));
+      }
+      continue;
+    }
+    const successor = customizationsTo.get(entry.ruleId);
+    const recognized = recognizedRetirement(bytes, { ...entry, customizationsTo: successor });
+    const needsCarry = recognized && successor && splitCustomizations(bytes.toString('utf8')).suffix.trim() !== '';
+    records.push(record(
+      `${recognized ? 'recognized' : 'unrecognized'} retired loader`,
+      needsCarry
+        ? `Review the successor ${successor} before retrying installation; the installer preserves this file until it can carry the customization text`
+        : recognized
+          ? 'Re-run the installer to delete this declared retired file; old settings and custom text are not migrated'
+          : 'The installer preserves this retired file because it matches no managed version; review it and remove it manually when it is obsolete',
+      recognized,
+    ));
+  }
+  return records;
+}
+
+function projectRetiredFileRecords(harness, projectRoot) {
+  if (!projectRoot) return [];
+  const base = path.resolve(projectRoot, harness.kind === 'claude' ? '.claude' : '.opencode');
+  try {
+    if (!fs.lstatSync(base).isDirectory() || fs.realpathSync(base) === fs.realpathSync(harness.base)) return [];
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  const destinationRoot = Object.fromEntries(['commands', 'sai', 'skills', 'agents'].map(name => [name, path.join(base, name)]));
+  const entries = uninstall.enumerateRetiredFiles(loadInstallManifest(REPO_ROOT_DEFAULT), {
+    harness: harness.kind, repoRoot: REPO_ROOT_DEFAULT, destinationRoot: { ...destinationRoot, config: base, root: base }, editorBase: base,
+  });
+  return retiredFileRecords(`[${harness.id}]`, entries);
 }
 
 // Claude Code commands live only in project roots: a copy left in the user-global root shadows every project wrapper.
@@ -751,6 +796,7 @@ async function main(options = {}) {
     const sectionRecords = inventoryHarness(h, { entries, projectRoot });
     // Claude Code project wrappers belong to the git work tree that contains the project, not to a subdirectory of it.
     const wrapperRoot = h.kind === 'claude' ? flow.gitTopLevel(projectRoot) : projectRoot;
+    sectionRecords.push(...projectRetiredFileRecords(h, wrapperRoot || projectRoot));
     const projectWrappers = projectWrapperEntries(h, wrapperRoot);
     sectionRecords.push(...fetchResolutionRecords(h, entries, { projectRoot, projectWrappers: projectWrappers.map(entry => entry.dest) }));
     sectionRecords.push(...managedAssetRecords(h, repoRoot));

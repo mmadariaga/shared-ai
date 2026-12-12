@@ -23,7 +23,7 @@ The five unreferenced inline phase-command bodies `sai/commands/sai-1-spec.md`, 
 
 ### Requirement: Retirement records cover every historical content variant
 
-The manifest SHALL retain one retirement per deleted body with its unique id, exact former commands/<filename> sai-class path, both harnesses, and historical managedHashes covering its historical managed variants. These digests SHALL remain available to doctor and guarded uninstall. Installation and project refresh SHALL delete exact declared retired files regardless of digest and SHALL NOT transfer their settings. Shared validation SHALL reject empty, absolute, traversal, wildcard, and other non-exact retirement paths. The five retired destinations SHALL remain absent from active projections.
+The manifest SHALL retain one retirement per deleted body with its unique id, exact former commands/<filename> sai-class path, both harnesses, and historical managedHashes covering its historical managed variants. These digests SHALL remain available to doctor and guarded uninstall. Installation and project refresh SHALL delete an exact declared retired regular file only when its content matches a managed variant of the record, SHALL traverse linked ancestor directories below the harness root, and SHALL preserve an unrecognized regular retired copy with a notice. Installation SHALL NOT transfer their settings. Shared validation SHALL reject empty, absolute, traversal, wildcard, and other non-exact retirement paths. The five retired destinations SHALL remain absent from active projections.
 
 #### Scenario: Install or update finds an exact historical managed copy
 - **WHEN** install or update finds a deleted-body destination whose content matches a recorded historical managed hash
@@ -35,7 +35,7 @@ The manifest SHALL retain one retirement per deleted body with its unique id, ex
 
 #### Scenario: Retired copy is modified or unrecognized
 - **WHEN** install, update, doctor, or uninstall finds a deleted-body path matching no historical digest
-- **THEN** installation and update delete the exact retired file; doctor remains read-only and recommends reinstallation without migration; guarded uninstall preserves unrecognized content
+- **THEN** installation and update preserve the exact retired file with a notice; doctor remains read-only and reports it as an unrecognized retired copy; guarded uninstall preserves unrecognized content
 
 #### Scenario: Retirement inventory expands for both harnesses
 - **WHEN** the shared manifest module expands `sai/install-manifest.json` for Claude Code or opencode
@@ -73,4 +73,3 @@ The `sai-commands` projection's `exclude` array SHALL contain exactly `["spec/co
 
 - **WHEN** the active-reference audit runs against archived changes and ADRs that reference the five bodies
 - **THEN** it SHALL NOT report those historical references
-

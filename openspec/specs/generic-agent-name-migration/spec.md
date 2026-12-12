@@ -21,15 +21,15 @@ Both Claude Code and opencode SHALL expose budget-explorer, budget-executor, and
 
 ### Requirement: Legacy opencode settings migration
 
-Opencode installation SHALL retire exact agents/explore.md, agents/executor.md, and agents/budget.md paths globally and in the project being refreshed. It SHALL NOT transfer their model, variant, or text to budget-explorer.md, budget-executor.md, or budget-subagent.md. Current-name definitions SHALL preserve their own tuning and customization suffix. Absent global replacements SHALL receive shipped defaults; missing local replacements SHALL NOT be created. Native handling of structured models and optional variant absence SHALL remain for current-name files without sidecars. Claude Code Generic Agent names SHALL remain unchanged.
+Opencode installation SHALL retire exact agents/explore.md, agents/executor.md, and agents/budget.md paths globally and in the project being refreshed when their content matches a managed variant of the retirement record. An unrecognized retired copy SHALL be preserved with an installer notice, and doctor SHALL report it as an unrecognized retired copy. Installation SHALL NOT transfer a retired file's model, variant, or text to budget-explorer.md, budget-executor.md, or budget-subagent.md. Current-name definitions SHALL preserve their own tuning and customization suffix. Absent global replacements SHALL receive shipped defaults; missing local replacements SHALL NOT be created. Native handling of structured models and optional variant absence SHALL remain for current-name files without sidecars. Claude Code Generic Agent names SHALL remain unchanged.
 
 #### Scenario: Owned predecessor settings survive migration
 - **WHEN** a legacy agent has custom settings and its replacement is absent
-- **THEN** installation deletes the declared predecessor and seeds an absent global replacement from shipped defaults, without transferring old settings
+- **THEN** installation deletes the recognized declared predecessor and seeds an absent global replacement from shipped defaults, without transferring old settings
 
 #### Scenario: Existing replacement settings take precedence
 - **WHEN** legacy and current-name regular files both exist with different settings
-- **THEN** installation removes the declared predecessor and retains the current-name settings without importing or reporting a migration conflict
+- **THEN** installation removes a recognized declared predecessor and retains the current-name settings without importing or reporting a migration conflict
 
 #### Scenario: Repeat installation preserves settings
 - **WHEN** installation runs again after retired-name cleanup
@@ -37,11 +37,11 @@ Opencode installation SHALL retire exact agents/explore.md, agents/executor.md, 
 
 ### Requirement: Protected migration destinations and cleanup
 
-Installation SHALL inspect current-name Generic Agent destinations before reading or writing. A symlink, dangling link, directory, or other non-regular destination SHALL be skipped with a manual-review notice and its target left unchanged. Retired predecessor cleanup SHALL be independent of replacement success and content identity: exact declared regular files and file symlinks SHALL be unlinked even when edited or their replacement is blocked. Directories and paths through linked directories SHALL be skipped without recursive or external deletion.
+Installation SHALL inspect current-name Generic Agent destinations before reading or writing. A symlink, dangling link, directory, or other non-regular destination SHALL be skipped with a manual-review notice and its target left unchanged. Retired predecessor cleanup SHALL be independent of replacement success: a regular predecessor is deleted only when its content matches a managed variant, and a file symlink is unlinked without touching its target. An unrecognized regular predecessor SHALL be preserved with a notice. Linked ancestor directories below the harness root SHALL be traversed; a destination that is a directory or other non-regular, non-link entry SHALL be skipped without recursive or external deletion.
 
 #### Scenario: Linked destination with predecessor
 - **WHEN** a current-name destination is linked and a regular legacy predecessor exists
-- **THEN** installation leaves the current link and target unchanged with a notice but deletes the exact retired predecessor
+- **THEN** installation leaves the current link and target unchanged with a notice, retires a recognized predecessor, and preserves an unrecognized predecessor with a notice
 
 #### Scenario: Linked destination without predecessor
 - **WHEN** a new-name destination is a symbolic link without a legacy predecessor
@@ -49,11 +49,11 @@ Installation SHALL inspect current-name Generic Agent destinations before readin
 
 #### Scenario: Blocked replacement does not consume predecessor
 - **WHEN** a replacement is a directory or other non-regular entry and a regular retired predecessor exists
-- **THEN** installation skips the replacement and independently deletes the exact retired predecessor
+- **THEN** installation skips the replacement and independently retires a recognized predecessor, preserving an unrecognized copy with a notice
 
 #### Scenario: Modified predecessor is protected
 - **WHEN** a declared retired predecessor is edited, a file symlink, or a directory
-- **THEN** installation deletes the edited regular file or unlinks the file symlink without touching its target, but skips directories and linked parents
+- **THEN** installation preserves the edited regular file that matches no managed variant with a notice, unlinks the file symlink without touching its target, and skips the directory; linked ancestors below the harness root are traversed
 
 #### Scenario: Partial migration resumes
 - **WHEN** a blocked current-name replacement later becomes available
@@ -61,11 +61,11 @@ Installation SHALL inspect current-name Generic Agent destinations before readin
 
 ### Requirement: Manual overrides and lifecycle protection
 
-Installation SHALL refresh existing current-name managed local definitions and delete declared retired paths in the current project for selected harnesses; setup SHALL refresh both harnesses in its named project. Other projects and unrelated filenames SHALL remain unchanged. Legacy global configuration agent-map entries SHALL remain outside installer ownership; guidance SHALL explain that agent.explore can still override the built-in explore and external references, permissions, and custom presets need current names. Doctor SHALL ignore tuning and user suffixes when checking managed content. Uninstall SHALL preserve custom instruction suffixes and other body changes. The retired opencode explore, executor, and budget declarations SHALL list the exact and tunable-stripped hashes of the files every shipped revision actually installed, so guarded uninstall removes untouched or only-retuned copies and retains edited ones. Historical decisions SHALL remain unchanged.
+Installation SHALL refresh existing current-name managed local definitions and clean declared retired paths in the current project for selected harnesses under the managed content gate: a recognized copy is retired, and an unrecognized copy is preserved with a notice. setup SHALL refresh both harnesses in its named project. Other projects and unrelated filenames SHALL remain unchanged. Legacy global configuration agent-map entries SHALL remain outside installer ownership; guidance SHALL explain that agent.explore can still override the built-in explore and external references, permissions, and custom presets need current names. Doctor SHALL ignore tuning and user suffixes when checking managed content. Uninstall SHALL preserve custom instruction suffixes and other body changes. The retired opencode explore, executor, and budget declarations SHALL list the exact and tunable-stripped hashes of the files every shipped revision actually installed, so guarded uninstall removes untouched or only-retuned copies and retains edited ones. Historical decisions SHALL remain unchanged.
 
 #### Scenario: Local definitions remain untouched
 - **WHEN** installation finds the current project's declared retired agent and current-name managed overrides
-- **THEN** it deletes the retired file and refreshes only existing current-name definitions, preserving their tuning and suffixes and leaving other projects alone
+- **THEN** it deletes a recognized retired file or preserves an unrecognized one with a notice, and refreshes only existing current-name definitions, preserving their tuning and suffixes and leaving other projects alone
 
 #### Scenario: Doctor accepts migrated tunables
 - **WHEN** current-name definitions match managed content and carry custom tuning or suffix text
