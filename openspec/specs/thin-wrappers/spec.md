@@ -31,7 +31,7 @@ The per-harness wrapper file list SHALL contain exactly twenty-one `sai-*.md` fi
 
 ### Requirement: wrapper-template
 
-The wrapper template SHALL be the same for every in-scope wrapper in each harness, with exactly these permitted per-file variances: the card named in the card-fetch line, the envelope's `command_name` value, `sai-explore`'s additional harness-specific load, and `sai-explore`'s one `Receipt:` context-pointer line placed first after the frontmatter. `arguments_value` is the sole argument substitution and no wrapper-echo field is a permitted variance. Every wrapper SHALL remain label-free and SHALL not use a legacy command path. Every wrapper SHALL fetch its card directly, with no boot-adapter line and no command bootstrap, and no wrapper SHALL carry a clean-start line.
+The wrapper template SHALL be the same for every in-scope wrapper in each harness, with exactly these permitted per-file variances: the card named in the card-fetch line, the envelope's `command_name` value, and `sai-explore`'s additional harness-specific load. `arguments_value` is the sole argument substitution and no wrapper-echo field is a permitted variance. Every wrapper SHALL remain label-free and SHALL not use a legacy command path. Every wrapper SHALL fetch its card directly, with no boot-adapter line and no command bootstrap, and no wrapper SHALL carry a clean-start line.
 
 #### Scenario: sai-build follows the shared template
 
@@ -63,11 +63,6 @@ The wrapper template SHALL be the same for every in-scope wrapper in each harnes
 
 - **WHEN** `commands/opencode/sai-status.md` is read in its canonical form
 - **THEN** it contains the opencode fetch-skill line, the card fetch `Fetch @sai/commands/status/body.md and follow it exactly, forwarding the InvocationEnvelope block below.`, and the standalone `InvocationEnvelope:` block with exactly `command_name` and `arguments_value` — and no other content
-
-#### Scenario: sai-explore receipt pointer is a permitted variance
-
-- **WHEN** `commands/claude/sai-explore.md` or `commands/opencode/sai-explore.md` is read in its canonical form
-- **THEN** the first line after the frontmatter is the `Receipt:` pointer line naming `@sai/commands/explore/body.md § Load receipt`, and no other wrapper carries such a line
 
 ### Requirement: active-spec-uses-requirement-format
 

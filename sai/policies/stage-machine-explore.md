@@ -72,11 +72,11 @@ the response.
   and the stage, sections, lists, and moves return to their initial values. The
   session file stays, so the mark survives a context compaction. Only
   `node <sai-state-path> reset --note "reset the idea machine" <id> explore-idea@1`, which every new `/sai-explore` invocation
-  runs, leaves `closed`. Close concerns `explore-idea@1` alone; the command card
-  that closes an exploration also runs `node <sai-state-path> reset --note "reset the slice machine" <id> explore-slice@1` and
-  `node <sai-state-path> reset --note "reset the Direct Build run" <id> direct-build-run@1` (no route is running then), which drop
-  the slice inventory, the cursors, the publication answer, the branch strategy, and the Direct Build
-  run state, so no stored document can start a route afterwards.
+  runs, leaves `closed`. Close concerns `explore-idea@1` alone; the card that closes
+  an exploration also resets `explore-slice@1` and `direct-build-run@1`
+  (`sai/commands/explore/instructions.md` rule 3 **Close**), which drops the slice
+  inventory, the cursors, the publication answer, the branch strategy, and the Direct
+  Build run state, so no stored document can start a route afterwards.
 - **`status`** (`--set intent=status`): reads the exploration and changes nothing,
   in any exploration. The turn check of `sai/commands/explore/body.md` uses it.
 - **While `paused`**, every intent other than `resume` (and `status`) answers

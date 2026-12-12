@@ -16,7 +16,7 @@ The `sai-explore` instruction SHALL treat an input phrased as a direct implement
 
 ### Requirement: Maturation gate preservation
 
-The `sai-explore` flow SHALL require `Explore change`, `Review edge cases`, `Implementation details`, and `Crystallize` including final route selection for direct-looking requests, and SHALL NOT provide a skip path based on imperative wording. A stage MAY be skipped only through a `goto` whose preconditions hold because every earlier section is already agreed in an explicit source, such as an issue seeded by the issue intake after the user answered `work`, or a list the user confirmed earlier in the conversation; such a path still ends with final route selection.
+The `sai-explore` flow SHALL require `Explore change`, `Review edge cases`, `Implementation details`, and `Crystallize` including final route selection for direct-looking requests, and SHALL NOT provide a skip path based on imperative wording. A stage MAY be skipped only through a `goto` whose preconditions hold because every earlier section is already agreed in an explicit source, such as an issue seeded by the issue intake after the user answered `work`, or a list the user confirmed earlier in the conversation; such a path still ends with final route selection. The stage order SHALL be enforced by `explore-idea@1` and the `goto` preconditions by `sai/commands/explore/steps/common.md` § Sections and `goto`; the direct-looking request rule SHALL NOT restate them.
 
 #### Scenario: Mandatory gates for direct requests
 
@@ -39,7 +39,7 @@ The `sai-explore` flow SHALL preserve stated objectives, constraints, and accept
 
 ### Requirement: Read-only handoff boundary
 
-The `sai-explore` instruction SHALL prohibit handoff to `/sai-3-implement` or `/sai-build`, advice to exit Explore, or implementation dispatch before the crystallization-close route selector based only on imperative wording, while keeping the explicit artifact-review deliverable on its existing review path.
+The `sai-explore` flow SHALL perform no handoff to `/sai-build`, no advice to exit Explore, and no implementation dispatch before the crystallization-close route selector based only on imperative wording. The direct-looking request rule SHALL state this as "never as authorization to implement, dispatch, or leave Explore"; rule 1 of `sai/commands/explore/instructions.md` and `steps/route-selector.md` SHALL remain the sources of the write and route boundaries.
 
 #### Scenario: No early handoff from imperative wording
 

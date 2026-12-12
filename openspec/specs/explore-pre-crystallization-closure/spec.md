@@ -16,7 +16,7 @@ Outside pending comparison, the reminder SHALL name the token that advances from
 
 The response MUST ask a question only when genuine uncertainty remains. When no genuine uncertainty remains, including when the only apparent question is phase navigation, it MUST use the stage-appropriate reminder instead of inventing or forwarding a navigation question. This requirement applies on every qualifying successful turn at stages 1 through 3, including later turns for the same stable idea after the one-time readiness signal has already been emitted. A materially changed idea that resets the progression to `Explore change` (`explore-pre-crystallization-stages`) resumes the stage-aware reminder from stage 1, subject to the same conditional Approach comparison rule.
 
-The required reminder is phase navigation for the active exploration lifecycle, not an unrelated follow-up proposal. It SHALL take precedence over the general prohibition on proposing follow-up actions in `sai/policies/remember.md:5` while the Closure State is `active-uncrystallized`, and SHALL NOT be treated as permission to propose unrelated work.
+The required reminder is the closing output that `sai/commands/explore/steps/common.md` defines for an `active-uncrystallized` turn, so `sai/policies/remember.md` § Scope (terminal output with no follow-up task of your own) admits it; it SHALL NOT be treated as permission to propose unrelated work.
 
 #### Scenario: Active exploration has a genuine unresolved question
 
