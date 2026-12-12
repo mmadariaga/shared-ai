@@ -54,7 +54,7 @@ function assignment(registry, kind, name) {
 
 function targetName(target, harness) {
   const name = AGENTS[target]?.[harness] || target;
-  if (!AGENTS[target] && !/^sai-[a-z0-9-]+-(?:worker|coordinator)$/.test(target)) throw new Error(`Invalid delegation target: ${target}`);
+  if (!AGENTS[target] && !/^sai-[a-z0-9-]+-worker$/.test(target)) throw new Error(`Invalid delegation target: ${target}`);
   return name;
 }
 

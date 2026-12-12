@@ -5,9 +5,7 @@ const machineId = 'explore-slice@1';
 const IDLE_STAGE = 'idle';
 const WAITING_STAGE = 'waiting';
 const DIRECT_BUILD_MODE = 'direct-build';
-const PLAN_MODE = 'plan';
 const DIRECT_BUILD_STEPS = Object.freeze(['build-implement', 'backfill', 'archive']);
-const PLAN_STEPS = Object.freeze(['sai-1', 'sai-2', 'implement']);
 const PUBLICATION_ANSWERS = Object.freeze(['yes', 'no']);
 // The branch answer of a slice set: one shared branch, one branch per slice, or the current branch.
 const BRANCH_STRATEGIES = Object.freeze(['shared', 'per-slice', 'none']);
@@ -15,14 +13,10 @@ const BRANCH_STRATEGIES = Object.freeze(['shared', 'per-slice', 'none']);
 const SLICE_STEP = 'sai/commands/explore/steps/slice.md';
 const ROUTE_SELECTOR_STEP = 'sai/commands/explore/steps/route-selector.md';
 const DIRECT_BUILD_STEP = 'sai/commands/explore/steps/pipeline-direct-build.md';
-const PLAN_STEP = 'sai/commands/explore/steps/pipeline-plan-unattended.md';
 
 const STAGE_FILES = Object.freeze({
   idle: 'none',
   waiting: ROUTE_SELECTOR_STEP,
-  'sai-1': PLAN_STEP,
-  'sai-2': PLAN_STEP,
-  implement: PLAN_STEP,
   'build-implement': DIRECT_BUILD_STEP,
   backfill: DIRECT_BUILD_STEP,
   archive: DIRECT_BUILD_STEP,
@@ -32,9 +26,6 @@ const STAGE_FILES = Object.freeze({
 const STAGE_HINTS = Object.freeze({
   idle: 'none',
   waiting: 'load',
-  'sai-1': 'load',
-  'sai-2': 'follow',
-  implement: 'follow',
   'build-implement': 'load',
   backfill: 'follow',
   archive: 'follow',
@@ -42,7 +33,6 @@ const STAGE_HINTS = Object.freeze({
 
 const MODE_STEPS = Object.freeze({
   [DIRECT_BUILD_MODE]: DIRECT_BUILD_STEPS,
-  [PLAN_MODE]: PLAN_STEPS,
 });
 
 const GOTO_REASONS = Object.freeze(['user-request', 'correction']);
@@ -50,7 +40,7 @@ const GOTO_REASONS = Object.freeze(['user-request', 'correction']);
 // presented again. Every other target is a route step.
 const PENDING_TARGET = 'pending';
 // A route start lies past the route selector, which no forward move crosses.
-const ROUTE_START_TARGETS = Object.freeze([DIRECT_BUILD_MODE, PLAN_MODE]);
+const ROUTE_START_TARGETS = Object.freeze([DIRECT_BUILD_MODE]);
 
 const initialState = Object.freeze({
   stage: IDLE_STAGE,
@@ -83,7 +73,7 @@ function safeCount(value) {
 }
 
 // A parked slice is pending with a saved cursor: `fail` or `cancel` parked it,
-// Plan selection or Direct Build resumption consumes its saved stage.
+// and Direct Build resumption consumes its saved stage.
 function cloneParked(src) {
   const parked = {};
   if (!src || typeof src !== 'object' || Array.isArray(src)) return parked;
@@ -115,20 +105,24 @@ function cloneState(state) {
     ? src.inventoryVersion
     : 0;
   let stage = typeof src.stage === 'string' ? src.stage : IDLE_STAGE;
+  // An installed upgrade can read a session left on the retired Plan route.
+  // Release its unfinished cursor without completing it or granting Direct Build.
+  const retiredPlan = src.mode === 'plan' || ['sai-1', 'sai-2', 'implement'].includes(stage);
+  if (retiredPlan) stage = inventoryReady ? WAITING_STAGE : IDLE_STAGE;
   // An older explore-slice@1 session used `idle` for both pre-inventory and
   // waiting states. A non-empty recorded set proves that it is waiting.
   if (stage === IDLE_STAGE && inventoryReady) stage = WAITING_STAGE;
-  const active = src.active == null ? null : src.active;
+  const active = retiredPlan || src.active == null ? null : src.active;
   // Older explore-slice@1 records do not carry the turn-close flag. Treat an
   // inactive recorded inventory as closed so an upgraded session cannot start
   // a route without a fresh route-choice event after the native picker answer.
-  const blockEmissionTurnClosed = typeof src.blockEmissionTurnClosed === 'boolean'
+  const blockEmissionTurnClosed = retiredPlan ? inventoryReady : typeof src.blockEmissionTurnClosed === 'boolean'
     ? src.blockEmissionTurnClosed
     : inventoryReady && active == null;
   // Set only by a clean Direct Build finish; older records never carry it.
-  const autoContinueReady = src.autoContinueReady === true;
+  const autoContinueReady = !retiredPlan && src.autoContinueReady === true;
   const done = Array.isArray(src.done) ? src.done.slice() : [];
-  const mode = typeof src.mode === 'string' ? src.mode : null;
+  const mode = !retiredPlan && typeof src.mode === 'string' ? src.mode : null;
   const parked = cloneParked(src.parked);
   const publication = clonePublication(src.publication);
   const branchStrategy = cloneBranchStrategy(src.branchStrategy);
@@ -394,8 +388,8 @@ function transition(state, signal) {
   const sig = signal && typeof signal === 'object' ? signal : {};
 
   // Inventory recording: a recordedList replaces `set` without moving the
-  // Direct Build or Plan cursor of a running slice, and discards every parked
-  // cursor, so a re-crystallized slice re-enters at its route's first step.
+  // Direct Build cursor of a running slice, and discards every parked cursor,
+  // so a re-crystallized slice re-enters at its route's first step.
   // Slice names persist in stage machine state; only the `pending` list of the run view carries them.
   if (Array.isArray(sig.recordedList)) {
     const previousSet = current.set;
@@ -572,21 +566,8 @@ function transition(state, signal) {
     return parkSlice(current);
   }
 
-  if (intent === 'next-slice') {
-    // Plan implement completes only on next-slice. Direct Build never uses it.
-    // next-slice on sai-1/sai-2 stays put (E1).
-    if (current.mode === PLAN_MODE && current.stage === 'implement') {
-      return finishSlice(current);
-    }
-    return outcome(current, 'READINESS_IS_NOT_INTENT');
-  }
-
   if (intent === DIRECT_BUILD_MODE) {
     return startRoute(current, DIRECT_BUILD_MODE, DIRECT_BUILD_STEPS);
-  }
-
-  if (intent === PLAN_MODE) {
-    return startRoute(current, PLAN_MODE, PLAN_STEPS);
   }
 
   if (intent === 'complete') {
@@ -597,16 +578,6 @@ function transition(state, signal) {
         return finishSlice(current);
       }
       current.stage = DIRECT_BUILD_STEPS[idx + 1];
-      return outcome(current);
-    }
-    if (current.mode === PLAN_MODE && PLAN_STEPS.indexOf(current.stage) !== -1) {
-      // complete advances sai-1 → sai-2 → implement. Implement is not
-      // completable this way; only next-slice finishes the slice.
-      if (current.stage === 'implement') {
-        return outcome(current, 'READINESS_IS_NOT_INTENT');
-      }
-      const idx = PLAN_STEPS.indexOf(current.stage);
-      current.stage = PLAN_STEPS[idx + 1];
       return outcome(current);
     }
     return outcome(current, 'READINESS_IS_NOT_INTENT');
@@ -636,5 +607,4 @@ module.exports = {
   project,
   shouldResetDone,
   DIRECT_BUILD_STEPS,
-  PLAN_STEPS,
 };

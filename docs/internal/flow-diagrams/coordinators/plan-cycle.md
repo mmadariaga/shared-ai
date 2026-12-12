@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 47.6k; with every on-demand file: 65.7k. |
+| Size | Always loaded: 47.5k; with every on-demand file: 65.6k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -18,11 +18,11 @@ The worker only writes artifacts; it never runs git.
 
 ## 1. Run state
 
-**Prompts:** Always loaded: 19.6k; with every on-demand file: 19.6k.
+**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["cycle.md (19.6k) › § Run state › ¶ Opening the run"]
+    subgraph RS["cycle.md (19.5k) › § Run state › ¶ Opening the run"]
         SP[("spawn key plan-{name} → status")]
         SP --> K{"stage"}
         K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)"]]
@@ -39,11 +39,11 @@ it and each segment only emits `segment-start` and `segment-done`.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 19.6k; with every on-demand file: 19.6k.
+**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD
-    subgraph W["cycle.md (19.6k) › § The worker"]
+    subgraph W["cycle.md (19.5k) › § The worker"]
         CR["Create the segment's worker once<br/>(binding named by the segment card), ready prompt only"]
         CR --> RDY{"event: ready?"}
         RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
@@ -81,11 +81,11 @@ flowchart TD
 
 ## 3. Obstacles
 
-**Prompts:** Always loaded: 19.6k; with every on-demand file: 19.6k.
+**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD
-    subgraph OB["cycle.md (19.6k) › § Obstacles"]
+    subgraph OB["cycle.md (19.5k) › § Obstacles"]
         O["Obstacle: checks · worker · report-{k} · segment's own"]
         O --> A[("emit attempt")]
         A --> AP{"Approach"}
@@ -106,13 +106,13 @@ means the question was not answered: ask it again.
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.6k; with every on-demand file: 65.7k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.5k; with every on-demand file: 65.6k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 65.7k chars
-sai/commands/plan/cycle.md  (19.6k)
+sai/commands/plan/cycle.md  (19.5k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -122,7 +122,7 @@ sai/commands/plan/cycle.md  (19.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/cycle.md (19.6k)<br/>segment cycle"]
+    N0["commands/plan/cycle.md (19.5k)<br/>segment cycle"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N2["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

@@ -31,19 +31,19 @@ The settings catalogue in `sai/tools/project-settings.js` SHALL declare the bool
 
 ### Requirement: The coordinator runs the collector once at its close with the run status
 
-The coordinator SHALL run `change-telemetry.js collect --harness <claude|opencode> --command <sai-plan|sai-build|sai-explore-plan|sai-explore-direct-build> --change {name} --cwd <project-root> --status <status>` once, after the last segment ended and before the closing line, passing no figure of its own. `<status>` SHALL be `completed`, `failed`, `stopped`, `blocked`, or `unanswered` for a direct command, so every run outcome records its execution; the Direct Build route SHALL collect only at its clean close with `completed`.
+The coordinator SHALL run `change-telemetry.js collect --harness <claude|opencode> --command <sai-plan|sai-build|sai-explore-direct-build> --change {name} --cwd <project-root> --status <status>` once, after the last segment ended and before the closing line, passing no figure of its own. `<status>` SHALL be `completed`, `failed`, `stopped`, `blocked`, or `unanswered` for a direct command, so every run outcome records its execution; the Direct Build route SHALL collect only at its clean close with `completed`.
 
 #### Scenario: a stopped build records its execution
 - **WHEN** a `/sai-build` run with the setting enabled is stopped by the user
 - **THEN** the coordinator runs the collector with `--status stopped` and the appended section is marked `stopped`
 
 #### Scenario: the Direct Build route passes completed
-- **WHEN** a Direct Build - Unattended run reaches its clean close with the setting enabled
+- **WHEN** a Direct Build run reaches its clean close with the setting enabled
 - **THEN** the coordinator runs the collector with `--command sai-explore-direct-build` and `--status completed`
 
 ### Requirement: /sai-plan collects before its run directory is removed
 
-`/sai-plan` SHALL run the collector before its run is closed and before its publication and its closing line, passing `--run-dir` set to the run directory, which still holds the review round files. The Plan - Unattended route SHALL do the same in its routed coordinator's subagent mode with `--command sai-explore-plan`. `/sai-build` SHALL run the collector after its decision records and before its report, with no `--run-dir`.
+`/sai-plan` SHALL run the collector before its run is closed and before its publication and its closing line, passing `--run-dir` set to the run directory, which still holds the review round files. `/sai-build` SHALL run the collector after its decision records and before its report, with no `--run-dir`.
 
 #### Scenario: the plan collector reads the run directory
 - **WHEN** a `/sai-plan` run with the setting enabled reaches its close
@@ -155,7 +155,7 @@ The collector SHALL write only the change's `telemetry.md` — at `openspec/chan
 
 ### Requirement: Each section lists the command's segments in order
 
-A section SHALL hold the start time, root session, wall time, a coordinator table, and one subsection per segment in command order: Spec and Design for `/sai-plan` and the Plan - Unattended route; Implement, Review, and Fix implement for `/sai-build`; Implement, Backfill, and Archive for the Direct Build - Unattended route. A segment that did not run SHALL show `Not run.`, not zeros. Subagents outside any segment SHALL be listed under `Other agents`.
+A section SHALL hold the start time, root session, wall time, a coordinator table, and one subsection per segment in command order: Spec and Design for `/sai-plan`; Implement, Review, and Fix implement for `/sai-build`; Implement, Backfill, and Archive for the Direct Build route. A segment that did not run SHALL show `Not run.`, not zeros. Subagents outside any segment SHALL be listed under `Other agents`.
 
 #### Scenario: a skipped spec segment shows as not run
 - **WHEN** a `/sai-plan` execution ran only the design segment because `proposal.md` and `specs/` already existed
@@ -207,7 +207,7 @@ After a `written` outcome, the coordinator SHALL check the path with `git check-
 
 ### Requirement: The sai-workflow schema declares telemetry as an optional artifact
 
-`openspec/schemas/sai-workflow/schema.yaml` SHALL declare the artifact `telemetry` with `generates: telemetry.md`, the template `telemetry.md`, and `requires: []`, with an instruction that `change-telemetry.js` writes it and it is not written by hand. The artifact's description and instruction SHALL state the real scope: the collector writes it at the close of a direct `/sai-plan` or `/sai-build` run and of the `/sai-explore` Plan - Unattended and Direct Build - Unattended routes, on Claude Code or opencode, from the harness session data, when `experimental.changeTelemetry` is `true`; they SHALL NOT limit it to opencode or to `opencode.db`. No other artifact SHALL require `telemetry`, and `openspec/schemas/sai-workflow/templates/telemetry.md` SHALL exist.
+`openspec/schemas/sai-workflow/schema.yaml` SHALL declare the artifact `telemetry` with `generates: telemetry.md`, the template `telemetry.md`, and `requires: []`, with an instruction that `change-telemetry.js` writes it and it is not written by hand. The artifact's description and instruction SHALL state the real scope: the collector writes it at the close of a direct `/sai-plan` or `/sai-build` run and of the `/sai-explore` Direct Build route, on Claude Code or opencode, from the harness session data, when `experimental.changeTelemetry` is `true`; they SHALL NOT limit it to opencode or to `opencode.db`. No other artifact SHALL require `telemetry`, and `openspec/schemas/sai-workflow/templates/telemetry.md` SHALL exist.
 
 #### Scenario: no artifact depends on telemetry
 - **WHEN** `openspec/schemas/sai-workflow/schema.yaml` is read
@@ -215,31 +215,15 @@ After a `written` outcome, the coordinator SHALL check the path with `git check-
 
 #### Scenario: the schema instruction names both harnesses and every recording route
 - **WHEN** the `telemetry` artifact's description and instruction are read
-- **THEN** they name Claude Code and opencode, direct `/sai-plan` and `/sai-build`, and the `/sai-explore` Plan - Unattended and Direct Build - Unattended routes, and name no opencode-only source
+- **THEN** they name Claude Code and opencode, direct `/sai-plan` and `/sai-build`, and the `/sai-explore` Direct Build route, and name no opencode-only source
 
 ### Requirement: The tool resolution policy lists the collector
 
-`sai/policies/tool-resolution.md` SHALL list `change-telemetry.js` among the resolvable tool names and SHALL state what it prints: one JSON line, `written` or `skipped`, with no `--json` flag and exit 2 only for a usage error. It SHALL NOT carry the collector's `collect` invocation form, which comes from the tool's `--help` and from the cards that run it with the `sai-plan`, `sai-build`, `sai-explore-plan`, and `sai-explore-direct-build` commands.
+`sai/policies/tool-resolution.md` SHALL list `change-telemetry.js` among the resolvable tool names and SHALL state what it prints: one JSON line, `written` or `skipped`, with no `--json` flag and exit 2 only for a usage error. It SHALL NOT carry the collector's `collect` invocation form, which comes from the tool's `--help` and from the cards that run it with the `sai-plan`, `sai-build`, and `sai-explore-direct-build` commands.
 
 #### Scenario: the collector invocation is documented
 - **WHEN** `sai/policies/tool-resolution.md` is read
 - **THEN** it names `change-telemetry.js` and states that it always prints one JSON line (`written` or `skipped`), and it carries no `collect --harness` invocation form
-
-### Requirement: The /sai-explore in-session routes record one telemetry section per slice
-
-The `/sai-explore` **Plan - Unattended** route SHALL record telemetry at its plan close; the **Direct Build - Unattended** route SHALL record it after the archive worker's clean `completed` result and before its terminal report. Each SHALL pass its own command name (`sai-explore-plan` or `sai-explore-direct-build`). Direct Build SHALL pass `--status completed` and `--run-dir` set to its run directory, SHALL write `telemetry.md` into the change's archived folder, and SHALL record nothing for a run that stops earlier.
-
-#### Scenario: the plan route collects at its plan close
-- **WHEN** a Plan - Unattended slice closes with `experimental.changeTelemetry` set to `true`
-- **THEN** the coordinator runs the collector with `--command sai-explore-plan` and `--run-dir` set to the run directory before the closing line, and one section is appended
-
-#### Scenario: Direct Build collects after its archive
-- **WHEN** the archive worker returns a clean `completed` result in a Direct Build - Unattended slice
-- **THEN** the coordinator runs the collector with `--command sai-explore-direct-build`, `--status completed`, and `--run-dir` set to the run directory before the terminal report, writes `telemetry.md` into the archived folder, and then makes the second local commit
-
-#### Scenario: a stopped Direct Build records nothing
-- **WHEN** a Direct Build - Unattended run stops before the archive worker's clean `completed` result
-- **THEN** no collector runs, no `telemetry.md` is written, and no second commit is made
 
 ### Requirement: An in-session route is discovered through its first worker that writes the change
 
@@ -275,19 +259,19 @@ The collector SHALL treat as the route session the `/sai-explore` root session w
 
 ### Requirement: In-session route sections name the route and list its segments
 
-The collector SHALL head an in-session section with `sai-explore (Plan - Unattended)` or `sai-explore (Direct Build - Unattended)`, list the Plan route's `Spec` and `Design` segments and the Direct Build route's `Implement`, `Backfill`, and `Archive` segments in command order, show a segment that did not run as `Not run.`, report the Direct Build Implement findings from its round files, and report Backfill and Archive findings as `unavailable` because those segments record no tally.
+The collector SHALL head an in-session section with `sai-explore (Direct Build - Unattended)`, list the Direct Build route's `Implement`, `Backfill`, and `Archive` segments in command order, show a segment that did not run as `Not run.`, report the Direct Build Implement findings from its round files, and report Backfill and Archive findings as `unavailable` because those segments record no tally.
 
 #### Scenario: a Direct Build section lists its three segments
-- **WHEN** a Direct Build - Unattended section is written
+- **WHEN** a Direct Build section is written
 - **THEN** its Implement, Backfill, and Archive subsections name `sai-direct-build-worker`, `sai-backfill-worker`, and `sai-archive-worker`
 
 #### Scenario: an in-session findings line is unavailable
-- **WHEN** a Direct Build - Unattended section is written
+- **WHEN** a Direct Build section is written
 - **THEN** Backfill and Archive show their findings as `unavailable`, while Implement reads its own round files
 
 ### Requirement: Only the coordinator that owns a run records telemetry
 
-The plan and build coordinators, and the `/sai-explore` Plan - Unattended and Direct Build - Unattended routes, SHALL record telemetry only when the run resolved its change name, the change's folder exists either active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`, and the setting is `true`. `/sai-deep-review` SHALL record nothing. Only the run's owning coordinator SHALL record it; a segment worker SHALL NOT. The plan coordinator in subagent mode is the run's owning coordinator and records the route's telemetry; it is not a segment worker for this rule.
+The plan and build coordinators and the `/sai-explore` Direct Build route SHALL record telemetry only when the run resolved its change name, the change's folder exists either active at `openspec/changes/{name}/` or archived at `openspec/changes/archive/YYYY-MM-DD-{name}/`, and the setting is `true`. `/sai-deep-review` SHALL record nothing. Only the run's owning coordinator SHALL record it; a segment worker SHALL NOT.
 
 #### Scenario: a deep-review run records nothing
 - **WHEN** `/sai-deep-review` closes with the setting enabled
@@ -600,3 +584,15 @@ When `opencode.db` has the `session_part` table, an assistant message with at le
 #### Scenario: a session_part table missing a column
 - **WHEN** `opencode.db` has a `session_part` table without its `ordinal` column
 - **THEN** the collector returns `skipped` because the schema is unsupported and writes no `telemetry.md`
+
+### Requirement: The Direct Build in-session route records one telemetry section per slice
+
+The `/sai-explore` Direct Build route SHALL record telemetry after the archive worker's clean `completed` result and before its terminal report, passing `--command sai-explore-direct-build`, `--status completed`, and `--run-dir` set to its run directory. It SHALL write `telemetry.md` into the change's archived folder and SHALL record nothing for a run that stops earlier.
+
+#### Scenario: Direct Build collects after its archive
+- **WHEN** the archive worker returns a clean `completed` result in a Direct Build slice
+- **THEN** the coordinator runs the collector with `--command sai-explore-direct-build`, `--status completed`, and `--run-dir` set to the run directory before the terminal report, writes `telemetry.md` into the archived folder, and then makes the second local commit
+
+#### Scenario: a stopped Direct Build records nothing
+- **WHEN** a Direct Build run stops before the archive worker's clean `completed` result
+- **THEN** no collector runs, no `telemetry.md` is written, and no second commit is made

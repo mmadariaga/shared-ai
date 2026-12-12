@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 34.0k; with every on-demand file: 110.2k. |
+| Size | Always loaded: 33.9k; with every on-demand file: 110.1k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,17 +71,17 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 34.0k; with every on-demand file: 110.2k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 33.9k; with every on-demand file: 110.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 9 conditional, 4 skills, 0 unresolved, 110.2k chars
+graph: 1 entries, 15 nodes, 9 conditional, 4 skills, 0 unresolved, 110.1k chars
 commands/sai-retire-docs.md  (0.6k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (15.5k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-access.md  (4.2k)
     [skill] safe-operations
     sai/policies/question-context.md  (2.0k)
@@ -105,7 +105,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/retire-docs/body.md (15.5k)<br/>retire-docs card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N6["🔗 safe-operations skill"]
         N7["policies/question-context.md (2.0k)<br/>question shape"]

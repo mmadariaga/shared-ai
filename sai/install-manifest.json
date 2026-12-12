@@ -23,7 +23,6 @@
       "spec-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker"] },
       "design-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-2-design-worker", "sai-2-red-worker"] },
       "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations", "new-change-branch"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-expert-worker"] },
-      "plan-coordinator": { "extends": "coordinator", "write": true, "question": false, "stopTask": true, "shell": ["*"], "delegate": ["executor", "explorer", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-expert-worker"] },
       "review-command": { "extends": "implement-command", "delegate": ["sai-4-review-worker"] },
       "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-expert-worker"] },
       "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker", "sai-expert-worker"] },
@@ -33,7 +32,7 @@
       "backfill-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-backfill-worker"] },
       "merge-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "delegate": ["sai-merge-worker"] },
       "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
-      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker", "sai-plan-coordinator"] },
+      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
       "utility-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*"], "question": true, "stopTask": true, "delegate": ["budget"] },
       "status-command": { "extends": "boot", "search": true, "question": true, "shell": ["openspec *", "node {sai}/tools/status.js *", "node {sai}/tools/change-picker.js *", "node {sai}/tools/project-settings.js *"] },
       "worktree-command": { "extends": "boot", "search": true, "question": true, "shell": ["*"] },
@@ -61,7 +60,6 @@
         "sai-backfill-worker": "worker-backfill", "sai-merge-worker": "worker-write",
         "sai-direct-build-worker": "worker-write",
         "sai-expert-worker": "worker-expert",
-        "sai-plan-coordinator": "plan-coordinator",
         "sai-3-red-worker": "worker-execution", "sai-3-green-worker": "worker-execution",
         "sai-4-review-worker": "worker-research"
       },
@@ -373,23 +371,6 @@
         "opencodeAgent": {
           "description": "Expert worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Takes ownership of finishing the product from the draft written by the other workers, correcting the defects it finds.",
           "model": "opencode-go/glm-5.3",
-          "variant": "max"
-        }
-      },
-      {
-        "phase": "plan-coordinator",
-        "workerName": "sai-plan-coordinator",
-        "workerContract": "sai/commands/plan/coordinator.md",
-        "bindingStem": "plan-coordinator",
-        "claudeAgent": {
-          "agentName": "sai-plan-coordinator",
-          "description": "Plan coordinator for the /sai-explore Plan - Unattended route, dispatched only by its coordinator. Runs the spec and design segments of one change from its change document with no human in the loop.",
-          "model": "haiku",
-          "effort": "high"
-        },
-        "opencodeAgent": {
-          "description": "Plan coordinator for the /sai-explore Plan - Unattended route, dispatched only by its coordinator. Runs the spec and design segments of one change from its change document with no human in the loop.",
-          "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
       }
@@ -1306,44 +1287,6 @@
       }
     },
     {
-      "id": "claude-sai-plan-coordinator",
-      "source": "agents/claude/worker-template.md",
-      "destination": {
-        "class": "agents",
-        "path": "sai-plan-coordinator.md"
-      },
-      "harnesses": [
-        "claude"
-      ],
-      "strategy": "tunable-seed",
-      "recursive": false,
-      "ownership": "managed",
-      "drift": "content",
-      "matrix": {
-        "kind": "agent",
-        "phase": "plan-coordinator"
-      }
-    },
-    {
-      "id": "opencode-sai-plan-coordinator",
-      "source": "agents/opencode/worker-template.md",
-      "destination": {
-        "class": "agents",
-        "path": "sai-plan-coordinator.md"
-      },
-      "harnesses": [
-        "opencode"
-      ],
-      "strategy": "tunable-seed",
-      "recursive": false,
-      "ownership": "managed",
-      "drift": "content",
-      "matrix": {
-        "kind": "agent",
-        "phase": "plan-coordinator"
-      }
-    },
-    {
       "id": "opencode-budget-explorer",
       "source": "agents/opencode/budget-explorer.md",
       "destination": {
@@ -1458,6 +1401,12 @@
     }
   ],
   "retirements": [
+    { "id": "retired-claude-plan-coordinator-agent", "destination": { "class": "agents", "path": "sai-plan-coordinator.md" }, "harnesses": ["claude"], "managedHashes": ["7a22dbbdfa5c91e398b202122ce6edb24bbc91f5b029fdda208483cb70316bdf"], "managedBodyHashes": ["6d2e828892e25b634808867852215a911394b97f375a36780ea2dc8c51e6f402"], "tunableKeys": ["model", "effort"] },
+    { "id": "retired-opencode-plan-coordinator-agent", "destination": { "class": "agents", "path": "sai-plan-coordinator.md" }, "harnesses": ["opencode"], "managedHashes": ["4bafd9ea3e8b7fb87d98a7556284b742369f68847ef0737cb8916b8fc38ddf55"], "managedBodyHashes": ["c7f20b4c4da09f1d7241382d5d74db61060ccf14c3a640f9a62ee2ebd4fe6fa1"], "tunableKeys": ["model", "variant"] },
+    { "id": "retired-claude-plan-coordinator-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/plan-coordinator-worker.md" }, "harnesses": ["claude"], "managedHashes": ["2b42a3497946100f4be5d828feb0be3d14ff6e9ce97b033f6494cac2a5ae889e"] },
+    { "id": "retired-opencode-plan-coordinator-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/plan-coordinator-worker.md" }, "harnesses": ["opencode"], "managedHashes": ["99dbff6eefd4d64ab6c80413de1ef969387ef1f0078208baac8f91a928d879f8"] },
+    { "id": "retired-explore-plan-unattended-step", "destination": { "class": "sai", "path": "commands/explore/steps/pipeline-plan-unattended.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["8f4623b895c17566d5108456f0e4f5be2ba68941b8ba250876b666f88a2d0ef3"] },
+    { "id": "retired-explore-handoff-warming-step", "destination": { "class": "sai", "path": "commands/explore/steps/handoff-warming.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["f34fbc3d6afaa925422edfd2dc5e047ed08df18847ceae7e89572adc1e74dd3b"] },
     { "id": "retired-claude-adversarial-expert-review-worker", "destination": { "class": "agents", "path": "sai-adversarial-expert-review-worker.md" }, "harnesses": ["claude"], "customizationsTo": "sai-expert-worker.md", "managedHashes": ["cbcab380fccaa64e71a35ae4487ef8015f6b6d2c07b9b0c39b775d10e4c4c321"], "managedBodyHashes": ["89dd3d543f3e2fdec1a8ca1f0186abf4d447c071d56314c0359194d48af7f479"], "tunableKeys": ["model", "effort"] },
     { "id": "retired-opencode-adversarial-expert-review-worker", "destination": { "class": "agents", "path": "sai-adversarial-expert-review-worker.md" }, "harnesses": ["opencode"], "customizationsTo": "sai-expert-worker.md", "managedHashes": ["8b870496bec08f4ef01ac7ff0e3b81ab616edbbb80d41f446cd356f12ff22dd3"], "managedBodyHashes": ["7fb5affdac8518b9d578366c425c50a187754a9a9ebfddaa34cfa54236384041"], "tunableKeys": ["model", "variant"] },
     { "id": "retired-claude-adversarial-expert-review-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/adversarial-expert-review-worker.md" }, "harnesses": ["claude"], "managedHashes": ["e77ba69009e64c7cb052c0fb8e263644d3fb69776187e85ec240d84904e53300"] },

@@ -364,7 +364,7 @@ changes nothing, and `compare --stored-file <path> --document-file <path>` repor
   or a `Ready to Propose` block, is rejected (`RETIRED_FORMAT`), never converted.
   Close the directory with `node <transfer-path> close --note "close the document directory" --dir <dir>` once the registration or
   amendment is recorded.
-- **Dispatching.** Plan - Unattended and Direct Build - Unattended dispatch a document
+- **Dispatching.** The Direct build route dispatches a document
   only from the `sai-state` store. Run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export
   --harness <claude|opencode>` and send the returned `document_file` and `hash`
   together as `--document-file <absolute path>` and `--document-hash <sha256>`
@@ -377,7 +377,7 @@ changes nothing, and `compare --stored-file <path> --document-file <path>` repor
   Export anew after every amendment and before every fresh dispatch or replacement,
   and carry the new file and its hash as one reference: a previous file is never
   paired with a new hash. Retain transfer directories while any continuation or
-  recovery may need them. The Manual route has no store and no hash.
+  recovery may need them. The Plan hand-off dispatches nothing and carries no hash.
 - **Publishing.** The title line of the document is the issue title and the rest is
   the description, with nothing rewritten: `split --document-file <path>` prints that
   pair, and `to-backlog` takes a document by its verified file reference. Each child

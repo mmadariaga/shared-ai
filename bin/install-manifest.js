@@ -157,8 +157,7 @@ function validateRule(rule, ids) {
 }
 
 // Roles that pin a contract outside their phase directory: the direct-build
-// implementer, the implement, review, plan, and expert agent workers, and the
-// plan coordinator, whose contract is the plan coordinator card itself.
+// implementer and the implement, review, plan, and expert agent workers.
 const PINNED_CONTRACT_BY_WORKER = Object.freeze({
   'sai-direct-build-worker': 'sai/commands/explore/direct-build-worker.md',
   'sai-3-red-worker': 'sai/commands/implement/red-worker.md',
@@ -166,7 +165,6 @@ const PINNED_CONTRACT_BY_WORKER = Object.freeze({
   'sai-4-review-worker': 'sai/commands/review/worker.md',
   'sai-2-red-worker': 'sai/commands/design/red-worker.md',
   'sai-expert-worker': 'sai/commands/expert/worker.md',
-  'sai-plan-coordinator': 'sai/commands/plan/coordinator.md',
 });
 
 function assertWorkerIdentity(entry, harness) {

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 92.0k; with every on-demand file: 227.3k. |
+| Size | Always loaded: 90.5k; with every on-demand file: 225.4k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -14,9 +14,9 @@
 
 A read-only thinking partner. The main session discusses an idea through four
 stages, crystallizes it into one or more change documents stored in `sai-state`,
-then lets the user pick a route: **Plan - Unattended** (a plan coordinator
-subagent), **Direct Build - Unattended** (this session follows the Direct Build
-coordinator card), or **Manual** (hand-off to `/sai-plan` in a new chat).
+then lets the user pick a route: **Direct build** (this session follows the Direct Build
+coordinator card), **Plan** (hand-off to `/sai-plan` in a new chat), or **Parar**
+(open the leave selector without starting a route).
 Discovery research is delegated to `budget-explorer`; the session itself only
 reads `openspec/`, its fetched cards, and machine state.
 
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 32.2k; with every on-demand file: 55.6k.
+**Prompts:** Always loaded: 30.8k; with every on-demand file: 54.2k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -37,17 +37,17 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]]
     F --> TA
-    subgraph BODY["sai/commands/explore/body.md (9.1k)"]
+    subgraph BODY["sai/commands/explore/body.md (8.9k)"]
         TA["<b>First step</b><br/>tool-access.md (4.2k): check capability profile"]
         TA --> PR>"<b>§ Prerequisite checks</b><br/>prereqs.js inline, never delegated"]
         PR -->|verdict: halt| HALT["<b>§ Load receipt › ¶ Prerequisite halt</b><br/>print failed_check literal, close"]
         PR -->|verdict: pass| BH["🔗 <b>§ Behaviors</b><br/>skills safe-operations, budget<br/>research → budget-explorer"]
         BH --> FT["<b>§ Fast-track token</b><br/>strip --fast-track"]
-        FT --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (13.1k), remember.md (2.8k), question-context.md (2.0k)"]
+        FT --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (11.9k), remember.md (2.8k), question-context.md (2.0k)"]
         LI --> SP[("sai-state spawn --key &lt;stable-key&gt;")]
         SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>stop; next turn retries"]
         SP --> INV{"Invocation turn?"}
-        INV -->|yes| HOW["Stop an earlier hand-off wait (discard its answers) ·<br/>dispose live workers of a parked Direct Build slice"]
+        INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
         HOW --> RST[("reset explore-idea@1<br/>reset explore-slice@1<br/>reset direct-build-run@1")]
         INV -->|"no (recovery load)"| LANG
         RST --> LANG>"<b>Chat language</b><br/>project-settings.js get explore.chatPublicLanguage"]
@@ -91,12 +91,12 @@ and handled after the receipt, in order. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 41.3k; with every on-demand file: 42.9k.
+**Prompts:** Always loaded: 39.9k; with every on-demand file: 41.5k.
 
 ```mermaid
 flowchart TD
     T["New turn"] --> S
-    subgraph BODY["body.md (9.1k)"]
+    subgraph BODY["body.md (8.9k)"]
         S{"<b>§ Load receipt › ¶ Turn check</b><br/>run.exploration state"}
         S -->|active| R{"Receipt present?"}
         R -->|no| L["🔗 Recovery load (section 1, no resets)"]
@@ -105,7 +105,7 @@ flowchart TD
     NX -.->|resume-explore| RES[["steps/resume.md (1.6k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (13.1k)"]
+    subgraph INS["instructions.md (11.9k)"]
         H["Handle the message"] --> R3{"<b>3. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>4. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -236,7 +236,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 117.5k; with every on-demand file: 120.2k.
+**Prompts:** Always loaded: 110.0k; with every on-demand file: 112.7k.
 
 ```mermaid
 flowchart TD
@@ -260,9 +260,9 @@ flowchart TD
         PRE>"<b>¶ Reference precheck</b><br/>issue-precheck.js check<br/>missing → Creates: / replace / ask"]
         EM[("<b>1. Document emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         HY{"check result"}
-        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (81.2k)"]
+        PTR["<b>2. Load the pointer</b><br/>next.follow → route-selector.md (73.8k)"]
         PRINT["<b>3. Print the documents</b>"]
-        ACT["<b>4. Act on the loaded file</b><br/>route_choice_reply_pending = true"]
+        ACT["<b>4. Act on the loaded file</b><br/>shared batch or active slice pointer"]
     end
     OD -->|yes| ODQ
     subgraph ODF["steps/open-decisions.md (2.7k)"]
@@ -301,118 +301,88 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 108.8k; with every on-demand file: 115.8k.
+**Prompts:** Always loaded: 89.1k; with every on-demand file: 89.1k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (81.2k)"]
-        X{"<b>§ Expert checkpoint</b><br/>1. The answer: expert.explore"}
+    subgraph RSF["steps/route-selector.md (73.8k)"]
+        SB(["<b>§ Shared batch</b><br/>1. Backlog question · 2. Assignment question · 3. Route question"])
+        SB --> PA{"<b>§ Publication approval</b> applies?<br/>backlog = publish and no auto_approve"}
+        PA -->|yes| PAQ(["<b>1. Publication approval</b><br/>confirm / edit / cancel"])
+        PA -->|no| AFTER
+        PAQ --> AFTER["🔗 <b>§ After the shared batch</b><br/>publication (to-backlog) · published state"]
+        AFTER --> PS{"backlog = publish-stop?"}
+        PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route"]
+        PS -->|no| ROUTE{"<b>§ Selection and route state</b><br/>first pending slice; route?"}
+        ROUTE -->|Plan| MN["🔗 <b>§ Plan hand-off</b><br/>one /sai-plan example, no worker"]
+        ROUTE -->|Parar| LV["<b>§ Leave selector</b><br/>Stay · Pause · Close"]
+        ROUTE -->|Direct build| BN[["🔗 <b>§ Branch name and base preparation</b><br/>new-change-branch prepare"]]
+        BN --> DBB(["<b>§ Direct Build batch</b><br/>branch · expert checkpoint · PR/MR publication · base · auto-continue"])
+        DBB --> X{"<b>§ Expert checkpoint</b><br/>1. The answer: expert.explore"}
         X -->|"unset / invalid"| XQ(["<b>2. The question</b><br/>canonical Start set"])
         X -->|"auto / ask"| XR
         XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The expert pass</b><br/>sai-expert-worker"]
         XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b>"]
-        X -->|no| R1
-        XQ -->|"no / cancelled / dismissed"| R1
-        XA --> R1
-        R1(["<b>§ Optional pre-route actions › ¶ Round 1</b><br/>1. Backlog question · 2. Branch question · 3. Assignment question"])
-        R1 --> R2C{"<b>¶ Round 2</b> applies?<br/>backlog = publish and no auto_approve"}
-        R2C -->|yes| R2(["<b>1. Publication approval</b><br/>confirm / edit / cancel"])
-        R2C -->|no| AR1
-        R2 --> AR1["🔗 <b>¶ After round 2, in dependency order</b><br/>1. Publication (to-backlog)"]
-        AR1 --> PS{"backlog = publish-stop?"}
-        PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route<br/>(no branch, no assignment)"]
-        PS -->|no| AR2["🔗 2. Branch name · 3. Base preparation (new-change-branch)<br/>· 4. Assignment"]
-        AR2 --> GATE["<b>¶ Completion gate</b>"]
-        GATE --> R3(["<b>§ Native route picker</b> (round 3)<br/>+ <b>§ Branch base question</b><br/>+ <b>§ Publication question</b><br/>+ <b>§ Direct Build continuation</b>"])
-        R3 -->|"invalid / cancelled"| R3
-        R3 --> AVA["<b>§ After a valid answer</b>"]
-        AVA --> BCP["🔗 <b>§ Branch creation point</b><br/>new-change-branch (local)"]
-        BCP --> BSR["<b>§ Branch strategy record</b>"]
+        X -->|no| BCP
+        XQ -->|no| BCP
+        XQ -->|unresolved| XQ
+        XA --> BCP["🔗 <b>§ Branch creation point</b><br/>new-change-branch (local)"]
+        BCP --> BSR["<b>§ Branch strategy record</b><br/>then record the publication answer"]
         BSR --> RC[("explore-slice@1 intent=route-choice")]
         RC --> RST["<b>§ Route start</b><br/>dispose explorers"]
-        RST --> SEL{"<b>§ Selection and route state</b><br/>first pending slice; route?"}
-        SEL -->|Manual| MN["🔗 <b>¶ Post-Manual handoff and recommendation</b><br/>/sai-plan in a new chat"]
+        RST --> SEL[["🔗 steps/pipeline-direct-build.md (15.2k) (section 7)"]]
     end
-    SEL -->|Plan - Unattended| PL[["🔗 steps/pipeline-plan-unattended.md (12.2k) (section 6)"]]
-    SEL -->|Direct Build - Unattended| DB[["🔗 steps/pipeline-direct-build.md (15.5k) (section 7)"]]
-    MN -.->|sliced set| HW
-    subgraph HWF["steps/handoff-warming.md (6.9k)"]
-        HW{"<b>§ Whether to warm</b>"} --> HQ(["<b>§ Question</b>: interval, duration"]) --> HA["<b>§ Arm</b>"]
-    end
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    style HWF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    MN -.->|Stored documents| PLAN[["🔗 section 6"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class XR subagent
 ```
 
-How the rounds drive the skills:
+How the batches drive the skills:
 
-- **Before round 1:** read-only `inspect-assignment` / `propose-assignment` of
+- **Before the shared batch:** read-only `inspect-assignment` / `propose-assignment` of
   the [to-backlog](../skills/to-backlog.md) tool for a linked issue.
-- **Round 1 backlog question:** [to-backlog](../skills/to-backlog.md)
+- **Shared batch backlog question:** [to-backlog](../skills/to-backlog.md)
   *Prepare for a caller* builds the proposal from the stored documents.
-- **Round 2:** the answer goes back as *Act on a supplied answer*; then
+- **Publication approval:** the answer goes back as *Act on a supplied answer*; then
   `backlog-origin-transport.md` writes the issue URLs into the stored documents.
-- **Round 3 publication question:** records the set's answer that the routes
-  later hand to [to-pr](../skills/to-pr.md) § 5 (sections 6 and 7).
+- **Direct Build batch PR/MR question:** records the set's answer that the route
+  later hands to [to-pr](../skills/to-pr.md) § 5 (section 7).
 
 > **Links:** [to-backlog](../skills/to-backlog.md) ·
 > [to-pr](../skills/to-pr.md) · [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [new-change-branch](../skills/new-change-branch.md) ·
-> [`/sai-plan`](sai-plan.md) (Manual hand-off) · routes → [section 6](#6-plan---unattended-route),
-> [section 7](#7-direct-build---unattended-route)
+> [`/sai-plan`](sai-plan.md) (Plan hand-off) · routes → [section 6](#6-plan-hand-off),
+> [section 7](#7-direct-build-route)
 
-## 6. Plan - Unattended route
+## 6. Plan hand-off
 
-**Prompts:** Always loaded: 44.1k; with every on-demand file: 44.1k.
+**Prompts:** Always loaded: 73.8k; with every on-demand file: 73.8k.
 
-`steps/pipeline-plan-unattended.md`. Explore only supervises: the plan
-coordinator owns workers, checks, review rounds, and commits.
+`steps/route-selector.md` § Plan hand-off. Explore prints one `/sai-plan` example
+for the first slice, using that slice's own published, importable backlog URL or
+its intro placeholder, and ends the invocation. No worker, no branch, no wait.
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/pipeline-plan-unattended.md (12.2k)
-    participant S as sai-state (explore-slice@1)
-    box rgba(37,99,235,0.12) Subagents
-        participant P as sai-plan-coordinator (subagent)<br/>plan/coordinator.md (25.0k)
+    participant E as explore session<br/>steps/route-selector.md (73.8k) § Plan hand-off
+    participant U as user
+    Note over E: Read the first slice's own Backlog origin
+    alt usable URL
+        E->>U: /sai-plan <url>
+    else no usable URL
+        E->>U: /sai-plan + intro placeholder (...)
+        Note over U: replace the entire placeholder with the complete<br/>matching document from crystallization
     end
-    Note over E,S: Dispatch
-    E->>S: block --export (first pending slice)
-    Note over E: Expert agent: read expert.plan
-    E->>P: ready prompt
-    P-->>E: event: ready
-    E->>P: --report-dir, --document-file, --document-hash,<br/>--publish, --build-publish, --expert
-    Note over E,P: Coordinator reports
-    P-->>E: progress-sai-1.yaml
-    E->>S: Slice machine: intent=complete (sai-1 → sai-2)
-    E->>P: Continue the run.
-    P-->>E: progress-sai-2.yaml
-    E->>S: Slice machine: intent=complete (sai-2 → implement)
-    E->>P: Continue the run.
-    alt needs_input (E3)
-        P-->>E: question + options
-        E->>E: native picker to the user
-        E->>P: answer
-    end
-    P-->>E: completed (closing_report, build_command)
-    Note over E: Close: print report, review → build → next-slice<br/>design completed: steps/handoff-warming.md (6.9k) arms the hand-off wait
-    E->>S: next-slice on Implement: intent=next-slice
+    E->>E: dispose explorers, retire the chain, end
+    U->>U: run /sai-plan in another chat
 ```
 
-`failed` / `cancelled` → **Stop and retry**: abort the coordinator, `intent=fail`,
-slice parked.
+> **Links:** [`/sai-plan`](sai-plan.md) · [sai-plan coordinator](../coordinators/sai-plan.md)
 
-With `--publish yes`, the plan coordinator publishes a draft request through
-`sai/commands/plan/publication.md` → [to-pr](../skills/to-pr.md) § 5 before its
-`completed` report.
+## 7. Direct Build route
 
-> **Links:** [sai-plan-coordinator](../coordinators/sai-plan.md) ·
-> [to-pr](../skills/to-pr.md)
-
-## 7. Direct Build - Unattended route
-
-**Prompts:** Always loaded: 163.2k; with every on-demand file: 163.2k.
+**Prompts:** Always loaded: 155.6k; with every on-demand file: 155.6k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -422,13 +392,9 @@ stateDiagram-v2
     [*] --> idle
     idle --> waiting: recordedList (documents emitted)
     waiting --> build_implement: route-choice + direct-build
-    waiting --> sai_1: route-choice + plan
     build_implement --> backfill: complete
     backfill --> archive: complete
     archive --> waiting: complete (slice done)
-    sai_1 --> sai_2: complete
-    sai_2 --> implement: complete
-    implement --> waiting: next-slice
     build_implement --> waiting: fail / cancel (parked)
     backfill --> waiting: fail / cancel (parked)
     archive --> waiting: fail / cancel (parked)
@@ -440,7 +406,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    subgraph PDB["steps/pipeline-direct-build.md (15.5k)"]
+    subgraph PDB["steps/pipeline-direct-build.md (15.2k)"]
         OSS["<b>¶ Ordered slice selection</b><br/>first pending slice"] --> DSP["<b>¶ Dispatch</b><br/>active_change, block --export"]
         DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=direct-build / auto-continue")]
         SME --> CARD[["🔗 direct-build-coordinator.md (66.5k)"]]
@@ -448,7 +414,7 @@ flowchart TD
         TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>clean archive?"}
         SSC -->|"yes, pending slices, continuation = yes"| SME
         SSC -->|"yes, no uncompleted slice"| EXH["No selector: terminal report and navigation once"]
-        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (81.2k) § Native route picker"]]
+        SSC -->|"yes, continuation = no"| PICK[["route-selector.md (73.8k) § Shared batch"]]
         SSC -->|no| PARK[("intent=fail → parked")]
     end
 ```
@@ -463,23 +429,23 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 92.0k; with every on-demand file: 227.3k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 90.5k; with every on-demand file: 225.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 227.3k chars
+graph: 1 entries, 33 nodes, 18 conditional, 4 skills, 0 unresolved, 225.5k chars
 commands/sai-explore.md  (0.9k)
   [skill] fetch
-  sai/commands/explore/body.md  (9.1k)
+  sai/commands/explore/body.md  (8.9k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-access.md  (4.2k)
     sai/policies/prereqs-paths.md  (0.8k)
     sai/policies/prereqs-check.md  (1.9k)
     [skill] safe-operations
     [skill] budget
-    sai/commands/explore/instructions.md  (13.1k)
+    sai/commands/explore/instructions.md  (11.9k)
       sai/commands/explore/steps/common.md  (19.1k)
         ? sai/commands/explore/steps/issue-intake.md  (19.9k)
           ? sai/policies/issue-origin-preservation.md  (3.7k)
@@ -491,7 +457,7 @@ commands/sai-explore.md  (0.9k)
         sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/stage-machine-explore.md  (6.3k)
       ? sai/policies/explore-agent.md  (11.2k)
-        ? sai/policies/worker-report-transport.md  (12.1k)
+        ? sai/policies/worker-report-transport.md  (11.7k)
           ? sai/policies/stage-machine-steps.md  (5.6k)
           ? sai/policies/worker-report-author.md  (2.6k)
           ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -513,15 +479,15 @@ flowchart LR
     N0["commands/sai-explore.md (0.9k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/explore/body.md (9.1k)<br/>explore card"]
+        N2["commands/explore/body.md (8.9k)<br/>explore card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N6["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
         N7["policies/prereqs-check.md (1.9k)<br/>prereqs.js verdict literals"]
         N8["🔗 safe-operations skill"]
         N9["🔗 budget skill"]
-        N10["commands/explore/instructions.md (13.1k)<br/>explore contract, step loading"]
+        N10["commands/explore/instructions.md (11.9k)<br/>explore contract, step loading"]
         N11["commands/explore/steps/common.md (19.1k)<br/>stage rules"]
         N18["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N19["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -539,7 +505,7 @@ flowchart LR
         N16["commands/explore/steps/stage-selectors.md (3.3k)<br/>native stage selectors"]
         N17["commands/explore/steps/poc-entry.md (5.4k)<br/>POC go/no-go"]
         N21["policies/explore-agent.md (11.2k)<br/>explorer contract"]
-        N22["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N22["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N23["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N24["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N25["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
@@ -606,7 +572,6 @@ Index of every node this page cites; each section also links its own at its foot
 | fetch skill | [skills/fetch.md](../skills/fetch.md) |
 | Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | `sai-direct-build-worker` (also POC lane) | [workers/sai-direct-build-worker.md](../workers/sai-direct-build-worker.md) |
-| `sai-plan-coordinator` | [coordinators/sai-plan.md](../coordinators/sai-plan.md) |
 | `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `budget-explorer` (two-phase ready → task) | [workers/budget-explorer.md](../workers/budget-explorer.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
@@ -617,4 +582,4 @@ Index of every node this page cites; each section also links its own at its foot
 | safe-operations skill | [skills/safe-operations.md](../skills/safe-operations.md) |
 | budget skill | [skills/budget.md](../skills/budget.md) |
 | token-efficient-languages skill | [skills/token-efficient-languages.md](../skills/token-efficient-languages.md) |
-| `/sai-plan` (Manual hand-off target) | [commands/sai-plan.md](sai-plan.md) |
+| `/sai-plan` (Plan hand-off target) | [commands/sai-plan.md](sai-plan.md) |

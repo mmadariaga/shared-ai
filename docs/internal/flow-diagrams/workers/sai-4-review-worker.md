@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 25.9k; with every on-demand file: 70.8k. |
+| Size | Always loaded: 25.5k; with every on-demand file: 70.4k. |
 | Card | `sai/commands/review/worker.md` → `sai/commands/review/steps/common.md` |
 | Step files | `review/steps/establish-diff-scope.md`, `resolve-review-analysis.md`, `close-review-outcome.md` (pointers from the review step machine; review mode only) |
 | Binding | `sai/orchestration/workers/bindings/review-worker.md` |
@@ -77,18 +77,18 @@ recommended_audits: string
 
 ## Load tree
 
-Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 25.9k; with every on-demand file: 70.8k.
+Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 25.5k; with every on-demand file: 70.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 5 conditional, 2 skills, 0 unresolved, 70.8k chars
+graph: 1 entries, 10 nodes, 5 conditional, 2 skills, 0 unresolved, 70.5k chars
 sai/commands/review/worker.md  (5.9k)
   sai/commands/review/steps/common.md  (2.4k)
     [skill] budget-ro
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-  sai/policies/worker-report-transport.md  (12.1k)
+  sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
       ? sai/policies/stage-machine.md  (12.5k)
@@ -105,7 +105,7 @@ flowchart LR
         N2["🔗 budget-ro skill"]
         N3["policies/remember.md (2.8k)<br/>standing session rules"]
         N4["🔗 token-efficient-languages skill"]
-        N5["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

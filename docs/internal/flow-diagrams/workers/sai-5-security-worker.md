@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 30.2k; with every on-demand file: 75.1k. |
+| Size | Always loaded: 29.8k; with every on-demand file: 74.7k. |
 | Card | `sai/commands/security/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/security/steps/common.md` |
 | Step files | `sai/commands/security/steps/*.md` (pointers from `security-steps@1`) |
 | Report template | `sai/commands/security/security-report.template.md` |
@@ -63,17 +63,17 @@ counts: {critical, high, medium, low}   # all zero for Not Applicable
 
 ## Load tree
 
-Root: `sai/commands/security/worker.md`, installed as `sai/commands/security/worker.md`. Always loaded: 30.2k; with every on-demand file: 75.1k.
+Root: `sai/commands/security/worker.md`, installed as `sai/commands/security/worker.md`. Always loaded: 29.8k; with every on-demand file: 74.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 75.1k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 74.8k chars
 sai/commands/security/worker.md  (1.4k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
@@ -92,7 +92,7 @@ flowchart LR
         N1["commands/audit/worker-common.md (5.9k)<br/>audit worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N11["commands/security/steps/common.md (4.8k)<br/>security step rules"]
         N12["🔗 budget-ro skill"]

@@ -56,7 +56,6 @@ stronger model for the two utilities named above.
       WORKER        sai-2-design-worker          Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-red-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-plan                     Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-plan-coordinator         Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
 
       ORCHESTRATOR  sai-build                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)

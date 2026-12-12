@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change explore-instructions-renumber-cleanup. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Continuous file-local numbering
 
 The explore instructions file SHALL present items 1 through 11 continuously with item 2a renumbered to 3 and middle blocks numbered 4 through 9 with no gaps and no paragraph reorder.
@@ -14,7 +16,7 @@ The explore instructions file SHALL present items 1 through 11 continuously with
 
 ### Requirement: Restored close summary pointer
 
-The explore instructions file SHALL restore item 10 as a close summary that points to sai/commands/explore/steps/ for the full Plan - Unattended, Direct Build - Unattended and Manual contract while item 11 remains the Idea Progress List marker.
+The explore instructions file SHALL restore item 10 as a close summary that points to sai/commands/explore/steps/ for the full Direct build route and the Plan hand-off contract while item 11 remains the Idea Progress List marker.
 
 #### Scenario: Item 10 denotes the close
 
@@ -29,4 +31,3 @@ The ADR 0158a Context SHALL cite sai/commands/explore/steps/crystallization-prot
 
 - **WHEN** the ADR Context and preservation test are inspected
 - **THEN** the ADR cites the steps protocol file and the test permits the renumber
-

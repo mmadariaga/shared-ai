@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 21.3k; with every on-demand file: 75.7k. |
+| Size | Always loaded: 21.3k; with every on-demand file: 75.3k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
 | Step machine | `red-steps@1` |
@@ -50,12 +50,12 @@ modified_tests: [{path, reason}]
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.3k; with every on-demand file: 75.7k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.3k; with every on-demand file: 75.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 75.6k chars
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 75.3k chars
 sai/commands/design/red-worker.md  (4.5k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
@@ -64,7 +64,7 @@ sai/commands/design/red-worker.md  (4.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (12.1k)
+    ? sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -84,7 +84,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N8["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

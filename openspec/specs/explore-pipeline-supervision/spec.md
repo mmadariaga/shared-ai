@@ -8,48 +8,12 @@ Define routed supervision of the isolated sai-1 spec-proposal worker from `sai-e
 
 ### Requirement: Name supervised route identity
 
-The supervised pipeline SHALL use `Plan - Unattended` and route identity `plan-unattended` for the existing sai-1/sai-2 supervision, review, chaining, and retry lifecycle. The direct build route SHALL use `Direct Build - Unattended` and route identity `direct-build-unattended` for its separate worker flow.
+The supervised pipeline SHALL be the Direct Build route only: it SHALL use the label `Direct build` and the route identity `direct-build` for its separate worker flow. The `Plan` answer SHALL use the label `Plan` and the identity `plan`, dispatches nothing, and hands the change to `/sai-plan` in another chat.
 
 #### Scenario: supervised selection is classified
 
 - **WHEN** a delegated route is selected
-- **THEN** the existing supervision lifecycle uses the applicable renamed route identity without changing worker order or state behavior.
-
-### Requirement: Supervision preserves worker terminal behavior
-
-Explore SHALL handle `completed`, `failed`, and `cancelled` worker results using the shared coordinator and worker lifecycle contracts. A diagnosis-entry result — structurally valid `failed`, coordinator-disproved `completed`, STOP-bearing `completed`, or Explore-route `cancelled` — from a supervised spec-proposal or design worker SHALL enter the bounded item-10 diagnosis route when its phase diagnosis counter is unused, as defined by `Item-10 diagnosis feedback is bounded and read-only`; after that one diagnosis/re-dispatch opportunity is unavailable or ends, Explore SHALL stop the active attempt with concise phase guidance while leaving the selected change uncompleted and eligible for a later user-initiated Plan - Unattended selection. Explore SHALL NOT repair artifacts directly, silently replace a terminal result with success, or dispatch a replacement worker from diagnosis. If a diagnosis-entry result occurs during machine-feedback processing, the current review cycle SHALL end with that worker result, the diagnosis round SHALL reread the current state only after the worker result closes, and no ordinary review round SHALL be launched over the half-finished state. The current artifacts and already-applied fixes SHALL be preserved. Clean `completed`, `needs_input`, progress, notice, and pre-resolution results SHALL retain their existing handling and SHALL NOT start diagnosis.
-
-#### Scenario: Worker fails before review
-
-- **WHEN** the supervised spec-proposal or design worker returns `failed` before ordinary review rounds begin
-- **THEN** Explore runs the one available item-10 diagnosis round for that phase
-- **AND** it re-dispatches the same phase worker at most once when the diagnosis supplies an actionable correction
-- **AND** it performs no direct artifact write or repair.
-
-#### Scenario: Disproved or STOP-bearing completed before review starts diagnosis
-
-- **WHEN** the supervised spec-proposal or design worker returns coordinator-disproved `completed` or STOP-bearing `completed` before ordinary review rounds begin and the phase diagnosis counter is zero
-- **THEN** Explore runs the one available item-10 diagnosis round for that phase
-- **AND** clean `completed` without disproof and without STOP does not start diagnosis.
-
-#### Scenario: Worker fails while applying review feedback
-
-- **WHEN** the spec-proposal or design worker returns a diagnosis-entry result while processing a finding after one or more ordinary review rounds completed
-- **THEN** Explore stops the interrupted ordinary review transaction and does not launch another ordinary review round over the half-finished state
-- **AND** it runs at most one separate diagnosis round over freshly reread current artifacts
-- **AND** it preserves current artifacts and already-applied fixes.
-
-#### Scenario: Failed change remains retryable after the bounded route
-
-- **WHEN** the one diagnosis/re-dispatch opportunity is unavailable, produces no actionable correction, or the re-dispatched worker returns another diagnosis-entry result
-- **THEN** the selected change remains absent from `completed_changes` and eligible for a later Plan - Unattended selection
-- **AND** Explore emits only the existing applicable phase guidance rather than a second diagnosis or replacement-success message.
-
-#### Scenario: Clean lifecycle results remain unchanged
-
-- **WHEN** a supervised worker returns clean `completed`, `needs_input`, a progress event, or a notice, or when a result is pre-resolution
-- **THEN** Explore follows the existing lifecycle and autonomy rules
-- **AND** it does not start an item-10 diagnosis round or inspect artifacts solely because the result was received.
+- **THEN** `Direct build` starts the existing Direct Build lifecycle under the identity `direct-build`, and `Plan` records `plan` without dispatch
 
 ### Requirement: Independent commands remain independently invocable
 
@@ -66,28 +30,6 @@ The supervised entry path SHALL NOT change the contracts or availability of inde
 - **WHEN** the user selects `Manual` on the crystallization-close pipeline selector
 - **THEN** explore dispatches nothing
 - **AND** a later independent `/sai-1-spec` or `/sai-2-design` does not inherit a `--supervised` marker from that Manual selection.
-
-### Requirement: Supervised completion replaces standalone navigation
-
-When the supervised spec-proposal worker completes after the in-session review rounds and user-facing feedback gate, explore SHALL NOT relay sai-1's standalone mandatory-stop message or instruct the user to review the artifacts, carry a handoff, or open a new chat. When the spec phase reaches convergence or cap exhaustion on a harness where selector-dispatched supervision is available (Claude Code or opencode, which is the same set of harnesses on which the design phase is chained), explore SHALL report the spec-phase outcome as the phase-transition report per the `pipeline-phase-transition` and `pipeline-design-phase-chaining` capabilities rather than terminating the supervised run. On convergence, the report states the number of spec review rounds used and that the last completed round found no `High` findings, and if that round accepted `Medium` or `Low` edits, the report SHALL also state that the resulting artifact state was not re-reviewed and SHALL NOT claim that no `High` findings remain in that edited state. On cap exhaustion, the report is the one-line cap-exhaustion report carrying the last round's finding counts, and the run continues to the chained design phase. The per-phase round bound applied by those reports is the three-round cap of `supervised-review-rounds`. This supervised adapter SHALL NOT change the terminal message of an independently invoked `/sai-1-spec`.
-
-#### Scenario: supervised spec phase converges into design
-
-- **WHEN** the selected change's spec phase converges under selector-dispatched Plan - Unattended supervision on a harness where that supervision is available (Claude Code or opencode)
-- **THEN** explore emits the spec-phase outcome as the phase-transition report and proceeds to the chained design phase
-- **AND** it does not relay the standalone sai-1 mandatory-stop line or propose a manual handoff
-- **AND** it does not terminate the supervised run at spec convergence.
-
-#### Scenario: cap-exhausted spec phase proceeds into design
-
-- **WHEN** the selected change's spec phase ends by three-round cap exhaustion under selector-dispatched Plan - Unattended supervision
-- **THEN** explore emits the one-line cap-exhaustion report carrying the last round's finding counts
-- **AND** it proceeds to the chained design phase rather than terminating the run.
-
-#### Scenario: direct sai-1 retains its terminal line
-
-- **WHEN** `/sai-1-spec` completes outside explore supervision
-- **THEN** its existing mandatory-stop message remains unchanged.
 
 ### Requirement: Gate suppression does not weaken force-majeure interruptions
 
@@ -291,11 +233,11 @@ Every dispatch of a Direct Build (unattended) run SHALL be guarded by the determ
 
 ### Requirement: Direct Build slice-machine emits
 
-After a valid native picker answer for `Direct Build - Unattended` activates `route-choice`, Explore SHALL emit intent `direct-build` with no slice name and no pick to `explore-slice@1`; the machine starts only the first pending slice. On an automatically authorized start after a clean Direct Build finish, Explore SHALL instead emit intent `auto-continue`, with no slice name and no pick, only when the authoritative continuation resolves to `auto_continue`. If the response carries rejected `ALREADY_RUNNING`, including when Plan is already active, Explore SHALL acknowledge already running and dispatch nothing. If it carries rejected `PARKED_IN_OTHER_MODE`, Explore SHALL acknowledge that the first pending slice resumes only in its parked mode, with no later slice bypass or dispatch. If it carries rejected `NO_PENDING_SLICE`, Explore SHALL distinguish empty from exhausted inventory, dispatch nothing, and prompt block-first when the inventory is empty. After each high-level route item converges (Build/Implement, then Backfill, then Archive), Explore SHALL emit intent `complete`. Completing Archive is the machine done signal. Direct Build SHALL never emit `next-slice`. Every retryable non-clean ending SHALL emit intent `fail` without starting a later slice.
+After a valid native picker answer for `Direct build` activates `route-choice`, Explore SHALL emit intent `direct-build` with no slice name and no pick to `explore-slice@1`; the machine starts only the first pending slice. On an automatically authorized start after a clean Direct Build finish, Explore SHALL instead emit intent `auto-continue`, with no slice name and no pick, only when the authoritative continuation resolves to `auto_continue`. If the response carries rejected `ALREADY_RUNNING`, Explore SHALL acknowledge already running and dispatch nothing. If it carries rejected `RESUMPTION_REQUIRED`, Explore SHALL acknowledge that the first pending slice resumes its parked Direct Build execution, with no later slice bypass or dispatch. If it carries rejected `NO_PENDING_SLICE`, Explore SHALL distinguish empty from exhausted inventory, dispatch nothing, and prompt document-first when the inventory is empty. After each high-level route item converges (Build/Implement, then Backfill, then Archive), Explore SHALL emit intent `complete`. Completing Archive is the machine done signal. Every retryable non-clean ending SHALL emit intent `fail` without starting a later slice.
 
 #### Scenario: Direct Build selection emits direct-build
 
-- **WHEN** the native picker returns `Direct Build - Unattended`, route-choice activation succeeds, and explore-slice has no active slice
+- **WHEN** the native picker returns `Direct build`, route-choice activation succeeds, and explore-slice has no active slice
 - **THEN** Explore emits intent direct-build with no pick to explore-slice and starts the Build/Implement route item
 
 #### Scenario: Already-running Direct Build dispatches nothing
@@ -305,8 +247,8 @@ After a valid native picker answer for `Direct Build - Unattended` activates `ro
 
 #### Scenario: Empty inventory rejects Direct Build start
 
-- **WHEN** the native picker returns `Direct Build - Unattended` while explore-slice has an explicitly recorded empty inventory
-- **THEN** Explore emits direct-build intent and on rejected NO_PENDING_SLICE acknowledges missing inventory, prompts block-first, and dispatches nothing
+- **WHEN** the native picker returns `Direct build` while explore-slice has an explicitly recorded empty inventory
+- **THEN** Explore emits direct-build intent and on rejected NO_PENDING_SLICE acknowledges missing inventory, prompts document-first, and dispatches nothing
 
 ### Requirement: Direct Build archive failure correction routing
 
@@ -321,24 +263,6 @@ The card SHALL answer an archive preparation or execution failure as an obstacle
 
 - **WHEN** the same defect repeats after a correction or the failed step's three attempts are spent
 - **THEN** the supervision SHALL escalate with a stop report and options with the verbatim failure in view, and the slice stays retryable at explicit user request
-
-### Requirement: Plan slice-machine emits
-
-After a valid native picker answer for `Plan - Unattended` activates `route-choice`, Explore SHALL emit intent `plan` with no slice name and no pick to `explore-slice@1`; the machine starts only the first pending slice. If the response carries rejected `ALREADY_RUNNING`, including when Direct Build is already active, Explore SHALL acknowledge already running and dispatch nothing. If it carries rejected `PARKED_IN_OTHER_MODE`, Explore SHALL acknowledge that the first pending slice resumes only in its parked mode, with no later slice bypass or dispatch. If it carries rejected `NO_PENDING_SLICE`, Explore SHALL distinguish empty from exhausted inventory, dispatch nothing, and prompt block-first when the inventory is empty. After spec convergence, Explore SHALL emit intent `complete` (sai-1 to sai-2). After a clean terminal design result, Explore SHALL emit intent `complete` (sai-2 to implement). Pipeline-plan-unattended SHALL be `next.follow` for all three Plan stages. Fail, cancel, STOP, or exhausted recovery SHALL leave that step pending with no skip to implement; Explore SHALL emit intent `fail` at that ending. Implement completes only on `next-slice`.
-
-#### Scenario: Plan selection emits plan
-
-- **WHEN** the native picker returns `Plan - Unattended`, route-choice activation succeeds, and explore-slice has no active slice
-- **THEN** Explore emits intent plan with no pick to explore-slice and starts the sai-1 route item
-
-#### Scenario: next-slice on Implement marks the slice done
-- **WHEN** Plan is at Implement and the user sends next-slice
-- **THEN** Explore emits next-slice to explore-slice, the slice is marked done, active is cleared, and stage returns to waiting
-
-#### Scenario: Empty inventory rejects Plan start
-
-- **WHEN** the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds while explore-slice has no pending slice
-- **THEN** Explore emits plan intent and on rejected NO_PENDING_SLICE acknowledges missing inventory and dispatches nothing
 
 ### Requirement: Direct Build implementer accepts a bounded verification note
 
@@ -485,30 +409,6 @@ Every Direct Build response SHALL reach the active validator exactly as received
 - **WHEN** a pending step has spent its three attempts
 - **THEN** the coordinator reports the cause and keeps the step pending without granting another attempt merely because resumption was requested
 
-### Requirement: Plan - Unattended follows the /sai-plan coordinator
-
-The explore route `Plan - Unattended` SHALL export the first pending slice's stored document with `sai-state block <id> <change-name> --export --harness <claude|opencode>`, open one report directory for the coordinator, and create the routed `sai-plan-coordinator` agent through its binding with an `arguments_value` carrying `--document-file <absolute path>` and `--document-hash <sha256>`, `--publish <yes|no>` carrying the publication answer recorded for the crystallized set in `explore-slice@1` (omitted only when a detached HEAD left the set without one), and `--build-publish <yes|no|draft>` carrying the build hint value derived from the `run` view of `explore-slice@1` (`no` when the set holds no answer or `no`; `draft` when the set holds `yes`, the `branch_strategy` is `shared` or `none`, and the `pending` list holds a slice other than the current one; `yes` otherwise). The plan coordinator SHALL own the dispatches, the answers to worker questions, the checks, the review rounds, the commits, and the run state, SHALL print the only build hint, and SHALL ask no publication question of its own in this route: Explore asked it in round 3. Explore SHALL keep the slice rules: it emits `{intent: complete}` to `explore-slice@1` when the coordinator reports the spec segment completed or counted as done and again when it reports the design segment completed, emits `{intent: fail}` when a segment does not complete, never starts a later slice on its own, and advances only on `next-slice`. A failed slice SHALL be parked and retryable by a fresh `Plan - Unattended` picker answer.
-
-#### Scenario: Plan route follows the plan coordinator
-
-- **WHEN** the user selects `Plan - Unattended` for a dispatchable slice
-- **THEN** explore exports the slice's document, creates the `sai-plan-coordinator` subagent through its binding with the document reference, the set's `--publish` answer, and its `--build-publish` value, and dispatches no spec or design worker outside that coordinator
-
-#### Scenario: a failed segment parks the slice
-
-- **WHEN** the spec segment of the created coordinator's run ends stopped
-- **THEN** explore emits `{intent: fail}`, no design segment starts, and a later `Plan - Unattended` answer retries the slice
-
-#### Scenario: the start question is asked inside the route
-
-- **WHEN** the user selects `Plan - Unattended` and no recorded answer or `pr.publishAfterRun` value of `yes` or `no` resolved the publication answer before round 3
-- **THEN** the publication question was asked in round 3 of the Explore route, the answer reaches the plan coordinator as `--publish`, and the plan coordinator asks no publication question before its first worker starts
-
-#### Scenario: the route hands the build hint value
-
-- **WHEN** the set holds `yes` with a `shared` branch strategy and a later pending slice
-- **THEN** explore creates the coordinator with `--build-publish draft` and the plan coordinator prints the only build hint
-
 ### Requirement: Direct Build - Unattended follows the Direct Build coordinator card
 
 The explore route `Direct Build - Unattended` SHALL export the first pending slice's stored block with `sai-state block <id> <change-name> --export --harness <claude|opencode>` and follow `sai/commands/explore/direct-build-coordinator.md` in the explore session with `--block-file` and `--block-hash`, as it follows `sai/commands/plan/coordinator.md` for Plan. The card SHALL be a goal-driven card with Goal, Start, run, Obstacles, and Close sections; it SHALL own the nine steps, the Step 2b suite gate, the Step 6c expert checkpoint, the three guard windows, the run state, the Execute orders rule, resumption, and the terminal report; it SHALL dispatch only `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`; and it SHALL NOT load `sai/orchestration/command-runner.md`, `sai/orchestration/worker-core.md`, `bounded-recovery.md`, `stop-options.md`, or `unattended-runtime-recovery.md`. Obstacles SHALL follow `sai/policies/obstacle-escalation.md` with one budget of 3 attempts per step, named `step-1`, `step-2`, `step-2b`, `step-3` through `step-8`, `step-6c` included. `sai/commands/explore/steps/pipeline-direct-build.md` SHALL keep only what is explore's own: the delegated write-scope exception, ordered slice selection, the dispatchable-blocks rule, the stored-block export, the fetch of the card with its arguments, the `--no-specs` POC profile, the slice-machine emits, the route projection, and the slice completion transition. On `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED`, explore SHALL dispatch nothing and escalate under the obstacle policy with options that include retrying the export and re-emitting the block (`--amend` for one pending or stopped slice). The `--no-specs` POC profile SHALL run only the card's Step 1 and Step 2 and SHALL spend no recovery attempt.
@@ -535,7 +435,7 @@ The explore route `Direct Build - Unattended` SHALL export the first pending sli
 
 ### Requirement: Explore worker bindings load only at their dispatch points
 
-The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for each of its workers (`sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`) lazily at that worker's dispatch point in `sai/commands/explore/direct-build-coordinator.md`, and SHALL load the binding of `sai-expert-worker` through `sai/policies/expert.md` at the `step-6c` checkpoint. The Plan - Unattended route SHALL load its worker bindings at their dispatch points in the plan coordinators it follows. No explore wrapper and no `sai/commands/explore/body.md` load SHALL preload a worker binding, so explore sessions that never dispatch load no worker binding. Each dispatch SHALL occur only after its binding has been fetched and used, so the worker returns `event: ready` before its task and closed lifecycle results afterwards.
+The Direct Build route of `/sai-explore` SHALL load the binding for each of its workers (`sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`) lazily at that worker's dispatch point in `sai/commands/explore/direct-build-coordinator.md`, and SHALL load the binding of `sai-expert-worker` through `sai/policies/expert.md` at the `step-6c` checkpoint. No explore wrapper and no `sai/commands/explore/body.md` load SHALL preload a worker binding, so explore sessions that never dispatch load no worker binding. Each dispatch SHALL occur only after its binding has been fetched and used, so the worker returns `event: ready` before its task and closed lifecycle results afterwards.
 
 #### Scenario: The implementer binding is fetched before the step-1 dispatch
 
@@ -561,32 +461,6 @@ The Direct Build - Unattended route of `/sai-explore` SHALL load the binding for
 
 - **WHEN** either explore wrapper or `sai/commands/explore/body.md` is read
 - **THEN** it fetches no worker binding
-
-### Requirement: Reuse the supervised route lifecycle
-
-The supervised pipeline SHALL use the route that round 3 of the route round resolved immediately after the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds for a dispatchable route, and before `active_change` is set or the first spec worker is dispatched. The displayed label SHALL map to route identity `plan-unattended`, which SHALL remain limited to `sai-1` and `sai-2`.
-
-On Claude Code and opencode, `sai-explore` SHALL act only as the lifecycle coordinator after the native picker returns exactly `Plan - Unattended` and route-choice activation succeeds; the route SHALL select only the first pending change from the latest crystallized set in crystallization order. The existing worker scopes, isolated block envelope, supervised marker, review lifecycle, design retry, and terminal behavior SHALL remain unchanged.
-
-#### Scenario: routed harness starts a tracked change whose spec phase has not converged
-
-- **WHEN** the native picker returns exactly `Plan - Unattended`, route-choice activation succeeds, and the first pending latest-turn change has not converged at spec in a Claude Code or opencode explore chat
-- **THEN** Explore dispatches the existing sai-1 spec-proposal worker for that change with the emitted crystallized block and supervised envelope
-
-#### Scenario: design-phase retry resumes at design without re-running sai-1
-
-- **WHEN** the first pending change whose spec phase already converged or ended by cap exhaustion and whose supervised spec gate auto-proceeded had its chained design worker return `failed` or `cancelled`, and the native picker returns exactly `Plan - Unattended` with successful route-choice activation
-- **THEN** Explore re-dispatches the design worker over the existing reviewed spec artifacts, does not re-dispatch sai-1 or regenerate proposal/specs, and preserves the supervised design retry behavior
-
-#### Scenario: cap-exhausted spec phase continues into design
-
-- **WHEN** the spec phase ends by cap exhaustion with the worker returning `completed`
-- **THEN** the run continues to the chained design phase rather than stopping at the spec phase, and the chained design envelope carries `--supervised`
-
-#### Scenario: the route is recorded before the spec worker
-
-- **WHEN** the native picker returns exactly `Plan - Unattended` for a dispatchable change
-- **THEN** the route is recorded after route-choice activation and before `active_change` is set and before the first spec worker is dispatched
 
 ### Requirement: Direct Build loads rare coordinator branches at use
 

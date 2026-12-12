@@ -7,7 +7,7 @@
  * `/sai-explore` in-session route execution into the change's optional `telemetry.md`.
  *
  *   collect --harness <claude|opencode>
- *           --command <sai-plan|sai-build|sai-explore-plan|sai-explore-direct-build>
+ *           --command <sai-plan|sai-build|sai-explore-direct-build>
  *           --change <name> --cwd <project-dir>
  *           --status <completed|failed|stopped|blocked|unanswered> [--run-dir <dir>]
  *   explore-origin --harness <claude|opencode> --session <sessionID>
@@ -71,13 +71,6 @@ const COMMANDS = {
     order: ['implement', 'review', 'fix-implement'],
     workers: { 'sai-3-red-worker': 'implement', 'sai-3-green-worker': 'implement', 'sai-direct-build-worker': 'implement', 'sai-4-review-worker': 'review' },
   },
-  'sai-explore-plan': {
-    inSession: true,
-    label: 'sai-explore (Plan - Unattended)',
-    coordinator: 'sai-explore',
-    order: ['spec', 'design'],
-    workers: { 'sai-1-spec-proposal-worker': 'spec', 'sai-2-design-worker': 'design', 'sai-2-red-worker': 'design' },
-  },
   'sai-explore-direct-build': {
     inSession: true,
     label: 'sai-explore (Direct Build - Unattended)',
@@ -87,7 +80,7 @@ const COMMANDS = {
   },
 };
 const SEGMENT_LABELS = { spec: 'Spec', design: 'Design', implement: 'Implement', backfill: 'Backfill', archive: 'Archive', review: 'Review', 'fix-implement': 'Fix implement', other: 'Other agents' };
-const PLAN_COMMANDS = new Set(['sai-plan', 'sai-explore-plan']);
+const PLAN_COMMANDS = new Set(['sai-plan']);
 const commandLabel = command => COMMANDS[command].label ?? `/${command}`;
 const coordinatorName = command => COMMANDS[command].coordinator ?? command;
 const METRICS = [

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (single task) |
-| Size | Always loaded: 38.9k; with every on-demand file: 83.8k. |
+| Size | Always loaded: 38.5k; with every on-demand file: 83.4k. |
 | Agent file | `agents/{harness}/budget-subagent.md` → `sai/policies/budget-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-subagent/SKILL.md`, loaded through [budget](../skills/budget.md) |
 
@@ -40,7 +40,7 @@ flowchart TD
 
 ## Load tree
 
-Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 38.9k; with every on-demand file: 83.8k.
+Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 38.5k; with every on-demand file: 83.4k.
 
 Raw `fetch.js` output:
 
@@ -50,7 +50,7 @@ agents/budget-subagent.md  (0.6k)
   sai/policies/tool-access.md  (4.2k)
   sai/policies/worker-lifecycle.md  (17.1k)
   sai/policies/budget-agent.md  (2.2k)
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
@@ -67,7 +67,7 @@ flowchart LR
         N2["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N3["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N4["policies/budget-agent.md (2.2k)<br/>single-task contract"]
-        N5["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N5["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

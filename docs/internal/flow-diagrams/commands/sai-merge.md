@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 110.5k; with every on-demand file: 184.9k. |
+| Size | Always loaded: 110.0k; with every on-demand file: 184.4k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -200,16 +200,16 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.5k; with every on-demand file: 184.9k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.0k; with every on-demand file: 184.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 184.7k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 184.3k chars
 commands/sai-merge.md  (0.8k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (35.3k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
@@ -218,7 +218,7 @@ commands/sai-merge.md  (0.8k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/incremental-review.md  (4.7k)
     sai/policies/test-execution.md  (15.4k)
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -237,7 +237,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/merge/coordinator.md (35.3k)<br/>merge card"]
-        N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N3["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
@@ -246,7 +246,7 @@ flowchart LR
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
         N11["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
-        N12["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N12["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N18["commands/merge/mechanics.md (15.5k)<br/>merge.js evidence"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

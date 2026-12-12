@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker, no subagent) |
-| Size | Always loaded: 27.0k; with every on-demand file: 33.4k. |
+| Size | Always loaded: 26.9k; with every on-demand file: 33.3k. |
 | Wrappers | `commands/claude/sai-retrospective.md`, `commands/opencode/sai-retrospective.md` |
 | Card | `sai/commands/retrospective/body.md` (only this command loads it) |
 | Tool | `sai/tools/retrospective.js` (`index`, `excerpt`): reads Claude Code transcripts and the opencode database, read-only |
@@ -55,17 +55,17 @@ request, and the `unread` list names what stays unanalyzed.
 
 ## Load tree
 
-Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 27.0k; with every on-demand file: 33.4k.
+Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 26.9k; with every on-demand file: 33.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 33.4k chars
+graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 33.3k chars
 commands/sai-retrospective.md  (0.7k)
   [skill] fetch
   sai/commands/retrospective/body.md  (8.4k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-access.md  (4.2k)
     sai/policies/question-context.md  (2.0k)
     sai/policies/remember.md  (2.8k)
@@ -80,7 +80,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/retrospective/body.md (8.4k)<br/>retrospective card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N6["policies/question-context.md (2.0k)<br/>question shape"]
         N7["policies/remember.md (2.8k)<br/>standing session rules"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 97.5k; with every on-demand file: 149.2k. |
+| Size | Always loaded: 97.0k; with every on-demand file: 148.7k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
@@ -103,23 +103,23 @@ The worker is disposed at its last use, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 97.5k; with every on-demand file: 149.2k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 97.0k; with every on-demand file: 148.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 149.0k chars
+graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 148.6k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (10.1k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/worker-report-transport.md  (12.1k)
+    sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/stage-machine.md  (12.5k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -141,13 +141,13 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/commit/coordinator.md (10.1k)<br/>commit card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/remember.md (2.8k)<br/>standing session rules"]
         N6["🔗 token-efficient-languages skill"]
         N7["🔗 safe-operations skill"]
         N8["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N9["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N10["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N17["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N18["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]

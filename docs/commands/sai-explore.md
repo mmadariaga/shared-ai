@@ -6,7 +6,7 @@ Helps think through an idea before committing to an implementation. It clarifies
 
 ## Flags and behavior modifiers
 
-- Closing selector: lets the user choose between `Manual`, `Plan - Unattended`, and `Direct Build - Unattended` when the exploration is ready to continue.
+- Closing selector: lets the user choose between `Direct build`, `Plan`, and `Parar` when the exploration is ready to continue.
 
 ## In detail
 
@@ -43,7 +43,7 @@ inventory included. A cancelled
 or dismissed selector counts as Stay. Implementation requests are idea content and
 show no selector, a skill that only reports shows none, and neither does an explicit
 `/sai-*` command; a new `/sai-explore` starts over, and discards a paused exploration.
-Running Plan and Direct Build routes keep their own park and abandon rules.
+A running Direct Build route keeps its own park and abandon rules.
 
 The edge-case and implementation-detail lists use the optional third-party
 `writing-for-agents` skill for wording: Explore drafts each list, runs a silent
@@ -76,201 +76,65 @@ published specs directly. Lines that merely mention these are judged as context.
 A confirmed violation records nothing; Explore shows the clause, line, and evidence,
 and corrects the change document.
 
-Plan - Unattended and Direct Build - Unattended retain the validated proposal
-outside the conversation context, so compaction does not change the next slice's
-input. If that proposal becomes unavailable or fails verification, execution
-stops before changes and offers recovery options, including emitting it again.
-Ask Explore to revise a pending or stopped slice; a running or completed slice
-cannot be amended. Manual gives you the change document to paste into a new chat.
+The `Direct build` route retains the validated proposal outside the conversation context, so compaction does not change the next slice's input. If that proposal becomes unavailable or fails verification, execution stops before changes and offers recovery options, including emitting it again. Ask Explore to revise a pending or stopped slice; a running or completed slice cannot be amended. `Plan` gives you an example `/sai-plan` command for the first slice to run in a new chat.
 For the technical storage and verification rules, see
 [change document transport](../../sai/policies/issue-format.md#change-document).
 
-After displaying the complete change document set and before round 1, Explore asks once which expert agent mode to use if `expert.explore` is absent or invalid. The native picker offers the same three answers as the Start question of the other commands, in order:
+The normal route flow has at most two batches: the shared batch and the Direct Build batch. The publication approval gate, the leave selector, and the route-only retry after `Stay` are separate interactions, not configuration batches.
 
-- `No` skips the checkpoint, as does cancelling or dismissing the question. No worker starts, no report directory is created, and no expert-related write occurs.
-- `Yes, decide the corrections` runs the expert agent pass and settles every finding without asking.
-- `Yes, ask me before keeping them` runs the expert agent pass and asks once which corrections to keep, only when there is at least one correction. You can choose from the offered keep or discard options, or name correction identifiers in a free-text answer.
+### Shared batch
 
-A stored `no`, `auto`, or `ask` skips the mode question and applies that mode. Explore does not save the answer and reads the setting again on a later invocation. If the expert agent pass runs, one independent expert reads every document against its agreed Goal, Scope, Capabilities, and Edge cases. Kept corrections are validated, applied, and printed before round 1; a corrected copy that fails validation leaves the stored document unchanged. This is separate from the plan commands' review rounds.
+After displaying the complete change document set, Explore opens one native batch with the questions whose context leaves them open, in this order: the backlog question, the assignment question, and the route question. The route answer is recorded only after the backlog disposition is resolved, and `Publish and stop` takes precedence over the route and assignment answers.
 
-It then asks, normally, in three conditional rounds, each one native interaction (on opencode, one call
-per question when its picker takes a single question; on Claude Code, a round with
-more than four questions takes consecutive calls that count as one round). Round 1: whether to
-create or update a backlog item through `to-backlog` and whether to continue to
-implementation (three options, below), whether to create and
-switch to a local branch through `new-change-branch`, and whether to assign the
-linked issue when implementation starts. An existing issue's question names the
-concrete user; when no issue exists yet but backlog creation is selected, it asks
-the intent to assign the authenticated user once the issue exists. Without a
-linked issue or planned creation, the assignment question is left out. A set
-whose every document has a linked issue whose only assignee is you is also left
-out: the set records `keep` and nothing is assigned. A set with a linked issue
-whose change names and documents are unchanged since the last completed
-publication in this conversation, or changed only in their origin lines, skips
-the backlog question and records `skip-continue`. With no publication in this
-conversation, the question is also skipped when every document has a linked
-issue, every section was agreed from that issue, and the drift check ended clean (or you declared it clean)
-(for example, an imported issue you did not change). Without a linked issue the
-question is always asked, and the comparison is local and never re-reads the
-issue. When the context settled either decision, one line before the rounds names
-it, and an explicit request to publish or to change the assignment reopens its
-question.
-The branch and assignment questions are conditional: they take effect only when
-the backlog answer continues to implementation.
-Round 2: the exact publication approval (it is not presented when the
-backlog answer skips publication or the publication needs no approval). Round 3: the
-route; for several pending slices, whether later Direct Build slices start
-automatically (ignored unless you choose Direct Build); and, when you chose to create a
-branch, its base. The base question is asked once per crystallized set, in the first
-round 3, immediately before the publication question; it shows the first page of
-the suggested bases (three bases plus `More` when there are more than four), and
-`More` shows the next page inside the same round. Round 3 also asks once per
-crystallized set whether the slices publish a request when their route ends, unless the
-[`pr.publishAfterRun`](../project-settings.md#plan-publication-answer) setting
-answers it. A Plan slice hands the answer to `/sai-plan`, which publishes a draft
-request; a Direct Build slice pushes its branch without force and publishes its request
-after its telemetry commit, as a draft while later slices of a set that shares one branch
-are still pending and ready for review for the last one (with `per-slice` branches, or
-a single slice, each request is ready for review); a Manual slice ignores it.
-The answer is kept for the whole set, so later slices ask nothing, and a failed
-publication never stops a slice. Standalone `/sai-direct-build` publishes nothing. Each
-answer authorizes only its own action; a missing or ambiguous answer leaves it
-pending, and cancelling publication skips only the publication. Publication
-runs first, then the branch is named with the created issue's identifier and its
-bases are prepared; the branch is created right after you answer round 3 with a
-valid route, before the route starts (for Manual, before the hand-off, which names
-the branch); assignment runs only when implementation starts, which re-verifies it.
-A publication `edit`, `More` for bases, an ambiguous branch name, or an
-assignee conflict adds an interaction outside the rounds. Answer Yes, No, or
-free text with instructions or a clarification request. No skips only that
-action; ambiguous intent is clarified before anything runs. A free-text answer to
-the backlog question maps by intent: a bare "yes" means `publish-continue`, a
-request to only report or only publish means `publish-stop`, and a plain
-decline means `skip-continue`. Each accepted skill
-runs in the current conversation and keeps its details, validation, errors, and
-cancellation handling. These questions are asked on Claude Code and opencode whenever they apply, and
-branch preparation permits no code edits. The backlog
-question and option descriptions retain the word `backlog` in every language
-(for example, “¿Quieres crear o actualizar el backlog con esta propuesta?”).
-Publication approval remains a separate answer bound to the exact proposal `to-backlog` prepared.
+The backlog question offers three options, in this order, with the same labels and stable values on both harnesses:
 
-Three more questions are asked only when their context leaves the answer open.
-The downstream review invitation is offered unless your turn's main intent is to
-enter the review loop, in any language; a request to review a specific artifact is
-served first under the artifact-review gate, and it follows the same condition. A
-turn that `next-step` advancement recognizes, including an explicit request to
-review edge cases, is never answered with the maturity question or its selector. The
-artifact-review language gate uses an explicit language statement for the artifact
-set it names, or for the set of the review turn it is made in, and asks only when
-no statement and no English turn settles it.
-
-The backlog question offers three options, in this order, with the same labels and
-stable values on both harnesses:
-
-- `Publish and continue with implementation` (`publish-continue`): publishes as the
-  former Yes did, then the flow continues unchanged with the branch, assignment,
-  and route questions.
-- `Publish and stop` (`publish-stop`): publishes and ends the invocation, with no
-  route question. Its branch and assignment answers are not applicable: no branch
-  is created, nothing is assigned, and round 2 asks only the publication approval.
-  When `to-backlog` finishes, Explore prints the published issue link (the issue
-  for a single change, or the parent and every child for a sliced set). If you cancel
-  the approval, it says that nothing was published. If publication fails, it follows
-  the `to-backlog` recovery and reports what that skill reported, which for a sliced
-  set may be a partial publication. A later message in the same chat does not
-  present the route picker; implementing the change needs a new `/sai-explore`
-  invocation, for example one that imports the published issue.
-- `Do not publish and continue with implementation` (`skip-continue`): skips the
-  backlog action and continues as the former No did.
+- `Publish and continue with implementation` (`publish-continue`): publishes after the publication approval below, then continues with the selected route.
+- `Publish and stop` (`publish-stop`): publishes and ends the invocation, with no route. The assignment and route answers are not applicable: no branch is created, nothing is assigned, and only the publication approval runs. When `to-backlog` finishes, Explore prints the published issue link (the issue for a single change, or the parent and every child for a sliced set). If you cancel the approval, it says that nothing was published. If publication fails, it follows the `to-backlog` recovery and reports what that skill reported, which for a sliced set may be a partial publication. A later message in the same chat does not present the route picker; implementing the change needs a new `/sai-explore` invocation, for example one that imports the published issue.
+- `Do not publish and continue with implementation` (`skip-continue`): skips the backlog action and continues with the selected route.
 
 In Spanish the labels read `Publicar y continuar con la implementación`,
 `Publicar y parar`, and `No publicar y continuar con la implementación`.
-New branches are named `<type>/<id>_<name_with_underscores>` (or
-`<type>/<name_with_underscores>` without an identifier); existing branches are
-never renamed.
+A free-text answer to the backlog question maps by intent: a bare "yes" means `publish-continue`, a request to only report or only publish means `publish-stop`, and a plain decline means `skip-continue`.
 
-A single change keeps the Yes/No branch question. A slice set (more than one
-recorded change) gets one three-choice question instead, in your language, which
-is always asked (for example, “¿Quieres crear una nueva
-rama?”):
+The backlog question is left out, and `skip-continue` recorded, when a completed publication in this conversation already covers the same change names and documents unchanged or changed only in their origin lines, or when every document has a linked issue, every section was agreed from that issue, and the drift check ended clean (or you declared it clean). A set whose every document has a linked issue whose only assignee is you leaves out the assignment question and records `keep`. When the context settled either decision, one line before the batch names it, and an explicit request to publish or to change the assignment reopens its question.
 
-- `Sí, crea una única para la issue principal` (`shared`): one branch, created
-  right after you choose the route and reused by every slice.
-- `Crear una rama por slice` (`per-slice`): each slice gets its own branch. The
-  first is created right after you choose the route and starts from the base you
-  select in round 3. Each later branch starts from the
-  previous slice's branch, in dependency order, so independent slices inherit the
-  preceding branch's changes too. A later branch is created immediately before
-  its slice starts, including Direct Build automatic continuation, and only after
-  the previous slice is completed: archive completed in Direct Build, or
-  `next-slice` at `implement` in Plan or Manual. `next-slice` confirms that the
-  slice is implemented and committed. Uncommitted changes stop the creation until
-  you commit them. Choosing `per-slice` authorizes every local creation and switch
-  in the chain; nothing is pushed.
-- `No crear nada` (`none`): every branch, including the current one, stays as it is.
+The assignment question is conditional on the backlog answer continuing to implementation. It is asked once for the whole set and applies to every slice's issue when implementation starts. With a linked issue it names the concrete assignee and every affected issue; with no issue yet and a possible publication it uses its intent form. Options are `Assign`, `Keep current responsibility` (only with existing assignees), `Replace with the named user` (only with existing assignees), and `Skip assignment`. Nothing is assigned now.
 
-When a branch is pending, the publication question names its exact name and its
-remote, says that the branch does not exist yet, and a `yes` authorizes the push of
-that branch only. If you cancel or leave the base question unanswered, no branch is
-created, the route starts on the current branch, and nothing is published, because
-you authorized a push of another branch; the closing report says why. If you cancel
-the route question, nothing is created. If the creation fails (for example because
-the base moved since it was prepared), the route does not start and Explore asks
-whether to retry, skip the branch, or stop.
+The route question offers exactly these options, in this order, with fixed labels and stable values:
 
-If a slice's expected branch already exists, the slice resumes on it when this
-conversation prepared it; otherwise you choose between reusing it and giving a
-corrected name. The strategy and slice-to-branch correspondence live in the
-conversation only.
-Branch-base suggestions use the same short names and local/remote qualifiers as
-standalone [`new-change-branch`](new-change-branch.md), while preserving exact
-Git references internally.
+- `Direct build` (`direct-build`): implement, update specs, archive, and authorize one final local commit. It is the only unattended route.
+- `Plan` (`plan`): take this change to a new chat with `/sai-plan`; start no worker.
+- `Parar` (`stop`): stop without starting a route; it opens the leave selector.
 
-After rounds 1 and 2 finish or are skipped (and unless you chose `Publish and stop`), choose how to continue. `Manual` hands you the
-change document to paste into `/sai-plan` in a new chat. `Plan - Unattended` runs [`/sai-plan`](sai-plan.md)
-for the first pending slice as a subagent of this chat: the plan coordinator starts from
-the stored document and the route answers and never reads the exploration, then spec and
-design run, the expert agent of the whole plan runs when `expert.plan` is
-`auto`, and the plan is squashed into one local commit (plus one for `telemetry.md` when
-[change telemetry](../project-settings.md#change-telemetry) is on), then it stops for your review before `/sai-build`.
-A worker question that nothing in the change document, the artifacts, or the repository settles
-still escalates; this chat relays it and returns your answer to the same coordinator. `Direct Build - Unattended` authorizes
-implementation, the optional expert agent, retroactive specs, archive, and one final local commit
-(the archived change and its change telemetry); it pushes and publishes a request only when
-the set's publication answer is yes. It resolves the expert agent answer once at Start (the
-`expert.build` setting, else a question with `No`, `Yes, decide the corrections`, and
-`Yes, ask me before keeping them`) and runs that expert agent pass after the specs backfill and before the
-archive. `Plan - Unattended` runs the plan expert agent only when `expert.plan` is `auto`,
-because Explore already offered its own expert agent pass over the document. For slices, the selector repeats per slice.
+Only an exact picker answer selects a route. A typed route name, a cancelled picker, an absent response, an `Other`/free-text answer, or an answer that maps to zero or multiple options selects no route and re-presents the batch.
 
-When a `Plan - Unattended` slice closes, or a sliced `Manual` hand-off is printed,
-and at least one other slice is still pending, you go to another chat and come back
-here with `next-slice`. By then this chat's prompt cache has usually expired, so the
-next slice would resume cold. `/sai-explore` keeps its own cache warm until you
-return with `next-slice` or a fixed deadline passes:
+### Publication approval
 
-- With a [`warming` setting](../project-settings.md#cache-warming) for the `agent`
-  role of the active harness, it applies that interval and uses `max` as the duration, and asks nothing.
-  A setting that is off (`false` or `"enabled": false`) means no warming and no question.
-- Otherwise it prints a cache-lifetime notice (Claude Code: 1 hour with a Claude
-  subscription, 5 minutes with pay-per-token; opencode: it depends on the provider,
-  and [`/sai-context-cache-ttl-benchmark`](sai-context-cache-ttl-benchmark.md)
-  measures it) and asks one picker with two questions. The interval offers
-  `30 min (Recommended)`, `4 min`, and `No`; the duration offers `4h (Recommended)`,
-  `2h`, and `1h`; both accept free text as a positive number with an optional unit
-  (`s`, `min`, or `h`; no unit means minutes), such as `20` or `20 min`, and
-  `1h30` is not accepted. `No`, or a dismissed picker, means no
-  warming; an unanswered duration is `4h`. An invalid free text is asked once more
-  and then ignored with a one-line note. Each wake costs two short requests, and an
-  interval longer than the cache lifetime saves nothing.
-- Your first answer applies to every later hand-off in the same invocation. It lives
-  in the conversation only: nothing is written to a settings file or the repository.
-- The wait is armed once, at the end of the hand-off. The duration is counted from
-  that moment and your other messages do not extend it. `next-slice`, or a new
-  `/sai-explore` in the same chat, stops it; at the deadline it ends by itself.
-- The last slice, a change without slices, and a stopped, blocked, or failed Plan
-  neither ask nor warm. Direct Build runs in this chat and is not affected. If the
-  wait cannot be armed, one line says so and the hand-off continues unchanged.
+When the backlog answer is `publish-continue` or `publish-stop`, Explore prepares the exact publication proposal through `to-backlog` without publishing and shows it. Unless the proposal reports `auto_approve: true` (the `publication.autoApprove` setting), one approval question offers confirm, edit, and cancel. Confirm approves only that exact proposal; edit returns to preparation; cancel skips only the publication. The backlog or route answer is never publication approval. After a completed publication, the single or set origin transport writes each document's own issue URL into it.
+
+### Route outcomes
+
+- **`Plan`** prints one example command for the first pending slice. When that slice has its own published, importable backlog URL, the example is `/sai-plan <url>`. Otherwise Explore prints `/sai-plan` followed by the slice's intro placeholder — its first two or three lines, ending in `...` — and tells you to replace the entire placeholder with the complete matching document from crystallization before running it. It reprints no document. With more than one slice, it says that this is the first slice's example and that you repeat the same procedure with the next slice after finishing. `Plan` creates no inventory, marks no slice, starts no worker, creates no branch, asks no expert, publication, base, or continuation question, arms no wait, and ends the invocation.
+- **`Parar`** starts no route. It opens the existing `Stay` / `Pause` / `Close` selector. `Stay` reopens only the route question, keeping the backlog and assignment answers; it does not replay them. `Pause` and `Close` follow the normal leave rules.
+- **`Direct build`** asks the Direct Build batch below and then runs the route.
+
+### Direct Build batch
+
+The Direct Build batch asks, in one native batch, the questions whose context leaves them open:
+
+1. **Branch:** one branch question for the whole set. A single change asks whether to create and switch to a local branch. A slice set offers `shared`, `per-slice`, or `none`. No branch is published.
+2. **Expert checkpoint:** when `expert.explore` answers nothing, ask the expert agent question for the documents. A stored `no`, `auto`, or `ask` applies that mode without a question. `No` skips the pass; `auto` runs it and decides; `ask` runs it and asks once, only when there is at least one correction. Kept corrections are validated, applied, and printed; a corrected copy that fails validation leaves the stored document unchanged. `Plan` never runs this checkpoint, and `/sai-plan` keeps its own `expert.plan` answer.
+3. **PR/MR publication:** whether a pull request is published when the Direct build ends. It is asked once per set unless `pr.publishAfterRun` answers it, and it names the exact branch and remote. A `yes` authorizes pushing that branch without force, and creating or updating its request after the telemetry commit; a `no` pushes nothing. A Direct build slice publishes a draft while later slices of a set on one shared branch remain pending, and a request ready for review otherwise (with `per-slice` branches or a single slice, each request is ready for review). Standalone `/sai-direct-build` publishes nothing.
+4. **Base:** when a branch is pending, which prepared base to create it from. It shows the first page of suggested bases (three plus `More` when there are more than four); `More` shows the next page. A missing or cancelled answer leaves the choice pending: no branch is created and the route does not start. If branch creation fails and you explicitly skip it, the route uses the current branch without publishing.
+5. **Auto-continue:** when several slices are pending, whether later slices start automatically after each successful slice. `Yes` starts each later slice in order and authorizes up to one final local commit per automatically started slice; `No` presents the route picker for the next slice after this one succeeds.
+
+New branches are named `<type>/<id>_<name_with_underscores>` (or `<type>/<name_with_underscores>` without an identifier); existing branches are never renamed. Each later `per-slice` branch starts from the previous slice's branch, in dependency order, immediately before its slice starts and only after the previous slice is completed by its archive. Uncommitted changes stop the creation until you commit them. If a slice's expected branch already exists, the slice resumes on it when this conversation prepared it; otherwise you choose between reusing it and giving a corrected name.
+
+The branch and expert answers take effect only on the `Direct build` route. Backlog publication runs before the branch is named so the created issue's identifier can be used. The branch is created after the batch answers, before the route starts. Assignment runs only when implementation starts, which re-verifies it. If an applicable answer is missing or unclear, Explore keeps the valid answers and asks only for the unresolved ones before taking action.
+
+`Direct build` authorizes implementation, the optional expert agent, retroactive specs, archive, and one final local commit (the archived change and its change telemetry); it pushes and publishes a request only when the set's publication answer is `yes`. It resolves the expert agent answer once at Start (the `expert.build` setting, else a question with `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`) and runs that expert agent pass after the specs backfill and before the archive. For slices, the selector repeats per slice.
+
+Calling any skill in these batches runs it in the current conversation and keeps its details, validation, errors, and cancellation handling. These questions are asked on Claude Code and opencode whenever they apply, and branch preparation permits no code edits. The backlog question and option descriptions retain the word `backlog` in every language.
 
 Before writing retroactive specs, Direct Build applies the same
 [complete-draft OpenSpec validation as standalone backfill](sai-backfill.md#in-detail),

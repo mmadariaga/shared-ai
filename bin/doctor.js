@@ -575,9 +575,9 @@ function isPlainObjectValue(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-// The nesting the Plan - Unattended route needs: the explore coordinator, its plan
-// coordinator, the plan workers, and the budget agents their steps dispatch.
-const DEPTH_FLOOR = 3;
+// The nesting the routed workers need: the command session, its segment or
+// implementation workers, and the budget agents those workers dispatch.
+const DEPTH_FLOOR = 2;
 
 function isValidDepthValue(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= DEPTH_FLOOR;

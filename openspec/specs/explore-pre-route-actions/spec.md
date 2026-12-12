@@ -5,66 +5,6 @@ Define the optional backlog and local branch preparation workflows offered after
 
 ## Requirements
 
-### Requirement: Offer backlog then branch preparation before route selection
-
-After every block in the recorded crystallized proposal set is visible and a pending slice exists, `sai-explore` SHALL ask the backlog question, the branch question, and the conditional assignment question together in round 1, then the applicable publication approval in round 2, and only then present the implementation route picker as round 3, which also carries the conditional branch base question, each round presented under `sai/policies/question-rounds.md`. The one exception SHALL be a `publish-stop` backlog answer, which ends the invocation after its publication without round 3. It SHALL ask in the user's language with concise context naming the crystallized work and each question's action. Claude Code SHALL use `AskUserQuestion` with its automatic free-text Other entry; opencode SHALL use `question` with custom/free-text input enabled. The backlog question SHALL offer three options in this order, with these stable values: `Publish and continue with implementation` (`publish-continue`), `Publish and stop` (`publish-stop`), and `Do not publish and continue with implementation` (`skip-continue`), with the same labels, order, and stable values on Claude Code and opencode. It SHALL offer no `Do not publish and stop` option. `publish-continue` SHALL behave as the former Yes and `skip-continue` as the former No. The remaining round 1 and round 2 questions that have no options of their own SHALL keep Yes then No with stable values `yes` and `no`. All questions SHALL remain explicit under `--fast-track`.
-
-The backlog question SHALL be left out, and `skip-continue` SHALL be recorded without preparing or publishing anything, in one of two cases. When a published state exists, it alone SHALL decide, whether or not a document has a linked issue: the question SHALL be left out only when the set's ordered change names equal the published ones and, for every document, the current hash equals the published hash or `change-document.js compare --stored-file <published document_file> --document-file <current document file>` reports `amend_kind: metadata`. A different set membership or order, or `amend_kind: content`, SHALL present the question, and the linked-issue rule SHALL NOT apply. Without a published state in the conversation, the question SHALL be left out only when every document of the set has a linked issue, every section is agreed with source `issue`, and the drift check ended `clean` or `declared-clean`; these conditions SHALL be read at round 1 of the current crystallized set, from the current section state. A failed or cancelled last publication SHALL count as no published state. Under the linked-issue rule, a document with no linked issue, a section that is open or has source `conversation`, a `drift` outcome, or a section state or drift outcome no longer in context SHALL present the question. The settled decisions line SHALL name the skip: `Backlog: skip (unchanged from the linked issue)` under the linked-issue rule and `Backlog: skip (unchanged since the last publication)` under the published-state rule. An explicit request to publish or to change the backlog before the route answer SHALL discard the recorded skip and present the question. The comparison SHALL never read the remote issue.
-
-The branch question SHALL be chosen by the size of the recorded `explore-slice@1` inventory, not the pending remainder. When the inventory has one change, Explore SHALL ask whether to create and switch to a local change branch, offering Yes then No with stable values `yes` and `no`. When the inventory has more than one change (a slice set), Explore SHALL instead ask one three-choice question for the whole set, localized from “Would you like to create a new branch?” (Spanish example: “¿Quieres crear una nueva rama?”), offering in this order: one branch for the main issue (`shared`; Spanish “Sí, crea una única para la issue principal”), one branch per slice (`per-slice`; Spanish “Crear una rama por slice”), and no branch (`none`; Spanish “No crear nada”). Labels and descriptions SHALL be localized and the stable values SHALL NOT be. The question SHALL say that no branch is published.
-
-The backlog question and its option descriptions SHALL retain the word `backlog` in every language. The descriptions of the two publish options SHALL identify creating or updating the backlog, and the `skip-continue` description SHALL identify skipping the backlog action. One `Publish` meaning SHALL cover creation and update, because `to-backlog` resolves creation versus update. The labels SHALL be localized and the stable values SHALL NOT be. The Spanish example SHALL be “¿Quieres crear o actualizar el backlog con esta propuesta?”, with the Spanish labels `Publicar y continuar con la implementación`, `Publicar y parar`, and `No publicar y continuar con la implementación`.
-
-#### Scenario: Complete proposal precedes optional actions
-
-- **WHEN** a successful crystallization close displays the complete recorded block set with a pending slice and no active route, and the backlog answer is `publish-continue` or `skip-continue`
-- **THEN** Explore asks the backlog, branch, and applicable assignment questions in round 1, the applicable publication approval in round 2, and presents the route picker with the applicable base question only after rounds 1 and 2 finish or are skipped
-
-#### Scenario: Fast-track preserves both questions on both harnesses
-
-- **WHEN** Claude Code or opencode runs Explore with `--fast-track` and reaches the optional actions
-- **THEN** every round question that remains applicable, including the three-option backlog question and the slice-set three-choice branch question, remains explicit with free-text support rather than receiving automatic answers
-
-#### Scenario: Localized backlog question retains recognizable terminology
-
-- **WHEN** Explore presents the optional backlog question in any user language on Claude Code or opencode
-- **THEN** the question and option descriptions retain `backlog`, and the three options appear in the order `publish-continue`, `publish-stop`, `skip-continue` with those stable values
-
-#### Scenario: Spanish backlog wording
-
-- **WHEN** Explore uses the documented Spanish example for the optional backlog question
-- **THEN** it asks “¿Quieres crear o actualizar el backlog con esta propuesta?” with the options `Publicar y continuar con la implementación`, `Publicar y parar`, and `No publicar y continuar con la implementación`
-
-#### Scenario: Single change keeps the yes/no branch question
-
-- **WHEN** the recorded inventory holds exactly one change
-- **THEN** Explore asks the yes/no local branch question with stable values `yes` and `no`
-
-#### Scenario: Slice set gets one three-choice branch question
-
-- **WHEN** the recorded inventory holds more than one change
-- **THEN** Explore asks one localized branch question for the whole set with options in the order `shared`, `per-slice`, `none`
-
-#### Scenario: No option publishes and stops without publishing
-
-- **WHEN** Explore presents the backlog question
-- **THEN** it offers exactly the three options `publish-continue`, `publish-stop`, and `skip-continue`, and no `Do not publish and stop` option
-
-#### Scenario: Backlog question is omitted against a matching local published state
-
-- **WHEN** a published state exists, the set's ordered change names equal the published ones, and every document's hash either equals the published hash or differs only by a metadata-only amendment, whether or not a document has a linked issue
-- **THEN** Explore leaves the backlog question out, records `skip-continue` with the settled decisions line `Backlog: skip (unchanged since the last publication)`, and prepares or publishes nothing
-
-#### Scenario: Backlog question is omitted against an unchanged linked issue
-
-- **WHEN** no published state exists in the conversation, every document of the set has a linked issue, every section is agreed with source `issue`, and the drift check ended `clean` or `declared-clean`
-- **THEN** Explore leaves the backlog question out, records `skip-continue` with the settled decisions line `Backlog: skip (unchanged from the linked issue)`, and prepares or publishes nothing
-
-#### Scenario: A missing or changed published state asks the backlog question
-
-- **WHEN** a published state exists but the set membership or order differs from it or a document changed in content, or no published state exists in the conversation (including after a failed or cancelled last publication) and a document has no linked issue, a section is open or has source `conversation`, or the drift outcome is `drift` or no longer in context
-- **THEN** Explore presents the backlog question and never reads the remote issue to decide
-
 ### Requirement: Resolve optional action replies without selecting an implementation route
 
 A Yes or clear free-text request to perform the current action SHALL record that action's Yes with the user's instructions. A No or clear free-text decline SHALL skip only the current action and leave out the round 2 question that depends on it (the publication question for the backlog, the base question for the branch). For the backlog question, `skip-continue` SHALL be the decline, and a free-text answer SHALL map by intent to exactly one of its three stable values: a bare affirmative such as “yes” SHALL map to `publish-continue`, a request to only report or only publish SHALL map to `publish-stop`, and a plain decline SHALL map to `skip-continue`. A clarification request or ambiguous intent SHALL leave the current action pending until intent is resolved, without executing it; an ambiguous backlog answer SHALL be clarified while the backlog question stays pending. Empty, absent, or cancelled question responses SHALL remain unresolved. Free text at an optional action SHALL NOT select an implementation route. A reply that materially revises the idea SHALL follow the existing material-change rule before action classification.
@@ -246,3 +186,42 @@ When a `sai-explore` conversation started from an existing backlog issue and the
 
 - **WHEN** the backlog action runs for a sliced crystallized set with no originating issue
 - **THEN** Explore hands over the whole-objective parent content for a new parent as before.
+
+### Requirement: Offer the shared and Direct Build batches before route disclosure
+
+After every document in the recorded crystallized set is visible and a pending slice exists, `sai-explore` SHALL ask the backlog question, the conditional assignment question, and the route question together in the shared batch. It SHALL ask the branch question, the expert checkpoint question, the conditional publication question, the conditional base question, and the conditional continuation question in the Direct Build batch only when the route answer is `Direct build`. It SHALL resolve the backlog disposition before the route answer takes effect, and a `publish-stop` answer SHALL end the invocation after its publication without a route. It SHALL ask in the user's language with concise context naming the crystallized work and each question's action. Claude Code SHALL use `AskUserQuestion` with its automatic free-text Other entry; opencode SHALL use `question` with custom/free-text input enabled. All questions SHALL remain explicit under `--fast-track`.
+
+#### Scenario: Complete document set precedes the shared batch
+
+- **WHEN** a successful crystallization close displays the complete recorded document set with a pending slice and no active route
+- **THEN** Explore asks the backlog, assignment, and route questions in the shared batch and starts no route before the answer
+
+#### Scenario: Direct Build batch follows the route answer
+
+- **WHEN** the shared batch returns `Direct build`
+- **THEN** Explore resolves the branch name and prepares its bases, then asks the branch, expert, publication, base, and continuation questions in one Direct Build batch
+
+#### Scenario: Plan opens no route-specific batch
+
+- **WHEN** the shared batch returns `Plan`
+- **THEN** Explore prints the hand-off and asks no branch, expert, publication, base, or continuation question
+
+#### Scenario: Fast-track preserves the questions on both harnesses
+
+- **WHEN** Claude Code or opencode runs Explore with `--fast-track` and reaches the batches
+- **THEN** every applicable question remains explicit with free-text support rather than receiving automatic answers
+
+#### Scenario: Localized batch retains recognizable terminology
+
+- **WHEN** Explore presents the backlog question in any user language on Claude Code or opencode
+- **THEN** the question and option descriptions retain `backlog`, and the three options appear in the order `publish-continue`, `publish-stop`, `skip-continue` with those stable values
+
+#### Scenario: Slice set gets one three-choice branch question
+
+- **WHEN** the recorded inventory holds more than one change
+- **THEN** the Direct Build batch asks one localized branch question for the whole set with options in the order `shared`, `per-slice`, `none`
+
+#### Scenario: Backlog question is omitted against a matching local published state
+
+- **WHEN** a published state exists, the set's ordered change names equal the published ones, and every document's hash either equals the published hash or differs only by a metadata-only amendment
+- **THEN** Explore leaves the backlog question out, records `skip-continue` with the settled decisions line `Backlog: skip (unchanged since the last publication)`, and prepares or publishes nothing

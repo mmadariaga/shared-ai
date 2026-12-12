@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 74.9k; with every on-demand file: 132.8k. |
+| Size | Always loaded: 74.4k; with every on-demand file: 132.3k. |
 | Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
@@ -52,22 +52,22 @@ mutation there; the coordinator commits the returned `summary` with
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 74.9k; with every on-demand file: 132.8k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 74.4k; with every on-demand file: 132.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 7 conditional, 1 skills, 0 unresolved, 132.8k chars
+graph: 1 entries, 19 nodes, 7 conditional, 1 skills, 0 unresolved, 132.4k chars
 sai/commands/archive/worker.md  (12.6k)
   sai/policies/verified-precondition-handback.md  (1.8k)
-  sai/policies/worker-report-transport.md  (12.1k)
+  sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/stage-machine-steps.md  (5.6k)
       ? sai/policies/stage-machine.md  (12.5k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.3k)
-  sai/policies/public-chat.md  (7.1k)
+  sai/policies/public-chat.md  (7.0k)
   sai/commands/archive/instructions.md  (3.6k)
     sai/policies/tool-resolution.md  (7.7k)
     sai/policies/issue-origin-preservation.md  (3.7k)
@@ -85,9 +85,9 @@ flowchart LR
     N0["commands/archive/worker.md (12.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N2["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N2["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N9["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N10["commands/archive/instructions.md (3.6k)<br/>archive plan tool"]
         N11["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N12["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]

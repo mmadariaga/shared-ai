@@ -24,17 +24,17 @@ The POC lane MAY dispatch the Direct Build `--no-specs` POC only after the user 
 
 ### Requirement: explore-no-inline-proposal
 
-`sai-explore` SHALL NOT create or modify proposal or spec artifacts itself. When an idea becomes solid, it SHALL continue to emit the readiness signal and, only on explicit crystallization, the existing `Ready to Propose` block. After crystallization, explore SHALL dispatch an isolated routed worker only when the user explicitly selects `Plan - Unattended` or `Direct Build - Unattended` in the crystallization-close selector. `Manual` or no selection MUST dispatch none. The uncertainty POC is not an inline proposal or spec route and does not change this artifact boundary.
+`sai-explore` SHALL NOT create or modify proposal or spec artifacts itself. When an idea becomes solid, it SHALL continue to emit the readiness signal and, only on explicit crystallization, the existing change document. After crystallization, explore SHALL dispatch an isolated routed worker only when the user explicitly selects `Direct build` in the crystallization-close selector. `Plan` or `Parar`, and no selection, MUST dispatch none. The uncertainty POC is not an inline proposal or spec route and does not change this artifact boundary.
 
 #### Scenario: idea crystallizes without pipeline consent
 
-- **WHEN** explore emits a `Ready to Propose` block and the user has not selected Plan or Direct Build
+- **WHEN** explore emits a change document and the user has not selected `Direct build`
 - **THEN** explore creates no proposal or spec artifact and dispatches no feature worker
 
 #### Scenario: user explicitly starts the isolated pipeline
 
-- **WHEN** the user selects Plan - Unattended or Direct Build - Unattended for a change in the latest crystallized set on a supported harness
-- **THEN** explore coordinates the selected isolated worker route using the crystallized block
+- **WHEN** the user selects `Direct build` for a change in the latest crystallized set on a supported harness
+- **THEN** explore coordinates the selected isolated worker route using the crystallized document
 - **AND** explore itself performs no file write
 
 ### Requirement: explore-context-preserved

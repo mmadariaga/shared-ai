@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 148.4k; with every on-demand file: 158.2k. |
+| Size | Always loaded: 145.7k; with every on-demand file: 155.5k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -67,24 +67,24 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 148.4k; with every on-demand file: 158.2k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 145.7k; with every on-demand file: 155.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 158.1k chars
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 155.5k chars
 sai/commands/design/coordinator.md  (15.5k)
-  sai/policies/public-chat.md  (7.1k)
+  sai/policies/public-chat.md  (7.0k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
   [skill] budget
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/cache-warming.md  (27.3k)
+  sai/policies/cache-warming.md  (24.8k)
   sai/policies/stage-machine-steps.md  (5.6k)
     sai/policies/stage-machine.md  (12.5k)
-  sai/commands/plan/cycle.md  (19.6k)
+  sai/commands/plan/cycle.md  (19.5k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/orchestration/workers/bindings/design-worker.md  (2.6k)
@@ -98,17 +98,17 @@ sai/commands/design/coordinator.md  (15.5k)
 flowchart LR
     N0["commands/design/coordinator.md (15.5k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N1["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
         N5["🔗 budget skill"]
         N6["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["policies/cache-warming.md (27.3k)<br/>prompt-cache warming"]
+        N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (5.6k)<br/>step machines"]
         N10["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (19.6k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]

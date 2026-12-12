@@ -255,7 +255,7 @@ test('claude-managed-agent entries delete on body-and-non-tunable match and keep
   }
 });
 
-test('matrix retirement: the active worker inventory stays exactly sixteen bindings and sixteen agents per harness', () => {
+test('matrix retirement: the active worker inventory stays exactly fifteen bindings and fifteen agents per harness', () => {
   const { expandInstallManifest } = require('../bin/install-manifest.js');
   const repoRoot = path.join(__dirname, '..');
   const manifest = loadInstallManifest(repoRoot);
@@ -263,7 +263,6 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
   const applyBindings = ['red-worker.md', 'green-worker.md', 'design-red-worker.md'];
   const expertBindings = ['expert-worker.md'];
   const directBuildBindings = ['direct-build-worker.md'];
-  const planCoordinatorBindings = ['plan-coordinator-worker.md'];
   const workers = [
     'sai-1-spec-proposal-worker',
     'sai-2-design-worker',
@@ -280,7 +279,6 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
     'sai-merge-worker',
     'sai-direct-build-worker',
     'sai-expert-worker',
-    'sai-plan-coordinator',
   ];
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = {
@@ -298,12 +296,11 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
         (phases.includes(path.basename(projection.destinationPath, '-worker.md')) ||
          applyBindings.includes(path.basename(projection.destinationPath)) ||
          expertBindings.includes(path.basename(projection.destinationPath)) ||
-         directBuildBindings.includes(path.basename(projection.destinationPath)) ||
-         planCoordinatorBindings.includes(path.basename(projection.destinationPath))))
+         directBuildBindings.includes(path.basename(projection.destinationPath))))
       .map(projection => path.basename(projection.destinationPath));
-    assert.equal(bindingNames.length, 16, `${harness} should project exactly sixteen worker bindings`);
+    assert.equal(bindingNames.length, 15, `${harness} should project exactly fifteen worker bindings`);
     assert.deepEqual(bindingNames.sort(),
-      [...phases.map(phase => `${phase}-worker.md`), ...applyBindings, ...directBuildBindings, ...expertBindings, ...planCoordinatorBindings].sort(),
+      [...phases.map(phase => `${phase}-worker.md`), ...applyBindings, ...directBuildBindings, ...expertBindings].sort(),
       `${harness} worker binding names should match the canonical phase matrix plus the RED, GREEN, and direct-build role bindings`);
     assert.equal(bindingNames.includes('idea-list-render.md'), false,
       `${harness} must not project an idea-list-render matrix binding`);
@@ -311,8 +308,8 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
       .filter(projection => path.relative(destinationRoot.sai, projection.destinationPath)
         .split(path.sep).join('/').startsWith('orchestration/workers/bindings/'))
       .map(projection => path.basename(projection.destinationPath));
-    assert.equal(allBindingNames.length, 16,
-      `${harness} should keep only the sixteen routed worker bindings in the matrix destination`);
+    assert.equal(allBindingNames.length, 15,
+      `${harness} should keep only the fifteen routed worker bindings in the matrix destination`);
     assert.equal(active.some(projection =>
       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
       `${harness} should project no adapter source`);
@@ -320,7 +317,7 @@ test('matrix retirement: the active worker inventory stays exactly sixteen bindi
       .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents) &&
         workers.includes(path.basename(projection.destinationPath, '.md')))
       .map(projection => path.basename(projection.destinationPath, '.md'));
-    assert.equal(agentNames.length, 16, `${harness} should project exactly sixteen managed agents`);
+    assert.equal(agentNames.length, 15, `${harness} should project exactly fifteen managed agents`);
     assert.deepEqual(agentNames.sort(), [...workers].sort(),
       `${harness} managed agent names should match the canonical worker matrix`);
     assert.equal(agentNames.some(name => ['budget', 'executor', 'explore'].includes(name)), false,

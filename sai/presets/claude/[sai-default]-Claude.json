@@ -39,10 +39,6 @@
     "model": "opus",
     "effort": "medium"
   },
-  "worker:sai-plan-coordinator": {
-    "model": "haiku",
-    "effort": "high"
-  },
   "command:sai-build": {
     "model": "haiku",
     "effort": "high"

@@ -517,7 +517,6 @@ const CONTRACT_REPORTS = {
     ],
     corrected_documents: [{ path: '/tmp/report/document.md', sha256: 'f'.repeat(64), change_name: 'x' }],
   }),
-  'plan-coordinator': base({ closing_report: 'Plan done in openspec/changes/x/.', build_command: '/sai-build x --publish' }),
 };
 
 test('the role-field table covers every command that has an outcome entry, and each contract report is accepted', () => {
@@ -672,7 +671,6 @@ test('every role field a worker card shapes is in its command\'s table', () => {
     archive: 'sai/commands/archive/worker.md',
     commit: 'sai/commands/commit/worker.md',
     'expert': 'sai/commands/expert/worker.md',
-    'plan-coordinator': 'sai/commands/plan/coordinator.md',
   };
   const baseKeys = new Set(['status', 'summary', 'changed_files', 'outcome', 'question', 'options', 'event', 'step_ids']);
   for (const [command, card] of Object.entries(cards)) {

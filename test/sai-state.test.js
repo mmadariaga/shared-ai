@@ -301,7 +301,7 @@ test('machines: explore-slice@1 is registered and reachable', () => {
   const id = JSON.parse(spawn.stdout).id;
 
   try {
-    const event = JSON.stringify({ intent: 'plan' });
+    const event = JSON.stringify({ intent: 'direct-build' });
     const result = invokeCommand('emit', id, 'explore-slice@1', event);
     assert.equal(result.exitCode, 0, 'explore-slice@1 should be reachable');
 
@@ -329,22 +329,20 @@ test('machines: explore-slice@1 persists a parked slice across emits and resumes
     assert.equal(recorded.stage, 'waiting');
     assert.equal(recorded.next.follow, 'sai/commands/explore/steps/route-selector.md',
       'a successful inventory checkpoint exposes the native picker step');
-    assert.equal(emit({ intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED',
+    assert.equal(emit({ intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED',
       'presenting the picker does not unlock a route');
     assert.equal(emit({ intent: 'route-choice' }).next.follow,
       'sai/commands/explore/steps/route-selector.md', 'a valid picker answer unlocks route processing');
-    assert.equal(emit({ intent: 'plan' }).stage, 'sai-1');
-    assert.equal(emit({ intent: 'complete' }).stage, 'sai-2');
+    assert.equal(emit({ intent: 'direct-build' }).stage, 'build-implement');
+    assert.equal(emit({ intent: 'complete' }).stage, 'backfill');
     const failed = emit({ intent: 'fail' });
     assert.equal(failed.stage, 'waiting');
     assert.ok(!('parked' in failed), 'parked cursors never travel on the wire');
-    assert.equal(emit({ intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED',
-      'a parked slice needs a fresh picker answer');
-    emit({ intent: 'route-choice' });
-    assert.equal(emit({ intent: 'direct-build' }).rejected, 'PARKED_IN_OTHER_MODE');
-    const retry = emit({ intent: 'plan' });
+    assert.equal(emit({ intent: 'direct-build' }).rejected, 'RESUMPTION_REQUIRED',
+      'a parked slice needs its resume intent');
+    const retry = emit({ intent: 'resume-direct-build' });
     assert.ok(!('rejected' in retry));
-    assert.equal(retry.stage, 'sai-2');
+    assert.equal(retry.stage, 'backfill');
   } finally {
     cleanup([id]);
   }
@@ -364,10 +362,10 @@ test('machines: re-crystallization replaces persisted Explore completion state',
     invokeCommand('reset', id, 'explore-slice@1');
     emit({ recordedList: ['a', 'b'] });
     emit({ intent: 'route-choice' });
-    emit({ intent: 'plan' });
+    emit({ intent: 'direct-build' });
     emit({ intent: 'complete' });
     emit({ intent: 'complete' });
-    emit({ intent: 'next-slice' });
+    emit({ intent: 'complete' });
 
     const before = JSON.parse(fs.readFileSync(sessionFile(id), 'utf8'))
       .stateByMachine['explore-slice@1'].state;
@@ -381,11 +379,11 @@ test('machines: re-crystallization replaces persisted Explore completion state',
     assert.deepEqual(replaced.done, [], 'persisted completion from the previous set must not skip reused names');
 
     emit({ intent: 'route-choice' });
-    emit({ intent: 'plan' });
+    emit({ intent: 'direct-build' });
     const restarted = JSON.parse(fs.readFileSync(sessionFile(id), 'utf8'))
       .stateByMachine['explore-slice@1'].state;
     assert.equal(restarted.active, 'a', 'the newest ordered set starts at its first name');
-    assert.equal(restarted.stage, 'sai-1');
+    assert.equal(restarted.stage, 'build-implement');
   } finally {
     cleanup([id]);
   }

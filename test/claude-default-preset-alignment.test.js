@@ -20,7 +20,6 @@ const preset = {
   'worker:sai-2-design-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-2-red-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-expert-worker': { model: 'opus', effort: 'medium' },
-  'worker:sai-plan-coordinator': { model: 'haiku', effort: 'high' },
   'command:sai-build': { model: 'haiku', effort: 'high' },
   'command:sai-direct-build': { model: 'haiku', effort: 'high' },
   'worker:sai-3-red-worker': { model: 'haiku', effort: 'medium' },
@@ -84,7 +83,7 @@ function projections(harness) {
   return { base, entries: asLinux(() => expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot: harness === 'claude' ? '/home/test/.claude' : '/home/test/.config/opencode', projectScope: true })) };
 }
 
-test('all 32 pinned Claude shipped roles carry their default model and effort', () => {
+test('all 31 pinned Claude shipped roles carry their default model and effort', () => {
   const counts = {};
   const { base, entries } = projections('claude');
   for (const [role, expected] of Object.entries(preset)) {
@@ -102,7 +101,7 @@ test('all 32 pinned Claude shipped roles carry their default model and effort', 
     assert.ok(generated, `${role} must be projected`);
     assert.deepEqual(settings(generated.sourceText ?? fs.readFileSync(generated.sourcePath, 'utf8')), expected, role);
   }
-  assert.deepEqual(counts, { agent: 3, command: 9, worker: 16, utility: 4 });
+  assert.deepEqual(counts, { agent: 3, command: 9, worker: 15, utility: 4 });
   for (const name of ['to-pr', 'to-backlog', 'from-backlog', 'from-next-backlog-item']) {
     assert.ok(!Object.hasOwn(preset, `command:${name}`));
   }
@@ -123,6 +122,6 @@ test('generated opencode agents, command wrappers, and configuration match the c
     entry.sourceText ?? fs.readFileSync(entry.sourcePath, 'utf8'),
   ]).filter(([name]) => /^(agents|commands|config)\//.test(name))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  assert.equal(output.length, 39);
-  assert.equal(hash(JSON.stringify(output)), '1048629309eb77380a4533d85b368e97d0d4384ad7ced668bd83d22c8c5894b8');
+  assert.equal(output.length, 38);
+  assert.equal(hash(JSON.stringify(output)), '338b29366ae1ce0c74e873db316e64616de201d214d2cb032d1e771cc77ff199');
 });

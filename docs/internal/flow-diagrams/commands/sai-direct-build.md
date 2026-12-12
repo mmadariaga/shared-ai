@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 176.6k; with every on-demand file: 339.1k. |
+| Size | Always loaded: 176.1k; with every on-demand file: 338.2k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -125,16 +125,16 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 176.6k; with every on-demand file: 339.1k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 176.1k; with every on-demand file: 338.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 338.7k chars
+graph: 1 entries, 40 nodes, 22 conditional, 4 skills, 0 unresolved, 337.8k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (9.1k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/commands/explore/direct-build-coordinator.md  (66.5k)
@@ -144,7 +144,7 @@ commands/sai-direct-build.md  (0.7k)
       [skill] budget-executor
       sai/policies/command-execution.md  (5.1k)
       sai/policies/no-commit-guard.md  (11.2k)
-      sai/policies/worker-report-transport.md  (12.1k)
+      sai/policies/worker-report-transport.md  (11.7k)
         ? sai/policies/stage-machine-steps.md  (5.6k)
         ? sai/policies/worker-report-author.md  (2.6k)
         ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -169,10 +169,10 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/policies/adr-ddr-criteria.md  (1.9k)
       ? sai/policies/decision-record-creation.md  (5.0k)
       ? sai/commands/explore/direct-build-expert.md  (5.4k)
-      ? sai/policies/change-telemetry.md  (15.9k)
+      ? sai/policies/change-telemetry.md  (15.6k)
       ? sai/commands/build/publication.md  (5.7k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (27.4k)
+    ? sai/policies/expert.md  (27.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.8k)
 ```
@@ -183,7 +183,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/direct-build/coordinator.md (9.1k)<br/>direct-build card"]
-        N3["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N3["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["🔗 commands/explore/direct-build-coordinator.md (66.5k)<br/>Direct Build run"]
@@ -193,7 +193,7 @@ flowchart LR
         N10["🔗 budget-executor skill"]
         N11["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N12["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N13["policies/worker-report-transport.md (12.1k)<br/>report file + hash transport"]
+        N13["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N18["policies/stage-machine.md (12.5k)<br/>sai-state store and verbs"]
         N19["policies/stage-machine-documents.md (10.0k)<br/>document emit and export"]
         N20["policies/stage-machine-direct-build.md (1.4k)<br/>direct-build-run@1"]
@@ -220,10 +220,10 @@ flowchart LR
         N35["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N37["commands/explore/direct-build-expert.md (5.4k)<br/>Step 6c expert stage"]
-        N38["policies/change-telemetry.md (15.9k)<br/>telemetry.md"]
+        N38["policies/change-telemetry.md (15.6k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
         N40["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N41["policies/expert.md (27.4k)<br/>expert checkpoint"]
+        N41["policies/expert.md (27.3k)<br/>expert checkpoint"]
         N42["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N43["policies/opencode-dispatch.md (6.8k)<br/>opencode-routed agents"]
     end

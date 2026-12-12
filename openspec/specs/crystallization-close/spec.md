@@ -21,7 +21,7 @@ The crystallization-close SHALL invoke the shared close exactly once for the com
 
 ### Requirement: Only native-picker selector counts with fixed English titles
 
-After a successful close checkpoint, the route selector SHALL present one native picker with the fixed English titles `Plan - Unattended`, `Direct Build - Unattended`, and `Manual`, in that order, and their stable identities SHALL remain `plan-unattended`, `direct-build-unattended`, and `manual`. A plain-text route guide, typed route name, cancelled picker, absent response, `Other` or free-text answer, or ambiguous response SHALL not select a route.
+After a successful close checkpoint, the route selector SHALL present one native picker with the fixed labels `Direct build`, `Plan`, and `Parar`, in that order, and their stable identities SHALL be `direct-build`, `plan`, and `stop`. A plain-text route guide, typed route name, cancelled picker, absent response, `Other` or free-text answer, or ambiguous response SHALL not select a route.
 
 #### Scenario: Plain-text list does not satisfy selector
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 35.6k; with every on-demand file: 42.0k. |
+| Size | Always loaded: 35.5k; with every on-demand file: 41.9k. |
 | Wrappers | `commands/claude/sai-status.md`, `commands/opencode/sai-status.md` |
 | Card | `sai/commands/status/body.md` (only this command loads it) |
 | Satellite | `sai/policies/status-picker.md` (only this command fetches it) |
@@ -63,7 +63,7 @@ Escalate to the user (`Fetch?`).
 
 ## Load tree
 
-Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 35.6k; with every on-demand file: 42.0k.
+Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 35.5k; with every on-demand file: 41.9k.
 
 Raw `fetch.js` output:
 
@@ -73,7 +73,7 @@ commands/sai-status.md  (0.6k)
   [skill] fetch
   sai/commands/status/body.md  (1.9k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-access.md  (4.2k)
     sai/policies/prereqs-paths.md  (0.8k)
     sai/policies/status-picker.md  (6.0k)
@@ -91,7 +91,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/status/body.md (1.9k)<br/>status card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N6["policies/prereqs-paths.md (0.8k)<br/>OpenSpec path table"]
         N7["policies/status-picker.md (6.0k)<br/>change name or See all"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 23.5k; with every on-demand file: 40.3k. |
+| Size | Always loaded: 23.4k; with every on-demand file: 40.2k. |
 | Wrappers | `commands/claude/sai-worktree.md`, `commands/opencode/sai-worktree.md` |
 | Card | `sai/commands/worktree/body.md` → `instructions.md` (only this command loads them) |
 | Tool | `sai/tools/worktree.js` (`inventory`, `create`, `index`, `remove`, `delete-branch`) |
@@ -68,17 +68,17 @@ prune` and the best-effort CodeGraph index of a new worktree.
 
 ## Load tree
 
-Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 23.5k; with every on-demand file: 40.3k.
+Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 23.4k; with every on-demand file: 40.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 3 conditional, 3 skills, 0 unresolved, 40.4k chars
+graph: 1 entries, 10 nodes, 3 conditional, 3 skills, 0 unresolved, 40.3k chars
 commands/sai-worktree.md  (0.5k)
   [skill] fetch
   sai/commands/worktree/body.md  (1.2k)
     sai/policies/verified-precondition-handback.md  (1.8k)
-    sai/policies/public-chat.md  (7.1k)
+    sai/policies/public-chat.md  (7.0k)
     sai/policies/tool-access.md  (4.2k)
     [skill] safe-operations
     sai/commands/worktree/instructions.md  (5.9k)
@@ -96,7 +96,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/worktree/body.md (1.2k)<br/>worktree card"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N4["policies/public-chat.md (7.1k)<br/>chat voice and language"]
+        N4["policies/public-chat.md (7.0k)<br/>chat voice and language"]
         N5["policies/tool-access.md (4.2k)<br/>capability profile check"]
         N6["🔗 safe-operations skill"]
         N7["commands/worktree/instructions.md (5.9k)<br/>worktree selector loop"]

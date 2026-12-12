@@ -113,7 +113,7 @@ Azure DevOps) to start from existing work.
 Small, clear change (Direct Build):
 
 ```text
-/sai-explore                       # clarify the change, then choose Direct Build - Unattended
+/sai-explore                       # clarify the change, then choose Direct build
 /to-pr                              # publish the PR/MR after your approval
 ```
 
@@ -151,9 +151,9 @@ nothing is planned or built until you choose a route. See the
 
 | Option | Choose it when | What happens |
 |--------|----------------|--------------|
-| **Plan - Unattended** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Runs [`/sai-plan`](docs/commands/sai-plan.md): prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
-| **Direct Build - Unattended** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one final local commit. No push unless you answered yes to the publication question. |
-| **Manual** | You want to run planning yourself, in another chat or later. | Gives you the change document to paste into `/sai-plan` in a new chat. Then continue as in [How to use it](#how-to-use-it). |
+| **Plan** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Prints one `/sai-plan` example to run in a new chat: it prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
+| **Direct build** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one final local commit. No push unless you answered yes to the publication question. |
+| **Parar** | You do not want to start a route now. | Opens the `Stay` / `Pause` / `Close` selector without starting a route. |
 
 For sliced work, you choose again for each slice. Ambiguous decisions still come back to you on unattended routes.
 
@@ -337,7 +337,7 @@ Other rankings that can help you choose:
 
 ## Installation
 
-Requires **Node.js 22 or newer**. On opencode it requires version **2.2.0 or later** (tested on 2.2.5) with `experimental.subagent_depth` set to 3 or higher. Provider workflows additionally need their own authenticated CLIs; SAI does not install or authenticate them.
+Requires **Node.js 22 or newer**. On opencode it requires version **2.2.0 or later** (tested on 2.2.5) with `experimental.subagent_depth` set to 2 or higher. Provider workflows additionally need their own authenticated CLIs; SAI does not install or authenticate them.
 
 Install shared-AI once for Claude Code, opencode, or both; then run setup in each project you want to use (on Claude Code, setup installs the commands). `uninstall` removes managed files.
 

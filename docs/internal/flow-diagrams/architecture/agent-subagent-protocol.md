@@ -13,7 +13,7 @@
 ## Role
 
 How a coordinator (the main session, or a coordinator subagent such as
-`sai-plan-coordinator`) talks to the subagents it creates. Every routed worker
+one of its segment workers) talks to the subagents it creates. Every routed worker
 follows the same five-part protocol: a **ready** handshake, inline task messages,
 reports as **files plus hash**, a **receive** check before any field is read, and
 an unconditional **dispose**. Budget agents use the same transport with no

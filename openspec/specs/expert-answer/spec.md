@@ -91,12 +91,12 @@ A dismissed reconciliation question SHALL keep no correction: mutations mode SHA
 
 ### Requirement: Exempt callers
 
-The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL read `expert.explore` before its per-set mode question, and SHALL ask that question when the key is absent or invalid; the Plan - Unattended route SHALL pass `--expert auto` only when `expert.plan` is `auto` and `--expert no` otherwise, because the documents already passed explore's checkpoint and a segment never asks the question; and `/sai-3-implement` SHALL strip and ignore the argument.
+The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL read `expert.explore` before its per-set mode question, and SHALL ask that question when the key is absent or invalid; the Plan hand-off SHALL pass no expert answer to any coordinator because it dispatches none; and `/sai-3-implement` SHALL strip and ignore the argument.
 
 #### Scenario: Plan route disables the plan checkpoint
 
-- **WHEN** the Plan - Unattended route invokes `/sai-plan` while `expert.plan` is absent, `ask`, or `no`
-- **THEN** its `arguments_value` SHALL carry `--expert no`, and the plan run SHALL ask no expert agent question and create no expert agent worker.
+- **WHEN** the route answer is `Plan`
+- **THEN** the hand-off passes no `--expert` value to a plan coordinator, because no coordinator is created and `/sai-plan` asks its own settings-based question
 
 ### Requirement: Explore checkpoint question
 
