@@ -7,7 +7,7 @@ Builds a change from a stored change document in one unattended run, with no rou
 ## Flags and behavior modifiers
 
 - `--document-file <path> --document-hash <sha256>`: required. The document file and the hash that `sai-state block --export` returns for it. The document is the only input of the run.
-- `--expert [no|auto|ask]`: answers the expert agent question of the Direct Build checkpoint in advance. A bare flag is `auto`; any other value, or a second `--expert`, ends the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` The argument wins over the `expert.build` project setting. With neither, the run asks the Start question before any write or worker dispatch; a run that cannot present it ends with `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`
+- `--expert [no|auto|ask]`: answers the expert agent question of the Direct Build checkpoint in advance. A bare flag at the end or before another option is `auto`; any other value, or a second `--expert`, ends the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` The argument wins over the `expert.build` project setting. With neither, the run asks the Start question before any write or worker dispatch; a run that cannot present it ends with `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`
 
 ## In detail
 

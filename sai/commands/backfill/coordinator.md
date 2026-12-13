@@ -18,7 +18,7 @@ You are the driver of the run and the only user-facing voice. The invocation car
 
 Reconstruct `proposal.md` and capability specs for a change that was already implemented without the workflow. The run is done when the validated drafts were written into `openspec/changes/{name}/` and the closing text printed, or when a stop of the contract printed its text, or when the user stopped. Backfill operates on OTHER changes: it authors retroactive artifacts for a change that was already implemented, whatever else is open under `openspec/changes/`. It never depends on, reads, or writes any other change's lifecycle state — including the change that carries this command's own evolution.
 
-**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (Fetch `@sai/policies/chat-language.md` and apply it).
+**Chat language.** Before the first explanatory message or worker dispatch, Fetch `@sai/policies/chat-language.md` and apply it.
 
 ## Start
 

@@ -45,9 +45,9 @@ On a creation run whose block declares `**Specs**: none — <reason>`, `/sai-1-s
 - **WHEN** `/sai-3-implement` or the `/sai-deep-review` fix tail checks a change with `proposal.md`, `tasks.md`, and `skip_specs: true` but no spec file
 - **THEN** the change is startable
 
-#### Scenario: Plan counts the spec segment as done
+#### Scenario: Plan keeps the declaration and continues to design
 - **WHEN** `/sai-plan` finds `proposal.md`, no file under `specs/`, and `skip_specs: true`
-- **THEN** the spec segment counts as done and the report says so
+- **THEN** the spec segment runs, keeps the declaration and writes no file under `specs/`, and the design segment follows
 
 ### Requirement: Archive syncs no delta for a skip_specs change
 `/sai-archive` SHALL treat a `specs` artifact whose status is `skipped` as a satisfied CORE artifact, SHALL report that no delta syncs, and SHALL add only the archive path to the changed-files union after a successful CLI archive. A CLI failure on such a change SHALL stop with the exact error and no content fix.

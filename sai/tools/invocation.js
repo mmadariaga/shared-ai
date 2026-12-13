@@ -1,0 +1,264 @@
+#!/usr/bin/env node
+
+'use strict';
+
+// invocation — the read-only parser of the external arguments of /sai-plan, /sai-build, and /sai-direct-build.
+//
+// The caller passes its internal options, then `--`, then the apparent external arguments of the invocation, one
+// argument per shell word, in their order. The parser classifies them, validates the flags and the input, and prints
+// one JSON object: `{ ok: true, ... }` (exit 0) or `{ ok: false, message }` (exit 1), where `message` is the exact
+// line the command prints before it ends. It writes nothing, and a rejection is final: no caller infers an answer
+// from a call that failed.
+
+const changeDocument = require('./change-document');
+const usageKit = require('./usage');
+
+const IM = 'node sai/tools/invocation.js';
+const HASH_EXAMPLE = '9f2c0a7e4b1d3c5a6e8f0b2d4c6a8e0f1b3d5c7a9e1f3b5d7c9a1e3f5b7d9c1a';
+
+/** The invalid-input line of /sai-plan, shared with `issue-import.js plan` for a reference that is not an issue. */
+const PLAN_INVALID_INPUT = 'Cannot start /sai-plan: pass a backlog issue URL, a pasted change document, --document-file with --document-hash, or a change name.';
+
+const PUBLISH = { plan: ['yes', 'no', 'draft'], build: ['yes', 'no', 'draft'] };
+const EXPERT = ['no', 'auto', 'ask'];
+
+const USAGE = {
+  subcommands: {
+    plan: {
+      usage: [
+        `${IM} plan -- <arguments...>`,
+        `${IM} plan --pasted-document --change-name <name> -- <arguments...>`,
+      ],
+      notes: [
+        'Classifies the input of /sai-plan as one form: url (one https URL), reference (one --document-file and one --document-hash, in either order; '
+          + 'the file is verified and its Change name line validated), pasted (with --pasted-document: the caller passes the name it read from the document '
+          + 'as --change-name, and only the options that precede the document), or name (a kebab-case change name). '
+          + '--publish takes yes|no|draft (draft is yes); a bare --publish is yes, and leaves the next word as input while the input is still pending. '
+          + '--expert takes no|auto|ask; a bare --expert, at the end or before another option, is auto. '
+          + 'Words after the primary input come back in unclassified: they belong to the user\'s feedback, which never goes through this tool.',
+        'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unclassified} (exit 0) or {ok:false, message} (exit 1). '
+          + 'publish and expert are null when the flag is absent. Usage errors exit 2.',
+      ],
+      examples: [
+        `${IM} plan -- add-dark-mode --publish no`,
+        `${IM} plan -- https://github.com/owner/repo/issues/7 --expert`,
+        `${IM} plan -- --document-hash ${HASH_EXAMPLE} --document-file "/home/me/.sai/transfer dir/document.md" --publish`,
+        `${IM} plan --pasted-document --change-name add-dark-mode -- --publish draft --expert=ask`,
+      ],
+      flags: { '--pasted-document': false, '--change-name': true },
+      positionals: { min: 0, max: null },
+    },
+    build: {
+      usage: [`${IM} build -- <arguments...>`],
+      notes: [
+        'Takes --publish yes|no|draft (a bare --publish is yes, and leaves the next word as input while no change name was given), --expert no|auto|ask '
+          + '(bare: auto, at the end or before another option), and --parent-branch <branch> out of the /sai-build arguments.',
+        'Prints {ok:true, arguments, publish, expert, parent_branch} (exit 0), arguments being the remaining words in order, or {ok:false, message} (exit 1).',
+      ],
+      examples: [`${IM} build -- add-dark-mode --publish draft --parent-branch main`],
+      positionals: { min: 0, max: null },
+    },
+    'direct-build': {
+      usage: [`${IM} direct-build -- <arguments...>`],
+      notes: [
+        'Takes --expert no|auto|ask (bare: auto, at the end or before another option) and exactly one --document-file and one --document-hash out of the '
+          + '/sai-direct-build arguments; anything else is refused. It does not verify the document.',
+        'Prints {ok:true, document_file, hash, expert} (exit 0) or {ok:false, message} (exit 1).',
+      ],
+      examples: [`${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --expert ask`],
+      positionals: { min: 0, max: null },
+    },
+  },
+};
+
+class Refusal extends Error {}
+
+function refuse(message) {
+  throw new Refusal(message);
+}
+
+function isOption(token) {
+  return typeof token === 'string' && token.startsWith('--');
+}
+
+function attached(token, flag) {
+  return token.startsWith(`${flag}=`) ? token.slice(flag.length + 1) : null;
+}
+
+/**
+ * Walks the external arguments: takes the flags `spec` names out and returns their values with the remaining words.
+ * `pending()` says whether the input is still missing, for the bare `--publish` rule.
+ */
+function walk(tokens, { command, publish = null, expert = false, parentBranch = false, documentFlags = false, pending }) {
+  const found = { publish: null, expert: null, parentBranch: null, documentFile: [], documentHash: [], words: [] };
+  const seen = new Set();
+  const once = (flag, message) => {
+    if (seen.has(flag)) refuse(message);
+    seen.add(flag);
+  };
+  const publishLine = `Cannot start /sai-${command}: --publish takes yes, no or draft.`;
+  const expertLine = `Cannot start /sai-${command}: --expert takes no, auto or ask.`;
+  const branchLine = `Cannot start /sai-${command}: --parent-branch takes one branch name.`;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    const next = tokens[i + 1];
+    if (publish && (token === '--publish' || attached(token, '--publish') !== null)) {
+      once('--publish', publishLine);
+      const value = attached(token, '--publish');
+      if (value !== null) {
+        if (!publish.includes(value)) refuse(publishLine);
+        found.publish = value;
+      } else if (publish.includes(next)) {
+        found.publish = next;
+        i += 1;
+      } else if (next === undefined || isOption(next) || pending(found)) {
+        found.publish = 'yes';
+      } else {
+        refuse(publishLine);
+      }
+      continue;
+    }
+    if (expert && (token === '--expert' || attached(token, '--expert') !== null)) {
+      once('--expert', expertLine);
+      const value = attached(token, '--expert');
+      if (value !== null) {
+        if (!EXPERT.includes(value)) refuse(expertLine);
+        found.expert = value;
+      } else if (EXPERT.includes(next)) {
+        found.expert = next;
+        i += 1;
+      } else if (next === undefined || isOption(next)) {
+        found.expert = 'auto';
+      } else {
+        refuse(expertLine);
+      }
+      continue;
+    }
+    if (parentBranch && token === '--parent-branch') {
+      once('--parent-branch', branchLine);
+      if (next === undefined || isOption(next) || next.trim() === '') refuse(branchLine);
+      found.parentBranch = next;
+      i += 1;
+      continue;
+    }
+    if (documentFlags) {
+      const flag = ['--document-file', '--document-hash'].find(name => token === name || attached(token, name) !== null);
+      if (flag) {
+        let value = attached(token, flag);
+        if (value === null) {
+          value = next === undefined || isOption(next) ? '' : next;
+          if (value !== '') i += 1;
+        }
+        (flag === '--document-file' ? found.documentFile : found.documentHash).push(value);
+        continue;
+      }
+    }
+    found.words.push(token);
+  }
+  return found;
+}
+
+function documentName(text) {
+  const { name, violations } = changeDocument.readChangeName(text);
+  if (name) return name;
+  const first = violations[0];
+  return refuse(`Cannot start /sai-plan: the change document needs exactly one kebab-case "Change name:" line in "## Change" (line ${first.line}: ${first.detail}).`);
+}
+
+function parsePlan(tokens, { pasted, changeNames }) {
+  const pendingInput = found => !pasted && found.words.length === 0 && !(found.documentFile.length && found.documentHash.length);
+  const found = walk(tokens, { command: 'plan', publish: PUBLISH.plan, expert: true, documentFlags: true, pending: pendingInput });
+  const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert };
+  const referenced = found.documentFile.length + found.documentHash.length > 0;
+
+  if (pasted) {
+    // Only the options before the document reach this tool: a word or a second document is not an option.
+    if (referenced || found.words.length) refuse(PLAN_INVALID_INPUT);
+    if (changeNames.length !== 1) refuse('Cannot start /sai-plan: the pasted change document needs exactly one "Change name:" line in its "## Change" section.');
+    if (!changeDocument.isChangeName(changeNames[0])) refuse(`Cannot start /sai-plan: change name "${changeNames[0]}" must be kebab-case.`);
+    return { ok: true, form: 'pasted', change_name: changeNames[0], ...answers, unclassified: [] };
+  }
+
+  if (referenced) {
+    if (found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) refuse(PLAN_INVALID_INPUT);
+    let text;
+    try {
+      text = changeDocument.verifyDocumentFile(found.documentFile[0], found.documentHash[0]);
+    } catch (error) {
+      refuse(`Cannot start /sai-plan: the document file does not verify against --document-hash (${error.message}).`);
+    }
+    const name = documentName(text);
+    return { ok: true, form: 'reference', change_name: name, document_file: found.documentFile[0], hash: found.documentHash[0], ...answers, unclassified: found.words };
+  }
+
+  const [primary, ...rest] = found.words;
+  if (primary === undefined) refuse(PLAN_INVALID_INPUT);
+  // A URL is never a change name: only one https URL is an issue reference, and any other URL is refused. A URL with a
+  // shell metacharacter is refused too, because the import passes it on a command line.
+  if (primary.includes('://')) {
+    if (!/^https:\/\/[^\s'"`$\\;|&<>(){}]+$/.test(primary)) refuse(PLAN_INVALID_INPUT);
+    return { ok: true, form: 'url', url: primary, ...answers, unclassified: rest };
+  }
+  if (!changeDocument.isChangeName(primary)) refuse(PLAN_INVALID_INPUT);
+  return { ok: true, form: 'name', change_name: primary, ...answers, unclassified: rest };
+}
+
+function parseBuild(tokens) {
+  const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, parentBranch: true, pending: state => state.words.length === 0 });
+  return { ok: true, arguments: found.words, publish: found.publish, expert: found.expert, parent_branch: found.parentBranch };
+}
+
+const DIRECT_BUILD_REFERENCE = 'Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).';
+
+function parseDirectBuild(tokens) {
+  const found = walk(tokens, { command: 'direct-build', expert: true, documentFlags: true, pending: () => false });
+  if (found.words.length || found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) {
+    refuse(DIRECT_BUILD_REFERENCE);
+  }
+  return { ok: true, document_file: found.documentFile[0], hash: found.documentHash[0], expert: found.expert };
+}
+
+/** Parses one call: the internal options before `--`, the external arguments after it. Throws a usage error. */
+function parse(argv) {
+  const separator = argv.indexOf('--');
+  const internal = separator === -1 ? argv : argv.slice(0, separator);
+  const external = separator === -1 ? [] : argv.slice(separator + 1);
+  const { subcommand, options } = usageKit.parse(USAGE, internal);
+  const changeNames = [];
+  for (let i = 0; i < internal.length; i += 1) {
+    if (internal[i] === '--change-name') changeNames.push(internal[i + 1]);
+    else if (internal[i].startsWith('--change-name=')) changeNames.push(internal[i].slice('--change-name='.length));
+  }
+  if (separator === -1) throw Object.assign(new Error('the external arguments follow --, even when there are none'), { usage: true });
+  const pasted = options['pasted-document'] === true;
+  if (changeNames.length && !pasted) throw Object.assign(new Error('--change-name is taken only with --pasted-document'), { usage: true });
+  try {
+    if (subcommand === 'plan') return parsePlan(external, { pasted, changeNames });
+    if (subcommand === 'build') return parseBuild(external);
+    return parseDirectBuild(external);
+  } catch (error) {
+    if (error instanceof Refusal) return { ok: false, message: error.message };
+    throw error;
+  }
+}
+
+function main(argv, { stdout = process.stdout, stderr = process.stderr } = {}) {
+  const separator = argv.indexOf('--');
+  const internal = separator === -1 ? argv : argv.slice(0, separator);
+  const guarded = usageKit.handle(USAGE, internal, { stdout, stderr });
+  if (guarded !== null) return guarded;
+  let result;
+  try {
+    result = parse(argv);
+  } catch (error) {
+    if (!error.usage) throw error;
+    stderr.write(`${usageKit.error(USAGE, internal[0], error.message)}\n`);
+    return 2;
+  }
+  stdout.write(`${JSON.stringify(result)}\n`);
+  return result.ok ? 0 : 1;
+}
+
+if (require.main === module) process.exitCode = main(process.argv.slice(2));
+
+module.exports = { main, parse, USAGE, PLAN_INVALID_INPUT, DIRECT_BUILD_REFERENCE };

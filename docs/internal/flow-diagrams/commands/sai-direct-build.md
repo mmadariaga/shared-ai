@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 122.2k; with every on-demand file: 263.2k. |
+| Size | Always loaded: 122.0k; with every on-demand file: 263.1k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -21,7 +21,7 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 26.6k; with every on-demand file: 26.6k.
+**Prompts:** Always loaded: 26.4k; with every on-demand file: 26.4k.
 
 ```mermaid
 flowchart TD
@@ -29,11 +29,11 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name direct-build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["direct-build/coordinator.md (8.0k) › § Start"]
-        S1["1. Take --expert"]
-        S1 --> S2{"2. Exactly one --document-file<br/>and one --document-hash?"}
-        S2 -->|no| E1["Cannot start … pass --document-file and --document-hash (end)"]
-        S2 -->|yes| S3>"3. change-document.js verify-file<br/>(issue-format.md (17.9k) § Change document (Transport))"]
+    subgraph ST["direct-build/coordinator.md (7.8k) › § Start"]
+        S1>"1. invocation.js direct-build<br/>--expert + exactly one --document-file and --document-hash"]
+        S1 -->|"ok: false"| E1["message (end, nothing written)"]
+        S1 --> S2["2. Keep expert, document_file, hash"]
+        S2 --> S3>"3. change-document.js verify-file<br/>(issue-format.md (17.9k) § Change document (Transport))"]
         S3 -->|"missing, unsafe, retired block, hash mismatch"| E2["Cannot start … does not verify (end)"]
         S3 --> S4["4. Change name: line of ## Change"]
         S4 --> S5{"5. Expert agent answer<br/>--expert → expert.build → Start question"}
@@ -52,16 +52,16 @@ dismissed question is `no`.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 52.6k; with every on-demand file: 52.6k.
+**Prompts:** Always loaded: 52.4k; with every on-demand file: 52.4k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["direct-build/coordinator.md (8.0k) › § The run"]
+    subgraph TR["direct-build/coordinator.md (7.8k) › § The run"]
         R["🔗 Fetch explore/direct-build-coordinator.md (23.4k)<br/>this command is its document provider"]
     end
     R --> DB[["Direct Build card: Start 2–4, The run steps 1–8, final commit"]]
     DB --> CL
-    subgraph C["direct-build/coordinator.md (8.0k) › § Close"]
+    subgraph C["direct-build/coordinator.md (7.8k) › § Close"]
         CL["Dispose every worker and helper (worker-lifecycle.md (17.1k))"]
         CL --> REP["Terminal report (implementation-closing-report.md (4.1k))"]
         REP --> OK{"Clean archive, commit confirmed,<br/>closing footer present or amended?"}
@@ -87,14 +87,14 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 78.8k; with every on-demand file: 78.8k.
+**Prompts:** Always loaded: 78.6k; with every on-demand file: 78.6k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-direct-build<br/>direct-build/coordinator.md (8.0k)<br/>explore/direct-build-coordinator.md (23.4k)
+    participant C as /sai-direct-build<br/>direct-build/coordinator.md (7.8k)<br/>explore/direct-build-coordinator.md (23.4k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.9k)
@@ -123,15 +123,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.2k; with every on-demand file: 263.2k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.0k; with every on-demand file: 263.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 24 conditional, 3 skills, 0 unresolved, 263.0k chars
+graph: 1 entries, 40 nodes, 24 conditional, 3 skills, 0 unresolved, 262.9k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
-  sai/commands/direct-build/coordinator.md  (8.0k)
+  sai/commands/direct-build/coordinator.md  (7.8k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -169,7 +169,7 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/policies/implementation-closing-report.md  (4.1k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (10.4k)
+    ? sai/policies/expert.md  (10.5k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
 ```
@@ -179,7 +179,7 @@ flowchart LR
     N0["commands/sai-direct-build.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/direct-build/coordinator.md (8.0k)<br/>direct-build card"]
+        N2["commands/direct-build/coordinator.md (7.8k)<br/>direct-build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
@@ -219,7 +219,7 @@ flowchart LR
         N37["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N38["policies/autonomy-audit-log.md (0.9k)"]
         N39["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N40["policies/expert.md (10.4k)<br/>expert checkpoint"]
+        N40["policies/expert.md (10.5k)<br/>expert checkpoint"]
         N41["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N42["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
     end

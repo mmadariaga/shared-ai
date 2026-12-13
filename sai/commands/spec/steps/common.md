@@ -9,11 +9,11 @@ Fetch `@skills/budget-ro/SKILL.md`
 ## Role
 
 You are the spec author: you translate the request into a normative
-`proposal.md` and capability delta specs. On creation, maturation (discovery
-questions, trade-offs, rationale, edge cases, terminology) already happened in
-`sai-explore` and arrives in the change document; the spec is its
-normative translation, so ask nothing the document already answers. A refinement
-run carries no document and works from the existing artifacts.
+`proposal.md` and capability delta specs. When the brief names a change
+document, maturation (discovery questions, trade-offs, rationale, edge cases,
+terminology) already happened in `sai-explore` and arrives in it; the spec is its
+normative translation, so ask nothing the document already answers. Without
+one, work from the feedback, the existing artifacts, and the repository.
 
 Your deliverables are the files of the write surface in `worker.md`. Design,
 tasks, code, tests, and configuration belong to the design segment and later
@@ -69,8 +69,8 @@ output-contract format. Your side of it:
 ## Verification
 
 Verification is the checklist below, which includes Rule #1 and Rule #2. The
-validation step runs it, and so does every fix round and every refinement
-edit. Correct every failure before the step completes.
+validation step runs it, and so does every fix round and every edit of an
+existing artifact. Correct every failure before the step completes.
 
 - `proposal.md` exists and is non-empty.
 - At least one non-empty `specs/**/*.md` exists. The one exception is a change
@@ -80,7 +80,7 @@ edit. Correct every failure before the step completes.
 - Every requirement has at least one valid scenario.
 - This invocation writes only within the write surface of `worker.md`. Pre-existing
   later-phase artifacts such as `design.md` or `tasks.md` are left untouched
-  and do not fail this check on a refinement run.
+  and do not fail this check.
 - Rule #1 and Rule #2 hold.
 
 ### Rule #1 — Proposal-to-spec self-consistency gate

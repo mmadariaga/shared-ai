@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 114.8k; with every on-demand file: 173.8k. |
+| Size | Always loaded: 114.6k; with every on-demand file: 173.6k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -25,7 +25,7 @@ execute it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 27.5k; with every on-demand file: 27.5k.
+**Prompts:** Always loaded: 27.3k; with every on-demand file: 27.3k.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name archive, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["archive/coordinator.md (19.8k)"]
+    subgraph ST["archive/coordinator.md (19.6k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1{"§ Start › 1. Argument parse<br/>--push yes or no · --fast-track"}
         S1 -->|"bad --push value"| E1["Cannot start /sai-archive: --push takes yes or no. (end)"]
@@ -62,11 +62,11 @@ and whose CLI archive succeeds at once creates no worker.
 
 ## 2. Ordinary route
 
-**Prompts:** Always loaded: 25.5k; with every on-demand file: 29.9k.
+**Prompts:** Always loaded: 25.3k; with every on-demand file: 29.7k.
 
 ```mermaid
 flowchart TD
-    subgraph ORD["archive/coordinator.md (19.8k) › § The run › § Ordinary route"]
+    subgraph ORD["archive/coordinator.md (19.6k) › § The run › § Ordinary route"]
         PA{"¶ Push answer<br/>push destination?"}
         PA -->|"none: detached HEAD, no upstream and no origin"| PN["Ask nothing, push nothing (reason kept)"]
         PA -->|"destination, no --push"| SET{"archive.pushAfterRun"}
@@ -146,12 +146,12 @@ none is alive; it reads `git diff --cached` and returns the full message as its
 
 ## 4. The run: worker exchange and Direct Build route
 
-**Prompts:** Always loaded: 47.5k; with every on-demand file: 47.5k.
+**Prompts:** Always loaded: 47.3k; with every on-demand file: 47.3k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-archive<br/>archive/coordinator.md (19.8k)
+    participant C as /sai-archive<br/>archive/coordinator.md (19.6k)
     box rgba(37,99,235,0.12) Subagents
         participant A as sai-archive-worker<br/>archive/worker.md (12.7k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.9k)
@@ -204,15 +204,15 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 114.8k; with every on-demand file: 173.8k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 114.6k; with every on-demand file: 173.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.8k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.6k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
-  sai/commands/archive/coordinator.md  (19.8k)
+  sai/commands/archive/coordinator.md  (19.6k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -249,7 +249,7 @@ flowchart LR
     N0["commands/sai-archive.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/archive/coordinator.md (19.8k)<br/>archive card"]
+        N2["commands/archive/coordinator.md (19.6k)<br/>archive card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]

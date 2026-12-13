@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 134.3k; with every on-demand file: 144.0k. |
+| Size | Always loaded: 134.1k; with every on-demand file: 143.8k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -17,17 +17,15 @@ Invoking the segment approves the specs. No review round and no commit.
 
 ## Flow
 
-**Prompts:** Always loaded: 20.4k; with every on-demand file: 20.4k.
+**Prompts:** Always loaded: 19.8k; with every on-demand file: 19.8k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (15.3k) › § Start"]
-        S1["1. Take --expert out and ignore it"] --> S2["2. Change name + feedback<br/>(empty: the only change with proposal.md)"]
-        S2 -->|"none or several"| STOP2["🔗 Cannot start /sai-plan: … (end, nothing written)"]
-        S2 --> S3{"3. proposal.md + specs/<br/>(or skip_specs)?"}
+    subgraph ST["design/coordinator.md (14.7k) › § Start"]
+        S3{"1. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
-        S3 -->|yes| S4[("4. segment-start design<br/>reset design-steps@1")]
-        S4 --> S5["5. Record the dirty baseline"]
+        S3 -->|yes| S4[("2. segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
+        S4 --> S5["3. Record the dirty baseline (once per run)"]
     end
     S5 --> P1
     subgraph PH1["§ The segment › § Phase 1: the design"]
@@ -67,13 +65,13 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 134.3k; with every on-demand file: 144.0k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 134.1k; with every on-demand file: 143.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 144.0k chars
-sai/commands/design/coordinator.md  (15.3k)
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 143.8k chars
+sai/commands/design/coordinator.md  (14.7k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -84,7 +82,7 @@ sai/commands/design/coordinator.md  (15.3k)
   sai/policies/cache-warming.md  (24.8k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/commands/plan/cycle.md  (19.5k)
+  sai/commands/plan/cycle.md  (19.9k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/orchestration/workers/bindings/design-worker.md  (2.6k)
@@ -96,7 +94,7 @@ sai/commands/design/coordinator.md  (15.3k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (15.3k)<br/>design segment"]
+    N0["commands/design/coordinator.md (14.7k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -108,7 +106,7 @@ flowchart LR
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (19.9k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]

@@ -34,8 +34,8 @@ normalized titles.
   current code produces, the THEN carries the document's value. Keep the difference
   for the decision summary with both values.
 
-A refinement run applies this rule to every scenario of the change's delta
-specs, the ones the feedback does not touch included.
+When the change already had delta specs, this rule applies to every scenario
+of them, the ones no input touches included.
 
 When `.openspec.yaml` sets `skip_specs: true`, the change has no spec: write no
 file under `specs/` and report the `specs` step.

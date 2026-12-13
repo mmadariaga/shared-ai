@@ -7,7 +7,7 @@ TBD - created by archiving change pr-publication-answer-at-build-start. Update P
 
 ### Requirement: Build start parses the publication argument
 
-The `/sai-build` coordinator SHALL drop every `--fast-track` token from its arguments and SHALL take `--publish` out of them before segment 1 starts, in the separate form and in the attached `--publish=<value>` form. It SHALL consume a value only when that value is exactly `yes`, `no`, or `draft`; when the next token is anything else, the bare `--publish` SHALL equal `yes` and SHALL leave that token in place. A value other than `yes`, `no`, or `draft`, or a second `--publish`, SHALL end the run before anything is written with exactly `Cannot start /sai-build: --publish takes yes, no or draft.` The remainder SHALL go to segment 1 as its change-name argument.
+The `/sai-build` coordinator SHALL drop every `--fast-track` token from its arguments and SHALL take `--publish` out of them before segment 1 starts, in the separate form and in the attached `--publish=<value>` form. It SHALL consume a value only when that value is exactly `yes`, `no`, or `draft`. A bare `--publish` SHALL equal `yes` at the end of the arguments, before another option, or, while no change name was given yet, before the word that becomes the change name, which it SHALL leave in place; any other next word after the change name SHALL end the run as an invalid value. A value other than `yes`, `no`, or `draft`, or a second `--publish`, SHALL end the run before anything is written with exactly `Cannot start /sai-build: --publish takes yes, no or draft.` The remainder SHALL go to segment 1 as its change-name argument.
 
 #### Scenario: Invalid publish value ends the run
 

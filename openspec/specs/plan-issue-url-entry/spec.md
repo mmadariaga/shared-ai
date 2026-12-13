@@ -8,7 +8,7 @@ TBD - created by archiving change sai-plan-issue-url-entry. Update Purpose after
 
 ### Requirement: /sai-plan takes one backlog issue URL as its input
 
-`/sai-plan` SHALL treat its cleaned `arguments_value` as a backlog issue only when that value is exactly one `https://` URL that `from-backlog.js detect` classifies with `verdict: issue`. A URL SHALL NOT be used as a change name: when no document accompanies a URL that is not the whole input, or `from-backlog.js detect` does not return `verdict: issue`, the run SHALL end with the `Cannot start /sai-plan` message of Start step 2. A document SHALL follow the existing document path whatever URLs its text contains.
+`/sai-plan` SHALL treat its primary input as a backlog issue only when it is one `https://` URL that `from-backlog.js detect` classifies with `verdict: issue`; the words the user writes after it, inline or on the following lines, SHALL be feedback kept verbatim for both segments, and a flag that feedback only mentions SHALL answer nothing. A URL SHALL NOT be used as a change name: a primary input that holds `://` and is not one `https://` URL, or a URL that `from-backlog.js detect` does not classify as an issue, SHALL end the run with `Cannot start /sai-plan: pass a backlog issue URL, a pasted change document, --document-file with --document-hash, or a change name.` A document SHALL follow the existing document path whatever URLs its text contains.
 
 #### Scenario: Backlog issue URL as the whole input
 
@@ -20,10 +20,15 @@ TBD - created by archiving change sai-plan-issue-url-entry. Update Purpose after
 - **WHEN** the user runs `/sai-plan` with a pull request URL and `from-backlog.js detect` returns `verdict: none`
 - **THEN** `/sai-plan` ends with the `Cannot start /sai-plan` message and writes no file
 
-#### Scenario: Issue URL with other text and no document
+#### Scenario: Issue URL with feedback on the following lines
 
-- **WHEN** the user runs `/sai-plan https://github.com/owner/repo/issues/123 some-change`
-- **THEN** `/sai-plan` ends with the `Cannot start /sai-plan` message, never uses the URL as a change name, and writes no file
+- **WHEN** the user runs `/sai-plan https://github.com/owner/repo/issues/123` followed by a line of feedback that mentions `--publish`
+- **THEN** `/sai-plan` imports the issue, keeps the feedback verbatim for both segments, never uses a word of it as a change name, and takes no publication answer from it
+
+#### Scenario: A non-https URL
+
+- **WHEN** the user runs `/sai-plan http://example.com/issues/7`
+- **THEN** `/sai-plan` ends with the `Cannot start /sai-plan` message and writes no file
 
 ### Requirement: The import plans only an issue whose Maturity is Ready to propose
 
@@ -60,7 +65,7 @@ The import SHALL refuse without writing any repository file, without changing an
 
 ### Requirement: The composed document enters the existing plan path
 
-After a successful import, `/sai-plan` SHALL continue as if it had received `--document-file` and `--document-hash` for the composed document, carrying the imported issue URL as the document's `Backlog origin:` line; when the issue already names a different origin, the existing origin SHALL be kept and a warning shown. The composed document SHALL be the only write of the import, and it SHALL go to a transfer directory outside the repository.
+After a successful import, `/sai-plan` SHALL continue with the `change_name`, `document_file`, and `hash` that `issue-import.js plan --reference <url>` returns, as if it had received `--document-file` and `--document-hash` for the composed document, carrying the imported issue URL as the document's `Backlog origin:` line; when the issue already names a different origin, the existing origin SHALL be kept and a warning shown. The composed document SHALL be the only write of the import, and it SHALL go to a transfer directory outside the repository that the tool opens, removes on every outcome other than `composed`, and that `/sai-plan` closes once the run no longer needs the document.
 
 #### Scenario: Ready issue planned
 

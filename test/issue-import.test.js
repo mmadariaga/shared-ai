@@ -14,7 +14,8 @@ const registry = { providers: require('../skills/universal/from-backlog/provider
 const ISSUE = 'https://github.com/owner/repo/issues/123';
 const CHILD = 'https://github.com/owner/repo/issues/124';
 const PULL = 'https://github.com/owner/repo/pull/123';
-const CANNOT_PLAN = 'Cannot start /sai-plan: pass a change document';
+const { PLAN_INVALID_INPUT } = require('../sai/tools/invocation');
+const transfer = require('../sai/tools/transfer');
 
 const READY_BODY = `## Problem
 The greeting is easy to miss.
@@ -195,7 +196,120 @@ test('plan refuses a pull request URL with the change-document message', async (
   const result = await issueImport.plan({ reference: PULL }, registry, io);
   assert.equal(result.status, 'refused');
   assert.equal(result.reason, 'not-issue');
-  assert.match(result.message, new RegExp(`^${CANNOT_PLAN}`));
+  assert.equal(result.message, PLAN_INVALID_INPUT);
+});
+
+// Runs main while recording every transfer directory the tool opens itself.
+async function runOpening(argv, io) {
+  const opened = [];
+  const original = transfer.open;
+  transfer.open = (...args) => {
+    const result = original(...args);
+    opened.push(result.dir);
+    return result;
+  };
+  try {
+    return { ...(await runMain(argv, io)), opened };
+  } finally {
+    transfer.open = original;
+  }
+}
+
+test('plan imports from --reference in one call: its own transfer directory, the default registry, and display lines', async () => {
+  for (const harnessName of ['claude', 'opencode']) {
+    const { io, cwd } = harness(withBody(READY_BODY));
+    const { code, result, opened } = await runOpening(['plan', '--reference', ISSUE, '--harness', harnessName, '--cwd', cwd], { run: io.run });
+    try {
+      assert.equal(code, 0, harnessName);
+      assert.equal(result.status, 'composed');
+      assert.equal(result.change_name, 'greeting-banner');
+      assert.deepEqual(opened, [result.dir]);
+      assert.equal(result.document_file, path.join(result.dir, 'document.md'));
+      assert.equal(result.hash, crypto.createHash('sha256').update(fs.readFileSync(result.document_file, 'utf8')).digest('hex'));
+      assert.deepEqual(result.display_lines, [...result.warnings, ...result.notices]);
+    } finally {
+      fs.rmSync(result.dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('plan removes the directory it opened when the import refuses after reading the issue', async () => {
+  const body = READY_BODY.replace('Ready to propose', 'Scope agreed');
+  const { io, cwd } = harness(withBody(body));
+  const { code, result, opened } = await runOpening(['plan', '--reference', ISSUE, '--harness', 'claude', '--cwd', cwd], { run: io.run });
+  assert.equal(code, 1);
+  assert.equal(result.reason, 'not-ready');
+  assert.equal(opened.length, 1);
+  assert.equal(fs.existsSync(opened[0]), false);
+  assert.equal(result.dir, undefined);
+  assert.deepEqual(result.display_lines, [result.message]);
+});
+
+test('plan opens no directory for a reference that is not an issue, and prints the shared invalid-input line', async () => {
+  const { io, cwd } = harness(withBody('Unused.'));
+  const { code, result, opened } = await runOpening(['plan', '--reference', PULL, '--harness', 'claude', '--cwd', cwd], { run: io.run });
+  assert.equal(code, 1);
+  assert.deepEqual(opened, []);
+  assert.deepEqual(result.display_lines, [PLAN_INVALID_INPUT]);
+});
+
+test('plan removes the directory it opened when the tool itself fails, and still prints display lines', async () => {
+  const { io, cwd } = harness(withBody(READY_BODY));
+  const original = fs.writeFileSync;
+  fs.writeFileSync = (file, ...rest) => {
+    if (String(file).endsWith('document.md')) throw new Error('disk full');
+    return original(file, ...rest);
+  };
+  let outcome;
+  try {
+    outcome = await runOpening(['plan', '--reference', ISSUE, '--harness', 'claude', '--cwd', cwd], { run: io.run });
+  } finally {
+    fs.writeFileSync = original;
+  }
+  assert.equal(outcome.code, 2);
+  assert.equal(outcome.result.status, 'error');
+  assert.equal(outcome.opened.length, 1);
+  assert.equal(fs.existsSync(outcome.opened[0]), false);
+  assert.deepEqual(outcome.result.display_lines, ['disk full']);
+});
+
+test('plan keeps a caller-owned --dir on a refusal (the registry, input-file, and dir form)', async () => {
+  const body = READY_BODY.replace('Ready to propose', 'Scope agreed');
+  const { io, dir, cwd } = harness(withBody(body));
+  const request = path.join(cwd, 'request.json');
+  fs.writeFileSync(request, JSON.stringify({ reference: ISSUE }));
+  const registryFile = path.join(cwd, 'registry.json');
+  fs.writeFileSync(registryFile, JSON.stringify(registry));
+  const { code, result, opened } = await runOpening(['plan', registryFile, '--input-file', request, '--dir', dir, '--cwd', cwd], { run: io.run });
+  assert.equal(code, 1);
+  assert.equal(result.reason, 'not-ready');
+  assert.deepEqual(opened, []);
+  assert.ok(fs.statSync(dir).isDirectory());
+  assert.ok(fs.existsSync(path.join(dir, 'issue.md')));
+});
+
+test('plan display lines run warnings, notices, cause, message, then violations, and omit absent fields', () => {
+  const lines = issueImport.displayLines({
+    status: 'refused', reason: 'document-invalid', message: 'The composed change document failed its structural check.', cause: 'detail',
+    warnings: ['w1'], notices: ['n1'], violations: [{ line: 3, problem: 'MISSING_GOAL', detail: 'no goal' }],
+  });
+  assert.deepEqual(lines, ['w1', 'n1', 'Cause: detail', 'The composed change document failed its structural check.', 'Line 3: MISSING_GOAL — no goal']);
+  assert.deepEqual(issueImport.displayLines({ status: 'refused', message: 'm' }), ['m']);
+  assert.deepEqual(issueImport.displayLines({ status: 'composed', warnings: ['w'], notices: [] }), ['w']);
+});
+
+test('plan answers a usage error with display lines, and explore does not change its usage shape', async () => {
+  const plan = await runMain(['plan', '--bogus'], {});
+  assert.equal(plan.code, 2);
+  assert.equal(plan.result.status, 'error');
+  assert.deepEqual(plan.result.display_lines, ['unknown flag: --bogus']);
+  const missing = await runMain(['plan', '--reference', ISSUE], {});
+  assert.equal(missing.code, 2);
+  assert.equal(missing.result.reason, 'usage');
+  assert.equal(missing.result.display_lines.length, 1);
+  const explore = await runMain(['explore', '--bogus'], {});
+  assert.equal(explore.result.status, 'detect-failed');
+  assert.equal(explore.result.display_lines, undefined);
 });
 
 test('plan refuses an issue that is not Ready to propose and names its Maturity', async () => {

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 24.9k; with every on-demand file: 24.9k. |
+| Size | Always loaded: 25.6k; with every on-demand file: 25.6k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design,tasks}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -18,12 +18,12 @@ expert's change list.
 
 ## Flow
 
-**Prompts:** Always loaded: 35.4k; with every on-demand file: 35.4k.
+**Prompts:** Always loaded: 36.0k; with every on-demand file: 36.0k.
 
 ```mermaid
 flowchart TD
     R["ready"] --> IN
-    subgraph DW["design/worker.md (5.2k)"]
+    subgraph DW["design/worker.md (5.8k)"]
         IN["§ Intake (design-intake)<br/>¶ Approve the specs → .openspec.yaml"]
     end
     IN --> RS
@@ -52,14 +52,14 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 24.9k; with every on-demand file: 24.9k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 25.6k; with every on-demand file: 25.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 25.1k chars
-sai/commands/design/worker.md  (5.2k)
-  sai/commands/plan/worker-common.md  (5.4k)
+graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 25.6k chars
+sai/commands/design/worker.md  (5.8k)
+  sai/commands/plan/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-author.md  (2.6k)
@@ -71,9 +71,9 @@ sai/commands/design/worker.md  (5.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/worker.md (5.2k)"]
+    N0["commands/design/worker.md (5.8k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (5.4k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (5.5k)<br/>plan worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 47.5k; with every on-demand file: 57.0k. |
+| Size | Always loaded: 47.9k; with every on-demand file: 57.4k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -18,14 +18,14 @@ The worker only writes artifacts; it never runs git.
 
 ## 1. Run state
 
-**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
+**Prompts:** Always loaded: 19.9k; with every on-demand file: 19.9k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["cycle.md (19.5k) › § Run state › ¶ Opening the run"]
+    subgraph RS["cycle.md (19.9k) › § Run state › ¶ Opening the run"]
         SP[("spawn key plan-{name} → status")]
         SP --> K{"stage"}
-        K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)"]]
+        K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)<br/>interrupted run of an earlier invocation"]]
         K -->|"idle / completed / stopped"| FR>"Fresh run<br/>temp-root.js mkdtemp → start<br/>transfer.js open → report dir"]
         K -->|"dir outside the SAI temp root"| RET[("emit close outcome=stopped<br/>(old folder never read or deleted)")]
         RET --> FR
@@ -39,11 +39,11 @@ it and each segment only emits `segment-start` and `segment-done`.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
+**Prompts:** Always loaded: 19.9k; with every on-demand file: 19.9k.
 
 ```mermaid
 flowchart TD
-    subgraph W["cycle.md (19.5k) › § The worker"]
+    subgraph W["cycle.md (19.9k) › § The worker"]
         CR["Create the segment's worker once<br/>(binding named by the segment card), ready prompt only"]
         CR --> RDY{"event: ready?"}
         RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
@@ -53,7 +53,7 @@ flowchart TD
         RCV --> ST{"report status"}
         ST -->|"completed + step_ids"| EM[("emit --add step_ids=…")] --> PTR
         ST -->|needs_input| Q{"¶ Questions<br/>who answers?"}
-        Q -->|"document, artifacts, repo"| ASM["Answer + assumptions.md"]
+        Q -->|"document, feedback, artifacts, repo"| ASM["Answer + assumptions.md"]
         Q -->|"no source, no artifact impact"| CON["Most conservative reading<br/>(source: judgment)"]
         Q -->|"no source, changes artifacts"| FM["Force majeure escalation"]
         ASM & CON --> MSG
@@ -81,11 +81,11 @@ flowchart TD
 
 ## 3. Obstacles
 
-**Prompts:** Always loaded: 19.5k; with every on-demand file: 19.5k.
+**Prompts:** Always loaded: 19.9k; with every on-demand file: 19.9k.
 
 ```mermaid
 flowchart TD
-    subgraph OB["cycle.md (19.5k) › § Obstacles"]
+    subgraph OB["cycle.md (19.9k) › § Obstacles"]
         O["Obstacle: checks · worker · report-{k} · segment's own"]
         O --> A[("emit attempt")]
         A --> AP{"Approach"}
@@ -99,20 +99,28 @@ flowchart TD
 
 ## 4. Resuming
 
-`§ Resuming`: emit `status`, read the files it names, compare with the
-artifacts on disk and `git log`. **The disk wins over the store.** With the store
-gone, rebuild from disk and start the counters at zero. An `escalated` stage
-means the question was not answered: ask it again.
+`§ Resuming` has two cases, and neither deletes an artifact:
+
+- a context compaction inside one invocation emits `status`, reads the files it
+  names, compares them with the artifacts on disk and `git log`, and continues at
+  the segment `status` names, or at the plan stage;
+- a new invocation that finds an interrupted run keeps its directory,
+  `base.txt`, baseline, temporary commits, records, and answers, and runs every
+  segment again: `segment-start` clears the completed segments and the expert
+  checkpoint in `plan-run@1`.
+
+With the store gone, the run state starts fresh with the counters at zero. An
+`escalated` stage means the question was not answered: ask it again.
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.5k; with every on-demand file: 57.0k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.9k; with every on-demand file: 57.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 56.9k chars
-sai/commands/plan/cycle.md  (19.5k)
+graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 57.4k chars
+sai/commands/plan/cycle.md  (19.9k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -122,7 +130,7 @@ sai/commands/plan/cycle.md  (19.5k)
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+    N0["commands/plan/cycle.md (19.9k)<br/>segment cycle"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N2["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
