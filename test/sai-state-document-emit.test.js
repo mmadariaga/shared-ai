@@ -211,7 +211,7 @@ test('both harness routes and all consuming workers use document file/hash refer
     assert.match(read(name), /--document-hash/);
     assert.match(read(name), /Change document \(Transport\)/);
   }
-  for (const name of ['sai/commands/explore/steps/pipeline-direct-build.md']) {
+  for (const name of ['sai/commands/explore/direct-build-coordinator.md']) {
     assert.match(read(name), /--export --harness <claude\|opencode>/);
     assert.match(read(name), /--document-file/);
     assert.doesNotMatch(read(name), /--block-file|--block-hash/);

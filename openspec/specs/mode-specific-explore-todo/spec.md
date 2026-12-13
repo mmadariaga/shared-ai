@@ -7,7 +7,7 @@ TBD - created by archiving change mode-specific-explore-todo. Update Purpose aft
 
 ### Requirement: Use named route projections
 
-The route projection SHALL identify the Direct Build route (`Direct build`, identity `direct-build`), the Plan hand-off (`Plan`, identity `plan`), and the no-route stop (`Parar`, identity `stop`) using their stable identities, and SHALL preserve the Direct Build route's ordered steps and completion transitions in conversation state.
+The route projection SHALL identify the Direct Build route (`Direct build`, identity `direct-build`), the Plan hand-off (`Plan`, identity `plan`), and the no-route stop (`Parar`, identity `stop`) using their stable identities, and SHALL preserve the Direct Build route's ordered steps and completion transitions as the stages of `explore-slice@1`.
 
 #### Scenario: route stages remain ordered
 
@@ -16,7 +16,7 @@ The route projection SHALL identify the Direct Build route (`Direct build`, iden
 
 ### Requirement: Selected slices use temporary mode-specific route projections
 
-The explore coordinator SHALL track a temporary route projection for the selected crystallized slice in conversation state. The projection MUST replace only the selected slice's three baseline evidence entries, preserve the research item and non-selected slices, and MUST NOT create a generic `Implementation` item, alter evidence state, create milestone stamps, or render any panel entry.
+The explore coordinator SHALL track a temporary route projection for the selected crystallized slice through `explore-slice@1`. The projection MUST replace only the selected slice's three baseline evidence entries, preserve the research item and non-selected slices, and MUST NOT create a generic `Implementation` item, alter evidence state, create milestone stamps, or render any panel entry.
 
 #### Scenario: Route projection replaces only the active slice
 
@@ -39,7 +39,7 @@ The `Direct build` route SHALL contain exactly `Build/Implement`, `Backfill`, an
 
 ### Requirement: Non-clean route outcomes remain retryable and slice-scoped
 
-Failed, cancelled, STOP-bearing, coordinator-disproved, and unrecovered outcomes SHALL leave the active route item pending, preserve earlier completed items, start no later item, and keep the selected slice retryable. Route state MUST remain conversation-only and independent for each slice.
+Failed, cancelled, STOP-bearing, coordinator-disproved, and unrecovered outcomes SHALL leave the active route item pending, preserve earlier completed items, start no later item, and keep the selected slice retryable. Route state MUST remain independent for each slice.
 
 #### Scenario: A failed route does not complete
 
