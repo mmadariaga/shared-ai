@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 253.4k; with every on-demand file: 326.2k. |
+| Size | Always loaded: 249.1k; with every on-demand file: 324.9k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -135,12 +135,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 253.4k; with every on-demand file: 326.2k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 249.1k; with every on-demand file: 324.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 10 conditional, 5 skills, 0 unresolved, 326.1k chars
+graph: 1 entries, 37 nodes, 11 conditional, 5 skills, 0 unresolved, 324.8k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (38.6k)
@@ -169,7 +169,7 @@ commands/sai-deep-review.md  (1.0k)
     sai/commands/build/expert-checkpoint.md  (9.7k)
     sai/policies/decision-record-creation.md  (5.0k)
       ? sai/policies/tool-results.md  (3.0k)
-    sai/commands/build/coordinator.md  (21.0k)
+    sai/commands/build/coordinator.md  (16.7k)
       sai/commands/implement/coordinator.md  (52.0k)
         [skill] budget-executor
         [skill] budget-explorer
@@ -180,6 +180,7 @@ commands/sai-deep-review.md  (1.0k)
         ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
         ? sai/policies/inherent-risk.md  (5.2k)
         ? sai/policies/sai-learnings-format.md  (7.9k)
+      ? sai/policies/publication-answer.md  (3.0k)
       ? sai/policies/change-telemetry.md  (15.0k)
       ? sai/commands/build/publication.md  (5.7k)
 ```
@@ -210,7 +211,7 @@ flowchart LR
         N24["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N25["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N26["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N28["🔗 commands/build/coordinator.md (21.0k)<br/>build card"]
+        N28["🔗 commands/build/coordinator.md (16.7k)<br/>build card"]
         N29["🔗 commands/implement/coordinator.md (52.0k)<br/>implement segment"]
         N30["🔗 budget-executor skill"]
         N31["🔗 budget-explorer skill"]
@@ -228,8 +229,9 @@ flowchart LR
         N36["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
         N37["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N38["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
-        N39["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N40["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N39["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+        N40["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N41["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
@@ -269,10 +271,11 @@ flowchart LR
     N29 -.->|"a finding first needs a test"| N36
     N29 -.->|"Close 1, audit finding fixed"| N37
     N29 -.->|"Close 2, a deviation qualifies"| N38
-    N28 -.->|"after the final commit"| N39
-    N28 -.->|"answer yes or draft, build completed"| N40
+    N28 -.->|"before resolving the publication answer"| N39
+    N28 -.->|"after the final commit"| N40
+    N28 -.->|"answer yes or draft, build completed"| N41
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N13,N14,N15,N19,N27,N36,N37,N38,N39,N40 lazy
+    class N13,N14,N15,N19,N27,N36,N37,N38,N39,N40,N41 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -281,6 +284,7 @@ flowchart LR
 > [sai-build](../coordinators/sai-build.md) ·
 > [sai-deep-review](../coordinators/sai-deep-review.md) ·
 > [build-publication](../shared/build-publication.md) ·
+> [publication-answer](../shared/publication-answer.md) ·
 > [fetch](../skills/fetch.md) ·
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·

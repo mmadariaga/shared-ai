@@ -41,7 +41,7 @@ The `/sai-build` coordinator SHALL drop every `--fast-track` token from its argu
 
 ### Requirement: Build resolves the publication answer once at its start
 
-The `/sai-build` coordinator SHALL resolve the publication answer once, inside segment 1, after that segment's Start step 3 reads the accepted change and before its step 4 opens the run, so a run that ends at the prerequisite or startability check asks nothing and no worker exists yet. The first source that yields a value SHALL be the answer, in this order: the `--publish [yes|no|draft]` argument, the `publication` field recorded in the `implement-run@1` run view of session `implement-{name}`, which SHALL hold `yes`, `no`, or `draft`; the `pr.publishAfterRun` setting when it reads `yes` or `no`, and then one question. An explicit `--publish` value SHALL replace a recorded answer, and the closing report SHALL say so when it differs from the recorded one. The question SHALL be asked through `AskUserQuestion` on Claude Code and `question` on opencode with the same text, naming the change, the current branch, and its remote, and with the options `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`); a cancelled question SHALL mean `no`. A `yes` SHALL publish a request ready for review, and a `draft` SHALL create a draft request or keep an open request in its draft or ready state. On a detached HEAD the coordinator SHALL ask nothing, SHALL record no answer, and SHALL report that nothing is published because HEAD is detached.
+The `/sai-build` coordinator SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once, inside segment 1, after that segment's Start step 3 reads the accepted change and before its step 4 opens the run. The build ownership check SHALL still precede the answers; state discarded with the user's approval SHALL supply no recorded answer. The coordinator SHALL supply its parsed `--publish` value, the recorded `publication` field of `implement-run@1` in session `implement-{name}`, its allowed values `yes`, `no`, and `draft`, and the question wording and options. Its question SHALL name the change and offer `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`). The answer SHALL authorize only the non-force push and creation or update of the request in the selected state for the authorized target.
 
 #### Scenario: A resumed build reuses the recorded answer
 
@@ -89,7 +89,7 @@ The `implement-run@1` machine SHALL carry the `publication` field and event of t
 
 ### Requirement: Build records the answer once in its run state
 
-The `/sai-build` coordinator SHALL record the publication answer with the `publication` event of `implement-run@1` right after segment 1's Start step 4 opens or takes up its run, and SHALL NOT record it again, because the build opens no further implementation run. The run state keeps that answer until the build's Close, and a build SHALL publish with the answer of segment 1.
+The `/sai-build` coordinator SHALL record a resolved publication answer with the `publication` event of `implement-run@1` right after segment 1's Start step 4 opens or takes up its run, and SHALL NOT record it again, because the build opens no further implementation run. The run state keeps that answer until the build's Close, and a build SHALL publish with the answer of segment 1.
 
 #### Scenario: Stages carry the answer over
 

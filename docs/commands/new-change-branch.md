@@ -48,7 +48,9 @@ A calling workflow can ask the tool to stop on uncommitted changes
 (`require_clean`). `/sai-explore` does this for chained per-slice branches only;
 the standalone flow keeps its behavior.
 
-Success reports the verified active branch and selected base. A failed operation
+Success reports the verified active branch and base SHA. A calling workflow
+receives the exact verified SHA from `create`; [`/sai-plan`](sai-plan.md) uses it
+as its run base after creating a branch. A failed operation
 reports whether creation occurred and which branch remains active. There is no
 automatic cleanup or retry, remote tracking, commit, or push. The only remote
 operation is the base-list fetch, which changes remote-tracking references

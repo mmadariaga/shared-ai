@@ -79,7 +79,11 @@ After a successful import, `/sai-plan` SHALL continue with the `change_name`, `d
 
 ### Requirement: The URL path asks the branch and assignment questions before planning
 
-After a successful import from a URL, `/sai-plan` SHALL ask the branch question and the assignment question before the spec segment starts, through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options on both. A `yes` branch answer SHALL create and switch to a local change branch through the installed `new-change-branch` skill before the spec segment starts, so that every plan commit and the publication question name that branch, and the plan stage SHALL reset to the base recorded after that branch creation. A `no`, cancelled, or missing answer SHALL keep the current branch. The assignment question SHALL offer `assign` (only when the issue has no assignees), `keep` (only when the issue has assignees), `replace` (only when the issue has assignees), and `skip`; an `assign` or `replace` answer SHALL run before the spec segment starts under the Advance approval checks of `backlog-implementation-start.md`, and a `skip`, cancelled, or missing answer SHALL assign nothing. A changed identity or responsibility found by those checks SHALL ask the assignment question again with the current assignees and wait. When the issue is already assigned only to the authenticated user, the assignment question SHALL be omitted and `keep` SHALL be recorded without asking. When the assignment inspection fails, the assignment question SHALL be omitted, its cause printed in one line, and nothing assigned. A run in subagent mode or a resumed run SHALL ask neither question. A failed branch creation SHALL print its cause in one line, and the run SHALL continue on the current branch. Any other failed assignment SHALL print its cause in one line, and the run SHALL continue with the assignment left as the provider reports it.
+After a successful URL import and opening in `fresh` mode, `/sai-plan` SHALL offer separate branch and assignment choices before the spec segment's full document validation, the publication answer, and any worker dispatch. The URL origin SHALL remain eligible when followed by feedback. An invocation with other input or opening in `recovered` mode SHALL ask neither question. Each question SHALL use Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options on both.
+
+On an attached branch, a `yes` branch answer SHALL create and switch to a local change branch through the installed `new-change-branch` skill. On success, the skill SHALL return the verified `sha` from `create`, which Plan SHALL write to `base.txt` without querying Git again. The plan stage SHALL use that base and the publication question SHALL name the new branch. A detached HEAD SHALL skip the branch question. A `no`, cancelled, or missing answer SHALL keep the current branch and recorded base. A branch creation failure SHALL be reported in one line and planning SHALL continue without changing the recorded base.
+
+Plan SHALL use single-issue `inspect-assignment` and ask one contextual yes/no assignment question naming the issue, authenticated actor, and current assignees. A `yes` SHALL authorize assigning the actor when the issue is unassigned or explicitly replacing the displayed assignees otherwise. A `no`, cancelled, or missing answer SHALL skip assignment. Yes SHALL proceed under the Advance approval checks of `backlog-implementation-start.md`, including verification; a change to the identity or assignee set SHALL require renewed approval for the current context before any write. When the actor is already the sole assignee, Plan SHALL silently keep the assignment without asking or writing remotely. An inspection failure SHALL omit the assignment question, report the cause in one line, and make no assignment. An assignment failure SHALL be reported in one line, and Plan SHALL continue with the assignment left as the provider reports it.
 
 #### Scenario: Direct URL run asks both questions
 
@@ -91,9 +95,9 @@ After a successful import from a URL, `/sai-plan` SHALL ask the branch question 
 - **WHEN** the import succeeds and the issue is assigned only to the authenticated user
 - **THEN** no assignment question is asked, `keep` is recorded, and the branch question is still asked
 
-#### Scenario: Run started by the explore Plan route asks nothing
+#### Scenario: A document or change name does not ask URL start-up questions
 
-- **WHEN** `/sai-explore` invokes `/sai-plan` with a `--document-file` and `--document-hash`, or with a change name
+- **WHEN** the user starts `/sai-plan` with a `--document-file` and `--document-hash`, or with a change name, including when following the Plan hand-off from `/sai-explore`
 - **THEN** neither the branch question nor the assignment question is asked
 
 #### Scenario: Refused import asks nothing
@@ -104,9 +108,14 @@ After a successful import from a URL, `/sai-plan` SHALL ask the branch question 
 #### Scenario: A created branch becomes the plan base
 
 - **WHEN** a fresh URL run answers `yes` to the branch question and the branch is created
-- **THEN** the run's recorded base is the HEAD of the new branch, and the plan stage's final squash resets to it
+- **THEN** the run's recorded base is the verified SHA returned by branch creation, and the plan stage's final squash resets to it
 
 #### Scenario: Assignees change before the assignment runs
 
-- **WHEN** the user answers `assign` and the issue gains an assignee before the assignment runs
-- **THEN** nothing is assigned, and the assignment question is asked again with the current assignees, offering `keep`, `replace`, and `skip`
+- **WHEN** the user answers yes on an unassigned issue and the issue gains another assignee before the assignment runs
+- **THEN** nothing is assigned without a new yes to the question naming the current assignees and asking whether to replace them
+
+#### Scenario: Assignment is declined
+
+- **WHEN** the user answers no to replacing the named assignees or cancels the question
+- **THEN** Plan makes no assignment write and continues

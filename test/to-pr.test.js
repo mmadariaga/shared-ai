@@ -74,6 +74,42 @@ function receipt(t) {
   return path.join(directory, 'receipt.json');
 }
 
+test('a Plan or Build target restricts existing publication operations to one push URL and base', async t => {
+  const { request, io, state } = fixture('github');
+  const { base, ...unresolved } = request;
+  const initial = await tool.destination(unresolved, io);
+  assert.equal(base, initial.base);
+  const held = {
+    provider: request.provider, host: initial.target.host, repository_id: initial.target.id,
+    source: initial.source, base: initial.base, remote: initial.remote, push_url: initial.pushUrl,
+  };
+  const input = { ...unresolved, authorized_target: held, unattended: true };
+  const run = io.run;
+  let pushUrls = [held.push_url];
+  let defaultBranch = 'main';
+  io.run = (command, args, data) => {
+    if (command === 'git' && args[0] === 'remote' && args.includes('--all')) return pushUrls.join('\n');
+    if (command === 'gh' && args[1] === 'repos/team/repo') {
+      return JSON.stringify({ ...JSON.parse(run(command, args, data)), default_branch: defaultBranch });
+    }
+    return run(command, args, data);
+  };
+  for (const [urls, branch] of [
+    [[held.push_url, 'https://github.com/elsewhere/another.git'], 'main'],
+    [[held.push_url], 'trunk'],
+  ]) {
+    pushUrls = urls;
+    defaultBranch = branch;
+    await assert.rejects(() => tool.push(input, io), { refusal: 'target-changed' });
+    await assert.rejects(() => tool.publish({ ...input, receipt: receipt(t) }, io), { refusal: 'target-changed' });
+    assert.deepEqual(state.mutations, []);
+  }
+  defaultBranch = 'main';
+  state.remoteHead = null;
+  assert.equal((await tool.push(input, io)).status, 'complete');
+  assert.deepEqual(state.mutations[0].args, ['push', '--', held.push_url, `${state.head}:refs/heads/feature`]);
+});
+
 for (const provider of ['github', 'gitlab']) {
   for (const existing of [false, true]) {
     test(`${provider} publish_pr_as_draft:true ${existing ? 'keeps the state of an existing ready request' : 'creates a draft'} and verifies state`, async t => {

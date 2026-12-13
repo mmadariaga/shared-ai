@@ -91,6 +91,9 @@ async function commit(request, io) {
   if (!unattended && (request.approved !== true || request.confirmation !== ready.confirmation)) throw new Error('Exact plan files, excluded files and content approval required; review again');
   const bound = unattended ? ready.confirmation : request.confirmation;
   const cwd = io.cwd || process.cwd(), proposal = ready.proposal;
+  if (request.authorized_target && proposal.source !== request.authorized_target.source) {
+    throw new Error('The active branch changed before including the plan documents');
+  }
   const directory = makeTempDir(request.harness, 'plan-publication-');
   const env = { GIT_INDEX_FILE: path.join(directory, 'index') };
   const paths = proposal.files.map(row => row.path);

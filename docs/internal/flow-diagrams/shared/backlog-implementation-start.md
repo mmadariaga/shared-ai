@@ -5,7 +5,7 @@
 | Kind | Shared policy flow (no command, coordinator, worker, or skill of its own) |
 | Size | Always loaded: 11.5k; with every on-demand file: 11.5k. |
 | Source | `sai/policies/backlog-implementation-start.md` |
-| Runs | in the user-facing coordinator, right before the first implementation worker |
+| Runs | in the user-facing coordinator, before the first planning or implementation worker, depending on the caller |
 | Tool | `to-backlog.js` with the installed `to-backlog/providers/registry.json` ([to-backlog](../skills/to-backlog.md), tool only, no skill flow) |
 | Guardrail | [safe-operations](../skills/safe-operations.md) before a remote mutation |
 | Callers | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 1 (with the set-level answer of [`/sai-explore`](../commands/sai-explore.md)); [`/sai-plan`](../commands/sai-plan.md) `issue-import.md` ¶ Assignment (¶ Advance approval) |
@@ -13,12 +13,11 @@
 
 ## Role
 
-Assigns the backlog issue of a change to the authenticated user before
-implementation starts, or records why it stays unassigned. Assignment is
-bookkeeping: every question offers **Skip**, which starts implementation with no
-remote operation. An answer holds for one implementation stretch (one invocation
-or slice, worker corrections and resumptions included); only a set-level answer
-covers later slices.
+Assigns the backlog issue of a change to the authenticated user or leaves
+responsibility unchanged. Implementation callers use the menus shown below.
+Plan supplies its own single-issue yes/no question and uses the Advance
+approval checks for a yes. An answer holds for one invocation or slice;
+only a set-level answer covers later slices.
 
 ## 1. Which path runs
 
@@ -36,7 +35,9 @@ flowchart TD
         ADV["¶ Advance approval<br/>assign · keep · replace · Skip, naming the user and issue"]
         ADV --> CHK>"inspect-assignment · issue, user, assignees<br/>equal the approved context?"]
         CHK -->|match| RUN>"propose-assignment → assign (or keep verification)<br/>→ step 4 verify"]
-        CHK -->|"conflict / lapsed / changed"| STEPS
+        CHK -->|"conflict / lapsed / changed"| REQ{"Who collected approval?"}
+        REQ -->|implementation| STEPS
+        REQ -->|Plan| PLAN[["🔗 /sai-plan<br/>Re-ask its yes/no question for the current context"]]
         SET["¶ Set-level answer<br/>reused by every later slice, not consumed"]
         SET --> SK{"Answer"}
         SK -->|skip| NONE2["No remote operation, every slice"]
@@ -80,8 +81,9 @@ flowchart TD
     end
 ```
 
-Fast-track and unattended route consent never approve an assignment and never
-choose Skip: the questions are asked on every route and every provider.
+Fast-track and unattended route consent never approve an assignment or choose
+Skip. Plan's start-up question is described on the
+[`/sai-plan` page](../commands/sai-plan.md#2-questions-before-the-first-worker).
 
 > **Links:** [to-backlog](../skills/to-backlog.md) (`inspect-assignment`,
 > `propose-assignment`, `assign`, `verify-assignment`)

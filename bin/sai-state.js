@@ -322,13 +322,25 @@ function setAsideCorruptFile(id) {
   }
 }
 
-function readSessionRecord(id) {
+function readSessionRecord(id, { strict = false } = {}) {
   let raw = null;
-  try { raw = fs.readFileSync(sessionFile(id), 'utf8'); } catch (err) { raw = null; }
+  try {
+    const file = sessionFile(id);
+    if (strict) {
+      const directory = fs.lstatSync(path.dirname(file), { throwIfNoEntry: false });
+      if (directory && !directory.isDirectory()) throw new Error('The saved session directory is not a plain directory');
+      const entry = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (entry && !entry.isFile()) throw new Error('The saved session is not a regular file');
+    }
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (strict && err.code !== 'ENOENT') throw err;
+  }
   if (raw === null) return { record: null, warnings: null };
   let record = null;
   try { record = JSON.parse(raw); } catch (err) { record = null; }
   if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    if (strict) throw new Error('The saved session is unreadable; its file was left in place');
     setAsideCorruptFile(id);
     return { record: null, warnings: [CORRUPT_WARNING] };
   }
@@ -734,10 +746,13 @@ function runStateAfter(session, effect) {
 // answers `STORE_WRITE_FAILED` or `STORE_CONFLICT` (exit 1) with no `stage` or
 // `next`, leaves the session file as it was, and advances neither the in-memory
 // session nor the pointer. Returns `{ payload, code }` and writes no stdout.
-function runEmit(id, machineIdArg, obtainEvent, extras) {
-  const loaded = readSessionRecord(id);
+function runEmit(id, machineIdArg, obtainEvent, extras, expectedRevision) {
+  const loaded = readSessionRecord(id, { strict: expectedRevision !== undefined });
   const record = loaded.record;
   const loadWarnings = loaded.warnings;
+  if (expectedRevision !== undefined && revisionOf(record) !== expectedRevision) {
+    return { payload: storeFailure(new StoreConflictError('The session changed during Plan opening')), code: 1 };
+  }
   const session = getSession(id);
 
   seedFromRecord(session, record);
@@ -1307,6 +1322,56 @@ function commandBlock(id, name, exportFile, harness) {
   process.exitCode = 0;
 }
 
+function commandPlanOpen({ name, harness, cwd }) {
+  try {
+    // Both layouts put the transfer API beside the document tool.
+    const detectorPath = DETECTOR_CANDIDATES.find(candidate => fs.existsSync(candidate));
+    if (!detectorPath) throw new Error('sai-state could not load change-document.js; tried: ' + DETECTOR_CANDIDATES.join(', '));
+    if (!require(detectorPath).isChangeName(name)) {
+      usageFailure('plan-open', 'plan-open requires a kebab-case change name');
+      process.exitCode = 2;
+      return;
+    }
+    const tempRoot = loadTempRoot();
+    if (detectorPath === DETECTOR_CANDIDATES[0] && tempRoot.harnessFromInstalledPath(__filename) !== harness) {
+      usageFailure('plan-open', 'plan-open --harness must match this installed CLI');
+      process.exitCode = 2;
+      return;
+    }
+    const transfer = require(path.join(path.dirname(detectorPath), 'transfer.js'));
+    const machine = registry.get('plan-run@1');
+    const id = deriveUuidFromKey(`plan-${name}`);
+    const { record } = readSessionRecord(id, { strict: true });
+    const machines = stateByMachineMap(record);
+    const entry = machines[machine.machineId];
+    if ((record?.stateByMachine !== undefined && record.stateByMachine !== machines) ||
+        (Object.hasOwn(machines, machine.machineId) && !['idle', 'running', 'escalated', 'completed', 'stopped'].includes(entry?.state?.stage))) {
+      throw new Error('The saved Plan state is unreadable; its file was left in place');
+    }
+    let revision = revisionOf(record);
+    const opened = require('../sai-state/plan-open.js').openPlan({
+      name, harness, cwd, tempRoot, transfer,
+      state: machine.project(entry ? entry.state : machine.initialState),
+      assertCurrent() {
+        if (peekRevision(id) !== revision) throw new StoreConflictError('The session changed during Plan opening');
+      },
+      emit(event) {
+        const { payload, code } = runEmit(id, machine.machineId, () => ({ event }), null, revision);
+        if (code !== 0 || payload.rejected) {
+          throw Object.assign(new Error(payload.detail || payload.rejected || payload.error), { code: payload.error });
+        }
+        revision += 1;
+        return payload;
+      },
+    });
+    writeResponse({ ok: true, id, ...opened });
+    process.exitCode = 0;
+  } catch (error) {
+    writeResponse({ ok: false, error: error.code === 'STORE_CONFLICT' ? error.code : 'PLAN_OPEN_FAILED', detail: error.message });
+    process.exitCode = 1;
+  }
+}
+
 function commandReset(id, machineIdArg) {
   if (!id || !machineIdArg) {
     usageFailure('reset', 'reset requires <id> <machineId>');
@@ -1415,6 +1480,18 @@ const USAGE = {
     '  state; its response carries warnings [SESSION_FILE_CORRUPT] and corrupt_file.',
   ],
   subcommands: {
+    'plan-open': {
+      usage: [`${SS} plan-open [--note <text>] --name <change-name> --harness <claude|opencode> --cwd <project-root>`],
+      notes: ['With one writer per change, opens or recovers the stable plan-{name} session. Run once per invocation.',
+        'Success: {ok, id, mode: fresh|recovered, stage, run, budgets, report_dir, research_dir, research_warning}.',
+        'research_dir and research_warning are each a string or null. A recovered escalation stays pending.',
+        'Failure exits 1 with {ok: false, error, detail}. If active state cannot be recovered safely, it is left in place.', NOTE_FLAG],
+      examples: [`${SS} plan-open --note "open the plan run" --name my-change --harness claude --cwd .`,
+        `${SS} plan-open --name my-change --harness opencode --cwd .`],
+      flags: { '--note': { once: true }, '--name': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] }, '--cwd': { once: true } },
+      required: ['--name', '--harness', '--cwd'],
+      positionals: { max: 0 },
+    },
     spawn: {
       usage: [`${SS} spawn [--note <text>] --key <stable-key> [--reset <machineId> ...]`],
       notes: ['Opens (or finds) the store session of the stable key and returns {received_at, id}; the same key always yields the same id.',
@@ -1565,7 +1642,7 @@ function main(argv) {
     process.exitCode = 2;
     return;
   }
-  if (['spawn', 'emit', 'reset', 'close', 'block'].includes(parsed.command)) {
+  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open'].includes(parsed.command)) {
     const clock = loadReceivedAt();
     if (!clock || typeof clock.generateReceivedAt !== 'function') {
       process.stderr.write('sai-state could not load the received_at clock; tried: ' + RECEIVED_AT_CANDIDATES.join(', ') + '\n');
@@ -1584,6 +1661,10 @@ function main(argv) {
   }
   if (parsed.command === 'spawn') {
     commandSpawn(parsed.named.key, parsed.resets);
+    return;
+  }
+  if (parsed.command === 'plan-open') {
+    commandPlanOpen(parsed.named);
     return;
   }
   if (parsed.command === 'emit' && parsed.eventFlags.length > 0) {

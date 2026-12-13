@@ -1,7 +1,7 @@
 # plan-command Specification
 
 ## Purpose
-The `/sai-plan` command turns a crystallized Ready to Propose block into the full plan of a change in one unattended run, by chaining the `/sai-1-spec` and `/sai-2-design` segments.
+The `/sai-plan` command produces the full plan of a change in one run by chaining its internal spec and design segments.
 
 ## Requirements
 
@@ -66,18 +66,18 @@ When both segments completed, `/sai-plan` SHALL replace each segment's closing l
 - **WHEN** both segments of a `/sai-plan` run complete
 - **THEN** the planning report closes with the `Plan done in openspec/changes/{name}/.` line naming `/sai-build {name}` with its publication flag, any publication of a `yes` answer has already run, the planning run closes, and no implementation is dispatched.
 
-### Requirement: Plan commands do not accept fast-track or supervised
+### Requirement: Plan does not accept fast-track or supervised
 
-`/sai-1-spec`, `/sai-2-design`, and `/sai-plan` SHALL NOT take `--fast-track` or `--supervised` out of their invocation: each token SHALL fall under the command's ordinary argument rules, activate nothing, and print no fast-track banner. `/sai-2-design` SHALL NOT be listed among the commands that parse `--fast-track` in `sai/policies/fast-track-flag.md`.
+`/sai-plan` SHALL NOT take `--fast-track` or `--supervised` out of its invocation: each token SHALL fall under the command's ordinary argument rules, activate nothing, and print no fast-track banner.
 
-#### Scenario: fast-track is an unknown design option
+#### Scenario: fast-track does not activate a mode
 
-- **WHEN** `/sai-2-design {name} --fast-track` is invoked
-- **THEN** no `> FAST-TRACK MODE ACTIVE` banner is printed and the run ends with its unknown-option message, writing nothing
+- **WHEN** `/sai-plan {name} --fast-track` is invoked
+- **THEN** no `> FAST-TRACK MODE ACTIVE` banner is printed and no fast-track behavior is enabled
 
 ### Requirement: /sai-plan resolves its publication answer at the start of the run
 
-`/sai-plan` SHALL resolve a publication answer once, after its input checks pass (argument classification, document file and hash verification, change name validation, and the spec segment's document validation) and after the start-up questions, which SHALL ask nothing for a run that did not take the URL path, and before its first worker is created. It SHALL take the first value found in this order and ask nothing after it: the `--publish [yes|no|draft]` argument, where a bare `--publish` is `yes` and `draft` is normalized to `yes`; the answer recorded in the `publication` field of the `plan-run@1` run view, which holds `yes` or `no`; the `pr.publishAfterRun` project setting when it returns `yes` or `no`, and last one question. It SHALL record the answer in `plan-run@1`. A `--publish` value that differs from the recorded answer SHALL replace it, and the closing report SHALL say so. The question SHALL be asked through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options, SHALL name the change, the current branch, and its remote, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`); a cancelled question SHALL count as `no`. On a detached HEAD the coordinator SHALL ask nothing, record no answer, and say in the closing report that nothing is published because HEAD is detached. The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request.
+`/sai-plan` SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once after the start-up questions and the spec segment's document validation, before its first worker is created. It SHALL supply its parsed `--publish` value (bare `--publish` is `yes`, and `draft` is normalized to `yes`), the `publication` field of the `plan-run@1` run view, the allowed values `yes` and `no`, and the wording and options of its question. It SHALL record the resolved answer in `plan-run@1` before dispatch. The question SHALL name the change, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`). The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request. Invocation SHALL continue to authorize ordinary local planning commits independently of the publication answer.
 
 #### Scenario: Run ending at its input checks asks nothing
 
@@ -112,7 +112,7 @@ When both segments completed, `/sai-plan` SHALL replace each segment's closing l
 #### Scenario: Start-up questions come before the publication question
 
 - **WHEN** `/sai-plan <url>` imports the issue and the publication answer must be asked
-- **THEN** the branch and assignment questions of Start step 5 are asked first, and the publication question names the branch that the branch answer produced
+- **THEN** the branch and assignment questions of Start step 6 are asked first, and the publication question names the branch that the branch answer produced
 
 ### Requirement: /sai-plan accepts a --publish argument
 
@@ -125,17 +125,17 @@ When both segments completed, `/sai-plan` SHALL replace each segment's closing l
 
 ### Requirement: /sai-plan publishes unattended after a successful run with a yes answer
 
-When both segments completed and the answer is `yes`, `/sai-plan` SHALL publish after the last local commit of the run, the telemetry commit included, and before its closing line, by following `sai/commands/plan/publication.md`, which SHALL ask nothing. It SHALL print a one-paragraph outcome: the verified request URL, or the reason nothing was published. A publication that fails or is skipped SHALL NOT stop the run or change its outcome, and no step SHALL be retried with force. With the answer `no`, without an answer, or when a segment failed, was stopped, or ended on an unanswered escalation, nothing SHALL be published and nothing SHALL be asked. Standalone `/sai-1-spec` and `/sai-2-design` SHALL ask no publication question. When Explore's Plan - Unattended route follows this coordinator, Explore SHALL hand over the publication answer of its crystallized set as `--publish yes|no`, and the coordinator SHALL ask no publication question inside that route.
+When both segments completed and the answer is `yes`, `/sai-plan` SHALL publish after the last local commit of the run, the telemetry commit included, and before its closing line, by following `sai/commands/plan/publication.md`, which SHALL ask nothing. It SHALL print a one-paragraph outcome: the verified request URL, or the reason nothing was published. A publication that fails or is skipped SHALL NOT stop the run or change its outcome, and no step SHALL be retried with force. With the answer `no`, without an answer, or when the run failed, was stopped, or ended on an unanswered escalation, nothing SHALL be published and nothing SHALL be asked. The spec and design segments SHALL resolve no publication answer of their own.
 
 #### Scenario: Yes answer publishes at the end
 
 - **WHEN** a run with the answer `yes` completes both segments
 - **THEN** the coordinator publishes after its last local commit and before the closing line, asks nothing, and prints the publication outcome
 
-#### Scenario: No answer leaves the branch untouched
+#### Scenario: No answer skips publication
 
 - **WHEN** a run with the answer `no` completes
-- **THEN** the branch and the remote stay untouched and no publication question is asked at the end
+- **THEN** ordinary local planning commits remain authorized, no publication commit or remote write is made, and no publication question is asked at the end
 
 #### Scenario: Failed run publishes nothing
 

@@ -15,6 +15,15 @@ Define the adversarial expert agent answer of `/sai-plan` and `/sai-build`, the 
 - **WHEN** a run resumes and its run state records `expert_answer: auto`
 - **THEN** the run SHALL use `auto` and SHALL ask no expert agent question.
 
+### Requirement: Plan and Build load the expert answer policy at the decision point
+
+`/sai-plan` and `/sai-build` SHALL follow `sai/policies/expert.md` § The answer at their existing decision point, after their input checks and before their first worker. Plan SHALL use its opened run, and Build SHALL use its owned state after the ownership check and record the answer when the implement segment's run opens or recovers. Build SHALL still forward `--expert no` to the implement segment; Build owns the checkpoint.
+
+#### Scenario: Build discards another run's state
+
+- **WHEN** the user approves discarding the state from an interrupted `/sai-deep-review` at Build's ownership check
+- **THEN** the discarded expert answer is not used as a source when Build resolves its answer
+
 ### Requirement: Closed flag value
 
 An `--expert` value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start {command}: --expert takes no, auto or ask.`
