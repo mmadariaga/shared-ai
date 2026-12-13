@@ -79,13 +79,14 @@ Implementing the change needs a new `/sai-explore` invocation, for example one t
 
 ## Plan hand-off
 
-When the route answer is exactly `Plan`, export the first pending slice's stored document after any origin transport and run `node <change-document-path> plan-handoff --document-file <export>`, with `--slice` when `run.set` holds more than one document and `--correspondence-file <path>` when a publication or intake correspondence exists (per its `--help`). If the export fails, report it and stop with no fabricated example. Print its `block` as returned, then one sentence:
+When the route answer is exactly `Plan`, export the first pending slice's stored document after any origin transport and run `node <change-document-path> plan-handoff --document-file <export>`, with `--slice` when `run.set` holds more than one document and `--correspondence-file <path>` when a publication correspondence exists (per its `--help`). If `plan-handoff` exits non-zero, show its error and print no example. Otherwise print the returned `block` as is, then tell the user in one sentence what to do with it:
 
-- `usable: true`: the command takes the slice to a new chat.
-- `usable: false`: run it in a new chat after replacing the whole placeholder with the latest complete version displayed for the slice, checkpoint amendments included; the placeholder alone is not valid input.
-- With more than one slice, add that this is the example for the first slice and that the user repeats it with the next slice after finishing the current one.
+- `form: url`: run it in a new chat.
+- `form: placeholder`: in a new chat, replace the whole placeholder with the latest complete version of that slice's document shown here, expert amendments included, then run it; the placeholder alone is not valid input.
 
-Then run § Terminal close and end the turn with the hand-off as the terminal output. Never ask the user to return to this chat and never arm a wait.
+With more than one slice, add that this is the example for the first slice and that the user repeats it with the next slice after finishing the current one.
+
+Then run § Terminal close and end the turn. Never ask the user to return to this chat.
 
 ## Leave selector
 
