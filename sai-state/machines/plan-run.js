@@ -17,6 +17,14 @@ const machineId = 'plan-run@1';
 
 const SEGMENTS = Object.freeze(['spec', 'design']);
 
+// Every invocation of /sai-plan runs both segments in this order, so starting a segment revises everything after it:
+// the segment and the segments after it are no longer completed, and the expert checkpoint, which reads the whole
+// plan, is unhandled again. The run's answers, records, baseline, and attempts stay.
+function reopen(current, segment) {
+  current.completed = current.completed.filter(done => SEGMENTS.indexOf(done) < SEGMENTS.indexOf(segment));
+  current.expert_checkpoint = '';
+}
+
 const REFS = Object.freeze({
   assumption: 'assumptions',
   report: 'reports',
@@ -37,6 +45,7 @@ function handleEvent(ctx, current, sig) {
       if (!segment) return ctx.reject('segment must be spec or design');
       if (!ctx.running) return ctx.reject('run is not running');
       current.segment = segment;
+      reopen(current, segment);
       return ctx.outcome(current);
     }
 
@@ -66,7 +75,7 @@ module.exports = createRunMachine({
   help: {
     summary: 'run state of the spec and design segments and of /sai-plan: the coordinator\'s memory outside its context window.',
     events: [
-      ['segment-start {segment}', 'names the segment now running: spec | design'],
+      ['segment-start {segment}', 'names the segment now running: spec | design; that segment and every later one are no longer completed, and expert_checkpoint is cleared'],
       ['segment-done {segment}', 'the segment closed'],
     ],
   },

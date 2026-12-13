@@ -1,5 +1,5 @@
 ---
-description: Plan a change in one run — the spec segment then the design segment from a change document, each segment checked, the whole plan reviewed once and committed locally, with no stop between segments.
+description: Plan a change from a document, change name, or issue URL. Produce specs, design, and failing tests in one local commit, with an optional expert pass.
 model: opencode-go/deepseek-v4.1-flash#max
 subtask: false
 ---

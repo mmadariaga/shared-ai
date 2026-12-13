@@ -1121,6 +1121,30 @@ function compareDocuments(storedText, amendedText, changeVerdicts) {
   return { ...result, amend_kind: [...judged.values()].includes('content') ? 'content' : 'metadata' };
 }
 
+const NAME_PROBLEMS = new Set(['MISSING_CHANGE_SECTION', 'MISSING_CHANGE_NAME', 'INVALID_CHANGE_NAME']);
+
+/**
+ * The change name of a document, validated by the rules `check` applies to it, before a caller builds a path from
+ * it: one `## Change` section with exactly one kebab-case `Change name:` line, fenced examples ignored. Returns
+ * `{ name, violations }`, with `name` null whenever a violation is found. No other structural rule is checked here.
+ */
+function readChangeName(text) {
+  const sections = parseIssueSections(text).sections.filter((section) => section.key === 'change');
+  const violations = [];
+  if (sections.length > 1) violations.push(violation(sections[1].line, 'DUPLICATE_SECTION', 'section "## Change" appears more than once'));
+  const found = [];
+  const change = readChangeSection(sections[0] || null, found);
+  for (const entry of found) {
+    if (NAME_PROBLEMS.has(entry.problem) || (entry.problem === 'DUPLICATE_CHANGE_KEY' && entry.detail.includes('"Change name"'))) violations.push(entry);
+  }
+  return { name: violations.length ? null : change.name, violations };
+}
+
+/** Whether a value is a valid change name: kebab-case, so it is one safe path segment. */
+function isChangeName(value) {
+  return typeof value === 'string' && KEBAB_CASE.test(value);
+}
+
 /** The change name of a document, from its `Change name:` line (null without one). */
 function changeNameOf(text) {
   const value = documentFields(text).get('Change: Change name');
@@ -2393,6 +2417,8 @@ module.exports = {
   validateChangeVerdicts,
   compareSet,
   changeNameOf,
+  readChangeName,
+  isChangeName,
   readPublishedFile,
   planHandoff,
   comparisonHash,

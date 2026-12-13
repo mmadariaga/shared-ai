@@ -12,7 +12,7 @@ Fetch `@sai/policies/cache-warming.md`
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/commands/plan/cycle.md` and follow it for everything this card does not state.
 
-You are the driver of the segment. The invocation carries one string, `arguments_value`: the change name, optionally followed by feedback.
+You are the driver of the segment. The plan coordinator hands you the change name and, when the user gave feedback, the run's `feedback.md`: the same file the spec segment received.
 
 ## Goal
 
@@ -22,11 +22,9 @@ Running this command approves the specs: it asks nothing about them, and the des
 
 ## Start
 
-1. Take `--expert <no|auto|ask>` out of `arguments_value`, in the separate or the attached form, and ignore it: the expert agent pass over the whole plan belongs to the plan coordinator, and this command has no checkpoint of its own. Any other token that starts with `--` prints this and ends the run, writing nothing: `Cannot start /sai-plan: unknown option {token}.`
-2. The first remaining token is the change name, and the rest is feedback. An empty remainder takes the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`. When there are none or several, print this and end the run, writing nothing: `Cannot start /sai-plan: name the change ({candidates, or none}).`
-3. The change is startable when `openspec/changes/{name}/` has `proposal.md` and either at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true` (a change declared to have no specs). Otherwise print this and end the run, writing nothing: `Cannot start /sai-plan for {name}: missing {list of the absent items}. Run /sai-plan with the change document first.`
-4. Open the run per the cycle's Opening the run; inside `/sai-plan` it is already open. Emit `segment-start` with the segment `design`, then `reset` `design-steps@1`. Write the feedback verbatim to `feedback.md` in the run directory when there is any. The mode is a first draft when `design.md` is absent and a rerun otherwise; a rerun also updates the plan tests, the stubs, `design.md`, and `tasks.md` in place. Feedback on a change without `design.md` is extra guidance for the first draft.
-5. Record the dirty baseline of the plan paths per the cycle's Commit rule.
+1. The change is startable when `openspec/changes/{name}/` has `proposal.md` and either at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true` (a change declared to have no specs). The spec segment that completed before this one leaves it so; otherwise print this and end the run, writing nothing: `Cannot start /sai-plan for {name}: missing {list of the absent items}.`
+2. Open the run per the cycle's Opening the run; inside `/sai-plan` it is already open. Emit `segment-start` with the segment `design`, then `reset` `design-steps@1`. The mode is a first draft when `design.md` is absent and a rerun otherwise. A rerun takes what `design.md`, `tasks.md`, the stubs, and the plan tests already hold, keeps what is correct, completes what is missing, and updates them in place, with or without feedback. Feedback on a change without `design.md` is extra guidance for the first draft.
+3. Record the dirty baseline of the plan paths per the cycle's Commit rule.
 
 ## The segment
 
@@ -34,7 +32,7 @@ The segment has two phases in one run: the design worker writes `design.md` and 
 
 ### Phase 1: the design
 
-Fetch `@sai/orchestration/workers/bindings/design-worker.md` and use it. The worker is `sai-2-design-worker`. Its steps, in the order the static fallback uses, are `design-intake` (inline), then `research`, `design`, `tasks`, each at `sai/commands/design/steps/{step}.md`. The task message opens with the first pointer, then names the change, the mode (`first draft` or `rerun` with `feedback_file`), the report name, the run directory, and, inside `/sai-plan`, the valid research pointers that the cycle's Research hand-over checks right before you compose it (`inherited research:`, one `<path> <sha256>` per line; the line is left out when none is valid). Run alone, the brief carries none. The first task message to a worker, a replacement included, opens with the `--report-dir` line the cycle's Reports names. Run the mechanical checks (below) when the worker reports its last step.
+Fetch `@sai/orchestration/workers/bindings/design-worker.md` and use it. The worker is `sai-2-design-worker`. Its steps, in the order the static fallback uses, are `design-intake` (inline), then `research`, `design`, `tasks`, each at `sai/commands/design/steps/{step}.md`. The task message opens with the first pointer, then names the change, the mode (`first draft` or `rerun`), `feedback_file` when the run has feedback, the report name, the run directory, and, inside `/sai-plan`, the valid research pointers that the cycle's Research hand-over checks right before you compose it (`inherited research:`, one `<path> <sha256>` per line; the line is left out when none is valid). Run alone, the brief carries none. The first task message to a worker, a replacement included, opens with the `--report-dir` line the cycle's Reports names. Run the mechanical checks (below) when the worker reports its last step.
 
 **Spec defects.** A worker question that asks whether to amend `proposal.md` or `specs/**` in place is answered like any other question: when the change document (inside `/sai-plan`, where it is in your session), the specs, or the repository settles which side is right, answer `in-place` and record the assumption; when the correction is only a refinement of how the specs read, or nothing settles it, answer `route`. A `failed` report that names a spec defect the worker cannot patch is force majeure: escalate it with the options to continue designing from the specs as they are and to stop so the user can run `/sai-plan {name}` with the correction. The closing report names every correction the worker left for the spec segment.
 

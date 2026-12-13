@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker, no subagent) |
-| Size | Always loaded: 21.2k; with every on-demand file: 29.4k. |
+| Size | Always loaded: 21.0k; with every on-demand file: 29.2k. |
 | Wrappers | `commands/claude/sai-retrospective.md`, `commands/opencode/sai-retrospective.md` |
 | Card | `sai/commands/retrospective/body.md` (only this command loads it) |
 | Tool | `sai/tools/retrospective.js` (`index`, `excerpt`): reads Claude Code transcripts and the opencode database, read-only |
@@ -21,7 +21,7 @@ improvement.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 11.1k; with every on-demand file: 11.1k.
+**Prompts:** Always loaded: 10.9k; with every on-demand file: 10.9k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name retrospective, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> B
-    subgraph BD["retrospective/body.md (8.4k) › § Run"]
+    subgraph BD["retrospective/body.md (8.2k) › § Run"]
         B["¶ Chat language ·<br/>question-context.md (2.0k)"]
         B --> S1{"§ Step 1 — Read the arguments<br/>&lt;target&gt; [--paths] [--with-worktrees] [--limit N]"}
         S1 -->|"no target"| ASK(["Ask for a session ID or command name"])
@@ -55,15 +55,15 @@ request, and the `unread` list names what stays unanalyzed.
 
 ## Load tree
 
-Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 21.2k; with every on-demand file: 29.4k.
+Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 21.0k; with every on-demand file: 29.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 2 conditional, 2 skills, 0 unresolved, 29.6k chars
+graph: 1 entries, 8 nodes, 2 conditional, 2 skills, 0 unresolved, 29.4k chars
 commands/sai-retrospective.md  (0.6k)
   [skill] fetch
-  sai/commands/retrospective/body.md  (8.4k)
+  sai/commands/retrospective/body.md  (8.2k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.0k)
     sai/policies/question-context.md  (2.0k)
@@ -78,7 +78,7 @@ flowchart LR
     N0["commands/sai-retrospective.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/retrospective/body.md (8.4k)<br/>retrospective card"]
+        N2["commands/retrospective/body.md (8.2k)<br/>retrospective card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N5["policies/question-context.md (2.0k)<br/>question shape"]

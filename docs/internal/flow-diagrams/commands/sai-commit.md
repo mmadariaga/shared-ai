@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 95.7k; with every on-demand file: 140.4k. |
+| Size | Always loaded: 95.4k; with every on-demand file: 140.1k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
@@ -21,7 +21,7 @@ never stages, unstages, pushes, or bypasses hooks, and needs no OpenSpec.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 10.8k; with every on-demand file: 10.8k.
+**Prompts:** Always loaded: 10.5k; with every on-demand file: 10.5k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name commit, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["commit/coordinator.md (10.2k)"]
+    subgraph ST["commit/coordinator.md (9.9k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1["§ Start › 1. Keep arguments_value byte for byte<br/>(read only whether --allow-attribution was typed)"]
         S1 --> S2>"2. transfer.js open → report directory"]
@@ -49,11 +49,11 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 10.2k; with every on-demand file: 10.2k.
+**Prompts:** Always loaded: 9.9k; with every on-demand file: 9.9k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["commit/coordinator.md (10.2k) › § The run"]
+    subgraph TR["commit/coordinator.md (9.9k) › § The run"]
         RC>"receive --kind terminal --command commit"]
         RC --> ST{"Report status"}
         ST -->|needs_input| G1>"¶ Guard: verify the window"]
@@ -103,15 +103,15 @@ The worker is disposed at its last use, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.7k; with every on-demand file: 140.4k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.4k; with every on-demand file: 140.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 140.3k chars
+graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 140.1k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
-  sai/commands/commit/coordinator.md  (10.2k)
+  sai/commands/commit/coordinator.md  (9.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -140,7 +140,7 @@ flowchart LR
     N0["commands/sai-commit.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/commit/coordinator.md (10.2k)<br/>commit card"]
+        N2["commands/commit/coordinator.md (9.9k)<br/>commit card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]

@@ -11,11 +11,11 @@ const changeDocument = require('./change-document');
 const { checkIssue } = require('./issue-precheck');
 const usageKit = require('./usage');
 const transfer = require('./transfer');
+const { PLAN_INVALID_INPUT } = require('./invocation');
 
 const CLOSED_STATES = ['CLOSED', 'Closed', 'Done', 'Removed'];
 // A text part above this many characters is split, so each part fits one tool response (E8).
 const PART_LIMIT = 20000;
-const PLAN_NOT_ISSUE = 'Cannot start /sai-plan: pass a change document (paste it, or use --document-file and --document-hash), or the name of a change that already has proposal.md and specs/.';
 
 const IM = 'node sai/tools/issue-import.js';
 // The registry installed beside the tool, in an install root and in a checkout.
@@ -24,6 +24,7 @@ const REGISTRY_CANDIDATES = [
   path.join(__dirname, '..', '..', 'skills', 'universal', 'from-backlog', 'providers', 'registry.json'),
 ];
 const EXPLORE_EXAMPLE = `${IM} explore --reference "https://github.com/owner/repo/issues/7" --harness claude`;
+const PLAN_EXAMPLE = `${IM} plan --reference "https://github.com/owner/repo/issues/7" --harness claude --cwd /path/to/project`;
 
 const USAGE = {
   subcommands: {
@@ -44,16 +45,21 @@ const USAGE = {
       positionals: { min: 0, max: 1, names: ['registry.json'] },
     },
     plan: {
-      usage: [`${IM} plan <registry.json> --input-file <path> --dir <transfer-dir> [--cwd <project-root>]`],
-      notes: ['Imports one issue URL for /sai-plan: refuses unready, closed, or parent issues, and composes the change document in the transfer directory. The request JSON {"reference": ...} is the input file; the JSON result is printed on stdout.'],
-      examples: [`${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
+      usage: [
+        `${IM} plan --reference <url> --harness <claude|opencode> [--cwd <project-root>]`,
+        `${IM} plan [<registry.json>] --input-file <path> --dir <transfer-dir> [--cwd <project-root>]`,
+      ],
+      notes: ['Imports one issue URL for /sai-plan: refuses unready, closed, or parent issues, and composes the change document in a transfer directory. '
+        + 'With --reference and no --dir the tool opens its own transfer directory, returns it as dir on status composed, and removes it on every other outcome; '
+        + 'a --dir the caller passes is never removed. The registry defaults to the one installed beside the tool. '
+        + 'Every result carries display_lines, the lines to print in order: warnings, notices, the cause, the message, then one line per violation.'],
+      examples: [PLAN_EXAMPLE, `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
       content: [{
         invocation: `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
         text: JSON.stringify({ reference: 'https://github.com/owner/repo/issues/7' }, null, 2),
       }],
-      flags: { '--input-file': { once: true }, '--dir': { once: true }, '--cwd': { once: true } },
-      positionals: { min: 1, max: 1, names: ['registry.json'] },
-      required: ['--input-file', '--dir'],
+      flags: { '--reference': { once: true }, '--harness': ['claude', 'opencode'], '--input-file': { once: true }, '--dir': { once: true }, '--cwd': { once: true } },
+      positionals: { min: 0, max: 1, names: ['registry.json'] },
     },
   },
 };
@@ -198,9 +204,9 @@ async function plan(request, registry, io) {
   try {
     detected = fromBacklog.detect(request.reference, registry, io);
   } catch (error) {
-    return refusal('refused', 'detect-failed', PLAN_NOT_ISSUE, { cause: error.message });
+    return refusal('refused', 'detect-failed', PLAN_INVALID_INPUT, { cause: error.message });
   }
-  if (detected.verdict !== 'issue') return refusal('refused', 'not-issue', PLAN_NOT_ISSUE);
+  if (detected.verdict !== 'issue') return refusal('refused', 'not-issue', PLAN_INVALID_INPUT);
 
   let read;
   try {
@@ -220,7 +226,8 @@ async function plan(request, registry, io) {
   }
 
   const text = issueMarkdown(item);
-  fs.writeFileSync(path.join(io.dir, 'issue.md'), text, 'utf8');
+  const dir = io.dir || io.openDir();
+  fs.writeFileSync(path.join(dir, 'issue.md'), text, 'utf8');
 
   let reading;
   try {
@@ -251,7 +258,7 @@ async function plan(request, registry, io) {
   } catch (error) {
     return refusal('refused', 'compose-failed', error.message, { warnings, notices });
   }
-  const documentFile = path.join(io.dir, 'document.md');
+  const documentFile = path.join(dir, 'document.md');
   fs.writeFileSync(documentFile, document, 'utf8');
 
   const check = changeDocument.checkDocument(document);
@@ -262,7 +269,7 @@ async function plan(request, registry, io) {
     change_name: name,
     document_file: documentFile,
     hash: changeDocument.hashDocument(document),
-    dir: io.dir,
+    dir,
     backlog_origin: origin,
     warnings,
     notices,
@@ -284,44 +291,66 @@ function parseRequest(text) {
   return request;
 }
 
+/**
+ * The lines a /sai-plan import prints, in order: warnings, notices, the cause, the message (omitted on success),
+ * then one line per violation. Every Plan result carries them, a usage error included.
+ */
+function displayLines(result) {
+  const lines = [...(result.warnings || []), ...(result.notices || [])];
+  if (result.status === 'composed') return lines;
+  if (result.cause) lines.push(`Cause: ${result.cause}`);
+  if (result.message) lines.push(result.message);
+  for (const entry of result.violations || []) lines.push(`Line ${entry.line}: ${entry.problem} — ${entry.detail}`);
+  return lines;
+}
+
+function withDisplay(mode, result) {
+  return mode === 'plan' ? { ...result, display_lines: displayLines(result) } : result;
+}
+
 async function main(rawArgv, io = {}) {
+  const mode = rawArgv[0];
   const guarded = usageKit.handle(USAGE, rawArgv, {
     json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
-      : { status: rawArgv[0] === 'explore' ? 'detect-failed' : 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
+      : withDisplay(mode, { status: mode === 'explore' ? 'detect-failed' : 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) })),
   });
   if (guarded !== null) return guarded;
   const argv = [...rawArgv];
-  const mode = argv[0];
   let openedDir = null;
+  // A directory this call opened holds no usable import unless the import succeeded: remove it, so no outcome leaves
+  // one behind. A directory the caller passed with --dir is the caller's, and stays.
+  const removeOpened = () => {
+    if (openedDir) fs.rmSync(openedDir, { recursive: true, force: true });
+  };
   try {
     const inputFile = takeFlag(argv, '--input-file');
     const reference = takeFlag(argv, '--reference');
     const harness = takeFlag(argv, '--harness');
     const dir = takeFlag(argv, '--dir');
     const cwd = takeFlag(argv, '--cwd');
-    const registryPath = argv[1] ?? (mode === 'explore' ? REGISTRY_CANDIDATES.find(candidate => fs.existsSync(candidate)) : null);
+    const registryPath = argv[1] ?? REGISTRY_CANDIDATES.find(candidate => fs.existsSync(candidate));
     const sourced = Number(Boolean(inputFile)) + Number(Boolean(reference));
-    if (!['explore', 'plan'].includes(mode) || !registryPath || argv.length > 2 || sourced !== 1 || (mode === 'plan' && (!inputFile || !dir))
-      || (!dir && !harness)) {
-      throw Object.assign(new Error('Usage: node issue-import.js explore --reference <url> --harness <claude|opencode> | explore|plan <registry.json> --input-file <path> --dir <transfer-dir> [--cwd <project-root>]'), { reason: 'usage' });
+    if (!['explore', 'plan'].includes(mode) || !registryPath || argv.length > 2 || sourced !== 1 || (inputFile && !dir) || (!dir && !harness)) {
+      throw Object.assign(new Error('Usage: node issue-import.js explore|plan --reference <url> --harness <claude|opencode> | explore|plan <registry.json> --input-file <path> --dir <transfer-dir> [--cwd <project-root>]'), { reason: 'usage' });
     }
     if (dir && !fs.statSync(dir).isDirectory()) throw Object.assign(new Error(`--dir is not a directory: ${dir}`), { reason: 'usage' });
     const request = reference ? parseRequest(JSON.stringify({ reference })) : parseRequest(fs.readFileSync(inputFile, 'utf8'));
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
-    // Explore opens its own transfer directory only once an issue was read, so no other outcome leaves one behind.
+    // The tool opens its own transfer directory only once an issue was read and has text to store.
     const context = { ...io, dir, openDir: () => { openedDir = transfer.open(harness).dir; return openedDir; }, cwd: cwd || io.cwd || process.cwd() };
     const result = mode === 'explore' ? await explore(request, registry, context) : await plan(request, registry, context);
-    process.stdout.write(`${JSON.stringify(result)}\n`);
-    return ['imported', 'composed'].includes(result.status) ? 0 : 1;
+    const succeeded = ['imported', 'composed'].includes(result.status);
+    if (!succeeded) removeOpened();
+    process.stdout.write(`${JSON.stringify(withDisplay(mode, result))}\n`);
+    return succeeded ? 0 : 1;
   } catch (error) {
-    // A directory this call opened holds no usable import after a failure: remove it, so a retry leaves nothing behind.
-    if (openedDir) fs.rmSync(openedDir, { recursive: true, force: true });
+    removeOpened();
     // Explore treats a failure of the tool itself like a detection that could not run: one retry-or-continue question.
     const status = mode === 'explore' ? 'detect-failed' : 'error';
-    process.stdout.write(`${JSON.stringify({ status, reason: error.reason || 'retrieval-failed', message: error.message })}\n`);
+    process.stdout.write(`${JSON.stringify(withDisplay(mode, { status, reason: error.reason || 'retrieval-failed', message: error.message }))}\n`);
     return 2;
   }
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { main, explore, plan, splitParts, parseRequest, USAGE, PART_LIMIT, REGISTRY_CANDIDATES };
+module.exports = { main, explore, plan, displayLines, splitParts, parseRequest, USAGE, PART_LIMIT, REGISTRY_CANDIDATES };

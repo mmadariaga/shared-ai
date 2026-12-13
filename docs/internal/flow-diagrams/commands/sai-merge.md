@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 110.1k; with every on-demand file: 175.7k. |
+| Size | Always loaded: 110.0k; with every on-demand file: 175.6k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -32,7 +32,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name merge, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["merge/coordinator.md (35.3k) › § Start"]
+    subgraph ST["merge/coordinator.md (35.2k) › § Start"]
         S1{"1. Parse arguments<br/>[&lt;branch&gt;] [--rebase or --squash]"}
         S1 -->|"second branch, unknown option"| E1["Cannot start /sai-merge: … Usage: … (end)"]
         S1 --> S2>"2. merge.js preflight"]
@@ -66,11 +66,11 @@ picker the method is a merge and no autostash is asked.
 
 ## 2. A conflict stop
 
-**Prompts:** Always loaded: 39.8k; with every on-demand file: 42.4k.
+**Prompts:** Always loaded: 39.7k; with every on-demand file: 42.3k.
 
 ```mermaid
 flowchart TD
-    subgraph CS["merge/coordinator.md (35.3k) › § A conflict stop"]
+    subgraph CS["merge/coordinator.md (35.2k) › § A conflict stop"]
         C1>"1. Capture<br/>stop event · merge.js conflicts --record stop-{n}.json"]
         C1 --> C2{"2. Shortcut<br/>stage 3 already contained in stage 2?<br/>(safety check + commit and line indicators)"}
         C2 -->|yes| SC>"git checkout --ours · resolution --phase materialized --partial<br/>stop-{n}-shortcuts.md · git add"]
@@ -112,11 +112,11 @@ several, all with the same worker.
 
 ## 3. Final
 
-**Prompts:** Always loaded: 50.6k; with every on-demand file: 50.6k.
+**Prompts:** Always loaded: 50.5k; with every on-demand file: 50.5k.
 
 ```mermaid
 flowchart TD
-    subgraph FN["merge/coordinator.md (35.3k) › § Final"]
+    subgraph FN["merge/coordinator.md (35.2k) › § Final"]
         F1>"1. Final-tree review<br/>diff vs source over every touched file ·<br/>merge.js duplicates → final-review.md"]
         F1 -->|findings| FC["🔗 Active step: final-correction → sai-merge-worker<br/>merge.js correction → resolve with the snapshot"]
         FC --> F1
@@ -149,7 +149,7 @@ suite. On a rebase the corrections go into one extra local commit.
 
 ## 4. Run state, resuming, and close
 
-**Prompts:** Always loaded: 35.3k; with every on-demand file: 35.3k.
+**Prompts:** Always loaded: 35.2k; with every on-demand file: 35.2k.
 
 ```mermaid
 stateDiagram-v2
@@ -164,7 +164,7 @@ stateDiagram-v2
     escalated --> escalated: close outcome=escalated (dismissed)
     completed --> [*]
     stopped --> [*]
-    note right of running: merge/coordinator.md (35.3k) § Run state · § Resuming
+    note right of running: merge/coordinator.md (35.2k) § Run state · § Resuming
 ```
 
 **§ Resuming:** after a compaction, or when Start finds this branch's run in
@@ -200,15 +200,15 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.1k; with every on-demand file: 175.7k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.0k; with every on-demand file: 175.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.7k chars
+graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.6k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
-  sai/commands/merge/coordinator.md  (35.3k)
+  sai/commands/merge/coordinator.md  (35.2k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -237,7 +237,7 @@ flowchart LR
     N0["commands/sai-merge.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/merge/coordinator.md (35.3k)<br/>merge card"]
+        N2["commands/merge/coordinator.md (35.2k)<br/>merge card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]

@@ -105,14 +105,14 @@ An obstacle (a failing check, a report that does not validate or cannot be read,
 - **WHEN** a spec worker's report fails validation, the coordinator returns the validator's errors to it, and its next report fails validation too
 - **THEN** the coordinator replaces the worker with a new one whose first task message opens with the recorded `--report-dir` line, and both reports count as attempts of the `report-{k}` obstacle
 
-### Requirement: An interrupted plan run resumes from the store or the disk
+### Requirement: An interrupted plan run is taken up, and every invocation runs every segment
 
-When opening the run finds a `running` or `escalated` stage whose directory lies inside the SAI temp root, the coordinator SHALL resume: it SHALL emit `status`, read the referenced files, compare them with the artifacts on disk and `git log`, and continue at the first segment whose artifacts are not complete, with the disk winning over the store. A new worker created on resume SHALL receive the ready handshake and a hand-over file and spend no attempt. Without the store, the coordinator SHALL rebuild progress from the artifacts on disk and `git log` and start the run state fresh with every counter at zero. A run started under an earlier session key SHALL NOT resume.
+When a context compaction interrupts one invocation, the coordinator SHALL emit `status`, read the referenced files, compare them with the artifacts on disk and `git log`, and continue at the segment the run state names, or at the plan stage. When opening the run of a new invocation finds a `running` or `escalated` stage whose directory lies inside the SAI temp root, the coordinator SHALL keep that run's directory, `base.txt`, recorded baseline, temporary commits, records, and answers, and SHALL run every segment again from the spec segment; `segment-start` in `plan-run@1` SHALL clear the completion of that segment and of every later one and the `expert_checkpoint`, so stale progress never skips revised work. A new worker created on resume SHALL receive the ready handshake and a hand-over file, start from the artifacts on disk, and spend no attempt. Without the store, the coordinator SHALL start the run state fresh with every counter at zero. A run started under an earlier session key SHALL NOT resume.
 
-#### Scenario: resume without the store rebuilds from the disk
+#### Scenario: a new invocation on an interrupted run revises both segments
 
-- **WHEN** the run store of an interrupted plan run is gone and the change has a complete `proposal.md` and specs
-- **THEN** the coordinator treats the spec segment as done and continues at the design segment with fresh counters
+- **WHEN** a new `/sai-plan {name}` finds the run of an earlier invocation interrupted after its spec segment completed
+- **THEN** it keeps that run's base and answers, and runs the spec segment, the design segment, and the plan stage again
 
 ### Requirement: The plan run persists nothing beyond its artifacts and commits
 
@@ -193,11 +193,6 @@ Research the spec worker already did SHALL reach the design segment of the same 
 
 - **WHEN** a `research_files` reference is missing, has a different hash, or its research directory is gone before the design brief
 - **THEN** the coordinator leaves it out of the design brief, the closing report carries one `Research hand-over:` line, and the run continues
-
-#### Scenario: specs already on disk leave nothing to inherit
-
-- **WHEN** `/sai-plan` starts with `proposal.md` and `specs/` already on disk, so the spec segment counts as done
-- **THEN** there is no spec report and no `research-files.json`, and design researches as it does alone with no warning
 
 #### Scenario: an interrupted run resumes the hand-over
 

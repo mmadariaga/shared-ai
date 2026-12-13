@@ -13,7 +13,7 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 191826, opencode: 193518 }],
+  ['build/coordinator.md', null, { claude: 191214, opencode: 192906 }],
   ['implement/coordinator.md', null, { claude: 167209, opencode: 168901 }],
   ['review/coordinator.md', null, { claude: 95707, opencode: 97412 }],
   ['explore/direct-build-coordinator.md', null, { claude: 105693, opencode: 109117 }],
@@ -182,7 +182,7 @@ for (const harness of ['claude', 'opencode']) {
     const installed = project(harness, cwd);
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 31572, `wrapper loads ${total} characters`);
+      assert.equal(total, 31302, `wrapper loads ${total} characters`);
       for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 28.9k; with every on-demand file: 37.1k. |
+| Size | Always loaded: 28.7k; with every on-demand file: 36.9k. |
 | Wrappers | `commands/claude/sai-status.md`, `commands/opencode/sai-status.md` |
 | Card | `sai/commands/status/body.md` (only this command loads it) |
 | Satellite | `sai/policies/status-picker.md` (only this command fetches it) |
@@ -21,7 +21,7 @@ everything, and the session prints its text.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 8.4k; with every on-demand file: 8.4k.
+**Prompts:** Always loaded: 8.2k; with every on-demand file: 8.2k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name status, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> B
-    subgraph BD["status/body.md (1.8k)"]
+    subgraph BD["status/body.md (1.6k)"]
         B["¶ Chat language"]
     end
     B --> R
@@ -47,7 +47,7 @@ flowchart TD
     end
     NAME --> PN
     BULK --> BK
-    subgraph RN["status/body.md (1.8k) › § Run the status tool"]
+    subgraph RN["status/body.md (1.6k) › § Run the status tool"]
         PN>"Panel mode<br/>status.js panel &lt;name&gt; --json → print panel"]
         BK>"Bulk mode<br/>status.js bulk --json → print table"]
     end
@@ -63,15 +63,15 @@ Escalate to the user (`Fetch?`).
 
 ## Load tree
 
-Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 28.9k; with every on-demand file: 37.1k.
+Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 28.7k; with every on-demand file: 36.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 37.4k chars
+graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 37.2k chars
 commands/sai-status.md  (0.5k)
   [skill] fetch
-  sai/commands/status/body.md  (1.8k)
+  sai/commands/status/body.md  (1.6k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.0k)
     sai/policies/status-picker.md  (6.0k)
@@ -88,7 +88,7 @@ flowchart LR
     N0["commands/sai-status.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/status/body.md (1.8k)<br/>status card"]
+        N2["commands/status/body.md (1.6k)<br/>status card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N5["policies/status-picker.md (6.0k)<br/>change name or See all"]
