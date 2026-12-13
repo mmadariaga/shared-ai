@@ -294,7 +294,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 38.6k; with every on-demand file: 52.6k.
+**Prompts:** Always loaded: 30.8k; with every on-demand file: 44.8k.
 
 ```mermaid
 flowchart TD
@@ -325,7 +325,7 @@ flowchart TD
         REC --> RC[("explore-slice@1 intent=route-choice")]
         RC --> RST["<b>§ Route start</b><br/>§ Terminal close without the chain retirement"]
         RST --> DB[("explore-slice@1 intent=direct-build")]
-        DB --> SEL[["🔗 steps/pipeline-direct-build.md (10.2k) (0k) (section 7)"]]
+        DB --> SEL[["🔗 steps/pipeline-direct-build.md (2.5k) (0k) (section 7)"]]
         PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · transfer.js close · retire chain"]
         MN --> TC
     end
@@ -401,7 +401,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 104.7k; with every on-demand file: 104.7k.
+**Prompts:** Always loaded: 96.9k; with every on-demand file: 96.9k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -409,7 +409,7 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> idle
-    idle --> waiting: recordedList (documents emitted)
+    idle --> waiting: document emit
     waiting --> build_implement: route-choice + direct-build
     build_implement --> backfill: complete
     backfill --> archive: complete
@@ -425,16 +425,16 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    subgraph PDB["steps/pipeline-direct-build.md (10.2k)"]
-        OSS["<b>¶ Ordered slice selection</b><br/>run.active"] --> DSP["<b>¶ Dispatch</b><br/>block --export"]
-        DSP --> SME[("<b>¶ Slice-machine emits</b><br/>intent=auto-continue")]
-        SME --> CARD[["🔗 direct-build-coordinator.md (66.1k)"]]
-        CARD --> TR["<b>¶ Terminal report</b>"]
-        TR --> SSC{"<b>¶ Successful slice completion transition</b><br/>archive complete: continuation?"}
-        SSC -->|auto_continue| SME
+    subgraph PDB["steps/pipeline-direct-build.md (2.5k)"]
+        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (66.1k)"]]
+        CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
+        SME --> CARD
+        CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]
+        CARD -->|clean: § Close, after final commit and publication| SSC{"<b>¶ Slice transition</b><br/>archive complete: continuation?"}
+        SSC -->|auto_continue| AC[("intent=auto-continue")]
+        AC --> DSP
         SSC -->|set_complete| EXH["No selector: terminal report and navigation once"]
         SSC -->|route_choice| PICK[["route-selector.md (28.4k) (0k) § Shared batch"]]
-        TR -->|not clean| PARK[("intent=fail → parked")]
     end
 ```
 
