@@ -54,7 +54,7 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(plan, /## Publication answer/);
   assert.ok(plan.indexOf('## Publication answer') < plan.indexOf('## Segments'));
   // E2: argument, run state, setting, question, in that order.
-  const order = ['`--publish [yes|no|draft]` argument', 'recorded in the run state', '`pr.publishAfterRun` setting', 'The question below'].map(text => plan.indexOf(text));
+  const order = ['The `publish` value of Start step 2', 'recorded in the run state', '`pr.publishAfterRun` setting', 'The question below'].map(text => plan.indexOf(text));
   assert.ok(order.every(position => position > 0) && order.every((position, index) => !index || position > order[index - 1]));
   assert.match(plan, /Resolve it once, after the input checks have passed/);
   assert.match(plan, /before the first worker is created, so a run that ends at those checks asks nothing/);
@@ -68,15 +68,15 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(plan, /replacing `\{build_publish\}` with the flag § Build hint resolved/);
   assert.match(plan, /``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\} \{build_publish\}` in a new chat when ready\.``/);
   assert.match(plan, /This literal closes the planning report, not the command interaction/);
-  assert.match(plan, /Take `--publish` out of `arguments_value` and keep its value/);
-  assert.match(plan, /Cannot start \/sai-plan: --publish takes yes, no or draft\./);
+  assert.match(plan, /node <tool-path> plan -- <arguments>/);
+  assert.match(fs.readFileSync('sai/tools/invocation.js', 'utf8'), /Cannot start \/sai-\$\{command\}: --publish takes yes, no or draft\./);
   assert.ok(plan.indexOf('**Telemetry.**') < plan.indexOf('**Publication.**') && plan.indexOf('**Publication.**') < plan.indexOf('Close the run per the cycle'));
   assert.doesNotMatch(plan, /end with exactly ``Plan done/);
   assert.doesNotMatch(plan, /--build-publish|Plan route|Subagent mode|sai-plan-coordinator/);
   assert.equal(fs.existsSync('sai/commands/explore/steps/pipeline-plan-unattended.md'), false);
   for (const phase of ['spec', 'design']) assert.doesNotMatch(fs.readFileSync(`sai/commands/${phase}/coordinator.md`, 'utf8'), /Publish a draft PR\/MR|publication answer/);
   const claude = fs.readFileSync('commands/claude/sai-plan.md', 'utf8');
-  assert.match(claude, /^argument-hint: .*\[--publish \[yes\|no\|draft\]\] \[--expert \[no\|auto\|ask\]\]"$/m);
+  assert.match(claude, /^argument-hint: .*\[--publish \[yes\|no\|draft\]\] \[--expert \[no\|auto\|ask\]\]/m);
   assert.doesNotMatch(fs.readFileSync('commands/opencode/sai-plan.md', 'utf8'), /^argument-hint:/m);
 });
 test('I6: the publication continuation is unattended and asks neither the inclusion nor the remote question', () => {

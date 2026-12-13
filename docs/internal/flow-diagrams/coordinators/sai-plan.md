@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 108.3k; with every on-demand file: 255.8k. |
+| Size | Always loaded: 109.9k; with every on-demand file: 253.1k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -13,19 +13,20 @@
 
 ## Role
 
-Turns one change document into the full plan of a change with no human in the
-loop: `proposal.md` and `specs/` (spec segment), then `design.md`, `tasks.md`,
+Turns the input of one invocation (a change document, an issue URL, or a change
+name, each with optional feedback) into the full plan of a change with no human
+in the loop, always on one path: `proposal.md` and `specs/` (spec segment), then `design.md`, `tasks.md`,
 the interface stubs and the failing plan tests (design segment). The plan stage
 then reviews the whole plan once and squashes it into one local commit. A human
 is needed only for force majeure.
 
 ## 1. Modes
 
-**Prompts:** Always loaded: 20.9k; with every on-demand file: 20.9k.
+**Prompts:** Always loaded: 22.1k; with every on-demand file: 22.1k.
 
 ```mermaid
 flowchart TD
-    subgraph SM["coordinator.md (20.9k)"]
+    subgraph SM["coordinator.md (22.1k)"]
         IN["Invocation: arguments_value"] --> STD["🔗 Standalone /sai-plan<br/>(main session, may ask the user)"]
         STD --> START[["🔗 § Start (section 2)"]]
     end
@@ -37,27 +38,25 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 20.9k; with every on-demand file: 27.4k.
+**Prompts:** Always loaded: 22.1k; with every on-demand file: 25.9k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (20.9k) › § Start"]
+    subgraph ST["coordinator.md (22.1k) › § Start"]
         CL0["¶ Chat language"]
-        CL0 --> S1["1. Take --publish,<br/>--expert"]
-        S1 --> S2{"2. Exactly one https URL?"}
-        S2 -.->|yes| II[["issue-import.md (6.4k)<br/>imports a Ready-to-propose issue as a document"]]
-        S2 -->|no| S3
-        II --> S3{"3. What does openspec/changes/{name}/ hold?"}
-        S3 -->|"proposal + specs, or skip_specs"| DONE1["Spec segment counts as done"]
-        S3 -->|"nothing + document"| RUN1["Spec segment runs"]
-        S3 -->|"nothing + name / partial"| STOP["Cannot start … (end, nothing written)"]
-        DONE1 & RUN1 --> S4[("4. Open the run<br/>plan-{name}, run dir, base.txt")]
-        S4 --> S5["5. Start-up questions<br/>(standalone URL path only)"]
+        CL0 --> S1["1. Separate the input<br/>document · primary input · options · feedback"]
+        S1 --> S2>"2. Classify it<br/>invocation.js plan"]
+        S2 -->|"ok: false"| STOP["message (end, nothing written)"]
+        S2 -.->|"form: url"| II[["3. issue-import.md (3.8k)<br/>imports a Ready-to-propose issue as a document"]]
+        S2 -->|"pasted · reference · name"| S4
+        II --> S4["4. The run's input<br/>change name + document? + feedback? + existing artifacts"]
+        S4 --> S5O[("5. Open the run<br/>plan-{name}, run dir, base.txt, research dir, feedback.md")]
+        S5O --> S5["6. Start-up questions<br/>(standalone URL path only)"]
     end
     S5 --> ER
-    subgraph ANS["coordinator.md (20.9k)"]
-        ER{"§ Expert agent answer<br/>--expert → recorded → expert.plan → ask"}
-        ER --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun → ¶ The question"}
+    subgraph ANS["coordinator.md (22.1k)"]
+        ER{"§ Expert agent answer<br/>expert value → recorded → expert.plan → ask"}
+        ER --> PA{"§ Publication answer<br/>publish value → recorded → pr.publishAfterRun → ¶ The question"}
         PA --> REC[("plan-run@1 kind=publication")]
     end
     REC --> SEG[["🔗 § Segments (section 3)"]]
@@ -74,21 +73,20 @@ and nothing is asked.
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 20.9k; with every on-demand file: 50.0k.
+**Prompts:** Always loaded: 22.1k; with every on-demand file: 49.3k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (20.9k) › § Segments"]
-        G1{"1. Spec segment runs?"}
-        G1 -.->|yes| SPEC[["🔗 spec/coordinator.md (8.8k)"]]
-        G1 -->|counted as done| G2
-        SPEC -->|completed| G2["2. Design segment"]
+    subgraph SEGS["coordinator.md (22.1k) › § Segments"]
+        G1["1. Spec segment<br/>(every invocation; feedback.md to the worker)"]
+        G1 -.-> SPEC[["🔗 spec/coordinator.md (7.6k)"]]
+        SPEC -->|completed| G2["2. Design segment<br/>(the same feedback.md)"]
         SPEC -->|"failed, stopped, blocked"| SEND["Print its report, no closing line,<br/>no design segment"]
-        G2 -.-> DES[["🔗 design/coordinator.md (15.3k)"]]
+        G2 -.-> DES[["🔗 design/coordinator.md (14.7k)"]]
         DES --> G3["3. Plan stage"]
     end
     G3 --> T1
-    subgraph PS["coordinator.md (20.9k) › § Plan stage: one temporary commit and one expert agent"]
+    subgraph PS["coordinator.md (22.1k) › § Plan stage: one temporary commit and one expert agent"]
         T1["1. Temporary commit T1<br/>docs(plan): temporary commit of the plan"]
         T1 --> X{"2. Expert agent of the whole plan<br/>answer auto / ask?"}
         X -->|no| V
@@ -107,7 +105,7 @@ flowchart TD
         V -->|passes| FC["5. Final commit<br/>reset --soft base → docs(plan): add the plan for {name}"]
     end
     FC --> CL
-    subgraph CLOSE["coordinator.md (20.9k) › § Close"]
+    subgraph CLOSE["coordinator.md (22.1k) › § Close"]
         CL["¶ Telemetry"] --> BH["🔗 ¶ Build hint<br/>/sai-build {name} {build_publish}"]
         BH --> PUB{"¶ Publication<br/>answer = yes?"}
         PUB -.->|yes| PP[["🔗 plan/publication.md (5.0k) → to-pr § 5 (draft)"]]
@@ -120,7 +118,8 @@ flowchart TD
     class XR,REL,V,VX subagent
 ```
 
-Segments exchange only the artifacts on disk. The spec worker is disposed when
+Segments exchange only the artifacts on disk; both receive the same original
+feedback, and each worker applies what concerns its own artifacts. The spec worker is disposed when
 its segment closes; the design worker and the plan RED live until the plan stage
 closes, because the expert's feedback goes to the design worker.
 
@@ -133,13 +132,13 @@ closes, because the expert's feedback goes to the design worker.
 
 ## 4. Standalone segments
 
-**Prompts:** Always loaded: 45.1k; with every on-demand file: 45.1k.
+**Prompts:** Always loaded: 44.3k; with every on-demand file: 44.3k.
 
 ```mermaid
 sequenceDiagram
-    participant P as sai-plan (main session)<br/>plan/coordinator.md (20.9k)
-    participant S as spec segment<br/>spec/coordinator.md (8.8k)
-    participant D as design segment<br/>design/coordinator.md (15.3k)
+    participant P as sai-plan (main session)<br/>plan/coordinator.md (22.1k)
+    participant S as spec segment<br/>spec/coordinator.md (7.6k)
+    participant D as design segment<br/>design/coordinator.md (14.7k)
     P->>S: run (sai-1-spec-proposal-worker)
     S-->>P: artifacts on disk
     P->>D: run (sai-2-design-worker, sai-2-red-worker)
@@ -150,28 +149,28 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 108.3k; with every on-demand file: 255.8k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 109.9k; with every on-demand file: 253.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 23 conditional, 3 skills, 0 unresolved, 255.9k chars
-sai/commands/plan/coordinator.md  (20.9k)
+graph: 1 entries, 29 nodes, 23 conditional, 3 skills, 0 unresolved, 253.1k chars
+sai/commands/plan/coordinator.md  (22.1k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/cache-warming.md  (24.8k)
-  sai/commands/plan/cycle.md  (19.5k)
+  sai/commands/plan/cycle.md  (19.9k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/policies/chat-language.md  (3.0k)
-  ? sai/commands/plan/issue-import.md  (6.4k)
+  ? sai/commands/plan/issue-import.md  (3.8k)
     ? sai/policies/backlog-implementation-start.md  (11.5k)
-  ? sai/policies/expert.md  (10.4k)
+  ? sai/policies/expert.md  (10.5k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/worker-lifecycle.md  (17.1k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
-  ? sai/commands/spec/coordinator.md  (8.8k)
+  ? sai/commands/spec/coordinator.md  (7.6k)
     ? sai/policies/remember.md  (2.8k)
       ? [skill] token-efficient-languages
     ? [skill] safe-operations
@@ -183,7 +182,7 @@ sai/commands/plan/coordinator.md  (20.9k)
       ? sai/policies/block-hygiene-judgment.md  (3.4k)
         ? sai/policies/stage-machine-documents.md  (4.3k)
     ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
-  ? sai/commands/design/coordinator.md  (15.3k)
+  ? sai/commands/design/coordinator.md  (14.7k)
     ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
     ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
   ? sai/policies/change-telemetry.md  (15.0k)
@@ -192,25 +191,25 @@ sai/commands/plan/coordinator.md  (20.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/coordinator.md (20.9k)<br/>plan card"]
+    N0["commands/plan/coordinator.md (22.1k)<br/>plan card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N4["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
-        N5["🔗 commands/plan/cycle.md (19.5k)<br/>segment cycle"]
+        N5["🔗 commands/plan/cycle.md (19.9k)<br/>segment cycle"]
         N6["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N7["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N8["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N9["commands/plan/issue-import.md (6.4k)<br/>issue URL import"]
+        N9["commands/plan/issue-import.md (3.8k)<br/>issue URL import"]
         N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
-        N11["policies/expert.md (10.4k)<br/>expert checkpoint"]
+        N11["policies/expert.md (10.5k)<br/>expert checkpoint"]
         N12["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N13["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
         N14["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N15["🔗 commands/spec/coordinator.md (8.8k)<br/>spec segment"]
+        N15["🔗 commands/spec/coordinator.md (7.6k)<br/>spec segment"]
         N16["policies/remember.md (2.8k)<br/>standing session rules"]
         N17["🔗 token-efficient-languages skill"]
         N18["🔗 safe-operations skill"]
@@ -222,7 +221,7 @@ flowchart LR
         N24["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N25["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N26["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N27["🔗 commands/design/coordinator.md (15.3k)<br/>design segment"]
+        N27["🔗 commands/design/coordinator.md (14.7k)<br/>design segment"]
         N28["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N29["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
         N30["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]

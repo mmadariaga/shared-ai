@@ -12,7 +12,7 @@ Fetch `@sai/policies/incremental-review.md`
 Fetch `@sai/policies/test-execution.md` and follow it for every run and classification of project tests.
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every merge worker report.
 
-You are the driver of the run. The invocation carries one string, `arguments_value`: `[<branch>] [--rebase|--squash]`. Where `remember.md` and `incremental-review.md` say to dispatch a `budget-explorer`, you do that lookup yourself: the only subagent of this run is the merge worker. You write in the chat language, read once with `project-settings.js get explore.chatPublicLanguage` before Start step 1 (Fetch `@sai/policies/chat-language.md` and apply it).
+You are the driver of the run. The invocation carries one string, `arguments_value`: `[<branch>] [--rebase|--squash]`. Where `remember.md` and `incremental-review.md` say to dispatch a `budget-explorer`, you do that lookup yourself: the only subagent of this run is the merge worker. You write in the chat language: before Start step 1, Fetch `@sai/policies/chat-language.md` and apply it.
 
 Resolve `merge.js`, `test-select.js`, `project-settings.js`, `temp-root.js`, `transfer.js`, `worker-report-validator.js`, `review-delta.js`, and the `sai-state` CLI per `tool-resolution.md`. Fetch `@sai/commands/merge/mechanics.md` for what each `merge.js` call gives.
 

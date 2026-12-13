@@ -35,7 +35,8 @@ test('the card verifies the stored document with verify-file and ends before any
   const card = read(CARD);
   assert.match(card, /change-document\.js/);
   assert.match(card, /`verify-file --document-file <path> --document-hash <hash>`/);
-  assert.match(card, /Cannot start \/sai-direct-build: pass --document-file <path> and --document-hash <sha256>/);
+  assert.match(card, /node <tool-path> direct-build -- <arguments>/);
+  assert.match(read('sai/tools/invocation.js'), /Cannot start \/sai-direct-build: pass --document-file <path> and --document-hash <sha256>/);
   assert.match(card, /Cannot start \/sai-direct-build: the document file does not verify against --document-hash \(\{problem\}\)\./);
   assert.match(card, /write nothing, and dispatch nothing/);
 });
@@ -58,8 +59,8 @@ test('the card follows the explore Direct Build card as its run and keeps its si
 test('the standalone card resolves the expert agent answer at Start and asks only when nothing else answers', () => {
   const card = read(CARD);
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
-  assert.match(start, /The argument wins over the `expert\.build` setting; Start step 5 resolves the answer/);
-  assert.match(start, /the `--expert` value of step 1, else the `expert\.build` setting[\s\S]*?else Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
+  assert.match(start, /the argument wins over the `expert\.build` setting; Start step 5 resolves the answer/);
+  assert.match(start, /the `expert` value of step 2, else the `expert\.build` setting[\s\S]*?else Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
   assert.match(start, /Keep the answer in the conversation, because this command has no store/);
   assert.ok(start.indexOf('Read the change name') < start.indexOf('Resolve the expert agent answer'),
     'the answer is resolved after the document hash and Change name checks');

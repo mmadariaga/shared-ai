@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 34.6k; with every on-demand file: 47.8k. |
+| Size | Always loaded: 35.6k; with every on-demand file: 48.8k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -17,15 +17,15 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
-**Prompts:** Always loaded: 21.0k; with every on-demand file: 21.0k.
+**Prompts:** Always loaded: 21.9k; with every on-demand file: 21.9k.
 
 ```mermaid
 flowchart TD
-    subgraph WC["plan/worker-common.md (5.4k) › § Lifetime / § Messages"]
+    subgraph WC["plan/worker-common.md (5.5k) › § Lifetime / § Messages"]
         R["First dispatch: return event: ready"] --> M["Task: --report-dir · Active step pointer · brief"]
     end
     M --> IN
-    subgraph SW["spec/worker.md (6.9k)"]
+    subgraph SW["spec/worker.md (7.8k)"]
         IN{"§ Intake (spec-intake)<br/>mode?"}
         IN -->|Creation| CR["document_file = only input<br/>¶ No-specs declaration → proposal only, skip_specs: true"]
         IN -->|Refinement| RF["Existing artifacts + feedback file"]
@@ -33,7 +33,7 @@ flowchart TD
     end
     OR --> RS
     subgraph STEPS["spec/steps/*.md (one per pointer)"]
-        RS["🔗 research.md (1.8k)<br/>§ Research guide → budget-explorer"] --> PR["steps/proposal.md (1.9k)"]
+        RS["🔗 research.md (1.7k)<br/>§ Research guide → budget-explorer"] --> PR["steps/proposal.md (1.8k)"]
         PR --> SP["specs.md (2.3k)<br/>§ Exact values in scenarios"]
         SP --> VA["validation.md (2.8k)<br/>§ Cited-path gate · § Completion"]
     end
@@ -62,14 +62,14 @@ plus `research_files` on `completed`.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 34.6k; with every on-demand file: 47.8k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 35.6k; with every on-demand file: 48.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 47.7k chars
-sai/commands/spec/worker.md  (6.9k)
-  sai/commands/plan/worker-common.md  (5.4k)
+graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 48.7k chars
+sai/commands/spec/worker.md  (7.8k)
+  sai/commands/plan/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-author.md  (2.6k)
@@ -86,9 +86,9 @@ sai/commands/spec/worker.md  (6.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/spec/worker.md (6.9k)"]
+    N0["commands/spec/worker.md (7.8k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (5.4k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (5.5k)<br/>plan worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
