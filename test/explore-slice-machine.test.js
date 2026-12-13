@@ -402,12 +402,16 @@ test('route-selector reads the machine rejections from --help and leaves an unma
   assert.doesNotMatch(selector, /maps to neither route option is treated as \*\*Manual\*\*/i);
 });
 
-// The run view with its defaults: no answers, no withhold, no route request, no running slice.
+// The run view with its defaults: no answers, no withhold, no route request, no
+// running slice. `pending_other` defaults to the pending names other than the
+// active one, and `publish_pr_as_draft` to false.
 function runView(fields) {
-  return Object.assign({
+  const view = Object.assign({
     publication: '', withheld: false, branch_strategy: '', continuation: '', route_requested: false,
-    set: [], active: null, pending: [], moves: [],
+    set: [], active: null, pending: [], pending_other: 0, publish_pr_as_draft: false, moves: [],
   }, fields);
+  if (!('pending_other' in fields)) view.pending_other = view.pending.filter((name) => name !== view.active).length;
+  return view;
 }
 
 function finishDirectBuild(state) {
@@ -535,6 +539,62 @@ test('the set-wide branch strategy is recorded once, read back, and cleared with
   const replaced = slice.transition(state, { recordedList: ['d'] });
   assert.equal(replaced.state.branchStrategy, '');
   assert.deepEqual(replaced.run.pending, ['d']);
+});
+
+test('the run view derives publish_pr_as_draft and pending_other from the branch strategy and the other pending slices', () => {
+  const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b', 'c'] }).state;
+  const running = (strategy) => {
+    let state = strategy ? slice.transition(recorded, { intent: 'branch-strategy', value: strategy }).state : recorded;
+    state = slice.transition(state, { intent: 'route-choice' }).state;
+    return slice.transition(state, { intent: 'direct-build' }).state;
+  };
+
+  // No recorded strategy: never draft, whatever is pending.
+  const unanswered = slice.transition(recorded, { intent: 'publication' });
+  assert.equal(unanswered.run.pending_other, 3, 'no active slice: every pending slice counts');
+  assert.equal(unanswered.run.publish_pr_as_draft, false);
+  assert.equal(slice.project(running('')).run.publish_pr_as_draft, false);
+
+  for (const strategy of ['shared', 'none']) {
+    const read = slice.transition(running(strategy), { intent: 'publication' });
+    assert.equal(read.rejected, undefined);
+    assert.equal(read.run.active, 'a');
+    assert.equal(read.run.pending_other, 2);
+    assert.equal(read.run.publish_pr_as_draft, true, strategy + ' with other pending slices drafts');
+    assert.deepEqual(read.state, running(strategy), 'the publication read records nothing');
+  }
+
+  const perSlice = slice.transition(running('per-slice'), { intent: 'publication' }).run;
+  assert.equal(perSlice.pending_other, 2);
+  assert.equal(perSlice.publish_pr_as_draft, false, 'per-slice never drafts');
+
+  // The last slice of a shared set: only the active one is pending.
+  let state = running('shared');
+  for (let i = 0; i < 2; i++) {
+    state = finishDirectBuild(state);
+    state = slice.transition(state, { intent: 'route-choice' }).state;
+    state = slice.transition(state, { intent: 'direct-build' }).state;
+  }
+  const last = slice.transition(state, { intent: 'publication' }).run;
+  assert.equal(last.active, 'c');
+  assert.deepEqual(last.pending, ['c']);
+  assert.equal(last.pending_other, 0);
+  assert.equal(last.publish_pr_as_draft, false, 'only the active slice is pending');
+
+  // A single-slice set never drafts, even with a none strategy.
+  let single = slice.transition(slice.initialState, { recordedList: ['solo'] }).state;
+  single = slice.transition(single, { intent: 'branch-strategy', value: 'none' }).state;
+  single = slice.transition(single, { intent: 'route-choice' }).state;
+  single = slice.transition(single, { intent: 'direct-build' }).state;
+  const solo = slice.project(single).run;
+  assert.equal(solo.pending_other, 0);
+  assert.equal(solo.publish_pr_as_draft, false);
+
+  // A parked slice leaves no active one: every pending slice counts as other.
+  const parked = slice.transition(running('shared'), { intent: 'fail' });
+  assert.equal(parked.run.active, null);
+  assert.equal(parked.run.pending_other, 3);
+  assert.equal(parked.run.publish_pr_as_draft, true);
 });
 
 test('a stored state that predates the publication field reads as unanswered', () => {

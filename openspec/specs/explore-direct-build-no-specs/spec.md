@@ -7,14 +7,14 @@ TBD
 
 ### Requirement: Direct Build no-specs profile runs only viability steps
 
-The Direct Build `--no-specs` profile SHALL be dispatched only from inside the POC lane, the conditional stage between `Explore change` and `Review edge cases`. Its envelope SHALL open with the line `--direct-build --no-specs` followed by the line `--work-root <path>`, carrying the path of the POC isolation worktree the lane recorded at creation, and SHALL carry no block file or hash line. The implementer SHALL read and write only under that work root. It SHALL run only the implementer and functional fix loop (Steps 1 and 2) and SHALL return to the lane, which forms the verdict naming the winning agreed candidate or none. It SHALL NOT run backfill, spec review, ADR or DDR processing, artifact archive, or other Steps 3 through 8 behavior. It SHALL NOT create or modify anything under `openspec/`, create planning artifacts, or run mutating Git commands. The POC SHALL be a direct worker dispatch that emits nothing to `explore-slice@1` and bypasses the slice machine entirely, so the NO_PENDING_SLICE rejection SHALL NOT apply to it. Dirty implementation code is acceptable, and minimal tests or human observation provide the verdict authority. The implementer's `changed_files` union SHALL be returned to the lane for verdict assessment.
+The Direct Build `--no-specs` profile SHALL be dispatched only from inside the POC lane, the conditional stage between `Explore change` and `Review edge cases`. Its envelope SHALL open with the line `--direct-build --no-specs` followed by the line `--work-root <path>`, carrying the path of the POC isolation worktree the lane recorded at creation, and SHALL carry no block file or hash line. The implementer SHALL read and write only under that work root. It SHALL run only the implementer dispatch, with no step of the Direct Build coordinator card, and SHALL return to the lane, which forms the verdict naming the winning agreed candidate or none. It SHALL NOT run backfill, spec review, ADR or DDR processing, artifact archive, or any other step of the card. It SHALL NOT create or modify anything under `openspec/`, create planning artifacts, or run mutating Git commands. The POC SHALL be a direct worker dispatch that emits nothing to `explore-slice@1` and bypasses the slice machine entirely, so the NO_PENDING_SLICE rejection SHALL NOT apply to it. Dirty implementation code is acceptable, and minimal tests or human observation provide the verdict authority. The implementer's `changed_files` union SHALL be returned to the lane for verdict assessment.
 
-The profile SHALL be pinned: it SHALL NOT be offered by the crystallization-close route selector, SHALL NOT be reachable as the Plan or the Manual route, and SHALL NOT be altered by `--fast-track`, which SHALL neither add back a skipped step, nor remove one of Steps 1 and 2, nor auto-approve any of the lane's three stops. The POC's writes SHALL be confined to the lane's POC isolation, a dedicated sibling worktree on an exclusive branch, and SHALL be discarded only when the user confirms `Destroy the POC` at a lane exit; otherwise the worktree and branch SHALL be kept and their location reported. The prohibition on mutating Git commands SHALL bind the dispatched implementer only and SHALL NOT bind the lane's own creation and confirmed destruction of that isolation.
+The profile SHALL be pinned: it SHALL NOT be offered by the crystallization-close route selector, SHALL NOT be reachable as the Plan or the Manual route, and SHALL NOT be altered by `--fast-track`, which SHALL neither add back a skipped step, nor remove the implementer dispatch, nor auto-approve any of the lane's three stops. The POC's writes SHALL be confined to the lane's POC isolation, a dedicated sibling worktree on an exclusive branch, and SHALL be discarded only when the user confirms `Destroy the POC` at a lane exit; otherwise the worktree and branch SHALL be kept and their location reported. The prohibition on mutating Git commands SHALL bind the dispatched implementer only and SHALL NOT bind the lane's own creation and confirmed destruction of that isolation.
 
-#### Scenario: no-specs runs the implementer and fix loop
+#### Scenario: no-specs runs the implementer only
 
 - **WHEN** the user accepts the go/no-go and the candidate list is agreed
-- **THEN** Direct Build runs only the implementer and functional fix loop and returns its result to the POC lane
+- **THEN** the lane dispatches only the implementer and its result returns to the POC lane
 
 #### Scenario: no-specs skips artifact and archive work
 
@@ -28,13 +28,13 @@ The profile SHALL be pinned: it SHALL NOT be offered by the crystallization-clos
 
 #### Scenario: POC changes are returned for verdict assessment
 
-- **WHEN** the no-specs implementer and fix loop complete
+- **WHEN** the no-specs implementer completes
 - **THEN** their first-seen `changed_files` union is returned to the POC lane, which forms the `<Cn> wins` or `none` verdict
 
 #### Scenario: POC bypasses the slice machine
 
 - **WHEN** the POC lane dispatches the `--no-specs` POC
-- **THEN** the POC runs implementer plus fix loop only, with no slice-machine emit, no openspec writes, and no archive
+- **THEN** the POC runs the implementer only, with no slice-machine emit, no openspec writes, and no archive
 
 #### Scenario: the profile is never a route option
 
@@ -91,11 +91,11 @@ At Step 3 the Direct Build coordinator SHALL run `backfill-no-specs.js compose` 
 
 ### Requirement: No-specs drafts are validated without a correction round
 
-On the no-specs route the coordinator SHALL run `transfer.js verify` on both references, the read-only schema review of the draft content, and `validate-backfill-drafts.js validate`, and SHALL run no scenario-preservation check, no review round, and no correction request. A draft set that fails any of these checks SHALL be an obstacle of `step-4` that escalates under the obstacle-escalation policy and writes nothing to the repository. The validation reason `openspec-cli-unavailable` SHALL stay force majeure that escalates at once. When the drafts are accepted, the coordinator SHALL retain the accepted fingerprint and references in the run state, and the `Backfill` route item SHALL converge once the Step 6c expert checkpoint is handled.
+On the no-specs route the coordinator SHALL run `validate-backfill-drafts.js validate` on both references, which verifies them and checks the `.openspec.yaml` canonical form and the proposal structure, and SHALL run no scenario-preservation check, no review round, and no correction request. A draft set that fails any of these checks SHALL be an obstacle of `step-4` that escalates under the obstacle-escalation policy and writes nothing to the repository. The validation reason `openspec-cli-unavailable` SHALL stay force majeure that escalates at once. When the drafts are accepted, the coordinator SHALL retain the accepted fingerprint and references in the run state, and the `Backfill` route item SHALL converge once the Step 6c expert checkpoint is handled.
 
 #### Scenario: Accepted no-specs drafts converge Backfill
 
-- **WHEN** both generated drafts pass verification, the schema review, and `validate-backfill-drafts.js validate`
+- **WHEN** both generated drafts pass `validate-backfill-drafts.js validate`
 - **THEN** the coordinator keeps the fingerprint and references, the `Backfill` route item converges after the Step 6c review is handled, and no backfill execute order is sent at Step 6
 
 #### Scenario: Failed no-specs drafts escalate without correction

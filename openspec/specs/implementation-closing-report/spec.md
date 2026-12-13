@@ -49,22 +49,17 @@ A shared closing report SHALL start with exactly one English required literal: `
 
 ### Requirement: Outcome and actions precede execution details
 
-After its initial status, the report SHALL use this order: Terminology when applicable; What you need to know; the complete `Terminal functional review — pending human review` block when applicable; Next step; and Execution details as the last report section. What you need to know SHALL name the command and change, summarize the material outcome, and identify every relevant limitation and required action, including what was not checked and why, known pre-existing failures, and incidents affecting the outcome. A reader stopping before Execution details SHALL be able to identify the outcome, limitations, pending checks with their reasons, and the next required action.
+After its initial status, the report SHALL use this order: Terminology when applicable; What you need to know; Next step; and Execution details as the last report section. What you need to know SHALL name the command and change, summarize the material outcome, and identify every relevant limitation and required action, including what was not checked and why, known pre-existing failures, and incidents affecting the outcome. A reader stopping before Execution details SHALL be able to identify the outcome, limitations, pending checks with their reasons, and the next required action.
 
 #### Scenario: Diagnostics do not hide a relevant problem
 
 - **WHEN** technical evidence explains a verification limitation or incident affecting the outcome
 - **THEN** What you need to know summarizes that problem before the detailed evidence appears in Execution details
 
-#### Scenario: Complete human-review information is available
+#### Scenario: No functional review block exists
 
-- **WHEN** an actual terminal functional review produced pending fail or unverifiable checks
-- **THEN** the full held block lists every pending check, its reason, and the recommendation before Next step and Execution details rather than replacing the block with a count
-
-#### Scenario: No review findings exist
-
-- **WHEN** the functional review never ran or produced no pending checks
-- **THEN** the report omits the pending-human-review block and invents no findings
+- **WHEN** the report is rendered
+- **THEN** it carries no `Terminal functional review — pending human review` block, because the route runs no functional review
 
 ### Requirement: Reporting uses available evidence and preserves observed state
 

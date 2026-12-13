@@ -13,17 +13,21 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 191995, opencode: 193687 }],
-  ['implement/coordinator.md', null, { claude: 167378, opencode: 169070 }],
+  ['build/coordinator.md', null, { claude: 191826, opencode: 193518 }],
+  ['implement/coordinator.md', null, { claude: 167209, opencode: 168901 }],
   ['review/coordinator.md', null, { claude: 95707, opencode: 97412 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 166929, opencode: 170179 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 105693, opencode: 109117 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 50753, opencode: 50894 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 49915, opencode: 50056 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 53075, opencode: 53379 }],
   ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 66621, opencode: 66762 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 118480, opencode: 118673 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 93544, opencode: 93685 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 118724, opencode: 118917 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 92356, opencode: 92497 }],
 ];
+
+// Cards whose dispatcher warming sections come with the worker bindings they
+// fetch at first dispatch, not at start.
+const noWarmingAtStart = new Set(['explore/direct-build-coordinator.md']);
 
 function project(harness, cwd) {
   const config = path.join(cwd, fetch.HARNESSES[harness].local);
@@ -102,7 +106,7 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     sectionSize += lifecycle.slice(start + 1, end === -1 ? undefined : end).length;
   } else {
     visit(`sai/commands/${card}`);
-    if (!wrapperStart) {
+    if (!wrapperStart && !noWarmingAtStart.has(card)) {
       const cardText = loaded.get(`sai/commands/${card}`);
       assert.match(cardText, /Resolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
       sectionSize += terms.length + ['Begin', 'The switch', 'Warming diagnostic', 'Dispose'].reduce((sum, heading) => sum + section(heading).length, 0) + wakeAcknowledgement.length;
@@ -141,7 +145,7 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
     assert.equal(directives[0].conditional, true);
     assert.ok(fs.existsSync(path.join(root, 'sai/commands/explore', file)));
   }
-  for (const policy of ['backlog-implementation-start', 'issue-origin-preservation', 'backfill-draft-validation', 'obstacle-escalation', 'worker-lifecycle']) {
+  for (const policy of ['backlog-implementation-start', 'issue-origin-preservation', 'backfill-draft-validation', 'obstacle-escalation', 'implementation-closing-report']) {
     const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/policies/${policy}.md`);
     assert.ok(directives.length && directives.every(item => item.conditional), policy);
   }
@@ -149,18 +153,8 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
     assert.ok(fetch.parseDirectives(wrapper).every(item => item.subpath !== `sai/policies/${policy}.md` || item.conditional), policy);
   }
   assert.match(wrapper, /read only its § Change document \(Transport\)/);
-  const start = core.slice(core.indexOf('## Start'), core.indexOf('## Run state'));
-  const step = (from, to) => core.slice(core.indexOf(from), core.indexOf(to));
-  assert.match(start, /On `\{intent: resume-direct-build\}`, Fetch\? `@sai\/commands\/explore\/direct-build-resume\.md`/);
-  assert.match(start, /no ready is an obstacle; Fetch\? `@sai\/policies\/obstacle-escalation\.md`/);
-  assert.match(step('1. **Implement**', '2. **Functional review**'), /Fetch\? `@sai\/policies\/backlog-implementation-start\.md`/);
-  assert.doesNotMatch(step('2. **Functional review**', '2b. **Suite gate**'), /incremental-review/);
-  assert.match(step('3. **Sibling backfill preparation**', '4. **Spec review**'), /Fetch\? `@sai\/policies\/issue-origin-preservation\.md`/);
-  assert.match(step('4. **Spec review**', '5. **ADR/DDR pass**'), /Fetch\? `@sai\/policies\/backfill-draft-validation\.md`/);
-  const checkpoint = step('6c. **Expert agent**', '7. **Archive preparation**');
-  assert.match(checkpoint, /`no` runs nothing and records `skipped`\. Otherwise Fetch\? `@sai\/commands\/explore\/direct-build-expert\.md`/);
-  assert.match(core, /rare-branch fetch that does not resolve[\s\S]*force majeure[\s\S]*`fetch\.js` error[\s\S]*spend no attempt/);
-  assert.match(core, /load it again after compaction when it no longer is/);
+  // An unresolved conditional fetch is force majeure, with the fetch error shown.
+  assert.match(core.slice(core.indexOf('## Obstacles')), /Force majeure also covers:[^\n]*a `Fetch\?` that does not resolve \(show the `fetch\.js` error\)/);
 });
 
 test('transport side triggers preserve reporting and lazy dispatch', () => {
@@ -188,7 +182,7 @@ for (const harness of ['claude', 'opencode']) {
     const installed = project(harness, cwd);
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 28842, `wrapper loads ${total} characters`);
+      assert.equal(total, 31572, `wrapper loads ${total} characters`);
       for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }

@@ -48,7 +48,7 @@ The commit coverage rule SHALL live in harness-neutral route text and one shared
 
 ### Requirement: Resumption retains slice references and original commit authorization
 
-Same-conversation Direct Build resumption SHALL retain the initial `base_sha`, `slice_snapshot`, execute-order `order_snapshot`, validated execution order, execution state, and the original `direct_build_commit_authorized` state with its consumption evidence. Opening a fresh no-commit-guard window SHALL replace only its window-local baseline, not immutable slice references. Resumption SHALL neither renew a consumed order nor authorize another commit.
+Same-conversation Direct Build resumption SHALL retain the initial `base_sha`, `slice_snapshot`, execute-order `order_snapshot`, the in-flight order with its state, and the consumed commit grants with their evidence. Opening a fresh no-commit-guard window SHALL replace only its window-local baseline, not immutable slice references. Resumption SHALL neither renew a consumed order nor authorize another commit.
 
 #### Scenario: Human interruption opens a new guard window
 

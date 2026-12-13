@@ -18,7 +18,7 @@ const { DIRECT_BUILD_STEPS: ITEMS } = require('./explore-slice.js');
 
 const machineId = 'direct-build-run@1';
 
-const STEPS = Object.freeze(['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5', 'step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
+const STEPS = Object.freeze(['step-1', 'step-2b', 'step-3', 'step-4', 'step-5', 'step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
 const ITEM_FIRST_STEP = Object.freeze({ 'build-implement': 'step-1', backfill: 'step-3', archive: 'step-7' });
 const ORDERS = Object.freeze(['backfill-execute', 'archive-execute']);
 const ORDER_RESULTS = Object.freeze(['done', 'no-effect', 'uncertain']);
@@ -211,7 +211,7 @@ const machine = createRunMachine({
     events: [
       ['start {dir, change}', 'opens the run of one slice; dir is the run directory'],
       ['resume {change}', 'reopens the parked run of that slice (stopped, escalated, or running)'],
-      ['step {step}', 'the pending step: step-1, step-2, step-2b, step-3 … step-6, step-6c, step-6d, step-7, step-8'],
+      ['step {step}', 'the pending step: step-1, step-2b, step-3 … step-6, step-6c, step-6d, step-7, step-8'],
       ['field {field, value}', 'field: base_sha | slice_snapshot | route (no-specs | worker) | temp_head | squash_from | full_suite_tree | fix_rounds | verify_rounds | gate_rounds'],
       ['checkpoint {item}', 'the state a route item needs on entry is stored; item: build-implement | backfill | archive; later items lose their checkpoint. Refused with `missing` while that state is incomplete'],
       ['order {order, snapshot}', 'an execute order (backfill-execute | archive-execute) is about to be sent, with its No-effect check reference; its effect is uncertain until order-result'],

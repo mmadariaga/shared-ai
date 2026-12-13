@@ -18,7 +18,9 @@ test('backfill and both Direct Build validators allow origin independently of in
   assert.match(instruction, /independent of usable intent/);
   for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
     const content = read(file);
-    assert.match(content, /optional validated `backlog_origin`/);
+    // The `.openspec.yaml` canonical form (backlog_origin with or without prior_intent) is checked by
+    // `validate-backfill-drafts.js validate`, which test/validate-backfill-drafts.test.js covers.
+    assert.match(content, /backfill-draft-validation\.md/);
     assert.match(content, /issue-origin-preservation\.md/);
   }
 });
