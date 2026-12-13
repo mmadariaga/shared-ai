@@ -387,11 +387,11 @@ sequenceDiagram
     participant E as explore session<br/>steps/route-selector.md (28.4k) (0k) § Plan hand-off
     participant U as user
     Note over E: export the first pending slice, run change-document.js plan-handoff
-    alt usable: true
+    alt form: url
         E->>U: /sai-plan <url>
-    else usable: false
+    else form: placeholder
         E->>U: /sai-plan + intro placeholder (...)
-        Note over U: replace the entire placeholder with the complete<br/>matching document from crystallization
+        Note over U: replace the entire placeholder with the latest<br/>complete version of the slice, expert amendments included
     end
     E->>E: § Terminal close, end
     U->>U: run /sai-plan in another chat
