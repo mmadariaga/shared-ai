@@ -48,7 +48,7 @@ An already-loaded follow path SHALL not be re-fetched. The hint SHALL carry the 
 
 ### Requirement: Session lifecycle with parked machine and clean close
 
-Every standalone run SHALL open a fresh sidecar session and SHALL never reuse prior marks. Needs input, failed, and cancelled outcomes SHALL park the machine with no pointer on feedback and recovery continuations until the next progress event. The session SHALL close when the run closes with no machine auto-retry. The initial dispatch SHALL bear no Active step line with the first delivered pointer targeting research.
+The spec segment SHALL reset `spec-steps@1` at segment start so a new invocation never reuses prior step marks. It SHALL use Plan's open session and leave closing to Plan. Needs input, failed, and cancelled outcomes SHALL park progression until the next progress event; the machine SHALL NOT auto-retry.
 
 #### Scenario: Parked machine holds pointer across feedback
 
@@ -62,12 +62,12 @@ The machine SHALL map `prereqs-resolution` to follow none with a no-fetch hint, 
 - **WHEN** the caller completes prereqs-resolution on a design run
 - **THEN** the next follow names the research step file with skip-if-already-loaded wording
 
-### Requirement: Design standalone consult with parked continuations
-Standalone runs SHALL consult the sidecar per progress event and wrap its next follow in the unchanged two-line continuation carrying the step id and path. Feedback and recovery continuations SHALL carry no pointer line so the worker active step file persists across them. The shared command-runner contract SHALL stay untouched and the machine SHALL never write artifacts. The supervised adapter SHALL consult this same machine as a routing-only declaration, with no shared session or state.
+### Requirement: The design segment consults its step machine
+The design segment SHALL reset `design-steps@1` at segment start and consult it per progress event, wrapping its next follow in the continuation carrying the step id and path. Feedback and recovery continuations SHALL carry no pointer line so the worker active step file persists across them. The step machine SHALL never write artifacts. The segment SHALL use Plan's open session.
 
 #### Scenario: Progress event delivers machine pointer
-- **WHEN** the worker reports research complete on a standalone run
-- **THEN** the continuation wraps the design step follow in the unchanged two-line shape
+- **WHEN** the design worker reports research complete
+- **THEN** the continuation wraps the next design step pointer
 
 ### Requirement: Design follow-load failure handling
 After each emit the coordinator SHALL fetch whatever next follow names with no file whitelist. A machine-named unknown file or a path outside the steps directory SHALL stop with an error and fetch nothing. A follow-load failure or emit failure SHALL stop, show the error, and wait with nothing guessed and never routed through Bounded Recovery. The one exception is an emit delivery failure (`reason: "EVENT_UNPARSEABLE"` or an `emit` usage error): it first runs the stage-machine policy's bounded corrective retry, up to 2 retries without asking, each correcting the delivery form. It stops, shows the error, and waits only when those retries are exhausted.

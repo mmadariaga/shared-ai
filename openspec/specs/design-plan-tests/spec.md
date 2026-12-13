@@ -47,32 +47,23 @@ When the plan RED reports `needs_input` because a test for a scenario that `task
 - **WHEN** the plan RED reports that the test for a listed scenario cannot pin observable behavior
 - **THEN** the step becomes a step without tests with `**Files Affected**`, `**What Changes**`, and a closure criterion, the File Manifest is folded again, and the closing report lists the assumption
 
-### Requirement: The design segment commits documents and plan code separately
+### Requirement: The plan stage commits documents and plan code
 
-The design segment SHALL make two local commits, in this order, each restricted to its paths and each path checked with `git check-ignore` before staging: first the plan documents (`design.md`, `tasks.md`, `.openspec.yaml`, and the `proposal.md` and `specs/` files the design worker amended), then the plan code (every path the plan RED reports in `changed_files`: tests, fixtures, helpers, and stubs). A segment without plan tests SHALL make the first commit only. The plan tests SHALL be committed failing, never skipped, so the continuous integration of the plan branch stays red until the build.
+The design segment SHALL leave its documents (`design.md`, `tasks.md`, `.openspec.yaml`, and the `proposal.md` and `specs/` files the design worker amended) and the plan code reported by plan RED on disk for the Plan coordinator. The plan stage SHALL check the paths with `git check-ignore` before staging eligible paths. Plan tests SHALL be committed failing, never skipped, so the continuous integration of the plan branch stays red until the build.
 
 #### Scenario: First draft with plan tests
 
 - **WHEN** a first-draft design segment completes with plan tests
-- **THEN** it commits the plan documents first and the tests and stubs second, and pushes nothing
+- **THEN** it leaves the documents, tests, and stubs on disk for the plan stage, without committing or pushing
 
 ### Requirement: A rerun updates the plan in place
 
-Running `/sai-2-design` again on a change that already has `design.md` SHALL update the plan tests, the stubs, `design.md`, and `tasks.md` in place, in new local commits. Within `/sai-plan`, a recorded `yes` publication answer SHALL update the existing draft pull request; a standalone `/sai-2-design` rerun SHALL publish nothing.
+When a `/sai-plan` invocation reaches design for a change that already has `design.md`, the design segment SHALL update the plan tests, stubs, `design.md`, and `tasks.md` in place as needed. Plan owns any commits and publication.
 
 #### Scenario: Rerun on a planned change
 
-- **WHEN** `/sai-2-design` runs on a change that already has plan tests
-- **THEN** it updates the tests, the stubs, `design.md`, and `tasks.md` in place and commits them as new commits
-
-### Requirement: The design command rejects unknown options
-
-`/sai-2-design` SHALL take `--expert <no|auto|ask>` out and ignore it. Any other token that starts with `--`, `--fast-track` and `--supervised` included, SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
-
-#### Scenario: The retired overview option is passed
-
-- **WHEN** `/sai-2-design` is invoked with `--unknown-flag Spanish`
-- **THEN** it prints `Cannot start /sai-2-design: unknown option --unknown-flag.` and writes nothing
+- **WHEN** the design segment runs on a change that already has plan tests
+- **THEN** it keeps the correct artifacts and updates only what needs to change
 
 ### Requirement: design.md is reduced to the sections that have a consumer
 

@@ -130,6 +130,21 @@ async function destination(request, io) {
   if (!remote) throw new Error('Select an unambiguous remote whose fetch and push URLs match the destination; cross-repository branches require clarification');
   const base = ref(request.base || target.defaultBranch);
   if (base === state.source) throw new Error('Source and target branches must differ');
+  if (request.authorized_target !== undefined) {
+    const expected = {
+      provider: request.provider, host: target.host, repository_id: target.id,
+      source: state.source, base, remote: remote.name, push_url: remote.pushUrl,
+    };
+    const held = request.authorized_target;
+    if (!held || Object.keys(held).length !== Object.keys(expected).length ||
+        Object.entries(expected).some(([key, value]) => value == null || held[key] !== value)) {
+      throw refuse('target-changed', 'The publication destination differs from the authorized target');
+    }
+    const pushUrls = (await io.run('git', ['remote', 'get-url', '--push', '--all', '--', remote.name])).trim().split(/\r?\n/);
+    if (pushUrls.length !== 1 || pushUrls[0] !== held.push_url) {
+      throw refuse('target-changed', 'The remote no longer has the single authorized push URL');
+    }
+  }
   return { target, source: state.source, head: state.head, base, remote: remote.name, pushUrl: remote.pushUrl };
 }
 async function pushQuery(request, io) {
@@ -177,7 +192,8 @@ async function push(request, io) {
   const ready = await pushQuery(request, io);
   if (!unattended && (request.approved !== true || ready.confirmation !== request.confirmation)) throw new Error('Independent exact remote and branch push approval required');
   if (ready.status === 'no_changes') return ready;
-  try { await io.run('git', ['push', ready.proposal.remote, `${ready.proposal.head}:refs/heads/${ready.proposal.source}`]); }
+  const endpoint = request.authorized_target ? ['--', ready.proposal.pushUrl] : [ready.proposal.remote];
+  try { await io.run('git', ['push', ...endpoint, `${ready.proposal.head}:refs/heads/${ready.proposal.source}`]); }
   catch (error) {
     if (error.reason !== 'process-timeout') throw error;
     return await pushTimedOut(request, ready, io);
@@ -601,6 +617,10 @@ const USAGE = {
       notes: [
         `The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`,
         ...(unattended ? ['--unattended is for a SAI coordinator that holds a recorded publication answer of `yes`: it replaces the approval and confirmation tokens and keeps every other check.'] : []),
+        ...(['destination', 'plan-commit', 'query', 'push-query', 'push', 'publish'].includes(operation) ? [
+          'Plan and Build may restrict this operation with authorized_target: {provider, host, repository_id, source, base, remote, push_url}.',
+          'Copy these values from the authorized destination (host and repository_id come from target.host and target.id; push_url comes from pushUrl). The remote must still have only that push URL.',
+        ] : []),
         ...(confirmation ? ['The approval example shows the fields, not an approval to act. Use the exact confirmation from the preceding query or recovery.'] : []),
         ...(request.receipt ? ['Use the receipt path returned by prepare for this publication.'] : []),
       ],

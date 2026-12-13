@@ -50,21 +50,20 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   const plan = fs.readFileSync('sai/commands/plan/coordinator.md', 'utf8');
   assert.doesNotMatch(plan, /Not now|sole optional offer|post-completion offer|After successful completion only/);
   assert.equal(plan.match(/Publish a draft PR\/MR of the plan for \{name\} when this run ends\?/g).length, 1);
-  assert.match(plan, /`Publish draft plan`, `Do not publish`/);
+  assert.match(plan, /`Publish draft plan` \(`yes`\), `Do not publish` \(`no`\)/);
   assert.match(plan, /## Publication answer/);
   assert.ok(plan.indexOf('## Publication answer') < plan.indexOf('## Segments'));
-  // E2: argument, run state, setting, question, in that order.
-  const order = ['The `publish` value of Start step 2', 'recorded in the run state', '`pr.publishAfterRun` setting', 'The question below'].map(text => plan.indexOf(text));
-  assert.ok(order.every(position => position > 0) && order.every((position, index) => !index || position > order[index - 1]));
-  assert.match(plan, /Resolve it once, after the input checks have passed/);
-  assert.match(plan, /before the first worker is created, so a run that ends at those checks asks nothing/);
+  const build = fs.readFileSync('sai/commands/build/coordinator.md', 'utf8');
+  for (const card of [plan, build]) {
+    const answer = card.split('## Publication answer')[1].split('\n## ')[0];
+    assert.match(answer, /Fetch\? `@sai\/policies\/publication-answer.md`/);
+    assert.match(answer, /AskUserQuestion.*`question`/);
+  }
+  assert.match(plan, /after the spec coordinator's document validation|and the spec coordinator's document validation, before its first worker/i);
   assert.match(plan, /--set kind=publication --set value=<yes\|no>/);
-  assert.match(plan, /An explicit `--publish` value wins over the recorded answer and replaces it/);
-  assert.match(plan, /the closing report says that the argument replaced it/);
   assert.doesNotMatch(plan, /ignored for this run/);
   assert.match(plan, /branch \{branch\}, remote \{remote\}|Branch \{branch\}, remote \{remote\}/);
   assert.match(plan, /AskUserQuestion.*question|`question`/);
-  assert.match(plan, /A run that fails, is stopped, or ends on an unanswered escalation publishes nothing, whatever the answer/);
   assert.match(plan, /replacing `\{build_publish\}` with the flag § Build hint resolved/);
   assert.match(plan, /``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\} \{build_publish\}` in a new chat when ready\.``/);
   assert.match(plan, /This literal closes the planning report, not the command interaction/);

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 47.9k; with every on-demand file: 57.4k. |
+| Size | Always loaded: 45.0k; with every on-demand file: 54.5k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -18,32 +18,32 @@ The worker only writes artifacts; it never runs git.
 
 ## 1. Run state
 
-**Prompts:** Always loaded: 19.9k; with every on-demand file: 19.9k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["cycle.md (19.9k) › § Run state › ¶ Opening the run"]
-        SP[("spawn key plan-{name} → status")]
-        SP --> K{"stage"}
-        K -->|"running / escalated,<br/>dir inside SAI temp root"| RES[["🔗 § Resuming (section 4)<br/>interrupted run of an earlier invocation"]]
-        K -->|"idle / completed / stopped"| FR>"Fresh run<br/>temp-root.js mkdtemp → start<br/>transfer.js open → report dir"]
-        K -->|"dir outside the SAI temp root"| RET[("emit close outcome=stopped<br/>(old folder never read or deleted)")]
-        RET --> FR
+    subgraph RS["cycle.md (17.0k) › § Run state › ¶ Opening the run"]
+        OPEN>"sai-state plan-open<br/>name, harness, project root"]
+        OPEN -->|"fresh"| FR["Private run and report directories,<br/>initial base.txt, optional research directory"]
+        OPEN -->|"recovered"| RE["Reuse active run: original base, baseline,<br/>temporary commits, records, and answers"]
+        OPEN -->|"cannot open safely"| STOP["Explain the cause and stop before dispatch"]
     end
+    FR --> GO["Start spec, then design and applicable plan RED"]
+    RE -->|"resolve pending escalation, if any"| GO
 ```
 
-> **Links:** [section 4](#4-resuming)
-
-Whoever opened the run closes it. Inside `/sai-plan`, the plan coordinator opens
-it and each segment only emits `segment-start` and `segment-done`.
+The Plan coordinator alone opens and closes `plan-{name}`. The tool validates
+the current harness's private root and owning Git worktree before reusing an active run. A failed
+fresh report open closes the started run as stopped before cleaning its new
+directory. An unavailable research directory is reported at close.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 19.9k; with every on-demand file: 19.9k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
-    subgraph W["cycle.md (19.9k) › § The worker"]
+    subgraph W["cycle.md (17.0k) › § The worker"]
         CR["Create the segment's worker once<br/>(binding named by the segment card), ready prompt only"]
         CR --> RDY{"event: ready?"}
         RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
@@ -81,11 +81,11 @@ flowchart TD
 
 ## 3. Obstacles
 
-**Prompts:** Always loaded: 19.9k; with every on-demand file: 19.9k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
-    subgraph OB["cycle.md (19.9k) › § Obstacles"]
+    subgraph OB["cycle.md (17.0k) › § Obstacles"]
         O["Obstacle: checks · worker · report-{k} · segment's own"]
         O --> A[("emit attempt")]
         A --> AP{"Approach"}
@@ -99,28 +99,25 @@ flowchart TD
 
 ## 4. Resuming
 
-`§ Resuming` has two cases, and neither deletes an artifact:
+`§ Resuming` continues pending work after same-invocation context compaction.
+Compare the run state with the files on disk and Git history to avoid doing
+accepted steps or side effects twice. Replace a lost worker with a hand-over
+without spending an attempt; reuse the report directory if available or open
+and record a replacement. Ask any pending escalation again.
 
-- a context compaction inside one invocation emits `status`, reads the files it
-  names, compares them with the artifacts on disk and `git log`, and continues at
-  the segment `status` names, or at the plan stage;
-- a new invocation that finds an interrupted run keeps its directory,
-  `base.txt`, baseline, temporary commits, records, and answers, and runs every
-  segment again: `segment-start` clears the completed segments and the expert
-  checkpoint in `plan-run@1`.
-
-With the store gone, the run state starts fresh with the counters at zero. An
-`escalated` stage means the question was not answered: ask it again.
+A new invocation uses `plan-open` to recover as shown in [section 1](#1-run-state).
+Its `segment-start` clears stale completion and the expert checkpoint in
+`plan-run@1`. The in-directory fallback is for failed emits after opening.
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 47.9k; with every on-demand file: 57.4k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 45.0k; with every on-demand file: 54.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 57.4k chars
-sai/commands/plan/cycle.md  (19.9k)
+graph: 1 entries, 6 nodes, 2 conditional, 0 skills, 0 unresolved, 54.5k chars
+sai/commands/plan/cycle.md  (17.0k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -130,7 +127,7 @@ sai/commands/plan/cycle.md  (19.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/cycle.md (19.9k)<br/>segment cycle"]
+    N0["commands/plan/cycle.md (17.0k)<br/>segment cycle"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N2["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 170.1k; with every on-demand file: 273.3k. |
+| Size | Always loaded: 165.8k; with every on-demand file: 272.0k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 73.7k; with every on-demand file: 73.7k.
+**Prompts:** Always loaded: 69.5k; with every on-demand file: 69.5k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S
-    subgraph ST["build/coordinator.md (21.0k) › § Start"]
+    subgraph ST["build/coordinator.md (16.7k) › § Start"]
         S>"invocation.js build<br/>--publish · --expert · --parent-branch"]
         S --> BAD{"ok?"}
         BAD -->|"ok: false"| END1["Cannot start /sai-build: … (end, nothing written)"]
@@ -52,53 +52,51 @@ flowchart TD
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 21.0k; with every on-demand file: 21.0k.
+**Prompts:** Always loaded: 16.7k; with every on-demand file: 30.3k.
 
 The answers are resolved between the implement segment's Start step 3 and step 4,
 so a run that ends at the startability check asks nothing, and no worker exists yet.
-They are recorded in `implement-run@1` right after step 4 opens the run.
+Resolved answers are recorded in `implement-run@1` right after step 4 opens
+the run.
 
 ```mermaid
 flowchart TD
-    subgraph BS["build/coordinator.md (21.0k) › § Build state"]
+    subgraph BS["build/coordinator.md (16.7k) › § Build state"]
         R[("1. Read<br/>status of implement-run@1")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
         DQ -->|stop| END["🔗 Cannot start /sai-build: an interrupted /sai-deep-review … (end)"]
         DQ -->|discard| RET["restore swaps · close stopped · build_reset ·<br/>remove its build directory"]
     end
-    OWN -->|no| ER
-    RET --> ER
-    subgraph ANS["build/coordinator.md (21.0k)"]
-        ER{"§ Expert agent answer<br/>--expert → recorded → expert.build"}
-        ER -->|unresolved| ERQ(["Start question<br/>(expert § The answer)<br/>No / auto / ask"])
-        ER --> PA
-        ERQ --> PA{"§ Publication answer<br/>--publish → recorded → pr.publishAfterRun"}
-        PA -->|unresolved| PQ(["¶ The question<br/>Publish ready request / Publish draft request / Do not publish"])
-        PA --> REC
-        PQ --> REC[("record after segment Start 5:<br/>kind=expert_answer, kind=publication")]
+    OWN -.->|no| PA
+    RET -.-> PA
+    subgraph ANS["build/coordinator.md (16.7k)"]
+        PA[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer<br/>Publish ready request / Publish draft request / Do not publish"]]
+        PA -.-> ER["§ Expert agent answer<br/>expert.md (10.5k) § The answer"]
+        ER --> REC[("Record resolved answers after segment Start 4:<br/>kind=expert_answer, kind=publication")]
     end
     REC --> RUN[["🔗 sai-build coordinator § Segments (its section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class ER lazy
+    class PA,ER lazy
 ```
 
-A detached HEAD asks nothing and records no publication answer. **¶ No answer
-is a no:** a run that fails, stops, or ends on an unanswered escalation
-publishes nothing.
+If the publication question would be needed on a detached HEAD, it is skipped
+and no publication answer is recorded. A run that fails, stops, or ends on an
+unanswered escalation publishes nothing.
 
 > **Links:** [`/sai-build` coordinator](../coordinators/sai-build.md) ·
+> [publication answer](../shared/publication-answer.md) ·
 > [sai-expert-worker](../workers/sai-expert-worker.md) ·
 > [`/sai-deep-review`](sai-deep-review.md) (owner of an interrupted build state)
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 50.2k; with every on-demand file: 50.2k.
+**Prompts:** Always loaded: 46.0k; with every on-demand file: 46.0k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (21.0k)<br/>build/expert-checkpoint.md (9.7k)
+    participant C as /sai-build<br/>build/coordinator.md (16.7k)<br/>build/expert-checkpoint.md (9.7k)
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
@@ -163,15 +161,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.1k; with every on-demand file: 273.3k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 165.8k; with every on-demand file: 272.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 15 conditional, 5 skills, 0 unresolved, 273.2k chars
+graph: 1 entries, 34 nodes, 16 conditional, 5 skills, 0 unresolved, 272.0k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
-  sai/commands/build/coordinator.md  (21.0k)
+  sai/commands/build/coordinator.md  (16.7k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -199,6 +197,7 @@ commands/sai-build.md  (0.8k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/publication-answer.md  (3.0k)
     ? sai/policies/expert.md  (10.5k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -214,7 +213,7 @@ flowchart LR
     N0["commands/sai-build.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/build/coordinator.md (21.0k)<br/>build card"]
+        N2["🔗 commands/build/coordinator.md (16.7k)<br/>build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -244,14 +243,15 @@ flowchart LR
         N27["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N28["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N29["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N30["policies/expert.md (10.5k)<br/>expert checkpoint"]
-        N31["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
-        N32["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N33["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
-        N34["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
-        N35["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N36["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N37["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N30["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+        N31["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N32["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
+        N33["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N34["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
+        N35["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
+        N36["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N37["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N38["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
@@ -282,22 +282,24 @@ flowchart LR
     N8 -.->|"Close 1, audit finding fixed"| N27
     N8 -.->|"Close 2, a deviation qualifies"| N28
     N2 -.->|"before reading a tool result"| N29
-    N2 -.->|"expert agent answer"| N30
-    N30 --> N31
-    N31 -.->|"route query answers opencode"| N32
-    N2 -.->|"answer auto or ask, no checkpoint"| N33
-    N33 -.->|"review stage"| N34
-    N2 -.->|"before the final verification"| N35
-    N2 -.->|"after the final commit"| N36
-    N2 -.->|"answer yes or draft, build completed"| N37
+    N2 -.->|"before resolving the publication answer"| N30
+    N2 -.->|"expert agent answer"| N31
+    N31 --> N32
+    N32 -.->|"route query answers opencode"| N33
+    N2 -.->|"answer auto or ask, no checkpoint"| N34
+    N34 -.->|"review stage"| N35
+    N2 -.->|"before the final verification"| N36
+    N2 -.->|"after the final commit"| N37
+    N2 -.->|"answer yes or draft, build completed"| N38
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N20,N21,N22,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37 lazy
+    class N20,N21,N22,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
 > **Links:** [implement-segment](../coordinators/implement-segment.md) ·
 > [sai-build](../coordinators/sai-build.md) ·
 > [build-publication](../shared/build-publication.md) ·
+> [publication-answer](../shared/publication-answer.md) ·
 > [fetch](../skills/fetch.md) ·
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
@@ -320,6 +322,7 @@ Index of every node this page cites; each section also links its own at its foot
 | `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |
 | `budget-executor` | [workers/budget-executor.md](../workers/budget-executor.md) |
 | Build publication | [shared/build-publication.md](../shared/build-publication.md) |
+| Publication answer | [shared/publication-answer.md](../shared/publication-answer.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `/sai-plan` (writes the plan this command builds) | [commands/sai-plan.md](sai-plan.md) |
 | `/sai-deep-review` | [commands/sai-deep-review.md](sai-deep-review.md) |

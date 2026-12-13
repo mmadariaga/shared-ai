@@ -1,30 +1,32 @@
 # plan-segment-cycle Specification
 
 ## Purpose
-The plan segment cycle is the shared unattended run of a `/sai-1-spec` or `/sai-2-design` segment, alone or inside `/sai-plan`: run state, worker lifetime and report, answers to worker questions, mechanical checks, review rounds, commits, obstacles, resume, and close.
+The plan segment cycle governs the spec and design segments inside `/sai-plan`: run state, worker lifetime and reports, answers to worker questions, mechanical checks, obstacles, resumption, and close.
 
 ## Requirements
 
 ### Requirement: Plan run state lives in plan-run@1 and a private run directory
 
-The segment cycle (`sai/commands/plan/cycle.md`) SHALL keep its run state in the `plan-run@1` machine, built on the shared run core, with the segments `spec` and `design` and the events `start`, `segment-start`, `segment-done`, `attempt`, `escalate`, `answer`, `record`, `publication`, `close`, and `status`. The state SHALL hold identifiers and paths only, and the run's publication answer. The session key SHALL be `plan-{name}`, shared by `/sai-1-spec`, `/sai-2-design`, and `/sai-plan`. A fresh run SHALL create its run directory outside the repository with `temp-root.js mkdtemp --harness <claude|opencode> --prefix plan-{name}-`, passing no other argument (in particular no `--cwd`), and free text (assumptions, reports, findings, baselines, hand-over files) SHALL live in files in that directory. Whoever opened the run SHALL close it: inside `/sai-plan` the plan coordinator opens and closes the run and each segment only emits `segment-start` and `segment-done`. `implement-run@1` SHALL keep its behavior.
+The segment cycle (`sai/commands/plan/cycle.md`) SHALL keep its run state in the `plan-run@1` machine, built on the shared run core, with the segments `spec` and `design` and the events `start`, `segment-start`, `segment-done`, `attempt`, `escalate`, `answer`, `record`, `publication`, `close`, and `status`. Free text (assumptions, reports, findings, baselines, hand-over files) SHALL live in the private run directory outside the repository. The `/sai-plan` coordinator alone SHALL open and close the single-writer session keyed `plan-{name}`; its internal segments SHALL use that session for segment progress and reset their own step machines at segment start. `implement-run@1` SHALL keep its behavior.
+
+On Claude Code and opencode, Plan SHALL open a run with one `sai-state plan-open --name <name> --harness <claude|opencode> --cwd <project-root>` call. The tool SHALL validate the name and harness before writing, use the existing session and transition infrastructure, enforce the authorized harness temporary root, and return the session and state needed to continue with mode `fresh` or `recovered`. The tool SHALL own opening side effects outside `plan-run@1`. For an idle, completed, or stopped session it SHALL create a private run directory, start the run, open and record a private report directory, attempt separate optional research setup, and capture the initial Git `HEAD` in the run's `base.txt`.
 
 The shared run core SHALL offer the `publication` event only to a machine built with `publication: true`. Such a machine SHALL hold a `publication` state field, `''` until answered, SHALL accept `publication` with a value from the machine's own `publicationAnswers` list only while the run is running, SHALL let a later explicit value replace the recorded one, and SHALL return the field in its `run` view. `implement-run@1` SHALL declare `['yes', 'no', 'draft']` and `plan-run@1` SHALL declare `['yes', 'no']`, so `implement-run@1` accepts `draft` while `plan-run@1` rejects it. `plan-run@1` SHALL be built with `publication: true`.
 
 #### Scenario: a fresh run opens a private run directory
 
-- **WHEN** `/sai-1-spec` starts with no interrupted run of the change
-- **THEN** it spawns the `plan-{name}` session, creates a `plan-{name}-` child of the SAI temp root, and emits `start` with that directory
+- **WHEN** `/sai-plan` opens an idle, completed, or stopped session
+- **THEN** `plan-open` returns `fresh` with the `plan-{name}` session and its started state, including the new private run directory and recorded report directory, and `base.txt` contains the initial Git `HEAD`
 
 #### Scenario: plan-run@1 is registered
 
 - **WHEN** `sai-state/registry.js` is loaded
 - **THEN** `plan-run@1` is registered and `implement-run@1` keeps its id, events, and behavior
 
-#### Scenario: the mkdtemp call uses only documented arguments
+#### Scenario: an active run cannot be opened safely
 
-- **WHEN** the segment cycle instruction tells a fresh run to create its run directory
-- **THEN** the `mkdtemp` invocation carries only `--harness <claude|opencode>` and `--prefix plan-{name}-`, and no `--cwd`
+- **WHEN** an active run's directory is missing or outside the current harness's authorized SAI temp root, the owning Git worktree differs or cannot be verified, or the CLI or state read is unavailable
+- **THEN** the coordinator reports the cause and stops before dispatch without abandoning the active state, reading or removing a foreign directory, inventing a base, or opening the run manually
 
 #### Scenario: the publication answer is recorded
 
@@ -80,16 +82,16 @@ The coordinator SHALL review the segment's artifacts itself, following `sai/poli
 #### Scenario: findings left after round three are pending
 
 - **WHEN** the final pass after the third fix round still reports an open finding
-- **THEN** the finding is recorded as pending, listed in the closing report, and the segment continues to its commit
+- **THEN** the finding is recorded as pending and listed in the closing report
 
-### Requirement: Each segment commits only its own paths locally
+### Requirement: Only the Plan coordinator commits plan paths locally
 
-Each segment SHALL check every commit path with `git check-ignore -q`, stage only the paths that are not ignored without force-adding, leave out paths that were already modified before the segment began and are not its artifacts, and commit locally with `git commit -m "<subject>" -- <paths>`. Unrelated changes in the working tree SHALL stay unstaged. A segment whose commit paths are all ignored SHALL close without a commit and say so in its report. Invoking the command SHALL authorize these local commits only, and no segment SHALL push. Only the `/sai-plan` publication of a run that holds a recorded `yes` publication answer SHALL push the branch, after the last segment.
+The internal segments SHALL leave their paths on disk for the Plan coordinator, which owns the plan stage's review and local commits. The coordinator SHALL record the dirty baseline once per run and stage only eligible, non-ignored plan paths owned by the run, without force-adding. Unrelated work SHALL stay unstaged and no empty plan commit SHALL be made. The final squash SHALL use the run's recorded base and keep the staging safeguards of the plan stage. No segment SHALL push; publication requires the coordinator's separately authorized publication choice.
 
 #### Scenario: an ignored change directory leaves no commit
 
-- **WHEN** the repository ignores `openspec/changes/**` and a design segment completes
-- **THEN** no commit is created and the closing report says the paths were left uncommitted because the project ignores them
+- **WHEN** all plan paths are ignored by the repository
+- **THEN** the Plan coordinator makes no plan commit and reports that the paths are ignored
 
 ### Requirement: Obstacles spend a budget of three attempts and then escalate
 
@@ -107,7 +109,9 @@ An obstacle (a failing check, a report that does not validate or cannot be read,
 
 ### Requirement: An interrupted plan run is taken up, and every invocation runs every segment
 
-When a context compaction interrupts one invocation, the coordinator SHALL emit `status`, read the referenced files, compare them with the artifacts on disk and `git log`, and continue at the segment the run state names, or at the plan stage. When opening the run of a new invocation finds a `running` or `escalated` stage whose directory lies inside the SAI temp root, the coordinator SHALL keep that run's directory, `base.txt`, recorded baseline, temporary commits, records, and answers, and SHALL run every segment again from the spec segment; `segment-start` in `plan-run@1` SHALL clear the completion of that segment and of every later one and the `expert_checkpoint`, so stale progress never skips revised work. A new worker created on resume SHALL receive the ready handshake and a hand-over file, start from the artifacts on disk, and spend no attempt. Without the store, the coordinator SHALL start the run state fresh with every counter at zero. A run started under an earlier session key SHALL NOT resume.
+When `plan-open` finds a recoverable `running` or `escalated` run, it SHALL return `recovered` and preserve its directory, original `base.txt`, recorded dirty baseline, temporary commits, records, and answers. It SHALL preserve usable report and research directories, with report replacement governed by the report directory requirement. A new invocation SHALL run spec, design, and applicable plan RED in order, and then the plan stage; `segment-start` SHALL clear the completion of that segment and of every later one and the `expert_checkpoint`, so stale progress never skips revised work. A run started under an earlier session key SHALL NOT resume.
+
+After context compaction inside the same invocation, the coordinator SHALL use the run state, referenced files, on-disk artifacts, and Git history to continue pending work without replaying accepted steps or side effects. A lost worker SHALL be replaced with a ready handshake and hand-over file without spending an attempt, and a pending escalation SHALL be asked again. The existing `run-state.md` fallback SHALL remain available for failed later emits once a run directory exists.
 
 #### Scenario: a new invocation on an interrupted run revises both segments
 
@@ -130,20 +134,20 @@ At close, a completed run SHALL remove its run directory with `temp-root.js remo
 
 ### Requirement: The artifact review contract enumerates the plan review rounds
 
-`sai/policies/artifact-review-contract.md` SHALL name exactly two surfaces that form artifact findings under the contract: the manual `sai-explore` post-crystallization Review Engine and the incremental review rounds of the plan coordinators (`/sai-1-spec`, `/sai-2-design`, and `/sai-plan`). `sai/policies/incremental-review.md` SHALL name the artifact review rounds of the `/sai-1-spec` and `/sai-2-design` segments among the coordinator review-fix loops it governs, reviewing the segment's artifact paths instead of a diff. No worker-owned planning review loop and no supervised in-session round SHALL be named.
+`sai/policies/artifact-review-contract.md` SHALL name the incremental review rounds of the spec and design segments of `/sai-plan` among the surfaces that form artifact findings. `sai/policies/incremental-review.md` SHALL name those rounds among the coordinator review-fix loops it governs, reviewing the segment's artifact paths instead of a diff. No worker-owned planning review loop and no supervised in-session round SHALL be named.
 
 #### Scenario: the contract names the plan review rounds
 
 - **WHEN** the surface enumeration of `sai/policies/artifact-review-contract.md` is read
-- **THEN** it names the manual Review Engine and the plan coordinators' incremental review rounds, and no worker-owned loop or supervised round
+- **THEN** it names the incremental review rounds of the plan segments and no worker-owned loop or supervised round
 
 ### Requirement: The plan run opens one report directory and reuses it
 
-The segment cycle SHALL open the report directory of a fresh run with `transfer.js open --harness <claude|opencode>` after creating its run directory and SHALL record the returned path in `plan-run@1` as a `record` of kind `report-dir`; the `plan-run@1` machine SHALL admit that record kind. When the directory cannot be opened, the run SHALL print the tool's error and end before any dispatch, after removing the run directory. The first task message to a worker, a replacement included, SHALL open with the line `--report-dir <report directory>`, and no later message to that worker SHALL carry it. A replacement worker and a resumed run SHALL reuse the recorded report directory while it still exists, and SHALL open and record a new one when it is gone. A completed run SHALL close the report directory with `transfer.js close` after the last report is validated and handled; a stopped run, a blocked run, and an unanswered escalation SHALL keep it.
+`plan-open` SHALL open the report directory of a fresh run with `transfer.js open --harness <claude|opencode>` after starting the run and SHALL record the returned path in `plan-run@1` as a `record` of kind `report-dir`; the machine SHALL admit that record kind. If report opening fails after a fresh start, the tool SHALL close the run with outcome `stopped` before removing the newly created private run directory. The coordinator SHALL report the cause and end before dispatch. The first task message to a worker, a replacement included, SHALL open with the line `--report-dir <report directory>`, and no later message to that worker SHALL carry it. `plan-open` on recovery, and the coordinator when replacing a lost worker after compaction, SHALL reuse the recorded report directory while usable or open and record a replacement when it is gone. A completed run SHALL close the report directory with `transfer.js close` after the last report is validated and handled; a stopped run, a blocked run, and an unanswered escalation SHALL keep it.
 
 #### Scenario: a fresh run records its report directory
 
-- **WHEN** `/sai-1-spec` starts a fresh run of a change
+- **WHEN** `/sai-plan` starts a fresh run of a change
 - **THEN** it opens a report directory with `transfer.js open`, emits `record` (`report-dir`) with the returned path, and the first task message to the spec worker opens with `--report-dir <that path>`
 
 #### Scenario: a replacement worker reuses the report directory
@@ -155,6 +159,11 @@ The segment cycle SHALL open the report directory of a fresh run with `transfer.
 
 - **WHEN** a plan run stops on an exhausted obstacle budget
 - **THEN** the run keeps both its run directory and its report directory
+
+#### Scenario: a fresh report directory cannot be opened
+
+- **WHEN** `plan-open` starts a fresh run but fails to open its report directory
+- **THEN** it closes the run as stopped before cleaning its new run directory, and the coordinator reports the failure and dispatches no worker
 
 ### Requirement: Spec and design reports use the unified status schema
 
@@ -168,7 +177,7 @@ The spec and design workers SHALL report with a `status` of `completed`, `needs_
 #### Scenario: a spec defect the design worker cannot patch reports failed
 
 - **WHEN** the design worker meets a contradiction in `proposal.md` or `specs/**` whose correct amendment it cannot determine
-- **THEN** it reports `failed`, naming the defect, its location, and that the correction belongs to `/sai-1-spec`
+- **THEN** it reports `failed`, naming the defect, its location, and that the correction belongs to the spec segment
 
 #### Scenario: accepted step ids advance the machine
 
@@ -182,11 +191,11 @@ The spec and design workers SHALL report with a `status` of `completed`, `needs_
 
 ### Requirement: The plan run hands spec research to design through a research directory
 
-Research the spec worker already did SHALL reach the design segment of the same `/sai-plan` run as pointers to the explorers' original reports, never as a rewrite or summary. When the spec segment runs, the plan coordinator SHALL open a second private directory with `transfer.js open --harness <claude|opencode>` right after the report directory and SHALL record it in `plan-run@1` as a `record` of kind `research-dir`; the machine SHALL admit that kind and list it as `research_dirs` in its run view. The spec brief SHALL name `research_dir: <path>`, and the watch of the spec segment SHALL list that path among the worker's writable paths. After each accepted `completed` spec report, the coordinator SHALL write that report's `research_files`, copied from the accepted payload, to `research-files.json` in the run directory. Before composing the design brief, it SHALL check each reference with `transfer.js verify` and SHALL put only the valid ones into the brief as `inherited research:` pointers. A research directory that cannot be opened, or a reference that fails the check, SHALL never stop the run and SHALL spend no attempt: the closing report SHALL carry one line about it and design SHALL research what the lost references covered. A completed run SHALL close the research directory together with the report directory; a stopped run, a blocked run, and an unanswered escalation SHALL keep it. A segment that runs alone and `/sai-explore`'s own research SHALL neither save nor inherit research.
+Research the spec worker already did SHALL reach the design segment of the same `/sai-plan` run as pointers to the explorers' original reports, never as a rewrite or summary. On a fresh run, `plan-open` SHALL attempt to open a second private directory with `transfer.js open --harness <claude|opencode>` right after the report directory and record its path on success with a `record` of kind `research-dir`; the machine SHALL list it as `research_dirs` in its run view. When available, the spec brief SHALL name `research_dir: <path>` and the spec watch SHALL list that path among the worker's writable paths. After each accepted `completed` spec report, the coordinator SHALL write that report's `research_files`, copied from the accepted payload, to `research-files.json` in the run directory. Before composing the design brief, it SHALL check each reference with `transfer.js verify` and SHALL put only the valid ones into the brief as `inherited research:` pointers. An unavailable research directory SHALL be omitted from the worker brief. Its absence, or a reference that fails the check, SHALL never stop the run and SHALL spend no attempt: the closing report SHALL carry one line about it and design SHALL research what the lost references covered. A completed run SHALL close the research directory together with the report directory; a stopped run, a blocked run, and an unanswered escalation SHALL keep it. `/sai-explore`'s research SHALL remain outside this hand-over.
 
 #### Scenario: a plan run records its research directory
 
-- **WHEN** `/sai-plan` starts a run whose spec segment runs
+- **WHEN** `/sai-plan` starts a fresh run and the research directory opens successfully
 - **THEN** it opens the research directory right after the report directory, emits `record` (`research-dir`) with the returned path, and names it as `research_dir` in the spec brief and in the spec watch's writable paths
 
 #### Scenario: an unusable reference costs one closing-report line
@@ -194,9 +203,9 @@ Research the spec worker already did SHALL reach the design segment of the same 
 - **WHEN** a `research_files` reference is missing, has a different hash, or its research directory is gone before the design brief
 - **THEN** the coordinator leaves it out of the design brief, the closing report carries one `Research hand-over:` line, and the run continues
 
-#### Scenario: an interrupted run resumes the hand-over
+#### Scenario: compaction resumes the hand-over
 
-- **WHEN** a `/sai-plan` run interrupted between spec and design resumes
+- **WHEN** the same `/sai-plan` invocation continues after context compaction between spec and design
 - **THEN** it reads `research-files.json` from the run directory and checks each reference against the research directory recorded in `research_dirs`
 
 #### Scenario: a completed run closes the research directory
@@ -213,7 +222,7 @@ The spec worker SHALL open every `budget-explorer` task with the line `--report-
 - **WHEN** the spec worker ends its `research` step with no exception to any explorer report
 - **THEN** it saves no `spec-annotations.md`, and `research_files` lists only the explorer reports
 
-#### Scenario: standalone spec lists no research files
+#### Scenario: spec lists no research files without a research directory
 
-- **WHEN** `/sai-1-spec` runs alone and its brief names no `research_dir`
+- **WHEN** the spec segment runs with no `research_dir` in its brief
 - **THEN** its explorers save their reports in a helper directory that the spec worker opens and closes itself, and every `completed` spec report carries an empty `research_files` list

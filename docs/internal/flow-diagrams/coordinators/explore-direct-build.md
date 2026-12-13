@@ -201,7 +201,7 @@ Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/comm
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 24 conditional, 1 skills, 0 unresolved, 244.2k chars
+graph: 1 entries, 35 nodes, 24 conditional, 1 skills, 0 unresolved, 244.1k chars
 sai/commands/explore/direct-build-coordinator.md  (23.4k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.3k)

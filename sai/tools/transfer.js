@@ -110,7 +110,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { makeTempDir, TempRootError } = require('./temp-root');
+const { makeTempDir, removeInside, TempRootError } = require('./temp-root');
 const { readInputBytes } = require('./input-reader');
 const { agentSession, SESSION } = require('./harness-session');
 const usageKit = require('./usage');
@@ -175,7 +175,14 @@ function open(harness, options = {}) {
   } catch (error) {
     throw error instanceof TempRootError ? new UsageError(error.message) : error;
   }
-  io.writeFileSync(path.join(dir, MARKER), '', { mode: 0o600 });
+  try {
+    io.writeFileSync(path.join(dir, MARKER), '', { mode: 0o600, flag: 'wx' });
+  } catch (error) {
+    try { removeInside(harness, dir, options); } catch (cleanupError) {
+      error.message += `; could not remove ${dir}: ${cleanupError.message}`;
+    }
+    throw error;
+  }
   return { dir };
 }
 
