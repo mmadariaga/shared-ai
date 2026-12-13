@@ -25,11 +25,11 @@ The explore coordinator SHALL track a temporary route projection for the selecte
 
 ### Requirement: Direct Build exposes only high-level stages
 
-The `Direct build` route SHALL contain exactly `Build/Implement`, `Backfill`, and `Archive` in that order. Internal review, the Step 2b suite gate, the Step 6c expert checkpoint, authorization, ADR/DDR, preparation, the CLI archive invocation, staging, and commit SHALL remain substeps and MUST NOT become additional route steps. `Build/Implement` SHALL become completed only after the implementer and functional fix loop converge and the suite gate is green or skipped because no test suite was found. `Backfill` SHALL become completed only after a clean backfill execution, or the no-specs draft acceptance, and the Step 6c expert checkpoint is handled. `Build/Implement` MUST NOT be interpreted as `/sai-build`.
+The `Direct build` route SHALL contain exactly `Build/Implement`, `Backfill`, and `Archive` in that order. The Step 2b suite gate, the Step 6c expert checkpoint, authorization, ADR/DDR, preparation, the CLI archive invocation, staging, and commit SHALL remain substeps and MUST NOT become additional route steps. `Build/Implement` SHALL become completed only after the implementer returns and the suite gate is green or skipped because no test suite was found. `Backfill` SHALL become completed only after a clean backfill execution, or the no-specs draft acceptance, and the Step 6c expert checkpoint is handled. `Build/Implement` MUST NOT be interpreted as `/sai-build`.
 
 #### Scenario: Direct Build advances through high-level stages
 
-- **WHEN** the implementer and functional-fix work, backfill execution, and archive execution each return cleanly
+- **WHEN** the implementer work, backfill execution, and archive execution each return cleanly
 - **THEN** the route completes `Build/Implement`, then `Backfill`, then `Archive`, while the CLI archive invocation remains an internal Archive substep
 
 #### Scenario: A stopped suite gate keeps Build/Implement open

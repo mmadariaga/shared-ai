@@ -166,8 +166,8 @@ test('the deep review reviews, audits, assesses, and fixes through the implement
 test('Direct Build inlines its terminal suite gate and cites no apply command', () => {
   const direct = read('sai/commands/explore/direct-build-coordinator.md');
   assert.doesNotMatch(direct, /\/sai-4-apply|apply\/steps/);
-  assert.match(direct, /stop the route at the terminal suite gate: the command and the failure are reported, nothing after the gate is run or marked/);
-  assert.match(direct, /a retry runs the suite gate afresh/);
+  assert.match(direct, /New failures after the third round, or a spent `step-2b` budget, stop the route: run no later step/);
+  assert.match(direct, /A retry runs the gate afresh/);
 });
 
 test('no surviving prose names a retired command and the numbered audits are continuous', () => {

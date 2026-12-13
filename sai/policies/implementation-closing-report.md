@@ -42,20 +42,13 @@ route-owned.
    and known commit references. Assume the state remains as observed; reporting
    authorizes no rollback or new operation. A declined commit retains its
    existing consequences and is disclosed here.
-4. **Terminal functional review — pending human review**, when applicable.
-   Preserve the complete held review block: every pending `fail` or
-   `unverifiable` check, its reason, and the recommendation in the chat
-   language of `chat-language.md` (English fallback).
-   A count is not a replacement. Omit the block
-   when there are no pending checks or the review never ran; a stopped report
-   uses only findings actually obtained.
-5. **Next step.** Use the route's existing navigation or recovery options,
+4. **Next step.** Use the route's existing navigation or recovery options,
    appropriate to the outcome. The route uses its pinned completion message only
    on completion; stopped reports use the existing stop/recovery guidance
    instead. For an unplanned stop, name the required decision here;
    the escalation options of `@sai/policies/obstacle-escalation.md` follow
    Execution details as a separate decision prompt, outside the report.
-6. **Execution details**, last report section. Put the technical record of
+5. **Execution details**, last report section. Put the technical record of
    work, verification results, affected files, created commits, declined/no-op
    commit decisions, collected tool-generated commit reports, and correction
    traces here. Keep relevant problems summarized above as well. Reuse the

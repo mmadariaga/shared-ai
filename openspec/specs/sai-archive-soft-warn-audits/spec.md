@@ -87,7 +87,7 @@ The `sai-archive` command SHALL classify the eight artifacts defined by the `sai
 - **CORE** (blocking): `proposal`, `specs`, `design`, `tasks`.
 - **AUDIT** (informational only): `review`, `security`, `performance`, `accessibility`.
 
-The classification SHALL be computed by the archive plan tool `sai/tools/archive-plan.js`, which reports it in the plan's `report_lines`, and `sai/commands/archive/instructions.md` SHALL describe that plan (no CLI flags, no environment variables, no schema changes). The tool SHALL classify eight artifacts in total, and neither the tool nor the instruction file SHALL refer to "ten", "eleven", `interfaces`, or `change-overview`.
+The classification SHALL be computed by the archive plan tool `sai/tools/archive-plan.js`, which reports it in the plan's `report_lines`, and `sai/commands/archive/instructions.md` SHALL describe that plan, whose field list `archive-plan.js --help` documents (no CLI flags, no environment variables, no schema changes). The tool SHALL classify eight artifacts in total, and neither the tool nor the instruction file SHALL refer to "ten", "eleven", `interfaces`, or `change-overview`.
 
 The `sai-archive` Classification Check SHALL evaluate the four CORE artifacts and the four AUDIT artifacts only. No artifact id outside those two groups SHALL appear in the "Missing CORE artifact(s)" halt message or the "informational: missing AUDIT artifact(s)" message under any input condition, and no third classification group exists.
 

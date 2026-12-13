@@ -39,11 +39,11 @@ After verification the command SHALL follow `sai/commands/explore/direct-build-c
 #### Scenario: Explore route unchanged
 
 - **WHEN** the Direct Build route runs from `/sai-explore`
-- **THEN** it still exports the change document from the `sai-state` store and keeps its grant of two local commits
+- **THEN** it still exports the change document from the `sai-state` store and keeps its grant of one temporary commit per stage and one final commit
 
 ### Requirement: Single local commit authorization
 
-Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize exactly one final local commit, which carries the archived change and the squashed temporary commits of the run. The command SHALL record no change telemetry, SHALL make no commit beyond its temporary commits and that one final commit, and SHALL never push.
+Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize one local temporary commit per stage and exactly one final local commit, which carries the archived change and the squashed temporary commits of the run. The command SHALL record no change telemetry, SHALL make no commit beyond its temporary commits and that one final commit, and SHALL never push.
 
 #### Scenario: No telemetry commit
 
@@ -84,16 +84,16 @@ The model customization menu SHALL list `command:sai-direct-build` with context 
 
 ### Requirement: The closing-footer amendment SHALL keep one commit
 
-After the archive worker's clean `completed` result and before its closing report, `/sai-direct-build` SHALL run the card's closing-footer check against the archive plan's `closing_line` and SHALL amend that one local commit's message when the line is missing, moved, or beside another `Closes` line. The amendment SHALL create no second commit, record no telemetry, and push nothing; a plan without a `closing_line` SHALL run no check.
+After the archive worker's clean `completed` result and before its closing report, `/sai-direct-build` SHALL run the card's closing-footer check against the archive plan's `closing_line` with `archive-plan.js footer --amend`, which amends the final commit's message itself when the line is missing, moved, or beside another `Closes` line and answers `present`, `amended`, or `failed`. The amendment SHALL create no second commit, record no telemetry, and push nothing; a plan without a `closing_line` SHALL run no check.
 
 #### Scenario: A missing footer is amended on the one commit
 
-- **WHEN** the archive commit message lacks the plan's `closing_line`
-- **THEN** the command appends the line, amends that same commit, and still holds exactly one local commit with no telemetry commit
+- **WHEN** the final commit message lacks the plan's `closing_line`
+- **THEN** the footer tool appends the line, amends that same commit and answers `amended`, and the run still holds exactly one local commit with no telemetry commit
 
 #### Scenario: A failed amendment ends the run without the literal
 
-- **WHEN** the amendment of the archive commit's message fails
+- **WHEN** the footer tool answers `failed` for the final commit's message
 - **THEN** the report names the affected commit and `Direct build done.` does not print
 
 ### Requirement: Expert agent answer resolved at Start

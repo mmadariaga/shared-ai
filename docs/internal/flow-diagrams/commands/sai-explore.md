@@ -156,7 +156,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 25.2k; with every on-demand file: 35.2k.
+**Prompts:** Always loaded: 24.8k; with every on-demand file: 34.8k.
 
 ```mermaid
 flowchart TD
@@ -185,7 +185,7 @@ flowchart TD
     end
     GO -->|"no → next-step"| E2
     GO -.->|yes| C2
-    subgraph POCL["steps/poc-lane.md (6.9k)"]
+    subgraph POCL["steps/poc-lane.md (6.5k)"]
         C2(["<b>¶ Stop 2 — candidate list agreement</b><br/>C1..Cn"]) --> ISO["<b>¶ Reversible isolation</b><br/>worktree.js create (sibling worktree)"]
         ISO --> EX[["🔗 <b>¶ POC execution (pinned --no-specs profile)</b><br/>sai-direct-build-worker"]]
         EX --> V{"<b>¶ Verdict</b><br/>Cn wins / none"}
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 47.1k; with every on-demand file: 52.9k.
+**Prompts:** Always loaded: 47.1k; with every on-demand file: 53.0k.
 
 ```mermaid
 flowchart TD
@@ -294,7 +294,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 30.8k; with every on-demand file: 44.8k.
+**Prompts:** Always loaded: 30.9k; with every on-demand file: 45.1k.
 
 ```mermaid
 flowchart TD
@@ -339,7 +339,7 @@ flowchart TD
         XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b><br/>§ Document amend procedure per kept correction"]
     end
-    subgraph PEX["direct-build-resume.md (6.9k) (0k)"]
+    subgraph PEX["direct-build-resume.md (7.2k) (0k)"]
         PEQ(["<b>§ Pending execution</b><br/>resume · back to pending · restart · later item · remain stopped"])
     end
     MN -.->|Stored documents| PLAN[["🔗 section 6"]]
@@ -401,7 +401,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 96.9k; with every on-demand file: 96.9k.
+**Prompts:** Always loaded: 54.3k; with every on-demand file: 54.3k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -426,7 +426,7 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (2.5k)"]
-        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (66.1k)"]]
+        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.4k)"]]
         CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
         SME --> CARD
         CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]

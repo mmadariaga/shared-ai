@@ -441,7 +441,7 @@ test('the policy is the single source of the invocation and the coverage rule', 
     'sai/commands/archive/coordinator.md',
   ]) {
     const body = fs.readFileSync(path.join(REPO_ROOT, card), 'utf8');
-    assert.match(body, /@sai\/policies\/slice-path-scope\.md` § Commit coverage/, `${card} must reference the coverage rule`);
+    assert.match(body, /slice-path-scope\.md` § Commit coverage/, `${card} must reference the coverage rule`);
     assert.ok(!body.includes('slice-path-scope.js'), `${card} must not restate the tool invocation`);
   }
 });
@@ -451,9 +451,9 @@ test('Direct Build takes the initial snapshot before the implementer dispatch an
     path.join(REPO_ROOT, 'sai', 'commands', 'explore', 'direct-build-coordinator.md'),
     'utf8',
   );
-  assert.match(pipeline, /`slice_snapshot` \(the initial snapshot reference/);
   const step1 = pipeline.split('\n').find((line) => line.includes('1. **Implement**'));
-  assert.ok(step1.indexOf('slice-path-scope.md') < step1.indexOf('dispatch the `sai-direct-build-worker`'));
-  const step8 = pipeline.split('\n').find((line) => line.includes('8. **Archive execution**'));
-  assert.ok(step8.indexOf('§ Commit coverage') < step8.indexOf('continue the SAME `sai-archive-worker`'));
+  assert.match(step1, /Fetch `@sai\/policies\/slice-path-scope\.md` and take its initial snapshot as `slice_snapshot`/);
+  assert.ok(step1.indexOf('slice-path-scope.md') < step1.indexOf('continue the implementer'));
+  // The coverage check (7b) runs before the archive execution order (Step 8).
+  assert.ok(pipeline.indexOf('§ Commit coverage') < pipeline.indexOf('8. **Archive execution**'));
 });

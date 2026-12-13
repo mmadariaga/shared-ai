@@ -28,7 +28,7 @@ const TOOLS = [
   { name: 'backfill-no-specs', file: 'sai/tools/backfill-no-specs.js', kind: 'json', keep: { ok: false }, subcommands: ['compose'] },
   { name: 'worker-report-validator', file: 'sai/tools/worker-report-validator.js', kind: 'text', subcommands: ['validate'] },
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },
-  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
+  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'watch-paths', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
   { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan'] },
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
@@ -39,7 +39,7 @@ const TOOLS = [
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
   { name: 'dispose-shells', file: 'sai/tools/dispose-shells.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'project-settings', file: 'sai/tools/project-settings.js', kind: 'json', keep: { status: 'error' }, subcommands: ['get', 'warming'] },
-  { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'footer'] },
+  { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
   { name: 'lint', file: 'sai/tools/lint.js', kind: 'text', subcommands: ['commit-rules', 'pr-title-rules', 'glossary-format', 'change-document', 'artifact-review', 'audit-report', 'sai-learnings-format', 'worker-emission-ownership', 'fetch-directives'] },
   { name: 'merge', file: 'sai/tools/merge.js', kind: 'json', keep: { outcome: 'failure' }, subcommands: ['preflight', 'provenance', 'simulate', 'conflicts', 'correction', 'bundle', 'write', 'valid', 'resolution', 'verify', 'collision', 'duplicates', 'status'] },
@@ -574,9 +574,13 @@ const PRODUCTION_CHECK = {
     const drafts = require('../sai/tools/validate-backfill-drafts');
     const input = drafts.parseInputText(text);
     if (subcommand === 'order') drafts.order(input, options.target || 'backfill');
-    else drafts.collect(input, ROOT, (_dir, reference) => ({
-      bytes: Buffer.from(reference.destination.endsWith('.yaml') ? 'schema: sai-workflow\n' : '# Draft\n'),
-    }));
+    else {
+      // The drafts are the canonical examples the validate help prints, so they pass the canonical-form checks.
+      const bytes = destination => Buffer.from(destination.endsWith('.yaml') ? drafts.METADATA_EXAMPLE
+        : destination.endsWith('proposal.md') ? drafts.PROPOSAL_EXAMPLE : '# Draft\n');
+      const { files } = drafts.collect(input, ROOT, (_dir, reference) => ({ bytes: bytes(reference.destination) }));
+      if (subcommand === 'validate') assert.deepEqual(drafts.checkStructure(input.change_name, files), []);
+    }
   },
   'worker-report-validator': ({ options, text }) => {
     const verdict = require('../sai/tools/worker-report-validator').validateText(text, options.kind, { command: options.command });

@@ -441,8 +441,10 @@ test('E4: a session that never stored a run state rejects every rewind past the 
 });
 
 test('step-6c sits after the backfill execution and before Step 7, and the expert agent fields are closed choices', () => {
-  assert.deepEqual(machine.STEPS.slice(0, 6), ['step-1', 'step-2', 'step-2b', 'step-3', 'step-4', 'step-5']);
-  assert.deepEqual(machine.STEPS.slice(6), ['step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
+  assert.deepEqual(machine.STEPS.slice(0, 5), ['step-1', 'step-2b', 'step-3', 'step-4', 'step-5']);
+  assert.equal(machine.STEPS.indexOf('step-2'), -1, 'the step-2 step is retired');
+  assert.equal(machine.transition(run(start).state, { kind: 'step', step: 'step-2' }).rejected, 'step must be step-1 … step-8');
+  assert.deepEqual(machine.STEPS.slice(5), ['step-6', 'step-6c', 'step-6d', 'step-7', 'step-8']);
   assert.equal(machine.transition(run(start).state, { kind: 'step', step: 'step-6d' }).run.step, 'step-6d');
   assert.equal(machine.STEPS.indexOf('step-2c'), -1, 'the step-2c checkpoint is retired');
   const open = run(start).state;

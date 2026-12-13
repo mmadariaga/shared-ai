@@ -195,7 +195,7 @@ In the `/sai-build` review segment, found counts SHALL come from the `Summary:` 
 
 ### Requirement: The coordinator commits telemetry.md only when it is not ignored
 
-After a `written` outcome, the coordinator SHALL check the path with `git check-ignore -q`. When not ignored, it SHALL `git add` that path alone and run `git commit -m "<subject>" -- <path>` with a Conventional Commits subject of at most 50 characters. When ignored, the file SHALL stay on disk uncommitted and one report line SHALL say so. It SHALL never force-add or push, and SHALL commit only this file. A direct `/sai-plan` or `/sai-build` invocation authorizes this one local commit; on an in-session route the route selection authorizes it, and the Direct Build route's telemetry commit is its second pre-authorized local commit.
+After a `written` outcome, the coordinator SHALL check the path with `git check-ignore -q`. When not ignored, it SHALL `git add` that path alone and run `git commit -m "<subject>" -- <path>` with a Conventional Commits subject of at most 50 characters. When ignored, the file SHALL stay on disk uncommitted and one report line SHALL say so. It SHALL never force-add or push, and SHALL commit only this file. A direct `/sai-plan` or `/sai-build` invocation authorizes this one local commit; on an in-session route the route selection authorizes it. The Direct Build route SHALL make no separate telemetry commit: it SHALL stage the file for the single final commit that its coordinator makes after archive.
 
 #### Scenario: an ignored telemetry file stays uncommitted
 - **WHEN** the project's `.gitignore` ignores `openspec/changes/**` and the collector writes `telemetry.md`
@@ -599,8 +599,8 @@ The `/sai-explore` Direct Build route SHALL record telemetry after the archive w
 
 #### Scenario: Direct Build collects after its archive
 - **WHEN** the archive worker returns a clean `completed` result in a Direct Build slice
-- **THEN** the coordinator runs the collector with `--command sai-explore-direct-build`, `--status completed`, and `--run-dir` set to the run directory before the terminal report, writes `telemetry.md` into the archived folder, and then makes the second local commit
+- **THEN** the coordinator runs the collector with `--command sai-explore-direct-build`, `--status completed`, and `--run-dir` set to the run directory before the terminal report, writes `telemetry.md` into the archived folder, and stages it for the single final commit instead of making a separate telemetry commit
 
 #### Scenario: a stopped Direct Build records nothing
 - **WHEN** a Direct Build run stops before the archive worker's clean `completed` result
-- **THEN** no collector runs, no `telemetry.md` is written, and no second commit is made
+- **THEN** no collector runs, no `telemetry.md` is written, and no telemetry file is staged

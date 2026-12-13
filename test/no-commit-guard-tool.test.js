@@ -281,11 +281,9 @@ test('the guard policy reuses a clean verify head only across HEAD-preserving op
 test('the Direct Build card opens its backfill and archive windows per Window pairing, not at a fresh snapshot', () => {
   const card = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'explore', 'direct-build-coordinator.md'), 'utf8')
     .replace(/\s+/g, ' ');
-  const windows = card.slice(card.indexOf('**No-commit guard windows.**'), card.indexOf('**Block provider.**'));
-  assert.ok(windows.includes('(1) The implementer window opens at the Step 1 snapshot'));
-  assert.ok(windows.includes('and opens per § Window pairing; it spans the findings and execute continuations'));
-  assert.ok(windows.includes('(3) The archive window is the one of the Step 8 execute continuation: it carries no `allow_commit`, because the archive worker commits nothing'));
-  assert.ok(windows.includes('No archive worker stretch precedes it, because the plan of Step 7 is a tool run'));
+  const windows = card.slice(card.indexOf('**No-commit guard windows.**'), card.indexOf('**Document provider.**'));
+  assert.ok(windows.includes('Every worker stretch runs inside a window of `no-commit-guard.md`'));
+  assert.ok(windows.includes('(4) the archive window of the Step 8 execute order'));
   assert.ok(!windows.includes('fresh snapshot'), 'the card restates no snapshot condition of the policy');
   assert.ok(!windows.includes('Reuse of a clean verify'), 'the reuse conditions stay in the policy');
 });

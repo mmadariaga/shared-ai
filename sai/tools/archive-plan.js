@@ -25,8 +25,10 @@
  *   node sai/tools/archive-plan.js plan <change-name> [--json] [--cwd <root>]
  *     [--implementer-paths-file <path>] [--implementer-path <path>]...
  *     [--drafts-dir <dir>]
+ *   node sai/tools/archive-plan.js order <change-name> --implementer-paths-file <path>
+ *     [--drafts-input <file>] [--json] [--cwd <root>]
  *   node sai/tools/archive-plan.js footer --commit <rev> --closing-line <line>
- *     --output <path> [--json] [--cwd <root>]
+ *     --output <path> [--amend] [--json] [--cwd <root>]
  *
  *   --implementer-paths-file  one repository-relative path per line: the paths
  *                             the implementer changed (Direct Build), deletions
@@ -37,18 +39,35 @@
  *                             `.openspec.yaml` and `proposal.md` of a no-specs
  *                             change that no backfill worker wrote yet; they
  *                             stand in for the change files that do not exist.
+ *   --drafts-input            (order) the input file of
+ *                             `validate-backfill-drafts.js order --target archive`
+ *                             ({change_name, fingerprint, transfer_dir,
+ *                             draft_references}); its `transfer_dir` is the
+ *                             plan's drafts directory (no-specs route).
  *   --commit                  the archive commit the footer check reads
- *                             (default HEAD); it never changes the commit.
+ *                             (default HEAD; with --amend it must be HEAD).
  *   --closing-line            the plan's `closing_line`, the only line the
  *                             check accepts as the last non-empty line.
  *   --output                  where the corrected message is written when the
- *                             footer needs an amendment; the caller amends the
- *                             local commit with `git commit --amend --only -F`.
+ *                             footer needs an amendment.
+ *   --amend                   (footer) on `missing`, `moved` or `additional`,
+ *                             run `git commit --amend --only -F <output>`, then
+ *                             check the new HEAD again. The status becomes
+ *                             `amended` (new short SHA in `commit`) when the
+ *                             re-check reads `present`, or `failed` (`reason`;
+ *                             the commit is left as it is). Without --amend the
+ *                             tool never changes the commit and the caller amends.
  *
- * stdout is one JSON object. Exit codes: 0 = a plan (`ok: true`); 1 = the plan
- * is refused (`ok: false`, `refused: true`, with `reason` and a `summary` to
- * print verbatim, and nothing was written); 2 = usage or tooling error
- * (`ok: false`, `error`).
+ * `order` recomputes the plan from the same inputs and prints the closed
+ * `--direct-build-execute` order of the archive worker
+ * (sai/commands/archive/worker.md): as text, or with --json as
+ * `{ ok: true, change, plan_fingerprint, order, plan }`.
+ *
+ * stdout is one JSON object (the `order` text excepted). Exit codes: 0 = a plan,
+ * an order, or a footer verdict (`ok: true`); 1 = the plan is refused (`ok:
+ * false`, `refused: true`, with `reason` and a `summary` to print verbatim, and
+ * nothing was written) or a footer amendment `failed`; 2 = usage or tooling
+ * error (`ok: false`, `error`).
  */
 
 const crypto = require('node:crypto');
@@ -430,6 +449,38 @@ function footerReport(root, options) {
   return { ok: true, commit: (short.stdout || '').trim(), status: verdict.status, last_line: verdict.last_line, kept: verdict.kept, corrected_file: correctedFile };
 }
 
+/**
+ * The footer verdict with the amendment applied: `present` (nothing to amend), `amended` (the local commit was
+ * amended with the corrected message and the re-check of the new HEAD reads `present`), or `failed` (the amend
+ * failed, or the re-check does not read `present`; the commit is left as it is and `reason` says why).
+ */
+function footerAmend(root, options) {
+  const rev = options.commit || 'HEAD';
+  const target = git(['rev-parse', '--verify', '--quiet', `${rev}^{commit}`], root);
+  const head = git(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], root);
+  if (target.status !== 0 || head.status !== 0 || target.stdout.trim() !== head.stdout.trim()) {
+    throw new ToolError(`--amend amends HEAD only, and ${rev} is not HEAD`);
+  }
+  const first = footerReport(root, options);
+  if (first.status === 'present') return first;
+  const base = { previous_commit: first.commit, previous_status: first.status, corrected_file: first.corrected_file };
+  const amend = git(['commit', '--amend', '--only', '-F', first.corrected_file], root);
+  if (amend.status !== 0) {
+    const cause = `${amend.stderr || ''}${amend.stdout || ''}`.trim() || `exit ${amend.status}`;
+    return { ok: false, status: 'failed', commit: first.commit, reason: `git commit --amend failed: ${cause}`, ...base };
+  }
+  const shown = git(['show', '-s', '--format=%B', 'HEAD'], root);
+  const short = (git(['rev-parse', '--short', 'HEAD'], root).stdout || '').trim();
+  if (shown.status !== 0) {
+    return { ok: false, status: 'failed', commit: short, reason: `the amended commit cannot be read: ${(shown.stderr || '').trim() || `exit ${shown.status}`}`, ...base };
+  }
+  const again = closingFooterStatus(shown.stdout, options.closingLine);
+  if (again.status !== 'present') {
+    return { ok: false, status: 'failed', commit: short, reason: `the re-check of the amended commit reads ${again.status}`, ...base };
+  }
+  return { ok: true, status: 'amended', commit: short, last_line: again.last_line, kept: first.kept, ...base };
+}
+
 // ---------------------------------------------------------------------------
 // the plan
 // ---------------------------------------------------------------------------
@@ -730,8 +781,74 @@ function computePlan(root, change, options) {
 }
 
 // ---------------------------------------------------------------------------
+// the execute order of the archive worker (Direct Build)
+// ---------------------------------------------------------------------------
+
+/**
+ * The closed `--direct-build-execute` order of the archive worker (sai/commands/archive/worker.md), from the plan
+ * computed with the same inputs the worker uses to validate it: the change name, the implementer paths, and on the
+ * no-specs route the transfer directory of the drafts. The draft section is the one
+ * `validate-backfill-drafts.js order --target archive` prints. A refusal of the plan propagates as a Refusal.
+ */
+function composeOrder(root, change, options) {
+  if (!options.implementerPathsFile) throw new ToolError('--implementer-paths-file is required');
+  const implementerPaths = [...new Set(readLines(options.implementerPathsFile).map(normalizePath))];
+  if (!implementerPaths.length) throw new ToolError('the implementer path set is empty: an order needs at least one path');
+  let draftsSection = null;
+  let draftsDir = null;
+  if (options.draftsInput) {
+    let input;
+    try { input = JSON.parse(readText(options.draftsInput)); } catch (error) {
+      throw new ToolError(`--drafts-input is not readable JSON: ${error.message}`);
+    }
+    if (!input || typeof input !== 'object' || input.change_name !== change) {
+      throw new ToolError(`--drafts-input names change ${JSON.stringify(input && input.change_name)}, not ${change}`);
+    }
+    try { draftsSection = require('./validate-backfill-drafts.js').order(input, 'archive'); } catch (error) {
+      throw new ToolError(`the draft section cannot be produced: ${error.message}`);
+    }
+    draftsDir = input.transfer_dir;
+  }
+  const plan = computePlan(root, change, { implementerPathsFile: null, implementerPaths, draftsDir });
+  const lines = ['--direct-build-execute', change, `plan_fingerprint: ${plan.plan_fingerprint}`, '--implementer-paths', ...implementerPaths];
+  if (draftsSection !== null) lines.push('--drafts', draftsSection);
+  return { ok: true, change, plan_fingerprint: plan.plan_fingerprint, order: lines.join('\n'), plan };
+}
+
+// ---------------------------------------------------------------------------
 // command line
 // ---------------------------------------------------------------------------
+
+// The top-level fields of a plan (`ok: true`), in output order. The `plan` help prints them; a test keeps them equal
+// to the keys of a real plan.
+const PLAN_FIELDS = [
+  ['ok', 'true for a plan.'],
+  ['refused', 'false for a plan.'],
+  ['change', 'the change name.'],
+  ['schema', 'the `schema:` key of .openspec.yaml, or null.'],
+  ['backfilled', 'whether .openspec.yaml declares `backfilled: true` (design and tasks are then not CORE).'],
+  ['skip_specs', 'whether .openspec.yaml declares `skip_specs: true` (specs are then not CORE).'],
+  ['core', 'the CORE gate: `verdict` (always `pass` in a plan), the artifacts `checked` and `skipped`.'],
+  ['audit', 'the AUDIT reports that are `missing` and their informational `line` (null when none is missing).'],
+  ['delta_sync', 'one entry per delta capability: `capability`, `status` (`add`, `update` or `retire`), `main_spec`.'],
+  ['retired_capabilities', 'the capabilities the archive retires (their main spec is deleted).'],
+  ['retirement', '`declaration`: `none`, `write` (the `retire_capabilities: true` declaration is still to be written) or `present` (the key already reads true); `write` as a boolean; `file`, the .openspec.yaml that holds it.'],
+  ['archive_destination', 'the date-prefixed destination, with the CLI naming (a name that already starts with YYYY-MM-DD- keeps it).'],
+  ['collision', 'the collision verdict of the destination (`exists` is always false in a plan).'],
+  ['affected_main_specs', 'the main specs the archive writes, creates, or deletes.'],
+  ['owned_staging_paths', 'the exact allowlist for staging the archive commit.'],
+  ['already_staged_deletions', 'deletions already staged: not added again, still part of the commit.'],
+  ['omitted_ignored_paths', 'ignored untracked paths the commit leaves out.'],
+  ['omitted_absent_paths', 'absent untracked paths the commit leaves out.'],
+  ['covering_paths', 'the covering list of the `verify` check of slice-path-scope (sai/policies/slice-path-scope.md).'],
+  ['origin', 'the known pre-move `backlog_origin` and its `status` (`known`, `absent`, `unverifiable`, `unsupported-provider`); compare it with the archived .openspec.yaml after the move.'],
+  ['closing_line', '`Closes owner/repo#N` for a verified origin, else null: the last footer line of the commit message, from the tool and never from a model.'],
+  ['commit_body_lines', 'one `Retired capability: <id>` line per retired capability, for the commit body, from the tool and never from a model.'],
+  ['commit_count', 'the commits the archive makes (1).'],
+  ['warnings', 'the warning lines, also printed in report_lines.'],
+  ['report_lines', 'the confirming report, to print verbatim: change, schema, collision verdict, delta-sync summary, retired capabilities, AUDIT line, warnings.'],
+  ['plan_fingerprint', 'the SHA-256 digest of the decision fields (destination, retirement, main specs, staging and omitted paths, closing and body lines). A plan computed again with another fingerprint (the date changed at midnight, the index changed) is a different plan.'],
+];
 
 const USAGE = {
   subcommands: {
@@ -741,6 +858,8 @@ const USAGE = {
         'Prints the read-only archive plan of the change as JSON. --implementer-paths-file holds one repository-relative path per line',
         '(Direct Build); --implementer-path gives one such path and is repeatable; --drafts-dir is the transfer directory with the draft',
         '.openspec.yaml and proposal.md. Exit codes: 0 = plan; 1 = plan refused (reason and summary on stdout); 2 = usage or tooling error.',
+        'Fields of a plan (ok: true):',
+        ...PLAN_FIELDS.map(([name, meaning]) => `  ${name}: ${meaning}`),
       ],
       examples: [
         'node sai/tools/archive-plan.js plan my-change --json --cwd /path/to/project',
@@ -749,27 +868,52 @@ const USAGE = {
       flags: { '--json': false, '--cwd': true, '--implementer-paths-file': true, '--implementer-path': true, '--drafts-dir': true },
       positionals: { min: 1, max: 1, names: ['change-name'] },
     },
+    order: {
+      usage: ['node sai/tools/archive-plan.js order <change-name> --implementer-paths-file <path> [--drafts-input <file>] [--json] [--cwd <root>]'],
+      notes: [
+        'Recomputes the plan (as `plan` with the same inputs) and prints the closed `--direct-build-execute` order of the archive worker',
+        '(sai/commands/archive/worker.md): the change name, `plan_fingerprint: <fingerprint>`, the `--implementer-paths` marker and one path',
+        'per line, then, with --drafts-input, the `--drafts` marker and the draft section `validate-backfill-drafts.js order --target archive`',
+        'prints. --drafts-input is that command\'s input file {change_name, fingerprint, transfer_dir, draft_references} (no-specs route); its',
+        'transfer_dir is the plan\'s --drafts-dir. Without --json stdout is the order text; with --json it is',
+        '{ ok: true, change, plan_fingerprint, order: "<order text>", plan: <the plan> }. Exit codes: 0 = order; 1 = plan refused (as',
+        '`plan`); 2 = usage or tooling error.',
+      ],
+      examples: [
+        'node sai/tools/archive-plan.js order my-change --implementer-paths-file implementer-paths.txt --json --cwd /path/to/project',
+        'node sai/tools/archive-plan.js order my-change --implementer-paths-file implementer-paths.txt --drafts-input archive-order-input.json --json --cwd /path/to/project',
+      ],
+      flags: { '--json': false, '--cwd': true, '--implementer-paths-file': true, '--drafts-input': true },
+      positionals: { min: 1, max: 1, names: ['change-name'] },
+      required: ['--implementer-paths-file'],
+    },
     footer: {
-      usage: ['node sai/tools/archive-plan.js footer --commit <rev> --closing-line <line> --output <path> [--json] [--cwd <root>]'],
+      usage: ['node sai/tools/archive-plan.js footer --commit <rev> --closing-line <line> --output <path> [--amend] [--json] [--cwd <root>]'],
       notes: [
         'Checks the last non-empty line of the commit message of <rev> (default HEAD) against the plan closing line and prints',
-        '`present`, `missing`, `moved` or `additional`. --output receives the corrected message when an amendment is needed; the',
-        'tool never changes the commit itself. Exit codes: 0 = a verdict; 2 = usage or tooling error.',
+        '`present`, `missing`, `moved` or `additional`. --output receives the corrected message when an amendment is needed.',
+        'Without --amend the tool never changes the commit. With --amend (<rev> must be HEAD), a `missing`, `moved` or `additional`',
+        'verdict runs `git commit --amend --only -F <output>` and checks the new HEAD again; the status is then `amended` (`commit` is',
+        'the new short SHA, `previous_commit` and `previous_status` the old ones) when the re-check reads `present`, or `failed`',
+        '(ok: false, `reason`; the commit is left as it is). `present` is returned unchanged. Exit codes: 0 = a verdict or `amended`;',
+        '1 = `failed`; 2 = usage or tooling error.',
       ],
       examples: [
         'node sai/tools/archive-plan.js footer --commit HEAD --closing-line "Closes owner/repo#12" --output /tmp/archive-message.txt --json --cwd /path/to/project',
+        'node sai/tools/archive-plan.js footer --commit HEAD --closing-line "Closes owner/repo#12" --output /tmp/archive-message.txt --amend --json --cwd /path/to/project',
       ],
-      flags: { '--json': false, '--cwd': true, '--commit': true, '--closing-line': true, '--output': true },
+      flags: { '--json': false, '--cwd': true, '--commit': true, '--closing-line': true, '--output': true, '--amend': false },
     },
   },
 };
 function parseArgs(argv) {
-  const options = { command: null, change: null, cwd: process.cwd(), implementerPathsFile: null, implementerPaths: [], draftsDir: null, commit: 'HEAD', closingLine: null, output: null, help: false };
-  const valued = { '--cwd': 'cwd', '--implementer-paths-file': 'implementerPathsFile', '--drafts-dir': 'draftsDir', '--commit': 'commit', '--closing-line': 'closingLine', '--output': 'output' };
+  const options = { command: null, change: null, cwd: process.cwd(), implementerPathsFile: null, implementerPaths: [], draftsDir: null, draftsInput: null, commit: 'HEAD', closingLine: null, output: null, amend: false, json: false, help: false };
+  const valued = { '--cwd': 'cwd', '--implementer-paths-file': 'implementerPathsFile', '--drafts-dir': 'draftsDir', '--drafts-input': 'draftsInput', '--commit': 'commit', '--closing-line': 'closingLine', '--output': 'output' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') options.help = true;
-    else if (arg === '--json') continue;
+    else if (arg === '--json') options.json = true;
+    else if (arg === '--amend') options.amend = true;
     else if (arg === '--implementer-path') {
       const value = argv[++i];
       if (!value || value.startsWith('--')) throw new ToolError(`value required for ${arg}`);
@@ -789,22 +933,28 @@ function parseArgs(argv) {
 function main(argv, stdout = process.stdout) {
   const guarded = usageKit.handle(USAGE, argv, {
     stdout,
-    json: info => (info.help ? { usage: info.usage, examples: info.examples } : { ok: false, error: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples } : { ok: false, error: info.cause, usage: info.usage, examples: info.examples }),
   });
   if (guarded !== null) return guarded;
   const print = (payload) => stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   try {
     const options = parseArgs(argv);
-    if (options.help) { stdout.write(`${usage()}\n`); return 0; }
-    if (options.command !== 'plan' && options.command !== 'footer') throw new ToolError('expected the command: plan <change-name> or footer --commit <rev> --closing-line <line>');
+    if (!['plan', 'order', 'footer'].includes(options.command)) throw new ToolError('expected the command: plan <change-name>, order <change-name>, or footer --commit <rev> --closing-line <line>');
     const root = path.resolve(options.cwd);
     if (options.command === 'footer') {
       if (!options.closingLine) throw new ToolError('closing line required');
-      print(footerReport(root, options));
-      return 0;
+      const report = options.amend ? footerAmend(root, options) : footerReport(root, options);
+      print(report);
+      return report.ok ? 0 : 1;
     }
     if (!options.change) throw new ToolError('change name required');
     try {
+      if (options.command === 'order') {
+        const result = composeOrder(root, options.change, options);
+        if (options.json) print(result);
+        else stdout.write(`${result.order}\n`);
+        return 0;
+      }
       print(computePlan(root, options.change, options));
       return 0;
     } catch (error) {
@@ -820,4 +970,4 @@ function main(argv, stdout = process.stdout) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { computePlan, discoverCapabilities, parseMetadata, parseDelta, emptiesCapability, closingLineOf, closingFooterStatus, main, USAGE };
+module.exports = { computePlan, composeOrder, footerAmend, discoverCapabilities, parseMetadata, parseDelta, emptiesCapability, closingLineOf, closingFooterStatus, main, USAGE, PLAN_FIELDS };

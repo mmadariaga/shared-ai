@@ -24,9 +24,11 @@ unsafe inputs fail rather than becoming absent specifications. It invokes
 not initialize or register a store, mutate the source project, or weaken the CLI.
 
 Only exit 0 with `ok: true` accepts the set. Retain the returned `fingerprint`,
-`project_dir`, diagnostic, and exact reference set as validation evidence. A CLI
-rejection, unavailable CLI, incomplete output, failed copy, or changed input
-authorizes no writes. Retain the diagnostic. For a rejection, incomplete output, failed copy, or changed input, return it to the same worker for correction under the owning obstacle budget and repeat all checks on the complete corrected set. Review-round exhaustion cannot accept failed validation.
+`project_dir`, diagnostic, and exact reference set as validation evidence. Before the CLI it checks the
+`.openspec.yaml` canonical form and the proposal structure, and answers
+`reason: draft-structure-invalid` with its `issues` when either fails. A CLI
+rejection, a `draft-structure-invalid` answer, unavailable CLI, incomplete output, failed copy, or changed input
+authorizes no writes. Retain the diagnostic. For a rejection, a `draft-structure-invalid` answer, incomplete output, failed copy, or changed input, return it to the same worker for correction under the owning obstacle budget and repeat all checks on the complete corrected set. Review-round exhaustion cannot accept failed validation.
 
 When the tool cannot launch the CLI it returns `ok: false` with the distinct
 `reason: openspec-cli-unavailable`, checked before the drafts so it wins even when

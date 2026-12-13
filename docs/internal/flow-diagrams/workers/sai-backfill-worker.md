@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 79.5k; with every on-demand file: 124.8k. |
+| Size | Always loaded: 79.7k; with every on-demand file: 125.0k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -53,12 +53,12 @@ outside the execute order, git reads only.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.5k; with every on-demand file: 124.8k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.7k; with every on-demand file: 125.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 124.8k chars
+graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 125.0k chars
 sai/commands/backfill/worker.md  (14.9k)
   sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -77,7 +77,7 @@ sai/commands/backfill/worker.md  (14.9k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   sai/policies/scenario-preservation.md  (3.2k)
-  sai/policies/backfill-draft-validation.md  (3.8k)
+  sai/policies/backfill-draft-validation.md  (4.0k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
@@ -95,7 +95,7 @@ flowchart LR
         N15["policies/remember.md (2.8k)<br/>standing session rules"]
         N16["🔗 token-efficient-languages skill"]
         N17["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
-        N18["policies/backfill-draft-validation.md (3.8k)<br/>draft CLI validation"]
+        N18["policies/backfill-draft-validation.md (4.0k)<br/>draft CLI validation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N3["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
