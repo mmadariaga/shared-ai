@@ -1,6 +1,6 @@
 ---
-description: Plan a change in one run — specs then design from a change document, each checked, with an optional expert agent to finish the whole plan before the local commit.
-argument-hint: "[change document | --document-file <path> --document-hash <sha256> | change-name | issue-url] [--publish [yes|no|draft]] [--expert [no|auto|ask]]"
+description: Plan a change from a document, change name, or issue URL. Produce specs, design, and failing tests in one local commit, with an optional expert pass.
+argument-hint: "[--publish [yes|no|draft]] [--expert [no|auto|ask]] [change document | --document-file <path> --document-hash <sha256> | change-name | issue-url] [feedback]"
 model: haiku
 effort: high
 allowed-tools: {{capabilityAllowedTools}}

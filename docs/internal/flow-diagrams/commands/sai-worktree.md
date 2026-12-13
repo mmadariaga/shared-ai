@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 17.8k; with every on-demand file: 36.4k. |
+| Size | Always loaded: 17.5k; with every on-demand file: 36.1k. |
 | Wrappers | `commands/claude/sai-worktree.md`, `commands/opencode/sai-worktree.md` |
 | Card | `sai/commands/worktree/body.md` → `instructions.md` (only this command loads them) |
 | Tool | `sai/tools/worktree.js` (`inventory`, `create`, `index`, `remove`, `delete-branch`) |
@@ -21,7 +21,7 @@ confirms losing changes or an unmerged branch. No OpenSpec prerequisite.
 
 ## 1. Load and selector loop
 
-**Prompts:** Always loaded: 7.6k; with every on-demand file: 7.6k.
+**Prompts:** Always loaded: 7.3k; with every on-demand file: 7.3k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name worktree (arguments ignored)"]
     end
     W --> F[["🔗 fetch skill"]] --> B
-    subgraph BD["worktree/body.md (1.2k)"]
+    subgraph BD["worktree/body.md (0.9k)"]
         B["🔗 ¶ Chat language · § Load behaviors › safe-operations skill"]
     end
     B --> S1
@@ -68,15 +68,15 @@ prune` and the best-effort CodeGraph index of a new worktree.
 
 ## Load tree
 
-Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.8k; with every on-demand file: 36.4k.
+Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.5k; with every on-demand file: 36.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 4 conditional, 3 skills, 0 unresolved, 36.5k chars
+graph: 1 entries, 10 nodes, 4 conditional, 3 skills, 0 unresolved, 36.3k chars
 commands/sai-worktree.md  (0.5k)
   [skill] fetch
-  sai/commands/worktree/body.md  (1.2k)
+  sai/commands/worktree/body.md  (0.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.0k)
     [skill] safe-operations
@@ -94,7 +94,7 @@ flowchart LR
     N0["commands/sai-worktree.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/worktree/body.md (1.2k)<br/>worktree card"]
+        N2["commands/worktree/body.md (0.9k)<br/>worktree card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N5["🔗 safe-operations skill"]

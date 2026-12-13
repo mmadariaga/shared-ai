@@ -22,7 +22,7 @@ scenario the change needs.
 
 ## Handoff input
 
-A creation run's change document may carry `file:line` provenance in
+A change document may carry `file:line` provenance in
 `Problem` or `Decisions`, and entries in `Research leads`. Treat
 them as premises to confirm and extend: they start your research and never
 replace it, and the stop criterion above still decides when research ends.

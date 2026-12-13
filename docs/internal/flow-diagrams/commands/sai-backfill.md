@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 101.4k; with every on-demand file: 153.4k. |
+| Size | Always loaded: 101.2k; with every on-demand file: 153.2k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` → `instructions.md`) |
@@ -21,7 +21,7 @@ only transfer-file references do. It ends with the `## Ready to Archive` block.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 20.9k; with every on-demand file: 20.9k.
+**Prompts:** Always loaded: 20.6k; with every on-demand file: 20.6k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name backfill, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["backfill/coordinator.md (20.3k) › § Start"]
+    subgraph ST["backfill/coordinator.md (20.1k) › § Start"]
         S1>"1. Transfer directory<br/>transfer.js open (drafts)"]
         S1 --> S2>"2. Report directory<br/>transfer.js open (reports, separate)"]
         S2 --> S3["🔗 3. Create the worker<br/>sai-backfill-worker (backfill-worker binding), ready prompt only"]
@@ -50,11 +50,11 @@ dispatch.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 20.3k; with every on-demand file: 20.3k.
+**Prompts:** Always loaded: 20.1k; with every on-demand file: 20.1k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["backfill/coordinator.md (20.3k) › § The run"]
+    subgraph TR["backfill/coordinator.md (20.1k) › § The run"]
         RC>"receive --kind terminal --command backfill<br/>union of changed_files"]
         RC --> ST{"Report status"}
         ST -->|needs_input| G1>"¶ Guard: verify the window"]
@@ -78,11 +78,11 @@ An unattended envelope (a detected change document, a diff-source token, and
 
 ## 3. Validation and execution
 
-**Prompts:** Always loaded: 24.0k; with every on-demand file: 24.0k.
+**Prompts:** Always loaded: 23.7k; with every on-demand file: 23.7k.
 
 ```mermaid
 flowchart TD
-    subgraph VE["backfill/coordinator.md (20.3k) › § The run › § Validation and execution"]
+    subgraph VE["backfill/coordinator.md (20.1k) › § The run › § Validation and execution"]
         V0>"transfer.js verify each reference ·<br/>destinations only .openspec.yaml, proposal.md, specs/*/spec.md"]
         V0 --> IOP["issue-origin-preservation.md (3.7k) handoff check<br/>(lost origin = warning)"]
         IOP --> V1["1. Schema: .openspec.yaml keys · POST-HOC RECORD proposal ·<br/>sai-workflow delta specs · no design / tasks"]
@@ -93,7 +93,7 @@ flowchart TD
         V2 -->|valid| V4>"4. Fingerprint check → transfer.js materialize each draft<br/>→ dispose the worker"]
     end
     V4 --> CL
-    subgraph CLS["backfill/coordinator.md (20.3k) › § Close"]
+    subgraph CLS["backfill/coordinator.md (20.1k) › § Close"]
         CL["Close transfer + report dirs · remove validation projects"]
         CL --> OUT["🔗 Summary · Backfill complete in openspec/changes/{name}/.<br/>§ Ready to Archive → /sai-archive {name}"]
     end
@@ -124,15 +124,15 @@ replay an executed order.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 101.4k; with every on-demand file: 153.4k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 101.2k; with every on-demand file: 153.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 9 conditional, 3 skills, 0 unresolved, 153.4k chars
+graph: 1 entries, 24 nodes, 9 conditional, 3 skills, 0 unresolved, 153.1k chars
 commands/sai-backfill.md  (0.6k)
   [skill] fetch
-  sai/commands/backfill/coordinator.md  (20.3k)
+  sai/commands/backfill/coordinator.md  (20.1k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -164,7 +164,7 @@ flowchart LR
     N0["commands/sai-backfill.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/backfill/coordinator.md (20.3k)<br/>backfill card"]
+        N2["commands/backfill/coordinator.md (20.1k)<br/>backfill card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]

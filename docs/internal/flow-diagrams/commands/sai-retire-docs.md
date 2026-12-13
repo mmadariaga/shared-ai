@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 28.2k; with every on-demand file: 97.5k. |
+| Size | Always loaded: 27.9k; with every on-demand file: 97.2k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -22,7 +22,7 @@ prerequisite: without `openspec/` spec evidence is reported as unavailable.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 18.0k; with every on-demand file: 18.0k.
+**Prompts:** Always loaded: 17.8k; with every on-demand file: 17.8k.
 
 ```mermaid
 flowchart TD
@@ -30,7 +30,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name retire-docs, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> B
-    subgraph BD["retire-docs/body.md (15.5k) › § Run"]
+    subgraph BD["retire-docs/body.md (15.2k) › § Run"]
         B["🔗 ¶ Chat language<br/>§ Load behaviors › safe-operations skill · question-context.md (2.0k)"]
         B --> S1["§ Step 1 — Establish the candidate set<br/>docs/adr/0000-INDEX.md, docs/ddr/0000-INDEX.md<br/>active sections only · H1, Status, relationships"]
         S1 --> S2["§ Step 2 — Build the evidence ledger<br/>1. relationships · 2. named targets · 3. exact matches ·<br/>4. requirement survival (read-only)"]
@@ -71,15 +71,15 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 28.2k; with every on-demand file: 97.5k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 97.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 97.6k chars
+graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 97.3k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
-  sai/commands/retire-docs/body.md  (15.5k)
+  sai/commands/retire-docs/body.md  (15.2k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.0k)
     [skill] safe-operations
@@ -103,7 +103,7 @@ flowchart LR
     N0["commands/sai-retire-docs.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/retire-docs/body.md (15.5k)<br/>retire-docs card"]
+        N2["commands/retire-docs/body.md (15.2k)<br/>retire-docs card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N5["🔗 safe-operations skill"]

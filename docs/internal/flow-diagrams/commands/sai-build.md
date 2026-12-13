@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 170.7k; with every on-demand file: 273.8k. |
+| Size | Always loaded: 170.1k; with every on-demand file: 273.3k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 74.4k; with every on-demand file: 74.4k.
+**Prompts:** Always loaded: 73.7k; with every on-demand file: 73.7k.
 
 ```mermaid
 flowchart TD
@@ -32,11 +32,11 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S
-    subgraph ST["build/coordinator.md (21.6k) › § Start"]
-        S["Take --publish [yes|no|draft],<br/>--expert [no|auto|ask], --parent-branch &lt;branch&gt;"]
-        S --> BAD{"Bad or repeated option?"}
-        BAD -->|yes| END1["Cannot start /sai-build: … (end, nothing written)"]
-        BAD -->|no| ARGS["Remainder = change name (or empty)<br/>→ segment 1 with --parent-branch, --expert no"]
+    subgraph ST["build/coordinator.md (21.0k) › § Start"]
+        S>"invocation.js build<br/>--publish · --expert · --parent-branch"]
+        S --> BAD{"ok?"}
+        BAD -->|"ok: false"| END1["Cannot start /sai-build: … (end, nothing written)"]
+        BAD -->|yes| ARGS["Remainder = change name (or empty)<br/>→ segment 1 with --parent-branch, --expert no"]
     end
     ARGS --> SEG[["🔗 implement/coordinator.md (52.0k) § Start 1–3<br/>change name · startable · plan format"]]
     SEG -->|"not startable / earlier format / no plan tests"| END2["Cannot start /sai-build for {name}: … (end)"]
@@ -52,7 +52,7 @@ flowchart TD
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 21.6k; with every on-demand file: 21.6k.
+**Prompts:** Always loaded: 21.0k; with every on-demand file: 21.0k.
 
 The answers are resolved between the implement segment's Start step 3 and step 4,
 so a run that ends at the startability check asks nothing, and no worker exists yet.
@@ -60,7 +60,7 @@ They are recorded in `implement-run@1` right after step 4 opens the run.
 
 ```mermaid
 flowchart TD
-    subgraph BS["build/coordinator.md (21.6k) › § Build state"]
+    subgraph BS["build/coordinator.md (21.0k) › § Build state"]
         R[("1. Read<br/>status of implement-run@1")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
@@ -69,7 +69,7 @@ flowchart TD
     end
     OWN -->|no| ER
     RET --> ER
-    subgraph ANS["build/coordinator.md (21.6k)"]
+    subgraph ANS["build/coordinator.md (21.0k)"]
         ER{"§ Expert agent answer<br/>--expert → recorded → expert.build"}
         ER -->|unresolved| ERQ(["Start question<br/>(expert § The answer)<br/>No / auto / ask"])
         ER --> PA
@@ -93,12 +93,12 @@ publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 50.8k; with every on-demand file: 50.8k.
+**Prompts:** Always loaded: 50.2k; with every on-demand file: 50.2k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (21.6k)<br/>build/expert-checkpoint.md (9.7k)
+    participant C as /sai-build<br/>build/coordinator.md (21.0k)<br/>build/expert-checkpoint.md (9.7k)
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
@@ -163,15 +163,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.7k; with every on-demand file: 273.8k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.1k; with every on-demand file: 273.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 15 conditional, 5 skills, 0 unresolved, 273.7k chars
+graph: 1 entries, 33 nodes, 15 conditional, 5 skills, 0 unresolved, 273.2k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
-  sai/commands/build/coordinator.md  (21.6k)
+  sai/commands/build/coordinator.md  (21.0k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -199,7 +199,7 @@ commands/sai-build.md  (0.8k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (10.4k)
+    ? sai/policies/expert.md  (10.5k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
     ? sai/commands/build/expert-checkpoint.md  (9.7k)
@@ -214,7 +214,7 @@ flowchart LR
     N0["commands/sai-build.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/build/coordinator.md (21.6k)<br/>build card"]
+        N2["🔗 commands/build/coordinator.md (21.0k)<br/>build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -244,7 +244,7 @@ flowchart LR
         N27["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N28["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
         N29["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N30["policies/expert.md (10.4k)<br/>expert checkpoint"]
+        N30["policies/expert.md (10.5k)<br/>expert checkpoint"]
         N31["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N32["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N33["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]

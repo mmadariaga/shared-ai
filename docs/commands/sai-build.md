@@ -7,9 +7,9 @@ Runs a change's build in one invocation. It runs the implement segment, then, wh
 ## Flags and behavior modifiers
 
 - The change name, or nothing when the project has one active change with a `tasks.md`.
-- `--publish [yes|no|draft]`: answers the publication question below in advance. A bare `--publish` is `yes`; `yes` publishes a ready request, `draft` creates or keeps a draft, and `no` publishes nothing. Any other value, or a second `--publish`, ends the run before anything is written.
+- `--publish [yes|no|draft]`: answers the publication question below in advance. A bare `--publish` (at the end, before another option, or before the change name when that comes next) is `yes`; `yes` publishes a ready request, `draft` creates or keeps a draft, and `no` publishes nothing. Any other value after the change name, or a second `--publish`, ends the run before anything is written.
 - `--parent-branch <branch>`: the branch the scenario coverage check takes its change base against. The command forwards it to the implementation segment.
-- `--expert [no|auto|ask]`: answers the expert agent question below in advance. A bare `--expert` is `auto`; any other value, or a second `--expert`, ends the run before anything is written with `Cannot start /sai-build: --expert takes no, auto or ask.` The `expert.build` project setting answers it when no argument is given.
+- `--expert [no|auto|ask]`: answers the expert agent question below in advance. A bare `--expert` at the end or before another option is `auto`; any other value, or a second `--expert`, ends the run before anything is written with `Cannot start /sai-build: --expert takes no, auto or ask.` The `expert.build` project setting answers it when no argument is given.
 
 ## In detail
 

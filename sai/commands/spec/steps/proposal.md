@@ -9,9 +9,8 @@ is loaded.
    `config.yml` only when `config.yaml` is absent) and apply its `context`
    string as a constraint on research and planning. When the file is missing
    or unreadable, continue without context.
-2. On creation, run `openspec new change "<name>"` with the document's `Change
-   name:` value. A refinement run skips it, because the change directory already
-   exists.
+2. When `openspec/changes/<name>/` does not exist, run `openspec new change
+   "<name>"` with the change name of the brief. When it exists, skip it.
 3. When the document declares `Specs: none — <reason>` in `## Change` and
    `specs/` holds no file, merge `skip_specs: true` into the change's `.openspec.yaml` now,
    keeping every other key verbatim and never rewriting the whole file.
@@ -29,5 +28,5 @@ no rewriting, summarizing, translating, or merging. The section is
 non-normative — derive no requirement, scenario, or scope from it, even when a
 note reads like an obligation. Your own research findings still go to
 `## Additional Notes`; never mix the two sections. When the document has no such
-section, omit the section. A refinement run without a document keeps any existing
+section, omit the section. A run without a document keeps any existing
 `## Request Additional Notes` section intact.
