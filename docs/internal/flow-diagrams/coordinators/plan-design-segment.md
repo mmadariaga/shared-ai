@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 134.1k; with every on-demand file: 143.8k. |
+| Size | Always loaded: 130.7k; with every on-demand file: 140.4k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -13,18 +13,19 @@
 
 Designs the approved change into `design.md` and `tasks.md`, then has the plan
 RED write the interface stubs and the failing tests of the whole change.
-Invoking the segment approves the specs. No review round and no commit.
+Invoking `/sai-plan` approves the specs. The segment shares Plan's open session
+and makes no commit or review round of its own.
 
 ## Flow
 
-**Prompts:** Always loaded: 19.8k; with every on-demand file: 19.8k.
+**Prompts:** Always loaded: 19.4k; with every on-demand file: 19.4k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (14.7k) › § Start"]
+    subgraph ST["design/coordinator.md (14.2k) › § Start"]
         S3{"1. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
-        S3 -->|yes| S4[("2. segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
+        S3 -->|yes| S4[("2. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
         S4 --> S5["3. Record the dirty baseline (once per run)"]
     end
     S5 --> P1
@@ -51,6 +52,7 @@ flowchart TD
         MC>"¶ Mechanical checks<br/>openspec validate · check-delta-headers ·<br/>check-cited-paths sai-2 · …"]
     end
     MC --> CL["§ Close<br/>design summary, plan tests per step,<br/>modified tests, closure-criterion steps"]
+    CL --> DONE[("segment-done design<br/>Plan keeps the session open")]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class P1,P2,ACC,COV,MC,MC1 subagent
 ```
@@ -65,13 +67,13 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 134.1k; with every on-demand file: 143.8k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 130.7k; with every on-demand file: 140.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 143.8k chars
-sai/commands/design/coordinator.md  (14.7k)
+graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 140.4k chars
+sai/commands/design/coordinator.md  (14.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -82,7 +84,7 @@ sai/commands/design/coordinator.md  (14.7k)
   sai/policies/cache-warming.md  (24.8k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/commands/plan/cycle.md  (19.9k)
+  sai/commands/plan/cycle.md  (17.0k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
   sai/orchestration/workers/bindings/design-worker.md  (2.6k)
@@ -94,7 +96,7 @@ sai/commands/design/coordinator.md  (14.7k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (14.7k)<br/>design segment"]
+    N0["commands/design/coordinator.md (14.2k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -106,7 +108,7 @@ flowchart LR
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (19.9k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (17.0k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N14["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]

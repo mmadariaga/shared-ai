@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 252.4k; with every on-demand file: 325.2k. |
+| Size | Always loaded: 248.1k; with every on-demand file: 323.9k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -119,7 +119,7 @@ commit; the coordinator never falls back to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 126.3k; with every on-demand file: 126.3k.
+**Prompts:** Always loaded: 122.1k; with every on-demand file: 122.1k.
 
 ```mermaid
 flowchart TD
@@ -137,7 +137,7 @@ flowchart TD
     SK & XD --> D1
     subgraph DF["coordinator.md (38.6k) › § Decision records and final commit"]
         D1["1. Decision records<br/>decision-record-creation.md (5.0k), left uncommitted"]
-        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (21.0k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (16.7k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
         D2 --> D3[("3. emit build_reset")]
     end
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -175,12 +175,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 252.4k; with every on-demand file: 325.2k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 248.1k; with every on-demand file: 323.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 10 conditional, 4 skills, 0 unresolved, 325.1k chars
+graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 323.8k chars
 sai/commands/deep-review/coordinator.md  (38.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -207,7 +207,7 @@ sai/commands/deep-review/coordinator.md  (38.6k)
   sai/commands/build/expert-checkpoint.md  (9.7k)
   sai/policies/decision-record-creation.md  (5.0k)
     ? sai/policies/tool-results.md  (3.0k)
-  sai/commands/build/coordinator.md  (21.0k)
+  sai/commands/build/coordinator.md  (16.7k)
     sai/commands/implement/coordinator.md  (52.0k)
       [skill] budget-executor
       [skill] budget-explorer
@@ -218,6 +218,7 @@ sai/commands/deep-review/coordinator.md  (38.6k)
       ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (7.9k)
+    ? sai/policies/publication-answer.md  (3.0k)
     ? sai/policies/change-telemetry.md  (15.0k)
     ? sai/commands/build/publication.md  (5.7k)
 ```
@@ -246,7 +247,7 @@ flowchart LR
         N22["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N23["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N24["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N26["🔗 commands/build/coordinator.md (21.0k)<br/>build card"]
+        N26["🔗 commands/build/coordinator.md (16.7k)<br/>build card"]
         N27["🔗 commands/implement/coordinator.md (52.0k)<br/>implement segment"]
         N28["🔗 budget-executor skill"]
         N29["🔗 budget-explorer skill"]
@@ -264,8 +265,9 @@ flowchart LR
         N34["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
         N35["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N36["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
-        N37["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N38["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N37["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+        N38["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N39["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
@@ -303,10 +305,11 @@ flowchart LR
     N27 -.->|"a finding first needs a test"| N34
     N27 -.->|"Close 1, audit finding fixed"| N35
     N27 -.->|"Close 2, a deviation qualifies"| N36
-    N26 -.->|"after the final commit"| N37
-    N26 -.->|"answer yes or draft, build completed"| N38
+    N26 -.->|"before resolving the publication answer"| N37
+    N26 -.->|"after the final commit"| N38
+    N26 -.->|"answer yes or draft, build completed"| N39
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13,N17,N25,N34,N35,N36,N37,N38 lazy
+    class N11,N12,N13,N17,N25,N34,N35,N36,N37,N38,N39 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -314,6 +317,7 @@ flowchart LR
 > [review-segment](review-segment.md) ·
 > [sai-build](sai-build.md) ·
 > [build-publication](../shared/build-publication.md) ·
+> [publication-answer](../shared/publication-answer.md) ·
 > [safe-operations](../skills/safe-operations.md) ·
 > [token-efficient-languages](../skills/token-efficient-languages.md) ·
 > [budget-executor](../workers/budget-executor.md) ·

@@ -51,7 +51,7 @@ Inside `/sai-plan`, when the design brief carries an `inherited research:` list 
 - **WHEN** the annotations carry a `gap` entry
 - **THEN** design dispatches a `budget-explorer` for that gap
 
-#### Scenario: standalone design inherits nothing
+#### Scenario: design has no usable inherited research
 
-- **WHEN** `/sai-2-design` runs alone
+- **WHEN** Plan has no verified spec research pointers for its design segment
 - **THEN** its brief carries no `inherited research:` list and design researches as before

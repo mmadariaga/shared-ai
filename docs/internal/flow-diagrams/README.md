@@ -258,6 +258,7 @@ when:
 
 ### Shared
 - [build publication](shared/build-publication.md)
+- [publication answer](shared/publication-answer.md)
 - [backlog implementation start](shared/backlog-implementation-start.md)
 
 A budget agent and its binding skill (`skills/{harness}/budget-*/SKILL.md`) share

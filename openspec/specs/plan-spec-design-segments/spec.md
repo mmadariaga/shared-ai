@@ -1,83 +1,73 @@
 # plan-spec-design-segments Specification
 
 ## Purpose
-The `/sai-1-spec` and `/sai-2-design` commands are always-unattended, goal-driven coordinators outside the shared orchestration that write or refine a change's specs and design with no human in the loop.
+The internal spec and design coordinators write or refine a change's specs and design within one `/sai-plan` run.
 
 ## Requirements
 
 ### Requirement: Spec and design coordinators load only the policies that never stop a run
 
-The coordinators `sai/commands/spec/coordinator.md` and `sai/commands/design/coordinator.md` SHALL load only `public-chat`, `remember`, `safe-operations`, the budget skill, `tool-resolution`, the shared cycle `sai/commands/plan/cycle.md` (which loads `sai/policies/obstacle-escalation.md` for its obstacles and escalation), their worker binding, and (spec only) `ready-to-propose-format.md` and `block-hygiene-judgment.md`. They SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, or `composition`, run no prerequisite check, and have no interactive mode. The `/sai-1-spec` and `/sai-2-design` wrappers for Claude Code and opencode SHALL fetch the harness `fetch` skill and the coordinator directly; `sai/commands/spec/command-bootstrap.md` and `sai/commands/design/command-bootstrap.md` SHALL NOT exist.
+The coordinators `sai/commands/spec/coordinator.md` and `sai/commands/design/coordinator.md` SHALL use the plan segment cycle, their worker bindings, and their own artifact and step checks. They SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, or `composition`. On Claude Code and opencode, `/sai-plan` SHALL be the command entry point for these segments; neither segment SHALL have a standalone wrapper or open or close a Plan session.
 
 #### Scenario: no shared stopping contract is loaded
 
 - **WHEN** the fetch directives of the spec and design coordinators are listed
 - **THEN** none of them names `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, `no-commit-guard`, or `composition`
 
-### Requirement: /sai-1-spec creates from a verified dispatchable block
+### Requirement: The spec segment verifies its document before dispatch
 
-`/sai-1-spec` SHALL accept a pasted Ready to Propose block or a `--block-file <path> --block-hash <sha256>` reference, exactly one block per run. Before any dispatch it SHALL verify a stored block with `ready-to-propose.js verify-file` and SHALL require `check --profile dispatchable` to report `"dispatchable": true`, judging flagged lines under `block-hygiene-judgment.md`; a failing block SHALL end the run writing nothing. Without a block and without a change that has `proposal.md` or a file under `specs/`, it SHALL print `Cannot start /sai-1-spec: creation needs a dispatchable Ready to Propose block (paste it, or pass --block-file and --block-hash), or the name of a change that already has proposal.md or specs/ followed by your feedback.` and end writing nothing. A block for a change that already has artifacts SHALL print `Cannot start /sai-1-spec for {name}: it already has artifacts. Refine it with /sai-1-spec {name} followed by your feedback.` and end writing nothing.
+When Plan supplies a document, the spec segment SHALL verify a stored file against its hash and validate full dispatchability before any worker dispatch. It SHALL use `change-document.js` and resolve pending flagged lines under `block-hygiene-judgment.md`. A failed check SHALL end the run with the cause. The segment accepts a change name without a document under the Plan input contract.
 
-#### Scenario: a mismatched block hash stops before dispatch
+#### Scenario: a mismatched document hash stops before dispatch
 
-- **WHEN** `/sai-1-spec` receives `--block-file` and `--block-hash` that do not match
-- **THEN** the run ends before any worker dispatch and writes nothing
+- **WHEN** the spec segment verifies a stored document whose contents do not match its supplied hash
+- **THEN** the run reports the failure and dispatches no worker
 
-#### Scenario: no block and no change stops with the startup literal
+### Requirement: The spec and design segments refine from Plan's feedback
 
-- **WHEN** `/sai-1-spec` receives neither a block nor the name of a change with artifacts
-- **THEN** it prints the creation startup literal and dispatches no worker
-
-### Requirement: /sai-1-spec and /sai-2-design refine from feedback in the same cycle
-
-`/sai-1-spec {name} {feedback}` on a change with `proposal.md` or specs SHALL run the same unattended cycle with the feedback as its input: worker edit and mechanical checks, with no review round and no commit of its own. `/sai-2-design {name} {feedback}` on a change that has `design.md` SHALL do the same for the design artifacts, regenerating `tasks.md` and `interfaces.md` from the result. Feedback that does not hold against the artifacts or the code SHALL leave the artifacts unchanged for it and be named, with the reason, in the report.
+When `/sai-plan` receives feedback, both segments SHALL receive it verbatim. Each SHALL apply what concerns its own artifacts and run its mechanical checks. Feedback that does not hold against the artifacts or the code SHALL leave the artifacts unchanged for it and be named, with the reason, in the report.
 
 #### Scenario: spec feedback runs the full cycle
 
-- **WHEN** `/sai-1-spec {name} {feedback}` runs on a change with existing specs
+- **WHEN** `/sai-plan {name} {feedback}` runs on a change with existing specs
 - **THEN** the worker applies the feedback, the checks run, and the segment leaves its paths on disk for the plan stage without a review round or a commit
 
-### Requirement: /sai-2-design approves the specs and requires them
+### Requirement: The design segment uses the approved specs
 
-`/sai-2-design` SHALL be startable only when the change has `proposal.md` and at least one file under `specs/`; otherwise it SHALL print `Cannot start /sai-2-design for {name}: missing {list of the absent items}. Run /sai-1-spec first.` and end writing nothing. Invoking `/sai-2-design` or `/sai-plan` SHALL approve the specs without asking: the design worker SHALL write `approval.specs.approved_at` in `.openspec.yaml` only when it is absent or empty, and `approval.specs.notes` as an empty string only when the key is absent, preserving every other key.
+The design segment SHALL require `proposal.md` and at least one file under `specs/`, unless `.openspec.yaml` declares `skip_specs: true`. If required artifacts are missing, it SHALL print `Cannot start /sai-plan for {name}: missing {list of the absent items}.` and dispatch nothing. Invoking `/sai-plan` SHALL approve the specs without asking: the design worker SHALL write `approval.specs.approved_at` in `.openspec.yaml` only when it is absent or empty, and `approval.specs.notes` as an empty string only when the key is absent, preserving every other key.
 
 #### Scenario: an existing approval is preserved
 
-- **WHEN** `/sai-2-design` runs on a change whose `.openspec.yaml` already carries `approval.specs.approved_at`
+- **WHEN** the design segment runs on a change whose `.openspec.yaml` already carries `approval.specs.approved_at`
 - **THEN** the existing timestamp is kept unchanged
 
 #### Scenario: missing specs stop design
 
-- **WHEN** `/sai-2-design {name}` runs on a change without `proposal.md` or specs
-- **THEN** it prints the design startup literal naming the absent items and `/sai-1-spec`, and dispatches no worker
+- **WHEN** the design segment finds missing required artifacts
+- **THEN** it names the absent items and dispatches no design worker
 
 ### Requirement: Spec and design steps are delivered by spec-steps@1 and design-steps@1
 
-The spec steps SHALL be delivered by pointer through the linear machine `spec-steps@1` with the steps `spec-intake` (inline, no file), `research`, `proposal`, `specs`, and `validation`, each filed at `sai/commands/spec/steps/{step}.md`. The design steps SHALL be delivered through `design-steps@1` with the steps `design-intake` (inline, no file), `research`, `design`, `tasks`, and `interfaces`, each filed at `sai/commands/design/steps/{step}.md`. The coordinator SHALL `reset` the machine at segment start, open the task message with the returned `Active step:` pointer, emit each report's `step_ids`, and send the next pointer, falling back to the static step order when the store fails. `spec-standalone@1`, `design-standalone@1`, and the `--with-overview` option SHALL NOT exist.
+The spec steps SHALL be delivered by pointer through the linear machine `spec-steps@1` with the steps `spec-intake` (inline, no file), `research`, `proposal`, `specs`, and `validation`, each filed at `sai/commands/spec/steps/{step}.md`. The design steps SHALL be delivered through `design-steps@1` with the steps `design-intake` (inline, no file), `research`, `design`, and `tasks`, each filed at `sai/commands/design/steps/{step}.md`. The coordinator SHALL `reset` the machine at segment start, open the task message with the returned `Active step:` pointer, emit each report's `step_ids`, and send the next pointer, falling back to the static step order when the store fails. `spec-standalone@1`, `design-standalone@1`, and the `--with-overview` option SHALL NOT exist.
 
 #### Scenario: design-steps@1 has no overview step
 
 - **WHEN** the `design-steps@1` machine's `STAGE_FILES` are read
-- **THEN** they map `design-intake` to `none` and `research`, `design`, `tasks`, and `interfaces` to their step files, with no `overview` entry
+- **THEN** they map `design-intake` to `none` and `research`, `design`, and `tasks` to their step files, with no `overview` entry
 
 #### Scenario: a store failure falls back to the static order
 
 - **WHEN** a `reset` or an emit to `spec-steps@1` fails during a spec segment
 - **THEN** the coordinator sends the next pointer from the static step order and the run continues
 
-### Requirement: Spec and design segments close with their own lines
+### Requirement: Spec and design report without closing the Plan session
 
-A completed spec segment SHALL print the decision summary, the consistency warnings, the assumptions, the scope observations, the skipped checks, and that its paths are left on disk for the plan commit, and end with exactly ``Spec done in openspec/changes/{name}/. Review it and run `/sai-2-design {name}` in a new chat when ready.`` A completed design segment SHALL print its summary, the assumptions, the notices and spec corrections, the scope observations, the skipped checks, the overview result when asked, and that its paths are left on disk for the plan commit, and end with exactly ``Design done in openspec/changes/{name}/. Run `/sai-3-implement {name}` **in a new chat** when ready.`` The design segment SHALL NOT print an Architecture Snapshot and SHALL NOT keep a copy of the previous `design.md` for that print. A segment that failed, stopped, or ended on an unanswered escalation SHALL end with its report and no closing line. Inside `/sai-plan` the plan closing line SHALL replace both.
+A completed spec segment SHALL print the decision summary, consistency warnings, assumptions, scope observations, skipped checks, and status of its plan paths. A completed design segment SHALL report design and tasks, plan test coverage, modified tests, and steps with closure criteria. The design segment SHALL NOT print an Architecture Snapshot. Each segment SHALL record its completion on the shared run and SHALL print no command closing line of its own.
 
-#### Scenario: a completed spec segment prints the spec closing line
+#### Scenario: a completed segment keeps the Plan session open
 
-- **WHEN** `/sai-1-spec` completes on its own
-- **THEN** it ends with the `Spec done in openspec/changes/{name}/.` line naming `/sai-2-design {name}`
-
-#### Scenario: a completed design segment prints no Architecture Snapshot
-
-- **WHEN** `/sai-2-design` completes on its own
-- **THEN** its closing report carries no Architecture Snapshot and it ends with the `Design done in openspec/changes/{name}/.` line naming `/sai-3-implement {name}`
+- **WHEN** either internal segment completes
+- **THEN** Plan receives its segment report and the session stays open without a segment closing line
 
 ### Requirement: Segments run no review round and make no commit
 

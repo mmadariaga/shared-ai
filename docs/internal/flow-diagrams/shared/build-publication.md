@@ -20,7 +20,7 @@ publication reported in one paragraph; the build stays completed.
 
 | Caller | Held answer | `publish_pr_as_draft` | `closing_line` | Pending findings |
 |---|---|---|---|---|
-| `/sai-build` | `yes` / `draft` (§ Publication answer) | `false` for `yes`, `true` for `draft` | none: taken from the change's `backlog_origin` | disagreements the stages left open |
+| `/sai-build` | `yes` / `draft` ([publication answer](publication-answer.md)); destination must match its held authorization | `false` for `yes`, `true` for `draft` | none: taken from the change's `backlog_origin` | disagreements the stages left open |
 | Direct Build (explore slice) | the set's `yes` | `true` while another slice of a shared branch is pending, else `false` | the archive plan's line | none |
 
 ## Flow
@@ -72,4 +72,5 @@ flowchart LR
 |---|---|
 | to-pr skill | [skills/to-pr.md](../skills/to-pr.md) |
 | `/sai-build` coordinator | [coordinators/sai-build.md](../coordinators/sai-build.md) |
+| Publication answer | [shared/publication-answer.md](publication-answer.md) |
 | Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
