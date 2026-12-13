@@ -173,7 +173,13 @@ function snapshotOf(current) {
 // Identifiers only: the set-wide answers, the full inventory and the pending
 // slice names in order, the running slice, and the accepted moves travel to the
 // coordinators as this view.
+// `pending_other` counts the pending slices other than the active one, and
+// `publish_pr_as_draft` is true when a shared or no-branch strategy leaves such
+// a slice still to land on the same branch, whatever route that slice takes.
 function viewOf(current) {
+  const pending = pendingOf(current);
+  const pendingOther = pending.filter((name) => name !== current.active).length;
+  const sharedBranch = current.branchStrategy === 'shared' || current.branchStrategy === 'none';
   return {
     publication: current.publication,
     withheld: current.publicationWithheld,
@@ -182,7 +188,9 @@ function viewOf(current) {
     route_requested: current.routeRequested,
     set: current.set.slice(),
     active: current.active,
-    pending: pendingOf(current),
+    pending,
+    pending_other: pendingOther,
+    publish_pr_as_draft: sharedBranch && pendingOther > 0,
     moves: cloneMoves(current.moves),
   };
 }
@@ -740,7 +748,8 @@ const HELP = Object.freeze({
   },
   notes: [
     'Route events carry no slice name: the machine always takes the first pending slice.',
-    'Every response carries run: publication (\'\'|yes|no), withheld (true|false), branch_strategy (\'\'|shared|per-slice|none), continuation (\'\'|yes|no), route_requested (true|false), set (every change name in inventory order), active (the running slice name or null), pending (the unfinished names in order), and moves (the accepted gotos).',
+    'Every response carries run: publication (\'\'|yes|no), withheld (true|false), branch_strategy (\'\'|shared|per-slice|none), continuation (\'\'|yes|no), route_requested (true|false), set (every change name in inventory order), active (the running slice name or null), pending (the unfinished names in order, the active one included), pending_other (the count of pending slices other than the active one), publish_pr_as_draft (true|false), and moves (the accepted gotos).',
+    'publish_pr_as_draft is true when branch_strategy is shared or none and pending holds a slice other than the active one, whatever route that slice takes; false otherwise (per-slice, no recorded strategy, or no other pending slice). publication without value returns it with the rest of the run view.',
     'Lifetime of publication, withheld, branch_strategy, continuation, and route_requested: kept by a re-registration of the same change names, cleared by any other.',
   ],
 });

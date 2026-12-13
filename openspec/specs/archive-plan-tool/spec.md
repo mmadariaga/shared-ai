@@ -7,7 +7,7 @@ TBD - created by archiving change archive-plan-computed-deterministic-tool. Upda
 
 ### Requirement: A deterministic read-only tool SHALL compute the archive plan
 
-`sai/tools/archive-plan.js` SHALL compute the archive plan with its `plan` subcommand, `plan <change-name> --json --cwd <root>`, accepting the optional implementer path set (`--implementer-paths-file <path>` or one `--implementer-path <path>` per path) and, on the no-specs route, `--drafts-dir <dir>`. It SHALL print one JSON object on every exit: exit 0 for a plan, exit 1 for a refusal, and exit 2 for a usage or tooling error. A plan SHALL carry the confirming `report_lines`, the CORE gate verdict and AUDIT line, the delta-sync summary, `retired_capabilities` and `retirement.declaration` (`none`, `write`, or `present`), the date-prefixed `archive_destination`, `affected_main_specs`, `owned_staging_paths`, `already_staged_deletions`, `omitted_ignored_paths`, `omitted_absent_paths`, `covering_paths`, `commit_body_lines`, `closing_line`, and `plan_fingerprint`. The `plan` subcommand SHALL spawn only `git` and `check-delta-headers.js` and SHALL write nothing; the `footer` subcommand is governed by the footer requirement below. It SHALL be installed by the existing `sai-tools` projection for Claude Code and opencode.
+`sai/tools/archive-plan.js` SHALL compute the archive plan with its `plan` subcommand, `plan <change-name> --json --cwd <root>`, accepting the optional implementer path set (`--implementer-paths-file <path>` or one `--implementer-path <path>` per path) and, on the no-specs route, `--drafts-dir <dir>`. It SHALL print one JSON object on every exit: exit 0 for a plan, exit 1 for a refusal, and exit 2 for a usage or tooling error. A plan SHALL carry the confirming `report_lines`, the CORE gate verdict and AUDIT line, the delta-sync summary, `retired_capabilities` and `retirement.declaration` (`none`, `write`, or `present`), the date-prefixed `archive_destination`, `affected_main_specs`, `owned_staging_paths`, `already_staged_deletions`, `omitted_ignored_paths`, `omitted_absent_paths`, `covering_paths`, `commit_body_lines`, `closing_line`, and `plan_fingerprint`. The `plan` subcommand SHALL spawn only `git` and `check-delta-headers.js` and SHALL write nothing; the `footer` subcommand is governed by the footer requirement below. `archive-plan.js --help` SHALL document every top-level field of a plan, and the `order` subcommand, `order <change-name> --implementer-paths-file <path> [--drafts-input <file>] [--json] [--cwd <root>]`, SHALL compute the plan again from the same inputs and print the closed `--direct-build-execute` order of the archive worker (the order text, or with `--json` one object carrying `change`, `plan_fingerprint`, `order`, and `plan`), writing nothing; `--drafts-input` takes the no-specs draft input of `validate-backfill-drafts.js order --target archive`, whose `transfer_dir` is the plan's drafts directory. It SHALL be installed by the existing `sai-tools` projection for Claude Code and opencode.
 
 #### Scenario: The plan matches the archive and git
 
@@ -118,7 +118,7 @@ When `openspec archive` fails after a plan that was not refused, for a validatio
 
 ### Requirement: The footer subcommand SHALL judge the archive commit's closing footer
 
-`sai/tools/archive-plan.js footer --commit <rev> --closing-line <line> --output <path> [--json] [--cwd <root>]` SHALL read the message of `<rev>` (default `HEAD`) without changing the commit and SHALL report `present`, `missing`, `moved`, or `additional`; `additional` means the message also carries another `Closes` line. When the plan's line is not the last non-empty line, it SHALL write the complete corrected message to `--output`. It SHALL change no commit and SHALL exit 2 on a usage or tooling error.
+`sai/tools/archive-plan.js footer --commit <rev> --closing-line <line> --output <path> [--amend] [--json] [--cwd <root>]` SHALL read the message of `<rev>` (default `HEAD`) and SHALL report `present`, `missing`, `moved`, or `additional`; `additional` means the message also carries another `Closes` line. When the plan's line is not the last non-empty line, it SHALL write the complete corrected message to `--output`. Without `--amend` it SHALL change no commit. With `--amend`, which requires `<rev>` to be HEAD, a `present` verdict SHALL be returned unchanged, and any other verdict SHALL amend the commit with `git commit --amend --only -F <output>` and read the new HEAD again: the status SHALL be `amended`, with the new short SHA, when the re-check reads `present`, and otherwise `failed`, with a `reason` and exit 1, leaving the commit as it is. It SHALL exit 2 on a usage or tooling error.
 
 #### Scenario: A present footer is left unchanged
 
@@ -139,6 +139,11 @@ When `openspec archive` fails after a plan that was not refused, for a validatio
 
 - **WHEN** the message also carries a `Closes` line for another issue, bare or differently cased
 - **THEN** the verdict is `additional`, that line is kept as written, and the plan's line is last
+
+#### Scenario: The amend flag amends the commit itself
+
+- **WHEN** the subcommand runs with `--amend` on HEAD and the verdict is `missing`
+- **THEN** it amends HEAD with the corrected message, re-checks it, and reports `amended` with the new short SHA
 
 #### Scenario: A missing closing line is a usage error
 

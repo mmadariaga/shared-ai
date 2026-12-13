@@ -29,6 +29,7 @@ test('the deep-review unpresentable Start round names the expert agent literal w
 });
 
 test('the direct-build unpresentable Start question names the expert agent literal', () => {
-  const card = read('sai/commands/direct-build/coordinator.md');
+  // The card asks the Start question of expert.md, which owns the literal.
+  const card = read('sai/policies/expert.md');
   assert.match(card, /Cannot start \/sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert\.build\./);
 });

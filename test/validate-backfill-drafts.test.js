@@ -6,12 +6,14 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { makeTempDir, removeInside } = require('../sai/tools/temp-root');
 const transfer = require('../sai/tools/transfer');
-const { collect, validate, order } = require('../sai/tools/validate-backfill-drafts');
+const { collect, validate, order, checkStructure, PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, STRUCTURE_REASON } = require('../sai/tools/validate-backfill-drafts');
 const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
 const tool = path.resolve(__dirname, '../sai/tools/validate-backfill-drafts.js');
 const requirement = (name, scenarios) => `### Requirement: ${name}\nThe system SHALL perform the requested behavior reliably.\n` + scenarios.map(name => `#### Scenario: ${name}\n- **WHEN** invoked\n- **THEN** the behavior works\n`).join('');
 const original = requirement('Existing', ['One', 'Two']);
 const main = body => `# Example Specification\n\n## Purpose\nDescribe the required behavior of the example capability.\n\n## Requirements\n${body}`;
+const PROPOSAL_BODY = '## Why\nSupport the requested example behavior.\n\n## What Changes\n- Update example behavior.\n\n## Capabilities\n### New Capabilities\n- None\n### Modified Capabilities\n- cap: Example behavior.\n\n## Impact\nExample behavior only.\n' + `${OUT_OF_SCOPE}\n`;
+const PROPOSAL = `${PLAIN_BANNER}\n\n${PROPOSAL_BODY}`;
 function fixture(t, delta = `## MODIFIED Requirements\n${original}`) {
   const cwd = makeTempDir('opencode', 'draft-test-');
   const { dir } = transfer.open('opencode');
@@ -32,7 +34,7 @@ function fixture(t, delta = `## MODIFIED Requirements\n${original}`) {
     return ref;
   };
   put('.openspec.yaml', 'schema: sai-workflow\ncreated: 2026-10-25\nbackfilled: true\n');
-  put('proposal.md', '## Why\nSupport the requested example behavior.\n\n## What Changes\n- Update example behavior.\n\n## Capabilities\n### New Capabilities\n- None\n### Modified Capabilities\n- cap: Example behavior.\n\n## Impact\nExample behavior only.\n');
+  put('proposal.md', PROPOSAL);
   put('specs/cap/spec.md', delta);
   const results = [];
   const run = () => { const result = validate(input, { cwd, harness: 'opencode' }); results.push(result); return result; };
@@ -167,16 +169,18 @@ test('both receivers escalate a missing CLI as force majeure and remove validati
   assert.match(policy, /force majeure/);
   for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
     const text = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
-    assert.match(text, /openspec-cli-unavailable/, file);
+    // The force-majeure classification is the policy's; Direct Build carries it by loading the policy.
+    assert.match(text, /Fetch\?? `@sai\/policies\/backfill-draft-validation.md`/, file);
     assert.match(text, /temp-root.js remove/, file);
   }
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/coordinator.md'), 'utf8'), /openspec-cli-unavailable/);
   assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/coordinator.md'), 'utf8'), /rejection by the OpenSpec CLI validation/);
 });
 test('both receivers require CLI validation and accepted-input freshness', () => {
   for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
     const text = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
     assert.match(text, /Fetch\?? `@sai\/policies\/backfill-draft-validation.md`/);
-    assert.match(text, /freshness check|accepted-fingerprint `check`/);
+    assert.match(text, /freshness check|accepted-fingerprint `check`|fingerprint `check` of `backfill-draft-validation\.md`/);
   }
   assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/worker.md'), 'utf8'), /failed freshness check writes nothing/);
 });
@@ -260,4 +264,97 @@ test('the command line reads --flag=value and flags placed before the sub-comman
     assert.equal(result.stdout, expected);
   }
   assert.equal(spawnSync(process.execPath, [tool, 'order', '--target=nope', `--input-file=${file}`], { encoding: 'utf8' }).status, 2);
+});
+
+// Canonical form of .openspec.yaml (instructions § 6a) and proposal.md (§ 6b), checked after the CLI probe.
+const PREFIX = 'openspec/changes/example-change/';
+const THREE_KEY = 'schema: sai-workflow\ncreated: 2026-10-25\nbackfilled: true\n';
+const FOUR_KEY = `${THREE_KEY}prior_intent: true\n`;
+const codes = (metadata, proposal, specs = true) => checkStructure('example-change', [
+  [`${PREFIX}.openspec.yaml`, Buffer.from(metadata)], [`${PREFIX}proposal.md`, Buffer.from(proposal)],
+  ...(specs ? [[`${PREFIX}specs/cap/spec.md`, Buffer.from('')]] : []),
+]).map(issue => issue.code);
+test('the canonical three-key and four-key forms pass, each with its own banner and both optional origins', () => {
+  assert.deepEqual(codes(THREE_KEY, PROPOSAL), []);
+  assert.deepEqual(codes(FOUR_KEY, `${INTENT_BANNER}\n\n${PROPOSAL_BODY}`), []);
+  const origins = 'backlog_origin: https://github.com/owner/repo/issues/7\nexplore_origin: [ses_abc, 805971e2-a1f0-4587-9672-97ffc6bb9d39]\n';
+  assert.deepEqual(codes(THREE_KEY + origins, PROPOSAL), []);
+  assert.deepEqual(codes(`${FOUR_KEY}${origins}skip_specs: true\n`, `${INTENT_BANNER}\n\n${PROPOSAL_BODY}`, false), []);
+});
+test('a key outside the canonical form, a missing or duplicate key, and a wrong value are rejected', () => {
+  assert.deepEqual(codes(`${THREE_KEY}backfilled_at: 2026-10-25\n`, PROPOSAL), ['METADATA_KEY_UNKNOWN']);
+  assert.deepEqual(codes('schema: sai-workflow\nbackfilled: true\n', PROPOSAL), ['METADATA_KEY_MISSING']);
+  assert.deepEqual(codes(`${THREE_KEY}schema: sai-workflow\n`, PROPOSAL), ['METADATA_KEY_DUPLICATE']);
+  assert.deepEqual(codes(THREE_KEY.replace('backfilled: true', 'backfilled: yes'), PROPOSAL), ['METADATA_VALUE_INVALID']);
+  assert.deepEqual(codes(`${THREE_KEY}# comment\n`, PROPOSAL), ['METADATA_LINE_INVALID']);
+  assert.deepEqual(codes(`${THREE_KEY}backlog_origin: https://example.com/x\n`, PROPOSAL), ['METADATA_BACKLOG_ORIGIN_INVALID']);
+  assert.deepEqual(codes(`${THREE_KEY}explore_origin: [not-a-session]\n`, PROPOSAL), ['METADATA_EXPLORE_ORIGIN_INVALID']);
+});
+test('created must be a real date only in YYYY-MM-DD form', () => {
+  for (const created of ['2026-10-25T10:00:00Z', '2026-10-25 10:00', '25-10-2026', '2026-02-30', '"2026-10-25"']) {
+    assert.deepEqual(codes(THREE_KEY.replace('2026-10-25', created), PROPOSAL), ['METADATA_CREATED_INVALID'], created);
+  }
+});
+test('the proposal needs its exact banner, the required headings once and in order, and the closing Out-of-scope line', () => {
+  assert.deepEqual(codes(THREE_KEY, PROPOSAL_BODY), ['PROPOSAL_BANNER_MISSING']);
+  assert.deepEqual(codes(THREE_KEY, `${INTENT_BANNER}\n\n${PROPOSAL_BODY}`), ['PROPOSAL_BANNER_MISMATCH']);
+  assert.deepEqual(codes(FOUR_KEY, PROPOSAL), ['PROPOSAL_BANNER_MISMATCH']);
+  const swapped = PROPOSAL.replace('## Why\nSupport the requested example behavior.\n\n## What Changes\n- Update example behavior.\n', '## What Changes\n- Update example behavior.\n\n## Why\nSupport the requested example behavior.\n');
+  assert.deepEqual(codes(THREE_KEY, swapped), ['PROPOSAL_HEADINGS_MISORDERED']);
+  assert.deepEqual(codes(THREE_KEY, PROPOSAL.replace('### New Capabilities\n', '')), ['PROPOSAL_HEADING_MISSING']);
+  assert.deepEqual(codes(THREE_KEY, `${PROPOSAL}\n## Why\nAgain.\n`), ['PROPOSAL_HEADING_DUPLICATE']);
+  assert.deepEqual(codes(THREE_KEY, PROPOSAL.replace(`${OUT_OF_SCOPE}\n`, '')), ['PROPOSAL_OUT_OF_SCOPE_MISSING']);
+  assert.deepEqual(codes(THREE_KEY, PROPOSAL.replace(`${OUT_OF_SCOPE}\n`, `${OUT_OF_SCOPE}\nMore impact.\n`)), ['PROPOSAL_OUT_OF_SCOPE_MISSING']);
+  // A later section closes Impact; a heading inside a code fence is not a heading.
+  assert.deepEqual(codes(THREE_KEY, `${PROPOSAL}\n## Request Additional Notes\n\n\`\`\`\n## Why\n\`\`\`\n`), []);
+});
+test('the canonical banner and Out-of-scope texts match the backfill instructions and the no-specs composer', () => {
+  const instructions = read('sai/commands/backfill/instructions.md');
+  for (const text of [PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE]) assert.ok(instructions.includes(text), text);
+  const noSpecs = require('../sai/tools/backfill-no-specs');
+  assert.equal(noSpecs.BANNER, INTENT_BANNER);
+  assert.equal(noSpecs.OUT_OF_SCOPE, OUT_OF_SCOPE);
+});
+test('validate reports a canonical-form failure with its reason and issues, before any validation project', t => {
+  const f = fixture(t);
+  f.put('.openspec.yaml', `${THREE_KEY}extra: true\n`);
+  f.put('proposal.md', PROPOSAL_BODY);
+  const result = f.run();
+  if (result.reason === 'openspec-cli-unavailable') return t.skip('OpenSpec CLI unavailable');
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, STRUCTURE_REASON);
+  assert.equal(result.project_dir, undefined);
+  assert.deepEqual(result.issues.map(issue => [issue.destination, issue.code]), [
+    [`${PREFIX}.openspec.yaml`, 'METADATA_KEY_UNKNOWN'], [`${PREFIX}proposal.md`, 'PROPOSAL_BANNER_MISSING']]);
+});
+test('validate reports skip_specs on a set with specs as a canonical-form issue', t => {
+  const f = fixture(t);
+  f.put('.openspec.yaml', `${THREE_KEY}skip_specs: true\n`);
+  const result = f.run();
+  if (result.reason === 'openspec-cli-unavailable') return t.skip('OpenSpec CLI unavailable');
+  assert.equal(result.reason, STRUCTURE_REASON);
+  assert.deepEqual(result.issues.map(issue => issue.code), ['METADATA_SKIP_SPECS_WITH_SPECS']);
+});
+test('missing CLI reason wins over a canonical-form failure', t => {
+  const f = fixture(t);
+  f.put('.openspec.yaml', `${THREE_KEY}extra: true\n`);
+  f.put('proposal.md', PROPOSAL_BODY);
+  const result = spawnSync(process.execPath, [tool, 'validate', '--harness', 'opencode', '--cwd', f.cwd], { input: JSON.stringify(f.input), encoding: 'utf8', env: { ...process.env, PATH: f.dir } });
+  const report = JSON.parse(result.stdout);
+  assert.equal(result.status, 1);
+  assert.equal(report.reason, 'openspec-cli-unavailable');
+  assert.equal(report.issues, undefined);
+});
+test('the drafts of the validate help example pass the real tool', real, t => {
+  const help = JSON.parse(spawnSync(process.execPath, [tool, 'validate', '--help'], { encoding: 'utf8' }).stdout);
+  const example = label => {
+    const note = help.notes.find(line => line.startsWith(label));
+    assert.ok(note, label);
+    return `${note.slice(note.indexOf('\n') + 1)}\n`;
+  };
+  const f = fixture(t);
+  f.put('.openspec.yaml', example('Example .openspec.yaml'));
+  f.put('proposal.md', example('Example proposal.md'));
+  const result = f.run();
+  assert.equal(result.ok, true, JSON.stringify(result));
 });

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 254.3k; with every on-demand file: 327.2k. |
+| Size | Always loaded: 254.1k; with every on-demand file: 326.9k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -135,12 +135,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 254.3k; with every on-demand file: 327.2k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 254.1k; with every on-demand file: 326.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 10 conditional, 5 skills, 0 unresolved, 327.1k chars
+graph: 1 entries, 36 nodes, 10 conditional, 5 skills, 0 unresolved, 326.8k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (38.8k)
@@ -170,17 +170,17 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/decision-record-creation.md  (5.0k)
       ? sai/policies/tool-results.md  (3.0k)
     sai/commands/build/coordinator.md  (21.6k)
-      sai/commands/implement/coordinator.md  (52.1k)
+      sai/commands/implement/coordinator.md  (52.0k)
         [skill] budget-executor
         [skill] budget-explorer
         sai/policies/test-execution.md  (15.3k)
-        sai/policies/incremental-review.md  (4.7k)
+        sai/policies/incremental-review.md  (4.6k)
         sai/policies/artifact-review-contract.md  (5.0k)
         sai/orchestration/workers/bindings/green-worker.md  (2.6k)
         ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
         ? sai/policies/inherent-risk.md  (5.2k)
         ? sai/policies/sai-learnings-format.md  (7.9k)
-      ? sai/policies/change-telemetry.md  (15.1k)
+      ? sai/policies/change-telemetry.md  (15.0k)
       ? sai/commands/build/publication.md  (5.7k)
 ```
 
@@ -211,11 +211,11 @@ flowchart LR
         N25["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N26["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N28["🔗 commands/build/coordinator.md (21.6k)<br/>build card"]
-        N29["🔗 commands/implement/coordinator.md (52.1k)<br/>implement segment"]
+        N29["🔗 commands/implement/coordinator.md (52.0k)<br/>implement segment"]
         N30["🔗 budget-executor skill"]
         N31["🔗 budget-explorer skill"]
         N32["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
-        N33["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
+        N33["policies/incremental-review.md (4.6k)<br/>review passes and deltas"]
         N34["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
         N35["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
     end
@@ -228,7 +228,7 @@ flowchart LR
         N36["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
         N37["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N38["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
-        N39["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
+        N39["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
         N40["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1

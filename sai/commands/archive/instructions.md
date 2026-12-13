@@ -39,28 +39,7 @@ summary is exactly `Missing CORE artifact(s): <ids>. Archive blocked.`),
 
 ## The plan
 
-A plan (`ok: true`) holds:
-
-- `report_lines`: the confirming report, to print verbatim. It restates the
-  change, schema, collision verdict, delta-sync summary, every retired
-  capability, the AUDIT line, and the warnings.
-- `archive_destination`: the date-prefixed destination, with the CLI's naming (a
-  name that already starts with `YYYY-MM-DD-` keeps it).
-- `retired_capabilities` and `retirement.declaration`: `none`, `write` (the
-  declaration is still to be written), or `present` (the key already reads
-  `true`).
-- `affected_main_specs`, `owned_staging_paths`, `already_staged_deletions`,
-  `omitted_ignored_paths`, `omitted_absent_paths`, and `covering_paths`: the
-  paths the commit owns and the ones it leaves out. `owned_staging_paths` is the
-  exact allowlist for staging. An already staged deletion is not added again and
-  still belongs to the commit. `covering_paths` is the covering list of the
-  `verify` check of `@sai/policies/slice-path-scope.md`.
-- `closing_line` and `commit_body_lines`: the lines the commit message carries,
-  from the tool and never from a model: `Closes owner/repo#N` for a verified
-  origin, and one `Retired capability: <id>` line per retired capability.
-- `plan_fingerprint`: the digest of the fields above. A plan computed again that
-  differs from the one a decision rested on (the date changed at midnight, the
-  index changed) is a different plan.
+A plan (`ok: true`) holds the fields that `archive-plan.js plan --help` documents, among them `report_lines`, `owned_staging_paths`, `covering_paths`, `closing_line`, `commit_body_lines`, and `plan_fingerprint`.
 
 ## Origin
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 70.1k; with every on-demand file: 115.4k. |
+| Size | Always loaded: 69.0k; with every on-demand file: 114.3k. |
 | Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
@@ -52,12 +52,12 @@ mutation there; the coordinator commits the returned `summary` with
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 70.1k; with every on-demand file: 115.4k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 69.0k; with every on-demand file: 114.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 8 conditional, 1 skills, 0 unresolved, 115.5k chars
+graph: 1 entries, 19 nodes, 8 conditional, 1 skills, 0 unresolved, 114.3k chars
 sai/commands/archive/worker.md  (12.7k)
   sai/policies/worker-report-transport.md  (11.7k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -67,7 +67,7 @@ sai/commands/archive/worker.md  (12.7k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
   sai/policies/public-chat.md  (4.4k)
-  sai/commands/archive/instructions.md  (3.6k)
+  sai/commands/archive/instructions.md  (2.5k)
     sai/policies/tool-resolution.md  (7.7k)
     sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -87,7 +87,7 @@ flowchart LR
         N1["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N2["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N9["commands/archive/instructions.md (3.6k)<br/>archive plan tool"]
+        N9["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
         N10["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N11["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N14["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]

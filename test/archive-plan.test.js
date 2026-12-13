@@ -572,3 +572,235 @@ test('I1: the sai-tools projection installs the tool for both harnesses and the 
     assert.match(read(card), /archive-plan\.js/, `${card} names the tool`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// the plan help, the archive worker order, and the footer amendment
+// ---------------------------------------------------------------------------
+
+const DRAFTS_TOOL = path.join(__dirname, '..', 'sai', 'tools', 'validate-backfill-drafts.js');
+const run = (args, options = {}) => spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8', ...options });
+const sha256 = (text) => require('node:crypto').createHash('sha256').update(text).digest('hex');
+
+/** The JSON help of one verb. */
+function helpOf(verb) {
+  const result = run([verb, '--help']);
+  assert.equal(result.status, 0, result.stdout);
+  return JSON.parse(result.stdout);
+}
+
+/** The parts of an archive worker order, read as the worker reads it. */
+function readOrder(text) {
+  const lines = text.replace(/\n$/, '').split('\n');
+  assert.equal(lines[0], '--direct-build-execute');
+  const fingerprint = /^plan_fingerprint: ([a-f0-9]{64})$/.exec(lines[2]);
+  assert.ok(fingerprint, `plan_fingerprint line: ${lines[2]}`);
+  assert.equal(lines[3], '--implementer-paths');
+  const draftsAt = lines.indexOf('--drafts');
+  const paths = lines.slice(4, draftsAt === -1 ? undefined : draftsAt);
+  const drafts = draftsAt === -1 ? null : lines.slice(draftsAt + 1).join('\n');
+  const transferDir = drafts === null ? null : /^transfer_dir: (.+)$/m.exec(drafts)[1];
+  return { change: lines[1], fingerprint: fingerprint[1], paths, drafts, transferDir };
+}
+
+/** A no-specs project with its drafts in a transfer directory and the input file of the archive draft section. */
+function noSpecsProject(t) {
+  const root = project(t, { change: null, main: null, files: { 'README.md': 'readme\n' } });
+  const transfer = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-archive-transfer-'));
+  t.after(() => fs.rmSync(transfer, { recursive: true, force: true }));
+  const meta = 'schema: spec-driven\ncreated: 2026-01-01\nbackfilled: true\nskip_specs: true\n';
+  fs.writeFileSync(path.join(transfer, '.openspec.yaml'), meta);
+  fs.writeFileSync(path.join(transfer, 'proposal.md'), PROPOSAL);
+  put(root, 'src/feature.js', 'feature\n');
+  const input = {
+    change_name: 'demo',
+    fingerprint: 'a'.repeat(64),
+    transfer_dir: transfer,
+    draft_references: [
+      { path: path.join(transfer, '.openspec.yaml'), sha256: sha256(meta), destination: 'openspec/changes/demo/.openspec.yaml' },
+      { path: path.join(transfer, 'proposal.md'), sha256: sha256(PROPOSAL), destination: 'openspec/changes/demo/proposal.md' },
+    ],
+  };
+  const inputFile = outside(t, JSON.stringify(input));
+  return { root, transfer, inputFile, paths: outside(t, 'src/feature.js\n') };
+}
+
+test('the plan help documents exactly the top-level fields of a real plan', (t) => {
+  const documented = helpOf('plan').notes.map((line) => /^ {2}([a-z_]+): \S/.exec(line)).filter(Boolean).map((match) => match[1]);
+  assert.equal(new Set(documented).size, documented.length, 'each field is documented once');
+  const root = project(t, { files: { 'src/a.js': 'a\n' } });
+  const result = plan(root, 'demo', ['--implementer-paths-file', outside(t, 'src/a.js\n')]);
+  assert.equal(result.status, 0, JSON.stringify(result.json));
+  assert.deepEqual([...documented].sort(), Object.keys(result.json).sort());
+});
+
+test('order prints the archive worker order, and the plan recomputed from its own inputs has its fingerprint', (t) => {
+  const root = project(t, { files: { 'src/a.js': 'a\n' } });
+  put(root, 'src/b.js', 'b\n');
+  const paths = outside(t, './src/a.js\nsrc/b.js\nsrc/a.js\n');
+  const text = run(['order', 'demo', '--implementer-paths-file', paths, '--cwd', root]);
+  assert.equal(text.status, 0, text.stdout);
+  const order = readOrder(text.stdout);
+  assert.equal(order.change, 'demo');
+  assert.deepEqual(order.paths, ['src/a.js', 'src/b.js'], 'normalized and duplicate-free');
+  assert.equal(order.drafts, null);
+  // The worker's validation: the plan run with the order's inputs is no refusal and carries the order's fingerprint.
+  const again = plan(root, order.change, order.paths.flatMap((target) => ['--implementer-path', target]));
+  assert.equal(again.status, 0);
+  assert.equal(again.json.plan_fingerprint, order.fingerprint);
+  const json = run(['order', 'demo', '--implementer-paths-file', paths, '--json', '--cwd', root]);
+  assert.equal(json.status, 0, json.stdout);
+  const parsed = JSON.parse(json.stdout);
+  assert.deepEqual(Object.keys(parsed).sort(), ['change', 'ok', 'order', 'plan', 'plan_fingerprint']);
+  assert.equal(parsed.ok, true);
+  assert.equal(`${parsed.order}\n`, text.stdout);
+  assert.equal(parsed.plan_fingerprint, order.fingerprint);
+  assert.equal(parsed.plan.plan_fingerprint, order.fingerprint);
+});
+
+test('order on the no-specs route carries the archive draft section of validate-backfill-drafts and validates with its transfer directory', (t) => {
+  const { root, transfer, inputFile, paths } = noSpecsProject(t);
+  const result = run(['order', 'demo', '--implementer-paths-file', paths, '--drafts-input', inputFile, '--json', '--cwd', root]);
+  assert.equal(result.status, 0, result.stdout);
+  const { order: text } = JSON.parse(result.stdout);
+  const order = readOrder(text);
+  const section = spawnSync(process.execPath, [DRAFTS_TOOL, 'order', '--target', 'archive', '--input-file', inputFile], { encoding: 'utf8' });
+  assert.equal(section.status, 0, section.stdout);
+  assert.equal(order.drafts, section.stdout.replace(/\n$/, ''));
+  assert.equal(order.transferDir, transfer);
+  const again = plan(root, order.change, [...order.paths.flatMap((target) => ['--implementer-path', target]), '--drafts-dir', order.transferDir]);
+  assert.equal(again.status, 0, JSON.stringify(again.json));
+  assert.equal(again.json.plan_fingerprint, order.fingerprint);
+});
+
+test('order refuses as plan refuses, and a drafts input for another change or an empty path set is a tooling error', (t) => {
+  const { root, transfer, inputFile, paths } = noSpecsProject(t);
+  const refused = run(['order', 'missing', '--implementer-paths-file', paths, '--cwd', root]);
+  assert.equal(refused.status, 1);
+  assert.equal(JSON.parse(refused.stdout).reason, 'change-not-found');
+  const other = outside(t, JSON.stringify({ ...JSON.parse(fs.readFileSync(inputFile, 'utf8')), change_name: 'other' }));
+  const mismatch = run(['order', 'demo', '--implementer-paths-file', paths, '--drafts-input', other, '--cwd', root]);
+  assert.equal(mismatch.status, 2);
+  assert.match(JSON.parse(mismatch.stdout).error, /names change "other"/);
+  const empty = run(['order', 'demo', '--implementer-paths-file', outside(t, '\n'), '--drafts-input', inputFile, '--cwd', root]);
+  assert.equal(empty.status, 2);
+  assert.match(JSON.parse(empty.stdout).error, /empty/);
+  assert.equal(run(['order', 'demo', '--cwd', root]).status, 2, '--implementer-paths-file is required');
+  assert.ok(fs.existsSync(transfer));
+});
+
+test('the order help examples run through the tool', (t) => {
+  const { root, inputFile } = noSpecsProject(t);
+  const examples = helpOf('order').examples;
+  assert.equal(examples.length, 2);
+  const pathsFile = path.join(root, 'implementer-paths.txt');
+  for (const example of examples) {
+    const args = example.split(' ').slice(2).map((token) => ({
+      'my-change': 'demo',
+      '/path/to/project': root,
+      'implementer-paths.txt': outside(t, 'src/feature.js\n'),
+      'archive-order-input.json': inputFile,
+    }[token] ?? token));
+    const result = run(args);
+    if (!example.includes('--drafts-input')) {
+      // Without the drafts the no-specs change does not exist yet: the plan refuses, as `plan` would.
+      assert.equal(result.status, 1, `${example}: ${result.stdout}`);
+      assert.equal(JSON.parse(result.stdout).reason, 'change-not-found');
+      continue;
+    }
+    assert.equal(result.status, 0, `${example}: ${result.stdout}`);
+    assert.equal(JSON.parse(result.stdout).ok, true);
+  }
+  assert.equal(fs.existsSync(pathsFile), false);
+});
+
+/** A temp repository whose HEAD carries `message`, with an optional commit-msg hook. */
+function footerRepo(t, message, hook = null) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-footer-amend-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  git(root, ['init', '-q']);
+  git(root, ['config', 'user.email', 'test@example.com']);
+  git(root, ['config', 'user.name', 'Test']);
+  put(root, 'file.txt', 'one\n');
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', message]);
+  if (hook) {
+    const file = path.join(root, '.git', 'hooks', 'commit-msg');
+    fs.writeFileSync(file, `#!/bin/sh\n${hook}\n`);
+    fs.chmodSync(file, 0o755);
+  }
+  return root;
+}
+
+function amend(t, root, line = 'Closes owner/repo#12') {
+  const output = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sai-footer-out-')), 'message.txt');
+  t.after(() => fs.rmSync(path.dirname(output), { recursive: true, force: true }));
+  const result = run(['footer', '--commit', 'HEAD', '--closing-line', line, '--output', output, '--amend', '--json', '--cwd', root]);
+  return { status: result.status, json: JSON.parse(result.stdout) };
+}
+
+const headOf = (root) => git(root, ['rev-parse', '--short', 'HEAD']).trim();
+const messageOf = (root) => git(root, ['show', '-s', '--format=%B', 'HEAD']).replace(/\n+$/, '');
+
+test('footer --amend leaves a present closing line unchanged', (t) => {
+  const root = footerRepo(t, 'feat: archive\n\nCloses owner/repo#12');
+  const before = headOf(root);
+  const result = amend(t, root);
+  assert.equal(result.status, 0);
+  assert.equal(result.json.status, 'present');
+  assert.equal(result.json.commit, before);
+  assert.equal(headOf(root), before);
+});
+
+test('footer --amend amends a missing, moved, or additional closing line and re-checks the new HEAD', (t) => {
+  const cases = [
+    ['missing', 'feat: archive', 'feat: archive\n\nCloses owner/repo#12'],
+    ['moved', 'feat: archive\n\nCloses owner/repo#12\n\nRetired capability: alpha', 'feat: archive\n\nRetired capability: alpha\n\nCloses owner/repo#12'],
+    ['additional', 'feat: archive\n\nCloses other/repo#9', 'feat: archive\n\nCloses other/repo#9\n\nCloses owner/repo#12'],
+  ];
+  for (const [previous, message, expected] of cases) {
+    const root = footerRepo(t, message);
+    const before = headOf(root);
+    put(root, 'file.txt', 'staged change\n');
+    git(root, ['add', 'file.txt']);
+    const result = amend(t, root);
+    assert.equal(result.status, 0, JSON.stringify(result.json));
+    assert.equal(result.json.ok, true);
+    assert.equal(result.json.status, 'amended', previous);
+    assert.equal(result.json.previous_status, previous);
+    assert.equal(result.json.previous_commit, before);
+    assert.equal(result.json.commit, headOf(root));
+    assert.notEqual(result.json.commit, before);
+    assert.equal(messageOf(root), expected);
+    assert.match(git(root, ['diff', '--cached', '--name-only']), /file\.txt/, '--only keeps the staged change out of the amended commit');
+  }
+});
+
+test('footer --amend fails and leaves the commit as it is when the amend fails', (t) => {
+  const root = footerRepo(t, 'feat: archive', 'exit 1');
+  const before = headOf(root);
+  const result = amend(t, root);
+  assert.equal(result.status, 1);
+  assert.equal(result.json.ok, false);
+  assert.equal(result.json.status, 'failed');
+  assert.match(result.json.reason, /git commit --amend failed/);
+  assert.equal(headOf(root), before);
+  assert.equal(messageOf(root), 'feat: archive');
+});
+
+test('footer --amend fails when the re-check of the amended commit does not read present', (t) => {
+  const root = footerRepo(t, 'feat: archive', 'printf "\\nSigned-off-by: Hook <hook@example.com>\\n" >> "$1"');
+  const result = amend(t, root);
+  assert.equal(result.status, 1);
+  assert.equal(result.json.status, 'failed');
+  assert.match(result.json.reason, /re-check of the amended commit reads moved/);
+  assert.equal(result.json.commit, headOf(root));
+});
+
+test('footer --amend amends HEAD only', (t) => {
+  const root = footerRepo(t, 'feat: first');
+  put(root, 'file.txt', 'two\n');
+  git(root, ['commit', '-q', '-am', 'feat: second']);
+  const result = run(['footer', '--commit', 'HEAD~1', '--closing-line', 'Closes owner/repo#12', '--output', path.join(root, 'm.txt'), '--amend', '--json', '--cwd', root]);
+  assert.equal(result.status, 2);
+  assert.match(JSON.parse(result.stdout).error, /amends HEAD only/);
+});

@@ -87,7 +87,7 @@ After a clean Direct Build slice completion, Explore SHALL preserve crystallizat
 #### Scenario: Authorized continuation starts next slice in order
 
 - **WHEN** the continuation state resolves to `auto_continue` with pending slices remaining
-- **THEN** the first pending slice starts as Direct Build with two local commits authorized — the archived change and its change telemetry — and no push other than the publication the set's recorded publication answer authorizes
+- **THEN** the first pending slice starts as Direct Build with its local commits authorized — one temporary commit per stage and the final commit that squashes them, carrying the archived change and its change telemetry — and no push other than the publication the set's recorded publication answer authorizes
 
 #### Scenario: Chained branch stop falls back to the route picker
 
@@ -130,7 +130,7 @@ The system SHALL ask the one-time Direct Build continuation question once per cr
 #### Scenario: Continuation yes keeps its own authorization scope
 
 - **WHEN** the Direct Build batch returns Direct build with a continuation answer of yes under the `per-slice` branch strategy
-- **THEN** yes authorizes starting each later slice in order with its two local commits — the archived change and its change telemetry — and nothing else, while the chained branch switches rest on the `per-slice` branch answer.
+- **THEN** yes authorizes starting each later slice in order with its local commits — its stage commits and the final commit that squashes them — and nothing else, while the chained branch switches rest on the `per-slice` branch answer.
 
 #### Scenario: Continuation yes does not authorize assignment
 
@@ -172,12 +172,12 @@ A valid `Direct build` picker answer SHALL operate only on the `pending` list of
 
 ### Requirement: Authorize Direct Build - Unattended dispatch
 
-A valid native picker answer for `Direct build` SHALL authorize the delegated-write exception for the Direct Build workers and pre-authorize exactly two local commits within the route's closed orders: the archived change, executed by the archive worker inside its order, and its change telemetry, committed after that order. It SHALL remain consent to selection and dispatch only.
+A valid native picker answer for `Direct build` SHALL authorize the delegated-write exception for the Direct Build workers and pre-authorize the slice's local commits: one temporary commit per stage and the final commit that squashes them with the archive result and the change telemetry, all made by the coordinator.
 
 #### Scenario: Consent scope of the fast-lane selection
 
 - **WHEN** the native picker returns `Direct build`
-- **THEN** delegated writes are consented for the Direct Build workers and exactly two local commits are pre-authorized, with no other command surface affected
+- **THEN** delegated writes are consented for the Direct Build workers and the slice's stage commits and final commit are pre-authorized, with no other command surface affected
 
 ### Requirement: Selector fires once at end only with same-turn block
 

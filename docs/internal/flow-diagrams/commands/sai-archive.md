@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 115.9k; with every on-demand file: 174.9k. |
+| Size | Always loaded: 114.8k; with every on-demand file: 173.8k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -25,7 +25,7 @@ execute it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 28.7k; with every on-demand file: 28.7k.
+**Prompts:** Always loaded: 27.5k; with every on-demand file: 27.5k.
 
 ```mermaid
 flowchart TD
@@ -43,7 +43,7 @@ flowchart TD
         S2 --> S3>"3. Plan<br/>archive-plan.js plan &lt;name&gt; --json"]
     end
     S3 --> PI
-    subgraph IN["archive/instructions.md (3.6k)"]
+    subgraph IN["archive/instructions.md (2.5k)"]
         PI{"§ Refusal / § The plan"}
     end
     PI -->|"exit 1: refusal"| E2["Print summary verbatim<br/>(core-missing, collision, scenario-dropped, …) end"]
@@ -204,12 +204,12 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.9k; with every on-demand file: 174.9k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 114.8k; with every on-demand file: 173.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 175.0k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.8k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.8k)
@@ -226,7 +226,7 @@ commands/sai-archive.md  (0.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    sai/commands/archive/instructions.md  (3.6k)
+    sai/commands/archive/instructions.md  (2.5k)
       sai/policies/issue-origin-preservation.md  (3.7k)
         ? sai/policies/stage-machine-documents.md  (4.3k)
     sai/commands/archive/retirement-declaration.md  (5.7k)
@@ -258,7 +258,7 @@ flowchart LR
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N16["commands/archive/instructions.md (3.6k)<br/>archive plan tool"]
+        N16["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N19["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
         N20["policies/command-execution.md (5.1k)<br/>command mutation points"]
