@@ -1154,10 +1154,10 @@ function recognizedIssueUrl(value) {
 }
 
 /**
- * The /sai-plan hand-off of an exported document: `/sai-plan <url>` when its `Backlog origin:` is
+ * The /sai-plan hand-off of an exported document: form `url`, the block `/sai-plan <url>`, when its `Backlog origin:` is
  * one recognized issue URL that is this change's own issue (with `slice`, the correspondence must
  * list this change with exactly that issue; without it, the correspondence, when given, must not
- * name another issue for this change); otherwise `/sai-plan` and the first three non-blank lines
+ * name another issue for this change); otherwise form `placeholder`, `/sai-plan` and the first three non-blank lines
  * of the document, then `...`, for the user to replace with the whole document.
  */
 function planHandoff(text, { correspondence = null, slice = false } = {}) {
@@ -1167,14 +1167,14 @@ function planHandoff(text, { correspondence = null, slice = false } = {}) {
   let slices = null;
   if (correspondence !== null) slices = require('./backlog-slice-identity').checkIdentity(correspondence).slices;
   const own = slices && name ? slices.find((entry) => entry.change_name === name) : null;
-  let usable = origin !== null && recognizedIssueUrl(origin);
-  if (usable && slice) usable = Boolean(own) && own.issue === origin;
-  else if (usable && own) usable = own.issue === origin;
+  let url = origin !== null && recognizedIssueUrl(origin);
+  if (url && slice) url = Boolean(own) && own.issue === origin;
+  else if (url && own) url = own.issue === origin;
   const { fenced } = require('./backlog-slice-identity');
-  const block = usable
+  const block = url
     ? fenced(`/sai-plan ${origin}`)
     : fenced(['/sai-plan', ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
-  return { usable, origin, block };
+  return { form: url ? 'url' : 'placeholder', origin, block };
 }
 
 /**
@@ -1894,16 +1894,17 @@ const COMPARE_SET_NOTES = [
 ];
 
 const PLAN_HANDOFF_NOTES = [
-  'Prints the /sai-plan hand-off of an exported document: {ok: true, usable, origin, block}. origin: the document\'s Backlog origin, or null.',
-  'usable: the Backlog origin is one https issue URL of a registered provider (the recognition of the /sai-plan issue import), and',
-  '  without --slice the correspondence, when given, names no other issue for this change; with --slice the correspondence lists this',
-  '  change name with exactly that issue (no correspondence: not usable).',
-  'block, a fenced code block to print as is: usable reads /sai-plan <url> inside the fence; otherwise /sai-plan, the first 3 non-blank',
-  '  lines of the document, and a "..." line, a placeholder for the whole document. The fence is longer than any backtick run inside.',
+  'Prints the /sai-plan hand-off of an exported document: {ok: true, form, origin, block}. origin: the document\'s Backlog origin, or null.',
+  'form: url when the Backlog origin is one https issue URL of a registered provider (the recognition of the /sai-plan issue import),',
+  '  and without --slice the correspondence, when given, names no other issue for this change; with --slice the correspondence lists',
+  '  this change name with exactly that issue (no correspondence: placeholder). Otherwise placeholder.',
+  'block, a fenced code block to print as is: form url reads /sai-plan <url> inside the fence; form placeholder reads /sai-plan, the',
+  '  first 3 non-blank lines of the document, and a "..." line, which stand for the whole document. The fence is longer than any',
+  '  backtick run inside.',
   'Correspondence file: the correspondence object to-backlog returns ({version, platform, role, parent, slices: [{change_name, issue,',
   '  depends_on}]}), checked as to-backlog checks it; an invalid one exits 1 with {ok: false, error}. Example:',
   ...indent(compactJson(CORRESPONDENCE_EXAMPLE)),
-  `  With it, a document named greeting-banner whose Backlog origin is ${HANDOFF_ORIGIN_EXAMPLE} is usable under --slice.`,
+  `  With it, a document named greeting-banner whose Backlog origin is ${HANDOFF_ORIGIN_EXAMPLE} gets form url under --slice.`,
   'Exit 0 with ok: true; 1 on an invalid correspondence file; 2 on a usage or I/O error.',
 ];
 

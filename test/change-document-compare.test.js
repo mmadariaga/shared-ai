@@ -249,31 +249,31 @@ const PARENT = 'https://github.com/owner/repo/issues/7';
 const OWN = 'https://github.com/owner/repo/issues/8';
 const withOrigin = (origin) => BASE.replace('- Depends on: None', `- Depends on: None\n- Backlog origin: ${origin}`);
 
-test('plan-handoff: a single document with its own issue URL is usable', () => {
+test('plan-handoff: a single document with its own issue URL gets form url', () => {
   const dir = scratch();
   try {
     const result = run('plan-handoff', '--document-file', write(dir, 'document.md', withOrigin(OWN)));
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), { ok: true, usable: true, origin: OWN, block: `\`\`\`\n/sai-plan ${OWN}\n\`\`\`` });
+    assert.deepEqual(JSON.parse(result.stdout), { ok: true, form: 'url', origin: OWN, block: `\`\`\`\n/sai-plan ${OWN}\n\`\`\`` });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('plan-handoff: under --slice a parent URL is unusable when the correspondence names another issue for this change', () => {
+test('plan-handoff: under --slice a parent URL gets form placeholder when the correspondence names another issue for this change', () => {
   const dir = scratch();
   try {
     const correspondence = write(dir, 'correspondence.json', doc.CORRESPONDENCE_EXAMPLE);
     const result = run('plan-handoff', '--document-file', write(dir, 'document.md', withOrigin(PARENT)), '--correspondence-file', correspondence, '--slice');
     assert.equal(result.status, 0, result.stderr);
     const body = JSON.parse(result.stdout);
-    assert.equal(body.usable, false);
+    assert.equal(body.form, 'placeholder');
     assert.equal(body.origin, PARENT);
     assert.match(body.block, /^```\n\/sai-plan\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss\.\n\.\.\.\n```$/);
     const single = JSON.parse(run('plan-handoff', '--document-file', path.join(dir, 'document.md'), '--correspondence-file', correspondence).stdout);
-    assert.equal(single.usable, false, 'without --slice the correspondence still names another issue for this change');
+    assert.equal(single.form, 'placeholder', 'without --slice the correspondence still names another issue for this change');
     const own = JSON.parse(run('plan-handoff', '--document-file', path.join(dir, 'document.md'), '--slice').stdout);
-    assert.equal(own.usable, false, '--slice without a correspondence is not usable');
+    assert.equal(own.form, 'placeholder', '--slice without a correspondence gets form placeholder');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -282,14 +282,14 @@ test('plan-handoff: under --slice a parent URL is unusable when the corresponden
 test('plan-handoff: a document without an origin prints the placeholder block with its first 3 non-blank lines', () => {
   const result = doc.planHandoff(BASE);
   assert.deepEqual(result, {
-    usable: false,
+    form: 'placeholder',
     origin: null,
     block: '```\n/sai-plan\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```',
   });
-  assert.equal(doc.planHandoff(withOrigin('https://example.com/not-an-issue')).usable, false);
+  assert.equal(doc.planHandoff(withOrigin('https://example.com/not-an-issue')).form, 'placeholder');
 });
 
-test('plan-handoff --help: the correspondence example passes the validator and makes its example document usable under --slice', () => {
+test('plan-handoff --help: the correspondence example passes the validator and gives its example document form url under --slice', () => {
   const example = jsonAfter(help('plan-handoff'), 'Correspondence file:');
   assert.deepEqual(example, doc.CORRESPONDENCE_EXAMPLE);
   require('../sai/tools/backlog-slice-identity').checkIdentity(example);
@@ -298,7 +298,7 @@ test('plan-handoff --help: the correspondence example passes the validator and m
     const result = run('plan-handoff', '--document-file', write(dir, 'document.md', withOrigin(doc.HANDOFF_ORIGIN_EXAMPLE)),
       '--correspondence-file', write(dir, 'correspondence.json', example), '--slice');
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(JSON.parse(result.stdout).usable, true);
+    assert.equal(JSON.parse(result.stdout).form, 'url');
     const invalid = run('plan-handoff', '--document-file', path.join(dir, 'document.md'), '--correspondence-file', write(dir, 'bad.json', { version: 2 }));
     assert.equal(invalid.status, 1);
   } finally {
