@@ -45,7 +45,9 @@ test('the card follows the explore Direct Build card as its run and keeps its si
   assert.match(card, /Fetch `@sai\/commands\/explore\/direct-build-coordinator\.md` and follow it exactly/);
   assert.match(card, /pre-authorizes the local temporary commits of the run's stages and the one final commit that squashes them/);
   assert.match(card, /Record no change telemetry; the card's Change telemetry paragraph does not run/);
-  assert.match(card, /Skip `backlog-implementation-start\.md`/);
+  // The backlog assignment (a remote operation) runs only on the explore route.
+  const explore = read('sai/commands/explore/direct-build-coordinator.md');
+  assert.match(explore, /On the explore route, Fetch\? `@sai\/policies\/backlog-implementation-start\.md`/);
   assert.match(card, /not `\/sai-build`/);
   assert.equal(card.split(CLOSING).length - 1, 2, 'the literal is named in the goal and in the close');
   assert.match(card, /as the last line of the output, alone on its line and with nothing after it: `Direct build done\.`/);
@@ -57,24 +59,23 @@ test('the standalone card resolves the expert agent answer at Start and asks onl
   const card = read(CARD);
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
   assert.match(start, /The argument wins over the `expert\.build` setting; Start step 5 resolves the answer/);
-  assert.match(start, /take the `--expert` value kept in step 1 when there is one, else read `expert\.build`/);
-  assert.match(start, /check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode/);
-  assert.match(start, /Fetch\? `@sai\/policies\/expert\.md` to ask its § The Start question once/);
-  assert.match(start, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`; a dismissed question is `no`/);
-  assert.match(start, /the question is asked once and is not retried/);
-  assert.match(start, /Cannot start \/sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert\.build\./);
+  assert.match(start, /the `--expert` value of step 1, else the `expert\.build` setting[\s\S]*?else Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
   assert.match(start, /Keep the answer in the conversation, because this command has no store/);
   assert.ok(start.indexOf('Read the change name') < start.indexOf('Resolve the expert agent answer'),
     'the answer is resolved after the document hash and Change name checks');
   assert.match(card, /Step 6c reads only that held answer and never the setting/);
-  assert.match(card, /All three values count: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
   assert.doesNotMatch(start, /`Yes, decide the corrections`/, 'the card names the question source instead of copying its options');
+  // The sources, the never-`no` fallback, and the missing-picker literal live in the policy.
+  const policy = read('sai/policies/expert.md');
+  assert.match(policy, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`/);
+  assert.match(policy, /Cannot start \/sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert\.build\./);
 });
 
-test('the explore card keeps exporting the document from the store and its two-commit grant', () => {
+test('the explore card keeps exporting the document from the store and its commit grant without a push', () => {
   const explore = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(explore, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);
-  assert.match(explore, /pre-authorized exactly one final local commit for this slice: the archived change and its change telemetry/);
+  assert.match(explore, /pre-authorizes this slice's local commits: one temporary commit per stage[\s\S]*?and the final commit that squashes them/);
+  assert.match(explore, /Never push, except the one publication that a recorded `yes` answer authorizes at Close/);
 });
 
 test('the benchmark classifies the route by the same closing literal the card prints', () => {

@@ -70,16 +70,12 @@ Coordinators SHALL dispose every worker they create, under `sai/policies/worker-
 - **THEN** the coordinator disposes the RED and GREEN workers and the live explorer before emitting the `close` event
 
 #### Scenario: Direct Build worker hand-offs
-- **WHEN** the explore Direct Build route finishes Step 5, Step 6, and Step 8
-- **THEN** the coordinator disposes the implementer when Step 5 ends, the backfill worker when Step 6 completes, the archive worker when Step 8 completes, and each executor after its result
+- **WHEN** the explore Direct Build route finishes Step 6, Step 6d, and its final commit
+- **THEN** the coordinator disposes the backfill worker when Step 6 completes, the implementer and the expert agent when Step 6d ends, and the archive worker once the final commit exists, because it also authors the final message
 
 #### Scenario: Direct Build close after a reported stop
 - **WHEN** the explore Direct Build route closes because a stop was reported and the slice is parked
 - **THEN** the coordinator disposes every worker and helper still alive before the Close report
-
-#### Scenario: Direct Build fix-loop explorers
-- **WHEN** the explore Direct Build route dispatched explorers in its Step 2 functional fix loop
-- **THEN** the coordinator disposes each of them at the latest when Step 2 converges, or at Close in every outcome
 
 #### Scenario: Audit worker result is its last use
 - **WHEN** an audit worker returns its `completed` or `failed` result

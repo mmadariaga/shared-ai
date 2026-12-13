@@ -174,7 +174,7 @@ Then ask “Should later slices start automatically after each successful slice?
 - **Yes** (`yes`) — Start each later slice in order; authorize its one final local commit, push only by the set's publication answer.
 - **No** (`no`) — After this slice succeeds, present the native route picker for the next slice.
 
-`yes` authorizes only each later slice's final local commit: chained branch switches stay authorized by `per-slice`, and each later issue's assignment by the set-level assignment answer. An explicit chat-stated `yes` or `no` later updates the answer with `--set intent=continuation --set value=<yes|no>`, and an explicit request to choose another route emits `--set intent=route-request`; neither interrupts a running slice nor dispatches anything.
+`yes` authorizes only each later slice's local commits (its stage commits and the final commit that squashes them): chained branch switches stay authorized by `per-slice`, and each later issue's assignment by the set-level assignment answer. An explicit chat-stated `yes` or `no` later updates the answer with `--set intent=continuation --set value=<yes|no>`, and an explicit request to choose another route emits `--set intent=route-request`; neither interrupts a running slice nor dispatches anything.
 
 ## Route start
 

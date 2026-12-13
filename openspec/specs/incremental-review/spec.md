@@ -1,13 +1,13 @@
 # incremental-review Specification
 
 ## Purpose
-Defines the shared pass, findings-ledger, and Pre-existing rules that let the coordinator review-fix loops of /sai-3-implement and Direct Build converge: a full first pass, then later passes over only the delta and its direct consumers.
+Defines the shared pass, findings-ledger, and Pre-existing rules that let the coordinator review-fix loops of /sai-3-implement and the plan segments converge: a full first pass, then later passes over only the delta and its direct consumers.
 
 ## Requirements
 
 ### Requirement: One shared policy governs the two coordinator review-fix loops
 
-The pass rules of the `/sai-3-implement` step review and of the Direct Build functional fix loop (Step 2 of `sai/commands/explore/direct-build-coordinator.md`) SHALL live in `sai/policies/incremental-review.md`, which both loops SHALL fetch. `/sai-4-review`, the Direct Build suite-gate rounds (Step 2b), and every other review loop SHALL NOT load the policy and SHALL keep their own behavior. The starting point of a loop SHALL be `base_sha` in Direct Build and HEAD before the step in `/sai-3-implement`.
+The pass rules of the `/sai-3-implement` step review and of the plan segments' artifact review rounds SHALL live in `sai/policies/incremental-review.md`, which those loops SHALL fetch. `/sai-4-review`, the Direct Build suite-gate rounds (Step 2b), and every other review loop SHALL NOT load the policy and SHALL keep their own behavior. The starting point of a loop SHALL be HEAD before the step in `/sai-3-implement`.
 
 #### Scenario: The review command stays a full review
 - **WHEN** `/sai-4-review` runs
@@ -15,7 +15,7 @@ The pass rules of the `/sai-3-implement` step review and of the Direct Build fun
 
 ### Requirement: First pass full, later passes the delta plus its direct consumers
 
-The first pass of a loop SHALL review the loop's full diff: in `/sai-3-implement` the step's staged diff (`git diff --cached`), with every step starting again with a full pass over its own diff; in Direct Build `git diff` from `base_sha`. Every later pass SHALL review only the delta from the previous pass's snapshot to the current one, plus the direct consumers of the code the delta changed. The consumer lookup SHALL be one `budget-explorer` dispatch, its goal and output contract in the creation message, receiving the paths and symbols the delta changed and returning at most 30 direct consumers as `file:line` entries with no source text; the coordinator SHALL add no availability probe and no second search path. When the lookup fails or returns nothing usable, the pass SHALL review the delta alone, state in its report that consumers were not reviewed, and not block the loop.
+The first pass of a loop SHALL review the loop's full diff: in `/sai-3-implement` the step's staged diff (`git diff --cached`), with every step starting again with a full pass over its own diff. Every later pass SHALL review only the delta from the previous pass's snapshot to the current one, plus the direct consumers of the code the delta changed. The consumer lookup SHALL be one `budget-explorer` dispatch, its goal and output contract in the creation message, receiving the paths and symbols the delta changed and returning at most 30 direct consumers as `file:line` entries with no source text; the coordinator SHALL add no availability probe and no second search path. When the lookup fails or returns nothing usable, the pass SHALL review the delta alone, state in its report that consumers were not reviewed, and not block the loop.
 
 #### Scenario: A later pass after a fix round
 - **WHEN** a fix round changed two files

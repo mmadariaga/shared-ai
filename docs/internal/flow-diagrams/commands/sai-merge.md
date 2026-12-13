@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 110.2k; with every on-demand file: 175.8k. |
+| Size | Always loaded: 110.1k; with every on-demand file: 175.7k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -66,7 +66,7 @@ picker the method is a merge and no autostash is asked.
 
 ## 2. A conflict stop
 
-**Prompts:** Always loaded: 39.9k; with every on-demand file: 42.5k.
+**Prompts:** Always loaded: 39.8k; with every on-demand file: 42.4k.
 
 ```mermaid
 flowchart TD
@@ -86,7 +86,7 @@ flowchart TD
         ESC -->|yes| C5(["5. Escalation<br/>current behavior / selected behavior / leave in progress / abort"])
         C5 -->|"chosen resolution"| C4
         ESC -->|no| CHK>"merge.js resolution --phase authored ·<br/>git checkout --ours/--theirs → --phase materialized<br/>record recipes"]
-        CHK --> C6{"6. Review (≤ 3 rounds)<br/>incremental-review.md (4.7k)<br/>merge.js bundle · review-delta.js snapshot"}
+        CHK --> C6{"6. Review (≤ 3 rounds)<br/>incremental-review.md (4.6k)<br/>merge.js bundle · review-delta.js snapshot"}
         C6 -->|"findings"| FX["🔗 Findings → sai-merge-worker (resolve pointer)"]
         FX --> C6
         C6 -->|"clean, or open after round 3 → findings.md"| C7["7. Stage: git add"]
@@ -200,12 +200,12 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.2k; with every on-demand file: 175.8k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.1k; with every on-demand file: 175.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.8k chars
+graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.7k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (35.3k)
@@ -216,7 +216,7 @@ commands/sai-merge.md  (0.7k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/incremental-review.md  (4.7k)
+    sai/policies/incremental-review.md  (4.6k)
     sai/policies/test-execution.md  (15.3k)
     sai/policies/worker-report-transport.md  (11.7k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -245,7 +245,7 @@ flowchart LR
         N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
+        N10["policies/incremental-review.md (4.6k)<br/>review passes and deltas"]
         N11["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N12["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
         N18["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]

@@ -67,10 +67,11 @@ test('backfill execution completes writes before archive preparation and archive
   ]);
   assert.match(archive, /the archive worker never runs `git commit`/);
 
-  assert.match(explore, /6\. \*\*Backfill execution\*\*/);
-  assert.match(explore, /7\. \*\*Archive preparation\*\*[\s\S]*?read-only pre-flight/);
-  assert.match(explore, /8\. \*\*Archive execution\*\*[\s\S]*?SAME `sai-archive-worker`/);
-  assert.match(explore, /7\. \*\*Archive preparation\*\*[\s\S]*?no archive worker and no archive window/);
+  assertInOrder(read('sai/commands/explore/direct-build-coordinator.md'), [
+    '6. **Backfill execution**',
+    '7. **Archive preparation**',
+    '8. **Archive execution**',
+  ]);
 });
 
 function executionStep(archive, start, end) {
@@ -114,41 +115,34 @@ const COORDINATOR = 'sai/commands/explore/direct-build-coordinator.md';
 function coordinatorSteps() {
   const card = read(COORDINATOR);
   const step7 = card.indexOf('7. **Archive preparation**');
-  const step7b = card.indexOf('7b. **Prepare-time coverage check**');
+  const step7b = card.indexOf('7b. **Coverage check**');
   const step8 = card.indexOf('8. **Archive execution**');
   assert.ok(step7 >= 0 && step7 < step7b && step7b < step8, 'Step 7, 7b, and Step 8 must appear in order');
   return {
     prepare: card.slice(step7, step7b),
     coverage: card.slice(step7b, step8),
-    execute: card.slice(step8, card.indexOf('**Execute orders.**', step8)),
+    execute: card.slice(step8, card.indexOf('**Final commit.**', step8)),
   };
 }
 
-test('the Step 7 plan call carries the implementer path set, and the Step 8 order repeats it under a marker after the plan fingerprint', () => {
+// The order text itself (plan fingerprint, implementer-path marker, draft section) is
+// the tool's: test/archive-plan.test.js covers `archive-plan.js order`.
+test('the Step 7 plan call and the Step 8 order carry the implementer path set through the plan tool', () => {
   const { prepare, execute } = coordinatorSteps();
 
   assertInOrder(prepare, ['plan <change-name> --json --cwd <project-root> --implementer-paths-file <path>', 'archive-plan.js']);
-  assert.match(prepare, /first-seen changed-path union of Step 1, deletions included/);
-  assert.match(prepare, /one repository-relative path per line/);
-  assert.match(prepare, /missing from run state[\s\S]*?stops the route before the tool runs[\s\S]*?never rebuild it from the git index/);
+  assert.match(prepare, /A path set missing from run state stops the route and escalates; never rebuild it from the git index/);
   assert.match(prepare, /--drafts-dir <transfer directory>/);
-  assertInOrder(execute, ['--direct-build-execute', "the plan's `plan_fingerprint`", '--implementer-paths']);
+  assertInOrder(execute, ['order <change-name> --implementer-paths-file <path>', 'archive-plan.js', "the JSON's `order` field is the order", 'exactly that order']);
 });
 
-test('the prepare-time coverage check runs before any execute order and returns gaps to the archive worker', () => {
+test('the coverage check runs before any execute order and a gap sends no order', () => {
   const { coverage, execute } = coordinatorSteps();
 
-  assert.match(coverage, /before any execute order/);
-  assert.match(coverage, /`verify` check of `@sai\/policies\/slice-path-scope\.md` § Commit coverage with `slice_snapshot`[\s\S]*?plan's `covering_paths` as the covering list/);
-  assert.match(coverage, /non-empty `uncovered` sends no execute order/);
-  assert.match(coverage, /a gap in the plan is not patched by hand[\s\S]*?compute the plan again/);
-  assert.match(coverage, /one `step-7` attempt/);
-  assert.match(coverage, /escalates under `@sai\/policies\/obstacle-escalation\.md`/);
-
-  assert.match(execute, /compute the plan again with the same inputs right before the order/);
-  assert.match(execute, /the new plan repeats the Step 7b check/);
-  assert.match(execute, /rejects the order when its fingerprint differs from the order's/);
-  assert.match(execute, /stops the route before this continuation/);
+  assert.match(coverage, /`verify` check of `slice-path-scope\.md` § Commit coverage with `slice_snapshot`[\s\S]*?plan's `covering_paths`/);
+  assert.match(coverage, /non-empty `uncovered` sends no order/);
+  assert.match(coverage, /compute the plan again, spending one `step-7` attempt/);
+  assert.match(execute, /a `plan_fingerprint` that differs from Step 7's repeats Step 7b/);
 });
 
 test('slice path scope sends a prepared-plan gap back to the plan owner instead of extending the order', () => {

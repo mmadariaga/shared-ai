@@ -164,6 +164,10 @@ test('E4: Direct Build backfill drafts no spec for a no-specs block, and the rec
   assert.match(instructions, /adds the one optional key `skip_specs: true` to either form/);
   assert.match(instructions, /A no-specs run composes none: its draft set is `\.openspec\.yaml` and `proposal\.md` only/);
   assert.match(instructions, /Without that line, no draft carries `skip_specs`/);
-  assert.match(read('sai/commands/backfill/coordinator.md'), /only on a no-specs run, the optional `skip_specs: true`/);
-  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /the optional `skip_specs: true` \(a no-specs draft set carries no capability spec\)/);
+  // Both receivers run `validate-backfill-drafts.js validate`, which owns the skip_specs rule
+  // (test/validate-backfill-drafts.test.js covers it).
+  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+    assert.match(read(file), /backfill-draft-validation\.md/, file);
+  }
+  assert.match(read('sai/tools/validate-backfill-drafts.js'), /skip_specs: true only on a set with no capability spec/);
 });

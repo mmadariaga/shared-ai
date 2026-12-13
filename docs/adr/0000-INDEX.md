@@ -252,6 +252,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0277 — `explore-slice@1` owns the slice set's route state](./0277-explore-slice-machine-owns-the-set-state.md)
 - [0278 — Typographic document changes are judged over hunks the tool returns](./0278-typographic-changes-are-judged-over-tool-hunks.md)
 - [0279 — The expert policy keeps only the core its consumers share](./0279-expert-policy-keeps-only-the-shared-core.md)
+- [0280 — The Direct Build card's deterministic sequences live in its tools](./0280-direct-build-card-sequences-live-in-tools.md)
 
 ### `/sai-backfill`
 

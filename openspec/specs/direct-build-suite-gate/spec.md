@@ -7,7 +7,7 @@ TBD - created by archiving change direct-build-suite-gate. Update Purpose after 
 
 ### Requirement: Direct Build runs a mandatory suite gate before backfill
 
-The full `direct-build-unattended` route SHALL run Step 2b, the suite gate, after the Step 2 functional fix loop converges or exhausts its cap and before Step 3 backfill preparation. The gate SHALL run the indicated and related tests under `sai/policies/test-execution.md`: on the first run and on every gate round, its test set SHALL be the test files the implementer created or modified plus the tests that `test-select.js select` reports for the diff since `base_sha` (untracked, unstaged, and deleted paths included, the dirty git state excluded), computed again at every round. The gate SHALL never run the full suite: an untrusted selection SHALL run the degraded set, and the one full suite runs on the final tree in Step 6d, whose result `Verification` states. When the test set holds no test, no test SHALL run, the gate SHALL be green, and `Verification` SHALL say that no test is related to the changes. The gate's completion criterion SHALL be binary: green, which continues directly to Step 3 backfill preparation, or stop. The gate SHALL be a substep of `Build/Implement`, SHALL NOT add a panel entry, and SHALL NOT renumber the steps after Step 2b. The coordinator SHALL record the dirty git state when it dispatches the implementer, in the run directory and as the `baseline` record of `direct-build-run@1`.
+The full `direct-build-unattended` route SHALL run Step 2b, the suite gate, after the Step 1 implementer returns and before Step 3 backfill preparation. The gate SHALL run the indicated and related tests under `sai/policies/test-execution.md`: on the first run and on every gate round, its test set SHALL be the test files the implementer created or modified plus the tests that `test-select.js select` reports for the diff since `base_sha` (untracked, unstaged, and deleted paths included, the dirty git state excluded), computed again at every round. The gate SHALL never run the full suite: an untrusted selection SHALL run the degraded set, and the one full suite runs on the final tree in Step 6d, whose result `Verification` states. When the test set holds no test, no test SHALL run, the gate SHALL be green, and `Verification` SHALL say that no test is related to the changes. The gate's completion criterion SHALL be binary: green, which continues directly to Step 3 backfill preparation, or stop. The gate SHALL be a substep of `Build/Implement`, SHALL NOT add a panel entry, and SHALL NOT renumber the steps after Step 2b. The coordinator SHALL record the dirty git state when it dispatches the implementer, in the run directory and as the `baseline` record of `direct-build-run@1`.
 
 #### Scenario: Green suite continues to backfill
 
@@ -64,7 +64,7 @@ Every failing test SHALL be classified lazily under `sai/policies/test-execution
 
 ### Requirement: Gate rounds correct new failures through the same implementer
 
-One gate round SHALL be one continuation of the same implementer worker carrying the new failures as an ordered finding list, the fix-loop continuation type, followed by one rerun of the gate's test set, computed again. The `gate_rounds` counter SHALL allow at most three completed gate rounds per slice attempt, SHALL reset on a new attempt, and SHALL be independent of `fix_rounds`; exhausting either counter SHALL NOT consume the other. A test that failed in no earlier run of the gate but passed in one with the change SHALL be a new failure directly, with no `base_sha` check. A gate round SHALL NOT reopen the Step 2 expert agent pass. Every test file the implementer touches in a gate round SHALL be recorded for `Verification` and SHALL join the gate's indicated tests.
+One gate round SHALL be one continuation of the same implementer worker carrying the new failures as an ordered finding list, the implementer's finding continuation, followed by one rerun of the gate's test set, computed again. The `gate_rounds` counter SHALL allow at most three completed gate rounds per slice attempt, SHALL reset on a new attempt, and SHALL be independent of `fix_rounds`; exhausting either counter SHALL NOT consume the other. A test that failed in no earlier run of the gate but passed in one with the change SHALL be a new failure directly, with no `base_sha` check. A gate round SHALL NOT reopen the Step 6c expert agent pass. Every test file the implementer touches in a gate round SHALL be recorded for `Verification` and SHALL join the gate's indicated tests.
 
 #### Scenario: A correction breaks a previously green test
 
@@ -97,12 +97,12 @@ An ambiguous test command, or a test command that fails before running any test,
 
 ### Requirement: The no-specs POC profile runs no suite gate
 
-The Direct Build `--no-specs` POC profile SHALL run only Steps 1 and 2 and SHALL NOT run Step 2b.
+The Direct Build `--no-specs` POC profile SHALL only dispatch the implementer and SHALL NOT run Step 2b.
 
 #### Scenario: POC skips the suite gate
 
 - **WHEN** the POC lane dispatches Direct Build with `--no-specs`
-- **THEN** the implementer and functional fix loop run and the suite gate does not
+- **THEN** the implementer runs and the suite gate does not
 
 ### Requirement: The suite gate obtains the observed test results
 

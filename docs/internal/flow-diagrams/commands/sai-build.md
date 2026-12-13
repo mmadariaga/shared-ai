@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 170.9k; with every on-demand file: 274.1k. |
+| Size | Always loaded: 170.7k; with every on-demand file: 273.8k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -38,7 +38,7 @@ flowchart TD
         BAD -->|yes| END1["Cannot start /sai-build: … (end, nothing written)"]
         BAD -->|no| ARGS["Remainder = change name (or empty)<br/>→ segment 1 with --parent-branch, --expert no"]
     end
-    ARGS --> SEG[["🔗 implement/coordinator.md (52.1k) § Start 1–3<br/>change name · startable · plan format"]]
+    ARGS --> SEG[["🔗 implement/coordinator.md (52.0k) § Start 1–3<br/>change name · startable · plan format"]]
     SEG -->|"not startable / earlier format / no plan tests"| END2["Cannot start /sai-build for {name}: … (end)"]
     SEG -->|"step 3 read the accepted change"| Q[["🔗 Answers before step 4 (section 2)"]]
 ```
@@ -163,12 +163,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.9k; with every on-demand file: 274.1k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 170.7k; with every on-demand file: 273.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 15 conditional, 5 skills, 0 unresolved, 274.0k chars
+graph: 1 entries, 33 nodes, 15 conditional, 5 skills, 0 unresolved, 273.7k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (21.6k)
@@ -177,7 +177,7 @@ commands/sai-build.md  (0.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/finding-state.md  (3.5k)
     sai/policies/chat-language.md  (3.0k)
-    sai/commands/implement/coordinator.md  (52.1k)
+    sai/commands/implement/coordinator.md  (52.0k)
       sai/policies/remember.md  (2.8k)
         [skill] token-efficient-languages
       [skill] safe-operations
@@ -185,7 +185,7 @@ commands/sai-build.md  (0.8k)
       [skill] budget-explorer
       sai/policies/obstacle-escalation.md  (6.4k)
       sai/policies/test-execution.md  (15.3k)
-      sai/policies/incremental-review.md  (4.7k)
+      sai/policies/incremental-review.md  (4.6k)
       sai/policies/stage-machine-steps.md  (3.6k)
         sai/policies/stage-machine.md  (5.9k)
       sai/policies/worker-report-transport.md  (11.7k)
@@ -205,7 +205,7 @@ commands/sai-build.md  (0.8k)
     ? sai/commands/build/expert-checkpoint.md  (9.7k)
       ? sai/orchestration/workers/bindings/review-worker.md  (2.6k)
     ? sai/policies/decision-record-creation.md  (5.0k)
-    ? sai/policies/change-telemetry.md  (15.1k)
+    ? sai/policies/change-telemetry.md  (15.0k)
     ? sai/commands/build/publication.md  (5.7k)
 ```
 
@@ -220,7 +220,7 @@ flowchart LR
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N7["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
-        N8["🔗 commands/implement/coordinator.md (52.1k)<br/>implement segment"]
+        N8["🔗 commands/implement/coordinator.md (52.0k)<br/>implement segment"]
         N9["policies/remember.md (2.8k)<br/>standing session rules"]
         N10["🔗 token-efficient-languages skill"]
         N11["🔗 safe-operations skill"]
@@ -228,7 +228,7 @@ flowchart LR
         N13["🔗 budget-explorer skill"]
         N14["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N15["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
-        N16["policies/incremental-review.md (4.7k)<br/>review passes and deltas"]
+        N16["policies/incremental-review.md (4.6k)<br/>review passes and deltas"]
         N17["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N19["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
@@ -250,7 +250,7 @@ flowchart LR
         N33["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N34["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N36["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
+        N36["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
         N37["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
     end
     N0 --> N1

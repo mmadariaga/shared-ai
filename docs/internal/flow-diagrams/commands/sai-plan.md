@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 109.0k; with every on-demand file: 256.6k. |
+| Size | Always loaded: 109.0k; with every on-demand file: 256.5k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -175,12 +175,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 109.0k; with every on-demand file: 256.6k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 109.0k; with every on-demand file: 256.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 23 conditional, 4 skills, 0 unresolved, 256.7k chars
+graph: 1 entries, 30 nodes, 23 conditional, 4 skills, 0 unresolved, 256.5k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (20.9k)
@@ -213,7 +213,7 @@ commands/sai-plan.md  (0.7k)
     ? sai/commands/design/coordinator.md  (15.3k)
       ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
-    ? sai/policies/change-telemetry.md  (15.1k)
+    ? sai/policies/change-telemetry.md  (15.0k)
     ? sai/commands/plan/publication.md  (5.0k)
 ```
 
@@ -254,7 +254,7 @@ flowchart LR
         N29["🔗 commands/design/coordinator.md (15.3k)<br/>design segment"]
         N30["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N31["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
-        N32["policies/change-telemetry.md (15.1k)<br/>telemetry.md"]
+        N32["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
         N33["commands/plan/publication.md (5.0k)<br/>draft PR publication"]
     end
     N0 --> N1

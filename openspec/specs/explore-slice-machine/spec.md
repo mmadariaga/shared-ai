@@ -26,7 +26,7 @@ The store CLI tool SHALL host `explore-slice@1` as the post-crystallization mach
 
 ### Requirement: Direct Build cursor travels in stage
 
-Selecting Direct Build SHALL require a complete inventory and a later `route-choice` activation. The machine SHALL set active to the first pending inventory name, set mode to direct-build, and set stage to build-implement. Completing each route item SHALL emit intent complete and advance stage build-implement to backfill to archive. The wire SHALL keep stage as the cursor and SHALL not add response fields beyond stage, next, rejected, warnings, the `run` view (`set`, `pending`, `active`, `publication`, `withheld`, `branch_strategy`, `continuation`, `route_requested`, and the accepted `goto` `moves`), on an amendment response `amend_kind`, and on the Archive `complete` response `continuation`.
+Selecting Direct Build SHALL require a complete inventory and a later `route-choice` activation. The machine SHALL set active to the first pending inventory name, set mode to direct-build, and set stage to build-implement. Completing each route item SHALL emit intent complete and advance stage build-implement to backfill to archive. The wire SHALL keep stage as the cursor and SHALL not add response fields beyond stage, next, rejected, warnings, the `run` view (`set`, `pending`, `active`, `publication`, `withheld`, `branch_strategy`, `continuation`, `route_requested`, the derived `pending_other` count of pending slices other than the active one and `publish_pr_as_draft` (`true` only when `branch_strategy` is `shared` or `none` and `pending_other` is above zero), and the accepted `goto` `moves`), on an amendment response `amend_kind`, and on the Archive `complete` response `continuation`.
 
 #### Scenario: Direct Build walks build-implement then backfill then archive
 
@@ -37,6 +37,11 @@ Selecting Direct Build SHALL require a complete inventory and a later `route-cho
 
 - **WHEN** the caller emits direct-build after route-choice activation with a legacy pick value against a non-empty pending set
 - **THEN** active is the first pending name regardless of that pick value
+
+#### Scenario: The run view derives the draft request state
+
+- **WHEN** the branch strategy is `shared` and the `pending` list holds a slice other than the active one
+- **THEN** the `run` view carries `pending_other` above zero and `publish_pr_as_draft: true`, and with `per-slice`, no recorded strategy, or no other pending slice it carries `publish_pr_as_draft: false`
 
 ### Requirement: Archive completion marks the slice done
 
