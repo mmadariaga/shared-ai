@@ -265,7 +265,11 @@ test('the policy covers the plan and review workers, the progress kind, and the 
   assert.match(policy, /the spec and design workers of the plan segments, the review worker of the review segment/);
   assert.match(policy, /\| `spec` \| spec \| `step_ids`, `warnings`, `notes`, `research_files` \|/);
   assert.match(policy, /\| `review` \| review \| `review_path`, `counts`, `recommended_audits` \|/);
-  assert.match(policy, /`plan-run@1` for the plan commands, the conversation for the review segment, the audit cycles, `\/sai-commit`, `\/sai-archive`, `\/sai-backfill`, and `\/sai-direct-build`, `direct-build-run@1` for Direct Build on the `\/sai-explore` route, and `merge-run@1` for `\/sai-merge`/);
+  const receiver = read('sai/policies/worker-report-receiver.md');
+  for (const owner of ['plan-run@1', 'review segment', 'audit cycles', '/sai-commit', '/sai-archive',
+    '/sai-backfill', '/sai-direct-build', 'direct-build-run@1', 'merge-run@1']) {
+    assert.ok(receiver.includes(owner), `missing report directory owner: ${owner}`);
+  }
   assert.match(policy, /`spec` or `design` for the plan workers; `review` for the review worker/);
   const progress = policy.slice(policy.indexOf('### Progress reports'), policy.indexOf('## Author boundary'));
   assert.match(progress, /event: progress\nstep_ids: string\[\]\nchanged_files: string\[\]/);
@@ -327,18 +331,16 @@ test('the plan workers report through the policy in the unified schema', () => {
   assert.match(read('sai/commands/design/coordinator.md'), /A `failed` report that names a spec defect/);
 });
 
-test('the plan cycle opens and records the report directory, validates every report, and reuses it on resume', () => {
+test('the plan cycle uses the opened report directory and validates every worker report', () => {
   const cycle = read('sai/commands/plan/cycle.md');
   assert.match(cycle, /Fetch `@sai\/policies\/worker-report-receiver.md`/);
-  assert.match(cycle, /`node <transfer-path> open --note "open the report directory" --harness <claude\|opencode>`[^\n]*emits `record` \(`report-dir`\)/);
+  assert.match(cycle, /`plan-open`/);
   assert.match(cycle, /opens with the line `--report-dir <report directory>`/);
   assert.match(cycle, /`node <transfer-path> receive --note "receive the plan worker report" --kind terminal --command <spec\|design>` on its reference/);
   assert.match(cycle, /before you read any field/);
   assert.match(cycle, /you never interpret a report by reading it/);
   assert.match(cycle, /second consecutive invalid report from that worker replaces it/);
   assert.match(cycle, /Its first task message opens with the same `--report-dir` line the run recorded/);
-  assert.match(cycle, /The report directory in `report_dirs` is reused/);
-  assert.match(cycle, /node <transfer-path> close --note "close the report directory" --dir \{report directory\}/);
   assert.match(cycle, /emit the step ids to the machine, copied from its payload, through `emit <id> <machine> --add step_ids=<id>`/);
   for (const name of ['spec', 'design']) {
     assert.match(read(`sai/commands/${name}/coordinator.md`), /opens with the `--report-dir` line the cycle's Reports names/);

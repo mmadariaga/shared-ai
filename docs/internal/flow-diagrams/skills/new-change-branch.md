@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill |
-| Size | Always loaded: 8.3k; with every on-demand file: 8.3k. |
+| Size | Always loaded: 8.4k; with every on-demand file: 8.4k. |
 | Source | `skills/universal/new-change-branch/SKILL.md` |
 | Tool | `sai/tools/new-change-branch.js` (`inspect`, `name`, `base`, `create`) |
 | User page | [`docs/commands/new-change-branch.md`](../../../commands/new-change-branch.md) |
@@ -16,11 +16,11 @@ deletion; its only remote operation is the fetch of `inspect`.
 
 ## Flow
 
-**Prompts:** Always loaded: 8.3k; with every on-demand file: 8.3k.
+**Prompts:** Always loaded: 8.4k; with every on-demand file: 8.4k.
 
 ```mermaid
 flowchart TD
-    subgraph SK["new-change-branch SKILL.md (8.3k)"]
+    subgraph SK["new-change-branch SKILL.md (8.4k)"]
         S1>"§ 1. Inspect and resolve the name<br/>inspect (fetch --prune) → name {type,name,id?}"]
         S1 -->|"invalid / occupied"| S1Q(["Ask for a correction"]) --> S1
         S1 --> MODE{"Caller mode?"}
@@ -30,7 +30,7 @@ flowchart TD
         S2(["§ 2. Select and resolve the base<br/>current · detected parent · main/master<br/>(paginated, free text)"]) --> B>"base {base} → SHA"]
         SB --> S3
         B --> S3>"§ 3. Create once and verify<br/>create {type,name,id?,base,sha[,require_clean]}"]
-        S3 --> V["Verified active branch + HEAD SHA"]
+        S3 --> V["Return verified active branch and exact create result SHA"]
     end
 ```
 
@@ -40,21 +40,21 @@ flowchart TD
 |---|---|---|
 | User | `/new-change-branch` | standalone |
 | [`/sai-explore`](../commands/sai-explore.md) | Before the Direct Build batch: **Prepare for a caller** (bases); the batch's base answer → supplied base at the branch creation point | `steps/route-selector.md` § Branch name and base preparation, § Branch creation point, § Slice branch chain (`require_clean: true`) |
-| [`/sai-plan`](../commands/sai-plan.md) | Start-up questions of an issue URL run | `sai/commands/plan/issue-import.md` |
+| [`/sai-plan`](../commands/sai-plan.md) | After consent in a fresh issue URL run; use the verified SHA for `base.txt` | `sai/commands/plan/issue-import.md` |
 
 ## Load tree
 
-Root: `skills/universal/new-change-branch/SKILL.md`, installed as `skills/new-change-branch/SKILL.md`. Always loaded: 8.3k; with every on-demand file: 8.3k.
+Root: `skills/universal/new-change-branch/SKILL.md`, installed as `skills/new-change-branch/SKILL.md`. Always loaded: 8.4k; with every on-demand file: 8.4k.
 
 Raw `fetch.js` output:
 
 ```text
-skills/new-change-branch/SKILL.md  (8.3k)
+skills/new-change-branch/SKILL.md  (8.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["skills/new-change-branch/SKILL.md (8.3k)"]
+    N0["skills/new-change-branch/SKILL.md (8.4k)"]
 ```
 
 ## Links
@@ -62,4 +62,5 @@ flowchart LR
 | Node | Page |
 |---|---|
 | `/sai-explore` | [commands/sai-explore.md](../commands/sai-explore.md) |
+| `/sai-plan` | [commands/sai-plan.md](../commands/sai-plan.md) |
 | `safe-operations` | [skills/safe-operations.md](safe-operations.md) |

@@ -122,4 +122,6 @@ or rebase stops the run. After an attempted operation fails, stop and report
 what executed, whether creation occurred, the active branch, and what remains
 incomplete from the helper result. Do not clean up or retry automatically.
 **Complete when:** `completed` verifies both the requested active branch and HEAD
-SHA. Report the branch name and base used; otherwise report the concrete blocker.
+SHA. Report the branch name and base used. When another workflow called the
+skill, return the exact `sha` from the verified `create` result to it as well.
+Otherwise report the concrete blocker.

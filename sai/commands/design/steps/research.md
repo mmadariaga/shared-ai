@@ -11,7 +11,7 @@ Read the following known files in the main agent (paths are fixed by convention)
 
 ## Inherited research
 
-Inside `/sai-plan`, the brief may carry an `inherited research:` list of `<path> <sha256>` pointers to the reports that the spec segment saved from its explorers in this run, and to its annotations file `spec-annotations.md` when that file is in the list. The coordinator already checked every pointer, so trust them with no freshness check; run alone, the brief carries none and this section does not apply.
+When the brief carries `inherited research:`, use its `<path> <sha256>` pointers to the spec explorers' reports and to `spec-annotations.md` when listed. The coordinator already checked every pointer.
 
 - Read `spec-annotations.md` first. It lists only spec's exceptions, each as `<kind> <path>:<line> - <reason>`: `corrected` and `rejected` entries and `own-read` facts come from a more recent read than the report they touch, so an annotation prevails over the report it contradicts, with no explorer spent on it. A citation of a report that no annotation touches is not contradicted by spec, which is weaker than confirmed: spec stopped researching at about 80% confidence.
 - Open a report only when you need its detail for a design decision: a saved report is a research file, not a source file, so you read it yourself.

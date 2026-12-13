@@ -17,16 +17,21 @@ Without a usable input the run ends, writing nothing, with `Cannot start /sai-pl
 
 ## In detail
 
-The command asks up to two questions at its start. The first is whether to publish a **draft PR/MR** of the plan
+For a fresh run imported from an issue URL, the command first offers to create and switch to a local change branch. It skips that question on a detached HEAD. Separately, it asks whether to assign the issue to you, naming the authenticated account and the current assignees. Answering yes replaces any assignees shown; no or cancellation leaves them unchanged. If you are already the sole assignee, there is no assignment question. An unsuccessful branch or assignment operation is reported and planning continues. These questions follow the import checks and come before the spec segment validates the document for dispatch. Feedback after the URL does not change this flow; an interrupted run taken up by a new invocation skips both questions.
+
+The command resolves the expert and publication choices before any worker starts. The publication choice is whether to publish a **draft PR/MR** of the plan
 on GitHub, GitLab or Azure DevOps when the run ends, through [`/to-pr`](to-pr.md). It asks
-after its input checks pass (the arguments, the document and its hash, the change name) and before the first
-worker starts, and it names the current branch, its remote, and the request state: a new
+after its input checks pass, including the spec segment's document validation, and it names
+the current branch, its remote (or that none is configured), the repository and base
+when resolved, and the request state: a new
 request is created as a draft, and an open request of the branch is updated and keeps its
 draft or ready state. The answer comes from, in this order, the `--publish [yes|no|draft]` argument
 (a bare `--publish` is `yes`, and `draft` is normalized to `yes`),
 the answer a resumed run already recorded, the [`pr.publishAfterRun`](../project-settings.md#plan-publication-answer)
 setting when it reads `yes` or `no`, and then the question; the first value found wins and
-nothing later is asked.
+nothing later is asked. If only the question could supply an answer and HEAD is detached,
+the command skips the question and records no answer. A recorded choice does not authorize
+publication to a different target.
 
 With `no`, nothing is published and nothing is asked again. With `yes`, the answer is the
 authorization for exactly three operations on the current branch, and nothing asks you again:
@@ -50,10 +55,10 @@ The command also asks, at the same moment and only when no earlier source answer
 
 Both segments run unattended. A worker question that the document, your feedback, the change's artifacts, or the repository answers is answered by the command and recorded as an assumption with its source; a question that none of them answers and whose answer would change the artifacts is escalated to you through the native picker. Each segment runs its mechanical checks (`openspec validate`, the delta-header check, the cited-path check, and in design the file-manifest check), runs no review round of its own, and leaves its paths on disk for the plan stage, which makes the only commits of the run. Findings of the expert agent still open after the third feedback round do not stop the run, and the closing report lists them. The segments publish nothing; the run publishes only with the `yes` answer.
 
-What the change already holds is input, never a reason to skip a segment: complete, partial, or left by an interrupted run, each segment's worker keeps what is correct, completes what is missing, and applies your feedback, and it reports that nothing needed a change when that is so. Running `/sai-plan {change-name}` again on a finished plan therefore re-checks it, and with feedback revises it. When the spec segment fails, is stopped, or is blocked, the design segment does not start. A new invocation on an interrupted run keeps that run's base, temporary commits, and answers, and runs both segments again; a context compaction inside one invocation resumes where it was.
+What the change already holds is input, never a reason to skip a segment: complete, partial, or left by an interrupted run, each segment's worker keeps what is correct, completes what is missing, and applies your feedback, and it reports that nothing needed a change when that is so. Running `/sai-plan {change-name}` again on a finished plan therefore re-checks it, and with feedback revises it. When the spec segment fails, is stopped, or is blocked, the design segment does not start. A new invocation on a recoverable run keeps its original base, dirty baseline, temporary commits, and answers, and runs both segments again. A context compaction inside one invocation resumes where it was. If the run directory is missing or foreign to this harness, or the run's owning worktree does not match or cannot be verified, the command reports the cause and stops before dispatch.
 
 With `experimental.changeTelemetry` on, the command records the run's cost in `telemetry.md` in the change folder at its close, and invoking it pre-authorizes one more local commit for that file; see [change telemetry](../project-settings.md#change-telemetry).
 
-The design segment reuses the research the spec segment did: the spec worker's explorers save their reports in a run-scoped research directory, the spec worker records only its exceptions in an annotations file, and design reads those annotations first and researches only its own gaps. A saved file that is no longer usable costs one line in the closing report and never stops the run.
+The design segment reuses the research the spec segment did: the spec worker's explorers save their reports in a run-scoped research directory, the spec worker records only its exceptions in an annotations file, and design reads those annotations first and researches only its own gaps. If the research directory cannot be opened or a saved report is unusable, the command reports it at close and design does the research it still needs.
 
 The assumptions and the findings left open are reported once, in the closing report, and are not written to the repository. When both segments ended normally, the planning report closes with `Plan done in openspec/changes/{change-name}/. Review it and run /sai-build {change-name} <build-publish> in a new chat when ready.`, where `<build-publish>` is `--publish no` when the setting says `no`, and the bare `--publish` otherwise. The value is decided by `pr.publishAfterRun`: `no` gives `--publish no`, and `yes`, `ask`, or an absent value gives the bare `--publish` as a recommendation. A publication that was answered `yes` runs before this line and prints its outcome with the reports. Otherwise the command prints the reports so far and ends without the closing line, and publishes nothing.
