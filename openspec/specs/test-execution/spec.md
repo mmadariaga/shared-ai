@@ -122,7 +122,7 @@ A failing test SHALL be classified lazily: first rerun once at the current state
 
 ### Requirement: Swap against an explicit base
 
-`test-select.js swap` SHALL accept `--base <sha>` as the classification base, exclusive with `--parent-branch`, and `--paths-file <path>` (a JSON list of the uncommitted repository paths the run changed), which requires `--base`. With `--paths-file`, `swap` SHALL copy those paths aside and `restore` SHALL write the copies back. A path of the dirty git state that overlaps the run's paths SHALL make `swap` answer `refused`.
+`test-select.js swap` SHALL accept `--base <sha>` as the classification base, exclusive with `--parent-branch`, and `--paths-file <path>` (a JSON list of the uncommitted repository paths the run changed), which requires `--base`. With `--paths-file`, `swap` SHALL copy those paths aside and `restore` SHALL write the copies back. A path of the dirty git state that overlaps the run's paths SHALL make `swap` answer `refused`. A run-owned `restore` SHALL verify the recorded swap state, safe paths, snapshot copies or HEAD as applicable, treat an already `restored` record as `clean` without rewriting files, and refuse an unverifiable record without writing.
 
 #### Scenario: Both base options are a usage error
 

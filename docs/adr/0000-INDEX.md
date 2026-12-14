@@ -297,6 +297,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0261 — Run the full suite once, at the end of each SAI command](./0261-run-full-suite-once-at-command-end.md) — **Reverses** 0233
 - [0263 — /sai-merge runs a full suite only after a production or build conflict](./0263-sai-merge-runs-a-full-suite-only-after-a-production-or-build-conflict.md) — **Amends** 0261
 - [0287 — Build entry issues one startability verdict](./0287-build-entry-issues-one-startability-verdict.md) — Refs 0282, Refs 0284
+- [0290 — Implement startup is worktree-bound](./0290-implement-startup-is-worktree-bound.md) — Refs 0283, Refs 0287
+- [0291 — Startup uses one publication target lookup](./0291-startup-uses-one-publication-target-lookup.md) — Refs 0284, Refs 0290
 
 ### `/sai-build-new`, `/sai-3-implement-new`, and `/sai-4-review-new`
 

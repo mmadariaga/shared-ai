@@ -7,7 +7,17 @@ Defines how the implement segment of `/sai-build` and `/sai-deep-review` turns t
 
 ### Requirement: Implement receives one validated change from its caller
 
-The implement coordinator SHALL accept a caller-supplied accepted `change_name`, an optional `parent_branch`, and the held `implement-{name}` session id as same-session values. It SHALL own no entry validation, resolve no change, run no change picker, ask nothing at Start, and parse no `/sai-build` option. The caller SHALL own the startability check through the shared read-only `sai/tools/file-manifest.js startable <change-name> --json --cwd <project-root>`: it SHALL require `proposal.md`, `tasks.md`, and at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`; it SHALL reject a legacy format, an empty plan, and a step that carries neither `**Tests**` nor `**Closure criterion**`; and it SHALL accept closure-only and valid mixed test-and-closure plans. Its refusal SHALL carry the exact message, with `Run /sai-plan {name} again` guidance for an obsolete plan. `/sai-build` SHALL run this check inside its `invocation.js build` entry verdict, and `/sai-deep-review` SHALL run it before its Assessment pass on the change it resolved. A missing `design.md` SHALL be a deviation, not a stop.
+The implement coordinator SHALL accept a caller-supplied accepted `change_name`, an optional `parent_branch`, and the successful `sai-state build-open` verdict with the held id and generation as same-session values. It SHALL own no entry validation, resolve no change, run no change picker, ask nothing at Start, parse no `/sai-build` option, and run no opening, dirty-baseline, report-directory, or answer-recording logic. It SHALL use the verdict's run directory, report directory, recorded Implement dirty baseline, and recovered state. The caller SHALL own the startability check through the shared read-only `sai/tools/file-manifest.js startable <change-name> --json --cwd <project-root>`: it SHALL require `proposal.md`, `tasks.md`, and at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`; it SHALL reject a legacy format, an empty plan, and a step that carries neither `**Tests**` nor `**Closure criterion**`; and it SHALL accept closure-only and valid mixed test-and-closure plans. Its refusal SHALL carry the exact message, with `Run /sai-plan {name} again` guidance for an obsolete plan. `/sai-build` SHALL run this check inside its `invocation.js build` entry verdict, and `/sai-deep-review` SHALL run it before its Assessment pass on the change it resolved. A missing `design.md` SHALL be a deviation, not a stop.
+
+#### Scenario: Caller opening supplies the run resources
+
+- **WHEN** `/sai-build` or `/sai-deep-review` loads the implement coordinator after `build-open`
+- **THEN** Implement uses the supplied run directory, report directory, recorded dirty baseline, and recovered state without creating another session or recording answers again
+
+#### Scenario: Recovered opening skips Start setup
+
+- **WHEN** the opening verdict reports `recovered`
+- **THEN** Implement follows Resuming with the supplied verdict and skips the remaining Start checks
 
 #### Scenario: Build refuses an earlier-format plan before any write
 
@@ -31,7 +41,7 @@ The implement coordinator SHALL accept a caller-supplied accepted `change_name`,
 
 ### Requirement: Implement checks that the plan tests are still red
 
-Before the first step, after recording the dirty baseline and without running any baseline suite, the coordinator SHALL run each unclosed step's `**Test Command**` and SHALL check that every plan test is still red by assertion and every `[regression guard]` passes. A test that now fails to compile, or already passes without being a guard, SHALL be the obstacle `plan-tests`, whose approach is the fix RED realigning the test to the spec, recorded as a deviation. Every plan test SHALL be green at Close.
+Before the first step, using the dirty baseline recorded by the caller's opening and without running any baseline suite, the coordinator SHALL run each unclosed step's `**Test Command**` and SHALL check that every plan test is still red by assertion and every `[regression guard]` passes. A test that now fails to compile, or already passes without being a guard, SHALL be the obstacle `plan-tests`, whose approach is the fix RED realigning the test to the spec, recorded as a deviation. Every plan test SHALL be green at Close.
 
 #### Scenario: The branch changed after the plan
 

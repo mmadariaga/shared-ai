@@ -62,8 +62,8 @@ flowchart TD
     VALID -->|"accepted / no document"| ER
     VALID -->|refused| VSTOP["Stop before questions about publication"]
     subgraph ANS["coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.2k) § The answer"]
-        ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer"]]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.3k) § The answer"]
+        ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed"]]
         PA --> REC[("Record a resolved answer in plan-run@1")]
     end
     REC --> SEG[["🔗 § Segments (section 3)"]]
@@ -171,7 +171,7 @@ Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 3 skills, 0 unresolved, 204.3k chars
+graph: 1 entries, 31 nodes, 26 conditional, 3 skills, 0 unresolved, 204.2k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.7k)
@@ -184,11 +184,11 @@ sai/commands/plan/coordinator.md  (6.8k)
   ? sai/commands/plan/issue-import.md  (2.9k)
     ? sai/policies/backlog-implementation-start.md  (11.5k)
     ? [skill] safe-operations
-  ? sai/policies/expert.md  (10.2k)
+  ? sai/policies/expert.md  (10.3k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/worker-lifecycle.md  (17.0k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
-  ? sai/policies/publication-answer.md  (3.0k)
+  ? sai/policies/publication-answer.md  (2.9k)
   ? sai/commands/spec/coordinator.md  (5.4k)
     ? sai/policies/remember.md  (2.8k)
       ? [skill] token-efficient-languages
@@ -225,11 +225,11 @@ flowchart LR
         N9["commands/plan/issue-import.md (2.9k)<br/>issue URL import"]
         N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N11["🔗 safe-operations skill"]
-        N12["policies/expert.md (10.2k)<br/>expert checkpoint"]
+        N12["policies/expert.md (10.3k)<br/>expert checkpoint"]
         N13["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N14["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N15["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N16["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+        N16["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N17["🔗 commands/spec/coordinator.md (5.4k)<br/>spec segment"]
         N18["policies/remember.md (2.8k)<br/>standing session rules"]
         N19["🔗 token-efficient-languages skill"]
@@ -263,7 +263,7 @@ flowchart LR
     N12 --> N13
     N13 --> N14
     N13 -.->|"route query answers opencode"| N15
-    N0 -.->|"before resolving the publication answer"| N16
+    N0 -.->|"when publication choice or target needs it"| N16
     N0 -.->|"spec segment runs"| N17
     N17 --> N18
     N18 --> N19
