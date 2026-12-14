@@ -48,12 +48,17 @@ After a completed review segment, `/sai-deep-review` SHALL activate the audits w
 
 ### Requirement: A change that cannot start implement is reviewed but not fixed
 
-When `openspec/changes/{name}/` lacks `proposal.md` or `tasks.md`, or has neither a file under `specs/` nor a `.openspec.yaml` that sets `skip_specs: true`, `/sai-deep-review` SHALL still write `review.md` and run the activated audits, then run no Assessment pass, no fix segment, and no expert stage, make the final commit with the reports alone, and print `Cannot start /sai-build for {name}: missing {list of the absent items}.` after the summary of its close.
+Before Assessment, `/sai-deep-review` SHALL run the shared read-only `file-manifest.js startable <change-name> --json --cwd <project-root>` check on the resolved change. On refusal it SHALL skip Assessment, fixing and the expert stage, commit the review and audit reports alone, and print the tool's saved `message` after the summary.
 
 #### Scenario: Change without tasks.md
 
 - **WHEN** `/sai-deep-review {name}` runs on a change that has no `tasks.md` and a report holds a fixable finding
-- **THEN** the review and audits complete, no Assessment pass runs, the final commit holds the reports, the close prints the startup literal with the missing item, and no fix segment starts
+- **THEN** the review and audits complete, no Assessment pass runs, the final commit holds the reports, the close prints the tool's message naming the missing item, and no fix segment starts
+
+#### Scenario: Plan in the earlier format
+
+- **WHEN** `/sai-deep-review {name}` runs on a change whose `tasks.md` still has `## Required Documentation`
+- **THEN** the startable check refuses, the reports are finalized alone, and Close prints the earlier-format message with `/sai-plan {name}` guidance
 
 ### Requirement: /sai-deep-review runs unattended in the shape of /sai-build
 
@@ -98,7 +103,7 @@ An audit whose worker returns an accepted `failed` report, or whose obstacle bud
 
 ### Requirement: An Assessment pass decides which findings the fix segment fixes
 
-When the review segment completed, the change can start `/sai-3-implement`, and at least one report of the run holds a fixable finding, an Assessment pass SHALL decide, for each fixable finding that carries no ` (EXCLUDED: …)` or ` (FIXED)` mark, whether the fix segment fixes it or it is excluded. Under `no`, the coordinator SHALL run the pass itself over `review.md` and the reports of the audits completed in this run, in the order review, security, performance, accessibility, and SHALL append ` (EXCLUDED: <reason>)` with a concrete one-line reason to the heading of each finding it excludes, changing nothing else. Under `auto` or `ask`, the expert `sai-expert-worker` in assessment mode SHALL make the same decision over the same reports, and the coordinator SHALL undo every change outside those marks and treat it as an obstacle. Neither SHALL mark a Question, apply a fixed selection rule, threshold, or severity cutoff, or dispatch `sai-review-fix-worker`. The coordinator SHALL commit each report in which the pass wrote a mark alone, as a temporary commit, and SHALL start the fix segment, following `sai/commands/implement/coordinator.md` with the reports of the run as its Composition reports, only when at least one fixable finding remains without a mark.
+When the review segment completed, the startable check answered `ok: true`, and at least one report of the run holds a fixable finding, an Assessment pass SHALL decide, for each fixable finding that carries no ` (EXCLUDED: …)` or ` (FIXED)` mark, whether the fix segment fixes it or it is excluded. Under `no`, the coordinator SHALL run the pass itself over `review.md` and the reports of the audits completed in this run, in the order review, security, performance, accessibility, and SHALL append ` (EXCLUDED: <reason>)` with a concrete one-line reason to the heading of each finding it excludes, changing nothing else. Under `auto` or `ask`, the expert `sai-expert-worker` in assessment mode SHALL make the same decision over the same reports, and the coordinator SHALL undo every change outside those marks and treat it as an obstacle. Neither SHALL mark a Question, apply a fixed selection rule, threshold, or severity cutoff, or dispatch `sai-review-fix-worker`. The coordinator SHALL commit each report in which the pass wrote a mark alone, as a temporary commit, and SHALL start the fix segment, following `sai/commands/implement/coordinator.md` with the resolved `change_name`, the held session id, and the reports of the run as its Composition reports, only when at least one fixable finding remains without a mark.
 
 #### Scenario: Some findings are excluded
 
@@ -140,12 +145,12 @@ After the last segment that ran, the coordinator SHALL re-read `review.md` and p
 
 ### Requirement: A rerun reuses legible reports and resumes unfinished segments
 
-A rerun of an interrupted `/sai-deep-review`, a run that takes up the squash base an earlier run of the change recorded and did not squash, SHALL reuse the recorded expert answer and squash base; a run after a completed one SHALL be a new run that regenerates `review.md`. When `openspec/changes/{name}/review.md` exists and its three `Surface touched:` values are legible, it SHALL NOT run the review segment again, and it SHALL NOT run an activated audit that already has its report; an activated audit with no report SHALL run. The Assessment pass SHALL judge only fixable findings with no ` (EXCLUDED: …)` or ` (FIXED)` mark. The fix segment SHALL resume through the Resuming rule of `/sai-3-implement`. When `review.md` is missing or any of its values is illegible, the review SHALL run again from the start.
+A rerun of an interrupted `/sai-deep-review`, a run that takes up the squash base an earlier run of the change recorded and did not squash, SHALL reuse the recorded expert answer and squash base; a run after a completed one SHALL be a new run that regenerates `review.md`. When `openspec/changes/{name}/review.md` exists and its three `Surface touched:` values are legible, it SHALL NOT run the review segment again, and it SHALL NOT run an activated audit that already has its report; an activated audit with no report SHALL run. The Assessment pass SHALL judge only fixable findings with no ` (EXCLUDED: …)` or ` (FIXED)` mark. The fix segment SHALL resume through the Resuming rule of the implement segment. When `review.md` is missing or any of its values is illegible, the review SHALL run again from the start.
 
 #### Scenario: Rerun after an interrupted fix segment
 
 - **WHEN** `/sai-deep-review {name}` runs again after a run stopped inside its fix segment, with a legible `review.md` and both audit reports present
-- **THEN** the review and the existing audit reports are reused, the Assessment pass judges only the findings with no mark, and the fix segment resumes through `/sai-3-implement`'s own resume
+- **THEN** the review and the existing audit reports are reused, the Assessment pass judges only the findings with no mark, and the fix segment resumes through the implement segment's own resume
 
 #### Scenario: Illegible triage forces a new review
 

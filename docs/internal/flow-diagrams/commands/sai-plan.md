@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 90.9k; with every on-demand file: 238.8k. |
+| Size | Always loaded: 91.2k; with every on-demand file: 239.1k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -191,19 +191,19 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 90.9k; with every on-demand file: 238.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 91.2k; with every on-demand file: 239.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 26 conditional, 4 skills, 0 unresolved, 238.7k chars
+graph: 1 entries, 33 nodes, 26 conditional, 4 skills, 0 unresolved, 239.0k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (7.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/cache-warming.md  (24.8k)
+    sai/policies/cache-warming.md  (25.1k)
     sai/commands/plan/cycle.md  (14.4k)
       sai/policies/obstacle-escalation.md  (6.4k)
       sai/policies/worker-report-receiver.md  (18.9k)
@@ -245,7 +245,7 @@ flowchart LR
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N6["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
+        N6["policies/cache-warming.md (25.1k)<br/>prompt-cache warming"]
         N7["🔗 commands/plan/cycle.md (14.4k)<br/>segment cycle"]
         N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

@@ -54,6 +54,7 @@ const { collectScenarios, readSpec } = require('./spec-scenarios.js');
 const { UsageError, git, resolveChangeBase } = require('./change-base.js');
 const usageKit = require('./usage');
 const { discoverCapabilities } = require('./archive-plan');
+const { parseYaml } = require('./yaml-subset');
 
 const SKIP_SPECS_RE = /^skip_specs:[ \t]*true[ \t]*$/m;
 const DELTA_SECTIONS = new Set(['ADDED', 'MODIFIED', 'RENAMED']);
@@ -174,7 +175,16 @@ function readIfPresent(file) {
 function changedScenarios(root, name) {
   const changeDir = path.join(root, 'openspec', 'changes', name);
   const yaml = readIfPresent(path.join(changeDir, '.openspec.yaml'));
-  if (yaml !== null && SKIP_SPECS_RE.test(yaml)) return null;
+  if (yaml !== null) {
+    try {
+      const metadata = parseYaml(yaml);
+      if (Object.hasOwn(metadata, 'skip_specs') && metadata.skip_specs === true) return null;
+    } catch {
+      // Older metadata may use shapes outside the SAI parser. Keep coverage's
+      // existing flat declaration rule for those files.
+      if (SKIP_SPECS_RE.test(yaml)) return null;
+    }
+  }
   const deltaDir = path.join(changeDir, 'specs');
   let capabilities;
   try {

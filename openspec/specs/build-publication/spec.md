@@ -7,7 +7,7 @@ TBD - created by archiving change pr-publication-answer-at-build-start. Update P
 
 ### Requirement: Build start parses the publication argument
 
-The `/sai-build` coordinator SHALL drop every `--fast-track` token from its arguments and SHALL take `--publish` out of them before segment 1 starts, in the separate form and in the attached `--publish=<value>` form. It SHALL consume a value only when that value is exactly `yes`, `no`, or `draft`. A bare `--publish` SHALL equal `yes` at the end of the arguments, before another option, or, while no change name was given yet, before the word that becomes the change name, which it SHALL leave in place; any other next word after the change name SHALL end the run as an invalid value. A value other than `yes`, `no`, or `draft`, or a second `--publish`, SHALL end the run before anything is written with exactly `Cannot start /sai-build: --publish takes yes, no or draft.` The remainder SHALL go to segment 1 as its change-name argument.
+The `/sai-build` entry verdict `sai/tools/invocation.js build` SHALL take `--publish` out of the arguments before segment 1 starts, in the separate form and in the attached `--publish=<value>` form; the tool's own help is the single source of the option grammar. It SHALL consume a value only when that value is exactly `yes`, `no`, or `draft`. A bare `--publish` SHALL equal `yes` at the end of the arguments, before another option, or, while no change name was given yet, before the word that becomes the change name, which it SHALL leave in place; any other next word after the change name SHALL end the run as an invalid value. A value other than `yes`, `no`, or `draft`, or a second `--publish`, SHALL end the run before anything is written with exactly `Cannot start /sai-build: --publish takes yes, no or draft.` The coordinator SHALL keep the parsed publication value for the answer below and SHALL pass the resolved `change_name` to segment 1 as a same-session value.
 
 #### Scenario: Invalid publish value ends the run
 
@@ -17,12 +17,12 @@ The `/sai-build` coordinator SHALL drop every `--fast-track` token from its argu
 #### Scenario: Valid publish value is kept for the answer
 
 - **WHEN** `/sai-build my-change --publish yes` is invoked
-- **THEN** segment 1 receives `my-change` as its argument and the run holds the publication answer `yes`
+- **THEN** the resolved change name is `my-change` and the run holds the publication answer `yes`
 
 #### Scenario: Bare publish equals yes
 
 - **WHEN** `/sai-build my-change --publish` is invoked
-- **THEN** the run holds the publication answer `yes` and segment 1 receives `my-change` as its argument
+- **THEN** the run holds the publication answer `yes` and the resolved change name is `my-change`
 
 #### Scenario: Draft publish value is kept
 
@@ -32,7 +32,7 @@ The `/sai-build` coordinator SHALL drop every `--fast-track` token from its argu
 #### Scenario: Attached form is accepted
 
 - **WHEN** `/sai-build --publish=draft my-change` is invoked
-- **THEN** the run holds the publication answer `draft` and `my-change` is segment 1's change-name argument
+- **THEN** the run holds the publication answer `draft` and the resolved change name is `my-change`
 
 #### Scenario: A non-value token stays the change name
 
@@ -41,7 +41,7 @@ The `/sai-build` coordinator SHALL drop every `--fast-track` token from its argu
 
 ### Requirement: Build resolves the publication answer once at its start
 
-The `/sai-build` coordinator SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once, inside segment 1, after that segment's Start step 3 reads the accepted change and before its step 4 opens the run. The build ownership check SHALL still precede the answers; state discarded with the user's approval SHALL supply no recorded answer. The coordinator SHALL supply its parsed `--publish` value, the recorded `publication` field of `implement-run@1` in session `implement-{name}`, its allowed values `yes`, `no`, and `draft`, and the question wording and options. Its question SHALL name the change and offer `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`). The answer SHALL authorize only the non-force push and creation or update of the request in the selected state for the authorized target.
+The `/sai-build` coordinator SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once, after the accepted entry verdict and the build ownership check, and before the implement segment is loaded. The build ownership check SHALL still precede the answers; state discarded with the user's approval SHALL supply no recorded answer. The coordinator SHALL supply its parsed `--publish` value, the recorded `publication` field of `implement-run@1` in session `implement-{name}`, its allowed values `yes`, `no`, and `draft`, and the question wording and options. Its question SHALL name the change and offer `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`). The answer SHALL authorize only the non-force push and creation or update of the request in the selected state for the authorized target.
 
 #### Scenario: A resumed build reuses the recorded answer
 
@@ -89,7 +89,7 @@ The `implement-run@1` machine SHALL carry the `publication` field and event of t
 
 ### Requirement: Build records the answer once in its run state
 
-The `/sai-build` coordinator SHALL record a resolved publication answer with the `publication` event of `implement-run@1` right after segment 1's Start step 4 opens or takes up its run, and SHALL NOT record it again, because the build opens no further implementation run. The run state keeps that answer until the build's Close, and a build SHALL publish with the answer of segment 1.
+The `/sai-build` coordinator SHALL record a resolved publication answer with the `publication` event of `implement-run@1` right after the implement segment opens or takes up its run (its Start step 1), and SHALL NOT record it again, because the build opens no further implementation run. The run state keeps that answer until the build's Close, and a build SHALL publish with the answer of segment 1.
 
 #### Scenario: Stages carry the answer over
 

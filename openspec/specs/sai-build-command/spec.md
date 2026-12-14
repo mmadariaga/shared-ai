@@ -5,13 +5,14 @@ Provide a routed implement-then-apply composition command for one OpenSpec chang
 
 ## Requirements
 
-### Requirement: Build strips residual fast-track tokens before resolution
+### Requirement: Build takes one option grammar from the invocation tool
 
-Before resolution, every `--fast-track` token SHALL be removed from `arguments_value` in any order, by the build coordinator's Start step before segment 1 receives the value. This SHALL not make build a fifth parser or create build-local fast-track state.
+The `/sai-build` entry grammar SHALL be the one `sai/tools/invocation.js build` declares in its help: `--publish`, `--expert`, `--parent-branch`, and at most one kebab-case change name. The coordinator SHALL forward the external words once, in order and safely quoted, and SHALL add no build-local flag parsing, no synthetic option, and no second parser. An unknown flag or an extra word SHALL be refused by the tool before anything is written.
 
-#### Scenario: Flag is absent from picker input
+#### Scenario: An unknown flag is refused
+
 - **WHEN** `/sai-build --fast-track oauth2-auth` is invoked
-- **THEN** resolution receives only `oauth2-auth`
+- **THEN** the entry verdict answers `ok: false` with the tool's message and the run writes nothing
 
 ### Requirement: Successful implement transitions immediately
 
@@ -161,15 +162,34 @@ A run whose final verification still failed after the expert's last round SHALL 
 - **WHEN** the final verification still fails after the expert's last round
 - **THEN** the close prints the stopped closing report that names the temporary commits and the retry instruction, with no archive hint and no `Build done.`
 
-### Requirement: Change resolution is delegated to segment 1
+### Requirement: Build resolves one change and its entry verdict before the run opens
 
-The coordinator SHALL pass one `arguments_value` string to segment 1: the change name, followed by `--parent-branch <branch>` when one was given and by `--expert no`. It SHALL resolve nothing itself: segment 1 resolves the change in its own Start step. Segment 1 SHALL NOT be re-entered through a wrapper, and no segment SHALL re-run the change picker once the change name is resolved.
+`/sai-build` SHALL run `sai/tools/invocation.js build --cwd <project-root> -- <arguments>` once. The tool SHALL validate the explicit name or select the sole non-archive change directory with `tasks.md`, validate its name and check plan startability before returning `ok: true`. Build SHALL reuse the resolved name downstream.
+
+#### Scenario: A refused entry writes nothing
+
+- **WHEN** `/sai-build` names an earlier-format plan, an empty plan, or more than one change
+- **THEN** the run prints the tool's `message` and ends before any state read, question, write, or worker dispatch
 
 #### Scenario: Segment 1 receives one resolved name
 
-- **WHEN** resolution yields `{name}`
-- **THEN** segment 1 receives `{name}` as its `arguments_value`, and it is not re-entered through a wrapper
+- **WHEN** the entry verdict answers `ok: true` with `change_name` `{name}`
+- **THEN** segment 1 receives `{name}` as a same-session value, and it is not re-entered through a wrapper
 
-#### Scenario: Segment 1 receives one argument value
+#### Scenario: One identity and one branch reach segment 1
 - **WHEN** `/sai-build` runs with a change name and `--parent-branch feature/x`
-- **THEN** segment 1 is invoked once with the change name, `--parent-branch feature/x`, and `--expert no` in one `arguments_value`, and no wrapper is entered again
+- **THEN** segment 1 is invoked once with `{name}` and `parent_branch` `feature/x` as same-session values, and no option string or wrapper is used again
+
+### Requirement: Build loads Implement after ownership and answers
+
+After an accepted entry verdict, Build SHALL inspect ownership, then resolve publication and expert answers. It SHALL load Implement only when proceeding, supplying the inspected session's id. Implement SHALL open or recover the run with that id before Build records its answers.
+
+#### Scenario: An accepted plan is stopped at ownership
+
+- **WHEN** the accepted change has an interrupted Deep Review and the user stops rather than discards it
+- **THEN** Build loads no Implement instructions or execution dependencies and leaves the interrupted run in place
+
+#### Scenario: Build proceeds with a held session
+
+- **WHEN** ownership and both answer policies let Build proceed
+- **THEN** Build loads the Implement segment, opens or recovers its run without spawning another session, and records the applicable answers before implementation work

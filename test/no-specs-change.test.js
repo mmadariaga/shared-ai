@@ -145,12 +145,6 @@ test('E1: /sai-2-design starts from the proposal and names its tests from it', (
   assert.match(read('sai/commands/design/steps/tasks.md'), /For a change whose `\.openspec\.yaml` sets `skip_specs: true`, the bullets are short titles of the statements of the proposal's What Changes/);
 });
 
-test('the implementation and plan phases accept a change that declares skip_specs', () => {
-  assert.match(read('sai/commands/implement/coordinator.md'), /either at least one file under `specs\/` or a `\.openspec\.yaml` that sets `skip_specs: true`/);
-  assert.match(read('sai/commands/deep-review/coordinator.md'), /either at least one file under `specs\/` or a `\.openspec\.yaml` that sets `skip_specs: true`/);
-  assert.match(read('sai/commands/design/coordinator.md'), /either at least one file under `specs\/` or a `\.openspec\.yaml` that sets `skip_specs: true`/);
-});
-
 test('E3: archive treats skipped specs as satisfied and syncs no delta', () => {
   const tool = read('sai/tools/archive-plan.js');
   assert.match(tool, /!\(id === 'specs' && skipSpecs\)/, 'a skipped specs artifact is satisfied and never collected');

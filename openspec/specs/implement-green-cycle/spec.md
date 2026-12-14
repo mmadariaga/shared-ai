@@ -1,28 +1,33 @@
 # implement-green-cycle Specification
 
 ## Purpose
-Defines how `/sai-3-implement` and `/sai-build` turn the plan tests that `/sai-2-design` left red into green tests, one GREEN step at a time, with RED kept only for review and audit findings.
+Defines how the implement segment of `/sai-build` and `/sai-deep-review` turns the plan tests that `/sai-plan` left red into green tests, one GREEN step at a time, with RED kept only for review and audit findings.
 
 ## Requirements
 
-### Requirement: Implement starts only from a plan with plan tests
+### Requirement: Implement receives one validated change from its caller
 
-The implement coordinator SHALL run no OpenSpec prerequisite check and SHALL NOT accept and ignore a `--fast-track` or `--supervised` token, which falls under its ordinary argument rules; it SHALL take the only active change with a `tasks.md` when no name is given (printing `Cannot start /sai-3-implement: name the change ({candidates, or none}).` otherwise). It SHALL start a change only when `openspec/changes/{name}/` has `proposal.md`, `tasks.md`, and at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`, and otherwise SHALL print `Cannot start /sai-3-implement for {name}: missing {list of the absent items}.`. It SHALL then check the format of `tasks.md` with `file-manifest.js format {name} --json --cwd <project-root>`; when the tool answers `earlier` (the plan has `## Required Documentation`, `**What Will Be Done**`, `**Existing Tests Broken**`, or `**Files Affected**` on a step with tests), the coordinator SHALL print `Cannot start /sai-3-implement for {name}: its plan is in the earlier format. Run /sai-2-design {name} again.` and end the run before any worker or run directory exists, without escalating and without writing. A `tasks.md` whose steps carry neither `**Tests**` nor `**Closure criterion**` was planned with the interfaces format: the coordinator SHALL print `Cannot start /sai-3-implement for {name}: its plan has no plan tests. Run /sai-2-design {name} again.` and end the run without escalating and without writing. A missing `design.md` SHALL be a deviation, not a stop.
+The implement coordinator SHALL accept a caller-supplied accepted `change_name`, an optional `parent_branch`, and the held `implement-{name}` session id as same-session values. It SHALL own no entry validation, resolve no change, run no change picker, ask nothing at Start, and parse no `/sai-build` option. The caller SHALL own the startability check through the shared read-only `sai/tools/file-manifest.js startable <change-name> --json --cwd <project-root>`: it SHALL require `proposal.md`, `tasks.md`, and at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`; it SHALL reject a legacy format, an empty plan, and a step that carries neither `**Tests**` nor `**Closure criterion**`; and it SHALL accept closure-only and valid mixed test-and-closure plans. Its refusal SHALL carry the exact message, with `Run /sai-plan {name} again` guidance for an obsolete plan. `/sai-build` SHALL run this check inside its `invocation.js build` entry verdict, and `/sai-deep-review` SHALL run it before its Assessment pass on the change it resolved. A missing `design.md` SHALL be a deviation, not a stop.
 
-#### Scenario: A change planned with interfaces.md
+#### Scenario: Build refuses an earlier-format plan before any write
 
-- **WHEN** `/sai-3-implement` starts on a change whose `tasks.md` steps carry neither `**Tests**` nor `**Closure criterion**`
-- **THEN** it prints the no-plan-tests message asking for `/sai-2-design` again and ends without writing
+- **WHEN** `/sai-build` names a change whose `tasks.md` still has `## Required Documentation`
+- **THEN** its entry verdict refuses with the tool's earlier-format message and `/sai-plan {name}` guidance, and the run ends before state, questions, writes, or workers
 
-#### Scenario: Change lacks its task list
+#### Scenario: Deep Review refuses before Assessment
 
-- **WHEN** the named change has no `tasks.md`
-- **THEN** the coordinator prints the fixed precondition message naming `tasks.md` and ends the run without escalation and without writing
+- **WHEN** `/sai-deep-review` has a fixable finding on a change that lacks `tasks.md` or has neither specs nor `skip_specs: true`
+- **THEN** it runs no Assessment pass and no fix segment, finalizes the review and audit reports alone, and prints the tool's message at Close
 
-#### Scenario: A change planned in the earlier format
+#### Scenario: A closure-only plan is startable
 
-- **WHEN** `/sai-3-implement` starts on a change whose `tasks.md` still has `## Required Documentation`
-- **THEN** it prints `Cannot start /sai-3-implement for {name}: its plan is in the earlier format. Run /sai-2-design {name} again.` and ends before creating any worker, without writing
+- **WHEN** every step of `tasks.md` carries `**Closure criterion**` and no step carries `**Tests**`
+- **THEN** the startability check answers `ok: true` and the implementation proceeds
+
+#### Scenario: A missing design is a deviation
+
+- **WHEN** a startable change has no `design.md`
+- **THEN** the implement coordinator records the missing design as a deviation and does not stop
 
 ### Requirement: Implement checks that the plan tests are still red
 

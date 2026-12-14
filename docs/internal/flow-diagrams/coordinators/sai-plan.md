@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 90.2k; with every on-demand file: 238.1k. |
+| Size | Always loaded: 90.5k; with every on-demand file: 238.4k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -165,17 +165,17 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 90.2k; with every on-demand file: 238.1k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 90.5k; with every on-demand file: 238.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 26 conditional, 3 skills, 0 unresolved, 238.0k chars
+graph: 1 entries, 32 nodes, 26 conditional, 3 skills, 0 unresolved, 238.3k chars
 sai/commands/plan/coordinator.md  (7.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/cache-warming.md  (24.8k)
+  sai/policies/cache-warming.md  (25.1k)
   sai/commands/plan/cycle.md  (14.4k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
@@ -215,7 +215,7 @@ flowchart LR
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N4["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
+        N4["policies/cache-warming.md (25.1k)<br/>prompt-cache warming"]
         N5["🔗 commands/plan/cycle.md (14.4k)<br/>segment cycle"]
         N6["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N7["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
