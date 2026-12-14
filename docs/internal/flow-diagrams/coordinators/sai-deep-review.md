@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 248.1k; with every on-demand file: 323.9k. |
+| Size | Always loaded: 247.5k; with every on-demand file: 323.3k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -175,12 +175,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 248.1k; with every on-demand file: 323.9k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 247.5k; with every on-demand file: 323.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 323.8k chars
+graph: 1 entries, 36 nodes, 11 conditional, 4 skills, 0 unresolved, 323.1k chars
 sai/commands/deep-review/coordinator.md  (38.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -191,13 +191,13 @@ sai/commands/deep-review/coordinator.md  (38.6k)
   sai/policies/finding-state.md  (3.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/policies/worker-report-transport.md  (11.7k)
+  sai/policies/worker-report-transport.md  (11.8k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
-  sai/policies/expert.md  (10.5k)
+  sai/policies/expert.md  (10.3k)
     sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
-      sai/policies/worker-lifecycle.md  (17.1k)
+      sai/policies/worker-lifecycle.md  (17.0k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
   sai/commands/review/coordinator.md  (13.3k)
     sai/policies/obstacle-escalation.md  (6.4k)
@@ -212,8 +212,8 @@ sai/commands/deep-review/coordinator.md  (38.6k)
       [skill] budget-executor
       [skill] budget-explorer
       sai/policies/test-execution.md  (15.3k)
-      sai/policies/incremental-review.md  (4.6k)
-      sai/policies/artifact-review-contract.md  (5.0k)
+      sai/policies/incremental-review.md  (4.4k)
+      sai/policies/artifact-review-contract.md  (4.8k)
       sai/orchestration/workers/bindings/green-worker.md  (2.6k)
       ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
       ? sai/policies/inherent-risk.md  (5.2k)
@@ -236,10 +236,10 @@ flowchart LR
         N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N9["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N10["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N14["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N10["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N14["policies/expert.md (10.3k)<br/>expert checkpoint"]
         N15["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
-        N16["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N16["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N18["🔗 commands/review/coordinator.md (13.3k)<br/>review segment"]
         N19["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N20["commands/review/options.md (0.8k)<br/>review scope options"]
@@ -252,8 +252,8 @@ flowchart LR
         N28["🔗 budget-executor skill"]
         N29["🔗 budget-explorer skill"]
         N30["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
-        N31["policies/incremental-review.md (4.6k)<br/>review passes and deltas"]
-        N32["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
+        N31["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
+        N32["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
         N33["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

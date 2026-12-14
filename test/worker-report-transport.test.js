@@ -342,9 +342,8 @@ test('the plan cycle uses the opened report directory and validates every worker
   assert.match(cycle, /second consecutive invalid report from that worker replaces it/);
   assert.match(cycle, /Its first task message opens with the same `--report-dir` line the run recorded/);
   assert.match(cycle, /emit the step ids to the machine, copied from its payload, through `emit <id> <machine> --add step_ids=<id>`/);
-  for (const name of ['spec', 'design']) {
-    assert.match(read(`sai/commands/${name}/coordinator.md`), /opens with the `--report-dir` line the cycle's Reports names/);
-  }
+  assert.match(read('sai/commands/spec/coordinator.md'), /opens with the `--report-dir` line the cycle's Reports names/);
+  assert.match(read('sai/commands/design/coordinator.md'), /the cycle's pointer and report rules/);
   const machine = require('../sai-state/machines/plan-run.js');
   const started = machine.transition(machine.initialState, { kind: 'start', dir: '/tmp/claude-1000/sai/plan-demo-1a2b' });
   const recorded = machine.transition(started.state, { kind: 'record', ref: 'report-dir', path: '/tmp/claude-1000/sai/sai-transfer-abc' });

@@ -7,7 +7,7 @@ The `/sai-plan` command produces the full plan of a change in one run by chainin
 
 ### Requirement: /sai-plan chains the spec and design segments in one session
 
-`/sai-plan` SHALL follow `sai/commands/spec/coordinator.md` and then `sai/commands/design/coordinator.md` as segments in one session, in the shape `/sai-build` uses for implement and review, without loading `composition.md` or `command-runner.md`. It SHALL accept a pasted change document, a `--document-file <path> --document-hash <sha256>` reference, a backlog issue URL, or the name of a change, the last three optionally followed by the user's feedback inline or on the following lines, plus the optional `--publish [yes|no|draft]`, which answers its publication question (a bare `--publish` is `yes`, and `draft` is normalized to `yes` because the plan's request is always a draft). No wrapper SHALL be entered again and no approval SHALL be asked between segments or after the publication answer; the artifacts on disk SHALL be the only interface between the segments. Invoking `/sai-plan` SHALL approve the specs. The Claude Code wrapper `commands/claude/sai-plan.md` and the opencode wrapper `commands/opencode/sai-plan.md` SHALL load the harness `fetch` skill and `sai/commands/plan/coordinator.md` directly, with no boot adapter and no `command-bootstrap.md`.
+`/sai-plan` SHALL follow `sai/commands/spec/coordinator.md` and then `sai/commands/design/coordinator.md` as segments in one session, and then its plan stage, in the shape `/sai-build` uses for implement and review, without loading `composition.md` or `command-runner.md`. It SHALL accept a pasted change document, a `--document-file <path> --document-hash <sha256>` reference, a backlog issue URL, or the name of a change, the last three optionally followed by the user's feedback inline or on the following lines, plus the optional `--publish [yes|no|draft]`, which answers its publication question (a bare `--publish` is `yes`, and `draft` is normalized to `yes` because the plan's request is always a draft). No wrapper SHALL be entered again and no approval SHALL be asked between segments or after the publication answer. Each segment SHALL hand off the artifacts it wrote, its accepted report data, and the verified research references, and Plan SHALL pass each segment card its own inputs without restating the other segment's work. Invoking `/sai-plan` SHALL approve the specs. The Claude Code wrapper `commands/claude/sai-plan.md` and the opencode wrapper `commands/opencode/sai-plan.md` SHALL load the harness `fetch` skill and `sai/commands/plan/coordinator.md` directly, with no boot adapter and no `command-bootstrap.md`.
 
 #### Scenario: a block runs both segments
 
@@ -45,26 +45,31 @@ Every valid `/sai-plan` invocation SHALL run the spec segment, then the design s
 
 ### Requirement: A segment that does not complete stops the plan run
 
-When the spec segment fails, is stopped, or ends on an escalation the user did not resolve, `/sai-plan` SHALL print that segment's report, SHALL NOT start the design segment, and SHALL end with no closing line. Review findings still pending after the third review round SHALL NOT stop the run: the design segment SHALL start over the specs with those findings listed in the closing report. A change left with specs and no design SHALL continue with another `/sai-plan {name}`.
+When the spec segment fails, is stopped, or ends on an escalation the user did not resolve, `/sai-plan` SHALL end without starting the design segment and without a closing line. Pending findings SHALL NOT stop a segment that otherwise completed: following the approved decisions, the plan stage's expert pass owns the whole-plan review and reports its open findings. A change left with specs and no design SHALL continue with another `/sai-plan {name}`.
 
 #### Scenario: a stopped spec segment does not start design
 
 - **WHEN** the spec segment of a `/sai-plan` run ends stopped
-- **THEN** the design segment does not start and the run ends with the spec report and no closing line
+- **THEN** the design segment does not start and the run ends with the spec outcome and no closing line
 
-#### Scenario: pending spec findings do not stop design
+#### Scenario: pending spec observations do not stop design
 
-- **WHEN** the spec segment completes with findings still pending after its third review round
-- **THEN** the design segment starts and the closing report lists the pending findings
+- **WHEN** the spec segment completes with scope observations or pending notices
+- **THEN** the design segment starts and Plan carries those items into its one closing report
 
-### Requirement: /sai-plan closes with its own line
+### Requirement: /sai-plan closes with one concise report
 
-When both segments completed, `/sai-plan` SHALL replace each segment's closing line with its own, say which artifacts were created, and close the planning report with exactly this form, replacing `{build_publish}` with the resolved build publication flag: ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name} {build_publish}` in a new chat when ready.`` This literal SHALL close the planning report, not the command interaction. A run with a `yes` publication answer (a `draft` value normalized to `yes`) SHALL publish before this literal, and the run SHALL close after it. The command SHALL stop before implementation.
+On successful planning, `/sai-plan` SHALL present one concise consolidated plan report carrying artifacts changed or unchanged, verification and expected RED status, the expert outcome, local commits, and material assumptions, warnings, skips, scope observations, research notices, unresolved findings, publication outcome and cleanup residue as applicable. It SHALL consume the segment outcomes, final proof, and expert findings before cleanup. A completed run with `yes` and held exact-target authorization SHALL attempt publication before cleanup. The report SHALL end with exactly: ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name}` in a new chat when ready.`` The command SHALL stop before implementation.
 
-#### Scenario: a completed plan prints the plan closing line
+#### Scenario: a completed plan prints one report and the closing line
 
 - **WHEN** both segments of a `/sai-plan` run complete
-- **THEN** the planning report closes with the `Plan done in openspec/changes/{name}/.` line naming `/sai-build {name}` with its publication flag, any publication of a `yes` answer has already run, the planning run closes, and no implementation is dispatched.
+- **THEN** Plan prints one consolidated report, then the `Plan done in openspec/changes/{name}/.` line naming `/sai-build {name}`, any publication of a `yes` answer has already run, the run session is closed, and no implementation is dispatched
+
+#### Scenario: a failed run prints no closing line
+
+- **WHEN** a run fails, is stopped, or ends on an unanswered escalation
+- **THEN** Plan prints the outcome and blockers it holds, no Build hint, and no closing line, and publishes nothing
 
 ### Requirement: Plan does not accept fast-track or supervised
 
@@ -125,7 +130,7 @@ When both segments completed, `/sai-plan` SHALL replace each segment's closing l
 
 ### Requirement: /sai-plan publishes unattended after a successful run with a yes answer
 
-When both segments completed and the answer is `yes`, `/sai-plan` SHALL publish after the last local commit of the run, the telemetry commit included, and before its closing line, by following `sai/commands/plan/publication.md`, which SHALL ask nothing. It SHALL print a one-paragraph outcome: the verified request URL, or the reason nothing was published. A publication that fails or is skipped SHALL NOT stop the run or change its outcome, and no step SHALL be retried with force. With the answer `no`, without an answer, or when the run failed, was stopped, or ended on an unanswered escalation, nothing SHALL be published and nothing SHALL be asked. The spec and design segments SHALL resolve no publication answer of their own.
+When both segments completed and the answer is `yes`, `/sai-plan` SHALL publish after the last local commit of the run, the telemetry commit included, and before its closing line, by following `sai/commands/plan/publication.md`, which SHALL ask nothing. It SHALL print a one-paragraph outcome: the verified request URL, or the reason nothing was published. A publication that fails or is skipped SHALL NOT stop the run or change its outcome, and no step SHALL be retried with force. With the answer `no`, without an answer, or when the run failed, was stopped, or ended on an unanswered escalation, nothing SHALL be published and nothing SHALL be asked. Plan SHALL record change telemetry before publication and cleanup, SHALL close the run through the `sai-state plan-close` tool after publication, and SHALL print its closing report after that close. The spec and design segments SHALL resolve no publication answer of their own.
 
 #### Scenario: Yes answer publishes at the end
 

@@ -30,13 +30,14 @@ const TOOLS = [
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },
   { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'watch-paths', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
-  { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan'] },
+  { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan', 'release'] },
   { name: 'invocation', file: 'sai/tools/invocation.js', kind: 'text', subcommands: ['plan', 'build', 'direct-build'] },
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
   { name: 'transfer', file: 'sai/tools/transfer.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'verify', 'materialize', 'accept', 'receive', 'status', 'watch', 'retire-handle', 'live', 'close'] },
+  { name: 'plan-proof', file: 'sai/tools/plan-proof.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'approve', 'broker', 'run', 'verify', 'close'] },
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
   { name: 'dispose-shells', file: 'sai/tools/dispose-shells.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'project-settings', file: 'sai/tools/project-settings.js', kind: 'json', keep: { status: 'error' }, subcommands: ['get', 'warming'] },
@@ -53,7 +54,7 @@ const TOOLS = [
   { name: 'claude-dispatch', file: 'sai/tools/claude-dispatch.js', kind: 'text', subcommands: ['route', 'session', 'start', 'continue', 'stop'] },
   { name: 'new-change-branch', file: 'sai/tools/new-change-branch.js', kind: 'json', keep: { status: 'failed' }, subcommands: ['inspect', 'name', 'base', 'classify', 'create'] },
   { name: 'retrospective', file: 'sai/tools/retrospective.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['index', 'cost', 'excerpt'] },
-  { name: 'sai-state', file: 'bin/sai-state.js', kind: 'text', subcommands: ['spawn', 'emit', 'block', 'reset', 'close', 'plan-open'] },
+  { name: 'sai-state', file: 'bin/sai-state.js', kind: 'text', subcommands: ['spawn', 'emit', 'block', 'reset', 'close', 'plan-open', 'plan-close'] },
 ];
 
 // A tool that `node --test` would discover as a test file does nothing when it runs inside the test context.
@@ -87,9 +88,9 @@ const declarationOf = tool => {
   return loaded.get(tool.name);
 };
 
-test('E11 the fixed list names the 39 agent-facing tools', () => {
-  assert.equal(TOOLS.length, 39);
-  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 39);
+test('E11 the fixed list names the 40 agent-facing tools', () => {
+  assert.equal(TOOLS.length, 40);
+  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 40);
 });
 
 test('E11 every tool exports a usage declaration whose subcommands are the ones its parser accepts, and whose examples use only declared subcommands and flags', () => {
@@ -566,8 +567,8 @@ const PRODUCTION_CHECK = {
   'file-manifest': ({ options, text }) => {
     const manifest = require('../sai/tools/file-manifest');
     const tasks = '## Step 1: Greeting banner\n- [ ] Show the greeting in a banner\n\n**Scenarios**:\n- shows the greeting in a banner\n';
-    const report = manifest.parseWritebackReport(text);
-    assert.deepEqual(manifest.planWriteback(tasks, report, [options.guard]).errors, []);
+    const report = manifest.parseWritebackReport(text, options['report-command']);
+    assert.deepEqual(manifest.planWriteback(tasks, report, options.guard ? [options.guard] : []).errors, []);
   },
   'scenario-coverage': ({ text }) => { require('../sai/tools/scenario-coverage').parseTitles(text); },
   'test-select': ({ text }) => { require('../sai/tools/test-select').parseFileList(text); },
@@ -586,6 +587,9 @@ const PRODUCTION_CHECK = {
   'worker-report-validator': ({ options, text }) => {
     const verdict = require('../sai/tools/worker-report-validator').validateText(text, options.kind, { command: options.command });
     assert.equal(verdict.ok, true, JSON.stringify(verdict.errors));
+  },
+  'plan-proof': ({ text }) => {
+    assert.deepEqual(require('../sai/tools/plan-proof').validatePlan(JSON.parse(text)), []);
   },
   'change-document': ({ subcommand, options, text }) => {
     const documents = require('../sai/tools/change-document');

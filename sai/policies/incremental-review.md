@@ -1,6 +1,6 @@
 # Incremental Review
 
-The pass rules of the coordinator review-fix loops: the step review of the implement segment and the artifact review rounds of the spec and design plan segments (`sai/commands/plan/cycle.md`), which review the segment's artifact paths instead of a diff. The review segment, the Direct Build suite-gate rounds (Step 2b), and every other review loop keep their own behavior and do not load this file.
+The pass rules for step review in the implement segment. The review segment, Plan's expert stage, the Direct Build suite-gate rounds (Step 2b), and every other review loop keep their own behavior and do not load this file.
 
 Fetch `@sai/policies/tool-resolution.md`
 

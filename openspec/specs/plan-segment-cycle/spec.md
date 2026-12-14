@@ -43,55 +43,120 @@ The shared run core SHALL offer the `publication` event only to a machine built 
 - **WHEN** `implement-run@1` receives `publication` with `value` `draft` and `plan-run@1` receives `publication` with `value` `draft`
 - **THEN** `implement-run@1` records `draft` in its run view and `plan-run@1` rejects the event with `publication must be yes or no`
 
+### Requirement: The Plan run closes through its own deterministic tool
+
+`sai-state plan-close` SHALL be the counterpart of `plan-open` and the single owner of a Plan run's closure and cleanup. Plan SHALL supply the change name, harness, project root, the run directory `plan-open` returned, and one outcome: `completed`, `stopped`, `escalated`, or `document-rejected`. Before the tool runs, Plan SHALL consume the reports and final proof, record change telemetry, and finish any authorized publication. After the tool confirms the close, Plan SHALL print its closing report.
+
+The tool SHALL emit the run's close event and then follow one outcome matrix: `completed` removes the directories the run recorded and closes the session; `stopped` keeps the directories, resets the step machines, and closes the session; `escalated` keeps the directories and the session, so a pending question can be asked again; `document-rejected` behaves as `stopped` and removes the directories only for a fresh opening that dispatched nothing. It SHALL reset the step machines on completion and stop, SHALL remove only directories the run recorded under the harness temporary root, and SHALL report every cleanup or session failure as residue without failing the plan or changing its outcome. It SHALL refuse a run directory that the session does not record, a run of another worktree, and a session with no started run, and it SHALL remove nothing before the close event is confirmed. An opening failure SHALL leave nothing to close, so it SHALL grant no authority over an existing session.
+
+#### Scenario: a completed run is cleaned from one call
+
+- **WHEN** a plan run completes and its reports, telemetry, and any authorized publication are done
+- **THEN** one `plan-close` call emits `close` with `completed`, removes the run's run, report, and research directories, resets the step machines, and closes the `plan-{name}` session
+
+#### Scenario: a stopped run keeps its directories
+
+- **WHEN** a plan run stops on an exhausted obstacle budget
+- **THEN** `plan-close` records `stopped`, keeps the run, report, and research directories, resets the step machines, and closes the session
+
+#### Scenario: a pending escalation keeps the session
+
+- **WHEN** a plan run ends with an unanswered escalation
+- **THEN** `plan-close` records `escalated`, removes nothing, and keeps the session so the question can be asked again
+
+#### Scenario: a rejected document is cleaned only when nothing was dispatched
+
+- **WHEN** the spec segment rejects its document before any dispatch in a run opened `fresh`
+- **THEN** `plan-close` with `document-rejected` records `stopped` and removes the run directories, while a recovered opening or a run that recorded any work keeps them
+
+#### Scenario: a mismatched run directory closes nothing
+
+- **WHEN** `plan-close` receives a run directory that the session does not record
+- **THEN** it refuses with an error, removes nothing, and leaves the session as it was
+
 ### Requirement: Segment workers are standalone and report through a file
 
 Each segment SHALL create its worker once, with the ready handshake: the creation dispatch carries only the ready prompt, the worker returns `event: ready`, and the task arrives in the next message to the same worker. The worker SHALL be continued with `SendMessage` on Claude Code and with `subagent` carrying the same `agent` used at creation, the captured `sessionID`, and `background: true` on opencode. The spec worker SHALL be `sai-1-spec-proposal-worker` and the design worker SHALL be `sai-2-design-worker`, with bindings rendered from the standalone binding template. Both workers SHALL follow the author side of `sai/policies/worker-report-transport.md`: each message names a new report name `{segment}-{k}.yaml`, and the worker SHALL save every response, a question included, as a new report file in the run's report directory with `transfer.js put` and return only the `{path, sha256}` reference that `put` prints, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when a warming line reached it; the coordinator SHALL keep that `warming` value per `cache-warming.md`. For every response after ready, the coordinator SHALL run `transfer.js receive --dir <report directory> --path <path> --sha256 <sha256> --kind terminal --command <spec|design>`, which checks the duplicate, validates the report with `worker-report-validator.js`, and records the reference in the ledger in one call, on the reference before it reads any field (the plan RED of the design segment with `--command implement`), SHALL act on the accepted `validation.payload` without reading the file again, and SHALL record the accepted path. A message that carries its result inline SHALL be an invalid report. When the validator cannot be resolved, the run SHALL stop on that obstacle without interpreting the report. The worker SHALL run no git command that changes the repository.
+
+Each producer SHALL run the validations and checks that apply to its own work and SHALL deliver mechanically verifiable proof: the command it ran, its outcome, the evidence, and the inputs the proof belongs to. The coordinator SHALL verify that evidence against the accepted report and the current tree, SHALL check scope, and SHALL independently run only what the proof cannot establish reliably. A receipt hash SHALL authenticate the content of the report, never the execution it describes. A report whose proof is missing, stale, or insufficient SHALL be refused.
 
 #### Scenario: the worker returns only its report path
 
 - **WHEN** a segment worker completes a step
 - **THEN** it saves the report under the name the message gives in the report directory and returns only its `{path, sha256}` reference with no report content, plus its warming line when one reached it, and the coordinator validates the reference, acts on the accepted payload, and records the path
 
+#### Scenario: a valid receipt does not prove the checks ran
+
+- **WHEN** an accepted report's proof names no command, result, or input binding for a check the run requires
+- **THEN** the coordinator does not accept the claim and runs that check itself or requires the producer's proof
+
 ### Requirement: The coordinator answers worker questions as assumptions
 
-A worker report with `status: needs_input` SHALL be answered by the coordinator. When the Ready to Propose block, the change's artifacts, or the repository answers the question, the coordinator SHALL give that answer, append the question, the answer, and its source to `assumptions.md` in the run directory, and continue the worker with the answer alone. When none of them answers it and the answer would not change the artifacts, the coordinator SHALL choose the most conservative reading and record it with the source `judgment`. When none of them answers it and the answer would change the artifacts, the coordinator SHALL escalate it through the native picker. Assumptions SHALL NOT be written into the change or the repository; the closing report SHALL list them.
+A worker report with `status: needs_input` SHALL be answered by the coordinator. When the change document, original feedback, change artifacts, or repository answers the question, the coordinator SHALL give that answer, append the question, answer and source to `assumptions.md` in the run directory, and continue the worker with the answer alone. When no source answers it and the answer would not change the artifacts, the coordinator SHALL choose the most conservative reading and record `judgment` as its source. When it would change the artifacts, the coordinator SHALL escalate through the native picker. Assumptions SHALL stay out of the repository; the closing report SHALL carry material assumptions.
 
-#### Scenario: a block-answered question becomes an assumption
+#### Scenario: a question answered by the input becomes an assumption
 
-- **WHEN** a spec worker asks a question that the Ready to Propose block answers
-- **THEN** the coordinator answers it, records it in `assumptions.md` with the block as its source, and asks the user nothing
+- **WHEN** a spec worker asks a question that the change document or original feedback answers
+- **THEN** the coordinator answers it, records the source in `assumptions.md`, and asks the user nothing
 
 #### Scenario: an unanswerable artifact-changing question escalates
 
-- **WHEN** a worker asks a question that neither the block, the artifacts, nor the repository answers and whose answer would change the artifacts
+- **WHEN** a worker asks a question that neither the input, the artifacts, nor the repository answers and whose answer would change the artifacts
 - **THEN** the coordinator escalates it through the native picker with the worker's options as the ways to continue
 
-### Requirement: Mechanical checks are obstacles, not findings
+### Requirement: Mechanical checks are producer proof, obstacles when they fail
 
-The coordinator SHALL run the segment's mechanical checks after the last step is reported, before each review round, and before the segment closes: `openspec validate {name}`, `check-delta-headers.js`, `check-cited-paths.js`, and, in the design segment, `file-manifest.js verify`. A failing check SHALL be an obstacle of the segment with a budget of 3 attempts, never a review finding, and the segment SHALL NOT close while a check fails. A check whose tool cannot be resolved SHALL be reported as skipped and SHALL NOT stop the run.
+Each segment SHALL require the proof of its producer for the checks that apply to its work: Spec for its OpenSpec validation, delta headers, and cited paths; Design for its manifest and consistency; the plan RED for its test execution, expected assertion failures, guards, and scenario coverage; and Design for the integrated final result under `expert=no`. The coordinator SHALL verify the delivered evidence and SHALL run a check itself only when the proof cannot be established reliably. A no-change completion SHALL still run the applicable checks. A failing check SHALL be an obstacle of the segment with a budget of 3 attempts, never a review finding, and the segment SHALL NOT close while a check fails. A check whose tool cannot be resolved SHALL be reported as skipped and SHALL NOT stop the run, except a failed integrated final check under `expert=no`, which SHALL stop the run at once.
 
 #### Scenario: a failing check blocks the segment close
 
-- **WHEN** `openspec validate {name}` fails after the last step
+- **WHEN** Spec's validation of the change fails after the last step
 - **THEN** the coordinator sends the failing lines to the worker as an attempt and does not close the segment until the check passes
 
-### Requirement: The coordinator reviews the segment artifacts in up to three incremental rounds
+#### Scenario: a no-change segment still checks
 
-The coordinator SHALL review the segment's artifacts itself, following `sai/policies/incremental-review.md` with the segment's artifacts as the reviewed set and `review-delta.js` snapshots over their paths, and SHALL form findings in the shape of `sai/policies/artifact-review-contract.md`. The first pass SHALL be full and later passes SHALL read the delta since the previous snapshot. Each round SHALL send its open findings to the same worker; at most 3 fix rounds SHALL run, followed by one final report-only pass. Findings still open after the third round SHALL be written to `findings.md` in the run directory, listed in the closing report, and SHALL NOT stop the run or escalate. Scope observations SHALL be neither fixed nor recorded as pending findings.
+- **WHEN** a worker reports `completed` with no changed file
+- **THEN** the applicable checks still run or their proof is still verified before the segment closes
 
-#### Scenario: findings left after round three are pending
+#### Scenario: a check the proof cannot establish is rerun
 
-- **WHEN** the final pass after the third fix round still reports an open finding
+- **WHEN** a report claims a passing check without evidence bound to the current inputs
+- **THEN** the coordinator runs that check independently before accepting it
+
+### Requirement: A segment runs no review round of its own
+
+A segment SHALL NOT run a review round: the whole-plan review is the single expert agent pass of the plan stage, run after both segments, and the segment cards' review criteria are the criteria that pass applies to each segment's artifacts. Open findings of that pass SHALL be written to the run directory's review files and `findings.md`, listed in the closing report, and SHALL NOT stop the run or escalate. Scope observations SHALL be neither fixed nor recorded as pending findings.
+
+#### Scenario: no segment review round runs
+
+- **WHEN** a spec or design segment completes its last step and its checks pass
+- **THEN** the segment emits `segment-done` without a review round, and the whole-plan review happens only in the plan stage
+
+#### Scenario: findings left after the last pass are pending
+
+- **WHEN** the last substantive expert pass still reports an open finding
 - **THEN** the finding is recorded as pending and listed in the closing report
 
 ### Requirement: Only the Plan coordinator commits plan paths locally
 
-The internal segments SHALL leave their paths on disk for the Plan coordinator, which owns the plan stage's review and local commits. The coordinator SHALL record the dirty baseline once per run and stage only eligible, non-ignored plan paths owned by the run, without force-adding. Unrelated work SHALL stay unstaged and no empty plan commit SHALL be made. The final squash SHALL use the run's recorded base and keep the staging safeguards of the plan stage. No segment SHALL push; publication requires the coordinator's separately authorized publication choice.
+The internal segments SHALL leave their paths on disk for the Plan coordinator, which owns the plan stage's local Git operations. Before the first dispatch, the coordinator SHALL record the run's dirty baseline with the `plan-git.js` tool and SHALL keep it across recovery. That tool SHALL own path eligibility and protection, the conditional temporary checkpoint, out-of-scope detection after every expert intervention, and final consolidation, and Plan SHALL consume its verdicts instead of assembling Git commands itself.
+
+The tool SHALL stage only eligible, non-ignored plan paths owned by the run, without force-adding, SHALL protect ignored, pre-dirty, unrelated staged, unstaged, and untracked work, SHALL include the run's eligible new test files, SHALL consolidate only proven run-owned temporary commits against the recorded base, and SHALL make no empty commit. Unrelated work SHALL stay unstaged. No segment SHALL push; publication requires the coordinator's separately authorized publication choice. The tool SHALL perform no remote operation.
 
 #### Scenario: an ignored change directory leaves no commit
 
 - **WHEN** all plan paths are ignored by the repository
 - **THEN** the Plan coordinator makes no plan commit and reports that the paths are ignored
+
+#### Scenario: unrelated work survives the plan commit
+
+- **WHEN** the working tree holds a staged unrelated file and an untracked unrelated file before the plan stage
+- **THEN** the plan commit includes neither of them and leaves both as they were
+
+#### Scenario: only proven temporary commits are consolidated
+
+- **WHEN** the run holds a temporary commit that its own records do not establish as run-owned
+- **THEN** the final step does not consolidate that commit and reports why
 
 ### Requirement: Obstacles spend a budget of three attempts and then escalate
 
@@ -120,7 +185,7 @@ After context compaction inside the same invocation, the coordinator SHALL use t
 
 ### Requirement: The plan run persists nothing beyond its artifacts and commits
 
-At close, a completed run SHALL remove its run directory with `temp-root.js remove`; a stopped run, a blocked run, and an unanswered escalation SHALL keep it. No file in the change or the repository SHALL record the assumptions, the pending findings, or the scope observations; the found and pending finding counts that the optional `telemetry.md` records are not findings and are exempt. The closing report SHALL always list the assumptions and the pending findings, saying explicitly when there are none.
+At close, `plan-close` SHALL own the removal: a completed run SHALL remove its run directory and recorded transfer directories as the closure requirement states, while a stopped or blocked run, and an unanswered escalation, SHALL keep them. No file in the change or the repository SHALL record the assumptions, the pending findings, or the scope observations; the found and pending finding counts that the optional `telemetry.md` records are not findings and are exempt. The closing report SHALL always list the assumptions and the pending findings, saying explicitly when there are none.
 
 #### Scenario: a completed run leaves no run directory
 
@@ -132,18 +197,18 @@ At close, a completed run SHALL remove its run directory with `temp-root.js remo
 - **WHEN** a plan run with change telemetry enabled closes
 - **THEN** `telemetry.md` carries only the found and pending finding counts per severity, and no finding text, assumption, or scope observation
 
-### Requirement: The artifact review contract enumerates the plan review rounds
+### Requirement: The plan stage is the only whole-plan review surface
 
-`sai/policies/artifact-review-contract.md` SHALL name the incremental review rounds of the spec and design segments of `/sai-plan` among the surfaces that form artifact findings. `sai/policies/incremental-review.md` SHALL name those rounds among the coordinator review-fix loops it governs, reviewing the segment's artifact paths instead of a diff. No worker-owned planning review loop and no supervised in-session round SHALL be named.
+`sai/policies/artifact-review-contract.md` SHALL classify the corrections of the plan stage's expert agent pass as findings of the whole plan, and SHALL name no review round of a spec or design segment, no worker-owned planning review loop, and no supervised in-session round. Scope observations SHALL stay outside the findings of that pass.
 
-#### Scenario: the contract names the plan review rounds
+#### Scenario: the contract names the plan-stage review
 
 - **WHEN** the surface enumeration of `sai/policies/artifact-review-contract.md` is read
-- **THEN** it names the incremental review rounds of the plan segments and no worker-owned loop or supervised round
+- **THEN** it names the plan stage's whole-plan expert pass and no plan-segment review loop
 
 ### Requirement: The plan run opens one report directory and reuses it
 
-`plan-open` SHALL open the report directory of a fresh run with `transfer.js open --harness <claude|opencode>` after starting the run and SHALL record the returned path in `plan-run@1` as a `record` of kind `report-dir`; the machine SHALL admit that record kind. If report opening fails after a fresh start, the tool SHALL close the run with outcome `stopped` before removing the newly created private run directory. The coordinator SHALL report the cause and end before dispatch. The first task message to a worker, a replacement included, SHALL open with the line `--report-dir <report directory>`, and no later message to that worker SHALL carry it. `plan-open` on recovery, and the coordinator when replacing a lost worker after compaction, SHALL reuse the recorded report directory while usable or open and record a replacement when it is gone. A completed run SHALL close the report directory with `transfer.js close` after the last report is validated and handled; a stopped run, a blocked run, and an unanswered escalation SHALL keep it.
+`plan-open` SHALL open the report directory of a fresh run with `transfer.js open --harness <claude|opencode>` after starting the run and SHALL record the returned path in `plan-run@1` as a `record` of kind `report-dir`; the machine SHALL admit that record kind. If report opening fails after a fresh start, the tool SHALL close the run with outcome `stopped` before removing the newly created private run directory. The coordinator SHALL report the cause and end before dispatch. The first task message to a worker, a replacement included, SHALL open with the line `--report-dir <report directory>`, and no later message to that worker SHALL carry it. `plan-open` on recovery, and the coordinator when replacing a lost worker after compaction, SHALL reuse the recorded report directory while usable or open and record a replacement when it is gone. `plan-close` SHALL close the report directory for a completed run, after the last report is validated and handled; a stopped run, a blocked run, and an unanswered escalation SHALL keep it.
 
 #### Scenario: a fresh run records its report directory
 
@@ -191,7 +256,7 @@ The spec and design workers SHALL report with a `status` of `completed`, `needs_
 
 ### Requirement: The plan run hands spec research to design through a research directory
 
-Research the spec worker already did SHALL reach the design segment of the same `/sai-plan` run as pointers to the explorers' original reports, never as a rewrite or summary. On a fresh run, `plan-open` SHALL attempt to open a second private directory with `transfer.js open --harness <claude|opencode>` right after the report directory and record its path on success with a `record` of kind `research-dir`; the machine SHALL list it as `research_dirs` in its run view. When available, the spec brief SHALL name `research_dir: <path>` and the spec watch SHALL list that path among the worker's writable paths. After each accepted `completed` spec report, the coordinator SHALL write that report's `research_files`, copied from the accepted payload, to `research-files.json` in the run directory. Before composing the design brief, it SHALL check each reference with `transfer.js verify` and SHALL put only the valid ones into the brief as `inherited research:` pointers. An unavailable research directory SHALL be omitted from the worker brief. Its absence, or a reference that fails the check, SHALL never stop the run and SHALL spend no attempt: the closing report SHALL carry one line about it and design SHALL research what the lost references covered. A completed run SHALL close the research directory together with the report directory; a stopped run, a blocked run, and an unanswered escalation SHALL keep it. `/sai-explore`'s research SHALL remain outside this hand-over.
+Research the spec worker already did SHALL reach the design segment of the same `/sai-plan` run as pointers to the explorers' original reports, never as a rewrite or summary. On a fresh run, `plan-open` SHALL attempt to open a second private directory with `transfer.js open --harness <claude|opencode>` right after the report directory and record its path on success with a `record` of kind `research-dir`; the machine SHALL list it as `research_dirs` in its run view. When available, the spec brief SHALL name `research_dir: <path>` and the spec watch SHALL list that path among the worker's writable paths. After each accepted `completed` spec report, the coordinator SHALL write that report's `research_files`, copied from the accepted payload, to `research-files.json` in the run directory. Before composing the design brief, it SHALL check each reference with `transfer.js verify` and SHALL put only the valid ones into the brief as `inherited research:` pointers. An unavailable research directory SHALL be omitted from the worker brief. Its absence, or a reference that fails the check, SHALL never stop the run and SHALL spend no attempt: the closing report SHALL carry one line about it and design SHALL research what the lost references covered. `plan-close` SHALL close the research directory together with the report directory for a completed run; a stopped run, a blocked run, and an unanswered escalation SHALL keep it. `/sai-explore`'s research SHALL remain outside this hand-over.
 
 #### Scenario: a plan run records its research directory
 
@@ -211,7 +276,7 @@ Research the spec worker already did SHALL reach the design segment of the same 
 #### Scenario: a completed run closes the research directory
 
 - **WHEN** a `/sai-plan` run that holds a research directory completes
-- **THEN** the research directory is closed with `transfer.js close` in the same batch as the report directory, and a stopped run keeps it
+- **THEN** `plan-close` closes the research directory with the report directory, and a stopped run keeps it
 
 ### Requirement: The spec worker saves its research for the design segment
 

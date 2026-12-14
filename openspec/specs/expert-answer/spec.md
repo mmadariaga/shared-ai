@@ -58,7 +58,7 @@ The Start question SHALL be presented through the harness's native picker with t
 
 ### Requirement: Reconciliation modes
 
-In `auto` mode the coordinator SHALL decide the fate of each finding itself. In `ask` mode it SHALL ask the reconciliation question once before keeping any correction. At the Explore document checkpoint, these rules SHALL apply to both stored and selected modes: `auto` decides every finding without asking; `ask` opens reconciliation only when at least one correction exists.
+In `auto` mode the coordinator SHALL decide the fate of each finding itself. In `ask` mode it SHALL ask the reconciliation question once before keeping any correction. For `/sai-plan` the question SHALL be placed after the plan stage's final verification and SHALL be asked whenever corrections remain, even when the design review agrees with them, as `plan-whole-plan-expert` states. At the Explore document checkpoint, these rules SHALL apply to both stored and selected modes: `auto` decides every finding without asking; `ask` opens reconciliation only when at least one correction exists.
 
 #### Scenario: Auto mode decides without asking
 

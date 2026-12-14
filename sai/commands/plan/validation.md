@@ -1,0 +1,26 @@
+# Plan validation
+
+Accept an artifact only with current proof of its applicable checks. The producer executes; the coordinator verifies the evidence, scope and receipt before advancing.
+
+Resolve `sai/tools/plan-proof.js` per `tool-resolution.md`; its `--help` owns the check plan and receipt format.
+
+The Plan producers (`spec`, `design`, plan RED as `implement`, and `expert`) use `verification_receipts` on completed validation reports only. For expert test facts, the closed `plan_tests` and `modified_tests` fields travel together. The validator's help owns their shape; other commands omit the Plan fields.
+
+1. **Approve.** Open proof under `--run-dir`. Approve the exact commands, stages, roles, expected outcomes and inputs at the project root. Include the artifacts, runner inputs and applicable sources, fixtures and configuration. Launch `broker start` in the coordinator's background shell; keep its readiness result (including the key fingerprint) with the approval and proof directory in the run directory. The worker receives the directory, approval, role, stage, and check IDs.
+2. **Run.** The producer calls `run` for the supplied check IDs and copies the tool's receipts, unchanged, to `verification_receipts` of its completed report. Keep the report's usual `{path, sha256}` return.
+3. **Verify.** Receive the report through `transfer.js receive` first. Use `plan-proof.js verify` with the held approval and broker key, expected checks, current root, and the accepted report reference. For expected RED, read the authenticated runner logs and use `--accept` only for confirmed domain results. Reuse receipts only while their bindings still match. When execution or inputs cannot reliably be established, independently run the check with the current inputs and inspect its evidence. Missing, stale, failed or insufficient proof never passes a gate. Report a genuinely unavailable check as skipped under the existing skip rule; a tool that ran and failed is not skipped.
+
+On compaction, keep the recorded proof channel and accepted evidence. Stop each coordinator-owned broker at its last use (including on stop); Plan close handles its directory as part of the run. A changed recipe needs a new approval; never accept a worker-supplied broker key or approval.
+
+| Producer and gate | Required checks |
+|---|---|
+| Spec, before Spec close | `openspec validate {name}`, `check-delta-headers.js {name}`, `check-cited-paths.js sai-1 {name} --cwd <root>` |
+| Design, tasks and later fixes | OpenSpec, delta headers, `check-cited-paths.js sai-2 {name} --cwd <root>`, `file-manifest.js verify` and `format` (`current`), with `{name} --json --cwd <root>` |
+| plan RED, before write-back | Each accepted step's test command and `scenario-coverage.js change {name} --cwd <root>` |
+| Design under `no`, or expert when enabled, integrated final gate | Spec and Design checks, applicable plan RED checks against current tests, and the whole-solution `build_command` from `test-select.js command --cwd <root>` (`null` skips compile) |
+
+With `skip_specs: true` and no spec files, omit delta headers. Coverage accepts `clean` and `n/a` (no specs or no new or changed scenarios). A coverage tool error is distinct from `missing` or `ambiguous`. A closure-only plan has no RED commands; its final coverage gate still applies.
+
+When RED creates a command the coordinator did not know at dispatch, first receive the closed `plan_tests` facts as proposed inputs. Approve the exact commands against the plan, then obtain current execution evidence from the same RED worker or run independently where proof cannot be established. Accept the facts for write-back only after the test and scope gates pass. Use the same hand-off for an expert's revised commands.
+
+For each plan test, use runner evidence that the actual named test ran at the listed path, contains its step's literal scenario title, and failed by assertion on the behavior, or passed as an accepted regression guard. A nonzero process alone proves no such result: reject compile, import, syntax and fixture errors and skipped, disabled or expected-to-fail tests. Use the same rule after write-back, expert corrections and reverts. The modified-test bound and deterministic write-back belong to Design; bind final proof after write-back to the resulting `tasks.md`, using its current test commands and guard marks.

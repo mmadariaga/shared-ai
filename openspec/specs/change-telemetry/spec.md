@@ -43,7 +43,7 @@ The coordinator SHALL run `change-telemetry.js collect --harness <claude|opencod
 
 ### Requirement: /sai-plan collects before its run directory is removed
 
-`/sai-plan` SHALL run the collector before its run is closed and before its publication and its closing line, passing `--run-dir` set to the run directory, which still holds the review round files. `/sai-build` SHALL run the collector after its decision records and before its report, with no `--run-dir`.
+`/sai-plan` SHALL run the collector before its run is closed through `sai-state plan-close`, and before its publication and its closing line, passing `--run-dir` set to the run directory, which still holds the review round files. `/sai-build` SHALL run the collector after its decision records and before its report, with no `--run-dir`.
 
 #### Scenario: the plan collector reads the run directory
 - **WHEN** a `/sai-plan` run with the setting enabled reaches its close
@@ -167,14 +167,14 @@ A section SHALL hold the start time, root session, wall time, a coordinator tabl
 
 ### Requirement: Plan review findings come from the round Summary lines
 
-For each `/sai-plan` segment, each Plan - Unattended segment, and the Direct Build - Unattended Implement segment, the found counts SHALL come from the `Summary:` line of its first review round file and the pending counts from its last round file under `reviews/` of the run directory, so a segment that ends after its first round reports the same counts for both. A missing or unreadable `Summary:` line SHALL show that count as `unavailable`.
+For the plan stage of `/sai-plan`, each Plan - Unattended segment, and the Direct Build - Unattended Implement segment, the found counts SHALL come from the `Summary:` line of its first review round file and the pending counts from its last actual round file under `reviews/` of the run directory, so a plan stage that ends after its first pass reports the same counts for both. The plan stage's round files SHALL carry one entry per substantive expert pass, so its tally reflects the passes that actually ran. A missing or unreadable `Summary:` line SHALL show that count as `unavailable`.
 
-#### Scenario: a plan segment with one round
-- **WHEN** a plan segment's review ended after its first round, whose file ends with `Summary: High=1 Medium=0 Low=2`
+#### Scenario: a plan stage with one pass
+- **WHEN** a plan stage's expert work ended after its first pass, whose file ends with `Summary: High=1 Medium=0 Low=2`
 - **THEN** the segment reports found `High=1 Medium=0 Low=2` and pending `High=1 Medium=0 Low=2`
 
 #### Scenario: a round file without a Summary line
-- **WHEN** a plan segment's round file carries no `Summary:` line
+- **WHEN** a plan stage's round file carries no `Summary:` line
 - **THEN** that segment's findings show as `unavailable`
 
 #### Scenario: a Direct Build implement segment reads its round files

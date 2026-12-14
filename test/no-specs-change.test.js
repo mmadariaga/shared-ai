@@ -137,7 +137,7 @@ test('E8: no spec worker sets skip_specs on its own judgment', () => {
 test('E1: /sai-2-design starts from the proposal and names its tests from it', () => {
   const coordinator = read('sai/commands/design/coordinator.md');
   assert.match(coordinator, /either at least one file under `specs\/` or a `\.openspec\.yaml` that sets `skip_specs: true`/);
-  assert.match(coordinator, /skip `check-delta-headers\.js`/);
+  assert.match(read('sai/commands/plan/validation.md'), /`skip_specs: true` and no spec files, omit delta headers/);
   const worker = read('sai/commands/design/worker.md');
   assert.match(worker, /unless `\.openspec\.yaml` sets `skip_specs: true`/);
   assert.match(worker, /A change with `skip_specs: true` has no specs to approve: write no approval key for it/);

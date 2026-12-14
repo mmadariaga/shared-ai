@@ -54,6 +54,8 @@ The validator closes each terminal report to its command's role fields (`COMMAND
 
 A `completed` review report that carries `outcome: no-changes` owes no role field. The counts of a Not Applicable audit report are all zero. The batch `questions` form of `needs_input` does not exist: a `needs_input` report carries one `question` and its `options`, and the integer `counts.questions` of a review report is a count, not a question list.
 
+Plan producer fields follow `sai/commands/plan/validation.md`.
+
 ### Progress reports
 
 A worker whose plan has several steps may report the steps it completed between terminal reports. A progress report is YAML with exactly these fields, and it is never a terminal result:

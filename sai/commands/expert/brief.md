@@ -48,6 +48,8 @@ and, when this brief carries a `Verdicts file`, pass `--verdicts-file <that path
 
 Edit the product files in place, minimally, in the product's own conventions, and list in the finding's `paths` every working-tree path the correction changed. A finding whose correction would touch a path outside the allowed write paths, such as a test file under `/sai-build`, stays reported without a correction: say in its `correction` what a later run must do.
 
+For Plan, include the resolved proof tool, the current validation brief and the approved checks in the message's procedure. The expert produces final proof on the integrated state, including after fixes, write-back and reverts. Other mutations callers keep their own validation procedure.
+
 ## Procedure for assessment mode
 
 The product is the run's review reports, each a Markdown file with a heading per finding. Each finding carries a source-qualified identifier (for example `review:C1` or `security:H2`), a severity, and a body; a heading may already carry a mark, `(EXCLUDED: …)` or `(FIXED)`.

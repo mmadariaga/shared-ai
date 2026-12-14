@@ -1372,6 +1372,89 @@ function commandPlanOpen({ name, harness, cwd }) {
   }
 }
 
+function commandPlanClose({ name, harness, cwd, 'run-dir': runDir, outcome }) {
+  try {
+    // Both layouts put the transfer API beside the document tool.
+    const detectorPath = DETECTOR_CANDIDATES.find(candidate => fs.existsSync(candidate));
+    if (!detectorPath) throw new Error('sai-state could not load change-document.js; tried: ' + DETECTOR_CANDIDATES.join(', '));
+    if (!require(detectorPath).isChangeName(name)) {
+      usageFailure('plan-close', 'plan-close requires a kebab-case change name');
+      process.exitCode = 2;
+      return;
+    }
+    const tempRoot = loadTempRoot();
+    if (detectorPath === DETECTOR_CANDIDATES[0] && tempRoot.harnessFromInstalledPath(__filename) !== harness) {
+      usageFailure('plan-close', 'plan-close --harness must match this installed CLI');
+      process.exitCode = 2;
+      return;
+    }
+    const transfer = require(path.join(path.dirname(detectorPath), 'transfer.js'));
+    const { PlanCloseError, closePlan } = require('../sai-state/plan-close.js');
+    const machine = registry.get('plan-run@1');
+    const id = deriveUuidFromKey(`plan-${name}`);
+    const loaded = readSessionRecord(id, { strict: true });
+    const record = loaded.record;
+    // An opening failure writes no session and closes none: a close never reaches
+    // a run this change name did not open.
+    if (!record) throw new PlanCloseError('No plan session exists for this change; an opening failure leaves nothing to close.');
+    const machines = stateByMachineMap(record);
+    const entry = machines[machine.machineId];
+    if ((record.stateByMachine !== undefined && record.stateByMachine !== machines) ||
+        (Object.hasOwn(machines, machine.machineId) && !['idle', 'running', 'escalated', 'completed', 'stopped'].includes(entry?.state?.stage))) {
+      throw new Error('The saved Plan state is unreadable; its file was left in place');
+    }
+    let revision = revisionOf(record);
+    const projected = machine.project(entry ? entry.state : machine.initialState);
+    const closed = closePlan({
+      run: projected.run,
+      budgets: projected.budgets,
+      name, harness, cwd, runDir, outcome, tempRoot, transfer,
+      importMarker: require(path.join(path.dirname(detectorPath), 'issue-import.js')).PROVENANCE,
+      sessionPath: sessionFile(id),
+      assertCurrent() {
+        if (peekRevision(id) !== revision) throw new StoreConflictError('The session changed during Plan closing');
+      },
+      emit(event) {
+        const { payload, code } = runEmit(id, machine.machineId, () => ({ event }), null, revision);
+        if (code !== 0 || payload.rejected) {
+          throw new PlanCloseError(payload.detail || payload.rejected || payload.error,
+            payload.error === 'STORE_CONFLICT' ? 'STORE_CONFLICT' : 'PLAN_CLOSE_REFUSED');
+        }
+        revision += 1;
+        return payload;
+      },
+      resetStepMachines() {
+        const current = readSessionRecord(id, { strict: true }).record;
+        const targets = [];
+        for (const key of Object.keys(stateByMachineMap(current))) {
+          if (!['spec-steps@1', 'design-steps@1', 'red-steps@1'].includes(key)) continue;
+          let mod = null;
+          try { mod = registry.get(key); } catch (error) { mod = null; }
+          if (mod && mod.initialState) targets.push({ key, mod });
+        }
+        if (targets.length === 0) return [];
+        writeSessionFile(id, recordWithResets(current, targets), revision);
+        revision += 1;
+        sessions.delete(id);
+        return targets.map(target => target.key);
+      },
+      closeSession() {
+        if (peekRevision(id) !== revision) throw new StoreConflictError('The session changed during Plan closing');
+        fs.unlinkSync(sessionFile(id));
+        sessions.delete(id);
+        return true;
+      },
+    });
+    writeResponse({ ok: true, id, ...closed });
+    process.exitCode = 0;
+  } catch (error) {
+    const { PlanCloseError } = require('../sai-state/plan-close.js');
+    const code = error.code === 'STORE_CONFLICT' ? 'STORE_CONFLICT' : (error instanceof PlanCloseError ? 'PLAN_CLOSE_REFUSED' : 'PLAN_CLOSE_FAILED');
+    writeResponse({ ok: false, error: code, detail: error.message });
+    process.exitCode = 1;
+  }
+}
+
 function commandReset(id, machineIdArg) {
   if (!id || !machineIdArg) {
     usageFailure('reset', 'reset requires <id> <machineId>');
@@ -1490,6 +1573,22 @@ const USAGE = {
         `${SS} plan-open --name my-change --harness opencode --cwd .`],
       flags: { '--note': { once: true }, '--name': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] }, '--cwd': { once: true } },
       required: ['--name', '--harness', '--cwd'],
+      positionals: { max: 0 },
+    },
+    'plan-close': {
+      usage: [`${SS} plan-close [--note <text>] --name <change-name> --harness <claude|opencode> --cwd <project-root> --run-dir <run-dir> --outcome <completed|stopped|escalated|document-rejected>`],
+      notes: ['Closes the run plan-open opened: emits the machine close, then follows the outcome matrix. Run once per invocation, after the reports, telemetry, and any authorized publication.',
+        'Completed close requires both segment completions and the Plan stage checkpoint in the session.',
+        'completed removes the run-owned run, report, and research directories; stopped keeps them. Both reset the step machines and close the session.',
+        'escalated keeps the directories and the session, so a pending question can be asked again.',
+        'document-rejected behaves as stopped, and removes the directories only when this invocation opened fresh and nothing was dispatched.',
+        'It removes only directories the run recorded. An issue-import directory is released with issue-import.js release, and a caller-provided document is never touched.',
+        'Success: {ok, id, outcome, state_outcome, cleanup: {removed, retained, residue}, machines_reset, session_closed}. Cleanup and session failures are residue in that success.',
+        'A refusal, a crossed write, or an unreadable session exits 1 with {ok: false, error, detail}; nothing is removed then.', NOTE_FLAG],
+      examples: [`${SS} plan-close --note "close the plan run" --name my-change --harness claude --cwd . --run-dir /tmp/claude-1000/sai/plan-my-change-abc123 --outcome completed`,
+        `${SS} plan-close --name my-change --harness opencode --cwd . --run-dir /tmp/opencode/sai/plan-my-change-abc123 --outcome escalated`],
+      flags: { '--note': { once: true }, '--name': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] }, '--cwd': { once: true }, '--run-dir': { once: true }, '--outcome': { once: true, values: ['completed', 'stopped', 'escalated', 'document-rejected'] } },
+      required: ['--name', '--harness', '--cwd', '--run-dir', '--outcome'],
       positionals: { max: 0 },
     },
     spawn: {
@@ -1642,7 +1741,7 @@ function main(argv) {
     process.exitCode = 2;
     return;
   }
-  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open'].includes(parsed.command)) {
+  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open', 'plan-close'].includes(parsed.command)) {
     const clock = loadReceivedAt();
     if (!clock || typeof clock.generateReceivedAt !== 'function') {
       process.stderr.write('sai-state could not load the received_at clock; tried: ' + RECEIVED_AT_CANDIDATES.join(', ') + '\n');
@@ -1665,6 +1764,10 @@ function main(argv) {
   }
   if (parsed.command === 'plan-open') {
     commandPlanOpen(parsed.named);
+    return;
+  }
+  if (parsed.command === 'plan-close') {
+    commandPlanClose(parsed.named);
     return;
   }
   if (parsed.command === 'emit' && parsed.eventFlags.length > 0) {

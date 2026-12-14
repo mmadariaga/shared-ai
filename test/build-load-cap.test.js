@@ -13,16 +13,16 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 186990, opencode: 188682 }],
-  ['implement/coordinator.md', null, { claude: 167209, opencode: 168901 }],
-  ['review/coordinator.md', null, { claude: 95707, opencode: 97412 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 105693, opencode: 109117 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 50753, opencode: 50894 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 49915, opencode: 50056 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 53075, opencode: 53379 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 66621, opencode: 66762 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 118724, opencode: 118917 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 92356, opencode: 92497 }],
+  ['build/coordinator.md', null, { claude: 186520, opencode: 188212 }],
+  ['implement/coordinator.md', null, { claude: 166739, opencode: 168431 }],
+  ['review/coordinator.md', null, { claude: 95668, opencode: 97373 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 105654, opencode: 109078 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 50817, opencode: 50958 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 49979, opencode: 50120 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 53139, opencode: 53443 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 66685, opencode: 66826 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 118788, opencode: 118981 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 92420, opencode: 92561 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they

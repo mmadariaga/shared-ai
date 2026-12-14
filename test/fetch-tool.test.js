@@ -601,7 +601,8 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/merge/mechanics.md': ['sai/policies/tool-results.md'],
   'sai/commands/merge/steps/resolve.md': ['sai/policies/code-quality-priority-stack.md'],
   'sai/commands/merge/steps/test-correction.md': ['sai/policies/code-quality-priority-stack.md'],
-  'sai/commands/plan/coordinator.md': ['sai/policies/expert.md', 'sai/commands/spec/coordinator.md', 'sai/commands/plan/publication.md'],
+  'sai/commands/plan/coordinator.md': ['sai/policies/expert.md', 'sai/commands/spec/coordinator.md', 'sai/commands/plan/publication.md', 'sai/commands/plan/stage.md'],
+  'sai/commands/plan/cycle.md': ['sai/commands/plan/validation.md'],
   'sai/commands/retire-docs/body.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/retrospective/body.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/review/steps/resolve-review-analysis.md': ['sai/policies/code-quality-priority-stack.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/glossary-format.md'],
@@ -625,7 +626,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 33, 'the required classification pins 33 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 79,'the conditional classification pins 79 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 81, 'the conditional classification pins 81 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {
@@ -633,7 +634,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
       assert.ok(!text.includes(`Fetch? \`@${subpath}\``), `${file} does not mark ${subpath}`);
     }
   }
-  assert.equal(read('sai/commands/design/steps/tasks.md').split('Fetch `@sai/policies/tool-resolution.md`').length - 1, 2);
+  assert.equal(read('sai/commands/design/steps/tasks.md').split('Fetch `@sai/policies/tool-resolution.md`').length - 1, 1);
   for (const [file, paths] of Object.entries(CONDITIONAL_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

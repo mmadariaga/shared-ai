@@ -1,0 +1,836 @@
+'use strict';
+
+/**
+ * The Plan proof tool: an approved check plan, a broker that executes and signs,
+ * evidence bound to the exact input surface, offline verification against the
+ * broker key, domain review for nonzero exits, and the closed report cross-check.
+ * Every proof directory lives under the SAI temp root (never the repository).
+ */
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
+const usage = require('../sai/tools/usage');
+
+const ROOT = path.join(__dirname, '..');
+const TOOL = path.join(ROOT, 'sai', 'tools', 'plan-proof.js');
+const planProof = require(TOOL);
+const transfer = require('../sai/tools/transfer');
+const validator = require('../sai/tools/worker-report-validator');
+const tempRoot = require('../sai/tools/temp-root');
+const planProofBroker = require('../sai/tools/plan-proof-broker');
+
+const NODE = process.execPath;
+const POSIX = process.platform !== 'win32';
+const { NODE_TEST_CONTEXT, ...ENV } = process.env;
+const sha = value => crypto.createHash('sha256').update(value).digest('hex');
+const PASSING_TEST = "const test = require('node:test');\nconst assert = require('node:assert/strict');\ntest('passes', () => assert.equal(1, 1));\n";
+
+// Linux owns the harness root: stand in for it as the transfer tests do.
+function harnessReady() {
+  if (process.platform !== 'linux') return;
+  const root = `/tmp/claude-${process.getuid()}`;
+  if (!fs.existsSync(root)) fs.mkdirSync(root, { mode: 0o700 });
+}
+
+/** A disposable project plus the proof and report directories a test opens. */
+function sandbox() {
+  harnessReady();
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-plan-proof-test-'));
+  const project = path.join(base, 'project');
+  fs.mkdirSync(path.join(project, 'test'), { recursive: true });
+  fs.mkdirSync(path.join(project, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(project, 'openspec', 'changes', 'demo', 'specs', 'cap'), { recursive: true });
+  fs.writeFileSync(path.join(project, 'test', 'example.test.js'), PASSING_TEST);
+  fs.writeFileSync(path.join(project, 'src', 'a.js'), 'export const a = 1;\n');
+  fs.writeFileSync(path.join(project, 'openspec', 'changes', 'demo', 'specs', 'cap', 'spec.md'), '# Spec\n');
+  const opened = [];
+  const brokers = [];
+  return {
+    base,
+    project,
+    proof() {
+      const dir = planProof.open('claude').dir;
+      opened.push(dir);
+      return dir;
+    },
+    report() {
+      const dir = transfer.open('claude').dir;
+      opened.push(dir);
+      return dir;
+    },
+    track(child) {
+      brokers.push(child);
+      return child;
+    },
+    async cleanup() {
+      for (const child of brokers) {
+        if (child.exitCode === null) child.kill('SIGKILL');
+      }
+      for (const dir of opened) {
+        try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+      }
+      fs.rmSync(base, { recursive: true, force: true });
+    },
+  };
+}
+
+function cli(args, { cwd = ROOT, input } = {}) {
+  const result = spawnSync(NODE, [TOOL, ...args], { cwd, input, encoding: 'utf8', env: ENV });
+  let json = null;
+  try { json = JSON.parse(result.stdout); } catch { /* usage text or a crash */ }
+  return { status: result.status, json, stdout: result.stdout, stderr: result.stderr };
+}
+
+const planOf = checks => ({ version: 1, checks });
+const checkOf = (id, overrides = {}) => ({
+  id,
+  stages: ['final'],
+  roles: ['design'],
+  command: [NODE, '-e', 'process.exit(0)'],
+  inputs: [],
+  expect: 'success',
+  ...overrides,
+});
+const approveOf = (dir, checks) => planProof.approve(dir, JSON.stringify(planOf(checks)));
+const receiptOf = answer => ({
+  check: answer.check,
+  key_fingerprint: answer.key_fingerprint,
+  binding: answer.binding,
+  output_digest: answer.output_digest,
+  outcome: answer.outcome,
+  exit_code: answer.exit_code,
+});
+
+/** Start the signing broker and wait for its ready line. */
+function startBroker(box, dir, approval) {
+  const child = box.track(spawn(NODE, [TOOL, 'broker', 'start', '--dir', dir, '--approval', approval, '--cwd', box.project], {
+    env: ENV, stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  return new Promise((resolve, reject) => {
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error(`broker did not start: ${stdout} ${stderr}`)); }, 15000);
+    child.stdout.on('data', chunk => {
+      stdout += chunk;
+      const end = stdout.indexOf('\n');
+      if (end < 0) return;
+      clearTimeout(timer);
+      let ready;
+      try { ready = JSON.parse(stdout.slice(0, end)); } catch (error) { reject(new Error(`broker ready line: ${stdout}`)); return; }
+      resolve({ child, key: ready.key, ready });
+    });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('exit', code => {
+      clearTimeout(timer);
+      reject(new Error(`broker exited ${code}: ${stderr}`));
+    });
+  });
+}
+
+async function stopBroker(child, dir) {
+  cli(['broker', 'stop', '--dir', dir]);
+  if (child.exitCode !== null) return;
+  await new Promise(resolve => {
+    const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 5000);
+    child.once('exit', () => { clearTimeout(timer); resolve(); });
+  });
+}
+
+test('the usage declaration is closed, its examples are accepted, and --help exits 0', () => {
+  assert.deepEqual(usage.lint(planProof.USAGE), []);
+  const helped = cli(['--help']);
+  assert.equal(helped.status, 0);
+  assert.equal(helped.json.ok, true);
+  assert.equal(typeof helped.json.usage, 'string');
+  const bare = cli([]);
+  assert.equal(bare.status, 2);
+  assert.equal(bare.json.ok, false);
+  const unknown = cli(['approve', '--no-such-flag']);
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.json.error, /--no-such-flag/);
+  assert.ok(unknown.json.examples.length > 0);
+  for (const name of ['open', 'approve', 'broker', 'run', 'verify', 'close']) {
+    assert.ok(helped.json.usage.includes(` ${name}`), name);
+  }
+  const content = planProof.USAGE.subcommands.approve.content[0];
+  assert.ok(content.invocation.includes('--input-file'));
+  assert.deepEqual(planProof.validatePlan(JSON.parse(content.text)), []);
+});
+
+test('every help example runs for real after its placeholders are filled', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const example = (name, index = 0) => usage.exampleArguments(planProof.USAGE.subcommands[name].examples[index]);
+    const proof = cli(example('open'));
+    assert.equal(proof.status, 0, proof.stderr);
+    const dir = proof.json.dir;
+    assert.match(path.basename(dir), /^sai-proof-[A-Za-z0-9]{6}$/);
+    const planFile = path.join(box.base, 'plan.json');
+    fs.writeFileSync(planFile, planProof.USAGE.subcommands.approve.content[0].text);
+    const approved = cli(example('approve').map(argument => {
+      if (argument === '/path/to/proof-dir') return dir;
+      if (argument === 'plan.json') return planFile;
+      return argument;
+    }));
+    assert.equal(approved.status, 0, approved.stdout);
+    assert.match(approved.json.approval, /^[0-9a-f]{64}$/);
+    assert.deepEqual(approved.json.checks, ['unit-tests']);
+
+    const brokerArgs = example('broker').map(argument => {
+      if (argument === '/path/to/proof-dir') return dir;
+      if (argument === planProof.EXAMPLE_APPROVAL) return approved.json.approval;
+      if (argument === '/path/to/project') return box.project;
+      return argument;
+    });
+    assert.deepEqual(brokerArgs.slice(0, 2), ['broker', 'start']);
+    broker = await startBroker(box, dir, approved.json.approval);
+
+    const filled = argument => {
+      if (argument === '/path/to/proof-dir') return dir;
+      if (argument === '/path/to/project') return box.project;
+      if (argument === planProof.EXAMPLE_APPROVAL) return approved.json.approval;
+      if (argument === planProof.EXAMPLE_KEY) return broker.key;
+      return argument;
+    };
+    const ran = cli(example('run').map(filled));
+    assert.equal(ran.status, 0, ran.stdout);
+    assert.equal(ran.json.ok, true, JSON.stringify(ran.json));
+    assert.equal(ran.json.outcome, 'passed');
+    const verified = cli(example('verify').map(filled));
+    assert.equal(verified.status, 0, verified.stdout);
+    assert.equal(verified.json.ok, true);
+    assert.deepEqual(verified.json.required, ['unit-tests']);
+
+    await stopBroker(broker.child, dir);
+    broker = null;
+    const closed = cli(example('close').map(filled));
+    assert.equal(closed.status, 0, closed.stdout);
+    assert.equal(closed.json.removed, true);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('approve stores the plan and its digest, refuses a second approval, and never writes a signing key', () => {
+  const box = sandbox();
+  try {
+    const dir = box.proof();
+    const plan = planOf([checkOf('unit', { inputs: ['src/a.js'] })]);
+    const approved = planProof.approve(dir, JSON.stringify(plan));
+    const raw = fs.readFileSync(path.join(dir, 'approval.json'), 'utf8');
+    assert.equal(raw.includes('private'), false);
+    assert.equal(raw.includes('public_key'), false);
+    if (POSIX) assert.equal(fs.statSync(path.join(dir, 'approval.json')).mode & 0o777, 0o600);
+    const record = JSON.parse(raw);
+    assert.equal(record.plan_sha256, sha(planProof.canonical(planProof.normalizePlan(plan))));
+    assert.equal(record.plan_sha256, approved.approval);
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'approval.json')), Buffer.from(raw));
+    const missingInput = cli(['approve', '--dir', dir, '--input-file', path.join(box.base, 'absent.json')]);
+    assert.equal(missingInput.status, 2, 'a missing input file is a usage error');
+    fs.writeFileSync(path.join(box.base, 'plan.json'), JSON.stringify(plan));
+    const repeated = cli(['approve', '--dir', dir, '--input-file', path.join(box.base, 'plan.json')]);
+    assert.equal(repeated.status, 1);
+    assert.match(repeated.json.error, /already exists/);
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'approval.json')), Buffer.from(raw), 'the approval is unchanged');
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('the broker signature authenticates evidence: an edited, fabricated, or foreign record never verifies', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [checkOf('unit', { inputs: ['src/a.js'] })]);
+    broker = await startBroker(box, dir, approved.approval);
+    const ran = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'unit']);
+    assert.equal(ran.status, 0, ran.stdout);
+    assert.equal(ran.json.ok, true);
+    const verified = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
+    assert.equal(verified.status, 0, verified.stdout);
+
+    const evidencePath = path.join(dir, 'evidence', 'unit.json');
+    const record = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
+    fs.writeFileSync(evidencePath, JSON.stringify({ ...record, duration_ms: 1 }));
+    let verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
+    assert.equal(verdict.status, 1);
+    assert.equal(verdict.json.checks[0].status, 'invalid');
+    assert.match(verdict.json.checks[0].detail, /signature/);
+
+    const forged = { ...record, exit_code: 0, outcome: 'passed', signature: Buffer.from('not a signature').toString('base64') };
+    fs.writeFileSync(evidencePath, JSON.stringify(forged));
+    verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
+    assert.equal(verdict.json.checks[0].status, 'invalid');
+
+    fs.rmSync(evidencePath);
+    verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
+    assert.equal(verdict.json.checks[0].status, 'missing');
+
+    fs.writeFileSync(evidencePath, JSON.stringify(record));
+    const missingKey = cli(['verify', '--dir', dir, '--approval', approved.approval]);
+    assert.equal(missingKey.status, 2);
+    assert.match(missingKey.json.error, /--key/);
+    const wrongKey = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', 'f'.repeat(64)]);
+    assert.equal(wrongKey.status, 1);
+    assert.match(wrongKey.json.error, /not issued with the key/);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('a restarted broker mints a new key, so the earlier key and its evidence are dead', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [checkOf('unit', { inputs: ['src/a.js'] })]);
+    broker = await startBroker(box, dir, approved.approval);
+    const firstKey = broker.key;
+    assert.equal(cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'unit']).status, 0);
+    await stopBroker(broker.child, dir);
+    broker = await startBroker(box, dir, approved.approval);
+    assert.notEqual(broker.key, firstKey);
+    const oldKey = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', firstKey]);
+    assert.equal(oldKey.status, 1);
+    assert.match(oldKey.json.error, /not issued with the key/);
+    assert.equal(cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'unit']).status, 0);
+    assert.equal(cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]).status, 0);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('the binding makes a proof stale when an input changes or disappears, and a signed rerun restores it', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [checkOf('unit', { inputs: ['src/a.js'] })]);
+    broker = await startBroker(box, dir, approved.approval);
+    assert.equal((await planProof.run(dir, approved.approval, 'unit')).ok, true);
+    const input = path.join(box.project, 'src', 'a.js');
+    fs.writeFileSync(input, 'export const a = 2;\n');
+    let verdict = planProof.verify(dir, approved.approval, { key: broker.key });
+    assert.equal(verdict.checks[0].status, 'stale');
+    assert.notEqual(verdict.checks[0].binding, verdict.checks[0].current_binding);
+    await planProof.run(dir, approved.approval, 'unit');
+    assert.equal(planProof.verify(dir, approved.approval, { key: broker.key }).ok, true);
+    fs.rmSync(input);
+    verdict = planProof.verify(dir, approved.approval, { key: broker.key });
+    assert.equal(verdict.checks[0].status, 'stale');
+    assert.match(verdict.checks[0].detail, /missing/);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('an edited or re-approved plan fails the approval digest the coordinator holds', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const first = approveOf(dir, [checkOf('unit', { inputs: ['src/a.js'] })]);
+    const approvalPath = path.join(dir, 'approval.json');
+    const record = JSON.parse(fs.readFileSync(approvalPath, 'utf8'));
+    fs.writeFileSync(approvalPath, JSON.stringify({ ...record, plan: planOf([checkOf('unit')]) }));
+    assert.throws(() => planProof.verify(dir, first.approval, { key: 'a'.repeat(64) }), /does not match its recorded digest|does not match the digest/);
+    fs.rmSync(approvalPath);
+    const second = approveOf(dir, [checkOf('unit')]);
+    assert.notEqual(second.approval, first.approval);
+    assert.throws(() => planProof.verify(dir, first.approval, { key: 'a'.repeat(64) }), /does not match the digest the coordinator holds/);
+    broker = await startBroker(box, dir, second.approval);
+    assert.equal(cli(['run', '--dir', dir, '--approval', second.approval, '--check', 'unit']).status, 0);
+    assert.equal(planProof.verify(dir, second.approval, { key: broker.key }).ok, true);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('a nonzero exit is never a successful assertion failure without the coordinator domain decision', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [
+      checkOf('red-step', { expect: 'assertion-failure', command: [NODE, '-e', "console.error('1 !== 2'); process.exit(1)"] }),
+      checkOf('passes'),
+      checkOf('fails', { command: [NODE, '-e', 'process.exit(1)'] }),
+      checkOf('too-slow', { command: [NODE, '-e', 'setTimeout(() => {}, 5000)'] }),
+      checkOf('missing-command', { command: ['sai-plan-proof-no-such-command'] }),
+      checkOf('red-that-passes', { expect: 'assertion-failure' }),
+    ]);
+    broker = await startBroker(box, dir, approved.approval);
+    const red = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'red-step']);
+    assert.equal(red.status, 0, red.stdout);
+    assert.equal(red.json.outcome, 'nonzero');
+    assert.equal(red.json.needs_domain_review, true);
+    const stdoutPath = path.join(dir, 'evidence', 'red-step.stdout');
+    const stderrPath = path.join(dir, 'evidence', 'red-step.stderr');
+    assert.equal(fs.existsSync(stdoutPath), true);
+    assert.match(fs.readFileSync(stderrPath, 'utf8'), /1 !== 2/, 'the complete output is exposed');
+    assert.equal(red.json.output.stdout.bytes, fs.statSync(stdoutPath).size);
+
+    let verdict = planProof.verify(dir, approved.approval, { key: broker.key, checks: ['red-step'] });
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.checks[0].status, 'domain-review');
+    assert.equal(verdict.checks[0].accepted, undefined);
+    const accepted = planProof.verify(dir, approved.approval, {
+      key: broker.key, checks: ['red-step'], accepts: new Map([['red-step', verdict.checks[0].output_digest]]),
+    });
+    assert.equal(accepted.ok, true);
+    assert.equal(accepted.checks[0].accepted, 'domain');
+    const wrongAccept = planProof.verify(dir, approved.approval, {
+      key: broker.key, checks: ['red-step'], accepts: new Map([['red-step', 'c'.repeat(64)]]),
+    });
+    assert.equal(wrongAccept.checks[0].status, 'domain-mismatch');
+
+    assert.equal(cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'passes']).json.outcome, 'passed');
+    assert.equal(cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'fails']).status, 1);
+    const slow = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'too-slow', '--timeout', '100']);
+    assert.equal(slow.json.outcome, 'timed-out');
+    assert.equal(slow.status, 1);
+    const missing = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'missing-command']);
+    assert.equal(missing.json.outcome, 'spawn-failed');
+    const unexpected = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'red-that-passes']);
+    assert.equal(unexpected.json.outcome, 'unexpected-success');
+    assert.equal(unexpected.status, 1);
+    const unexpectedVerdict = planProof.verify(dir, approved.approval, { key: broker.key, checks: ['red-that-passes'] });
+    assert.equal(unexpectedVerdict.checks[0].status, 'unexpected-result');
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('a command that changes its own input surface is reported and never verified', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [checkOf('mutates', {
+      inputs: ['src/a.js'],
+      command: [NODE, '-e', "require('node:fs').appendFileSync('src/a.js', '// touched\\n')"],
+    })]);
+    broker = await startBroker(box, dir, approved.approval);
+    const ran = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'mutates']);
+    assert.equal(ran.json.inputs_changed, true);
+    assert.equal(ran.status, 1);
+    const verdict = planProof.verify(dir, approved.approval, { key: broker.key });
+    assert.equal(verdict.checks[0].status, 'invalid');
+    assert.match(verdict.checks[0].detail, /input surface/);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('a rerun check is executed by verify itself, because no stored record could authenticate it', () => {
+  const box = sandbox();
+  try {
+    const dir = box.proof();
+    const counter = path.join(box.project, 'counter.txt');
+    const approved = approveOf(dir, [checkOf('independent', {
+      origin: 'rerun',
+      inputs: ['src/a.js'],
+      command: [NODE, '-e', "require('node:fs').appendFileSync('counter.txt', 'x\\n')"],
+    })]);
+    const first = planProof.verify(dir, approved.approval, { root: box.project });
+    assert.equal(first.ok, true, JSON.stringify(first));
+    assert.equal(first.checks[0].rerun, true);
+    assert.equal(fs.existsSync(path.join(dir, 'evidence', 'independent.json')), false, 'verify persists no evidence');
+    planProof.verify(dir, approved.approval, { root: box.project });
+    assert.equal(fs.readFileSync(counter, 'utf8').split('\n').filter(Boolean).length, 2, 'every verify runs it again');
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('the approved plan is closed: unknown, missing, malformed, and duplicated fields are named', () => {
+  const valid = planOf([checkOf('unit')]);
+  assert.deepEqual(planProof.validatePlan(valid), []);
+  const rejected = (change, pattern) => {
+    const problems = planProof.validatePlan(change(JSON.parse(JSON.stringify(valid))));
+    assert.ok(problems.some(problem => pattern.test(problem)), `${pattern} in ${JSON.stringify(problems)}`);
+  };
+  rejected(plan => ({ ...plan, extra: true }), /unknown key extra/);
+  rejected(plan => ({ checks: plan.checks }), /plan\.version is missing/);
+  rejected(plan => ({ ...plan, version: 2 }), /version must be 1/);
+  rejected(plan => ({ ...plan, checks: [] }), /non-empty array/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], extra: 1 }] }), /unknown key extra/);
+  rejected(plan => { delete plan.checks[0].stages; return plan; }, /stages is missing/);
+  rejected(plan => ({ ...plan, checks: [plan.checks[0], plan.checks[0]] }), /duplicates unit/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], id: 'Unit' }] }), /id must match/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], command: [] }] }), /non-empty argv/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], command: ['node', 7] }] }), /non-empty strings/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], cwd: '..' }] }), /\.\./);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], inputs: ['/etc/passwd'] }] }), /relative path/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], inputs: ['../x'] }] }), /\.\./);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], inputs: ['src/a.js', 'src/a.js'] }] }), /twice/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], expect: 'maybe' }] }), /expect must be one of/);
+  rejected(plan => ({ ...plan, checks: [{ ...plan.checks[0], origin: 'worker' }] }), /origin must be one of/);
+  const box = sandbox();
+  try {
+    const dir = box.proof();
+    const file = path.join(box.base, 'plan.json');
+    fs.writeFileSync(file, JSON.stringify({ version: 1, checks: [] }));
+    const result = cli(['approve', '--dir', dir, '--input-file', file]);
+    assert.equal(result.status, 1);
+    assert.match(result.json.error, /invalid approved plan/);
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('stage and role select the required checks, and an unknown selection is refused', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [
+      checkOf('design-artifacts', { stages: ['design-close'], roles: ['design'] }),
+      checkOf('final-verification', { stages: ['final'], roles: ['expert'] }),
+    ]);
+    broker = await startBroker(box, dir, approved.approval);
+    assert.equal(cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'design-artifacts']).status, 0);
+    const design = planProof.verify(dir, approved.approval, { key: broker.key, stages: ['design-close'] });
+    assert.equal(design.ok, true);
+    assert.deepEqual(design.required, ['design-artifacts']);
+    const final = planProof.verify(dir, approved.approval, { key: broker.key, stages: ['final'] });
+    assert.equal(final.ok, false);
+    assert.equal(final.checks[0].status, 'missing');
+    assert.equal(planProof.verify(dir, approved.approval, { key: broker.key, roles: ['design'] }).ok, true);
+    const all = planProof.verify(dir, approved.approval, { key: broker.key });
+    assert.equal(all.required.length, 2);
+    assert.equal(cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key, '--check', 'nope']).status, 1);
+    assert.equal(cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key, '--stage', 'nope']).status, 1);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('a closed report carries verification receipts that must match the signed evidence and cover every selected tool check', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const reportDir = box.report();
+    const approved = approveOf(dir, [checkOf('unit-tests', {
+      stages: ['design-close', 'final'],
+      roles: ['design', 'expert'],
+      command: [NODE, '--test', 'test/example.test.js'],
+      inputs: ['test/example.test.js', 'openspec'],
+    })]);
+    broker = await startBroker(box, dir, approved.approval);
+    const ran = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'unit-tests']);
+    assert.equal(ran.status, 0, ran.stdout);
+    const receipt = receiptOf(ran.json);
+    const design = {
+      status: 'completed',
+      summary: 'The design segment artifacts are written.',
+      changed_files: ['openspec/changes/demo/specs/cap/spec.md'],
+      step_ids: [],
+      warnings: [],
+      notes: '',
+      verification_receipts: [receipt],
+    };
+    const designPut = transfer.put(reportDir, 'design-1.json', Buffer.from(JSON.stringify(design)), { exclusive: true });
+    const received = transfer.receive(reportDir, designPut, { kind: 'terminal', command: 'design' });
+    assert.equal(received.ok, true, JSON.stringify(received.validation));
+    assert.equal(received.outcome, 'accepted');
+    assert.deepEqual(received.validation.payload.verification_receipts, [receipt]);
+    const verdict = planProof.verify(dir, approved.approval, {
+      key: broker.key,
+      roles: ['design'],
+      report: { dir: reportDir, path: designPut.path, sha256: designPut.sha256, command: 'design' },
+    });
+    assert.equal(verdict.ok, true, JSON.stringify(verdict));
+    assert.equal(verdict.report.status, 'ok');
+    assert.deepEqual(verdict.report.missing_receipts, []);
+
+    const withoutReceipt = { ...design };
+    delete withoutReceipt.verification_receipts;
+    const missingPut = transfer.put(reportDir, 'design-2.json', Buffer.from(JSON.stringify(withoutReceipt)), { exclusive: true });
+    const missing = planProof.verify(dir, approved.approval, {
+      key: broker.key,
+      roles: ['design'],
+      report: { dir: reportDir, path: missingPut.path, sha256: missingPut.sha256, command: 'design' },
+    });
+    assert.equal(missing.ok, false);
+    assert.deepEqual(missing.report.missing_receipts, ['unit-tests']);
+
+    const altered = { ...design, verification_receipts: [{ ...receipt, binding: 'd'.repeat(64) }] };
+    const alteredPut = transfer.put(reportDir, 'design-3.json', Buffer.from(JSON.stringify(altered)), { exclusive: true });
+    const mismatch = planProof.verify(dir, approved.approval, {
+      key: broker.key,
+      roles: ['design'],
+      report: { dir: reportDir, path: alteredPut.path, sha256: alteredPut.sha256, command: 'design' },
+    });
+    assert.equal(mismatch.ok, false);
+    assert.deepEqual(mismatch.report.unmatched_receipts, [{ check: 'unit-tests', reason: 'receipt-disagrees-with-evidence' }]);
+
+    const implement = {
+      status: 'completed',
+      summary: 'The plan tests pass.',
+      changed_files: [],
+      test_command: `${NODE} --test test/example.test.js`,
+      notes: '',
+      verification_receipts: [receipt],
+    };
+    const implementPut = transfer.put(reportDir, 'red-1.json', Buffer.from(JSON.stringify(implement)), { exclusive: true });
+    const proven = planProof.verify(dir, approved.approval, {
+      key: broker.key,
+      roles: ['design'],
+      report: { dir: reportDir, path: implementPut.path, sha256: implementPut.sha256, command: 'implement' },
+    });
+    assert.equal(proven.ok, true, JSON.stringify(proven));
+
+    const tampered = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key, '--role', 'design',
+      '--report-dir', reportDir, '--report-path', designPut.path, '--report-sha256', 'f'.repeat(64), '--command', 'design']);
+    assert.equal(tampered.status, 1);
+    assert.equal(tampered.json.report.status, 'delivery-failed');
+    assert.match(tampered.json.report.detail, /sha256 differs/);
+
+    const failedReport = { status: 'failed', summary: 'The segment stopped.', changed_files: [] };
+    const stoppedPut = transfer.put(reportDir, 'design-4.json', Buffer.from(JSON.stringify(failedReport)), { exclusive: true });
+    const stopped = planProof.verify(dir, approved.approval, {
+      key: broker.key,
+      roles: ['design'],
+      report: { dir: reportDir, path: stoppedPut.path, sha256: stoppedPut.sha256, command: 'design' },
+    });
+    assert.equal(stopped.ok, false);
+    assert.equal(stopped.report.status, 'not-completed');
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
+test('the validator closes verification_receipts to the six identity fields and only for the Plan producers', () => {
+  const base = { status: 'completed', summary: 'ok', changed_files: [] };
+  const receipt = { check: 'unit-tests', key_fingerprint: 'a'.repeat(64), binding: 'b'.repeat(64), output_digest: 'c'.repeat(64), outcome: 'passed', exit_code: 0 };
+  for (const command of ['spec', 'design', 'implement', 'expert']) {
+    const fields = command === 'spec' ? { step_ids: [], warnings: [], notes: '', research_files: [] }
+      : command === 'design' ? { step_ids: [], warnings: [], notes: '' }
+        : command === 'implement' ? { test_command: 'node --test test/x.test.js', notes: '' }
+          : { findings: [] };
+    assert.deepEqual(validator.validateText(JSON.stringify({ ...base, ...fields, verification_receipts: [receipt] }), 'terminal', { command }).errors, [], command);
+    assert.deepEqual(validator.validateText(JSON.stringify({ ...base, ...fields }), 'terminal', { command }).errors, [], `${command} without receipts`);
+  }
+  for (const command of ['commit', 'archive', 'review']) {
+    const extra = command === 'review'
+      ? { review_path: 'r.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 }, recommended_audits: 'none' }
+      : command === 'archive' ? { resolved_change_name: 'x' } : {};
+    const verdict = validator.validateText(JSON.stringify({ ...base, ...extra, verification_receipts: [receipt] }), 'terminal', { command });
+    assert.equal(verdict.ok, false, command);
+    assert.ok(verdict.errors.includes(`verification_receipts is not a field of a ${command} report`), JSON.stringify(verdict.errors));
+  }
+  const design = { ...base, step_ids: [], warnings: [], notes: '' };
+  const rejected = (change, pattern) => {
+    const verdict = validator.validateText(JSON.stringify({ ...design, verification_receipts: change([receipt]) }), 'terminal', { command: 'design' });
+    assert.equal(verdict.ok, false);
+    assert.ok(verdict.errors.some(error => pattern.test(error)), `${pattern} in ${JSON.stringify(verdict.errors)}`);
+  };
+  rejected(receipts => [...receipts, { ...receipt, extra: 'x' }], /unknown key extra/);
+  rejected(receipts => [{ ...receipt, binding: undefined }], /binding is missing/);
+  rejected(receipts => [{ ...receipt, key_fingerprint: 'xyz' }], /key_fingerprint must be 64 lowercase hex/);
+  rejected(receipts => [{ ...receipt, outcome: 'failed' }], /outcome must be one of \[passed, nonzero\]/);
+  rejected(receipts => [{ ...receipt, exit_code: -1 }], /exit_code must be a non-negative integer/);
+  rejected(receipts => [{ ...receipt, check: 'Unit Tests' }], /check must be an approved check id/);
+  const failed = validator.validateText(JSON.stringify({ status: 'failed', summary: 'stopped', changed_files: [], verification_receipts: [receipt] }), 'terminal', { command: 'design' });
+  assert.ok(failed.errors.includes('verification_receipts is allowed only on a completed report'));
+  const implement = { ...base, test_command: 'node --test test/x.test.js', notes: '',
+    plan_tests: [{ step: 1, test_command: 'node --test test/step.test.js', tests: [{ path: 'test/step.test.js', name: 'ok' }] }] };
+  assert.deepEqual(validator.declaredTestCommands(implement), ['node --test test/x.test.js', 'node --test test/step.test.js']);
+  assert.deepEqual(validator.declaredTestCommands({ ...base, step_ids: [], warnings: [], notes: '' }), []);
+  assert.deepEqual(validator.declaredTestCommands(null), []);
+});
+
+test('the expert report carries the implement test facts as one optional pair, and declaredTestCommands reads them', () => {
+  const base = { status: 'completed', summary: 'ok', changed_files: [], findings: [] };
+  const plan = { step: 1, test_command: 'node --test test/example.test.js', tests: [{ path: 'test/example.test.js', name: 'passes', regression_guard: true }] };
+  const expert = { ...base, plan_tests: [plan], modified_tests: [{ path: 'test/example.test.js', reason: 'the assertion was inverted' }] };
+  assert.deepEqual(validator.validateText(JSON.stringify(expert), 'terminal', { command: 'expert' }).errors, []);
+  assert.deepEqual(validator.declaredTestCommands(expert), ['node --test test/example.test.js']);
+  const half = validator.validateText(JSON.stringify({ ...base, plan_tests: [plan] }), 'terminal', { command: 'expert' });
+  assert.ok(half.errors.includes('modified_tests is missing (required with plan_tests)'), JSON.stringify(half.errors));
+  const otherHalf = validator.validateText(JSON.stringify({ ...base, modified_tests: [] }), 'terminal', { command: 'expert' });
+  assert.ok(otherHalf.errors.includes('plan_tests is missing (required with modified_tests)'), JSON.stringify(otherHalf.errors));
+  assert.deepEqual(validator.validateText(JSON.stringify(base), 'terminal', { command: 'expert' }).errors, [], 'the pair is optional');
+  const failed = validator.validateText(JSON.stringify({ ...expert, status: 'failed' }), 'terminal', { command: 'expert' });
+  assert.ok(failed.errors.includes('plan_tests is allowed only on a completed report'));
+  const example = validator.TERMINAL_EXAMPLE_FIELDS.expert;
+  assert.ok(Array.isArray(example.plan_tests) && Array.isArray(example.modified_tests), 'the help example shows the pair');
+  const exampleText = JSON.stringify({ status: 'completed', summary: 'The expert reviewed the plan.', changed_files: [], ...example });
+  assert.deepEqual(validator.validateText(exampleText, 'terminal', { command: 'expert' }).errors, []);
+});
+
+test('a broker record cannot redirect the socket: stop and close never unlink a path it names', () => {
+  const box = sandbox();
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [checkOf('unit')]);
+    const victim = path.join(box.base, 'victim.txt');
+    fs.writeFileSync(victim, 'keep me\n');
+    fs.writeFileSync(path.join(dir, 'broker.json'), JSON.stringify({
+      version: 1, socket: victim, public_key: 'not a public key', key_fingerprint: 'a'.repeat(64),
+      approval: approved.approval, project_root: box.project, pid: 1, started_at: new Date().toISOString(),
+    }));
+    const stopped = cli(['broker', 'stop', '--dir', dir]);
+    assert.equal(stopped.status, 0);
+    assert.equal(stopped.json.stopped, false);
+    assert.equal(fs.readFileSync(victim, 'utf8'), 'keep me\n', 'stop never unlinks a path from the record');
+    const verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', 'a'.repeat(64)]);
+    assert.equal(verdict.status, 1);
+    assert.match(verdict.json.error, /unexpected socket reference|not a public key/);
+    assert.equal(cli(['close', '--dir', dir]).status, 0);
+    assert.equal(fs.readFileSync(victim, 'utf8'), 'keep me\n');
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('a non-socket at the derived reference is refused, never replaced or unlinked', () => {
+  const box = sandbox();
+  try {
+    const dir = box.proof();
+    const approved = approveOf(dir, [checkOf('unit')]);
+    const reference = planProofBroker.socketReferenceFor(dir);
+    fs.writeFileSync(reference, 'not a socket\n');
+    const started = cli(['broker', 'start', '--dir', dir, '--approval', approved.approval, '--cwd', box.project]);
+    assert.equal(started.status, 1);
+    assert.match(started.json.error, /not a socket|not a record/);
+    assert.equal(fs.readFileSync(reference, 'utf8'), 'not a socket\n');
+    const stopped = cli(['broker', 'stop', '--dir', dir]);
+    assert.equal(stopped.status, 0);
+    assert.equal(fs.readFileSync(reference, 'utf8'), 'not a socket\n');
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('a deep run directory uses a shortened socket reference that stays within the UNIX path limit', async () => {
+  const box = sandbox();
+  let broker = null;
+  const deep = path.join(tempRoot.resolveTempRoot('claude'), `plan-run-${'x'.repeat(70)}-${crypto.randomBytes(3).toString('hex')}`);
+  fs.mkdirSync(deep, { mode: 0o700 });
+  try {
+    const opened = planProof.open('claude', { runDir: deep });
+    assert.ok(Buffer.byteLength(path.join(opened.dir, 'broker.sock')) > 100, 'the direct socket path would exceed the limit');
+    const approved = approveOf(opened.dir, [checkOf('unit', { inputs: ['src/a.js'] })]);
+    broker = await startBroker(box, opened.dir, approved.approval);
+    const record = JSON.parse(fs.readFileSync(path.join(opened.dir, 'broker.json'), 'utf8'));
+    assert.ok(Buffer.byteLength(record.socket) <= 100);
+    assert.notEqual(record.socket, path.join(opened.dir, 'broker.sock'));
+    assert.equal(path.dirname(record.socket), fs.realpathSync(path.dirname(deep)));
+    assert.equal(cli(['run', '--dir', opened.dir, '--approval', approved.approval, '--check', 'unit']).status, 0);
+    assert.equal(cli(['verify', '--dir', opened.dir, '--approval', approved.approval, '--key', broker.key]).status, 0);
+    const reference = record.socket;
+    await stopBroker(broker.child, opened.dir);
+    broker = null;
+    assert.equal(fs.existsSync(reference), false, 'the shortened socket is removed on stop');
+    assert.equal(cli(['close', '--dir', opened.dir]).status, 0);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    fs.rmSync(deep, { recursive: true, force: true });
+    await box.cleanup();
+  }
+});
+
+test('a declared command binds exactly: lossless argv for a direct command, raw script for a shell', () => {
+  const direct = [NODE, '--test', 'test/example.test.js'];
+  assert.equal(planProof.directFormOf(direct), `${NODE} --test test/example.test.js`);
+  assert.equal(planProof.declaredMatches(direct, `${NODE} --test test/example.test.js`), true);
+  assert.equal(planProof.declaredMatches(direct, `${NODE}  --test test/example.test.js`), false, 'no whitespace normalization');
+  assert.equal(planProof.declaredMatches(direct, `sh -c ${direct.join(' ')}`), false);
+  const quoted = [NODE, '--test', '--test-name-pattern', 'a b'];
+  assert.equal(planProof.directFormOf(quoted), null, 'a join would be ambiguous');
+  assert.equal(planProof.declaredMatches(quoted, `${NODE} --test --test-name-pattern a b`), false);
+  assert.equal(planProof.declaredMatches(quoted, `${NODE} --test --test-name-pattern "a b"`), false);
+  const shell = ['sh', '-c', `${NODE} --test --test-name-pattern "a b"`];
+  assert.equal(planProof.shellScriptOf(shell), `${NODE} --test --test-name-pattern "a b"`);
+  assert.equal(planProof.declaredMatches(shell, `${NODE} --test --test-name-pattern "a b"`), true);
+  assert.equal(planProof.declaredMatches(shell, `${NODE}  --test --test-name-pattern "a b"`), false, 'the raw script matches byte for byte');
+  assert.equal(planProof.declaredMatches(['cmd.exe', '/c', 'node --test "a b"'], 'node --test "a b"'), true);
+  assert.equal(planProof.declaredMatches(['cmd', '/c', 'node --test "a b"'], 'node --test "a b"'), true);
+  assert.equal(planProof.declaredMatches([NODE, '--test'], ''), false);
+});
+
+test('a rerun check that expects an assertion failure is refused, because no output remains to accept', () => {
+  const box = sandbox();
+  try {
+    const plan = planOf([checkOf('red', { origin: 'rerun', expect: 'assertion-failure' })]);
+    assert.ok(planProof.validatePlan(plan).some(problem => /cannot combine origin rerun with expect assertion-failure/.test(problem)));
+    const dir = box.proof();
+    const file = path.join(box.base, 'plan.json');
+    fs.writeFileSync(file, JSON.stringify(plan));
+    const result = cli(['approve', '--dir', dir, '--input-file', file]);
+    assert.equal(result.status, 1);
+    assert.match(result.json.error, /cannot combine origin rerun/);
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('open --run-dir places the proof resource inside the run directory the orchestration owns', () => {
+  const box = sandbox();
+  try {
+    const root = tempRoot.resolveTempRoot('claude');
+    const runDir = fs.mkdtempSync(path.join(root, 'plan-run-'));
+    const opened = planProof.open('claude', { runDir });
+    assert.equal(path.dirname(opened.dir), fs.realpathSync(runDir));
+    assert.match(path.basename(opened.dir), /^sai-proof-[A-Za-z0-9]{6}$/);
+    assert.equal(fs.existsSync(path.join(opened.dir, '.sai-proof')), true);
+    const closed = cli(['close', '--dir', opened.dir]);
+    assert.equal(closed.status, 0);
+    assert.equal(fs.existsSync(opened.dir), false);
+    assert.equal(fs.existsSync(runDir), true, 'the run directory stays with its orchestration');
+    fs.rmSync(runDir, { recursive: true, force: true });
+    assert.throws(() => planProof.open('claude', { runDir: box.base }), /must lie inside/);
+    const link = path.join(box.base, 'link');
+    fs.symlinkSync(root, link);
+    assert.throws(() => planProof.open('claude', { runDir: link }), /symbolic link|must lie inside/);
+    assert.throws(() => planProof.open('claude', { runDir: path.join(box.project, 'src', 'a.js') }), /existing directory/);
+  } finally {
+    box.cleanup();
+  }
+});
+
+test('close removes only its own proof directory, once the broker has stopped', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const reportDir = box.report();
+    const approved = approveOf(dir, [checkOf('unit')]);
+    broker = await startBroker(box, dir, approved.approval);
+    const running = cli(['close', '--dir', dir]);
+    assert.equal(running.status, 1);
+    assert.match(running.json.error, /still running/);
+    await stopBroker(broker.child, dir);
+    broker = null;
+    assert.equal(cli(['close', '--dir', reportDir]).status, 1);
+    const closed = cli(['close', '--dir', dir]);
+    assert.equal(closed.status, 0);
+    assert.equal(closed.json.removed, true);
+    const again = cli(['close', '--dir', dir]);
+    assert.equal(again.status, 0);
+    assert.equal(again.json.removed, false);
+    assert.equal(cli(['close', '--dir', box.base]).status, 1);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
