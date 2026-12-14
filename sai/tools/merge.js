@@ -1434,7 +1434,7 @@ const USAGE = {
 };
 
 // A usage error keeps the `outcome` and `error` keys of every failed answer and adds the usage block.
-const usageObject = info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+const usageObject = info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
   : { outcome: 'failure', error: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) });
 
 /** The production structured-input parse: the CLI and the help-example test share it. */

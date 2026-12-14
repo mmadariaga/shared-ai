@@ -16,12 +16,17 @@ SAI SHALL ship a `/sai-direct-build` command on Claude Code and opencode whose w
 
 ### Requirement: Block reference arguments
 
-The command SHALL take `--expert [no|auto|ask]` out, in the separate or the attached `--expert=<value>` form, where a bare flag at the end of the arguments or before another option is `auto`, any other next word is an invalid value, and the argument wins over the `expert.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, any other option including `--fast-track` and `--supervised`, or a retired `--block-file` or `--block-hash` line), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing.
+The command SHALL take `--expert [no|auto|ask]` out, in the separate or the attached `--expert=<value>` form, where a bare flag at the end of the arguments or before another option is `auto`, any other next word is an invalid value, and the argument wins over the `expert.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, or any other option including `--fast-track` and `--supervised`), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing. A retired `--block-file` or `--block-hash` argument, bare or attached, SHALL instead end the run before any other check with `Cannot start /sai-direct-build: ` followed by the retired-format detail of `change-document.js`, writing nothing.
 
 #### Scenario: Pasted block instead of a reference
 
-- **WHEN** `/sai-direct-build` receives a pasted document, a change name, or a retired `--block-file` and `--block-hash` pair instead of the `--document-file` and `--document-hash` pair
+- **WHEN** `/sai-direct-build` receives a pasted document or a change name instead of the `--document-file` and `--document-hash` pair
 - **THEN** it prints the usage stop line and ends the run without writing anything
+
+#### Scenario: A retired block flag is refused as retired
+
+- **WHEN** `/sai-direct-build` receives a `--block-file` or `--block-hash` argument
+- **THEN** it prints that the `Ready to Propose` block is a retired format and ends the run without writing anything
 
 ### Requirement: Block verification before any work
 

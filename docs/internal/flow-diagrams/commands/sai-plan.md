@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 91.2k; with every on-demand file: 239.1k. |
+| Size | Always loaded: 90.8k; with every on-demand file: 238.5k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,15 +19,16 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 8.6k; with every on-demand file: 11.8k.
+**Prompts:** Always loaded: 63.0k; with every on-demand file: 66.0k.
 
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-plan.md (0.7k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
-    W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["plan/coordinator.md (7.9k) › § Start"]
+    W --> F[["🔗 fetch skill"]] --> PRE
+    PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.7k) ·<br/>policies/cache-warming.md (25.1k) · plan/cycle.md (14.4k) ·<br/>policies/chat-language.md (3.0k)"] --> S1
+    subgraph ST["plan/coordinator.md (7.5k) › § Start"]
         S1["<b>1. Separate the input</b><br/>pasted document (from # title to end) ·<br/>primary input · options · feedback (verbatim)"]
         S1 --> S2>"<b>2. Classify it</b><br/>invocation.js plan -- &lt;options + primary input&gt;"]
         S2 -->|"misread word"| S1
@@ -37,7 +38,7 @@ flowchart TD
         IN -->|url| IMP
     end
     IMP --> D1
-    subgraph II["plan/issue-import.md (3.3k)"]
+    subgraph II["plan/issue-import.md (3.1k)"]
         D1>"§ Import<br/>issue-import.js plan --reference &lt;url&gt;<br/>detect · read · check · compose · verify"] --> D2["print display_lines"]
         D2 -->|"status: composed"| RES["§ Result<br/>change_name · document_file · hash"]
         D2 -->|"any other status"| REF["end before any worker"]
@@ -56,13 +57,14 @@ A URL needs an issue whose Maturity is `Ready to propose`: anything less is
 refused with a hint to run `/sai-explore {url}` first.
 
 > **Links:** [plan coordinator](../coordinators/sai-plan.md) ·
+> [plan segment cycle](../coordinators/plan-cycle.md) ·
 > [fetch](../skills/fetch.md) · [from-backlog](../skills/from-backlog.md)
 > (provider registry, no skill flow) · [`/sai-explore`](sai-explore.md) (where an
 > immature issue goes)
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 22.3k; with every on-demand file: 45.2k.
+**Prompts:** Always loaded: 21.9k; with every on-demand file: 44.6k.
 
 Every start question comes before the first worker. URL start-up questions
 require a successful import and a fresh run; feedback after the URL preserves
@@ -77,7 +79,7 @@ flowchart TD
     FB --> URLQ{"Fresh run with URL origin?"}
     URLQ -->|yes| ATT
     URLQ -->|no| V
-    subgraph SU["plan/issue-import.md (3.3k) › § Start-up questions"]
+    subgraph SU["plan/issue-import.md (3.1k) › § Start-up questions"]
         ATT{"HEAD attached?"} -->|yes| SUQ
         ATT -->|no| INS
         SUQ(["¶ Branch<br/>Create and switch branch / Keep current branch"])
@@ -92,7 +94,7 @@ flowchart TD
     BIS --> V
     V[["🔗 spec/coordinator.md (6.3k) Start: validate the document before dispatch"]]
     V --> ER
-    subgraph ANS["plan/coordinator.md (7.9k)"]
+    subgraph ANS["plan/coordinator.md (7.5k)"]
         ER["§ Expert agent answer<br/>expert.md (10.3k) § The answer"]
         ER -.-> PUB[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer<br/>Publish draft plan / Do not publish"]]
         PUB --> REC[("Record resolved answer in plan-run@1")]
@@ -117,7 +119,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 50.2k; with every on-demand file: 50.2k.
+**Prompts:** Always loaded: 49.8k; with every on-demand file: 49.8k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -127,7 +129,7 @@ through the native picker.
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan<br/>plan/coordinator.md (7.9k)<br/>plan/cycle.md (14.4k)
+    participant C as /sai-plan<br/>plan/coordinator.md (7.5k)<br/>plan/cycle.md (14.4k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.8k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.9k)
@@ -191,15 +193,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 91.2k; with every on-demand file: 239.1k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 90.8k; with every on-demand file: 238.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 26 conditional, 4 skills, 0 unresolved, 239.0k chars
+graph: 1 entries, 33 nodes, 26 conditional, 4 skills, 0 unresolved, 238.4k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
-  sai/commands/plan/coordinator.md  (7.9k)
+  sai/commands/plan/coordinator.md  (7.5k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -209,7 +211,7 @@ commands/sai-plan.md  (0.7k)
       sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/commands/plan/validation.md  (4.4k)
     sai/policies/chat-language.md  (3.0k)
-    ? sai/commands/plan/issue-import.md  (3.3k)
+    ? sai/commands/plan/issue-import.md  (3.1k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
       ? [skill] safe-operations
     ? sai/policies/expert.md  (10.3k)
@@ -241,7 +243,7 @@ flowchart LR
     N0["commands/sai-plan.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/plan/coordinator.md (7.9k)<br/>plan card"]
+        N2["🔗 commands/plan/coordinator.md (7.5k)<br/>plan card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -253,7 +255,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N10["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
-        N12["commands/plan/issue-import.md (3.3k)<br/>issue URL import"]
+        N12["commands/plan/issue-import.md (3.1k)<br/>issue URL import"]
         N13["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N14["🔗 safe-operations skill"]
         N15["policies/expert.md (10.3k)<br/>expert checkpoint"]

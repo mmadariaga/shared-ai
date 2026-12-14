@@ -3,7 +3,7 @@
   Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
   Fetch `@sai/policies/public-chat.md` and follow it exactly.
 
-  **Chat language.** Before the first explanatory message or worker dispatch, Fetch `@sai/policies/chat-language.md` and apply it, resolving `project-settings.js` per `@sai/policies/tool-resolution.md` § `sai/tools/*.js` copies.
+  **Chat language.** Before the first explanatory message or worker dispatch, Fetch `@sai/policies/chat-language.md` and apply it.
 
   When a run stops on an error or an unexpected condition, Fetch? `@sai/policies/obstacle-escalation.md` and close the stop with its § Escalate to the user.
 
@@ -60,8 +60,8 @@
 
   ### Step 2 — Collect the index
 
-  Resolve the collector per `@sai/policies/tool-resolution.md` § `sai/tools/*.js`
-  copies, substituting `retrospective.js`. Run:
+  Resolve the collector per `@sai/policies/tool-resolution.md`, substituting
+  `retrospective.js`. Run:
 
   `node <tool-path> index <target> [--paths "<p1>,<p2>"] [--with-worktrees] [--limit <N>]`
 
