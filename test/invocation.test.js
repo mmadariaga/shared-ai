@@ -326,6 +326,33 @@ test('direct-build takes only --expert and exactly one file and hash pair', () =
   }
 });
 
+test('plan and direct-build refuse the retired block flags, bare or attached, before any other classification, writing nothing', t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'retired-block-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const blockFile = path.join(cwd, 'block.md');
+  const forms = [
+    ['--block-file', blockFile, '--block-hash', 'abc'],
+    [`--block-file=${blockFile}`, '--block-hash=abc'],
+    ['--block-file', blockFile],
+    ['--block-hash=abc'],
+    ['add-dark-mode', '--block-hash', 'abc'],
+    ['--publish', 'maybe', '--block-file', blockFile],
+    ['--document-file', '/f', '--document-hash', 'h', '--block-file=x'],
+  ];
+  for (const [command, label] of [['plan', '/sai-plan'], ['direct-build', '/sai-direct-build']]) {
+    const message = `Cannot start ${label}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`;
+    for (const form of forms) {
+      const result = spawnSync(process.execPath, [TOOL, command, '--', ...form], { cwd, encoding: 'utf8' });
+      assert.equal(result.status, 1, `${command} ${form.join(' ')}`);
+      assert.deepEqual(JSON.parse(result.stdout), { ok: false, message }, `${command} ${form.join(' ')}`);
+      assert.equal(result.stderr, '');
+    }
+  }
+  assert.deepEqual(fs.readdirSync(cwd), [], 'nothing is written');
+  assert.deepEqual(invocation.parse(['plan', '--pasted-document', '--change-name', 'plan-demo', '--', '--block-file', 'x']),
+    { ok: false, message: `Cannot start /sai-plan: ${changeDocument.RETIRED_FORMAT_DETAIL}.` });
+});
+
 test('the CLI exits 0 on a parse, 1 on a refusal, and 2 on a usage error, writing nothing', () => {
   assert.equal(runMain(['plan', '--', 'x']).code, 0);
   assert.equal(runMain(['plan', '--', 'Please']).code, 1);

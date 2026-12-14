@@ -1205,6 +1205,7 @@ async function main(argv) {
       ok: found.help,
       command: found.subcommand,
       usage: found.usage,
+      ...(found.help && found.notes.length ? { notes: found.notes } : {}),
       examples: found.examples,
       ...(content.length ? { content } : {}),
       ...(found.help ? {} : { error: found.cause }),

@@ -13,7 +13,7 @@ Plans a change in one invocation. It chains the spec segment, then the design se
 - `--publish [yes|no|draft]`: answers the publication question below in advance. A bare `--publish` (at the end, before another option, or before the change name or URL when that comes next) is `yes`, and `draft` does the same as `yes` because the plan's request is always a draft; `no` publishes nothing. Any other value after the input, or a second `--publish`, ends the run before anything is written.
 - `--expert [no|auto|ask]`: answers the expert agent question below in advance. A bare `--expert` at the end or before another option is `auto`; any other value, or a second `--expert`, ends the run before anything is written with `Cannot start /sai-plan: --expert takes no, auto or ask.`
 
-Without a usable input the run ends, writing nothing, with `Cannot start /sai-plan: pass a backlog issue URL, a pasted change document, --document-file with --document-hash, or a change name.` A URL is never read as a change name.
+Without a usable input the run ends, writing nothing, with `Cannot start /sai-plan: pass a backlog issue URL, a pasted change document, --document-file with --document-hash, or a change name.` A URL is never read as a change name. A retired `--block-file` or `--block-hash` argument ends the run, writing nothing, with `Cannot start /sai-plan: the "Ready to Propose" block is a retired format; …`: crystallize the change again as a change document.
 
 ## In detail
 

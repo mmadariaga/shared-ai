@@ -845,7 +845,7 @@ const USAGE = {
 function usageResponse(found) {
   const content = found.content && found.content.length ? { content: found.content } : {};
   return found.help
-    ? { ok: true, command: found.subcommand, usage: found.usage, examples: found.examples, ...content }
+    ? { ok: true, command: found.subcommand, usage: found.usage, ...(found.notes.length ? { notes: found.notes } : {}), examples: found.examples, ...content }
     : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples, ...content };
 }
 

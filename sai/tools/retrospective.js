@@ -1300,7 +1300,7 @@ const USAGE = {
 
 function main(argv, env = process.env, loadSqlite = defaultLoadSqlite) {
   const found = usageKit.preflight(USAGE, argv);
-  if (found && found.help) return { usage: found.usage, examples: found.examples };
+  if (found && found.help) return { usage: found.usage, ...(found.notes.length ? { notes: found.notes } : {}), examples: found.examples };
   if (found) throw Object.assign(new ToolError('USAGE', found.cause), { usage: found.usage, examples: found.examples });
   const [command, ...rest] = argv;
   if (command === 'index') return index(rest, env, loadSqlite);

@@ -259,6 +259,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0284 — Plan and Build publication answers bind the target](./0284-plan-build-publication-answers-bind-the-target.md) — Refs 0272
 - [0285 — Plan producers validate their artifacts](./0285-plan-producers-validate-their-artifacts.md) — Refs 0279
 - [0286 — Plan tools own scoped Git and closure](./0286-plan-tools-own-scoped-git-and-close.md) — Refs 0283, Refs 0281
+- [0288 — Declared notes are part of every tool help](./0288-declared-notes-are-part-of-every-tool-help.md) — Refs 0273
+- [0289 — The invocation parser refuses the retired block flags](./0289-invocation-parser-refuses-the-retired-block-flags.md) — **Amends** 0282
 
 ### `/sai-backfill`
 
@@ -782,6 +784,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0268](./0268-explore-explorers-start-without-a-ready-handshake.md) | amends | [0188](./0188-subagents-open-with-a-ready-handshake-and-live-per-role.md) |
 | [0270](./0270-only-archive-and-backfill-accept-fast-track.md) | amends | [0199](./0199-spec-and-design-leave-the-shared-orchestration.md) |
 | [0270](./0270-only-archive-and-backfill-accept-fast-track.md) | amends | [0201](./0201-merge-leaves-the-shared-orchestration.md) |
+| [0289](./0289-invocation-parser-refuses-the-retired-block-flags.md) | amends | [0282](./0282-one-parser-for-plan-build-and-direct-build-arguments.md) |
 
 ## Superseded ADRs (historical)
 
