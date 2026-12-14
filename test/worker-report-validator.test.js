@@ -654,8 +654,19 @@ test('the role-field table matches the role fields listed in the transport polic
     rows.set(command, names(cells[3]));
   }
   assert.deepEqual([...rows.keys()].sort(), Object.keys(validator.COMMAND_FIELDS).sort());
+  const plan = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'plan', 'validation.md'), 'utf8');
+  assert.match(section, /Plan producer fields follow `sai\/commands\/plan\/validation\.md`/);
+  const planFields = new Map([
+    ['spec', ['verification_receipts']],
+    ['design', ['verification_receipts']],
+    ['implement', ['verification_receipts']],
+    ['expert', ['verification_receipts', 'plan_tests', 'modified_tests']],
+  ]);
+  for (const fields of planFields.values()) {
+    for (const field of fields) assert.ok(plan.includes(`\`${field}\``), field);
+  }
   for (const [command, fields] of rows) {
-    assert.deepEqual([...fields].sort(), Object.keys(validator.COMMAND_FIELDS[command]).sort(), `${command} role fields match the policy table`);
+    assert.deepEqual([...fields, ...(planFields.get(command) || [])].sort(), Object.keys(validator.COMMAND_FIELDS[command]).sort(), `${command} role fields match the policy`);
   }
 });
 

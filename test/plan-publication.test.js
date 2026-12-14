@@ -64,13 +64,11 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.doesNotMatch(plan, /ignored for this run/);
   assert.match(plan, /branch \{branch\}, remote \{remote\}|Branch \{branch\}, remote \{remote\}/);
   assert.match(plan, /AskUserQuestion.*question|`question`/);
-  assert.match(plan, /replacing `\{build_publish\}` with the flag § Build hint resolved/);
-  assert.match(plan, /``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\} \{build_publish\}` in a new chat when ready\.``/);
-  assert.match(plan, /This literal closes the planning report, not the command interaction/);
+  assert.match(plan, /On success end with: ``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\}` in a new chat when ready\.``/);
+  assert.doesNotMatch(plan, /build_publish|pr\.publishAfterRun/);
   assert.match(plan, /node <tool-path> plan -- <arguments>/);
   assert.match(fs.readFileSync('sai/tools/invocation.js', 'utf8'), /Cannot start \/sai-\$\{command\}: --publish takes yes, no or draft\./);
-  assert.ok(plan.indexOf('**Telemetry.**') < plan.indexOf('**Publication.**') && plan.indexOf('**Publication.**') < plan.indexOf('Close the run per the cycle'));
-  assert.doesNotMatch(plan, /end with exactly ``Plan done/);
+  assert.ok(plan.indexOf('**Telemetry.**') < plan.indexOf('**Publication.**') && plan.indexOf('**Publication.**') < plan.indexOf('**Closing the run.**'));
   assert.doesNotMatch(plan, /--build-publish|Plan route|Subagent mode|sai-plan-coordinator/);
   assert.equal(fs.existsSync('sai/commands/explore/steps/pipeline-plan-unattended.md'), false);
   for (const phase of ['spec', 'design']) assert.doesNotMatch(fs.readFileSync(`sai/commands/${phase}/coordinator.md`, 'utf8'), /Publish a draft PR\/MR|publication answer/);

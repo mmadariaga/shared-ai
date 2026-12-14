@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 35.6k; with every on-demand file: 48.8k. |
+| Size | Always loaded: 35.6k; with every on-demand file: 53.2k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -17,11 +17,11 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
-**Prompts:** Always loaded: 21.9k; with every on-demand file: 21.9k.
+**Prompts:** Always loaded: 21.5k; with every on-demand file: 21.5k.
 
 ```mermaid
 flowchart TD
-    subgraph WC["plan/worker-common.md (5.5k) › § Lifetime / § Messages"]
+    subgraph WC["plan/worker-common.md (5.6k) › § Lifetime / § Messages"]
         R["First dispatch: return event: ready"] --> M["Task: --report-dir · Active step pointer · brief"]
     end
     M --> IN
@@ -35,7 +35,7 @@ flowchart TD
     subgraph STEPS["spec/steps/*.md (one per pointer)"]
         RS["🔗 research.md (1.7k)<br/>§ Research guide → budget-explorer"] --> PR["steps/proposal.md (1.8k)"]
         PR --> SP["specs.md (2.3k)<br/>§ Exact values in scenarios"]
-        SP --> VA["validation.md (2.8k)<br/>§ Cited-path gate · § Completion"]
+        SP --> VA["validation.md (2.3k)<br/>Run Spec checks and return proof at § Completion"]
     end
     RS -.-> RH["§ Research hand-over<br/>explorer reports + annotations → research_files"]
     VA --> DN["§ Done<br/>decision summary as summary,<br/>consistency warnings as warnings"]
@@ -62,20 +62,21 @@ plus `research_files` on `completed`.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 35.6k; with every on-demand file: 48.8k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 35.6k; with every on-demand file: 53.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 3 conditional, 2 skills, 0 unresolved, 48.7k chars
+graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 53.1k chars
 sai/commands/spec/worker.md  (7.8k)
-  sai/commands/plan/worker-common.md  (5.5k)
+  sai/commands/plan/worker-common.md  (5.6k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/commands/plan/validation.md  (4.4k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
-  sai/commands/spec/steps/common.md  (6.3k)
+  sai/commands/spec/steps/common.md  (6.2k)
     sai/policies/glossary-format.md  (2.4k)
     [skill] budget-ro
   sai/policies/issue-origin-preservation.md  (3.7k)
@@ -88,37 +89,39 @@ sai/commands/spec/worker.md  (7.8k)
 flowchart LR
     N0["commands/spec/worker.md (7.8k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (5.5k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (5.6k)<br/>plan worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N6["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
-        N7["commands/spec/steps/common.md (6.3k)<br/>spec step rules"]
-        N8["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
-        N9["🔗 budget-ro skill"]
-        N10["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N7["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
+        N8["commands/spec/steps/common.md (6.2k)<br/>spec step rules"]
+        N9["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
+        N10["🔗 budget-ro skill"]
+        N11["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N12["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
+        N12["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N13["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N1 --> N4
     N4 --> N5
-    N0 --> N6
+    N1 -.->|"prepare or accept Plan proof"| N6
     N0 --> N7
-    N7 --> N8
-    N7 --> N9
-    N0 --> N10
-    N10 -.->|"before reading a tool result"| N11
-    N10 -.->|"document registration, amendment, or export"| N12
-    N12 --> N13
+    N0 --> N8
+    N8 --> N9
+    N8 --> N10
+    N0 --> N11
+    N11 -.->|"before reading a tool result"| N12
+    N11 -.->|"document registration, amendment, or export"| N13
+    N13 --> N14
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13 lazy
+    class N6,N12,N13,N14 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

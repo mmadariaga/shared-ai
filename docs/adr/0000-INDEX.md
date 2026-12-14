@@ -257,6 +257,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0282 — One read-only parser for the arguments of `/sai-plan`, `/sai-build`, and `/sai-direct-build`](./0282-one-parser-for-plan-build-and-direct-build-arguments.md) — Refs 0269
 - [0283 — Plan opening is one state CLI operation](./0283-plan-opening-is-one-state-cli-operation.md) — Refs 0182, Refs 0281
 - [0284 — Plan and Build publication answers bind the target](./0284-plan-build-publication-answers-bind-the-target.md) — Refs 0272
+- [0285 — Plan producers validate their artifacts](./0285-plan-producers-validate-their-artifacts.md) — Refs 0279
+- [0286 — Plan tools own scoped Git and closure](./0286-plan-tools-own-scoped-git-and-close.md) — Refs 0283, Refs 0281
 
 ### `/sai-backfill`
 

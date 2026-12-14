@@ -71,7 +71,7 @@ const HARNESSES = ['claude', 'opencode'];
 // A direct command is discovered through its invocation envelope; an in-session
 // route has no such envelope and is discovered through the workers it creates.
 const COMMANDS = {
-  'sai-plan': { envelope: 'plan', order: ['spec', 'design'], workers: { 'sai-1-spec-proposal-worker': 'spec', 'sai-2-design-worker': 'design', 'sai-2-red-worker': 'design' } },
+  'sai-plan': { envelope: 'plan', order: ['spec', 'design'], workers: { 'sai-1-spec-proposal-worker': 'spec', 'sai-2-design-worker': 'design', 'sai-2-red-worker': 'design', 'sai-expert-worker': 'design' } },
   'sai-build': {
     envelope: 'build',
     order: ['implement', 'review', 'fix-implement'],

@@ -30,11 +30,11 @@ schema. Only the dispatcher calls differ per harness.
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 38.5k; with every on-demand file: 38.5k.
+**Prompts:** Always loaded: 38.4k; with every on-demand file: 38.4k.
 
 ```mermaid
 sequenceDiagram
-    participant C as Coordinator<br/>policies/worker-report-receiver.md (18.9k)<br/>policies/worker-lifecycle.md (17.1k)
+    participant C as Coordinator<br/>policies/worker-report-receiver.md (18.9k)<br/>policies/worker-lifecycle.md (17.0k)
     participant T as transfer.js
     box rgba(37,99,235,0.12) Subagents
         participant W as Routed worker<br/>policies/worker-report-author.md (2.6k)
@@ -133,11 +133,11 @@ a running test suite as activity instead of silence.
 
 ## 4. Continuations
 
-**Prompts:** Always loaded: 17.1k; with every on-demand file: 17.1k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
-    subgraph CT["worker-lifecycle.md (17.1k) › § Continuation timing"]
+    subgraph CT["worker-lifecycle.md (17.0k) › § Continuation timing"]
         H{"¶ Handle check<br/>returned id = captured handle?"}
         H -->|"stray session"| ST["Stop + retire it in one batch,<br/>resend once to the captured handle"]
         H -->|match| HAR{"Harness"}
@@ -159,16 +159,16 @@ never a result: the coordinator keeps waiting with the watch armed.
 
 ## 5. Dispose
 
-**Prompts:** Always loaded: 17.1k; with every on-demand file: 17.1k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
-    subgraph DP["worker-lifecycle.md (17.1k) › § Dispose"]
+    subgraph DP["worker-lifecycle.md (17.0k) › § Dispose"]
         P1["¶ Last use"] & P2["¶ Replacement"] & P3["¶ Abandon or stop"] & P4["¶ Close<br/>before the close event, every outcome"] --> B
         B["§ Same-turn batch<br/>every stop + retire-handle of the point in one response"]
     end
     B --> SC
-    subgraph SCALL["worker-lifecycle.md (17.1k) › § Stop call"]
+    subgraph SCALL["worker-lifecycle.md (17.0k) › § Stop call"]
         SC{"Harness of the worker"}
         SC -->|"Claude Code"| TS["TaskStop(agent ID)<br/>No task found = disposed"]
         SC -->|"opencode"| DS>"dispose-shells.js --session …<br/>removed / none / failed → dispose message rule"]
@@ -182,8 +182,9 @@ flowchart TD
 
 **¶ Helpers:** a one-shot helper (`budget-executor`, `budget-subagent`) is
 disposed after its result; a live explorer is kept for the whole run and
-disposed at its end. The design segment of `/sai-plan` and the `/sai-build`
-build worker are the documented exceptions that outlive their segment.
+disposed at its end. Plan's Design worker outlives its segment only for
+expert-related work; plan RED closes with the segment. Build documents its
+own worker lifetime.
 
 > **Links:** [budget-executor](../workers/budget-executor.md) ·
 > [budget-subagent](../workers/budget-subagent.md) ·

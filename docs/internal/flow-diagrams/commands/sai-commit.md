@@ -108,7 +108,7 @@ Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Al
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 140.1k chars
+graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 140.0k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (9.9k)
@@ -118,7 +118,7 @@ commands/sai-commit.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/worker-report-transport.md  (11.7k)
+    sai/policies/worker-report-transport.md  (11.8k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -130,7 +130,7 @@ commands/sai-commit.md  (0.6k)
     sai/policies/commit-rules.md  (10.2k)
     sai/policies/chat-language.md  (3.0k)
     sai/orchestration/workers/bindings/commit-worker.md  (2.6k)
-      sai/policies/worker-lifecycle.md  (17.1k)
+      sai/policies/worker-lifecycle.md  (17.0k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
@@ -147,14 +147,14 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N9["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N16["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N17["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
         N18["policies/commit-rules.md (10.2k)<br/>commit message rules"]
         N19["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N20["🔗 orchestration/workers/bindings/commit-worker.md (2.6k)<br/>binding: creates sai-commit-worker"]
-        N21["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N21["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

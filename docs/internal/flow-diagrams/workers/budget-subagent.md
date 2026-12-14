@@ -47,9 +47,9 @@ Raw `fetch.js` output:
 ```text
 agents/budget-subagent.md  (0.5k)
   [skill] fetch
-  sai/policies/worker-lifecycle.md  (17.1k)
+  sai/policies/worker-lifecycle.md  (17.0k)
   sai/policies/budget-agent.md  (2.2k)
-    sai/policies/worker-report-transport.md  (11.7k)
+    sai/policies/worker-report-transport.md  (11.8k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
@@ -63,9 +63,9 @@ flowchart LR
     N0["agents/budget-subagent.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N2["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N3["policies/budget-agent.md (2.2k)<br/>single-task contract"]
-        N4["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N4["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

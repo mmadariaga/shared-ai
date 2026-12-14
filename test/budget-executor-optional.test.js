@@ -14,8 +14,9 @@ test('Plan names the session shell for run-file writes, not for mechanical check
   const checks = card.split('## Mechanical checks\n')[1].split('\n## ')[0];
   assert.match(runState, /writes them through the session shell/);
   assert.doesNotMatch(checks, /\b(?:shell|executor|runner)\b/i);
-  assert.match(checks, /Read only the failing lines/);
-  assert.match(checks, /A segment does not close while a check fails/);
+  assert.match(checks, /No-change completion still requires applicable checks/);
+  assert.match(checks, /send the failure to its producer as a fix attempt/);
+  assert.match(read('sai/commands/plan/validation.md'), /Missing, stale, failed or insufficient proof never passes a gate/);
 });
 
 test('Explore investigates in its own shell without triggering the investigation-batch policy', () => {

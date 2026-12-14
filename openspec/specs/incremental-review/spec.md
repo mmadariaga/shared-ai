@@ -1,13 +1,13 @@
 # incremental-review Specification
 
 ## Purpose
-Defines the shared pass, findings-ledger, and Pre-existing rules that let the coordinator review-fix loops of /sai-3-implement and the plan segments converge: a full first pass, then later passes over only the delta and its direct consumers.
+Defines the shared pass, findings-ledger, and Pre-existing rules that let the coordinator review-fix loop of /sai-3-implement converge: a full first pass, then later passes over only the delta and its direct consumers.
 
 ## Requirements
 
-### Requirement: One shared policy governs the two coordinator review-fix loops
+### Requirement: One shared policy governs the coordinator review-fix loop
 
-The pass rules of the `/sai-3-implement` step review and of the plan segments' artifact review rounds SHALL live in `sai/policies/incremental-review.md`, which those loops SHALL fetch. `/sai-4-review`, the Direct Build suite-gate rounds (Step 2b), and every other review loop SHALL NOT load the policy and SHALL keep their own behavior. The starting point of a loop SHALL be HEAD before the step in `/sai-3-implement`.
+The pass rules of the `/sai-3-implement` step review SHALL live in `sai/policies/incremental-review.md`, which that loop SHALL fetch. `/sai-4-review`, the Direct Build suite-gate rounds (Step 2b), the plan stage's whole-plan expert pass, and every other review loop SHALL NOT load the policy and SHALL keep their own behavior. The starting point of the loop SHALL be HEAD before the step in `/sai-3-implement`.
 
 #### Scenario: The review command stays a full review
 - **WHEN** `/sai-4-review` runs

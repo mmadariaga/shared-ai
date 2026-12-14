@@ -44,6 +44,7 @@ function handleEvent(ctx, current, sig) {
       const segment = usableSegment(sig.segment);
       if (!segment) return ctx.reject('segment must be spec or design');
       if (!ctx.running) return ctx.reject('run is not running');
+      if (segment === 'design' && !current.completed.includes('spec')) return ctx.reject('spec must complete before design starts');
       current.segment = segment;
       reopen(current, segment);
       return ctx.outcome(current);
@@ -53,6 +54,7 @@ function handleEvent(ctx, current, sig) {
       const segment = usableSegment(sig.segment);
       if (!segment) return ctx.reject('segment must be spec or design');
       if (!ctx.running) return ctx.reject('run is not running');
+      if (current.segment !== segment && !current.completed.includes(segment)) return ctx.reject('segment was not started');
       if (current.completed.indexOf(segment) === -1) current.completed.push(segment);
       if (current.segment === segment) current.segment = '';
       return ctx.outcome(current);
@@ -80,7 +82,7 @@ module.exports = createRunMachine({
     ],
   },
   onClose(current) {
-    current.segment = '';
+    if (current.stage !== 'escalated') current.segment = '';
   },
 });
 
