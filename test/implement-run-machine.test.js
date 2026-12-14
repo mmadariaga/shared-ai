@@ -327,6 +327,29 @@ test('implement-run@1 records the composing command that owns the build fields, 
   assert.match(machine.transition(stopped.state, { kind: 'build_owner', value: 'review' }).rejected, /build_owner must be build or deep-review/);
 });
 
+test('/sai-build records the review base and the closed expert stage across a fresh run, and build_reset drops the review base', () => {
+  const base = 'a'.repeat(40);
+  const head = 'b'.repeat(40);
+  const recorded = run(
+    start,
+    { kind: 'build_base', commit: base },
+    { kind: 'close', outcome: 'completed' },
+    { kind: 'build_head', commit: head },
+    { kind: 'review_base', commit: head },
+    { kind: 'expert_checkpoint', value: 'expert' },
+    { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-3c4d' },
+  );
+  assert.equal(recorded.rejected, undefined);
+  assert.equal(recorded.run.review_base, head, 'the review base survives the retried run');
+  assert.equal(recorded.run.expert_checkpoint, 'expert');
+  const done = machine.transition(recorded.state, { kind: 'expert_checkpoint', value: 'done' });
+  assert.equal(done.run.review_base, head, 'the review base is kept until build_reset');
+  const reset = machine.transition(done.state, { kind: 'build_reset' });
+  assert.equal(reset.run.review_base, '');
+  assert.equal(reset.run.expert_checkpoint, '');
+  assert.match(run(start, { kind: 'review_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
+});
+
 test('the build commit fields take only a full commit id', () => {
   assert.match(run(start, { kind: 'build_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
   assert.match(run(start, { kind: 'build_dir' }).rejected, /build directory required/);

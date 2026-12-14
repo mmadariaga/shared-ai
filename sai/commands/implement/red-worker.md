@@ -20,7 +20,7 @@ The step's RED is done when:
 - running `test_command` fails by assertion on the behavior under test, so that a test never fails for a missing import, a syntax error, or a broken fixture;
 - `test_command` selects only the tests of this brief, and you named it in your report.
 
-You may run `test_command` to check your own work. The coordinator's run is the verdict.
+You may run `test_command` to check your own work. When the brief names a proof tool path, directory, approval and check, finish with `node <that path> run --dir <dir> --approval <digest> --check <id>` and copy the receipt it prints, unchanged, into `verification_receipts`. The coordinator verifies it, or runs the tests itself; its verdict decides.
 
 ## Needs input
 

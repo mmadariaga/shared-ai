@@ -25,12 +25,13 @@ const REFS = Object.freeze({
 });
 
 const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-const BUILD_FIELDS = Object.freeze(['build_base', 'build_head', 'build_dir', 'build_owner', 'expert_checkpoint']);
+const BUILD_FIELDS = Object.freeze(['build_base', 'build_head', 'build_dir', 'build_owner', 'expert_checkpoint', 'review_base']);
 
 function handleEvent(ctx, current, sig) {
   switch (sig.kind) {
     case 'build_base':
-    case 'build_head': {
+    case 'build_head':
+    case 'review_base': {
       if (typeof sig.commit !== 'string' || !COMMIT.test(sig.commit)) return ctx.reject('commit must be a full hexadecimal commit id');
       current[sig.kind] = sig.commit;
       return ctx.outcome(current);
@@ -74,10 +75,10 @@ module.exports = createRunMachine({
   machineId,
   hint: 'implement run state — no fetch',
   refs: REFS,
-  extraState: { step: '', committed: [], workers: [], build_base: '', build_head: '', build_dir: '' },
+  extraState: { step: '', committed: [], workers: [], build_base: '', build_head: '', build_dir: '', review_base: '' },
   publication: true,
   publicationAnswers: ['yes', 'no', 'draft'],
-  choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['done', 'skipped'], build_owner: ['build', 'deep-review'] },
+  choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['expert', 'done', 'skipped'], build_owner: ['build', 'deep-review'] },
   keepOnStart: BUILD_FIELDS,
   anyStageChoices: ['expert_answer', 'expert_checkpoint', 'build_owner'],
   handleEvent,
@@ -90,12 +91,14 @@ module.exports = createRunMachine({
       ['build_base {commit}', 'the commit the /sai-build or /sai-deep-review run started from (a full 40- or 64-hex commit id)'],
       ['build_head {commit}', 'the last temporary commit of that run (a full commit id)'],
       ['build_dir {dir}', 'that run\'s own directory (its dirty baseline)'],
-      ['build_reset {}', 'drops build_base, build_head, build_dir, build_owner, and expert_checkpoint, for a build that starts over'],
+      ['review_base {commit}', 'the build_head of /sai-build when its expert stage first opened (a full commit id): the base of its review stage, kept until build_reset'],
+      ['build_reset {}', 'drops build_base, build_head, build_dir, build_owner, expert_checkpoint, and review_base, after the final commit or when a build starts over'],
     ].concat(WORKER_HELP.events),
     warnings: WORKER_HELP.warnings,
     notes: [
       'record ref baseline points only to the dirty baseline (paths the run never owns); swap points to the record file of the Close base check.',
-      'The build fields, expert_answer, expert_checkpoint, and build_owner belong to the composing command and are taken in every stage. build_base, build_head, build_dir, build_owner, and expert_checkpoint survive a fresh start; expert_answer is cleared by start. publication (yes | no | draft) is emitted only by /sai-build.',
+      'The build fields, expert_answer, expert_checkpoint, and build_owner belong to the composing command and are taken in every stage. build_base, build_head, build_dir, build_owner, expert_checkpoint, and review_base survive a fresh start; expert_answer is cleared by start. publication (yes | no | draft) is emitted only by /sai-build.',
+      'expert_checkpoint: expert (only /sai-build) means the expert stage closed and the review stage is still due; done means the stages are handled; skipped means none ran.',
     ],
   },
   onClose(current) {

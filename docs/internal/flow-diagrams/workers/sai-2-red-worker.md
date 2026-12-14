@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 21.4k; with every on-demand file: 71.0k. |
+| Size | Always loaded: 21.7k; with every on-demand file: 71.5k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
 | Step machine | `red-steps@1` |
@@ -50,21 +50,21 @@ modified_tests: [{path, reason}]
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.4k; with every on-demand file: 71.0k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.7k; with every on-demand file: 71.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 6 conditional, 1 skills, 0 unresolved, 71.0k chars
+graph: 1 entries, 13 nodes, 6 conditional, 1 skills, 0 unresolved, 71.5k chars
 sai/commands/design/red-worker.md  (4.6k)
-  sai/commands/implement/worker-common.md  (5.5k)
+  sai/commands/implement/worker-common.md  (5.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (11.8k)
+    ? sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -76,7 +76,7 @@ sai/commands/design/red-worker.md  (4.6k)
 flowchart LR
     N0["commands/design/red-worker.md (4.6k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
@@ -85,7 +85,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N8["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

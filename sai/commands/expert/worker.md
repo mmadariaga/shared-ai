@@ -72,7 +72,7 @@ options: {label: string, value: string}[]
 - `findings` is required on `completed` and may be empty. A pass with no findings is a `completed` report with an empty list and a one-line `summary`.
 - `corrected_documents` belongs to document mode alone and lists every corrected copy you returned, with its path, its sha256, and its document's `Change name:` value.
 - In Plan, when you change test facts, add `plan_tests` and `modified_tests` in the same closed shape as a plan RED report, using the validator's help. Supply all scenario-bearing steps and reasons for modified existing tests. The coordinator accepts the facts and runs write-back; your validation after that binds the integrated tree.
-- In a completed Plan validation report, copy `verification_receipts` from the proof tool as the procedure directs. Other modes omit it.
+- In a completed report whose procedure names proof checks (Plan validation, or the verification-failure procedure of `/sai-build`), copy `verification_receipts` from the proof tool as the procedure directs. Other reports omit it.
 - `changed_files` lists every repository path you created or modified, duplicate-free; scratch, report drafts, and corrected-document copies are excluded. An empty list is valid.
 - `question` carries one question and its `options`, each a `{label, value}` pair. Ask only when the brief and the product contradict each other and nothing in the repository settles it.
 - A report carries no `outcome` field and no timestamp, and you never read a clock.

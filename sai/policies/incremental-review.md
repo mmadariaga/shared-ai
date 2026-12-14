@@ -17,11 +17,11 @@ The goal is that a loop converges: unchanged code is read once, a fixed finding 
 
 `review-delta.js` (resolved per `tool-resolution.md`) owns both. `node <tool-path> snapshot [path ...]` prints the tree identifier; name each git-ignored path the loop changed as an argument (`git check-ignore -q <path>` succeeds), so it enters the snapshot. `node <tool-path> delta <T1> <T2>` prints the changed paths and their diff. A snapshot never touches the real index, the user's staging, or the working tree, and it includes new untracked files. A `n/a` verdict means no snapshot exists: review the full diff instead.
 
-Take a snapshot immediately before each pass, after the fix's files are staged where the loop stages them. Keep the identifier where the loop keeps its state.
+Take a snapshot immediately before each pass, once the fix's files are written (and staged, in a loop that stages them). Keep the identifier where the loop keeps its state.
 
 ## Passes
 
-- **First pass: full.** Review the loop's full diff: in the implement segment, the step's staged diff (`git diff --cached`; a path the staging rule left out is read from the working tree), and each step starts again with a full pass over its own diff; in Direct Build `git diff` from `base_sha`.
+- **First pass: full.** Review the loop's full diff: in the implement segment, the step's diff against `HEAD` over the step's paths (`git diff HEAD -- <paths>`; a new file is read from the working tree), and each step starts again with a full pass over its own diff; in Direct Build `git diff` from `base_sha`.
 - **Later passes: the delta only**, plus the direct consumers of the code the delta changed. Read the delta from the previous pass's snapshot to this pass's. Dispatch one `budget-explorer` with the paths and symbols the delta changed, and the output contract: the direct consumers as `file:line` entries, at most 30, no source text. The explorer's ladder already prefers CodeGraph and detects it, so add no probe and no second search path. When the lookup fails or returns nothing usable, review the delta alone and state in the pass report that consumers were not reviewed; this never blocks the loop.
 - **Empty delta.** When a fix round changed nothing, the next pass reviews no code: the open findings stay open and the round counts toward the cap.
 - **Missing snapshot.** When the previous snapshot identifier is missing (a Direct Build compaction loses it) or the tool answered `n/a`, the pass reviews the full diff.

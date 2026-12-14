@@ -204,6 +204,15 @@ Before the review segment can commit, `/sai-deep-review` SHALL call `sai-state b
 - **WHEN** a report matches `git check-ignore`
 - **THEN** it stays on disk uncommitted and is not part of the final commit
 
+### Requirement: The fix segment shares Implement's Git and proof, the rest of the run keeps its own
+
+The fix segment SHALL commit its steps, attribute its workers' changes, and prove its workers' test runs through the shared Implement mechanisms (`plan-git.js --build-dir` on the run's build directory, chained on the recorded `build_head` or `build_base`, and `plan-proof.js`), with its handed-over reports entering the first step's commit. Deep Review's assessment commits, its expert stage's product, out-of-product check, and temporary commit, and its final squash SHALL keep its own procedure, with no review base, no empty-product skip, and no `plan-git.js finalize`.
+
+#### Scenario: A fix step commits through the shared tool
+
+- **WHEN** the fix segment closes a step while the user has an unrelated file staged
+- **THEN** the step commit leaves that file staged, and Deep Review's final commit still squashes every temporary commit from the recorded base
+
 ### Requirement: The expert stage reviews the build of the fixes
 
 Under `auto` or `ask`, after the fix segment, `/sai-deep-review` SHALL run the expert stage of `sai/commands/build/expert-checkpoint.md` § Expert stage against the build worker that the fix segment kept alive, with at most three feedback rounds, and SHALL NOT run the review stage of `/sai-build`. When the stage closes, it SHALL record `expert_checkpoint` as `done`. Under `no`, it SHALL record `skipped`. An expert obstacle, or a change the expert's findings do not explain, SHALL stop the run with no final commit and keep its temporary commits for a resume. The run SHALL never fall back silently to the coordinator Assessment.

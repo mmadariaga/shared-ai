@@ -54,7 +54,7 @@ The validator closes each terminal report to its command's role fields (`COMMAND
 
 A `completed` review report that carries `outcome: no-changes` owes no role field. The counts of a Not Applicable audit report are all zero. The batch `questions` form of `needs_input` does not exist: a `needs_input` report carries one `question` and its `options`, and the integer `counts.questions` of a review report is a count, not a question list.
 
-Plan producer fields follow `sai/commands/plan/validation.md`.
+Plan producer fields follow `sai/commands/plan/validation.md`. The fix RED and GREEN carry `verification_receipts` only when their brief names a proof check (`sai/commands/implement/proof.md`), and the Build expert only in its verification-failure procedure.
 
 ### Progress reports
 
