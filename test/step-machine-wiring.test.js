@@ -160,9 +160,14 @@ test('the audit coordinator sends the first filed pointer with the task disclosu
 
 test('the plan commands deliver the first filed pointer with the task message and advance the machines per report', () => {
   const cycle = readRepo('sai/commands/plan/cycle.md');
-  assert.match(cycle, /The segment's `reset` response names its first filed step/);
-  assert.match(cycle, /The task message opens with `Active step: <stage> — follow <next\.follow>`/);
-  assert.match(cycle, /emit the step ids to the machine/);
+  assert.match(cycle, /Drive the segment's step machine per `stage-machine-steps\.md`/);
+  assert.match(cycle, /emit its ids from the accepted payload with `emit <id> <machine> --add step_ids=<id>` \(one `--add` per id\) instead of the progress emit/);
+  const policy = readRepo('sai/policies/stage-machine-steps.md');
+  assert.match(policy, /`reset` returns `\{stage, next: \{follow, hint\}\}` for its first filed step/);
+  assert.match(policy, /`Active step: <stage> — follow\s+<next\.follow>` as the first line of the task message/);
+  for (const name of ['spec', 'design']) {
+    assert.match(readRepo(`sai/commands/${name}/coordinator.md`), /Fetch `@sai\/policies\/stage-machine-steps\.md`/, `${name} card loads the step-machine policy`);
+  }
   for (const [name, machineId] of [['spec', 'spec-steps@1'], ['design', 'design-steps@1']]) {
     const coordinator = readRepo(`sai/commands/${name}/coordinator.md`);
     assert.ok(coordinator.includes(machineId), `${name} coordinator should reset ${machineId}`);

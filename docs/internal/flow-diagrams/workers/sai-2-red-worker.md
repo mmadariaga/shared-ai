@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 21.4k; with every on-demand file: 71.2k. |
+| Size | Always loaded: 21.4k; with every on-demand file: 71.0k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
 | Step machine | `red-steps@1` |
@@ -50,12 +50,12 @@ modified_tests: [{path, reason}]
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.4k; with every on-demand file: 71.2k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.4k; with every on-demand file: 71.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 6 conditional, 1 skills, 0 unresolved, 71.1k chars
+graph: 1 entries, 13 nodes, 6 conditional, 1 skills, 0 unresolved, 71.0k chars
 sai/commands/design/red-worker.md  (4.6k)
   sai/commands/implement/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
@@ -69,7 +69,7 @@ sai/commands/design/red-worker.md  (4.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
-  ? sai/commands/plan/validation.md  (4.4k)
+  ? sai/commands/plan/validation.md  (4.2k)
 ```
 
 ```mermaid
@@ -90,7 +90,7 @@ flowchart LR
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N12["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N13["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
+        N13["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
     end
     N0 --> N1
     N1 --> N2

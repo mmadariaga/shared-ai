@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 35.6k; with every on-demand file: 53.2k. |
+| Size | Always loaded: 35.6k; with every on-demand file: 53.0k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -62,19 +62,19 @@ plus `research_files` on `completed`.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 35.6k; with every on-demand file: 53.2k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 35.6k; with every on-demand file: 53.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 53.1k chars
+graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 53.0k chars
 sai/commands/spec/worker.md  (7.8k)
   sai/commands/plan/worker-common.md  (5.6k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/commands/plan/validation.md  (4.4k)
+    ? sai/commands/plan/validation.md  (4.2k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
   sai/commands/spec/steps/common.md  (6.2k)
     sai/policies/glossary-format.md  (2.4k)
@@ -101,7 +101,7 @@ flowchart LR
         N11["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
+        N6["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
         N12["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N13["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]

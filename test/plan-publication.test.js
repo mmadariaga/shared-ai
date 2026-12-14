@@ -80,11 +80,13 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
 test('I6: the publication continuation is unattended and asks neither the inclusion nor the remote question', () => {
   const publication = fs.readFileSync('sai/commands/plan/publication.md', 'utf8');
   assert.doesNotMatch(publication, /AskUserQuestion|Commit listed plan documents|Cancel`/);
-  assert.match(publication, /asks the user nothing, and never stops the run/);
+  assert.match(publication, /never marks a request ready, and never stops the run/);
+  assert.match(publication, /follow its destination, content and recovery workflow with its § Unattended publication/);
   assert.match(publication, /`plan-commit --unattended`/);
   assert.match(publication, /`push --unattended`/);
   assert.match(publication, /`publish --unattended`/);
-  assert.match(publication, /never retried with force|no force push, no automatic retry/i);
+  // The to-pr skill owns the unattended rules (no force, no question); the card defers to it.
+  assert.match(fs.readFileSync('skills/universal/to-pr/SKILL.md', 'utf8'), /No force push/);
 });
 test('both harnesses can reach the accepted publication workflow through manifest-declared profiles', () => {
   const { translate } = require('../bin/capabilities');
