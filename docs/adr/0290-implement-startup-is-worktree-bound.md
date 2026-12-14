@@ -23,7 +23,7 @@ After answers and the conditional Implement load, one `build-open` prepares Buil
 
 ## Consequences
 
-Foreign, malformed and unbound legacy runs block safely. Refusal and failed restoration leave the run available to its original owner. Starting over or discarding preserves earlier local commits. Build and Deep Review still require a single active coordinator per change; the claim protects startup writes, not the subsequent worker lifecycle.
+Foreign, malformed and unbound legacy runs block safely. Refusal and failed restoration leave the run available to its original owner. A blocked inspection names the preserved session file, so the user can recover an unowned or unreadable run by hand. Starting over or discarding preserves earlier local commits. Build and Deep Review still require a single active coordinator per change; the claim protects startup writes, not the subsequent worker lifecycle.
 
 ## Provenance
 

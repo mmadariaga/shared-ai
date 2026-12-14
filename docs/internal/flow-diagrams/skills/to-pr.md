@@ -51,7 +51,7 @@ flowchart TD
         PL2 --> PL3["<b>3. Request content</b><br/>publish_pr_as_draft: true, no closing fields"]
         PL3 --> PL4["<b>4. Push and publish</b>"]
     end
-    subgraph PUBB["sai/commands/build/publication.md (5.7k)"]
+    subgraph PUBB["sai/commands/build/publication.md (5.6k)"]
         B1["<b>1. Destination</b>"] --> B2["<b>2. Request content</b><br/>closing_change / closing_line"]
         B2 --> B3["<b>3. Push and publish</b>"]
         B3 --> B4["<b>4. Request state</b><br/>draft or ready readback"]

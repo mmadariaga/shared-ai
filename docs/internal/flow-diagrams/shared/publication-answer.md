@@ -5,7 +5,7 @@
 | Kind | Shared policy flow |
 | Size | Always loaded: 2.9k; with every on-demand file: 2.9k. |
 | Source | `sai/policies/publication-answer.md` |
-| Callers | [`/sai-plan` coordinator](../coordinators/sai-plan.md) and [`/sai-build` coordinator](../coordinators/sai-build.md), § Publication answer |
+| Callers | [`/sai-plan` coordinator](../coordinators/sai-plan.md) § Publication answer and [`/sai-build` coordinator](../coordinators/sai-build.md) § Answers |
 | Harness notes | Claude Code uses `AskUserQuestion`; opencode uses `question` |
 
 ## Role

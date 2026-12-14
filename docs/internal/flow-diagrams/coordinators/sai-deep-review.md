@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 160.9k; with every on-demand file: 315.4k. |
+| Size | Always loaded: 161.0k; with every on-demand file: 315.4k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -127,7 +127,7 @@ commit; the coordinator never falls back to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 62.5k; with every on-demand file: 108.9k.
+**Prompts:** Always loaded: 62.6k; with every on-demand file: 109.0k.
 
 ```mermaid
 flowchart TD
@@ -145,7 +145,7 @@ flowchart TD
     SK & XD --> D1
     subgraph DF["coordinator.md (35.2k) › § Decision records and final commit"]
         D1["1. Decision records<br/>decision-record-creation.md (5.0k), left uncommitted"]
-        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (12.6k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (12.7k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
         D2 --> D3[("3. emit build_reset")]
     end
     REJECT["Startable check refused"] --> D2
@@ -186,12 +186,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 160.9k; with every on-demand file: 315.4k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 161.0k; with every on-demand file: 315.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 39 nodes, 21 conditional, 4 skills, 0 unresolved, 315.2k chars
+graph: 1 entries, 39 nodes, 21 conditional, 4 skills, 0 unresolved, 315.3k chars
 sai/commands/deep-review/coordinator.md  (35.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -216,12 +216,12 @@ sai/commands/deep-review/coordinator.md  (35.2k)
   sai/policies/chat-language.md  (3.0k)
   sai/commands/build/expert-checkpoint.md  (9.7k)
   sai/policies/decision-record-creation.md  (5.0k)
-  sai/commands/build/coordinator.md  (12.6k)
+  sai/commands/build/coordinator.md  (12.7k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/policies/question-rounds.md  (2.2k)
     ? sai/policies/question-context.md  (2.0k)
     ? sai/policies/change-telemetry.md  (15.0k)
-    ? sai/commands/build/publication.md  (5.7k)
+    ? sai/commands/build/publication.md  (5.6k)
   ? sai/policies/implement-ownership.md  (1.1k)
   ? sai/commands/implement/coordinator.md  (46.4k)
     ? [skill] budget-executor
@@ -261,7 +261,7 @@ flowchart LR
         N21["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N22["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N23["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N24["🔗 commands/build/coordinator.md (12.6k)<br/>build card"]
+        N24["🔗 commands/build/coordinator.md (12.7k)<br/>build card"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N11["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
@@ -271,7 +271,7 @@ flowchart LR
         N26["policies/question-rounds.md (2.2k)"]
         N27["policies/question-context.md (2.0k)<br/>question shape"]
         N28["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N29["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N29["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
         N30["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N31["🔗 commands/implement/coordinator.md (46.4k)<br/>implement segment"]
         N32["🔗 budget-executor skill"]

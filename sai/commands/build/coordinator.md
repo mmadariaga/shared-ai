@@ -31,10 +31,9 @@ Use the inspection verdict's resolved answers and outstanding questions. Print i
 
 **Expert agent answer.** When outstanding, Fetch? `@sai/policies/expert.md` for its Start question. The answer controls the Build checkpoint.
 
-**Answer round.** Ask only outstanding questions, publication first.
+**Answer round.** Ask only outstanding questions, publication first, through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
 
-- If any remains, Fetch? `@sai/policies/question-rounds.md` for one native round or consecutive native calls when batching is unavailable.
-- If any remains, Fetch? `@sai/policies/question-context.md` for the preceding context and short picker labels.
+- If any remains, Fetch? `@sai/policies/question-rounds.md` for one native round or consecutive native calls when batching is unavailable, and Fetch? `@sai/policies/question-context.md` for the preceding context and short picker labels.
 - Without a native picker but with interactive chat, Fetch? `@sai/policies/remember.md` for plain text: present the same pending options and context together and wait. Re-ask an ambiguous choice; it grants no authorization.
 
 Stop before loading Implement if a required question cannot be presented. Override the round's pending rule: a dismissed question is `no`; a dismissed round applies that rule only to the questions it presented. Keep previously resolved answers.

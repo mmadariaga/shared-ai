@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 122.0k; with every on-demand file: 262.9k. |
+| Size | Always loaded: 122.0k; with every on-demand file: 262.8k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -123,7 +123,7 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.0k; with every on-demand file: 262.9k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.0k; with every on-demand file: 262.8k.
 
 Raw `fetch.js` output:
 
@@ -165,7 +165,7 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/commands/explore/direct-build-expert.md  (6.6k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/change-telemetry.md  (15.0k)
-      ? sai/commands/build/publication.md  (5.7k)
+      ? sai/commands/build/publication.md  (5.6k)
       ? sai/policies/implementation-closing-report.md  (4.1k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.0k)
@@ -215,7 +215,7 @@ flowchart LR
         N33["commands/explore/direct-build-expert.md (6.6k)<br/>Step 6c expert stage"]
         N34["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N35["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N36["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N36["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
         N37["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N38["policies/autonomy-audit-log.md (0.9k)"]
         N39["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
