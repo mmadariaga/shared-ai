@@ -37,7 +37,8 @@ const USAGE = {
           + 'as --change-name, and only the options that precede the document), or name (a kebab-case change name). '
           + '--publish takes yes|no|draft (draft is yes); a bare --publish is yes, and leaves the next word as input while the input is still pending. '
           + '--expert takes no|auto|ask; a bare --expert, at the end or before another option, is auto. '
-          + 'Words after the primary input come back in unclassified: they belong to the user\'s feedback, which never goes through this tool.',
+          + 'Words after the primary input come back in unclassified: they belong to the user\'s feedback, which never goes through this tool. '
+          + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
         'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unclassified} (exit 0) or {ok:false, message} (exit 1). '
           + 'publish and expert are null when the flag is absent. Usage errors exit 2.',
       ],
@@ -68,7 +69,8 @@ const USAGE = {
       usage: [`${IM} direct-build -- <arguments...>`],
       notes: [
         'Takes --expert no|auto|ask (bare: auto, at the end or before another option) and exactly one --document-file and one --document-hash out of the '
-          + '/sai-direct-build arguments; anything else is refused. It does not verify the document.',
+          + '/sai-direct-build arguments; anything else is refused. It does not verify the document. '
+          + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
         'Prints {ok:true, document_file, hash, expert} (exit 0) or {ok:false, message} (exit 1).',
       ],
       examples: [`${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --expert ask`],
@@ -164,6 +166,12 @@ function walk(tokens, { command, publish = null, expert = false, parentBranch = 
   return found;
 }
 
+/** Refuses the retired `Ready to Propose` block flags before any other classification. */
+function refuseRetiredBlock(tokens, command) {
+  const retired = tokens.some(token => ['--block-file', '--block-hash'].some(flag => token === flag || attached(token, flag) !== null));
+  if (retired) refuse(`Cannot start /sai-${command}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`);
+}
+
 function documentName(text) {
   const { name, violations } = changeDocument.readChangeName(text);
   if (name) return name;
@@ -172,6 +180,7 @@ function documentName(text) {
 }
 
 function parsePlan(tokens, { pasted, changeNames }) {
+  refuseRetiredBlock(tokens, 'plan');
   const pendingInput = found => !pasted && found.words.length === 0 && !(found.documentFile.length && found.documentHash.length);
   const found = walk(tokens, { command: 'plan', publish: PUBLISH.plan, expert: true, documentFlags: true, pending: pendingInput });
   const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert };
@@ -239,6 +248,7 @@ function parseBuild(tokens, cwd) {
 const DIRECT_BUILD_REFERENCE = 'Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).';
 
 function parseDirectBuild(tokens) {
+  refuseRetiredBlock(tokens, 'direct-build');
   const found = walk(tokens, { command: 'direct-build', expert: true, documentFlags: true, pending: () => false });
   if (found.words.length || found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) {
     refuse(DIRECT_BUILD_REFERENCE);

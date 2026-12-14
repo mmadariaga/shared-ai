@@ -275,7 +275,7 @@ function parseRequest(text) {
 
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
       : { status: 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;

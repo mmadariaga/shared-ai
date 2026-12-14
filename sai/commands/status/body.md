@@ -3,7 +3,7 @@
 Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 
-**Chat language.** Before the first explanatory message or worker dispatch, Fetch `@sai/policies/chat-language.md` and apply it, resolving `project-settings.js` per `@sai/policies/tool-resolution.md` § `sai/tools/*.js` copies.
+**Chat language.** Before the first explanatory message or worker dispatch, Fetch `@sai/policies/chat-language.md` and apply it.
 
 When a run stops on an error or an unexpected condition, Fetch? `@sai/policies/obstacle-escalation.md` and close the stop with its § Escalate to the user.
 
@@ -15,8 +15,7 @@ Fetch `@sai/policies/remember.md`
 
 `sai-status` is a read-only panel: it runs in the main session, creates or
 changes nothing, and delegates all rendering to `status.js`. Resolve its path
-per `@sai/policies/tool-resolution.md` § `sai/tools/*.js` copies, substituting
-`status.js`.
+per `@sai/policies/tool-resolution.md`, substituting `status.js`.
 
 - **Panel mode** — once the change name is resolved (from `arguments_value` or
   by the status picker), run

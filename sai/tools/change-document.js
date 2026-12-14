@@ -2409,6 +2409,7 @@ module.exports = {
   flagDocument,
   hashDocument,
   isRetiredBlockFormat,
+  RETIRED_FORMAT_DETAIL,
   documentShape,
   verifyDocumentFile,
   watchPaths,

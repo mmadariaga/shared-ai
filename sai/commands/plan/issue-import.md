@@ -8,7 +8,7 @@ Otherwise report the refusal and stop.
 
 ## Import
 
-Resolve `sai/tools/issue-import.js` per `@sai/policies/tool-resolution.md` and run `node <issue-import-path> plan --reference '<url>' --harness <claude|opencode> --cwd <project-root>`. The tool detects the issue, reads it, refuses one that is not ready, composes and verifies the change document in a transfer directory it opens, and prints one JSON object; no model composes or copies the issue text.
+Resolve `sai/tools/issue-import.js` per `tool-resolution.md` and run `node <issue-import-path> plan --reference '<url>' --harness <claude|opencode> --cwd <project-root>`; no model composes or copies the issue text.
 
 Print `display_lines` verbatim, one line each. If the output is unreadable, report the failure and stop.
 

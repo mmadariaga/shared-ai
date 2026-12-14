@@ -216,7 +216,7 @@ function main(argv) {
 // A usage error exits 2; a document that is not eligible or a failed composition (a domain failure) exits 1.
 function cli(argv) {
   const guarded = usageKit.handle(USAGE, argv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples } : { ok: false, error: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples } : { ok: false, error: info.cause, usage: info.usage, examples: info.examples }),
   });
   if (guarded !== null) return guarded;
   let result;
