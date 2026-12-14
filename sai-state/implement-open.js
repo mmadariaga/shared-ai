@@ -118,6 +118,11 @@ function resolveAnswers(args, recorded, readSettings, cwd) {
   return { answers, replacements, questions: questions.filter(field => !answers[field]), warnings: settings.warnings, notices: settings.notices ?? [] };
 }
 
+// A refusal of saved state the inspection cannot verify; the caller names the preserved session file.
+function preservedRefusal(message) {
+  return Object.assign(new Error(message), { preserved: true });
+}
+
 function inspectImplement({ args, identity, record, state, root, readSettings }) {
   const { run, budgets } = state;
   const binding = record?.implementBinding;
@@ -127,18 +132,18 @@ function inspectImplement({ args, identity, record, state, root, readSettings })
   ));
   if (binding || initialized) {
     if (!ownsWorktree(binding?.owner, identity.owner) || !DIGEST.test(binding?.generation) || !DIGEST.test(binding?.invocation)) {
-      throw new Error('The saved Implement run belongs to a different worktree or has no verifiable worktree binding');
+      throw preservedRefusal('The saved Implement run belongs to a different worktree or has no verifiable worktree binding');
     }
   }
   if ((!run.build_owner && (active(run) || run.build_base || run.build_dir)) ||
       (run.build_owner && (!['build', 'deep-review'].includes(run.build_owner) || !SHA.test(run.build_base))) ||
       (run.build_head && !SHA.test(run.build_head))) {
-    throw new Error('The saved Implement run has inconsistent build state');
+    throw preservedRefusal('The saved Implement run has inconsistent build state');
   }
   const marker = binding ? `${binding.generation}\n` : '';
   const buildDir = ownedDir(root, run.build_dir, marker);
   const runDir = ownedDir(root, run.dir, marker);
-  if (active(run) && !runDir) throw new Error('The active Implement run directory is missing');
+  if (active(run) && !runDir) throw preservedRefusal('The active Implement run directory is missing');
   const conflict = Boolean(run.build_owner && run.build_owner !== args.caller);
   let continuity = conflict ? 'conflict' : 'new';
   if (!conflict && run.build_base) {
@@ -389,4 +394,4 @@ function openImplement(context) {
   }
 }
 
-module.exports = { digest, validTarget, gitIdentity, inspectImplement, verifyReportDirectory, discardImplement, openImplement };
+module.exports = { digest, preservedRefusal, validTarget, gitIdentity, inspectImplement, verifyReportDirectory, discardImplement, openImplement };

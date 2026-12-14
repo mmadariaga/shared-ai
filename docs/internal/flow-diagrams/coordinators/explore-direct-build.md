@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 103.3k; with every on-demand file: 244.2k. |
+| Size | Always loaded: 103.3k; with every on-demand file: 244.1k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -196,7 +196,7 @@ correction that would change agreed content) escalates at once. A non-clean end 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.3k; with every on-demand file: 244.2k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.3k; with every on-demand file: 244.1k.
 
 Raw `fetch.js` output:
 
@@ -235,7 +235,7 @@ sai/commands/explore/direct-build-coordinator.md  (23.4k)
   ? sai/commands/explore/direct-build-expert.md  (6.6k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
   ? sai/policies/change-telemetry.md  (15.0k)
-  ? sai/commands/build/publication.md  (5.7k)
+  ? sai/commands/build/publication.md  (5.6k)
   ? sai/policies/implementation-closing-report.md  (4.1k)
   ? sai/policies/autonomy-audit-log.md  (0.9k)
 ```
@@ -278,7 +278,7 @@ flowchart LR
         N30["commands/explore/direct-build-expert.md (6.6k)<br/>Step 6c expert stage"]
         N31["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N32["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N33["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N33["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
         N34["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N35["policies/autonomy-audit-log.md (0.9k)"]
     end

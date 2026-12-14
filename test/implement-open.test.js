@@ -146,12 +146,18 @@ test('inspection does not create even the temp root, quarantine corrupt state, o
   assert.equal(fs.existsSync(path.dirname(f.root)), false);
   assert.equal(f.run(['spawn', '--key', `implement-${f.name}`]).id, absent.id);
   f.emit(absent.id, 'expert_answer', ['--set', 'value=auto']);
+  const file = f.storeFile(absent.id);
+  const legacyBytes = fs.readFileSync(file, 'utf8');
   const legacy = f.inspect('build', [], { code: 1 });
   assert.match(legacy.detail, /no verifiable worktree binding/);
-  const file = f.storeFile(absent.id);
+  assert.ok(legacy.detail.includes(`Preserved session file: ${file}.`), legacy.detail);
+  assert.match(legacy.detail, /move or delete that file and rerun/);
+  assert.equal(fs.readFileSync(file, 'utf8'), legacyBytes);
   for (const invalid of ['{broken', '{}', '{"stateVersion":"2.0.0","stateByMachine":{"implement-run@1":null}}']) {
     fs.writeFileSync(file, invalid);
-    assert.equal(f.inspect('build', [], { code: 1 }).ok, false);
+    const corrupt = f.inspect('build', [], { code: 1 });
+    assert.equal(corrupt.ok, false);
+    assert.ok(corrupt.detail.includes(`Preserved session file: ${file}.`), corrupt.detail);
     assert.equal(fs.readFileSync(file, 'utf8'), invalid);
     assert.deepEqual(fs.readdirSync(path.dirname(file)), [path.basename(file)]);
   }
