@@ -33,6 +33,10 @@ function handleEvent(ctx, current, sig) {
     case 'build_head':
     case 'review_base': {
       if (typeof sig.commit !== 'string' || !COMMIT.test(sig.commit)) return ctx.reject('commit must be a full hexadecimal commit id');
+      // The review base is immutable until build_reset: a same-value replay succeeds, another value is refused.
+      if (sig.kind === 'review_base' && current.review_base && current.review_base !== sig.commit) {
+        return ctx.reject('review_base is already recorded with another commit; build_reset clears it');
+      }
       current[sig.kind] = sig.commit;
       return ctx.outcome(current);
     }
@@ -91,7 +95,7 @@ module.exports = createRunMachine({
       ['build_base {commit}', 'the commit the /sai-build or /sai-deep-review run started from (a full 40- or 64-hex commit id)'],
       ['build_head {commit}', 'the last temporary commit of that run (a full commit id)'],
       ['build_dir {dir}', 'that run\'s own directory (its dirty baseline)'],
-      ['review_base {commit}', 'the build_head of /sai-build when its expert stage first opened (a full commit id): the base of its review stage, kept until build_reset'],
+      ['review_base {commit}', 'the build_head of /sai-build when its expert stage first opened (a full commit id): the base of its review stage, kept until build_reset: a repeat of the same commit succeeds and another commit is rejected'],
       ['build_reset {}', 'drops build_base, build_head, build_dir, build_owner, expert_checkpoint, and review_base, after the final commit or when a build starts over'],
     ].concat(WORKER_HELP.events),
     warnings: WORKER_HELP.warnings,

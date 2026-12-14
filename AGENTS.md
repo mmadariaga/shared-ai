@@ -69,6 +69,7 @@ docs/
 ├── commands/<name>.md           one page per command
 ├── review-triage.md             review scope, audits, findings and exclusions
 ├── project-settings.md          .sai/settings.jsonc keys
+├── change-telemetry.md          what each telemetry.md figure means
 ├── models.md                    model defaults, presets, customization
 ├── tool-capabilities.md         capability profiles and effective access
 ├── doctor.md                    install diagnosis, recovery, temp paths

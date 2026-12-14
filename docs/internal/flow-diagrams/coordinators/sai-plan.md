@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 60.6k; with every on-demand file: 204.2k. |
+| Size | Always loaded: 60.6k; with every on-demand file: 194.0k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -166,12 +166,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 60.6k; with every on-demand file: 204.2k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 60.6k; with every on-demand file: 194.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 3 skills, 0 unresolved, 204.2k chars
+graph: 1 entries, 31 nodes, 26 conditional, 3 skills, 0 unresolved, 194.0k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.7k)
@@ -204,7 +204,7 @@ sai/commands/plan/coordinator.md  (6.8k)
     ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
     ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
   ? sai/commands/plan/stage.md  (4.2k)
-  ? sai/policies/change-telemetry.md  (15.0k)
+  ? sai/policies/change-telemetry.md  (4.8k)
   ? sai/commands/plan/publication.md  (3.0k)
 ```
 
@@ -245,7 +245,7 @@ flowchart LR
         N29["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N30["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
         N31["commands/plan/stage.md (4.2k)<br/>expert and final Plan commit"]
-        N32["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N32["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
         N33["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
     end
     N0 --> N1

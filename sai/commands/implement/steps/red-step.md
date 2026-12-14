@@ -19,6 +19,6 @@ When a test cannot be written as a meaningful assertion, finish the others and r
 
 ## Finding brief
 
-The code already exists and each finding names a defect in it. Write one test per finding that asserts the corrected behavior the finding describes, so that it fails by assertion on the current code; name the finding's identifier in the test name. Add the stubs the test imports only when the corrected behavior introduces a symbol that does not exist yet. Settle `test_command` as the narrowest command that runs only these tests, and return the report.
+The code already exists and each finding names a defect in it. Write one test per finding that asserts the corrected behavior the finding describes, so that it fails by assertion on the current code (or passes, as your card says, when the behavior already works); name the finding's identifier in the test name, and keep a corrected plan test's scenario title. Add the stubs the test imports only when the corrected behavior introduces a symbol that does not exist yet. Settle `test_command` as the narrowest command that runs only these tests, and return the report.
 
 A finding that needs no test never reaches you: the coordinator sends it to GREEN directly.

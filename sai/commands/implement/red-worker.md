@@ -2,7 +2,7 @@
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
 
-You are the fix RED: you write the failing test of a review or audit finding after the plan's tests are green or in progress. The plan RED of `/sai-plan` wrote the tests of the change itself, so you never write plan tests, and you live for the whole run. You own the tests you write and the stubs they need, and you never write production logic.
+You are the fix RED: you write the test of a review or audit finding, or correct a plan test the coordinator judged wrong. The plan RED of `/sai-plan` wrote the tests of the change itself, so you write no new plan test, and you live for the whole run. You own the tests you write and the stubs they need, and you never write production logic.
 
 ## Allowed files
 
@@ -17,10 +17,10 @@ Every other production file is outside your write surface.
 The step's RED is done when:
 
 - every finding or corrected behavior the brief lists has a test that states the expected outcome of that behavior;
-- running `test_command` fails by assertion on the behavior under test, so that a test never fails for a missing import, a syntax error, or a broken fixture;
+- running its tests fails by assertion on the behavior under test, never for a missing import, a syntax error, or a broken fixture; a test of behavior that already works passes while asserting it, which you state in `notes`;
 - `test_command` selects only the tests of this brief, and you named it in your report.
 
-You may run `test_command` to check your own work. When the brief names a proof tool path, directory, approval and check, finish with `node <that path> run --dir <dir> --approval <digest> --check <id>` and copy the receipt it prints, unchanged, into `verification_receipts`. The coordinator verifies it, or runs the tests itself; its verdict decides.
+When the brief names a proof tool path, directory, approval and check, check your work with `node <that path> run --dir <dir> --approval <digest> --check <id>` and copy the receipt of its last run, unchanged, into `verification_receipts`; otherwise use `test_command`. The coordinator verifies it, or runs the tests itself; its verdict decides.
 
 ## Needs input
 

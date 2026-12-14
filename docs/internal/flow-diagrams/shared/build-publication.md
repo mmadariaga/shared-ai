@@ -36,9 +36,10 @@ flowchart TD
         D1 -->|"unresolved provider, ambiguous remote,<br/>detached HEAD, no access"| SKIP["Skip, name the missing fact"]
         D1 --> D2>"2. Request content<br/>title, description (+ ## Pending findings),<br/>ratings, query with closing_change / closing_line, push-query"]
         D2 -->|"multiple matching requests"| SKIP
-        D2 --> D3>"3. Push and publish<br/>push --unattended → prepare → publish --unattended"]
+        D2 --> D3>"🔗 3. Push and publish, sequenced by to-pr<br/>push --unattended → prepare → publish --unattended"]
         D3 -->|"refusal: default-branch, detached-head,<br/>not-published, request-merged, request-closed"| SKIP
-        D3 -->|"uncertain / partial_failure"| REC>"recover once (read-only)"]
+        D3 -->|"push uncertain or failed"| SKIP
+        D3 -->|"publish uncertain / partial_failure"| REC>"🔗 recover once with the receipt (read-only), per to-pr"]
         D3 --> D4{"4. Request state<br/>publish_pr_as_draft readback"}
         REC --> D4
         D4 -->|"ready failed"| DRAFT["Request stays a draft, reason reported"]
