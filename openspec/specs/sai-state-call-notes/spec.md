@@ -7,7 +7,7 @@ TBD - created by archiving change transfer-call-notes. Update Purpose after arch
 ## Requirements
 
 ### Requirement: Every sai-state verb accepts a display-only note
-`bin/sai-state.js` SHALL accept an optional `--note <text>` value flag on every verb (`spawn`, `emit`, `reset`, `block`, and `close`) and on every live form of `emit`: the flag form (`--set`, `--add`, `--set-path`), `--input-file`, `--progress`, and `--document-file` with `--amend`. The verb handler SHALL never read the note, so it changes no event, report reference, machine state, session state, JSON response, or exit code.
+`bin/sai-state.js` SHALL accept an optional `--note <text>` value flag on every verb, including `spawn`, `emit`, `reset`, `block`, `close`, `plan-open`, `plan-close`, `implement-inspect`, `implement-discard`, and `build-open`, and on every live form of `emit`: the flag form (`--set`, `--add`, `--set-path`), `--input-file`, `--progress`, and `--document-file` with `--amend`. The verb handler SHALL never read the note, so it changes no event, report reference, machine state, session state, JSON response, or exit code.
 
 #### Scenario: A noted emit advances the machine exactly as before
 - **WHEN** `sai-state emit` runs with a note and a valid event

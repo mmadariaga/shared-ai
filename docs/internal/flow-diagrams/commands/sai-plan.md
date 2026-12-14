@@ -95,8 +95,8 @@ flowchart TD
     V[["🔗 spec/coordinator.md (5.4k) Start: validate the document before dispatch"]]
     V --> ER
     subgraph ANS["plan/coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.2k) § The answer"]
-        ER -.-> PUB[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer<br/>Publish draft plan / Do not publish"]]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.3k) § The answer"]
+        ER -.-> PUB[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed<br/>Publish draft plan / Do not publish"]]
         PUB --> REC[("Record resolved answer in plan-run@1")]
     end
     REC --> SEG[["plan coordinator<br/>§ Segments → § Plan stage → § Close (its section 3)"]]
@@ -119,7 +119,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 154.0k; with every on-demand file: 154.0k.
+**Prompts:** Always loaded: 154.1k; with every on-demand file: 154.1k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -161,7 +161,7 @@ sequenceDiagram
         C->>D: Integrated validation after applicable write-back
         D-->>C: Final proof, then dispose Design and RED at Design close
     else Expert auto or ask
-        Note over C: auto or ask: policies/expert.md (10.2k), bindings/expert-worker.md (2.6k)
+        Note over C: auto or ask: policies/expert.md (10.3k), bindings/expert-worker.md (2.6k)
         C->>C: Dispose RED at Design close, then T1 if needed
         C->>X: Review whole plan, then use allowed delta from T1
         X-->>C: Corrections and proof
@@ -225,11 +225,11 @@ commands/sai-plan.md  (0.7k)
     ? sai/commands/plan/issue-import.md  (2.9k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
       ? [skill] safe-operations
-    ? sai/policies/expert.md  (10.2k)
+    ? sai/policies/expert.md  (10.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.0k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
-    ? sai/policies/publication-answer.md  (3.0k)
+    ? sai/policies/publication-answer.md  (2.9k)
     ? sai/commands/spec/coordinator.md  (5.4k)
       ? sai/policies/remember.md  (2.8k)
         ? [skill] token-efficient-languages
@@ -268,11 +268,11 @@ flowchart LR
         N11["commands/plan/issue-import.md (2.9k)<br/>issue URL import"]
         N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N13["🔗 safe-operations skill"]
-        N14["policies/expert.md (10.2k)<br/>expert checkpoint"]
+        N14["policies/expert.md (10.3k)<br/>expert checkpoint"]
         N15["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N16["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N18["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+        N18["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N19["🔗 commands/spec/coordinator.md (5.4k)<br/>spec segment"]
         N20["policies/remember.md (2.8k)<br/>standing session rules"]
         N21["🔗 token-efficient-languages skill"]
@@ -308,7 +308,7 @@ flowchart LR
     N14 --> N15
     N15 --> N16
     N15 -.->|"route query answers opencode"| N17
-    N2 -.->|"before resolving the publication answer"| N18
+    N2 -.->|"when publication choice or target needs it"| N18
     N2 -.->|"spec segment runs"| N19
     N19 --> N20
     N20 --> N21

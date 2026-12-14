@@ -174,9 +174,10 @@ function machineLookupError(machineId) {
 // Sessions live in the SAI temp root of the harness this copy is installed
 // under (`temp-root.js` resolves and checks it); a source checkout counts as
 // Claude Code.
-function sessionDir() {
+function sessionDir({ create = true } = {}) {
   const tempRoot = loadTempRoot();
-  return path.join(tempRoot.resolveTempRoot(tempRoot.harnessFromInstalledPath(__filename)), 'sai-state');
+  const root = tempRoot.resolveTempRoot(tempRoot.harnessFromInstalledPath(__filename), { create });
+  return root ? path.join(root, 'sai-state') : null;
 }
 
 const EMIT_STDIN_FORM = "node <tool-path> emit <id> <machineId> --input-file <path> (event JSON in the input file; stdin `-` is still accepted)";
@@ -262,6 +263,41 @@ class StoreConflictError extends Error {
   }
 }
 
+// Mutating shared Implement operations hold a claim across worktree effects
+// and the store commit. A dead process's claim does not block retry. Separate
+// claim files mean one process never has to remove another process's lock.
+const claimed = new Set();
+function withSessionClaim(id, action) {
+  if (claimed.has(id)) return action();
+  ensureSessionDir();
+  const directory = sessionDir();
+  const prefix = `${id}.claim-`;
+  const filename = `${prefix}${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+  const claim = path.join(directory, filename);
+  fs.writeFileSync(claim, '', { flag: 'wx', mode: 0o600 });
+  try {
+    for (const name of fs.readdirSync(directory)) {
+      if (!name.startsWith(prefix) || name === filename) continue;
+      const owner = /^([1-9]\d*)-[0-9a-f]{12}$/.exec(name.slice(prefix.length));
+      const pid = owner && Number(owner[1]);
+      if (!Number.isSafeInteger(pid)) throw new StoreConflictError('Invalid session claim');
+      if (pid === process.pid) continue; // An earlier process reused this pid.
+      try { process.kill(pid, 0); } catch (error) {
+        if (error.code === 'ESRCH') continue;
+        throw error;
+      }
+      throw new StoreConflictError('Another process is changing this session');
+    }
+    claimed.add(id);
+    return action();
+  } finally {
+    claimed.delete(id);
+    // A stranded claim is ignored after this process exits. Its removal must
+    // not turn a committed state write into an apparent failure.
+    try { fs.unlinkSync(claim); } catch {}
+  }
+}
+
 // The revision counter of a session record: the integer every write raises, `0`
 // for an absent record and for a file written before the counter existed.
 function revisionOf(record) {
@@ -280,11 +316,13 @@ function peekRevision(id) {
 }
 
 // Writes the session record as revision `expectedRevision + 1`, where
-// `expectedRevision` is the revision this verb read at its start. The file's
-// revision is read again just before the rename and a difference raises
-// `StoreConflictError` with nothing replaced. The window between that read and
-// the rename is accepted: the check detects a crossed write, it does not lock.
+// `expectedRevision` is the revision this verb read at its start. Check it
+// under the claim just before replacing the file.
 function writeSessionFile(id, record, expectedRevision) {
+  return withSessionClaim(id, () => writeClaimedSessionFile(id, record, expectedRevision));
+}
+
+function writeClaimedSessionFile(id, record, expectedRevision) {
   if (corruption && corruption.file === null) {
     throw new Error('the unparseable session file could not be set aside, so it is not overwritten');
   }
@@ -300,6 +338,7 @@ function writeSessionFile(id, record, expectedRevision) {
       throw new StoreConflictError('the session file is at revision ' + onDisk + ', this verb read revision ' + expectedRevision);
     }
     fs.renameSync(tmp, target);
+    return written;
   } catch (err) {
     try { fs.unlinkSync(tmp); } catch (e) {}
     throw err;
@@ -322,15 +361,20 @@ function setAsideCorruptFile(id) {
   }
 }
 
-function readSessionRecord(id, { strict = false } = {}) {
+function readSessionRecord(id, { strict = false, create = true } = {}) {
   let raw = null;
   try {
-    const file = sessionFile(id);
+    if (!isSessionId(id)) throw new SessionIdError(id);
+    const directory = sessionDir({ create });
+    if (!directory) return { record: null, warnings: null };
+    const file = path.join(directory, `${id}.json`);
     if (strict) {
-      const directory = fs.lstatSync(path.dirname(file), { throwIfNoEntry: false });
-      if (directory && !directory.isDirectory()) throw new Error('The saved session directory is not a plain directory');
+      const entryDir = fs.lstatSync(directory, { throwIfNoEntry: false });
+      if (entryDir && (!entryDir.isDirectory() || fs.realpathSync(directory) !== directory)) {
+        throw new Error('The saved session directory is not a plain directory');
+      }
       const entry = fs.lstatSync(file, { throwIfNoEntry: false });
-      if (entry && !entry.isFile()) throw new Error('The saved session is not a regular file');
+      if (entry && (!entry.isFile() || entry.nlink !== 1)) throw new Error('The saved session is not a regular file');
     }
     raw = fs.readFileSync(file, 'utf8');
   } catch (err) {
@@ -524,8 +568,8 @@ function persistMachineOutcome(id, record, machineId, nextState, eventId, wire, 
       lastOutcome: previous.lastOutcome === undefined ? null : previous.lastOutcome,
     };
   }
-  writeSessionFile(id, merged, revisionOf(record));
-  return { mergedState, mergedWire, newRev };
+  const saved = writeSessionFile(id, merged, revisionOf(record));
+  return { mergedState, mergedWire, newRev, saved };
 }
 
 // Flags that never take a value, so a following `-` stays positional.
@@ -1322,6 +1366,158 @@ function commandBlock(id, name, exportFile, harness) {
   process.exitCode = 0;
 }
 
+function implementInput(verb, args, readInput = file => loadInputReader().readInputFile(file)) {
+  const { caller, phase, expert, publication } = args;
+  const source = args['publication-source'];
+  const token = args.inspection || args.generation;
+  if (token && !/^[0-9a-f]{64}$/.test(token)) throw new Error('Expected the held inspection token or generation');
+  if (verb === 'implement-inspect' && args.generation && (expert || publication)) {
+    throw new Error('A generation check takes no answer flags');
+  }
+  if (verb !== 'build-open') {
+    if (caller === 'deep-review' && (expert || publication)) throw new Error('Deep Review resolves its own answers');
+    return {};
+  }
+  const build = caller === 'build';
+  const fix = phase === 'fix';
+  if (build !== (phase === 'build') || (fix ? !args.generation || args.inspection : !args.inspection || args.generation)) {
+    throw new Error('Use Build or Deep Review prepare with the inspection token; use Deep Review fix with the prepared generation');
+  }
+  if (build ? !publication || !source : publication || source) {
+    throw new Error('Only Build opening takes a publication value and source');
+  }
+  const file = args['input-file'];
+  let structured = {};
+  const field = fix ? 'reports' : 'authorized_target';
+  if (file) {
+    try { structured = parseEventText(readInput(file)); } catch (error) {
+      throw new Error(`Cannot read Build opening input ${file}: ${error.message}`);
+    }
+    if (!structured || typeof structured !== 'object' || Object.keys(structured).length !== 1 || !Object.hasOwn(structured, field)) {
+      throw new Error(`Expected ${file} to hold an object containing only ${field}`);
+    }
+  }
+  const target = build ? structured.authorized_target ?? null : null;
+  const { validTarget } = require('../sai-state/implement-open.js');
+  if (file && !fix && (!build || !validTarget(target) || source !== 'fresh' || !['yes', 'draft'].includes(publication))) {
+    throw new Error('A target must be exact evidence for a fresh positive publication answer');
+  }
+  const reports = fix ? structured.reports : [];
+  const allowed = ['review', 'security', 'performance', 'accessibility']
+    .map(report => `openspec/changes/${args.name}/${report}.md`);
+  if (!Array.isArray(reports) || (fix && !reports.includes(allowed[0])) ||
+      reports.some(report => !allowed.includes(report)) || new Set(reports).size !== reports.length) {
+    throw new Error('Only Deep Review fix takes a JSON array of unique, scoped report paths');
+  }
+  return { expert, publication, publicationSource: source, target, reports };
+}
+
+function commandImplement(verb, args) {
+  const api = require('../sai-state/implement-open.js');
+  const detectorPath = DETECTOR_CANDIDATES.find(candidate => fs.existsSync(candidate));
+  if (!detectorPath) throw new Error('sai-state could not load change-document.js; tried: ' + DETECTOR_CANDIDATES.join(', '));
+  const tool = file => require(path.join(path.dirname(detectorPath), file));
+  const tempRoot = loadTempRoot();
+  let input;
+  try {
+    if (!require(detectorPath).isChangeName(args.name)) throw new Error('Expected a kebab-case change name');
+    if (tempRoot.harnessFromInstalledPath(__filename) !== args.harness) throw new Error('--harness must match this CLI layout');
+    input = implementInput(verb, args);
+  } catch (error) {
+    usageFailure(verb, `${verb}: ${error.message}`);
+    process.exitCode = 2;
+    return;
+  }
+  try {
+    const id = deriveUuidFromKey(`implement-${args.name}`);
+    if (args.id && args.id !== id) throw new StoreConflictError('The held id does not match the change');
+    const machine = registry.get('implement-run@1');
+    const root = tempRoot.resolveTempRoot(args.harness, { create: false });
+    const readSettings = options => {
+      try { return tool('project-settings.js').readSettings(options); } catch (error) {
+        return { values: {}, warnings: [error.message] };
+      }
+    };
+    const identity = api.gitIdentity(args.cwd);
+    const load = () => readSessionRecord(id, { strict: true, create: false }).record;
+    const tokenFor = record => api.digest(JSON.stringify([id, identity, record]));
+
+    function inspect(record, resolve) {
+      const machines = stateByMachineMap(record);
+      const entry = machines[machine.machineId];
+      if ((record && (record.stateByMachine !== machines || record.stateVersion !== STATE_VERSION)) ||
+          (Object.hasOwn(machines, machine.machineId) &&
+            (!['idle', 'running', 'escalated', 'completed', 'stopped'].includes(entry?.state?.stage) ||
+             Object.entries(machine.initialState).some(([field, initial]) => {
+               const value = entry.state[field];
+               if (value === undefined) return false;
+               if (Array.isArray(initial)) return !Array.isArray(value) || value.some(item => typeof item !== 'string');
+               return typeof initial === 'string' && typeof value !== 'string';
+             })))) {
+        throw new Error('The saved Implement state is unreadable; its file was left in place');
+      }
+      const state = machine.project(entry ? entry.state : machine.initialState);
+      const inspected = api.inspectImplement({ args, identity, record, state, root, readSettings: resolve ? readSettings : null });
+      if (args.generation && (inspected.result.generation !== args.generation ||
+        inspected.result.run.build_owner !== args.caller || record.implementBinding.branch !== identity.branch)) {
+        throw new StoreConflictError('The held run generation, owner, or branch changed');
+      }
+      if (verb === 'implement-inspect' && args.generation) {
+        api.verifyReportDirectory(inspected, root, tool('transfer.js'));
+      }
+      return { state, inspected };
+    }
+
+    const initial = load();
+    const inspection = tokenFor(initial);
+    if (args.inspection && args.inspection !== inspection) throw new StoreConflictError('The inspected session or Git checkout changed');
+    const { state, inspected } = inspect(initial, verb === 'implement-inspect' && !args.generation);
+    if (verb === 'implement-inspect') {
+      writeResponse({ ok: true, id, inspection, ...inspected.result });
+      process.exitCode = 0;
+      return;
+    }
+    const payload = withSessionClaim(id, () => {
+      function assertCurrent() {
+        const now = api.gitIdentity(args.cwd);
+        if (JSON.stringify(now) !== JSON.stringify(identity) || tokenFor(load()) !== inspection) {
+          throw new StoreConflictError('The inspected session or Git checkout changed');
+        }
+      }
+      assertCurrent();
+      const context = {
+        args, input, machine, root: tempRoot.resolveTempRoot(args.harness, { create: false }),
+        identity, state, inspected, record: initial, tempRoot, transfer: tool('transfer.js'),
+        runRestore: tool('test-select.js').runRestore, assertCurrent,
+        commit(nextState, binding, { resetSteps }) {
+          assertCurrent();
+          const current = resetSteps ? recordWithResets(initial, ['red-steps@1', 'green-steps@1']
+            .map(key => ({ key, mod: registry.get(key) }))) : initial;
+          const next = machine.project(nextState);
+          return persistMachineOutcome(id, current, machine.machineId, nextState, '', {
+            stage: next.run.status, next: next.next, run: next.run, budgets: next.budgets,
+          }, { implementBinding: binding }).saved;
+        },
+      };
+      if (verb === 'implement-discard') {
+        const retired = api.discardImplement(context);
+        return {
+          ...inspect(retired.saved, true).inspected.result, inspection: tokenFor(retired.saved),
+          unsquashed: retired.commits, cleanup_warnings: retired.warnings,
+        };
+      }
+      const { saved, ...opening } = api.openImplement(context);
+      const next = machine.project(stateByMachineMap(saved)[machine.machineId].state);
+      return { ...opening, generation: saved.implementBinding.invocation, run: next.run, budgets: next.budgets };
+    });
+    writeResponse({ ok: true, id, ...payload });
+    process.exitCode = 0;
+  } catch (error) {
+    writeResponse({ ok: false, error: error.code === 'STORE_CONFLICT' ? error.code : 'IMPLEMENT_START_FAILED', detail: error.message });
+    process.exitCode = 1;
+  }
+}
+
 function commandPlanOpen({ name, harness, cwd }) {
   try {
     // Both layouts put the transfer API beside the document tool.
@@ -1439,10 +1635,12 @@ function commandPlanClose({ name, harness, cwd, 'run-dir': runDir, outcome }) {
         return targets.map(target => target.key);
       },
       closeSession() {
-        if (peekRevision(id) !== revision) throw new StoreConflictError('The session changed during Plan closing');
-        fs.unlinkSync(sessionFile(id));
-        sessions.delete(id);
-        return true;
+        return withSessionClaim(id, () => {
+          if (peekRevision(id) !== revision) throw new StoreConflictError('The session changed during Plan closing');
+          fs.unlinkSync(sessionFile(id));
+          sessions.delete(id);
+          return true;
+        });
       },
     });
     writeResponse({ ok: true, id, ...closed });
@@ -1527,7 +1725,7 @@ function commandClose(id) {
 
   const target = sessionFile(id);
   try {
-    fs.unlinkSync(target);
+    if (fs.existsSync(target)) withSessionClaim(id, () => fs.unlinkSync(target));
   } catch (err) {
     if (err.code !== 'ENOENT') {
       process.stderr.write('close failed: ' + err.message + '\n');
@@ -1551,6 +1749,19 @@ const EMIT_SOURCES = { '--note': { once: true }, '--input-file': { once: true },
   '--document-file': true, '--verdicts-file': true, '--amend': { once: true }, '--change-verdicts-file': { once: true },
   '--ready-to-propose': true, '--block-file': true };
 
+const IMPLEMENT_REQUIRED = ['--name', '--harness', '--cwd', '--caller'];
+const IMPLEMENT_ARGS = '--name <change-name> --harness <claude|opencode> --cwd <project-root> --caller <build|deep-review>';
+const IMPLEMENT_FLAGS = {
+  '--note': { once: true }, '--name': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] },
+  '--cwd': { once: true }, '--caller': { once: true, values: ['build', 'deep-review'] },
+};
+const IMPLEMENT_ANSWERS = {
+  '--publication': { once: true, values: ['yes', 'no', 'draft'] }, '--expert': { once: true, values: ['no', 'auto', 'ask'] },
+};
+const EXAMPLE_INSPECTION = 'a'.repeat(64);
+const BUILD_AUTHORIZATION_EXAMPLE = `${SS} build-open --note "open with held publication target" --name my-change --harness claude --cwd . --caller build --id ${EXAMPLE_SESSION_ID} --phase build --inspection ${EXAMPLE_INSPECTION} --expert no --publication draft --publication-source fresh --input-file authorization.json`;
+const REVIEW_FIX_EXAMPLE = `${SS} build-open --note "open scoped fixes" --name my-change --harness opencode --cwd . --caller deep-review --id ${EXAMPLE_SESSION_ID} --phase fix --generation ${EXAMPLE_INSPECTION} --expert auto --input-file reports.json`;
+
 const USAGE = {
   notes: [
     'Run --help <machineId> (for example --help explore-idea@1) for a machine\'s intents, events, and rejections.',
@@ -1563,6 +1774,47 @@ const USAGE = {
     '  state; its response carries warnings [SESSION_FILE_CORRUPT] and corrupt_file.',
   ],
   subcommands: {
+    'implement-inspect': {
+      usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--generation <held-generation>]`],
+      notes: ['Read-only. Returns the stable implement-{name} id, inspection token, run, budgets, generation and continuity (new, retry, start-over or conflict). An absent session gives the initial view; invalid or foreign state is left in place.',
+        'Build only: forward parsed answer flags when present. For a non-conflict it returns answers keyed by publication/expert with value and source (flag, recorded or setting; setting includes key), questions in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
+        'Use --generation without answer flags to verify the held run on resumption; this skips answer resolution.', NOTE_FLAG],
+      examples: [`${SS} implement-inspect --note "inspect build ownership" --name my-change --harness claude --cwd . --caller build --publication no`],
+      flags: { ...IMPLEMENT_FLAGS, ...IMPLEMENT_ANSWERS, '--generation': { once: true } },
+      required: IMPLEMENT_REQUIRED, positionals: { max: 0 },
+    },
+    'implement-discard': {
+      usage: [`${SS} implement-discard [--note <text>] ${IMPLEMENT_ARGS} --id <held-id> --inspection <held-inspection> --confirm discard [--publication <yes|no|draft>] [--expert <no|auto|ask>]`],
+      notes: ['Only after explicit native discard consent. Restores swaps and retires the inspected conflict before removing verified owned resources. Does not change branch history.',
+        'On success reuse the returned inspection and answers as for implement-inspect. Report unsquashed and cleanup_warnings. A restore failure names the record and stops retirement.', NOTE_FLAG],
+      examples: [`${SS} implement-discard --note "retire the conflicting build" --name my-change --harness claude --cwd . --caller deep-review --id ${EXAMPLE_SESSION_ID} --inspection ${EXAMPLE_INSPECTION} --confirm discard`],
+      flags: { ...IMPLEMENT_FLAGS, ...IMPLEMENT_ANSWERS, '--id': { once: true }, '--inspection': { once: true }, '--confirm': { once: true, values: ['discard'] } },
+      required: [...IMPLEMENT_REQUIRED, '--id', '--inspection', '--confirm'], positionals: { max: 0 },
+    },
+    'build-open': {
+      usage: [`${SS} build-open [--note <text>] ${IMPLEMENT_ARGS} --id <held-id> --phase <build|prepare|fix> --expert <no|auto|ask> [--inspection <held-inspection>] [--generation <held-generation>] [--publication <yes|no|draft|skip> --publication-source <fresh|recorded>] [--input-file <path>]`],
+      notes: ['Build uses phase build and the held inspection, with its settled publication and expert choices. skip leaves publication unrecorded (unreadable or detached HEAD with publication pending). A recorded answer can only reuse saved evidence. For a fresh positive choice with evidence, the input file contains only {"authorized_target": <held object from to-pr.js authorization-target>}.',
+        'Deep Review uses phase prepare with the held inspection to bind its ownership and base before review commits; no input file. Phase fix takes that prepared generation and an input file like {"reports":["openspec/changes/my-change/review.md"]}; include the review and any other scoped report paths, relative to the project root. Neither phase takes publication.',
+        'Success returns id, generation, run (including both directory references), budgets, continuity, mode (fresh or recovered), report_dir, authorized_target and unsquashed. Stop before dispatch on failure; no partial opening becomes ready.', NOTE_FLAG],
+      examples: [`${SS} build-open --note "open build and implementation" --name my-change --harness claude --cwd . --caller build --id ${EXAMPLE_SESSION_ID} --phase build --inspection ${EXAMPLE_INSPECTION} --expert no --publication no --publication-source fresh`,
+        BUILD_AUTHORIZATION_EXAMPLE,
+        `${SS} build-open --note "bind the review run" --name my-change --harness opencode --cwd . --caller deep-review --id ${EXAMPLE_SESSION_ID} --phase prepare --inspection ${EXAMPLE_INSPECTION} --expert auto`,
+        REVIEW_FIX_EXAMPLE],
+      content: [
+        { invocation: BUILD_AUTHORIZATION_EXAMPLE, text: JSON.stringify({ authorized_target: {
+          provider: 'github', host: 'github.com', repository_id: 42, source: 'topic', base: 'main', remote: 'origin',
+          push_url: 'git@github.com:example/repo.git',
+        } }, null, 2) },
+        { invocation: REVIEW_FIX_EXAMPLE, text: JSON.stringify({ reports: ['openspec/changes/my-change/review.md'] }, null, 2) },
+      ],
+      flags: {
+        ...IMPLEMENT_FLAGS, ...IMPLEMENT_ANSWERS, '--id': { once: true }, '--inspection': { once: true }, '--generation': { once: true },
+        '--phase': { once: true, values: ['build', 'prepare', 'fix'] }, '--input-file': { once: true },
+        '--publication': { once: true, values: ['yes', 'no', 'draft', 'skip'] },
+        '--publication-source': { once: true, values: ['fresh', 'recorded'] },
+      },
+      required: [...IMPLEMENT_REQUIRED, '--id', '--phase', '--expert'], positionals: { max: 0 },
+    },
     'plan-open': {
       usage: [`${SS} plan-open [--note <text>] --name <change-name> --harness <claude|opencode> --cwd <project-root>`],
       notes: ['With one writer per change, opens or recovers the stable plan-{name} session. Run once per invocation.',
@@ -1741,7 +1993,8 @@ function main(argv) {
     process.exitCode = 2;
     return;
   }
-  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open', 'plan-close'].includes(parsed.command)) {
+  const implementCommands = ['implement-inspect', 'implement-discard', 'build-open'];
+  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open', 'plan-close', ...implementCommands].includes(parsed.command)) {
     const clock = loadReceivedAt();
     if (!clock || typeof clock.generateReceivedAt !== 'function') {
       process.stderr.write('sai-state could not load the received_at clock; tried: ' + RECEIVED_AT_CANDIDATES.join(', ') + '\n');
@@ -1760,6 +2013,15 @@ function main(argv) {
   }
   if (parsed.command === 'spawn') {
     commandSpawn(parsed.named.key, parsed.resets);
+    return;
+  }
+  if (implementCommands.includes(parsed.command)) {
+    if (parsed.named.id !== undefined && !isSessionId(parsed.named.id)) {
+      usageFailure(parsed.command, `${parsed.command}: ${new SessionIdError(parsed.named.id).message}`);
+      process.exitCode = 2;
+      return;
+    }
+    commandImplement(parsed.command, parsed.named);
     return;
   }
   if (parsed.command === 'plan-open') {
@@ -1826,7 +2088,7 @@ function main(argv) {
   process.exitCode = 2;
 }
 
-module.exports = { USAGE, sessionFile, sessionDir, isSessionId, isUuidv4, STATE_VERSION, entryRev, stateByMachineMap, unionDoneInCanonicalOrder, persistMachineOutcome, normalizeEventText, parseEventText };
+module.exports = { USAGE, sessionFile, sessionDir, isSessionId, isUuidv4, STATE_VERSION, entryRev, stateByMachineMap, unionDoneInCanonicalOrder, persistMachineOutcome, normalizeEventText, parseEventText, implementInput };
 if (require.main === module) {
   try {
     main(process.argv.slice(2));

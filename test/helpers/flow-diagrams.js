@@ -47,6 +47,7 @@ const PAGE_NAMES = [
   [/audit\/coordinator\.md|audit cycle/i, 'coordinators/audit-cycle.md'],
   [/build\/publication\.md|build publication/, 'shared/build-publication.md'],
   [/publication-answer\.md/, 'shared/publication-answer.md'],
+  [/implement-ownership\.md/, 'shared/implement-ownership.md'],
   [/backlog-implementation-start/, 'shared/backlog-implementation-start.md'],
   [/fetch skill/, 'skills/fetch.md'],
   [/from-backlog/, 'skills/from-backlog.md'],
@@ -130,6 +131,7 @@ const PAGE_ROOTS = {
   'skills/from-next-backlog-item.md': 'skills/universal/from-next-backlog-item/SKILL.md',
   'shared/build-publication.md': 'sai/commands/build/publication.md',
   'shared/publication-answer.md': 'sai/policies/publication-answer.md',
+  'shared/implement-ownership.md': 'sai/policies/implement-ownership.md',
   'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
 };
 
@@ -221,6 +223,7 @@ const ROLES = {
   'policies/cache-warming.md': 'prompt-cache warming',
   'policies/backlog-implementation-start.md': 'assignment at implementation start',
   'policies/publication-answer.md': 'publication choice and target authorization',
+  'policies/implement-ownership.md': 'verified Build and Deep Review ownership conflict',
   'policies/bounded-dispatch-retry.md': 'subagent dispatch retries',
   'policies/glossary-format.md': 'GLOSSARY.md format',
   'policies/code-quality-priority-stack.md': 'quality rule priority',
@@ -335,7 +338,8 @@ const TRIGGERS = {
   'commands/plan/coordinator.md|policies/worker-report-author.md': 'subagent mode',
   'commands/plan/coordinator.md|commands/plan/issue-import.md': 'request is one https URL',
   'commands/plan/coordinator.md|policies/expert.md': 'expert agent answer, plan stage',
-  '*|policies/publication-answer.md': 'before resolving the publication answer',
+  '*|policies/publication-answer.md': 'when publication choice or target needs it',
+  '*|policies/implement-ownership.md': 'verified ownership conflict',
   'commands/plan/coordinator.md|commands/spec/coordinator.md': 'spec segment runs',
   'commands/plan/coordinator.md|commands/design/coordinator.md': 'design segment starts',
   'commands/plan/coordinator.md|commands/plan/stage.md': 'both segments completed',

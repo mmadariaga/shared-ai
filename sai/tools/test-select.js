@@ -990,9 +990,67 @@ function runSwap({ record, dirtyBaseline, parentBranch, base: baseSha, pathsFile
   return { verdict: 'swapped', ...base, record, paths: paths.length };
 }
 
-function runRestore({ record, cwd }) {
+function runRestore({ record, cwd, owned = false }) {
   if (!record) throw new UsageError('restore requires --record <path>');
   const saved = readRecord(record);
+  // Later steps may already have edited these paths after a completed restore.
+  if (saved.state === 'restored') return { verdict: 'clean', record, paths: 0 };
+  if (owned) {
+    if (saved.state !== 'swapped') throw new Error('Unrecognized swap state');
+    const snapshot = saved.mode === 'snapshot';
+    const head = gitOk(['rev-parse', 'HEAD'], cwd).trim();
+    if ((!snapshot && head !== saved.head) || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(saved.change_base)) {
+      throw new Error('The saved swap base or HEAD cannot be verified');
+    }
+    resolveBase(cwd, saved.change_base);
+    guardPaths(cwd, saved.paths.map(entry => entry.path));
+    for (const entry of saved.paths) {
+      const parts = entry.path.split('/');
+      if (parts.some(part => !part || part === '.' || part === '..' || part.toLowerCase() === '.git') ||
+          /[\\\0]/.test(entry.path) || !['A', 'D', 'M', 'T'].includes(entry.status)) {
+        throw new Error(`Unsafe path or status in swap: ${entry.path}`);
+      }
+      let candidate = cwd;
+      for (const [index, part] of parts.entries()) {
+        candidate = path.join(candidate, part);
+        const stat = fs.lstatSync(candidate, { throwIfNoEntry: false });
+        const leaf = index === parts.length - 1;
+        if (stat && (leaf ? !stat.isFile() || stat.nlink !== 1 : !stat.isDirectory())) {
+          throw new Error(`Unsafe swap path: ${candidate}`);
+        }
+      }
+      if (!fs.existsSync(candidate)) {
+        if (['A', 'D'].includes(entry.status)) continue;
+        throw new Error(`Swapped file was removed: ${entry.path}`);
+      }
+      if (snapshot && sha256(fs.readFileSync(candidate)) === entry.sha256) continue;
+      const current = gitOk(['hash-object', `--path=${entry.path}`, '--', entry.path], cwd).trim();
+      const refs = snapshot ? [saved.change_base] : [saved.change_base, head];
+      const matches = refs.some(commit => {
+        const found = spawnSync('git', ['rev-parse', '--verify', `${commit}:${entry.path}`], { cwd, encoding: 'utf8' });
+        return found.status === 0 && found.stdout.trim() === current;
+      });
+      if (!matches) throw new Error(`Swapped file has new working-tree edits: ${entry.path}`);
+    }
+    if (snapshot) {
+      if (saved.copies !== `${record}.files` || !fs.lstatSync(saved.copies, { throwIfNoEntry: false })?.isDirectory()) {
+        throw new Error('Unverifiable swap copies directory');
+      }
+      for (const [index, entry] of saved.paths.entries()) {
+        if (entry.status === 'D') {
+          if (entry.sha256 !== null) throw new Error(`Invalid deleted snapshot entry: ${entry.path}`);
+          continue;
+        }
+        if (!Number.isInteger(entry.mode) || entry.mode < 0 || entry.mode > 0o777) {
+          throw new Error(`Invalid snapshot file mode: ${entry.path}`);
+        }
+        const copy = path.join(saved.copies, String(index));
+        if (!fs.lstatSync(copy, { throwIfNoEntry: false })?.isFile() || sha256(fs.readFileSync(copy)) !== entry.sha256) {
+          throw new Error(`Missing or changed swap copy: ${copy}`);
+        }
+      }
+    }
+  }
   if (saved.mode === 'snapshot') return restoreSnapshot(saved, record, cwd);
   guardPaths(cwd, saved.paths.map((entry) => entry.path));
   const pending = differing(cwd, saved.paths);
@@ -1385,4 +1443,4 @@ async function main(argv) {
 const discoveredAsTest = Boolean(process.env.NODE_TEST_CONTEXT) && process.argv.length <= 2;
 if (require.main === module && !discoveredAsTest) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 
-module.exports = { main, selectTests, dirtyBaselinePaths, resolveCommand, classifyFiles, parseFileList, USAGE };
+module.exports = { main, selectTests, dirtyBaselinePaths, resolveCommand, classifyFiles, parseFileList, runRestore, USAGE };

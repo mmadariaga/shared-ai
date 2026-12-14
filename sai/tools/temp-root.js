@@ -162,10 +162,10 @@ function resolveTempRoot(harness, options = {}) {
   const harnessPath = harnessRoot(harness, { platform, tmpdir, uid, io });
   let harnessStat = lstatOrNull(harnessPath, io);
   if (!harnessStat) {
+    if (!create) return null;
     if (platform === 'linux') {
       throw new TempRootError(`Required harness temporary root ${harnessPath} is missing; start the harness so it exists, or restore it, before retrying. SAI does not create it`, 'TEMP_ROOT_MISSING');
     }
-    if (!create) return null;
     try {
       io.mkdirSync(harnessPath, { mode: 0o700 });
     } catch (error) {

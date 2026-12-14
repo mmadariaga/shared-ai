@@ -25,15 +25,19 @@ The command resolves the expert and publication choices before any worker starts
 on GitHub, GitLab or Azure DevOps when the run ends, through [`/to-pr`](to-pr.md). It asks
 after its input checks pass, including the spec segment's document validation, and it names
 the current branch, its remote (or that none is configured), the repository and base
-when resolved, and the request state: a new
+when resolved (or why the destination cannot be resolved), and the request state: a new
 request is created as a draft, and an open request of the branch is updated and keeps its
 draft or ready state. The answer comes from, in this order, the `--publish [yes|no|draft]` argument
 (a bare `--publish` is `yes`, and `draft` is normalized to `yes`),
 the answer a resumed run already recorded, the [`pr.publishAfterRun`](../project-settings.md#plan-publication-answer)
 setting when it reads `yes` or `no`, and then the question; the first value found wins and
-nothing later is asked. If only the question could supply an answer and HEAD is detached,
+nothing later is asked. Before a fresh positive answer is used or the question is shown, one
+read-only lookup captures the exact destination and holds it through the reply; a prior
+negative decision needs no lookup, and a recorded choice reuses only its matching saved
+evidence, never a freshly inferred target. If only the question could supply an answer and HEAD is detached,
 the command skips the question and records no answer. A recorded choice does not authorize
-publication to a different target.
+publication to a different target, and a changed or unverifiable target skips publication
+with its reason.
 
 With `no`, nothing is published and nothing is asked again. With `yes`, the answer is the
 authorization for exactly three operations on the current branch, and nothing asks you again:

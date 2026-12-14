@@ -77,7 +77,6 @@ test('no file, worker, machine, or session key keeps the -new suffix', () => {
     assert.doesNotMatch(text, /sai-(?:red|green|review)-new-worker|(?:red|green|review)-new-steps|implement-new-run|\bimplement-new\b|\breview-new\b|\bbuild-new\b/,
       `${file} keeps a -new identity`);
   }
-  assert.match(read('sai/commands/build/coordinator.md'), /`implement-\{name\}`/);
   assert.match(read('sai/commands/review/coordinator.md'), /key: `review-\{name\}`/);
 });
 

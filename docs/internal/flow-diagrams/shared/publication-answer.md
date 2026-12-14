@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared policy flow |
-| Size | Always loaded: 3.0k; with every on-demand file: 3.0k. |
+| Size | Always loaded: 2.9k; with every on-demand file: 2.9k. |
 | Source | `sai/policies/publication-answer.md` |
 | Callers | [`/sai-plan` coordinator](../coordinators/sai-plan.md) and [`/sai-build` coordinator](../coordinators/sai-build.md), § Publication answer |
 | Harness notes | Claude Code uses `AskUserQuestion`; opencode uses `question` |
@@ -17,24 +17,26 @@ mark a request ready for review.
 
 ## Flow
 
-**Prompts:** Always loaded: 3.0k; with every on-demand file: 3.0k.
+**Prompts:** Always loaded: 2.9k; with every on-demand file: 2.9k.
 
 ```mermaid
 flowchart TD
-    subgraph PUB["publication-answer.md (3.0k)"]
+    subgraph PUB["publication-answer.md (2.9k)"]
         FLAG{"§ Resolve the answer<br/>Explicit parsed choice?"}
         FLAG -->|yes| OV["Use it; report any differing recorded choice at close"]
         FLAG -->|no| PREV{"Valid recorded choice?"}
         PREV -->|yes| KEEP["Reuse the choice and its target evidence"]
         PREV -->|no| SET{"Read pr.publishAfterRun<br/>Print warnings"}
         SET -->|"yes or no"| USE["Use the setting"]
-        SET -->|"ask / absent / invalid / unavailable"| TARGET>"🔗 to-pr.js target"]
-        TARGET -->|"detached HEAD or unreadable target"| SKIP["No question or answer; report the cause"]
-        TARGET -->|"attached branch"| SCOPE["Resolve repository and base<br/>Require a single push URL for authorization"]
-        SCOPE --> Q(["Apply the caller's wording and options<br/>Name the branch and remote and any resolved destination"])
+        SET -->|"ask / absent / invalid / unavailable"| TARGET>"🔗 to-pr.js authorization-target"]
+        TARGET -->|"detached HEAD or unreadable branch"| SKIP["No pending question or answer; report the cause"]
+        TARGET -->|"attached branch and answer pending"| Q(["Apply the caller's wording and options<br/>Name the branch and remote and any resolved destination"])
+        OV & USE -->|fresh positive| TARGET
+        TARGET -->|"fresh positive already settled"| HOLD
         Q -->|"cancelled / missing reply"| NO["Use no"]
         Q -->|"selected option"| RESULT["Use the selected value"]
-        OV & KEEP & USE & NO & RESULT --> HOLD["§ Hold the authorization<br/>An affirmative choice needs evidence for the exact target"]
+        OV & USE -->|negative| HOLD
+        KEEP & NO & RESULT --> HOLD["§ Hold the authorization<br/>An affirmative choice needs evidence for the exact target"]
         HOLD --> RET["Return choice to caller for recording"]
     end
 ```
@@ -45,21 +47,21 @@ unsuccessful run or unanswered escalation never publishes.
 
 > **Links:** [`/sai-plan` coordinator](../coordinators/sai-plan.md#2-start-and-answers) ·
 > [`/sai-build` coordinator](../coordinators/sai-build.md) ·
-> [to-pr](../skills/to-pr.md) (`target`, tool only)
+> [to-pr](../skills/to-pr.md) (`authorization-target`, tool only)
 
 ## Load tree
 
-Root: `sai/policies/publication-answer.md`, installed as `sai/policies/publication-answer.md`. Always loaded: 3.0k; with every on-demand file: 3.0k.
+Root: `sai/policies/publication-answer.md`, installed as `sai/policies/publication-answer.md`. Always loaded: 2.9k; with every on-demand file: 2.9k.
 
 Raw `fetch.js` output:
 
 ```text
-sai/policies/publication-answer.md  (3.0k)
+sai/policies/publication-answer.md  (2.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+    N0["policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
 ```
 
 ## Links

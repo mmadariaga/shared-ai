@@ -963,3 +963,19 @@ When `publication.autoApprove` is `true`, `to-pr.js` `push` and `publish` SHALL 
 #### Scenario: Publication accepts the unnormalized request
 - **WHEN** `publish` receives the same request with trailing line breaks and the `confirmation` returned for the normalized request
 - **THEN** the approval check passes and the published request and managed comment carry the normalized block
+
+### Requirement: One read-only publication target lookup and matching push URL
+
+`sai/tools/to-pr.js` SHALL provide the read-only subcommand `authorization-target --cwd <root>`, which composes branch and remote detection, collection, provider and destination resolution, and the single matching push URL requirement internally and prints one JSON object: `branch`, `remote`, `reason`, resolved `repository` and `base`, and `authorized_target` or `null`. `authorized_target` SHALL carry `provider`, `host`, `repository_id`, `source`, `base`, `remote`, and `push_url`; `source` SHALL equal the active branch and the remote SHALL have exactly one push URL matching the destination. A detached or unreadable HEAD SHALL return `branch` and `remote` as `null` with `reason`, and an unresolved destination or unavailable push URL SHALL return `authorized_target: null` with the cause in `reason`. `destination` SHALL verify a single matching push URL during capture and on subsequent calls with an authorized target, and SHALL refuse a changed authorized target.
+
+#### Scenario: Authorization target returns exact evidence in one call
+- **WHEN** `authorization-target --cwd <root>` runs on an attached branch with an unambiguous remote and resolved destination
+- **THEN** it prints branch, remote, repository, base, and the exact `authorized_target` with its single push URL and writes nothing
+
+#### Scenario: Unavailable destination reports its reason
+- **WHEN** the working tree has a detached HEAD or the destination resolution needs input
+- **THEN** it prints `authorized_target: null` with the cause in `reason` and exits 0 without writing
+
+#### Scenario: Destination requires one matching push URL
+- **WHEN** `destination` runs during capture or with authorized evidence and selects a remote with zero or multiple push URLs or one differing from the destination
+- **THEN** it refuses instead of returning a destination
