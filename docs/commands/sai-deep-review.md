@@ -29,7 +29,7 @@ The general review completes before the specialized audits begin. The activated 
 
 Each recommendation must read exactly `Yes` or `No`. Any other value is illegible: that audit does not run and the summary carries a warning. If the review report is missing, or none of the three recommendations is legible, the command reports the gap and ends without judging or fixing anything.
 
-Before the **Assessment pass**, Deep Review checks the resolved change against the same plan requirements as [`/sai-build`](sai-build.md). If the plan is refused, it finalizes only the review and audit reports and prints the reason after the summary.
+Before the **Assessment pass**, Deep Review checks the resolved change against the same plan requirements as [`/sai-build`](sai-build.md). If the plan is refused, it finalizes only the review and audit reports and prints the reason after the summary, headed `Cannot fix {change}:`.
 
 The pass judges each unmarked fixable finding from `review.md` and the reports of the audits that finished. It either leaves the finding to fix or appends ` (EXCLUDED: <reason>)` to its heading, with a concrete one-line reason. Under `auto` or `ask` the expert makes this judgment; under `no` the coordinator does. Impact, cost, and risk of the correction are things it may weigh; no severity cutoff applies. Questions stay open for you, and no mark is written on them. Each report that received a mark is committed as a temporary commit. When every fixable finding is excluded, or none exists, no fix runs.
 

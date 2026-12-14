@@ -5,8 +5,6 @@ Fetch `@sai/policies/tool-resolution.md`
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
-
 Implement one planned change in this session. The build is done when final verification passes and the build is squashed into one local commit.
 
 **Chat language.** Before the first explanatory message or worker dispatch, Fetch `@sai/policies/chat-language.md` and apply it.
@@ -15,9 +13,9 @@ Implement one planned change in this session. The build is done when final verif
 
 Resolve `sai/tools/invocation.js` per `tool-resolution.md` and run `node <tool-path> build --cwd '<project-root>' -- <arguments>` once. Forward the parsed words of `arguments_value` in order, each as its own single-quoted shell word, including empty words, with an embedded `'` written as `'\''`; quote the root the same way. The option grammar lives in `invocation.js build --help`.
 
-On `ok: false`, print its `message` and stop before inspecting state, asking questions, writing, or dispatching workers. Only `ok: true` proceeds. Use its `change_name` as `{name}` throughout. Keep `parent_branch` for Implement and `publish` and `expert` as inputs to the answer policies. Read ownership first (§ Build state), then resolve the publication and expert answers before loading Implement.
+On `ok: false`, print its `message` and stop before inspecting state, asking questions, writing, or dispatching workers. Use its `change_name` as `{name}` throughout.
 
-Defer warming § Begin and any arm until the verdict accepts: warming writes state. On acceptance, run § Begin before ownership and the first question or dispatch.
+Defer the warming read, § Begin, and any arm until the verdict accepts: warming writes state, and a refused entry never uses it. On acceptance, resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain. Then run § Begin before ownership and the first question or dispatch.
 
 ## Publication answer
 

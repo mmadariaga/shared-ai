@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 61.3k; with every on-demand file: 205.0k. |
+| Size | Always loaded: 61.3k; with every on-demand file: 204.9k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 17.6k; with every on-demand file: 39.2k.
+**Prompts:** Always loaded: 17.6k; with every on-demand file: 39.1k.
 
 Every start question comes before the first worker. URL start-up questions
 require a successful import and a fresh run; feedback after the URL preserves
@@ -95,7 +95,7 @@ flowchart TD
     V[["🔗 spec/coordinator.md (5.4k) Start: validate the document before dispatch"]]
     V --> ER
     subgraph ANS["plan/coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.3k) § The answer"]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.2k) § The answer"]
         ER -.-> PUB[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer<br/>Publish draft plan / Do not publish"]]
         PUB --> REC[("Record resolved answer in plan-run@1")]
     end
@@ -119,7 +119,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 154.1k; with every on-demand file: 154.1k.
+**Prompts:** Always loaded: 154.0k; with every on-demand file: 154.0k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -161,7 +161,7 @@ sequenceDiagram
         C->>D: Integrated validation after applicable write-back
         D-->>C: Final proof, then dispose Design and RED at Design close
     else Expert auto or ask
-        Note over C: auto or ask: policies/expert.md (10.3k), bindings/expert-worker.md (2.6k)
+        Note over C: auto or ask: policies/expert.md (10.2k), bindings/expert-worker.md (2.6k)
         C->>C: Dispose RED at Design close, then T1 if needed
         C->>X: Review whole plan, then use allowed delta from T1
         X-->>C: Corrections and proof
@@ -205,12 +205,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 61.3k; with every on-demand file: 205.0k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 61.3k; with every on-demand file: 204.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 26 conditional, 4 skills, 0 unresolved, 205.0k chars
+graph: 1 entries, 32 nodes, 26 conditional, 4 skills, 0 unresolved, 204.9k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.8k)
@@ -225,7 +225,7 @@ commands/sai-plan.md  (0.7k)
     ? sai/commands/plan/issue-import.md  (2.9k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
       ? [skill] safe-operations
-    ? sai/policies/expert.md  (10.3k)
+    ? sai/policies/expert.md  (10.2k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.0k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -268,7 +268,7 @@ flowchart LR
         N11["commands/plan/issue-import.md (2.9k)<br/>issue URL import"]
         N12["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N13["🔗 safe-operations skill"]
-        N14["policies/expert.md (10.3k)<br/>expert checkpoint"]
+        N14["policies/expert.md (10.2k)<br/>expert checkpoint"]
         N15["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N16["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]

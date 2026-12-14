@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 167.7k; with every on-demand file: 318.2k. |
+| Size | Always loaded: 167.4k; with every on-demand file: 317.9k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): § Build state, `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -116,7 +116,8 @@ The startable check is the shared read-only `startable` subcommand of
 `file-manifest.js`: it requires `proposal.md`, `tasks.md`, a spec file or
 `skip_specs: true`, and a current, nonempty plan with tests or closure criteria.
 On a refusal the run goes straight to the reports-only final commit, skipping
-Assessment, fixing, and the expert stage. Close prints the tool's `message`.
+Assessment, fixing, and the expert stage. Close prints the tool's `message`,
+headed `Cannot fix {name}:`.
 
 A missing, invalid, or failed expert report (E13) stops the run with no final
 commit; the coordinator never falls back to its own pass.
@@ -126,7 +127,7 @@ commit; the coordinator never falls back to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 69.4k; with every on-demand file: 116.9k.
+**Prompts:** Always loaded: 69.2k; with every on-demand file: 116.8k.
 
 ```mermaid
 flowchart TD
@@ -144,7 +145,7 @@ flowchart TD
     SK & XD --> D1
     subgraph DF["coordinator.md (38.5k) › § Decision records and final commit"]
         D1["1. Decision records<br/>decision-record-creation.md (5.0k), left uncommitted"]
-        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (16.1k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (15.9k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
         D2 --> D3[("3. emit build_reset")]
     end
     REJECT["Startable check refused"] --> D2
@@ -185,12 +186,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 167.7k; with every on-demand file: 318.2k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 167.4k; with every on-demand file: 317.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 18 conditional, 4 skills, 0 unresolved, 318.0k chars
+graph: 1 entries, 36 nodes, 18 conditional, 4 skills, 0 unresolved, 317.7k chars
 sai/commands/deep-review/coordinator.md  (38.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -205,7 +206,7 @@ sai/commands/deep-review/coordinator.md  (38.5k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
-  sai/policies/expert.md  (10.3k)
+  sai/policies/expert.md  (10.2k)
     sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       sai/policies/worker-lifecycle.md  (17.0k)
   sai/commands/review/coordinator.md  (13.3k)
@@ -215,7 +216,7 @@ sai/commands/deep-review/coordinator.md  (38.5k)
   sai/policies/chat-language.md  (3.0k)
   sai/commands/build/expert-checkpoint.md  (9.7k)
   sai/policies/decision-record-creation.md  (5.0k)
-  sai/commands/build/coordinator.md  (16.1k)
+  sai/commands/build/coordinator.md  (15.9k)
     ? sai/policies/publication-answer.md  (3.0k)
     ? sai/policies/change-telemetry.md  (15.0k)
     ? sai/commands/build/publication.md  (5.7k)
@@ -247,7 +248,7 @@ flowchart LR
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N9["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N10["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
-        N14["policies/expert.md (10.3k)<br/>expert checkpoint"]
+        N14["policies/expert.md (10.2k)<br/>expert checkpoint"]
         N15["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N16["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N17["🔗 commands/review/coordinator.md (13.3k)<br/>review segment"]
@@ -257,7 +258,7 @@ flowchart LR
         N21["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N22["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N23["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N24["🔗 commands/build/coordinator.md (16.1k)<br/>build card"]
+        N24["🔗 commands/build/coordinator.md (15.9k)<br/>build card"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N11["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
