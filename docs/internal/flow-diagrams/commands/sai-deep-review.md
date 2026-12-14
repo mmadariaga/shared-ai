@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 161.9k; with every on-demand file: 316.4k. |
+| Size | Always loaded: 162.0k; with every on-demand file: 316.4k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -139,12 +139,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 161.9k; with every on-demand file: 316.4k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 162.0k; with every on-demand file: 316.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 21 conditional, 5 skills, 0 unresolved, 316.2k chars
+graph: 1 entries, 40 nodes, 21 conditional, 5 skills, 0 unresolved, 316.3k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (35.2k)
@@ -171,12 +171,12 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/chat-language.md  (3.0k)
     sai/commands/build/expert-checkpoint.md  (9.7k)
     sai/policies/decision-record-creation.md  (5.0k)
-    sai/commands/build/coordinator.md  (12.6k)
+    sai/commands/build/coordinator.md  (12.7k)
       ? sai/policies/publication-answer.md  (2.9k)
       ? sai/policies/question-rounds.md  (2.2k)
       ? sai/policies/question-context.md  (2.0k)
       ? sai/policies/change-telemetry.md  (15.0k)
-      ? sai/commands/build/publication.md  (5.7k)
+      ? sai/commands/build/publication.md  (5.6k)
     ? sai/policies/implement-ownership.md  (1.1k)
     ? sai/commands/implement/coordinator.md  (46.4k)
       ? [skill] budget-executor
@@ -218,7 +218,7 @@ flowchart LR
         N23["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N24["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N25["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N26["🔗 commands/build/coordinator.md (12.6k)<br/>build card"]
+        N26["🔗 commands/build/coordinator.md (12.7k)<br/>build card"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
@@ -228,7 +228,7 @@ flowchart LR
         N28["policies/question-rounds.md (2.2k)"]
         N29["policies/question-context.md (2.0k)<br/>question shape"]
         N30["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N31["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N31["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
         N32["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N33["🔗 commands/implement/coordinator.md (46.4k)<br/>implement segment"]
         N34["🔗 budget-executor skill"]
