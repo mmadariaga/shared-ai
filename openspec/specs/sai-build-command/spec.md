@@ -185,16 +185,85 @@ A run whose final verification still failed after the expert's last round SHALL 
 - **WHEN** `/sai-build` runs with a change name and `--parent-branch feature/x`
 - **THEN** segment 1 is invoked once with `{name}` and `parent_branch` `feature/x` as same-session values, and no option string or wrapper is used again
 
-### Requirement: Build loads Implement after ownership and answers
+### Requirement: Build inspects the shared run read-only before questions
 
-After an accepted entry verdict, Build SHALL inspect ownership, then resolve publication and expert answers. It SHALL load Implement only when proceeding, supplying the inspected session's id. Implement SHALL open or recover the run with that id before Build records its answers.
+After an accepted entry verdict and warming Begin, Build SHALL run the shared read-only `sai-state implement-inspect` for `implement-{name}` once with caller `build` and the parsed answer values, and hold the stable id and inspection token. Inspection SHALL not create, rewrite, reset, or quarantine state, and SHALL distinguish absence from unreadable state. Build SHALL print a failed inspection's detail and stop, and ownership conflicts SHALL take precedence over answers regardless of flags. The verdict SHALL classify continuity (`new`, `retry`, `start-over`, or `conflict`) before resolving publication and expert answers, and SHALL resolve both answer sources when ownership and continuity permit. Only a valid same-run `retry` SHALL reuse recorded answers and matching evidence. Build SHALL load Implement only when ownership and answers let implementation proceed.
 
 #### Scenario: An accepted plan is stopped at ownership
 
 - **WHEN** the accepted change has an interrupted Deep Review and the user stops rather than discards it
 - **THEN** Build loads no Implement instructions or execution dependencies and leaves the interrupted run in place
 
+#### Scenario: Unreadable state stops without writes
+
+- **WHEN** the shared session holds unreadable or inconsistent Implement state
+- **THEN** inspection fails naming the state, leaves its file in place, and Build stops before any question or write
+
+#### Scenario: Start-over is classified before answers
+
+- **WHEN** the recorded Build base is no longer an ancestor of `HEAD`, or a handled expert checkpoint exists and `HEAD` differs from the recorded build head
+- **THEN** inspection classifies start-over before resolving answers and does not reuse the old recorded answers
+
+#### Scenario: Missing build directory does not redefine continuity
+
+- **WHEN** the recorded base remains an ancestor of `HEAD` and the recorded build directory is absent
+- **THEN** continuity remains a valid retry when ownership is independently verified, and the build directory is prepared at opening
+
 #### Scenario: Build proceeds with a held session
 
 - **WHEN** ownership and both answer policies let Build proceed
-- **THEN** Build loads the Implement segment, opens or recovers its run without spawning another session, and records the applicable answers before implementation work
+- **THEN** Build loads the Implement segment and opens or recovers its run with the held id and inspection token without spawning another session, recording the applicable answers before implementation work
+
+### Requirement: Build discards a conflicting run only on explicit confirmation
+
+On an ownership conflict, Build SHALL first ask the native ownership question, offering `Discard and start` and `Stop`. Under `--unattended`, on cancellation, on `Stop`, or when the question cannot be asked, Build SHALL stop with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.` and write nothing. Only `Discard and start` SHALL confirm retirement; Build SHALL then follow the safe-operations gate and call `sai-state implement-discard` once with the inspected id, token, confirmation, and its Build answer flags.
+
+The discard SHALL restore every recorded swap regardless of stage before retiring anything and stop on restoration failure naming the record with no further writes. It SHALL retire active or escalated work as stopped, reset build state including `expert_checkpoint`, durably invalidate discarded answers and publication authorization, and clean only verified run-owned directories; it SHALL preserve user work and earlier temporary commits, report the latter as unsquashed, return a fresh inspection view, and treat the next run as new. Build SHALL not load Implement for the discarded run.
+
+#### Scenario: Confirmed discard starts a new build
+
+- **WHEN** the user answers `Discard and start` to Build's ownership conflict
+- **THEN** the inspected Deep Review run's swaps are restored, its state, answers, and authorization are invalidated, its verified directories are cleaned, its unsquashed commits are reported, and Build resolves its answers on the fresh new state
+
+#### Scenario: Stop leaves the conflicting run untouched
+
+- **WHEN** the user answers `Stop`, cancels, runs `--unattended`, or the question cannot be asked
+- **THEN** Build stops with the refusal, writes nothing, and leaves the interrupted Deep Review run in place
+
+#### Scenario: Foreign or legacy run is not retired
+
+- **WHEN** inspection finds an unverifiable or legacy run without worktree ownership evidence
+- **THEN** Build stops and preserves it, offering no discard
+
+### Requirement: Build asks its outstanding questions in one round
+
+After ownership clears, Build SHALL present only outstanding publication and expert questions, publication first and expert second, as one native round on Claude Code or opencode when supported and consecutive native calls in order otherwise; when both are resolved it SHALL ask neither. It SHALL hold the target context from the publication target lookup through the reply. Without a native picker but with interactive chat, Build SHALL present the same ordered options and context together as plain text under `sai/policies/remember.md` and wait for the reply. Cancellation of a presented question SHALL count as `no` for that question, and cancellation of the presented round SHALL apply that rule only to the questions it presented; resolved answers SHALL be preserved. Inability to present a required question SHALL not count as dismissal, and Build SHALL stop before loading Implement when it cannot ask. The detached or unreadable HEAD exception and ownership refusal semantics SHALL remain.
+
+#### Scenario: Native round presents only outstanding questions
+
+- **WHEN** publication is resolved by its setting and the expert answer is still pending
+- **THEN** Build presents only the expert question, in its ordered place, without asking publication again
+
+#### Scenario: Plain-text fallback keeps order and scope
+
+- **WHEN** no native picker is available but interactive chat is available and both questions are pending
+- **THEN** Build prints publication then expert with their options and waits, and each answer controls only its own action
+
+### Requirement: Build opens or recovers Implement once before implementation work
+
+After ownership and answers permit the conditional Implement load, Build SHALL call `sai-state build-open` once in phase `build` with caller `build`, the held id and inspection token, the settled publication and expert answers, the publication source (`fresh` or `recorded`), and the held exact `authorized_target` for a fresh positive answer. On failure Build SHALL print the detail and stop before worker dispatch. The call SHALL prepare or recover the build baseline and directory, open or recover the Implement run, and record the applicable Build fields, resolved answers, and matching publication evidence before implementation work, keeping the distinct Build and Implement dirty baselines, report directory, interrupted-run recovery, and the held id for later opening and Close. Recovery SHALL preserve progress, answers, attempt budgets, and pending escalations and may replace safely replaceable missing resources such as a report directory; a failed fresh opening SHALL remove only resources it created and never leave a run looking ready. Build SHALL never invent publication authorization or replace an earlier run's matching evidence with current destination data. The Implement segment SHALL receive the opening verdict, `change_name`, and parsed `parent_branch` as same-session values.
+
+#### Scenario: Opening records answers before work
+
+- **WHEN** Build's answers resolve and ownership is clear
+- **THEN** one `build-open` call prepares or recovers resources, opens or recovers the Implement run, and records the fields, answers, and held target before any worker starts
+
+#### Scenario: Failed opening stops before dispatch
+
+- **WHEN** `build-open` fails while preparing or recovering the run
+- **THEN** Build prints the detail, removes only the failed fresh opening's own resources, leaves no ready-looking run, and dispatches no worker
+
+#### Scenario: Recovered opening restores a missing report directory
+
+- **WHEN** a valid Build retry lost its report directory
+- **THEN** `build-open` replaces it while preserving progress, answers, budgets, and pending escalations

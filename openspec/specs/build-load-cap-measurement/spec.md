@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change lazy-report-transport. Update Purpose after archive.
+Measure the initial instruction load of Build-family roles on both harnesses and guard the conditional loads that keep startup separate from execution.
 
 ## Requirements
 
@@ -15,10 +15,10 @@ The test suite SHALL measure the characters loaded at start by each build-family
 - **WHEN** the start load of a build-family card changes its size
 - **THEN** the suite fails the assertion that compares the measured characters with the recorded cap
 
-#### Scenario: Build's initial load excludes Implement
+#### Scenario: Build's initial load excludes Implement and answer-only instructions
 
 - **WHEN** the measurement resolves the Build coordinator's initial load on either harness
-- **THEN** it excludes the conditional Implement card and its execution-only dependencies
+- **THEN** it excludes the conditional Implement card and its execution-only dependencies, as well as the policies loaded only for a conflict, publication target, or pending answer round
 
 ### Requirement: The measurement rejects a side loaded too early
 

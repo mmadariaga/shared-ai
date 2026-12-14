@@ -8,7 +8,9 @@ Define the adversarial expert agent answer of `/sai-plan` and `/sai-build`, the 
 
 ### Requirement: Answer sources and precedence
 
-`/sai-plan`, `/sai-build`, `/sai-direct-build`, and the Direct Build route of `/sai-explore` SHALL hold one expert agent answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the first source that yields a value, skipping every source the entry does not have: the `--expert [no|auto|ask]` argument, where a bare flag at the end of the arguments or before another option is `auto` and any other next word is an invalid value; the `expert_answer` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`; the project setting (`expert.plan` for `/sai-plan`, `expert.build` for `/sai-build`, `/sai-direct-build`, and the explore Direct Build route), read with its warnings printed verbatim and with one line naming the setting id and its value when it answers; then one native Start question. Both Direct Build entries SHALL resolve the answer after the change document verifies and before the implementer worker is created: the explore route after the run's `start` record, and `/sai-direct-build` after its document hash and `Change name:` checks and before any write or dispatch. An absent, invalid, or unreadable setting SHALL reach the Start question and SHALL never resolve to `no`. The explore route SHALL emit the answer to `direct-build-run@1` as `expert_answer` in the same Start step, whatever source answered; `/sai-direct-build` SHALL keep it in the conversation. Step 6c SHALL read only the recorded or held answer and SHALL never read the setting again, so a setting changed mid-run does not change the run. An `ask` answer runs the checkpoint and asks only its reconciliation question. The document checkpoint of `/sai-explore` SHALL read `expert.explore` before its per-set mode question and SHALL record no answer.
+`/sai-plan`, `/sai-build`, `/sai-direct-build`, and the Direct Build route of `/sai-explore` SHALL hold one expert agent answer of `no`, `auto`, or `ask`, resolved once at Start after the input checks and before the first worker exists, from the first source that yields a value, skipping every source the entry does not have: the `--expert [no|auto|ask]` argument, where a bare flag at the end of the arguments or before another option is `auto` and any other next word is an invalid value; the `expert_answer` field recorded in `plan-run@1`, `implement-run@1`, or `direct-build-run@1`; the project setting (`expert.plan` for `/sai-plan`, `expert.build` for `/sai-build`, `/sai-direct-build`, and the explore Direct Build route, and `expert.deepReview` for `/sai-deep-review`), read with its warnings printed verbatim once per read and with one line naming the setting id and its value when it answers; then one native Start question. Both Direct Build entries SHALL resolve the answer after the change document verifies and before the implementer worker is created: the explore route after the run's `start` record, and `/sai-direct-build` after its document hash and `Change name:` checks and before any write or dispatch. An absent, invalid, or unreadable setting SHALL reach the Start question and SHALL never resolve to `no`. The explore route SHALL emit the answer to `direct-build-run@1` as `expert_answer` in the same Start step, whatever source answered; `/sai-direct-build` SHALL keep it in the conversation. Step 6c SHALL read only the recorded or held answer and SHALL never read the setting again, so a setting changed mid-run does not change the run. An `ask` answer runs the checkpoint and asks only its reconciliation question. The document checkpoint of `/sai-explore` SHALL read `expert.explore` before its per-set mode question and SHALL record no answer.
+
+For `/sai-build`, the argument, a recorded same-run answer, and `expert.build` SHALL be resolved inside the shared read-only Implement inspection after ownership and continuity permit. A conflict SHALL defer resolution, only a valid same-run `retry` SHALL reuse the recorded answer, and a confirmed discard SHALL resolve on the fresh new state. The answer SHALL be recorded through `build-open`, never by a separate emit.
 
 #### Scenario: Recorded answer after resumption
 
@@ -17,12 +19,17 @@ Define the adversarial expert agent answer of `/sai-plan` and `/sai-build`, the 
 
 ### Requirement: Plan and Build load the expert answer policy at the decision point
 
-`/sai-plan` and `/sai-build` SHALL follow `sai/policies/expert.md` § The answer at their existing decision point, after their input checks and before their first worker. Plan SHALL use its opened run, and Build SHALL use its owned state after the ownership check and record the answer when the implement segment's run opens or recovers. Build SHALL pass no expert option to the implement segment and SHALL load that segment only after the answer resolves; Build owns the checkpoint.
+`/sai-plan` and `/sai-build` SHALL follow `sai/policies/expert.md` § The answer at their existing decision point, after their input checks and before their first worker. Plan SHALL use its opened run. Build SHALL resolve the answer in the shared read-only inspection after the ownership check and before loading Implement, and record it through `build-open` before implementation work. Build SHALL pass no expert option to the implement segment and SHALL load that segment only after the answer resolves; Build owns the checkpoint. Deep Review SHALL resolve its answer after ownership clears and before its review segment commits.
 
 #### Scenario: Build discards another run's state
 
 - **WHEN** the user approves discarding the state from an interrupted `/sai-deep-review` at Build's ownership check
 - **THEN** the discarded expert answer is not used as a source when Build resolves its answer
+
+#### Scenario: Build records the expert answer at opening
+
+- **WHEN** Build opens or recovers its Implement run after resolving `ask`
+- **THEN** the opening records `ask` in `implement-run@1` before implementation work and emits no separate expert answer
 
 ### Requirement: Closed flag value
 
@@ -45,6 +52,23 @@ An `--expert` value other than `no`, `auto`, or `ask`, or a second `--expert`, S
 ### Requirement: Start question
 
 The Start question SHALL be presented through the harness's native picker with the options `No`, `Yes, decide the corrections`, and `Yes, ask me before keeping them`, in that order, with the stable values `no`, `auto`, and `ask`, and a cancelled or dismissed question SHALL count as `no`, except at the `/sai-explore` document checkpoint, which never counts it as `no`. It SHALL be asked for `/sai-plan`, `/sai-build`, `/sai-deep-review`, and both Direct Build entries only when no earlier source yields a value, once per run and without a retry. `/sai-direct-build` SHALL check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode — before it asks, and without that tool it SHALL end before any write with `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`; `/sai-deep-review` SHALL end before its review segment writes anything, when its Start round cannot be presented and the expert agent answer is still pending, with `Cannot start /sai-deep-review: the Start questions cannot be asked; pass --unattended to run without them. To choose the expert agent mode, pass --expert no or auto, or set expert.deepReview.`; on the explore route a question the picker cannot present SHALL be force majeure under the card's Obstacles, never a hidden `no`. The per-set mode question of the `/sai-explore` checkpoint SHALL reuse the Start options of `sai/policies/expert.md` without copying them into the Explore card.
+
+For `/sai-build`, the Start question SHALL be part of its single answer round after ownership clears: only outstanding publication and expert questions, publication first and expert second, as one native round on Claude Code or opencode when supported and consecutive native calls in order otherwise. When the harness has no native picker but interactive chat is available, Build SHALL present the outstanding questions together in plain text under `sai/policies/remember.md`, preserving the context, options, and order, and wait for the reply. When no question is needed it SHALL proceed without requiring a picker. Cancellation of a presented question SHALL count as `no` for that question; cancellation of the presented round SHALL apply that rule only to the questions it presented; resolved answers SHALL be preserved. Inability to present a required question SHALL not count as a dismissal, and Build SHALL stop before loading Implement when it cannot ask.
+
+#### Scenario: Build asks both outstanding questions in one round
+
+- **WHEN** Build inspection leaves publication and expert both pending on a harness with a native picker
+- **THEN** Build presents publication first and expert second in one round and preserves each answer's scope
+
+#### Scenario: Build presents the round as plain text
+
+- **WHEN** no native picker is available but interactive chat is available and both answers are pending
+- **THEN** Build prints the publication and expert questions together in order with their options and waits for the reply
+
+#### Scenario: Build cannot ask a required question
+
+- **WHEN** no native picker is available and interactive chat cannot ask either pending answer
+- **THEN** Build stops before loading Implement and does not treat the unanswered conflict or question as consent or `no`
 
 #### Scenario: Start question cancelled
 

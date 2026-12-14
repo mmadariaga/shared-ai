@@ -25,6 +25,20 @@ The publication action SHALL run without questions under the run's recorded `yes
 - **WHEN** the provider is unresolved or the remote or target branch is ambiguous
 - **THEN** no question is asked, publication is skipped, and the outcome names the missing fact.
 
+### Requirement: Plan publication captures and holds the exact authorized target
+
+Plan SHALL perform one read-only `to-pr.js authorization-target --cwd <project-root>` lookup for a fresh positive flag or setting when the answer resolves, or before a needed publication question, and SHALL hold its result through the reply. A prior negative decision SHALL need no lookup, and a recorded answer SHALL use only its matching saved evidence, never a freshly inferred target. The question SHALL name the branch, remote, repository and base when resolved, or the reason the destination is unavailable. An unavailable or unverifiable destination SHALL authorize no publication. At close the held `authorized_target` SHALL be passed unchanged to the destination and subsequent queries and writes; a changed or unverifiable target SHALL skip publication and be reported without asking again, and the independent close-time checks SHALL remain.
+
+#### Scenario: A fresh positive plan answer captures one target
+
+- **WHEN** `/sai-plan --publish yes` resolves publication on an attached branch with a resolved destination
+- **THEN** one authorization-target lookup is captured and held for the close-time destination check
+
+#### Scenario: A recorded plan answer does not reuse a fresh target
+
+- **WHEN** a resumed Plan run holds a recorded `yes` answer and its saved target does not match the current destination
+- **THEN** publication is skipped with its reason and no fresh target substitutes for the saved evidence
+
 ### Requirement: Bind local inclusion to exact authorized documents
 
 Without the unattended mode, the action SHALL require explicit approval of the exact current-change file list and content for one local inclusion commit. Its confirmation SHALL bind HEAD, file content, ignored status and owned index entries. Changes SHALL require renewed review and approval. In the unattended mode of `plan-commit`, the confirmation of the plan just queried SHALL replace the approval token, and the recheck after snapshotting SHALL still end the commit when the plan, an owned index entry or HEAD change. Only the listed ignored paths MAY bypass ignore rules, using a private index. Unrelated staging, working files and ignore rules SHALL remain unchanged.

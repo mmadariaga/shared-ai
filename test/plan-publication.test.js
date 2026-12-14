@@ -53,17 +53,13 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(plan, /`Publish draft plan` \(`yes`\), `Do not publish` \(`no`\)/);
   assert.match(plan, /## Publication answer/);
   assert.ok(plan.indexOf('## Publication answer') < plan.indexOf('## Segments'));
-  const build = fs.readFileSync('sai/commands/build/coordinator.md', 'utf8');
-  for (const card of [plan, build]) {
-    const answer = card.split('## Publication answer')[1].split('\n## ')[0];
-    assert.match(answer, /Fetch\? `@sai\/policies\/publication-answer.md`/);
-    assert.match(answer, /AskUserQuestion.*`question`/);
-  }
+  const planAnswer = plan.split('## Publication answer')[1].split('\n## ')[0];
+  assert.match(planAnswer, /Fetch\? `@sai\/policies\/publication-answer.md`/);
+  assert.match(planAnswer, /AskUserQuestion.*`question`/);
   const segments = plan.split('## Segments')[1].split('\n## ')[0];
   assert.match(segments, /Fetch\? `@sai\/commands\/spec\/coordinator.md` for Spec\. Resolve § Expert agent answer and § Publication answer after its Start step 4, before creating any worker\./);
   assert.match(plan, /--set kind=publication --set value=<yes\|no>/);
   assert.doesNotMatch(plan, /ignored for this run/);
-  assert.match(plan, /branch \{branch\}, remote \{remote\}|Branch \{branch\}, remote \{remote\}/);
   assert.match(plan, /AskUserQuestion.*question|`question`/);
   assert.match(plan, /On success end with: ``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\}` in a new chat when ready\.``/);
   assert.doesNotMatch(plan, /build_publish|pr\.publishAfterRun/);

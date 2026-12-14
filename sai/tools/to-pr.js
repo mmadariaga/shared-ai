@@ -104,7 +104,8 @@ async function collect(request, io) {
   const head = await git(['rev-parse', 'HEAD']);
   const remotes = [];
   for (const name of (await git(['remote'])).split('\n').filter(Boolean)) remotes.push({ name, url: await git(['remote', 'get-url', name]), pushUrl: await git(['remote', 'get-url', '--push', name]) });
-  const state = { source, head, remotes, pending: await git(['status', '--porcelain=v1']), ...draftLanguage(io.cwd || process.cwd()) };
+  const statusArgs = io.readOnly ? ['--no-optional-locks', 'status', '--porcelain=v1'] : ['status', '--porcelain=v1'];
+  const state = { source, head, remotes, pending: await git(statusArgs), ...draftLanguage(io.cwd || process.cwd()) };
   if (!request.base) return state;
   const base = ref(request.base);
   await git(['rev-parse', '--verify', `${base}^{commit}`]);
@@ -118,7 +119,7 @@ async function collect(request, io) {
   }
   return { ...state, base, inherent_risk: inherentRisk(context.review, base, io.cwd || process.cwd()), commits: await git(['log', `${base}..HEAD`, '--format=%H%n%s%n%b']), diff: await git(['diff', `${base}...HEAD`]), diffStats: await git(['diff', '--stat', `${base}...HEAD`]), context };
 }
-async function destination(request, io) {
+async function destination(request, io, { requireSinglePushUrl = false } = {}) {
   const provider = adapter(request.provider, io);
   const target = await provider.inspect(request.repository, io);
   const state = await collect({}, io);
@@ -127,9 +128,10 @@ async function destination(request, io) {
     return same(remote.url) && same(remote.pushUrl);
   });
   const remote = request.remote ? candidates.find(item => item.name === request.remote) : candidates.length === 1 ? candidates[0] : null;
-  if (!remote) throw new Error('Select an unambiguous remote whose fetch and push URLs match the destination; cross-repository branches require clarification');
   const base = ref(request.base || target.defaultBranch);
-  if (base === state.source) throw new Error('Source and target branches must differ');
+  const unusable = message => Object.assign(new Error(message), { repository: target.url, base });
+  if (!remote) throw unusable('Select an unambiguous remote whose fetch and push URLs match the destination; cross-repository branches require clarification');
+  if (base === state.source) throw unusable('Source and target branches must differ');
   if (request.authorized_target !== undefined) {
     const expected = {
       provider: request.provider, host: target.host, repository_id: target.id,
@@ -140,9 +142,18 @@ async function destination(request, io) {
         Object.entries(expected).some(([key, value]) => value == null || held[key] !== value)) {
       throw refuse('target-changed', 'The publication destination differs from the authorized target');
     }
-    const pushUrls = (await io.run('git', ['remote', 'get-url', '--push', '--all', '--', remote.name])).trim().split(/\r?\n/);
-    if (pushUrls.length !== 1 || pushUrls[0] !== held.push_url) {
-      throw refuse('target-changed', 'The remote no longer has the single authorized push URL');
+  }
+  if (request.authorized_target !== undefined || requireSinglePushUrl) {
+    let urls;
+    try {
+      urls = (await io.run('git', ['remote', 'get-url', '--push', '--all', '--', remote.name])).trim().split(/\r?\n/);
+    } catch (error) {
+      if (request.authorized_target === undefined) throw unusable(error.message);
+      throw refuse('target-changed', 'The authorized push URL could not be verified');
+    }
+    if (urls.length !== 1 || urls[0] !== remote.pushUrl) {
+      if (request.authorized_target !== undefined) throw refuse('target-changed', 'The remote no longer has the single authorized push URL');
+      throw unusable('Select a remote with a single push URL matching the destination; cross-repository branches require clarification');
     }
   }
   return { target, source: state.source, head: state.head, base, remote: remote.name, pushUrl: remote.pushUrl };
@@ -588,6 +599,80 @@ function target({ cwd, pendingBranch }) {
   const reason = configured ? `branch.${branch}.remote names ${configured}, which is not a listed remote,` : `branch ${branch} has no configured remote`;
   return shape(branch, onlyRemote(reason));
 }
+function bundledRegistryPath() {
+  const candidates = [
+    path.join(__dirname, '..', '..', 'skills', 'to-pr', 'providers', 'registry.json'),
+    path.join(__dirname, '..', '..', 'skills', 'universal', 'to-pr', 'providers', 'registry.json'),
+  ];
+  const found = candidates.find(candidate => fs.existsSync(candidate));
+  if (!found) throw new Error('The to-pr provider registry was not found beside the installed tool');
+  return found;
+}
+function resolutionReason(result) {
+  if (result.status === 'unsupported') return `the provider ${result.provider} is unsupported (${result.reason})`;
+  if (result.status === 'needs_input') {
+    if (result.message) return result.message;
+    if (result.reason === 'provider-ambiguous') {
+      return result.unknownHosts?.length
+        ? `the provider is ambiguous for unknown hosts ${result.unknownHosts.join(', ')}`
+        : 'the provider is ambiguous for the configured remotes';
+    }
+    if (result.reason === 'repository-ambiguous') return 'the repository is ambiguous; set pr.repository or choose one remote';
+    if (result.reason === 'unrecognized-destination') return 'the configured repository is not recognized';
+    if (result.reason === 'provider-destination-conflict') return 'the configured provider and repository disagree';
+    if (result.reason === 'destination-ambiguous') return 'the destination is ambiguous; configure the organization, project and repository';
+    return `destination resolution requires input (${result.reason})`;
+  }
+  return `destination resolution failed (${result.status})`;
+}
+// Read-only publication target authorization, separate from sai-state: one CLI call composes branch/remote detection,
+// collection, provider resolution, destination selection and the single-push-URL requirement.
+async function authorizationTarget(request = {}, io = {}) {
+  const cwd = request.cwd ?? io.cwd;
+  if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw new Error('--cwd must be an absolute path');
+  const unavailable = (branch, remote, reason, repository = null, base = null) =>
+    ({ branch, remote, reason, repository, base, authorized_target: null });
+  let startup;
+  try { startup = target({ cwd }); } catch (error) { return unavailable(null, null, error.message); }
+  if (!startup.branch || !startup.remote) return unavailable(startup.branch, startup.remote, startup.remote_error);
+  try {
+    const registry = io.registry ?? JSON.parse(fs.readFileSync(bundledRegistryPath(), 'utf8'));
+    const readOnly = { ...io, registry, cwd, readOnly: true };
+    const state = await collect({}, readOnly);
+    const resolved = await resolve({ explicit: {}, remotes: state.remotes.map(row => row.url) }, registry, readOnly);
+    if (resolved.status !== 'resolved') return unavailable(startup.branch, startup.remote, resolutionReason(resolved));
+    const selected = await destination(
+      { provider: resolved.provider, repository: resolved.repository, remote: startup.remote },
+      readOnly, { requireSinglePushUrl: true },
+    );
+    if (selected.source !== startup.branch) {
+      return unavailable(startup.branch, startup.remote, `The active branch changed from ${startup.branch} to ${selected.source}`,
+        selected.target.url, selected.base);
+    }
+    if (selected.target.id == null || !selected.target.url || !selected.target.host) {
+      return unavailable(startup.branch, startup.remote, 'Provider did not verify a repository identity', selected.target.url, selected.base);
+    }
+    return {
+      branch: startup.branch,
+      remote: startup.remote,
+      reason: null,
+      repository: selected.target.url,
+      base: selected.base,
+      authorized_target: {
+        provider: resolved.provider,
+        host: selected.target.host,
+        repository_id: selected.target.id,
+        source: selected.source,
+        base: selected.base,
+        remote: selected.remote,
+        push_url: selected.pushUrl,
+      },
+    };
+  } catch (error) {
+    return unavailable(startup.branch, startup.remote, error.message, error.repository, error.base);
+  }
+}
+
 const TARGET_USAGE = {
   usage: [`${TP} target --cwd <root> [--pending-branch <name>]`],
   notes: [
@@ -597,6 +682,18 @@ const TARGET_USAGE = {
   ],
   examples: [`${TP} target --cwd /path/to/repo`, `${TP} target --cwd /path/to/repo --pending-branch feat/add-export`],
   flags: { '--cwd': { once: true }, '--pending-branch': { once: true } },
+  required: ['--cwd'],
+  positionals: { min: 0, max: 0 },
+};
+const AUTHORIZATION_TARGET_USAGE = {
+  usage: [`${TP} authorization-target --cwd <root>`],
+  notes: [
+    'Read-only. Prints one JSON object: {"branch": "<name>|null", "remote": "<name>|null", "reason": "<why unavailable>|null", "repository": "<resolved repository URL>|null", "base": "<resolved base branch>|null", "authorized_target": {"provider": "...", "host": "...", "repository_id": ..., "source": "...", "base": "...", "remote": "...", "push_url": "..."}|null}.',
+    'Composes the publication target of a working tree in one call: branch and remote detection, collection, provider and destination resolution, and the single matching push URL requirement. branch and remote are the display values; repository and base are present when resolved; authorized_target is the exact authorization object or null.',
+    'A detached or unreadable HEAD returns branch and remote null with reason. A missing or ambiguous remote, unresolved destination, changed source or unusable push URL returns authorized_target null with the cause in reason. Never changes state.',
+  ],
+  examples: [`${TP} authorization-target --cwd /path/to/repo`],
+  flags: { '--cwd': { once: true } },
   required: ['--cwd'],
   positionals: { min: 0, max: 0 },
 };
@@ -631,7 +728,7 @@ const USAGE = {
       messages: { unknown: { '--unattended': `--unattended applies only to ${UNATTENDED_OPERATIONS.join(', ')}` } },
     }];
   })),
-  target: TARGET_USAGE },
+  target: TARGET_USAGE, 'authorization-target': AUTHORIZATION_TARGET_USAGE },
 };
 
 function parseRequest(text, unattended) {
@@ -652,6 +749,12 @@ async function main(rawArgv) {
     const parsed = usageKit.parse(USAGE, rawArgv);
     if (parsed.subcommand === 'target') {
       process.stdout.write(JSON.stringify(target({ cwd: parsed.options.cwd, pendingBranch: parsed.options['pending-branch'] })) + '\n');
+      return 0;
+    }
+    if (parsed.subcommand === 'authorization-target') {
+      const cwd = parsed.options.cwd;
+      const io = { cwd, run: async (command, args, input) => await backlog.run(command, args, cwd, input) };
+      process.stdout.write(JSON.stringify(await authorizationTarget({ cwd }, io)) + '\n');
       return 0;
     }
     const unattended = rawArgv.includes('--unattended');
@@ -676,4 +779,4 @@ async function main(rawArgv) {
   } catch (error) { process.stdout.write(JSON.stringify({ status: 'blocked', message: error.message, ...(error.code === 'description-too-long' ? { code: error.code, provider: error.provider, length: error.length, limit: error.limit, excess: error.excess } : {}), ...(error.refusal ? { refusal: error.refusal, ...(error.request ? { request: error.request } : {}) } : {}), ...(typeof request?.receipt === 'string' ? { receipt: request.receipt } : {}) }) + '\n'); return 2; }
 }
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { prepare, target, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };
+module.exports = { prepare, target, authorizationTarget, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };

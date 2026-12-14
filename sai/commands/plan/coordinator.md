@@ -33,7 +33,7 @@ Fetch? `@sai/policies/expert.md` and follow § The answer with the parsed `exper
 
 Fetch? `@sai/policies/publication-answer.md` and follow § Resolve the answer with the parsed `publish` value and `plan-run@1`'s `publication` field. Plan accepts `yes` or `no`. Record the resolved choice with `emit <id> plan-run@1 --set kind=publication --set value=<yes|no>` and keep its authorization evidence in `publication-target.json` in the run directory.
 
-**The question.** Use the harness-native picker (Claude Code `AskUserQuestion`, opencode `question`): `Publish a draft PR/MR of the plan for {name} when this run ends? Branch {branch}, remote {remote}. The plan documents are committed, the branch is pushed without force, and a new request is created as a draft or an open request is updated without changing its state.` Options: `Publish draft plan` (`yes`), `Do not publish` (`no`).
+**The question.** Use the harness-native picker (Claude Code `AskUserQuestion`, opencode `question`): `Publish a draft PR/MR of the plan for {name} when this run ends? The plan documents are committed, the branch is pushed without force, and a new request is created as a draft or an open request is updated without changing its state.` Give the target context in § Resolve the answer. Options: `Publish draft plan` (`yes`), `Do not publish` (`no`).
 
 ## Segments
 

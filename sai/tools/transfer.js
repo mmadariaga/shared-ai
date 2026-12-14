@@ -119,7 +119,8 @@ const MARKER = '.sai-transfer';
 const LEDGER = '.sai-accepted';
 const RETIRED = '.sai-retired';
 const PLAN_OWNER = '.sai-plan-owner';
-const RESERVED = [MARKER, LEDGER, RETIRED, PLAN_OWNER];
+const IMPLEMENT_OWNER = '.sai-implement-owner';
+const RESERVED = [MARKER, LEDGER, RETIRED, PLAN_OWNER, IMPLEMENT_OWNER];
 const DEFAULT_SETTLE_MS = 60 * 1000;
 const DEFAULT_MAX_MS = 30 * 60 * 1000;
 const DEFAULT_POLL_MS = 5 * 1000;
@@ -983,6 +984,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, LEDGER, RETIRED, CheckError, UsageError, assertPlanOwner, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, LEDGER, RETIRED, IMPLEMENT_OWNER, CheckError, UsageError, assertPlanOwner, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

@@ -93,7 +93,7 @@ A tool whose usage error is text SHALL print the block to stderr on an error and
 
 ### Requirement: The stage-machine CLI renders its usage through the shared module
 
-`bin/sai-state.js` SHALL load `usage.js` through the same two-location lookup it uses for its other helpers (repository `bin/` to `sai/tools/`, installed `sai/bin/` to `sai/tools/`) and SHALL exit 2 naming the tried paths when neither exists. Its verbs SHALL count as subcommands. A verb-parser usage error SHALL keep the parser's existing message and then print the usage block of that verb. The help of `emit` SHALL give each distinct invocation shape (flags, `--input-file`, `--progress` with a report reference, `--document-file`, `--amend`) its own usage line and at least one example.
+`bin/sai-state.js` SHALL load `usage.js` through the same two-location lookup it uses for its other helpers (repository `bin/` to `sai/tools/`, installed `sai/bin/` to `sai/tools/`) and SHALL exit 2 naming the tried paths when neither exists. Its verbs SHALL count as subcommands, including `implement-inspect`, `implement-discard`, and `build-open`. A verb-parser usage error SHALL keep the parser's existing message and then print the usage block of that verb. The help of `emit` SHALL give each distinct invocation shape (flags, `--input-file`, `--progress` with a report reference, `--document-file`, `--amend`) its own usage line and at least one example. Each new or changed tool contract SHALL declare a real example exercised through the usage validator, with its declared notes visible in both text and JSON help: this covers the Implement lifecycle verbs and `to-pr.js authorization-target`.
 
 #### Scenario: The help of emit lists every shape
 

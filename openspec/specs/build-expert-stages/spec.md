@@ -127,16 +127,21 @@ When the expert stage relays its first expert-change list, the coordinator SHALL
 
 ### Requirement: The build state survives a stopped run
 
-The coordinator SHALL record the run base, the last temporary commit, the build directory with its dirty baseline, and the handled stages in `implement-run@1`, in fields that survive a fresh start of the implement run. A retry SHALL reuse the recorded run base, SHALL skip the stages when they are recorded as handled, and SHALL start over, saying so, when the run base is no longer an ancestor of `HEAD` or `HEAD` moved after the stages closed. The composing command owns these fields and the `expert_answer` answer, so `implement-run@1` SHALL accept them in every stage of the implement run: an idle session before the implement segment's first `start` (`/sai-deep-review` records them at Start, segments before its implement segment), a running or completed run, and a stopped one that a rerun takes up. The publication answer SHALL keep needing a running or completed run.
+The coordinator SHALL record the run base, the last temporary commit, the build directory with its dirty baseline, and the handled stages in `implement-run@1` through the shared opening operation, in fields that survive a fresh start of the implement run. A retry SHALL reuse the recorded run base, SHALL skip the stages when they are recorded as handled, and SHALL start over, saying so and naming the earlier temporary commits it leaves unsquashed, when the run base is no longer an ancestor of `HEAD` or a handled expert checkpoint exists and `HEAD` differs from the recorded build head. A missing build directory alone SHALL not redefine continuity. The composing command owns these fields and the `expert_answer` answer, so `implement-run@1` SHALL accept them in every stage of the implement run: an idle session before the implement segment's first `start` (Deep Review phase `prepare` binds them before its review segment, before its implement segment), a running or completed run, and a stopped one that a rerun takes up. The publication answer SHALL keep needing a running or completed run.
 
-#### Scenario: Deep review records its build state before its implement segment starts
+#### Scenario: Deep review binds its build state before its implement segment starts
 
-- **WHEN** `/sai-deep-review` emits `expert_answer`, `build_base`, `build_dir`, and `build_head` on an `implement-run@1` session that no `start` has opened yet
-- **THEN** the machine records each of them, the session stays idle, and the build fields survive the `start` of the implement segment
+- **WHEN** `/sai-deep-review` calls `build-open` in phase `prepare`
+- **THEN** the machine records `expert_answer`, `build_base`, `build_dir`, and `build_owner` without opening Implement, and the build fields survive the later `start`
+
+#### Scenario: Start-over reports unsquashed commits
+
+- **WHEN** the recorded base is no longer an ancestor of `HEAD`
+- **THEN** the opening starts over, clears the prior build fields, names the earlier temporary commits left unsquashed, and records its own base and owner
 
 ### Requirement: The build state names its owning command
 
-`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included. After an accepted entry verdict and before any question, `/sai-build` SHALL read the session, even when both answers were supplied as options; a `build_owner` of `deep-review` SHALL first ask whether to discard that state; a `discard` answer SHALL first restore every recorded `swap` (a failed restore ends the run), SHALL close a running or escalated implement run with outcome `stopped`, SHALL remove the discarded run's directories, emit `build_reset`, read the session again, take neither the recorded `expert_answer` nor `publication` answer of the discarded run, and start a new build that names the unsquashed temporary commits in its closing report, and a `stop` answer, a cancelled question, or a run that cannot ask SHALL end the run, writing nothing, with `Cannot start /sai-build: an interrupted /sai-deep-review of {name} holds its build state; rerun /sai-deep-review {name} to finish it.`
+`implement-run@1` SHALL carry a `build_owner` field, the closed choice `build` or `deep-review`, accepted in every stage, kept across a fresh start of the implement run, and cleared by `build_reset`. The composing command SHALL record its own name with the run base, a start-over included, through the shared opening operation. Before answers, both `/sai-build` and `/sai-deep-review` SHALL run one read-only inspection of the shared run and verify its canonical worktree binding; a foreign, unverifiable, or legacy run without ownership evidence SHALL stop and be preserved, with no automatic retirement or replacement. Ownership conflicts take precedence over answers, and only an explicit discard answer authorizes one retirement call: it restores every recorded swap first (stopping on failure naming the record with no further writes), retires active or escalated work as stopped, resets build state including `expert_checkpoint`, durably invalidates discarded answers and authorization, cleans only verified run-owned directories, preserves user work and earlier temporary commits, reports the latter as unsquashed, and starts the next run as new. A `stop` answer, a cancelled question, unattended conflict, or a question that cannot be asked SHALL end the run, writing nothing.
 
 #### Scenario: An interrupted deep review blocks a build of the same change
 
@@ -146,12 +151,31 @@ The coordinator SHALL record the run base, the last temporary commit, the build 
 #### Scenario: An abandoned deep review is discarded
 
 - **WHEN** `/sai-deep-review {name}` stopped and the user answers `discard` when `/sai-build {name}` asks
-- **THEN** the build retires the deep review's implement run, emits `build_reset`, starts the implement segment fresh, records its own base with `build_owner` `build`, takes no recorded answer of the deep review, and its closing report names the deep review's temporary commits left unsquashed
+- **THEN** the build discards the deep review's implement run, resolves answers on the fresh new state, opens the implement segment fresh with `build_owner` `build`, and its closing report names the deep review's temporary commits left unsquashed
+
+#### Scenario: Unverifiable run is preserved
+
+- **WHEN** the shared state has no worktree ownership evidence
+- **THEN** Build or Deep Review stops with the inspection detail and retires, replaces, and cleans nothing
 
 #### Scenario: Retry after a failed verification resumes at the final verification
 
 - **WHEN** a run stopped on a failed final verification and `/sai-build {name}` runs again with `HEAD` at the last temporary commit
 - **THEN** it keeps the recorded run base, runs no stage, reruns the final verification, and the final commit squashes every temporary commit of both attempts
+
+### Requirement: Build opening records state and recovers resources before work
+
+The shared `sai-state build-open` operation SHALL prepare or recover Build resources, open or recover the Implement run, and record Build fields, resolved answers, and matching publication evidence in one call before implementation work. It SHALL preserve the distinct Build and Implement dirty baselines, report directory, interrupted-run recovery, and Deep Review's earlier review baseline, own expert decision, scoped report exclusions, and absence of publication. A failed fresh opening SHALL retire its own incomplete new run if one was recorded, remove only resources it created, roll back its target evidence, leave prior state untouched, and stop before dispatch without leaving a ready-looking run. Recovery SHALL preserve progress, answers, attempt budgets, pending escalations, and swaps, may replace safely replaceable missing resources such as a report directory, and SHALL stop when safe recovery is impossible. It SHALL never invent publication authorization or replace an earlier run's matching evidence with current destination data.
+
+#### Scenario: Build fields and answers are recorded at opening
+
+- **WHEN** Build opens or recovers its run with resolved publication and expert answers
+- **THEN** `build-open` records the build base, directory, owner, checkpoint rules, answers, and matching target evidence before any implementation work
+
+#### Scenario: Failed opening leaves prior state
+
+- **WHEN** a fresh opening fails after creating a directory
+- **THEN** it removes the directory it created, leaves no ready-looking run, and stops before worker dispatch
 
 ### Requirement: The final verification runs the selected tests and artifact checks on the complete state
 
