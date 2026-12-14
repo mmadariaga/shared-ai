@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 44264, opencode: 44264 }],
+  ['build/coordinator.md', null, { claude: 44080, opencode: 44080 }],
   ['implement/coordinator.md', null, { claude: 162308, opencode: 164000 }],
   ['review/coordinator.md', null, { claude: 95668, opencode: 97373 }],
   ['explore/direct-build-coordinator.md', null, { claude: 105654, opencode: 109078 }],
@@ -107,9 +107,15 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     sectionSize += lifecycle.slice(start + 1, end === -1 ? undefined : end).length;
   } else {
     visit(`sai/commands/${card}`);
+    // Build reads these sections only after an accepted entry verdict; the start measure still counts them (conservative).
     if (!wrapperStart && !noWarmingAtStart.has(card)) {
       const cardText = loaded.get(`sai/commands/${card}`);
-      assert.match(cardText, /Resolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
+      assert.match(cardText, /[Rr]esolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
+      if (card === 'build/coordinator.md') {
+        const read = cardText.indexOf('resolve `sai/policies/cache-warming.md`');
+        assert.ok(cardText.indexOf('## Start') < cardText.indexOf('Defer the warming read'), 'Build keeps the warming read out of its preamble');
+        assert.ok(cardText.indexOf('Defer the warming read') < read, 'Build reads warming only after an accepted verdict');
+      }
       sectionSize += terms.length + ['Begin', 'The switch', 'Warming diagnostic', 'Dispose'].reduce((sum, heading) => sum + section(heading).length, 0) + wakeAcknowledgement.length;
     }
   }

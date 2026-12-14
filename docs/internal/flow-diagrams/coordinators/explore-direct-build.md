@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 103.3k; with every on-demand file: 244.2k. |
+| Size | Always loaded: 103.3k; with every on-demand file: 244.1k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -114,7 +114,7 @@ Step 1 assigns the linked issue through the
 
 ## 3. Expert agent stage (Step 6c)
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 16.9k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 16.8k.
 
 ```mermaid
 flowchart TD
@@ -127,7 +127,7 @@ flowchart TD
         NR -->|no| CLS["<b>5. Close</b>"]
         CLS --> ASK(["Under ask: keep or revert the expert's final corrections"])
         ASK --> FV["<b>§ Final verification</b><br/>failures → same expert"]
-        FV --> RP["<b>§ Report</b>: findings, expert.md (10.3k) closing lines"]
+        FV --> RP["<b>§ Report</b>: findings, expert.md (10.2k) closing lines"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style ER stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -196,7 +196,7 @@ correction that would change agreed content) escalates at once. A non-clean end 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.3k; with every on-demand file: 244.2k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.3k; with every on-demand file: 244.1k.
 
 Raw `fetch.js` output:
 
@@ -220,7 +220,7 @@ sai/commands/explore/direct-build-coordinator.md  (23.4k)
   ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
-  ? sai/policies/expert.md  (10.3k)
+  ? sai/policies/expert.md  (10.2k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
   ? sai/policies/backlog-implementation-start.md  (11.5k)
@@ -263,7 +263,7 @@ flowchart LR
         N15["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N18["policies/expert.md (10.3k)<br/>expert checkpoint"]
+        N18["policies/expert.md (10.2k)<br/>expert checkpoint"]
         N19["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N20["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
         N21["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]

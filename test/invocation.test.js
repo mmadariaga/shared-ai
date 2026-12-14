@@ -20,6 +20,7 @@ const directBuild = (...external) => invocation.parse(['direct-build', '--', ...
 const TEST_STEP = '## Step 1: Toggle\n\n**Tests**:\n- test/toggle.test.js :: toggles dark mode\n';
 const CLOSURE_STEP = '## Step 2: Docs\n\n**Closure criterion**: The usage shows the toggle.\n';
 const TOOL = path.resolve(__dirname, '../sai/tools/invocation.js');
+const FILE_MANIFEST = path.resolve(__dirname, '../sai/tools/file-manifest.js');
 
 function buildProject(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "build's project root "));
@@ -258,10 +259,26 @@ test('build resolves by tasks.md alone, excludes archive, and validates the sele
   fs.renameSync(path.join(changes, 'incomplete'), path.join(changes, 'Invalid Name'));
   fs.renameSync(path.join(changes, 'add-dark-mode'), path.join(changes, 'no-tasks', 'unselected'));
   assert.match(build().message, /kebab-case/);
-  for (const name of ['', '../incomplete', 'archive/old-change', 'archive', '/tmp', 'add dark mode', 'a\\b', '--typo']) {
-    assert.match(build(name).message, /kebab-case/, name);
+  for (const name of ['', '../incomplete', 'archive/old-change', 'archive', '/tmp', 'add dark mode', 'a\\b']) {
+    assert.deepEqual(build(name), { ok: false, message: 'Cannot start /sai-build: pass a kebab-case change name other than archive.' }, name);
   }
   assert.match(build('one', 'two').message, /at most one change name/);
+});
+
+test('build names the first unknown option before selecting a change', t => {
+  const { ready, build } = buildProject(t);
+  const refusal = word => ({ ok: false, message: `Cannot start /sai-build: unknown option ${word}.` });
+  assert.deepEqual(build('--typo'), refusal('--typo'));
+  ready('add-dark-mode');
+  assert.deepEqual(build('--typo'), refusal('--typo'));
+  assert.deepEqual(build('add-dark-mode', '--foo'), refusal('--foo'));
+  assert.deepEqual(build('--foo', 'add-dark-mode'), refusal('--foo'));
+  assert.deepEqual(build('--foo', '--bar=1', 'add-dark-mode', '--publish', 'draft'), refusal('--foo'));
+  assert.deepEqual(build('one', 'two', '--foo'), refusal('--foo'));
+  assert.deepEqual(build('Invalid Name', '--foo'), refusal('--foo'));
+  assert.deepEqual(build('--parent-branch=main', 'add-dark-mode'), refusal('--parent-branch=main'));
+  assert.deepEqual(build('add-dark-mode', '--'), refusal('--'));
+  assert.deepEqual(build('--publish', '--'), refusal('--'));
 });
 
 test('build accepts only startable plans without requiring a design or changing the project', t => {
@@ -296,6 +313,9 @@ test('build accepts only startable plans without requiring a design or changing 
     const result = runMain(['build', '--cwd', root, '--', name]);
     assert.deepEqual(result.json, { ok: false, message: `Cannot start /sai-build for ${name}: ${refusal} Run /sai-plan ${name} again to redo the design.` });
     assert.equal(result.code, 1);
+    const startable = spawnSync(process.execPath, [FILE_MANIFEST, 'startable', name, '--json', '--cwd', root], { encoding: 'utf8' });
+    assert.equal(startable.status, 1);
+    assert.deepEqual(JSON.parse(startable.stdout), { ok: false, message: `Cannot fix ${name}: ${refusal} Run /sai-plan ${name} again to redo the design.` });
     assert.deepEqual(fs.readdirSync(root, { recursive: true }).sort(), before);
     assert.equal(fs.readFileSync(path.join(changes, name, 'tasks.md'), 'utf8'), text);
   }

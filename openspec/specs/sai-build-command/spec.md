@@ -171,6 +171,11 @@ A run whose final verification still failed after the expert's last round SHALL 
 - **WHEN** `/sai-build` names an earlier-format plan, an empty plan, or more than one change
 - **THEN** the run prints the tool's `message` and ends before any state read, question, write, or worker dispatch
 
+#### Scenario: An unknown option is refused by name
+
+- **WHEN** `/sai-build` receives a word that starts with `--` and is not `--publish`, `--expert`, or `--parent-branch`, before or after a change name
+- **THEN** the run ends with `Cannot start /sai-build: unknown option <word>.`, naming the first such word, before any change is selected, state is read, a question is asked, anything is written, or a worker is dispatched
+
 #### Scenario: Segment 1 receives one resolved name
 
 - **WHEN** the entry verdict answers `ok: true` with `change_name` `{name}`

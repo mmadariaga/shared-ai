@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 34.5k; with every on-demand file: 266.2k. |
+| Size | Always loaded: 34.3k; with every on-demand file: 265.9k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,30 +24,38 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 16.7k; with every on-demand file: 16.7k.
+**Prompts:** Always loaded: 31.7k; with every on-demand file: 59.6k.
 
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-build.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
-    W --> F[["🔗 fetch skill"]] --> S
-    subgraph ST["build/coordinator.md (16.1k) › § Start"]
-        S>"invocation.js build --cwd <project-root><br/>parse flags · resolve one change · startable check"]
-        S --> BAD{"ok?"}
+    W --> F[["🔗 fetch skill"]] --> PRE
+    PRE["<b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.7k) ·<br/>policies/chat-language.md (3.0k)"] --> S
+    subgraph ST["build/coordinator.md (15.9k) › § Start"]
+        S>"invocation.js build --cwd <project-root><br/>parse flags · refuse unknown options · resolve one change · startable check"]
+        S --> TR["policies/tool-results.md (3.0k)<br/>before reading the result"]
+        TR --> BAD{"ok?"}
         BAD -->|"ok: false"| END1["message (end, before state, questions, writes, or workers)"]
         BAD -->|"ok: true"| NAME["change_name · publish · expert · parent_branch"]
     end
-    NAME --> WARM["Begin warming before ownership and questions"] --> NEXT[["🔗 Ownership and answers (section 2)"]]
+    NAME --> WARM["<b>Read and begin warming</b> before ownership and questions<br/>policies/cache-warming.md (24.8k), selective read"] --> NEXT[["🔗 Ownership and answers (section 2)"]]
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class TR,WARM lazy
 ```
 
 `invocation.js build` owns the whole entry: it parses the options, accepts
 at most one kebab-case change name or selects the sole non-archive change
 directory with a `tasks.md`, and checks that the selected plan is startable. A
 refusal is final and precedes the state read, the questions, every write, and
-every worker. The coordinator keeps `publish` and `expert` as inputs to its
-answers, `change_name` as the one identity downstream, and `parent_branch` for
-the implementation segment.
+every worker. An unknown option is refused by name before a change is
+selected. The coordinator reads its warming sections from
+`policies/cache-warming.md` only after an accepted verdict, then begins warming
+before ownership and the first question, so a refused entry neither reads nor
+touches the warming chain. The coordinator keeps `publish` and `expert` as
+inputs to its answers, `change_name` as the one identity downstream, and
+`parent_branch` for the implementation segment.
 
 > **Links:** [fetch](../skills/fetch.md) ·
 > [implement segment](../coordinators/implement-segment.md) ·
@@ -55,7 +63,7 @@ the implementation segment.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 16.1k; with every on-demand file: 77.0k.
+**Prompts:** Always loaded: 15.9k; with every on-demand file: 76.7k.
 
 The answers are resolved after the accepted entry verdict and the build-ownership
 check, before the implement segment is loaded, so a refused start asks nothing
@@ -65,7 +73,7 @@ resolve, and the answers are recorded then.
 
 ```mermaid
 flowchart TD
-    subgraph BS["build/coordinator.md (16.1k) › § Build state"]
+    subgraph BS["build/coordinator.md (15.9k) › § Build state"]
         R[("1. Read before any question<br/>status of implement-run@1 (no start)")]
         R --> OWN{"build_owner = deep-review?"}
         OWN -->|yes| DQ(["Discard and start / Stop"])
@@ -75,9 +83,9 @@ flowchart TD
     end
     OWN -.->|no| PA
     RET -.-> PA
-    subgraph ANS["build/coordinator.md (16.1k)"]
+    subgraph ANS["build/coordinator.md (15.9k)"]
         PA[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer<br/>Publish ready request / Publish draft request / Do not publish"]]
-        PA -.-> ER["§ Expert agent answer<br/>expert.md (10.3k) § The answer"]
+        PA -.-> ER["§ Expert agent answer<br/>expert.md (10.2k) § The answer"]
     end
     ER -.->|proceed| RUN[["🔗 Load and open or recover Implement<br/>implement/coordinator.md (47.6k): change_name · parent_branch · session id"]]
     RUN --> REC[("Record resolved answers:<br/>kind=publication, kind=expert_answer")]
@@ -98,12 +106,12 @@ unanswered escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 45.6k; with every on-demand file: 45.6k.
+**Prompts:** Always loaded: 45.5k; with every on-demand file: 45.5k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (16.1k)<br/>build/expert-checkpoint.md (9.7k)
+    participant C as /sai-build<br/>build/coordinator.md (15.9k)<br/>build/expert-checkpoint.md (9.7k)
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (1.8k)
@@ -168,22 +176,22 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.5k; with every on-demand file: 266.2k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.3k; with every on-demand file: 265.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 266.0k chars
+graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 265.8k chars
 commands/sai-build.md  (0.6k)
   [skill] fetch
-  sai/commands/build/coordinator.md  (16.1k)
+  sai/commands/build/coordinator.md  (15.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/chat-language.md  (3.0k)
     ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/publication-answer.md  (3.0k)
-    ? sai/policies/expert.md  (10.3k)
+    ? sai/policies/expert.md  (10.2k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/worker-lifecycle.md  (17.0k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -220,7 +228,7 @@ flowchart LR
     N0["commands/sai-build.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/build/coordinator.md (16.1k)<br/>build card"]
+        N2["🔗 commands/build/coordinator.md (15.9k)<br/>build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -229,7 +237,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N8["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
-        N9["policies/expert.md (10.3k)<br/>expert checkpoint"]
+        N9["policies/expert.md (10.2k)<br/>expert checkpoint"]
         N10["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N11["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N12["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]

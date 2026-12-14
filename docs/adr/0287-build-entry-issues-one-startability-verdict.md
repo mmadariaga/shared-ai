@@ -24,6 +24,8 @@ Build parsed invocation options, then rebuilt an argument string for Implement. 
 
 Build uses one entry CLI call with internal selection and validation, with no worker for either. Deep Review retains its own review scope and uses the same plan rules only for the fixing tail. Build's publication and expert choices remain separate from entry validation. Implement reads the accepted plan at the points where its run needs it.
 
+The shared check returns only the refusal detail, and each caller heads it with its own command: `invocation.js build` with `/sai-build`, `file-manifest.js startable` with the change Deep Review cannot fix. Build reads the cache-warming policy only after an accepted verdict, so a refused entry neither reads it nor touches the warming chain.
+
 ## Provenance
 
-Change `build-invocation-and-start`, decisions 1.2–1.5 of the `/sai-build` walk.
+Change `build-invocation-and-start`, decisions 1.2–1.5 of the `/sai-build` walk. Consequences amended by change `build-invocation-and-start-review`, decisions RB1.1 and RB1.5.

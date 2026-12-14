@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 168.7k; with every on-demand file: 319.2k. |
+| Size | Always loaded: 168.4k; with every on-demand file: 318.9k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -135,12 +135,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 168.7k; with every on-demand file: 319.2k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 168.4k; with every on-demand file: 318.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 18 conditional, 5 skills, 0 unresolved, 319.0k chars
+graph: 1 entries, 37 nodes, 18 conditional, 5 skills, 0 unresolved, 318.7k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (38.5k)
@@ -157,7 +157,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
-    sai/policies/expert.md  (10.3k)
+    sai/policies/expert.md  (10.2k)
       sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         sai/policies/worker-lifecycle.md  (17.0k)
     sai/commands/review/coordinator.md  (13.3k)
@@ -167,7 +167,7 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/chat-language.md  (3.0k)
     sai/commands/build/expert-checkpoint.md  (9.7k)
     sai/policies/decision-record-creation.md  (5.0k)
-    sai/commands/build/coordinator.md  (16.1k)
+    sai/commands/build/coordinator.md  (15.9k)
       ? sai/policies/publication-answer.md  (3.0k)
       ? sai/policies/change-telemetry.md  (15.0k)
       ? sai/commands/build/publication.md  (5.7k)
@@ -201,7 +201,7 @@ flowchart LR
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N12["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
-        N16["policies/expert.md (10.3k)<br/>expert checkpoint"]
+        N16["policies/expert.md (10.2k)<br/>expert checkpoint"]
         N17["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N19["🔗 commands/review/coordinator.md (13.3k)<br/>review segment"]
@@ -211,7 +211,7 @@ flowchart LR
         N23["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N24["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
         N25["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N26["🔗 commands/build/coordinator.md (16.1k)<br/>build card"]
+        N26["🔗 commands/build/coordinator.md (15.9k)<br/>build card"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
