@@ -1428,8 +1428,8 @@ function commandImplement(verb, args) {
     process.exitCode = 2;
     return;
   }
+  const id = deriveUuidFromKey(`implement-${args.name}`);
   try {
-    const id = deriveUuidFromKey(`implement-${args.name}`);
     if (args.id && args.id !== id) throw new StoreConflictError('The held id does not match the change');
     const machine = registry.get('implement-run@1');
     const root = tempRoot.resolveTempRoot(args.harness, { create: false });
@@ -1439,7 +1439,11 @@ function commandImplement(verb, args) {
       }
     };
     const identity = api.gitIdentity(args.cwd);
-    const load = () => readSessionRecord(id, { strict: true, create: false }).record;
+    const load = () => {
+      try { return readSessionRecord(id, { strict: true, create: false }).record; } catch (error) {
+        throw error.code === 'STORE_CONFLICT' ? error : api.preservedRefusal(error.message);
+      }
+    };
     const tokenFor = record => api.digest(JSON.stringify([id, identity, record]));
 
     function inspect(record, resolve) {
@@ -1454,7 +1458,7 @@ function commandImplement(verb, args) {
                if (Array.isArray(initial)) return !Array.isArray(value) || value.some(item => typeof item !== 'string');
                return typeof initial === 'string' && typeof value !== 'string';
              })))) {
-        throw new Error('The saved Implement state is unreadable; its file was left in place');
+        throw api.preservedRefusal('The saved Implement state is unreadable; its file was left in place');
       }
       const state = machine.project(entry ? entry.state : machine.initialState);
       const inspected = api.inspectImplement({ args, identity, record, state, root, readSettings: resolve ? readSettings : null });
@@ -1513,7 +1517,12 @@ function commandImplement(verb, args) {
     writeResponse({ ok: true, id, ...payload });
     process.exitCode = 0;
   } catch (error) {
-    writeResponse({ ok: false, error: error.code === 'STORE_CONFLICT' ? error.code : 'IMPLEMENT_START_FAILED', detail: error.message });
+    let directory = null;
+    if (error.preserved) { try { directory = sessionDir({ create: false }); } catch { directory = null; } }
+    const detail = directory
+      ? `${error.message}. Preserved session file: ${path.join(directory, `${id}.json`)}. Finish the run from the worktree that owns it, or, after checking it, move or delete that file and rerun.`
+      : error.message;
+    writeResponse({ ok: false, error: error.code === 'STORE_CONFLICT' ? error.code : 'IMPLEMENT_START_FAILED', detail });
     process.exitCode = 1;
   }
 }
@@ -1776,7 +1785,7 @@ const USAGE = {
   subcommands: {
     'implement-inspect': {
       usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--generation <held-generation>]`],
-      notes: ['Read-only. Returns the stable implement-{name} id, inspection token, run, budgets, generation and continuity (new, retry, start-over or conflict). An absent session gives the initial view; invalid or foreign state is left in place.',
+      notes: ['Read-only. Returns the stable implement-{name} id, inspection token, run, budgets, generation and continuity (new, retry, start-over or conflict). An absent session gives the initial view; invalid or foreign state is left in place, and the refusal detail names the preserved session file.',
         'Build only: forward parsed answer flags when present. For a non-conflict it returns answers keyed by publication/expert with value and source (flag, recorded or setting; setting includes key), questions in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
         'Use --generation without answer flags to verify the held run on resumption; this skips answer resolution.', NOTE_FLAG],
       examples: [`${SS} implement-inspect --note "inspect build ownership" --name my-change --harness claude --cwd . --caller build --publication no`],
@@ -1793,7 +1802,7 @@ const USAGE = {
     },
     'build-open': {
       usage: [`${SS} build-open [--note <text>] ${IMPLEMENT_ARGS} --id <held-id> --phase <build|prepare|fix> --expert <no|auto|ask> [--inspection <held-inspection>] [--generation <held-generation>] [--publication <yes|no|draft|skip> --publication-source <fresh|recorded>] [--input-file <path>]`],
-      notes: ['Build uses phase build and the held inspection, with its settled publication and expert choices. skip leaves publication unrecorded (unreadable or detached HEAD with publication pending). A recorded answer can only reuse saved evidence. For a fresh positive choice with evidence, the input file contains only {"authorized_target": <held object from to-pr.js authorization-target>}.',
+      notes: ['Build uses phase build and the held inspection, with its settled publication and expert choices. skip leaves publication unrecorded (unreadable or detached HEAD with publication pending). A recorded answer can only reuse saved evidence: --publication-source recorded only when implement-inspect\'s publication source is recorded; a flag, setting or question answer is fresh. For a fresh positive choice with evidence, the input file contains only {"authorized_target": <held object from to-pr.js authorization-target>}.',
         'Deep Review uses phase prepare with the held inspection to bind its ownership and base before review commits; no input file. Phase fix takes that prepared generation and an input file like {"reports":["openspec/changes/my-change/review.md"]}; include the review and any other scoped report paths, relative to the project root. Neither phase takes publication.',
         'Success returns id, generation, run (including both directory references), budgets, continuity, mode (fresh or recovered), report_dir, authorized_target and unsquashed. Stop before dispatch on failure; no partial opening becomes ready.', NOTE_FLAG],
       examples: [`${SS} build-open --note "open build and implementation" --name my-change --harness claude --cwd . --caller build --id ${EXAMPLE_SESSION_ID} --phase build --inspection ${EXAMPLE_INSPECTION} --expert no --publication no --publication-source fresh`,
