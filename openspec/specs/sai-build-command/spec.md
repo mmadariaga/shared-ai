@@ -102,7 +102,7 @@ When an obstacle of an implementation segment exhausts its three attempts, the i
 
 ### Requirement: Build final navigation closes the run
 
-When the run completes, build SHALL print the report of each segment and stage that ran, or that no stage ran when the expert agent answer is `no`, then the archive hint, and end with exactly `Build done.`. It SHALL run no audit, SHALL print no recommended audits block, and SHALL NOT chain another segment. The resolved change name SHALL replace `{name}` wherever it appears.
+When the run completes, build SHALL print the report of each segment and stage that ran, or that no stage ran when the expert agent answer is `no` or the stage product was empty, then the archive hint, and end with exactly `Build done.`. It SHALL run no audit, SHALL print no recommended audits block, and SHALL NOT chain another segment. The resolved change name SHALL replace `{name}` wherever it appears.
 
 #### Scenario: Successful build closes after the stages
 

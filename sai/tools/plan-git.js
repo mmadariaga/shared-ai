@@ -3,21 +3,31 @@
 'use strict';
 
 /**
- * plan-git — deterministic local Git operations of `/sai-plan`.
+ * plan-git — the shared deterministic local Git operations of `/sai-plan`, the
+ * implement segment (`/sai-build` segment 1 and the `/sai-deep-review` fix
+ * segment), and `/sai-build`'s stages and final commit.
  *
- * The plan stage of `/sai-plan` owns Git: it records what the tree looked like
- * before the run, makes the conditional temporary commit that the expert diffs
- * against, separates the expert's attributable changes from foreign work, and
- * makes the one final local commit. This tool turns those operations into
- * closed sub-commands so the coordinator consumes verdicts instead of
- * assembling Git procedures.
+ * The coordinator owns Git: it records what the tree looked like before the
+ * run, makes temporary commits (Plan's checkpoint T1, Implement's step commits,
+ * Build's stage and decision-record commits), separates a worker's attributable
+ * changes from foreign work, and makes the one final local commit. This tool
+ * turns those operations into closed sub-commands so the coordinator consumes
+ * verdicts instead of assembling Git procedures.
  *
- * The run directory, the base and the worktree come from the open Plan run:
- *   <run-dir>/base.txt         the commit the run started from
- *   <run-dir>/worktree.txt     the repository the run belongs to
- *   <run-dir>/baseline-dirty.txt   legacy status baseline, when the run already
- *                                  recorded one before this tool existed
- * The tool writes only inside the run directory: the baseline record, the
+ * Two run modes, chosen by the directory flag:
+ *   --run-dir <dir>    Plan: the base and the worktree come from the open Plan run:
+ *     <run-dir>/base.txt         the commit the run started from
+ *     <run-dir>/worktree.txt     the repository the run belongs to
+ *     <run-dir>/baseline-dirty.txt   legacy status baseline, when the run already
+ *                                    recorded one before this tool existed
+ *   --build-dir <dir>  Implement and Build: the build directory of the open
+ *     `implement-run@1` run. `baseline --base <sha>` records the chain base once
+ *     (later calls read it), the protected paths come from the run's
+ *     `baseline-dirty.txt` (`git status --porcelain`, an untracked directory
+ *     standing for everything beneath it), and the worktree is the repository
+ *     of `--cwd`. Its records live in the build directory, so they survive the
+ *     removal of the implement run directory and a retried build.
+ * The tool writes only inside that directory: the baseline record, the
  * snapshot record, the temporary-commit provenance record, the pending record
  * of a write in flight, the final result record, and the private index
  * directory of one call.
@@ -43,7 +53,8 @@
  * Sub-commands (`baseline`, `checkpoint`, `snapshot`, `scope`, `finalize`), their
  * verdicts and exit codes are declared once in `USAGE` below and printed by
  * `--help`, the single source of the tool's contract. `snapshot` and `scope`
- * bound one worker intervention (plan RED or expert).
+ * bound one worker intervention (plan RED, fix RED, GREEN, expert, or review
+ * patch).
  */
 
 const fs = require('fs');
@@ -295,23 +306,101 @@ function readLegacyDirty(dir) {
   return out;
 }
 
-/** The open run: its directory, recorded base and worktree. */
-function readRun(runDirArg, cwdArg) {
-  if (!runDirArg) throw new ToolError('--run-dir is required');
-  if (!path.isAbsolute(runDirArg)) throw new ToolError('--run-dir must be an absolute path');
-  const dir = path.resolve(runDirArg);
+/** One C-quoted `git status --porcelain` path, unquoted; a plain path is returned as is. */
+function unquotePorcelain(value) {
+  if (!(value.length >= 2 && value.startsWith('"') && value.endsWith('"'))) return value;
+  const bytes = [];
+  const body = value.slice(1, -1);
+  const simple = { n: 10, t: 9, r: 13, b: 8, f: 12, v: 11, a: 7, '"': 34, '\\': 92 };
+  for (let i = 0; i < body.length; i += 1) {
+    const char = body[i];
+    if (char !== '\\') {
+      bytes.push(...Buffer.from(char, 'utf8'));
+      continue;
+    }
+    const next = body[i + 1];
+    if (/[0-7]/.test(next || '')) {
+      bytes.push(parseInt(body.slice(i + 1, i + 4), 8));
+      i += 3;
+    } else {
+      bytes.push(simple[next] ?? next.charCodeAt(0));
+      i += 1;
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
+/**
+ * The paths of an Implement or Build `baseline-dirty.txt` (`git status --porcelain`):
+ * both sides of a rename, unquoted, an untracked directory kept as the directory.
+ */
+function readDirtyBaseline(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new ToolError(`dirty baseline not found: ${file}`);
+  }
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (line.trim() === '') continue;
+    const pathPart = line.length > 3 && line[2] === ' ' ? line.slice(3) : line;
+    for (const side of pathPart.split(' -> ')) {
+      const value = normalizePath(unquotePorcelain(side));
+      if (value !== null) out.push(value);
+    }
+  }
+  return unique(out).sort();
+}
+
+/** A directory the tool may write its records into: absolute, real, owned, not a link. */
+function ownedDirectory(arg, flag, label) {
+  if (!path.isAbsolute(arg)) throw new ToolError(`${flag} must be an absolute path`);
+  const dir = path.resolve(arg);
   let stat;
   try {
     stat = fs.lstatSync(dir);
   } catch (err) {
-    throw new ToolError(`run directory not found: ${dir}`);
+    throw new ToolError(`${label} not found: ${dir}`);
   }
   if (!stat.isDirectory() || stat.isSymbolicLink()) {
-    throw new ToolError(`run directory must be a directory that is not a symbolic link: ${dir}`);
+    throw new ToolError(`${label} must be a directory that is not a symbolic link: ${dir}`);
   }
   if (process.getuid && stat.uid !== process.getuid()) {
-    throw new ToolError(`run directory belongs to another user: ${dir}`);
+    throw new ToolError(`${label} belongs to another user: ${dir}`);
   }
+  return dir;
+}
+
+/**
+ * The open Implement or Build run: its build directory, the chain base recorded
+ * by `baseline` (or the `--base` of the first `baseline` call), and the worktree
+ * of `--cwd`.
+ */
+function readBuildRun(opts) {
+  const dir = ownedDirectory(opts['build-dir'], '--build-dir', 'build directory');
+  const state = repoState(path.resolve(typeof opts.cwd === 'string' ? opts.cwd : process.cwd()));
+  if (opts.base !== undefined && !SHA_RE.test(String(opts.base))) throw new ToolError('--base must be a full commit id');
+  const given = opts.base === undefined ? null : String(opts.base).toLowerCase();
+  const record = readJson(path.join(dir, BASELINE_FILE), 'baseline record');
+  if (record && record.mode !== 'build') throw new ToolError(`the baseline record of ${dir} is not a build-mode record`);
+  if (record && state.root && record.worktree !== state.root) {
+    throw new ToolError(`--cwd is not the worktree of this build run: ${state.root} (recorded ${record.worktree})`);
+  }
+  const run = { dir, mode: 'build', base: record ? record.base : given, given, worktree: state.root };
+  return { run, state };
+}
+
+/** True when the baseline record protects `relative`: exact in Plan, a directory covering its files in build mode. */
+function isProtected(record, relative) {
+  const list = record.protected || [];
+  return record.mode === 'build' ? within(relative, list) : list.includes(relative);
+}
+
+/** The open run: its directory, recorded base and worktree. */
+function readRun(runDirArg, cwdArg) {
+  if (!runDirArg) throw new ToolError('--run-dir or --build-dir is required');
+  const dir = ownedDirectory(runDirArg, '--run-dir', 'run directory');
 
   const baseFile = path.join(dir, BASE_FILE);
   let base;
@@ -341,11 +430,18 @@ function readRun(runDirArg, cwdArg) {
       throw new ToolError(`--cwd is not the worktree of this Plan run: ${state.root} (recorded ${worktree})`);
     }
   }
-  return { dir, base: base.toLowerCase(), worktree };
+  return { dir, mode: 'plan', base: base.toLowerCase(), worktree };
 }
 
 /** The run, the repository and git availability for one call. */
 function context(opts) {
+  if (opts['build-dir'] !== undefined) {
+    if (opts['run-dir'] !== undefined) throw new ToolError('--run-dir and --build-dir are exclusive');
+    return readBuildRun(opts);
+  }
+  if (opts.base !== undefined || opts['dirty-baseline'] !== undefined) {
+    throw new ToolError('--base and --dirty-baseline belong to --build-dir runs');
+  }
   const run = readRun(opts['run-dir'], opts.cwd);
   const state = repoState(run.worktree);
   if (state.root && state.root !== run.worktree) {
@@ -394,7 +490,8 @@ function readBaseline(run) {
  * the paths no commit of the run may stage. Every path dirty before the run is
  * protected, including paths that only become candidates later in the run.
  */
-function baseline({ run, planPaths }) {
+function baseline({ run, planPaths, dirtyFiles = [], adoptHead = false }) {
+  if (run.mode === 'build') return buildBaseline({ run, dirtyFiles, adoptHead });
   if (planPaths.length === 0) throw new ToolError('baseline needs at least one plan path (--plan-path or --paths-file)');
   const file = path.join(run.dir, BASELINE_FILE);
   if (fs.lstatSync(file, { throwIfNoEntry: false })) {
@@ -452,6 +549,82 @@ function baseline({ run, planPaths }) {
   };
 }
 
+/**
+ * Build-mode baseline: record the chain base and the protected paths of the
+ * run's dirty baseline once per build directory. A later call, a retried build
+ * included, reports the recorded base and changes nothing.
+ */
+function buildBaseline({ run, dirtyFiles, adoptHead }) {
+  const file = path.join(run.dir, BASELINE_FILE);
+  const existing = readJson(file, 'baseline record');
+  if (existing) {
+    return {
+      action: 'baseline', verdict: 'existing', baseline: file, base: existing.base,
+      plan_paths: [], dirty: existing.dirty || [], protected: existing.protected || [], ignored: [],
+    };
+  }
+  if (!run.given) throw new ToolError('baseline of a --build-dir run needs --base <commit> the first time');
+  const commit = git(['cat-file', '-t', run.given], run.worktree);
+  if (commit.status !== 0 || commit.stdout.trim() !== 'commit') throw new ToolError(`--base is not a commit: ${run.given}`);
+  const files = dirtyFiles.length > 0 ? dirtyFiles : [path.join(run.dir, LEGACY_DIRTY_FILE)];
+  const protectedPaths = unique(files.flatMap((name) => readDirtyBaseline(name))).sort();
+  const record = {
+    version: 1,
+    mode: 'build',
+    base: run.given,
+    head: headOf(run.worktree),
+    worktree: run.worktree,
+    plan_paths: [],
+    entries: {},
+    dirty: protectedPaths,
+    protected: protectedPaths,
+    staged: {},
+    ignored: [],
+    legacy: [],
+  };
+  const adopted = adoptHead ? adoptableChain(run) : [];
+  if (adopted.length > 0) writeJson(path.join(run.dir, CHECKPOINTS_FILE), { version: 1, base: run.given, checkpoints: adopted });
+  writeJson(file, record);
+  return {
+    action: 'baseline', verdict: 'recorded', baseline: file, base: run.given,
+    plan_paths: [], dirty: protectedPaths, protected: protectedPaths, ignored: [],
+    adopted: adopted.map((entry) => entry.commit),
+  };
+}
+
+/**
+ * The linear chain base..HEAD that a retried build's own run state proves (the
+ * caller passes --adopt-head only on a same-run retry whose build directory was
+ * recreated): recorded as owned temporary commits so `finalize` squashes them,
+ * as the soft reset it replaces did. A merge commit, or a base that is not an
+ * ancestor of HEAD, is refused.
+ */
+function adoptableChain(run) {
+  const root = run.worktree;
+  const head = headOf(root);
+  if (!head || head === run.given) return [];
+  if (git(['merge-base', '--is-ancestor', run.given, head], root).status !== 0) {
+    throw new Refusal('head-moved', { base: run.given, head, detail: 'the base is not an ancestor of HEAD' });
+  }
+  const lines = gitOutput(['rev-list', '--reverse', '--parents', `${run.given}..${head}`], root, 'git rev-list').split('\n').filter(Boolean);
+  const entries = [];
+  let parent = run.given;
+  for (const line of lines) {
+    const [commit, ...parents] = line.trim().split(' ');
+    if (parents.length !== 1 || parents[0] !== parent) {
+      throw new Refusal('provenance', { commit, detail: 'the chain from the base to HEAD is not linear' });
+    }
+    const tree = treeOf(root, commit);
+    entries.push({
+      commit, parent, tree,
+      message: gitOutput(['log', '-1', '--format=%s', commit], root, 'git log').trim(),
+      paths: treeDelta(root, treeOf(root, parent), tree),
+    });
+    parent = commit;
+  }
+  return entries;
+}
+
 /** The files a candidate stands for: itself, or everything tracked or untracked beneath it. */
 function expandCandidate(root, candidate) {
   const target = path.join(root, candidate);
@@ -480,7 +653,6 @@ function expandCandidate(root, candidate) {
  * the baseline, not ignored by the project, and present or tracked.
  */
 function stageableFiles(root, candidates, record) {
-  const protectedSet = new Set(record.protected || []);
   const absent = [];
   const expanded = [];
   for (const candidate of candidates) {
@@ -501,7 +673,7 @@ function stageableFiles(root, candidates, record) {
       ignoredPaths.push(relative);
       continue;
     }
-    if (protectedSet.has(relative)) {
+    if (isProtected(record, relative)) {
       protectedPaths.push(relative);
       continue;
     }
@@ -872,7 +1044,7 @@ function turnDelta(root, snap) {
  * eligible paths, the paths dirty before the run, and the paths nothing
  * explains (a stop, never an undo order).
  */
-function scope({ run, planPaths, tests, token, claimed, reported }) {
+function scope({ run, planPaths, tests, token, claimed, reported, guards = [], adopt = false }) {
   const { record } = readBaseline(run);
   const snap = readSnapshot(run, token);
   const root = run.worktree;
@@ -880,7 +1052,6 @@ function scope({ run, planPaths, tests, token, claimed, reported }) {
   const allowed = unique([...plan, ...tests]);
 
   const delta = turnDelta(root, snap);
-  const protectedSet = new Set(record.protected || []);
   const claimedSet = new Set(claimed);
   const deltaSet = new Set(delta);
   const inScope = [];
@@ -889,14 +1060,27 @@ function scope({ run, planPaths, tests, token, claimed, reported }) {
   const unknown = [];
   const unreported = [];
   const unverified = [];
+  const adopted = [];
+  const guarded = [];
 
   for (const relative of delta) {
-    if (protectedSet.has(relative)) {
+    if (isProtected(record, relative)) {
       protectedPaths.push(relative);
       continue;
     }
-    if (reported && !claimedSet.has(relative)) unreported.push(relative);
-    if (within(relative, allowed)) inScope.push(relative);
+    // A guarded path (a test, fixture or stub the worker may not change) goes back
+    // to the caller's restore rule, claimed or not.
+    if (within(relative, guards)) {
+      guarded.push(relative);
+      continue;
+    }
+    const allowedPath = within(relative, allowed);
+    if (reported && !claimedSet.has(relative)) {
+      // The caller adopts an unreported change inside the write surface as the worker's.
+      if (adopt && allowedPath) adopted.push(relative);
+      else unreported.push(relative);
+    }
+    if (allowedPath) inScope.push(relative);
     else if (claimedSet.has(relative)) outOfScope.push(relative);
     // No claim and no eligible path: the change cannot be attributed to this
     // intervention, so the run stops instead of ordering an undo of it.
@@ -906,7 +1090,7 @@ function scope({ run, planPaths, tests, token, claimed, reported }) {
 
   let verdict = 'clean';
   if (unknown.length > 0) verdict = 'unknown';
-  else if (outOfScope.length > 0 || unreported.length > 0 || unverified.length > 0) verdict = 'mismatch';
+  else if (outOfScope.length > 0 || unreported.length > 0 || unverified.length > 0 || guarded.length > 0) verdict = 'mismatch';
 
   return {
     action: 'scope',
@@ -921,6 +1105,8 @@ function scope({ run, planPaths, tests, token, claimed, reported }) {
     unknown,
     unreported,
     unverified,
+    adopted,
+    guarded,
   };
 }
 
@@ -988,20 +1174,27 @@ function finishEmptyConsolidation(run, pendingFile, record) {
 function finalize({ run, planPaths, tests, message, token }) {
   const { record } = readBaseline(run);
   const root = run.worktree;
+  const build = run.mode === 'build';
   const plan = planPaths.length > 0 ? planPaths : record.plan_paths || [];
-  const allowed = unique([...plan, ...tests]);
+  const given = unique([...plan, ...tests]);
   const finalFile = path.join(run.dir, FINAL_FILE);
   const checkpointsFile = path.join(run.dir, CHECKPOINTS_FILE);
   const pending = readPending(run);
 
-  const staged = stageableFiles(root, allowed, record);
+  // Build mode keeps the committed content of its temporary commits, as a soft
+  // reset would, and applies the working-tree content of the given paths only.
+  const ownedPaths = build ? unique((readCheckpoints(run).record.checkpoints || []).flatMap((entry) => (entry && entry.paths) || [])) : [];
+  const allowed = unique([...given, ...ownedPaths]);
+  const staged = stageableFiles(root, build ? given : allowed, record);
   const parentTree = treeOf(root, run.base);
   const head = headOf(root);
 
   // A recorded final commit still in place, over the same tree, is the answer to a repeated call.
   const recorded = readFinal(run);
   if (recorded && recorded.commit && head === recorded.commit) {
-    const recordedTree = withPrivateIndex(run, run.base, unique([...staged.files, ...(recorded.paths || [])]), ({ tree }) => tree);
+    const recordedTree = build
+      ? withPrivateIndex(run, recorded.commit, staged.files, ({ tree }) => tree)
+      : withPrivateIndex(run, run.base, unique([...staged.files, ...(recorded.paths || [])]), ({ tree }) => tree);
     if (recordedTree !== recorded.tree) {
       throw new Refusal('head-moved', { head, recorded: recorded.commit, base: run.base, detail: 'the recorded final commit is in place and the eligible tree moved since' });
     }
@@ -1076,7 +1269,7 @@ function finalize({ run, planPaths, tests, message, token }) {
     removeFile(pending.file);
   }
 
-  const owned = ownedCheckpoints(run, allowed);
+  const owned = ownedCheckpoints(run, build ? null : allowed);
   const last = owned.length > 0 ? owned[owned.length - 1].commit : run.base;
   if (head !== last) {
     throw new Refusal('head-moved', { base: run.base, head, expected: last, unproven: commitsBetween(root, last, head) });
@@ -1093,7 +1286,7 @@ function finalize({ run, planPaths, tests, message, token }) {
     });
   }
 
-  return withPrivateIndex(run, run.base, staged.files, ({ env, tree }) => {
+  return withPrivateIndex(run, build ? last : run.base, staged.files, ({ env, tree }) => {
     const paths = treeDelta(root, parentTree, tree);
     const body = {
       action: 'finalize',
@@ -1152,78 +1345,113 @@ function finalize({ run, planPaths, tests, message, token }) {
   });
 }
 
+// Example directories under the harness SAI temp roots of the help.
+const PLAN_RUN = path.posix.join('/', 'tmp', 'opencode', 'sai', 'plan-demo-AbC123');
+const BUILD_DIR = path.posix.join('/', 'tmp', 'claude', 'sai', 'build-demo-Q1w2E3');
+const IMPLEMENT_RUN = path.posix.join('/', 'tmp', 'claude', 'sai', 'implement-demo-R4t5Y6');
+const BASE_EXAMPLE = '0123456789abcdef0123456789abcdef01234567';
+
 const USAGE = {
   notes: [
-    'Sub-commands: baseline records the run\'s protected paths once; checkpoint makes the conditional temporary commit T1 the expert diffs against; snapshot and scope bound one worker intervention (plan RED or expert); finalize makes the one final local commit.',
+    'Sub-commands: baseline records the run\'s protected paths once; checkpoint makes one temporary commit (Plan\'s T1, an Implement step commit, a Build stage or decision-record commit); snapshot and scope bound one worker intervention (plan RED, fix RED, GREEN, expert, or review patch); finalize makes the one final local commit.',
     'Verdicts (closed vocabulary), each with its exit code and the caller\'s action:',
     '  recorded   0  continue: the baseline or snapshot is recorded.',
     '  existing   0  continue: the baseline or the final commit was already recorded and is still in place; nothing was rewritten.',
     '  committed  0  continue: a local commit was made, or completed after an interruption; the payload names it.',
     '  empty      0  continue: nothing eligible to commit, and no empty commit was made.',
-    '  clean      0  continue: the intervention left no out-of-scope, unreported or unverified change.',
+    '  clean      0  continue: the intervention left no out-of-scope, unreported, unverified or guarded change.',
     '  n/a        0  continue: no Git operation was possible (no repository, or git missing).',
-    '  mismatch   1  route the claimed out_of_scope paths back to the worker to undo by editing; unreported and unverified paths mean the report and the tree disagree, so resolve them with the worker before accepting the delta.',
-    '  unknown    1  stop: a changed path belongs to no claim and no eligible path; undo nothing.',
+    '  mismatch   1  route the claimed out_of_scope paths back to the worker to undo by editing, and give guarded paths to the caller\'s restore rule; unreported and unverified paths mean the report and the tree disagree, so resolve them with the worker before accepting the delta.',
+    '  unknown    1  commit nothing of the unknown paths and undo nothing: a changed path belongs to no claim and no eligible path. Plan stops, Implement escalates it as force majeure, Build\'s stages name it in the closing report and go on.',
     '  uncertain  1  stop: a commit exists but a later step did not finish; check what the payload names and never repeat the commit.',
     '  refused    1  stop: a safety check failed and the repository was left as it was; the reason names it.',
     'Exit codes: 0 = recorded, existing, committed, empty, clean or n/a; 1 = mismatch, unknown, uncertain or refused; 2 = usage or IO error.',
-    'The run directory holds base.txt and worktree.txt, written when Plan opened the run; --run-dir is absolute.',
+    'Plan passes --run-dir, which holds base.txt and worktree.txt written when Plan opened the run. Implement and Build pass --build-dir, the run\'s build directory: baseline --base records the chain base once and the protected paths of baseline-dirty.txt, and every later call reads them. Directories are absolute.',
     'Path files hold one repository-relative path per line. A directory stands for everything beneath it.',
-    'Paths are literal. Ordinary Git commits run hooks with the private index and a private detached HEAD. Only a verified candidate moves the original ref by compare-and-swap. Sync touches eligible index entries only and refuses an unexpected staged change. A recorded commit is never made twice.',
+    'Paths are literal. Ordinary Git commits run hooks with the private index and a private detached HEAD. Only a verified candidate moves the original ref by compare-and-swap. Sync touches eligible index entries only and refuses an unexpected staged change. A recorded commit is never made twice. No sub-command pushes.',
   ],
   subcommands: {
     baseline: {
-      usage: [`${SP} baseline --run-dir <dir> --paths-file <file> [--plan-path <path>]... [--json] [--cwd <dir>]`],
+      usage: [
+        `${SP} baseline --run-dir <dir> --paths-file <file> [--plan-path <path>]... [--json] [--cwd <dir>]`,
+        `${SP} baseline --build-dir <dir> --base <commit> [--dirty-baseline <file>]... [--adopt-head] [--json] [--cwd <dir>]`,
+      ],
       notes: [
-        'Records the status and content of every dirty path once per run and reports recorded; a second call reports existing and writes nothing.',
-        'Every path already dirty before the run, and every ignored path, becomes protected: no commit of the run may stage it, even when it becomes a candidate later in the run.',
-        'Reads a legacy baseline-dirty.txt already present in the run directory, so a recovered run keeps its protection.',
+        'Plan: records the status and content of every dirty path once per run and reports recorded; a second call reports existing and writes nothing.',
+        'Plan: every path already dirty before the run, and every ignored path, becomes protected: no commit of the run may stage it, even when it becomes a candidate later in the run.',
+        'Plan: reads a legacy baseline-dirty.txt already present in the run directory, so a recovered run keeps its protection.',
+        'Implement and Build: records --base as the commit the temporary commits chain from, and protects every path of the --dirty-baseline files (default: baseline-dirty.txt of the build directory). A later call, a retried build included, reports existing with the recorded base and ignores its own --base and --adopt-head.',
+        '--adopt-head (Build) records the linear commits from --base to HEAD as owned temporary commits when the record is new: pass it only when the run state proves that history is this run\'s (a same-run retry whose build directory was recreated). A merge in that chain is refused.',
       ],
       examples: [
-        `${SP} baseline --run-dir /tmp/opencode/sai/plan-demo-AbC123 --paths-file /tmp/opencode/sai/plan-demo-AbC123/plan-paths.txt --json --cwd /path/to/project`,
+        `${SP} baseline --run-dir ${PLAN_RUN} --paths-file ${PLAN_RUN}/plan-paths.txt --json --cwd /path/to/project`,
+        `${SP} baseline --build-dir ${BUILD_DIR} --base ${BASE_EXAMPLE} --dirty-baseline ${IMPLEMENT_RUN}/baseline-dirty.txt --json --cwd /path/to/project`,
       ],
-      flags: { '--run-dir': true, '--paths-file': true, '--plan-path': true, '--json': false, '--cwd': true },
-      required: ['--run-dir'],
+      flags: {
+        '--run-dir': true, '--build-dir': true, '--base': { pattern: SHA_RE, expect: 'a full commit id' }, '--dirty-baseline': true,
+        '--adopt-head': false, '--paths-file': true, '--plan-path': true, '--json': false, '--cwd': true,
+      },
     },
     checkpoint: {
-      usage: [`${SP} checkpoint --run-dir <dir> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--message <text>] [--json] [--cwd <dir>]`],
+      usage: [
+        `${SP} checkpoint --run-dir <dir> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--message <text>] [--json] [--cwd <dir>]`,
+        `${SP} checkpoint --build-dir <dir> --paths-file <file> --message <text> [--json] [--cwd <dir>]`,
+      ],
       notes: [
-        'Stages the eligible plan paths and the new tests named with --test or --tests-file, skipping protected and ignored paths, and commits them when anything differs from the parent tree.',
-        'Committed reports the temporary commit; empty makes no commit and reports the base as the checkpoint. Omit this call when no expert participates.',
-        'Refuses with head-moved when HEAD is not the last temporary commit this run owns, and with staged-conflict when a candidate holds staged content the commit would drop. Over proven temporary commits inherited from an interrupted run of the same change, it adds T1 on top of the last one.',
-        'The commit message defaults to docs(plan): temporary commit of the plan.',
+        'Stages the eligible candidate paths (--paths-file, --plan-path, --test, --tests-file), skipping protected and ignored paths, in a private index on top of the last temporary commit this run owns, and commits them when anything differs from it.',
+        'Committed reports the temporary commit; empty makes no commit and reports the current one as the checkpoint. Each call chains one more commit, so Implement makes one per step (and a follow-up of the same step) and Build one per stage or decision-record set.',
+        'Refuses with head-moved when HEAD is not the last temporary commit this run owns, and with staged-conflict when a candidate holds staged content the commit would drop. Over proven temporary commits inherited from an interrupted run of the same change, it adds the new commit on top of the last one.',
+        'Plan: the message defaults to docs(plan): temporary commit of the plan; omit this call when no expert participates. Implement and Build: --message is the caller\'s Conventional Commits message and --paths-file is required.',
       ],
       examples: [
-        `${SP} checkpoint --run-dir /tmp/opencode/sai/plan-demo-AbC123 --paths-file /tmp/opencode/sai/plan-demo-AbC123/plan-paths.txt --tests-file /tmp/opencode/sai/plan-demo-AbC123/plan-tests.txt --json --cwd /path/to/project`,
+        `${SP} checkpoint --run-dir ${PLAN_RUN} --paths-file ${PLAN_RUN}/plan-paths.txt --tests-file ${PLAN_RUN}/plan-tests.txt --json --cwd /path/to/project`,
+        `${SP} checkpoint --build-dir ${BUILD_DIR} --paths-file ${IMPLEMENT_RUN}/step-paths.txt --message "feat(cart): add the discount rule" --json --cwd /path/to/project`,
+        `${SP} checkpoint --build-dir ${BUILD_DIR} --paths-file ${BUILD_DIR}/stage-paths.txt --message "chore(build): temporary commit of expert stage" --json --cwd /path/to/project`,
       ],
-      flags: { '--run-dir': true, '--paths-file': true, '--plan-path': true, '--tests-file': true, '--test': true, '--message': true, '--json': false, '--cwd': true },
-      required: ['--run-dir'],
+      flags: {
+        '--run-dir': true, '--build-dir': true, '--base': { pattern: SHA_RE, expect: 'a full commit id' },
+        '--paths-file': true, '--plan-path': true, '--tests-file': true, '--test': true, '--message': true, '--json': false, '--cwd': true,
+      },
     },
     snapshot: {
-      usage: [`${SP} snapshot --run-dir <dir> [--json] [--cwd <dir>]`],
-      notes: [
-        'Records the status, content and index state of the working tree before one worker intervention (plan RED or expert) and reports its snapshot token.',
-        'Call it before every intervention, then pass the token to scope after it.',
+      usage: [
+        `${SP} snapshot --run-dir <dir> [--json] [--cwd <dir>]`,
+        `${SP} snapshot --build-dir <dir> [--json] [--cwd <dir>]`,
       ],
-      examples: [`${SP} snapshot --run-dir /tmp/opencode/sai/plan-demo-AbC123 --json --cwd /path/to/project`],
-      flags: { '--run-dir': true, '--json': false, '--cwd': true },
-      required: ['--run-dir'],
-    },
-    scope: {
-      usage: [`${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changed-file <path>]... [--json] [--cwd <dir>]`],
       notes: [
-        'After one worker intervention (plan RED or expert), compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported and unverified.',
-        'Every --test and --tests-file path is allowed alongside the plan paths, so a plan RED call lists the paths its brief let it write.',
-        'A claim comes from the worker report with --changes-file or --changed-file; a named claim file that cannot be read is an error, and an empty claim file states that the worker reported no change.',
-        'out_of_scope paths are claimed and belong to no eligible path: route them back to the worker to undo by editing, none by a Git restore.',
-        'unknown paths belong to no claim and no eligible path: stop the run and undo nothing, because a concurrent change is not the worker\'s to revert.',
-        'protected paths were dirty before the run: they are never attributed to the worker and never staged, even inside a plan path.',
+        'Records the status, content and index state of the working tree before one worker intervention and reports its snapshot token; the record holds the last snapshot only.',
+        'Call it before every intervention, then pass the token to scope after it. Build also takes one right before the verification run whose tree finalize must commit.',
       ],
       examples: [
-        `${SP} scope --run-dir /tmp/opencode/sai/plan-demo-AbC123 --snapshot 0f1e2d3c4b5a6978 --paths-file /tmp/opencode/sai/plan-demo-AbC123/plan-paths.txt --tests-file /tmp/opencode/sai/plan-demo-AbC123/plan-tests.txt --changes-file /tmp/opencode/sai/plan-demo-AbC123/expert-changed.txt --json --cwd /path/to/project`,
+        `${SP} snapshot --run-dir ${PLAN_RUN} --json --cwd /path/to/project`,
+        `${SP} snapshot --build-dir ${BUILD_DIR} --json --cwd /path/to/project`,
+      ],
+      flags: { '--run-dir': true, '--build-dir': true, '--json': false, '--cwd': true },
+    },
+    scope: {
+      usage: [
+        `${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changed-file <path>]... [--json] [--cwd <dir>]`,
+        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changed-file <path>]... [--adopt-unreported] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
+      ],
+      notes: [
+        'After one worker intervention, compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported, unverified, adopted and guarded.',
+        'The allowed paths are the worker\'s write surface: --paths-file and --plan-path, plus every --test and --tests-file path, so a plan RED call lists the paths its brief let it write.',
+        'A claim comes from the worker report with --changes-file or --changed-file; a named claim file that cannot be read is an error, and an empty claim file states that the worker reported no change.',
+        'out_of_scope paths are claimed and belong to no eligible path: route them back to the worker to undo by editing, none by a Git restore.',
+        'unknown paths belong to no claim and no eligible path: undo nothing and commit nothing of them, because a concurrent change is not the worker\'s to revert.',
+        'protected paths were dirty before the run: they are never attributed to the worker and never staged, even inside an allowed path.',
+        '--adopt-unreported (Implement and Build) lists an unreported change inside the allowed paths in adopted instead of unreported: the caller takes it as the worker\'s and notes it.',
+        '--guard and --guards-file name paths the worker must not change (Implement\'s tests, fixtures and stubs for GREEN): a changed guarded path, claimed or not, is listed in guarded for the caller\'s restore rule.',
+      ],
+      examples: [
+        `${SP} scope --run-dir ${PLAN_RUN} --snapshot 0f1e2d3c4b5a6978 --paths-file ${PLAN_RUN}/plan-paths.txt --tests-file ${PLAN_RUN}/plan-tests.txt --changes-file ${PLAN_RUN}/expert-changed.txt --json --cwd /path/to/project`,
+        `${SP} scope --build-dir ${BUILD_DIR} --snapshot 0f1e2d3c4b5a6978 --paths-file ${IMPLEMENT_RUN}/green-surface.txt --changes-file ${IMPLEMENT_RUN}/green-changed.txt --adopt-unreported --guards-file ${IMPLEMENT_RUN}/step-tests.txt --json --cwd /path/to/project`,
+        `${SP} scope --build-dir ${BUILD_DIR} --snapshot 0f1e2d3c4b5a6978 --paths-file ${BUILD_DIR}/product.txt --changes-file ${BUILD_DIR}/expert-changed.txt --adopt-unreported --json --cwd /path/to/project`,
       ],
       flags: {
         '--run-dir': true,
+        '--build-dir': true,
+        '--base': { pattern: SHA_RE, expect: 'a full commit id' },
         '--snapshot': { pattern: TOKEN_RE, expect: 'a 16-hex snapshot token' },
         '--paths-file': true,
         '--plan-path': true,
@@ -1231,25 +1459,35 @@ const USAGE = {
         '--test': true,
         '--changes-file': true,
         '--changed-file': true,
+        '--adopt-unreported': false,
+        '--guards-file': true,
+        '--guard': true,
         '--json': false,
         '--cwd': true,
       },
-      required: ['--run-dir', '--snapshot'],
+      required: ['--snapshot'],
     },
     finalize: {
-      usage: [`${SP} finalize --run-dir <dir> --message <text> [--snapshot <token>] [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--json] [--cwd <dir>]`],
+      usage: [
+        `${SP} finalize --run-dir <dir> --message <text> [--snapshot <token>] [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--json] [--cwd <dir>]`,
+        `${SP} finalize --build-dir <dir> --message <text> [--base <commit>] [--snapshot <token>] [--paths-file <file>] [--json] [--cwd <dir>]`,
+      ],
       notes: [
-        'Use --snapshot with the token taken before final verification to refuse any later tree or index change. Include checkpoint paths and any approved new tests.',
-        'With proven temporary commits it consolidates them onto the recorded base; with none it commits directly.',
-        'Refuses with head-moved, provenance, staged-conflict or base-mismatch when a safety check fails, leaving the repository as it was.',
+        'Use --snapshot with the token taken before final verification to refuse any later tree or index change.',
+        'Plan: include checkpoint paths and any approved new tests. With proven temporary commits it consolidates them onto the recorded base; with none it commits directly.',
+        'Implement and Build: squashes every proven temporary commit of the build directory onto the recorded base, keeping their committed content, and adds the working-tree content of the --paths-file paths (the correction paths left uncommitted). --base, when given, must equal the recorded base.',
+        'Refuses with head-moved, provenance, staged-conflict or base-mismatch when a safety check fails, leaving the repository as it was. Unrelated staged work stays staged.',
         'Makes no empty commit. If the eligible final tree equals the base, any proven owned temporary chain is retired without a new commit.',
         'Reports existing when the recorded final commit is still in place over the same tree, and uncertain when a commit exists but its index synchronization did not finish; a repeated call answers from the recorded result.',
       ],
       examples: [
-        `${SP} finalize --run-dir /tmp/opencode/sai/plan-demo-AbC123 --message "docs(plan): add the plan for demo" --paths-file /tmp/opencode/sai/plan-demo-AbC123/plan-paths.txt --tests-file /tmp/opencode/sai/plan-demo-AbC123/plan-tests.txt --json --cwd /path/to/project`,
+        `${SP} finalize --run-dir ${PLAN_RUN} --message "docs(plan): add the plan for demo" --paths-file ${PLAN_RUN}/plan-paths.txt --tests-file ${PLAN_RUN}/plan-tests.txt --json --cwd /path/to/project`,
+        `${SP} finalize --build-dir ${BUILD_DIR} --message "feat(cart): add discount rules" --base ${BASE_EXAMPLE} --snapshot 0f1e2d3c4b5a6978 --paths-file ${BUILD_DIR}/correction-paths.txt --json --cwd /path/to/project`,
       ],
       flags: {
         '--run-dir': true,
+        '--build-dir': true,
+        '--base': { pattern: SHA_RE, expect: 'a full commit id' },
         '--message': true,
         '--snapshot': true,
         '--paths-file': true,
@@ -1259,12 +1497,12 @@ const USAGE = {
         '--json': false,
         '--cwd': true,
       },
-      required: ['--run-dir', '--message'],
+      required: ['--message'],
     },
   },
 };
 
-const REPEATABLE = ['--plan-path', '--test', '--changed-file'];
+const REPEATABLE = ['--plan-path', '--test', '--changed-file', '--guard', '--dirty-baseline'];
 
 /** The parsed options of a call that the guard accepted, repeatable flags kept. */
 function parseArgs(argv) {
@@ -1344,6 +1582,8 @@ function renderText(payload) {
       for (const name of payload.protected) lines.push(`protected ${name}`);
       for (const name of payload.unreported) lines.push(`unreported ${name}`);
       for (const name of payload.unverified) lines.push(`unverified ${name}`);
+      for (const name of payload.adopted) lines.push(`adopted ${name}`);
+      for (const name of payload.guarded) lines.push(`guarded ${name}`);
       if (payload.attribution === 'absent') lines.push('attribution absent: no worker claim was checked.');
       return lines.join('\n');
     }
@@ -1392,18 +1632,46 @@ function run(argv) {
     const { run: open, state } = context(options);
     if (!state.root) return write(nA(subcommand, state.reason), 0);
     const paths = collectPaths(options);
+    const build = open.mode === 'build';
+    if (build && subcommand !== 'baseline' && open.given && open.base && open.given !== open.base) {
+      throw new Refusal('base-mismatch', { base: open.given, recorded: open.base });
+    }
+    if (!build && (options['adopt-unreported'] !== undefined || options.guard !== undefined || options['guards-file'] !== undefined)) {
+      throw new ToolError('--adopt-unreported, --guard and --guards-file belong to --build-dir runs');
+    }
 
     switch (subcommand) {
-      case 'baseline':
-        return write(baseline({ run: open, planPaths: paths.planPaths }), 0);
+      case 'baseline': {
+        const dirtyFiles = (options['dirty-baseline'] || []).map((file) => {
+          if (typeof file !== 'string' || !path.isAbsolute(file)) throw new ToolError('--dirty-baseline must be an absolute path');
+          return file;
+        });
+        if (!build && options['adopt-head'] !== undefined) throw new ToolError('--adopt-head belongs to --build-dir runs');
+        return write(baseline({ run: open, planPaths: paths.planPaths, dirtyFiles, adoptHead: options['adopt-head'] === true }), 0);
+      }
       case 'checkpoint': {
+        if (build && (typeof options.message !== 'string' || options.message.trim() === '')) {
+          throw new ToolError('checkpoint of a --build-dir run needs --message <text>');
+        }
+        if (build && paths.planPaths.length + paths.tests.length === 0) {
+          throw new ToolError('checkpoint of a --build-dir run needs --paths-file with the paths to commit');
+        }
         const message = options.message === undefined || options.message === true ? TEMPORARY_MESSAGE : options.message;
         return write(checkpoint({ run: open, planPaths: paths.planPaths, tests: paths.tests, message }), 0);
       }
       case 'snapshot':
         return write(snapshot({ run: open }), 0);
       case 'scope': {
+        if (build && paths.planPaths.length + paths.tests.length === 0) {
+          throw new ToolError('scope of a --build-dir run needs --paths-file with the write surface');
+        }
         const claims = collectClaims(options);
+        const guards = [];
+        if (options['guards-file']) guards.push(...readLinesFile(options['guards-file'], '--guards-file'));
+        for (const value of options.guard || []) {
+          const normalized = normalizePath(value);
+          if (normalized !== null) guards.push(normalized);
+        }
         const payload = scope({
           run: open,
           planPaths: paths.planPaths,
@@ -1411,6 +1679,8 @@ function run(argv) {
           token: options.snapshot,
           claimed: claims.claimed,
           reported: claims.reported,
+          guards: unique(guards),
+          adopt: options['adopt-unreported'] === true,
         });
         return write(payload, payload.verdict === 'clean' ? 0 : 1);
       }
@@ -1456,4 +1726,5 @@ module.exports = {
   FINAL_FILE,
   LEGACY_DIRTY_FILE,
   TOKEN_RE,
+  readDirtyBaseline,
 };

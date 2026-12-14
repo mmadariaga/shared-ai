@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 114.6k; with every on-demand file: 173.6k. |
+| Size | Always loaded: 114.8k; with every on-demand file: 173.8k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 114.6k; with every on-demand file: 173.6k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 114.8k; with every on-demand file: 173.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.5k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.7k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.6k)
@@ -219,7 +219,7 @@ commands/sai-archive.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/worker-report-transport.md  (11.8k)
+    sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -256,7 +256,7 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N9["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N16["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]

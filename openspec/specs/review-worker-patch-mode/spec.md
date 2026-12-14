@@ -8,7 +8,7 @@ TBD - created by archiving change build-expert-and-review-worker-patch. Update P
 
 ### Requirement: Patch mode reviews the stage diff and writes no review file
 
-When the brief of a `/sai-build` review stage says `mode: patch`, the review worker SHALL read the diff from the previous temporary commit for the brief's paths, review it against the change artifacts the brief names, patch only defects that the diff introduces in those paths with the smallest change that fixes each one, and write no `review.md`.
+When the brief of a `/sai-build` review stage says `mode: patch`, the review worker SHALL read the diff from the review base the brief names (the head recorded before the expert stage, so the diff holds the expert stage's changes and its own patches) for the brief's paths, review it against the change artifacts the brief names, patch only defects that the diff introduces in those paths with the smallest change that fixes each one, and write no `review.md`.
 
 #### Scenario: Patch mode writes only the patched paths
 

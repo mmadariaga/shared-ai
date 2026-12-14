@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 109.9k; with every on-demand file: 175.4k. |
+| Size | Always loaded: 110.2k; with every on-demand file: 175.7k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -66,7 +66,7 @@ picker the method is a merge and no autostash is asked.
 
 ## 2. A conflict stop
 
-**Prompts:** Always loaded: 39.6k; with every on-demand file: 42.1k.
+**Prompts:** Always loaded: 39.6k; with every on-demand file: 42.2k.
 
 ```mermaid
 flowchart TD
@@ -112,7 +112,7 @@ several, all with the same worker.
 
 ## 3. Final
 
-**Prompts:** Always loaded: 50.5k; with every on-demand file: 50.5k.
+**Prompts:** Always loaded: 50.6k; with every on-demand file: 50.6k.
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ flowchart TD
         F1>"1. Final-tree review<br/>diff vs source over every touched file ·<br/>merge.js duplicates → final-review.md"]
         F1 -->|findings| FC["🔗 Active step: final-correction → sai-merge-worker<br/>merge.js correction → resolve with the snapshot"]
         FC --> F1
-        F1 --> F2>"2. Verify<br/>test-execution.md (15.3k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
+        F1 --> F2>"2. Verify<br/>test-execution.md (15.4k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
         F2 -->|"new failure"| TC["🔗 Active step: test-correction → sai-merge-worker<br/>merge.js correction → resolve · verify again"]
         TC --> F2
         F2 --> FS{"classify conflicted files:<br/>production or build?"}
@@ -200,12 +200,12 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 109.9k; with every on-demand file: 175.4k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.2k; with every on-demand file: 175.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.4k chars
+graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 175.7k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (35.2k)
@@ -217,8 +217,8 @@ commands/sai-merge.md  (0.7k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/incremental-review.md  (4.4k)
-    sai/policies/test-execution.md  (15.3k)
-    sai/policies/worker-report-transport.md  (11.8k)
+    sai/policies/test-execution.md  (15.4k)
+    sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -246,8 +246,8 @@ flowchart LR
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
-        N11["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
-        N12["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N11["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N12["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N18["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N19["commands/merge/mechanics.md (15.5k)<br/>merge.js evidence"]
     end

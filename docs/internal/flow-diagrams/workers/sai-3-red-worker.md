@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 18.6k; with every on-demand file: 64.0k. |
+| Size | Always loaded: 19.1k; with every on-demand file: 64.7k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -19,13 +19,13 @@ logic. Created only when a finding first needs a test; lives for the whole run.
 
 ## Flow
 
-**Prompts:** Always loaded: 10.9k; with every on-demand file: 10.9k.
+**Prompts:** Always loaded: 11.4k; with every on-demand file: 11.4k.
 
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]
     R --> M["Step message<br/>--report-dir (first only) · Active step: … — follow red-step.md (3.6k) · brief"]
-    subgraph WC["implement/worker-common.md (5.5k) › § Step message"]
+    subgraph WC["implement/worker-common.md (5.8k) › § Step message"]
         M --> TI["1. task-intake: read the brief and the plan references"]
         TI --> FP["2. Fetch the pointed step file (once per session)"]
     end
@@ -35,13 +35,13 @@ flowchart TD
         FB --> TC["Narrowest test_command for these tests"]
     end
     TC --> D
-    subgraph RW["implement/red-worker.md (1.8k)"]
+    subgraph RW["implement/red-worker.md (2.0k)"]
         D{"§ Done<br/>fails by assertion?"}
         D -->|"untestable without production change,<br/>or brief contradicts plan"| NI["§ Needs input<br/>options for the coordinator"]
     end
     D -->|yes| REP
     NI --> REP
-    subgraph WC2["implement/worker-common.md (5.5k) › § Report"]
+    subgraph WC2["implement/worker-common.md (5.8k) › § Report"]
         REP["transfer.js put → return {path, sha256} + warming"]
     end
     REP --> W{"Next message"}
@@ -66,25 +66,26 @@ test_command: string     # runs only this brief's tests
 notes: string
 question: string         # needs_input only
 options: {label, value}[]
+verification_receipts: object[]   # only when the brief names a proof check
 ```
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 18.6k; with every on-demand file: 64.0k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 19.1k; with every on-demand file: 64.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 63.9k chars
-sai/commands/implement/red-worker.md  (1.8k)
-  sai/commands/implement/worker-common.md  (5.5k)
+graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 64.7k chars
+sai/commands/implement/red-worker.md  (2.0k)
+  sai/commands/implement/worker-common.md  (5.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (11.8k)
+    ? sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -93,9 +94,9 @@ sai/commands/implement/red-worker.md  (1.8k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/red-worker.md (1.8k)"]
+    N0["commands/implement/red-worker.md (2.0k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
@@ -104,7 +105,7 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N8["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

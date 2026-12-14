@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 31.7k; with every on-demand file: 78.9k. |
+| Size | Always loaded: 32.0k; with every on-demand file: 79.4k. |
 | Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -70,21 +70,21 @@ On the full route the report is a file under `--report-dir`
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 31.7k; with every on-demand file: 78.9k.
+Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 32.0k; with every on-demand file: 79.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 14 nodes, 6 conditional, 1 skills, 0 unresolved, 78.9k chars
+graph: 1 entries, 14 nodes, 6 conditional, 1 skills, 0 unresolved, 79.4k chars
 sai/commands/explore/direct-build-worker.md  (10.5k)
-  sai/commands/implement/worker-common.md  (5.5k)
+  sai/commands/implement/worker-common.md  (5.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/worker-report-transport.md  (11.8k)
+    ? sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
@@ -97,7 +97,7 @@ sai/commands/explore/direct-build-worker.md  (10.5k)
 flowchart LR
     N0["commands/explore/direct-build-worker.md (10.5k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
@@ -107,7 +107,7 @@ flowchart LR
         N13["policies/public-chat.md (4.4k)<br/>chat voice and language"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N8["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
