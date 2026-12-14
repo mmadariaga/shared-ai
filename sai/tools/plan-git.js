@@ -40,56 +40,10 @@
  *   - the pending record identifies the exact commit before the ref moves, so
  *     recovery does not repeat the commit or adopt someone else's.
  *
- * Sub-commands:
- *   baseline    Record the status and content of every dirty path of the
- *               worktree once per run, plus the paths no commit of the run may
- *               stage: every path already dirty before the run, and ignored
- *               paths. Recording the whole dirty tree keeps a path that only
- *               becomes a candidate later (a RED test, a new fixture) protected
- *               as well. A later call reports the recorded baseline and writes
- *               nothing.
- *   checkpoint  Conditional T1: stage the eligible plan paths (plus explicitly
- *               named new test paths), skipping protected and ignored paths,
- *               and commit them with the temporary message when anything
- *               differs from the parent tree. It refuses when HEAD is not the
- *               last commit this run owns. With nothing to commit it makes no
- *               commit and reports the base as the checkpoint. Provenance is
- *               recorded for `finalize`.
- *   snapshot    Record the status, content and index state of the working tree
- *               before one expert intervention, and report the snapshot token.
- *               Call it before every intervention; `scope` reads that record.
- *   scope       After one expert intervention, compare the tree with the
- *               snapshot and classify the turn's delta: the attributable
- *               in-scope paths, the out-of-scope paths the worker claimed
- *               (report them and route them back to the expert to undo by
- *               editing), the paths dirty before the run (never attributed and
- *               never staged), and the unknown paths no claim and no eligible
- *               path explain (a stop: a concurrent change is never undone by
- *               the run).
- *   finalize    Make the final local commit. With proven owned temporary
- *               commits it consolidates them onto the recorded base; with none
- *               it commits directly. It never stages a protected, ignored or
- *               unlisted path, never creates an empty commit or touches a remote,
- *               and reports a repeated call from the recorded result.
- *
- * Verdicts (closed vocabulary):
- *   recorded    baseline or snapshot recorded (or found already recorded)
- *   existing    a baseline record already existed, or a final commit is recorded
- *               and still in place; nothing was rewritten
- *   committed   a local commit was made (or completed after an interruption);
- *               the payload names it
- *   empty       nothing eligible to commit; no empty commit was made
- *   clean       no out-of-scope change since the snapshot
- *   mismatch    an attributable path is out of scope, unreported or unverified
- *   unknown     at least one changed path belongs to no claim and no eligible
- *               path; the run stops and undoes nothing
- *   uncertain   a commit exists but a later step did not finish; the payload
- *               names what to check and the commit is never repeated
- *   refused     a safety check failed and the repository was left as it was
- *   n/a         no Git operation was possible (no repository, git missing)
- *
- * Exit codes: 0 = success, empty, n/a or clean; 1 = mismatch, unknown,
- * uncertain or refused; 2 = usage error or IO failure.
+ * Sub-commands (`baseline`, `checkpoint`, `snapshot`, `scope`, `finalize`), their
+ * verdicts and exit codes are declared once in `USAGE` below and printed by
+ * `--help`, the single source of the tool's contract. `snapshot` and `scope`
+ * bound one worker intervention (plan RED or expert).
  */
 
 const fs = require('fs');
@@ -1200,7 +1154,19 @@ function finalize({ run, planPaths, tests, message, token }) {
 
 const USAGE = {
   notes: [
-    'Exit codes: 0 = success, empty, n/a or clean; 1 = mismatch, unknown, uncertain or refused; 2 = usage or IO error.',
+    'Sub-commands: baseline records the run\'s protected paths once; checkpoint makes the conditional temporary commit T1 the expert diffs against; snapshot and scope bound one worker intervention (plan RED or expert); finalize makes the one final local commit.',
+    'Verdicts (closed vocabulary), each with its exit code and the caller\'s action:',
+    '  recorded   0  continue: the baseline or snapshot is recorded.',
+    '  existing   0  continue: the baseline or the final commit was already recorded and is still in place; nothing was rewritten.',
+    '  committed  0  continue: a local commit was made, or completed after an interruption; the payload names it.',
+    '  empty      0  continue: nothing eligible to commit, and no empty commit was made.',
+    '  clean      0  continue: the intervention left no out-of-scope, unreported or unverified change.',
+    '  n/a        0  continue: no Git operation was possible (no repository, or git missing).',
+    '  mismatch   1  route the claimed out_of_scope paths back to the worker to undo by editing; unreported and unverified paths mean the report and the tree disagree, so resolve them with the worker before accepting the delta.',
+    '  unknown    1  stop: a changed path belongs to no claim and no eligible path; undo nothing.',
+    '  uncertain  1  stop: a commit exists but a later step did not finish; check what the payload names and never repeat the commit.',
+    '  refused    1  stop: a safety check failed and the repository was left as it was; the reason names it.',
+    'Exit codes: 0 = recorded, existing, committed, empty, clean or n/a; 1 = mismatch, unknown, uncertain or refused; 2 = usage or IO error.',
     'The run directory holds base.txt and worktree.txt, written when Plan opened the run; --run-dir is absolute.',
     'Path files hold one repository-relative path per line. A directory stands for everything beneath it.',
     'Paths are literal. Ordinary Git commits run hooks with the private index and a private detached HEAD. Only a verified candidate moves the original ref by compare-and-swap. Sync touches eligible index entries only and refuses an unexpected staged change. A recorded commit is never made twice.',
@@ -1224,7 +1190,7 @@ const USAGE = {
       notes: [
         'Stages the eligible plan paths and the new tests named with --test or --tests-file, skipping protected and ignored paths, and commits them when anything differs from the parent tree.',
         'Committed reports the temporary commit; empty makes no commit and reports the base as the checkpoint. Omit this call when no expert participates.',
-        'Refuses with head-moved when HEAD is not the last temporary commit this run owns, and with staged-conflict when a candidate holds staged content the commit would drop.',
+        'Refuses with head-moved when HEAD is not the last temporary commit this run owns, and with staged-conflict when a candidate holds staged content the commit would drop. Over proven temporary commits inherited from an interrupted run of the same change, it adds T1 on top of the last one.',
         'The commit message defaults to docs(plan): temporary commit of the plan.',
       ],
       examples: [
@@ -1236,7 +1202,7 @@ const USAGE = {
     snapshot: {
       usage: [`${SP} snapshot --run-dir <dir> [--json] [--cwd <dir>]`],
       notes: [
-        'Records the status, content and index state of the working tree before one expert intervention and reports its snapshot token.',
+        'Records the status, content and index state of the working tree before one worker intervention (plan RED or expert) and reports its snapshot token.',
         'Call it before every intervention, then pass the token to scope after it.',
       ],
       examples: [`${SP} snapshot --run-dir /tmp/opencode/sai/plan-demo-AbC123 --json --cwd /path/to/project`],
@@ -1246,11 +1212,12 @@ const USAGE = {
     scope: {
       usage: [`${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changed-file <path>]... [--json] [--cwd <dir>]`],
       notes: [
-        'Compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported and unverified.',
+        'After one worker intervention (plan RED or expert), compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported and unverified.',
+        'Every --test and --tests-file path is allowed alongside the plan paths, so a plan RED call lists the paths its brief let it write.',
         'A claim comes from the worker report with --changes-file or --changed-file; a named claim file that cannot be read is an error, and an empty claim file states that the worker reported no change.',
-        'out_of_scope paths are claimed and belong to no eligible path: route them back to the expert to undo by editing, none by a Git restore.',
-        'unknown paths belong to no claim and no eligible path: stop the run and undo nothing, because a concurrent change is not the expert\'s to revert.',
-        'protected paths were dirty before the run: they are never attributed to the expert and never staged, even inside a plan path.',
+        'out_of_scope paths are claimed and belong to no eligible path: route them back to the worker to undo by editing, none by a Git restore.',
+        'unknown paths belong to no claim and no eligible path: stop the run and undo nothing, because a concurrent change is not the worker\'s to revert.',
+        'protected paths were dirty before the run: they are never attributed to the worker and never staged, even inside a plan path.',
       ],
       examples: [
         `${SP} scope --run-dir /tmp/opencode/sai/plan-demo-AbC123 --snapshot 0f1e2d3c4b5a6978 --paths-file /tmp/opencode/sai/plan-demo-AbC123/plan-paths.txt --tests-file /tmp/opencode/sai/plan-demo-AbC123/plan-tests.txt --changes-file /tmp/opencode/sai/plan-demo-AbC123/expert-changed.txt --json --cwd /path/to/project`,
@@ -1276,7 +1243,7 @@ const USAGE = {
         'With proven temporary commits it consolidates them onto the recorded base; with none it commits directly.',
         'Refuses with head-moved, provenance, staged-conflict or base-mismatch when a safety check fails, leaving the repository as it was.',
         'Makes no empty commit. If the eligible final tree equals the base, any proven owned temporary chain is retired without a new commit.',
-        'Reports existing when the recorded final commit is still in place over the same tree, and uncertain when a commit exists but its index synchronization did not finish.',
+        'Reports existing when the recorded final commit is still in place over the same tree, and uncertain when a commit exists but its index synchronization did not finish; a repeated call answers from the recorded result.',
       ],
       examples: [
         `${SP} finalize --run-dir /tmp/opencode/sai/plan-demo-AbC123 --message "docs(plan): add the plan for demo" --paths-file /tmp/opencode/sai/plan-demo-AbC123/plan-paths.txt --tests-file /tmp/opencode/sai/plan-demo-AbC123/plan-tests.txt --json --cwd /path/to/project`,

@@ -115,6 +115,79 @@ test('the usage declaration lints clean and every help example is accepted by th
   for (const name of Object.keys(planGit.USAGE.subcommands)) assert.match(help.stdout, new RegExp(`plan-git\\.js ${name}`));
 });
 
+/** The verdict table of the general help: verdict -> exit code. */
+function helpVerdicts() {
+  const help = tool(['--help'], REPO_ROOT);
+  assert.equal(help.status, 0);
+  const table = {};
+  for (const match of help.stdout.matchAll(/^ {2}([a-z/]+) +([0-9]) {2}\S/gm)) table[match[1]] = Number(match[2]);
+  const exitLine = help.stdout.match(/^Exit codes: 0 = (.+); 1 = (.+); 2 = usage or IO error\.$/m);
+  assert.ok(exitLine, 'the help states the exit codes');
+  const listed = (text) => text.split(/, | or /).map((word) => word.trim()).sort();
+  return { table, zero: listed(exitLine[1]), one: listed(exitLine[2]) };
+}
+
+test('the help names every verdict the tool can emit, with exit codes that match the implementation', () => {
+  const { table, zero, one } = helpVerdicts();
+  const source = fs.readFileSync(TOOL, 'utf8');
+  const emitted = new Set([...source.matchAll(/verdict(?:: | = )'([a-z/]+)'/g)].map((match) => match[1]));
+  assert.deepEqual(Object.keys(table).sort(), [...emitted].sort(), 'the help table lists exactly the emitted verdicts');
+  assert.deepEqual(Object.keys(table).filter((verdict) => table[verdict] === 0).sort(), zero);
+  assert.deepEqual(Object.keys(table).filter((verdict) => table[verdict] === 1).sort(), one);
+  // run() exits 0 only on these verdicts of scope and finalize; every other subcommand success exits 0 and a refusal 1.
+  assert.match(source, /payload\.verdict === 'clean' \? 0 : 1/);
+  assert.match(source, /payload\.verdict === 'committed' \|\| payload\.verdict === 'empty' \|\| payload\.verdict === 'existing' \? 0 : 1/);
+  for (const verdict of ['clean', 'committed', 'empty', 'existing', 'recorded', 'n/a']) assert.equal(table[verdict], 0, verdict);
+  for (const verdict of ['mismatch', 'unknown', 'uncertain', 'refused']) assert.equal(table[verdict], 1, verdict);
+});
+
+test('snapshot then scope around a plan RED intervention attributes listed edits and returns an unlisted existing-test edit', () => {
+  const root = makeRepo();
+  write(root, 'test/existing.test.js', 'test("old");\n');
+  write(root, 'test/other.test.js', 'test("other");\n');
+  write(root, 'src/demo.js', 'module.exports = {};\n');
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'existing code and tests']);
+  const planPaths = ['openspec/changes/demo'];
+  const run = makeRun(root, planPaths);
+  try {
+    const { table } = helpVerdicts();
+    recordBaseline(null, root, run, planPaths);
+    const snapshot = tool(['snapshot', '--run-dir', run, '--json', '--cwd', root], REPO_ROOT);
+    assert.equal(snapshot.status, table.recorded);
+    assert.equal(snapshot.payload.verdict, 'recorded');
+
+    // The RED edits an existing test it lists in modified_tests, adds a test and a stub,
+    // and also edits an existing test it does not list.
+    write(root, 'test/existing.test.js', 'test("old, changed signature");\n');
+    write(root, 'test/new.test.js', 'test("new scenario");\n');
+    write(root, 'src/demo.js', 'module.exports = { stub() { throw new Error("not implemented"); } };\n');
+    write(root, 'test/other.test.js', 'test("other, unlisted edit");\n');
+    const changed = ['src/demo.js', 'test/existing.test.js', 'test/new.test.js', 'test/other.test.js'];
+    const claims = claimsFile(run, changed);
+    const allowed = ['--test', 'src/demo.js', '--test', 'test/new.test.js', '--test', 'test/existing.test.js'];
+    const base = ['scope', '--run-dir', run, '--snapshot', snapshot.payload.snapshot, '--paths-file', path.join(run, 'plan-paths.txt'), ...allowed, '--changes-file', claims, '--json', '--cwd', root];
+
+    const result = tool(base, REPO_ROOT);
+    assert.equal(result.payload.verdict, 'mismatch');
+    assert.equal(result.status, table.mismatch);
+    assert.equal(result.payload.attribution, 'reported');
+    assert.deepEqual(result.payload.in_scope, ['src/demo.js', 'test/existing.test.js', 'test/new.test.js']);
+    assert.deepEqual(result.payload.out_of_scope, ['test/other.test.js']);
+    assert.deepEqual(result.payload.unknown, []);
+    assert.deepEqual(result.payload.protected, []);
+
+    // Once the RED undoes the unlisted edit, the same call is clean.
+    write(root, 'test/other.test.js', 'test("other");\n');
+    const undone = claimsFile(run, changed.filter((file) => file !== 'test/other.test.js'));
+    const clean = tool([...base.slice(0, base.indexOf('--changes-file')), '--changes-file', undone, '--json', '--cwd', root], REPO_ROOT);
+    assert.equal(clean.payload.verdict, 'clean');
+    assert.equal(clean.status, table.clean);
+  } finally {
+    cleanup(root, run);
+  }
+});
+
 test('a wrong invocation exits 2 with the usage block, and an example without its run directory is refused', () => {
   const missing = tool(['baseline', '--paths-file', '/tmp/plan-paths.txt'], REPO_ROOT);
   assert.equal(missing.status, 2);

@@ -2,7 +2,6 @@
 
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/tool-resolution.md`
-Fetch `@sai/policies/cache-warming.md`
 Fetch `@sai/commands/plan/cycle.md`
 
 ## Goal
@@ -38,10 +37,10 @@ Fetch? `@sai/policies/publication-answer.md` and follow § Resolve the answer wi
 
 ## Segments
 
-Every invocation enters Spec, then Design, then § Plan stage; advance only on completion. Compaction resumes pending work per the cycle. Stay in this session: invocation approves the specs without another picker. Both segments receive the original unfiltered `feedback.md`; preserve the source issue and stored document.
+Every invocation enters Spec, then Design, then § Plan stage; advance only on completion. Stay in this session: invocation approves the specs without another picker. Both segments receive the original unfiltered `feedback.md`; preserve the source issue and stored document.
 
 1. Fetch? `@sai/commands/spec/coordinator.md` for Spec. Resolve § Expert agent answer and § Publication answer after its Start step 4, before creating any worker.
-2. Fetch? `@sai/commands/design/coordinator.md` for Design. Use the cycle's Research hand-over.
+2. Fetch? `@sai/commands/design/coordinator.md` for Design.
 
 ## Plan stage
 
@@ -51,10 +50,10 @@ After both segments complete, Fetch? `@sai/commands/plan/stage.md` and follow it
 
 Consume the segment reports, final proof, and expert findings before cleanup.
 
-**Telemetry.** Fetch? `@sai/policies/change-telemetry.md` for close telemetry with `--command sai-plan` and the run directory, using the actual outcome. Record it before publication and cleanup.
+**Telemetry.** Fetch? `@sai/policies/change-telemetry.md` for close telemetry with `--command sai-plan` and the run directory, using the actual outcome.
 
 **Publication.** Only a completed plan with `yes` and held exact-target authorization reaches publication. Fetch? `@sai/commands/plan/publication.md` and follow it after telemetry. Report the outcome, including a skipped or failed publication; it does not undo successful planning.
 
-**Closing the run.** After disposing workers at their last use, call `sai-state plan-close` per its `--help` with the opening's run identity and outcome. Reconcile any accepted fallback events from `run-state.md` before completed close without replaying work. Use `document-rejected` only for a fresh Spec rejection before dispatch, `escalated` for a pending escalation, and `stopped` for other unsuccessful exits. After the last document consumer, including on pre-open exits, call `issue-import.js release` per its `--help` only for a composed result with `owned: true`, using its `dir` and the original URL. Report residue or closure errors.
+**Closing the run.** Call `sai-state plan-close` per its `--help` with the opening's run identity and outcome. Reconcile any accepted fallback events from `run-state.md` before completed close without replaying work. Use `document-rejected` only for a fresh Spec rejection before dispatch, `escalated` for a pending escalation, and `stopped` for other unsuccessful exits. After the last document consumer, including on pre-open exits, call `issue-import.js release` per its `--help` only for a composed result with `owned: true`, using its `dir` and the original URL. Report residue or closure errors.
 
 Print one concise report: changed or unchanged artifacts, verification and expected RED, material assumptions, warnings, skips, scope observations, research notices, expert outcome and unresolved findings, local commits or retained recovery work, and publication as applicable. A stopped, failed or unanswered run has no Build hint. On success end with: ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name}` in a new chat when ready.``
