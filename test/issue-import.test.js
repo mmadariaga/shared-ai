@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const issueImport = require('../sai/tools/issue-import');
 const { encode } = require('../sai/tools/backlog-slice-identity');
 
@@ -358,11 +359,20 @@ test('plan composes a ready issue into a verified change document and hashes it'
   assert.equal(result.change_name, 'greeting-banner');
   assert.equal(result.backlog_origin, ISSUE);
   assert.equal(result.document_file, path.join(dir, 'document.md'));
+  assert.equal(result.provider, 'github');
   const document = fs.readFileSync(result.document_file, 'utf8');
   assert.match(document, /^# Show the greeting in a banner\n/);
   assert.match(document, new RegExp(`Backlog origin: ${ISSUE}`));
   assert.equal(result.hash, crypto.createHash('sha256').update(document).digest('hex'));
   assert.equal(fs.readFileSync(path.join(dir, 'issue.md'), 'utf8'), `# Show the greeting in a banner\n\n${READY_BODY}`);
+});
+
+test('the plan help names provider among the composed result fields', () => {
+  const help = spawnSync(process.execPath, [path.join(__dirname, '..', 'sai', 'tools', 'issue-import.js'), 'plan', '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  const note = JSON.parse(help.stdout).notes.join(' ');
+  assert.match(note, /\{status: "composed", change_name, document_file, hash, dir, owned, provider, display_lines\}/);
+  assert.match(note, /provider is the registered provider id the read resolved/);
 });
 
 test('splitParts keeps every character in order and never exceeds the limit', () => {

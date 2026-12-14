@@ -23,18 +23,16 @@ Produce and verify a change's full plan in one session, stopping before implemen
 2. **Classify it.** Resolve `sai/tools/invocation.js` per `tool-resolution.md` and run `node <tool-path> plan -- <arguments>`, adding `--pasted-document --change-name <name>` (one `--change-name` per value read) before `--` for a pasted document. The arguments are the options with their words and the primary input, each one single-quoted shell word in the order the user wrote them, with an embedded `'` written as `'\''`; the pasted document and the feedback never go on a command line. Read its result against the request: a word in `unclassified` is feedback you passed by mistake, and a feedback word the tool read as an option or as the input is misread; correct your separation and run it again. `ok: false` ends the run with its `message`, writing nothing. The tool's `--help` gives the forms and fields.
 3. **Issue import.** For `form: url`, Fetch? `@sai/commands/plan/issue-import.md` and follow it; its § Result gives this run's document reference.
 4. **The run's input.** The change is `change_name`, a valid name whether or not `openspec/changes/{name}/` exists. The input is the document (the pasted text, or `document_file` and `hash`) when one came, the feedback when there is any, and what the change already holds. A name alone is valid input: the spec worker judges whether the inputs suffice and asks through the cycle's Questions when they do not.
-5. **Open the run** per the cycle's Opening the run. On an opening failure, release the owned import as § Close directs. Write this invocation's feedback verbatim to `feedback.md`, replacing or removing the earlier file. Resolve any pending escalation per the cycle before entering Spec. For a new invocation, start a new stage cursor and review-round record set; keep the run's original base, dirty baseline, answers and confirmed commits.
-6. **Start-up questions.** After a successful URL-origin import and a `fresh` opening, ask `issue-import.md` § Start-up questions before the publication answer and before dispatch. URL origin includes an import with feedback.
+5. **Open the run** per the cycle's Opening the run. On an opening failure, release the owned import as § Close directs. Write this invocation's feedback verbatim to `feedback.md`, replacing or removing the earlier file. Resolve any pending escalation per the cycle before entering Spec. For a new invocation, start a new stage cursor and review-round record set.
+6. **Start-up questions.** After a successful URL-origin import and a `fresh` opening, ask `issue-import.md` § Start-up questions before the publication answer and before dispatch.
 
 ## Expert agent answer
 
-After the input checks, at the same point as § Publication answer, Fetch? `@sai/policies/expert.md` and follow § The answer with the parsed `expert` value and the open Plan session.
+Fetch? `@sai/policies/expert.md` and follow § The answer with the parsed `expert` value and the open Plan session.
 
 ## Publication answer
 
-After Start step 6 and the spec coordinator's document validation, before its first worker, Fetch? `@sai/policies/publication-answer.md` and follow § Resolve the answer with the parsed `publish` value and `plan-run@1`'s `publication` field. Plan accepts `yes` or `no`. Record the resolved choice with `emit <id> plan-run@1 --set kind=publication --set value=<yes|no>` and keep its authorization evidence in `publication-target.json` in the run directory.
-
-A `yes` authorizes only the plan-document commit, non-force branch push, and creation or update of one request on the held target, per `plan/publication.md`. A new request is a draft; an open request keeps its draft or ready state.
+Fetch? `@sai/policies/publication-answer.md` and follow § Resolve the answer with the parsed `publish` value and `plan-run@1`'s `publication` field. Plan accepts `yes` or `no`. Record the resolved choice with `emit <id> plan-run@1 --set kind=publication --set value=<yes|no>` and keep its authorization evidence in `publication-target.json` in the run directory.
 
 **The question.** Use the harness-native picker (Claude Code `AskUserQuestion`, opencode `question`): `Publish a draft PR/MR of the plan for {name} when this run ends? Branch {branch}, remote {remote}. The plan documents are committed, the branch is pushed without force, and a new request is created as a draft or an open request is updated without changing its state.` Options: `Publish draft plan` (`yes`), `Do not publish` (`no`).
 
@@ -42,7 +40,7 @@ A `yes` authorizes only the plan-document commit, non-force branch push, and cre
 
 Every invocation enters Spec, then Design, then § Plan stage; advance only on completion. Compaction resumes pending work per the cycle. Stay in this session: invocation approves the specs without another picker. Both segments receive the original unfiltered `feedback.md`; preserve the source issue and stored document.
 
-1. Fetch? `@sai/commands/spec/coordinator.md` for Spec. Resolve the Start answers after its Start step 4, before creating any worker.
+1. Fetch? `@sai/commands/spec/coordinator.md` for Spec. Resolve § Expert agent answer and § Publication answer after its Start step 4, before creating any worker.
 2. Fetch? `@sai/commands/design/coordinator.md` for Design. Use the cycle's Research hand-over.
 
 ## Plan stage

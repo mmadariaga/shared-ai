@@ -14,7 +14,7 @@ The `plan-run@1` machine in `sai-state` is your memory outside the conversation.
 
 Emit an event as flags, `emit <id> plan-run@1 --set kind=<event> [--set <field>=<id> ...] [--set-path <field>="<path>"]` (for example `--set kind=start --set-path dir="<run-dir>"`), per `@sai/policies/stage-machine.md` § Event delivery, resolving the CLI per `tool-resolution.md`. Every event of this machine holds identifiers and paths only, so none needs an input file. The events are `start`, `segment-start`, `segment-done`, `attempt`, `escalate`, `answer`, `record`, `close`, and `status`. Every response carries `run` (the current state) and `budgets` (the attempts spent per obstacle). When an emit still fails after two retries with a corrected delivery form, keep the same facts in `run-state.md` in the run directory and carry on from there; the run does not stop for it.
 
-**Opening the run.** Plan alone opens and closes `plan-{name}`; run one Plan invocation per change at a time because its session has one writer. Resolve `sai-state` per `tool-resolution.md` and call `plan-open` once with the change name, harness and project root (forms and fields in `sai-state plan-open --help`). Use the returned session id, run state and directories. `fresh` starts a run; `recovered` keeps the interrupted run and enters Spec again once any pending escalation is resolved. If the CLI is unavailable or opening fails, report the cause and stop before dispatch. The emitter fallback above starts only after opening succeeds.
+**Opening the run.** Plan alone opens and closes `plan-{name}`. Resolve `sai-state` per `tool-resolution.md` and call `plan-open` once with the change name, harness and project root (forms and fields in `sai-state plan-open --help`). If the CLI is unavailable or opening fails, report the cause and stop before dispatch. The emitter fallback above starts only after opening succeeds.
 
 ## The worker
 
@@ -73,7 +73,7 @@ Before each attempt, emit `attempt` for the obstacle. Force majeure here, beside
 ## Resuming
 
 - **A context compaction inside this invocation** continues pending work. Emit `status`, read the referenced files, and reconcile them with the artifacts and `git log`. Continue the first pending Start, segment, or plan-stage step without replaying accepted work or side effects. If the worker handle is lost, use the ready handshake and hand-over of a replacement without spending an attempt. Reuse the last available report directory; if gone, use `transfer.js open --plan-run-dir <run directory>` for the active harness and record the new `report-dir`, without reopening the run.
-- **Pending escalation.** When the recovered or compacted run is `escalated`, ask the pending question from `escalation.md` before continuing. Use Obstacles for the answer and carry it into the pending work; an unanswered question leaves it pending.
+- **Pending escalation.** When the recovered or compacted run is `escalated`, ask the pending question from `escalation.md` before continuing. Use Obstacles for the answer and carry it into the pending work.
 
 ## Closing a segment
 
