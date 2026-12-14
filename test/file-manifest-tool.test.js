@@ -390,9 +390,12 @@ test('the startable help example exercises the Deep Review verdict through the C
   assert.equal(refused.status, 1);
   assert.deepEqual(JSON.parse(refused.stdout), {
     ok: false,
-    message: 'Cannot start /sai-build for my-change: its plan has no plan tests. Run /sai-plan my-change again to redo the design.',
+    message: 'Cannot fix my-change: its plan has no plan tests. Run /sai-plan my-change again to redo the design.',
   });
   assert.equal(fs.readFileSync(tasks, 'utf8'), '');
+  const invalid = spawnSync(process.execPath, [TOOL, 'startable', 'archive', '--json', '--cwd', root], { encoding: 'utf8' });
+  assert.equal(invalid.status, 1);
+  assert.deepEqual(JSON.parse(invalid.stdout), { ok: false, message: 'Cannot fix: pass a kebab-case change name other than archive.' });
 });
 
 test('writeback writes Tests, Test Command, and guard marks after the Scenarios, and is idempotent', () => {
