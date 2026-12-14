@@ -360,7 +360,7 @@ const TRIGGERS = {
   'commands/build/coordinator.md|policies/decision-record-creation.md': 'before the final verification',
   'commands/build/coordinator.md|policies/change-telemetry.md': 'after the final commit',
   'commands/build/coordinator.md|commands/build/publication.md': 'answer yes or draft, build completed',
-  'commands/implement/coordinator.md|orchestration/workers/bindings/red-worker.md': 'a finding first needs a test',
+  'commands/implement/coordinator.md|orchestration/workers/bindings/red-worker.md': 'a step first needs a test written or corrected',
   'commands/implement/coordinator.md|policies/inherent-risk.md': 'Close 1, audit finding fixed',
   'commands/implement/coordinator.md|policies/sai-learnings-format.md': 'Close 2, a deviation qualifies',
   'commands/implement/coordinator.md|policies/decision-record-creation.md': 'Close 3, invoked directly',

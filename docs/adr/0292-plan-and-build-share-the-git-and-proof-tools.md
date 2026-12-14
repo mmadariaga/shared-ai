@@ -28,6 +28,17 @@ Deep Review's fix segment uses both tools through the shared Implement card; its
 
 The implement coordinator stages nothing in the real index, so user-staged work survives step commits and the squash. An interrupted step commit or squash completes from its pending record instead of committing twice or leaving a blocking index. Implement's prose keeps timing, decisions and failure handling; the tools' `--help` owns sub-commands, verdicts and examples per caller, each run through the tool in a test.
 
+## Amendment: evidence-bound ownership, restoration and candidate
+
+The build-mode records no longer trust replaceable data alone:
+
+- **Adoption.** `checkpoint` records each temporary commit, before its ref move, in a commit ledger kept in the worktree's Git directory and keyed by the run identity of the build directory and the chain base. `baseline --adopt-head` adopts a commit only when it is the ledger's entry at its position; ancestry or a matching tip alone proves nothing, and a missing ledger or foreign commit refuses without rewriting history.
+- **Accepted content.** `scope` records the content of every path it accepts; `checkpoint` and `finalize` refuse (`unaccepted-content`) a path whose content changed since. A path no scope accepted is the coordinator's own edit.
+- **Restoration.** `snapshot --preserve-file` stores the pre-intervention content and index entry of the named paths (`--keep-preserved` carries the earliest content across a stage's passes); `restore` writes back only preserved, scope-attributed paths that did not change after their scope and whose index entry did not move, and refuses everything otherwise. It replaces `git checkout HEAD` for GREEN's guarded tests and `git checkout <build_head>` for a failed expert stage in Build and Deep Review.
+- **New siblings.** `scope --admit-new` admits a claimed new file beside a product file into the product in the same call.
+- **Candidate.** `snapshot --candidate` builds the tree `finalize` would commit and refuses when the working tree differs from it outside the dirty baseline; `finalize` refuses any other tree. The verified tree and the committed tree are the same, and E2 reuse compares snapshot tokens, which bind dirty contents, instead of `HEAD^{tree}`.
+- **Proof coverage.** `plan-proof.js verify` counts a changed path as covered only by the inputs of a selected check that verified. Workers iterate with the approved check itself, and a check that did not cover the change joins the coordinator's one selected run.
+
 ## Provenance
 
-Change `build-run-and-close`, decisions 3.4, 3.6 and 3.7.
+Change `build-run-and-close`, decisions 3.4, 3.6 and 3.7; amended by `build-run-and-close-review`, corrections RB3.1–RB3.11, RB3.17, RB3.19, RB3.22 and RB3.23.

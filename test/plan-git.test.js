@@ -102,7 +102,7 @@ function cleanup(...roots) {
 test('the usage declaration lints clean and every help example is accepted by the parser', () => {
   assert.deepEqual(usage.lint(planGit.USAGE), []);
   const entries = Object.entries(planGit.USAGE.subcommands);
-  assert.deepEqual(entries.map(([name]) => name), ['baseline', 'checkpoint', 'snapshot', 'scope', 'finalize']);
+  assert.deepEqual(entries.map(([name]) => name), ['baseline', 'checkpoint', 'snapshot', 'restore', 'scope', 'finalize']);
   for (const [name, entry] of entries) {
     for (const example of entry.examples) {
       const argv = usage.exampleArguments(example);

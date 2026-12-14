@@ -51,7 +51,7 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - `status`: `completed` when the step's work is done. `needs_input` when only the coordinator can settle a decision the step depends on (the brief and the plan contradict each other, a behavior cannot be tested or implemented without a change outside your allowed files): the coordinator answers from the change's artifacts or the repository and continues you with the answer. `failed` when you cannot finish the step for another reason. `cancelled` only when the coordinator's message tells you to abandon the step. No other value is valid, and `done` and `blocked` are retired.
 - `summary`: at most three plain sentences. For `needs_input` and `failed`, name the obstacle, the affected path, and why your allowed files cannot absorb the fix.
 - `changed_files`: every repo-relative path you created, modified, or removed in this step, scratch and the report file excluded. An empty list is valid.
-- `test_command`: RED gives the exact command that runs only this step's tests. GREEN repeats the command from the brief.
+- `test_command`: RED gives the exact command that runs only this step's tests. GREEN repeats the command from the brief (`""` for an expert-change list).
 - `notes`: differences from the plan and anything the coordinator should know, or an empty string.
 - `verification_receipts`: on a completed fix RED or GREEN report whose brief names a proof check, the receipts `plan-proof.js run` printed, copied unchanged; omit the field otherwise. The plan RED copies its receipts as its Plan brief says.
 

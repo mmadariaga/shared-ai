@@ -350,6 +350,24 @@ test('/sai-build records the review base and the closed expert stage across a fr
   assert.match(run(start, { kind: 'review_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
 });
 
+test('review_base is immutable until build_reset: a same-value replay succeeds, another value is rejected without mutation', () => {
+  const first = 'a'.repeat(40);
+  const later = 'b'.repeat(40);
+  const recorded = run(start, { kind: 'build_head', commit: first }, { kind: 'review_base', commit: first });
+  const advanced = machine.transition(recorded.state, { kind: 'build_head', commit: later });
+  assert.equal(advanced.run.build_head, later, 'build_head still advances');
+  const conflicting = machine.transition(advanced.state, { kind: 'review_base', commit: later });
+  assert.match(conflicting.rejected, /review_base is already recorded/);
+  assert.equal(machine.transition(advanced.state, { kind: 'status' }).run.review_base, first, 'the rejected emit leaves the base unchanged');
+  const replay = machine.transition(advanced.state, { kind: 'review_base', commit: first });
+  assert.equal(replay.rejected, undefined, 'a same-value replay succeeds');
+  assert.equal(replay.run.review_base, first);
+  const reset = machine.transition(advanced.state, { kind: 'build_reset' });
+  const reassigned = machine.transition(reset.state, { kind: 'review_base', commit: later });
+  assert.equal(reassigned.rejected, undefined, 'build_reset allows a new assignment');
+  assert.equal(reassigned.run.review_base, later);
+});
+
 test('the build commit fields take only a full commit id', () => {
   assert.match(run(start, { kind: 'build_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
   assert.match(run(start, { kind: 'build_dir' }).rejected, /build directory required/);

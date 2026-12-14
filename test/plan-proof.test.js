@@ -618,6 +618,38 @@ test('a closed report carries verification receipts that must match the signed e
   }
 });
 
+test('a changed file covered only by an unselected approved check stays uncovered', async () => {
+  const box = sandbox();
+  let broker = null;
+  try {
+    const dir = box.proof();
+    const reportDir = box.report();
+    const approved = approveOf(dir, [
+      checkOf('step-1', { stages: ['step-1'], roles: ['green'], command: [NODE, '--test', 'test/example.test.js'], inputs: ['test/example.test.js'] }),
+      checkOf('step-2', { stages: ['step-2'], roles: ['green'], command: [NODE, '-e', 'process.exit(0)'], inputs: ['src/a.js'] }),
+    ]);
+    broker = await startBroker(box, dir, approved.approval);
+    const ran = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'step-1']);
+    assert.equal(ran.status, 0, ran.stdout);
+    fs.writeFileSync(path.join(box.project, 'src', 'a.js'), 'export const a = 2;\n');
+    const report = {
+      status: 'completed', summary: 'Step 1 is green.', changed_files: ['src/a.js'],
+      test_command: `${NODE} --test test/example.test.js`, notes: '', verification_receipts: [receiptOf(ran.json)],
+    };
+    const put = transfer.put(reportDir, 'green-1.json', Buffer.from(JSON.stringify(report)), { exclusive: true });
+    const verdict = planProof.verify(dir, approved.approval, {
+      key: broker.key, checks: ['step-1'],
+      report: { dir: reportDir, path: put.path, sha256: put.sha256, command: 'implement' },
+    });
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.report.status, 'mismatch');
+    assert.deepEqual(verdict.report.uncovered_paths, ['src/a.js']);
+  } finally {
+    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
+    await box.cleanup();
+  }
+});
+
 test('the validator closes verification_receipts to the six identity fields and only for the Plan producers', () => {
   const base = { status: 'completed', summary: 'ok', changed_files: [] };
   const receipt = { check: 'unit-tests', key_fingerprint: 'a'.repeat(64), binding: 'b'.repeat(64), output_digest: 'c'.repeat(64), outcome: 'passed', exit_code: 0 };

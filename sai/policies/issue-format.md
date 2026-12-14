@@ -236,7 +236,7 @@ stays directly after Maturity, ahead of this section.
   (`change-telemetry.js explore-origin --help`). Spec, backfill, and Direct Build
   persist the bare ids as the `explore_origin` list in `.openspec.yaml`, and the
   change's `telemetry.md` records each listed exploration
-  (`@sai/policies/change-telemetry.md` § Exploration). Provenance only: no
+  (`change-telemetry.js collect`). Provenance only: no
   requirement, scenario, or scope derives from it.
 - `Backlog origin:` — optional; the canonical GitHub, GitLab, or Azure DevOps issue
   URL of the item the change came from. Provenance, not remote-mutation authority.

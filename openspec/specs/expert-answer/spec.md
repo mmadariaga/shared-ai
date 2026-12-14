@@ -115,7 +115,7 @@ The reconciliation question SHALL offer `Keep the recommended corrections`, `Kee
 
 ### Requirement: Dismissed reconciliation question
 
-A dismissed reconciliation question SHALL keep no correction: mutations mode SHALL revert every worker change, document mode SHALL leave the stored documents unchanged, and the run SHALL continue as after a `no` answer; when every finding comes without a correction, the question SHALL NOT be asked.
+A dismissed reconciliation question SHALL keep no correction, except where a command's own specification overrides it (`/sai-build` reverts only the disputed changes, `/sai-deep-review` keeps the expert's verdicts): mutations mode SHALL revert every worker change, document mode SHALL leave the stored documents unchanged, and the run SHALL continue as after a `no` answer; when every finding comes without a correction, the question SHALL NOT be asked.
 
 #### Scenario: Dismissed question in ask mode
 
