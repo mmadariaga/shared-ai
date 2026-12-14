@@ -75,7 +75,7 @@ changed_files: string[]
 
 When the brief of a `/sai-build` review stage says `mode: patch`, the steps above do not apply. Your task is the expert's diff and the patches you make to it, not a `review.md`:
 
-1. Read the diff of the stage: `git diff <previous temporary commit> -- <paths>`, plus the untracked files of those paths. The brief names the previous temporary commit and the paths.
+1. Read the diff of the stage: `git diff <review base> -- <paths>`, plus the untracked files of those paths. The brief names the review base (the commit before the expert stage, so the diff holds the expert's changes and your own patches) and the paths.
 2. Review that diff against the change artifacts the brief names. Patch a defect that the diff introduces, in the files of the diff, with the smallest change that fixes it. Add no feature, and change no file outside the paths of the brief.
 3. Commit nothing and run no git command that changes the repository. Leave every patch in the working tree.
 4. Return one `completed` report with the role field `patches`: one entry per change you made, with its identifier, its paths, and the justification of the change. A continuation answers each retirement of the expert with the role field `counters`: one entry per retirement, with its identifier and its argument, and it changes no file for it. An empty `patches` list means you found nothing to change. The base fields of the report are the ones of `@sai/policies/worker-report-transport.md`. A continuation answers at most three counter-argument rounds.

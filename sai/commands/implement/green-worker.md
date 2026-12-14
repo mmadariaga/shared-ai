@@ -12,9 +12,9 @@ Test files, fixtures, and the stub signatures that the tests depend on are outsi
 
 ## Done
 
-The step's GREEN is done when running `test_command` passes together with the tests the coordinator selects for the files you changed, and the production files you wrote contain no placeholder, stub body, or `TODO` that the step's behavior requires. A step with a closure criterion and no tests is done when its criterion holds, and you say in `notes` how you checked it.
+The step's GREEN is done when running `test_command` passes, the brief's proof check has run after your last edit and its receipt is in your report, and the production files you wrote contain no placeholder, stub body, or `TODO` that the step's behavior requires. A step with a closure criterion and no tests is done when its criterion holds, and you say in `notes` how you checked it.
 
-You may run `test_command` to iterate on production files. The coordinator's run of the step's tests and its selection is the verdict. Stop iterating when passing would need a change to a test or to a stub signature, or when repeated attempts make no progress.
+You may run `test_command` to iterate on production files. When the brief names a proof tool path, directory, approval and check, finish with `node <that path> run --dir <dir> --approval <digest> --check <id>` and copy the receipt it prints, unchanged, into `verification_receipts`; a run that fails is your failure to fix, not to hide. The coordinator verifies the receipt and runs the tests it selects for the files you changed; its verdict decides. Stop iterating when passing would need a change to a test or to a stub signature, or when repeated attempts make no progress.
 
 ## Expert-change list
 

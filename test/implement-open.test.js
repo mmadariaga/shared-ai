@@ -307,6 +307,34 @@ test('a missing build directory preserves continuity; a changed handled checkpoi
   assert.notEqual(fresh.run.dir, opened.run.dir);
 });
 
+test('a held expert checkpoint keeps a retry at the recorded head with its review base, and starts over on a moved head', t => {
+  const f = fixture(t);
+  const opened = f.open(f.inspect());
+  f.git('commit', '--allow-empty', '-qm', 'expert stage');
+  const head = f.git('rev-parse', 'HEAD');
+  f.emit(opened.id, 'build_head', ['--set', `commit=${head}`]);
+  f.emit(opened.id, 'review_base', ['--set', `commit=${f.base}`]);
+  f.emit(opened.id, 'expert_checkpoint', ['--set', 'value=expert']);
+  const retry = f.inspect();
+  assert.equal(retry.continuity, 'retry');
+  assert.equal(retry.run.expert_checkpoint, 'expert');
+  assert.equal(retry.run.review_base, f.base, 'the review stage of the retry reviews from the pre-expert head');
+  f.git('commit', '--allow-empty', '-qm', 'moved');
+  assert.equal(f.inspect().continuity, 'start-over', 'HEAD must equal build_head while the expert checkpoint is held');
+});
+
+test('an invalid review base is inconsistent build state that inspection preserves', t => {
+  const f = fixture(t);
+  const opened = f.open(f.inspect());
+  const file = f.storeFile(opened.id);
+  const record = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const text = JSON.stringify(record).replace('"review_base":""', '"review_base":"not-a-commit"');
+  assert.notEqual(text, JSON.stringify(record), 'the store holds the review_base field');
+  fs.writeFileSync(file, text);
+  const refused = f.inspect('build', [], { code: 1 });
+  assert.match(JSON.stringify(refused), /inconsistent build state/);
+});
+
 test('Azure publication evidence retains its string repository identity across openings', t => {
   const f = fixture(t);
   const azure = {

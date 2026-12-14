@@ -17,7 +17,22 @@ The implement coordinator SHALL accept a caller-supplied accepted `change_name`,
 #### Scenario: Recovered opening skips Start setup
 
 - **WHEN** the opening verdict reports `recovered`
-- **THEN** Implement follows Resuming with the supplied verdict and skips the remaining Start checks
+- **THEN** Implement follows Resuming with the supplied verdict and skips the no-work check, and its Git baseline answers `existing`
+
+#### Scenario: No work resolves no test command
+
+- **WHEN** every task is checked and no scoped report holds an open fixable finding
+- **THEN** Implement completes without resolving the test command or running a test, still records a missing design as a deviation, and leaves the pending stages and the final verification to its caller
+
+#### Scenario: The test command is resolved once and reused
+
+- **WHEN** the first step that runs tests is reached
+- **THEN** the coordinator resolves the test command once, writes its answer to `test-command.json` in the build directory, and every later step and the caller's final verification reuse it
+
+#### Scenario: A lost report directory after compaction stops with a rerun
+
+- **WHEN** the coordinator resumes after a compaction and the last report directory of the run view that `implement-inspect --generation` returns no longer exists
+- **THEN** it stops with `Rerun /sai-{caller} {name}`, dispatching no worker and calling no second `build-open`
 
 #### Scenario: Build refuses an earlier-format plan before any write
 
@@ -39,25 +54,45 @@ The implement coordinator SHALL accept a caller-supplied accepted `change_name`,
 - **WHEN** a startable change has no `design.md`
 - **THEN** the implement coordinator records the missing design as a deviation and does not stop
 
-### Requirement: Implement checks that the plan tests are still red
+### Requirement: Implement checks each step's plan tests when the step starts
 
-Before the first step, using the dirty baseline recorded by the caller's opening and without running any baseline suite, the coordinator SHALL run each unclosed step's `**Test Command**` and SHALL check that every plan test is still red by assertion and every `[regression guard]` passes. A test that now fails to compile, or already passes without being a guard, SHALL be the obstacle `plan-tests`, whose approach is the fix RED realigning the test to the spec, recorded as a deviation. Every plan test SHALL be green at Close.
+At the start of each test-bearing step, before GREEN and without running any baseline suite, the coordinator SHALL run that step's own `**Test Command**`; on recovery it SHALL first reconcile actual progress, never reopen a committed step, and keep attempts and escalations. Each plan test SHALL fail by assertion on the behavior under test, and every `[regression guard]` SHALL pass. A test that fails to compile or import SHALL be the obstacle `plan-tests`, whose approach is the fix RED realigning the test, recorded as a deviation. A test that already passes SHALL be kept when it correctly verifies its requirement; the fix RED SHALL correct it only when it is incorrect or insufficient, never merely to make it fail. When every test of the step passes and the required behavior is covered (early green, or partial work of an interrupted run), the step SHALL close without GREEN, keeping its review, its commit, and a recorded deviation. Every plan test SHALL be green at Close.
 
 #### Scenario: The branch changed after the plan
 
-- **WHEN** a plan test fails to compile at the start of the build
+- **WHEN** a plan test fails to compile when its step starts
 - **THEN** the coordinator treats it as the obstacle `plan-tests`, has the fix RED realign it, and records a deviation
+
+#### Scenario: A passing test that verifies its requirement is kept
+
+- **WHEN** a plan test already passes when its step starts and it correctly verifies its scenario
+- **THEN** the coordinator keeps it unchanged and sends nothing to the fix RED
+
+#### Scenario: An all-green step closes without GREEN
+
+- **WHEN** every test of a step passes when the step starts and together they cover the required behavior
+- **THEN** the step closes with no GREEN dispatch, after its review and commit, and records a deviation
+
+#### Scenario: Later steps are checked when they are reached
+
+- **WHEN** step 1 starts
+- **THEN** only step 1's tests run, and a defect in step 3's tests surfaces when step 3 starts
 
 ### Requirement: Each step is a GREEN, review, and commit cycle over its plan tests
 
-Each step SHALL be one GREEN, review, and commit cycle, normally one `## Step N` of `tasks.md`. Its brief SHALL carry the goal, the task ids, the step's scenarios, the step's tests and `**Test Command**` or its closure criterion, `**Files Affected**`, and `**What Changes**`, the `path :: signature` entries of `design.md` `## Target State` that the step's tests exercise or that its files touch, the spec files the step's scenarios belong to, and the production paths GREEN may write: for a step with tests, the paths of those `path :: signature` entries and any other production file the step's behavior needs; for a step without tests, its `**Files Affected**`. The brief SHALL never name a test path among the writable paths and SHALL carry no `## Required Documentation` entries. GREEN SHALL be closed when the step's own `**Test Command**` and the tests that the test selection adds for the files the step changed (or the full suite, when the selection cannot be trusted) pass, and no test file and no stub signature the tests depend on changed since the step began; a selected test that `tasks.md` lists under a later step MAY stay red or turn green early. The coordinator SHALL NOT run the tests of every earlier step as a separate rule. A step with a closure criterion SHALL be closed when the review confirms the criterion holds. The run SHALL end with every test of the change green.
+Each step SHALL be one GREEN, review, and commit cycle, normally one `## Step N` of `tasks.md`. Its brief SHALL carry the goal, the task ids, the step's scenarios, the step's tests and `**Test Command**` or its closure criterion, `**Files Affected**`, and `**What Changes**`, the `path :: signature` entries of `design.md` `## Target State` that the step's tests exercise or that its files touch, the spec files the step's scenarios belong to, and the production paths GREEN may write: for a step with tests, the paths of those `path :: signature` entries and any other production file the step's behavior needs; for a step without tests, its `**Files Affected**`. The brief SHALL never name a test path among the writable paths and SHALL carry no `## Required Documentation` entries. GREEN SHALL run the step's approved check through the shared execution-proof tool and return its receipt; the coordinator SHALL verify the receipt against its held approval and broker key, the accepted report, and the current inputs, and SHALL run the step's `**Test Command**` itself only when that proof is missing, stale, or out of scope; a failed check SHALL stay a failure. After GREEN's report and after each fix round, the coordinator SHALL compute the test selection over the step's cumulative changes and run only the selected tests that valid current proof does not cover (the degraded set, never the full suite, when the selection cannot be trusted). GREEN SHALL be closed when the step's own tests and the selected tests pass, and no test file and no stub signature the tests depend on changed since the step began; a selected test that `tasks.md` lists under a later step MAY stay red or turn green early. The coordinator SHALL NOT run the tests of every earlier step as a separate rule. A step with a closure criterion SHALL be closed when the review confirms the criterion holds. The run SHALL end with every test of the change green.
 
 A verification-only step, one whose `**Files Affected**` holds only the `None` sentinel (`None — no files affected`), SHALL be an exception to that cycle: the coordinator SHALL check it and close it with no GREEN dispatch, running or reading what its `**Closure criterion**` names, and SHALL commit it like any other step. A criterion that does not hold SHALL be an obstacle of the step with its budget of 3 attempts, and the coordinator SHALL correct the criterion itself only when the evidence shows the criterion is wrong, recording the correction as a deviation.
 
 #### Scenario: Earlier tests stay green
 
 - **WHEN** GREEN finishes step 3 and the selection for the files it changed includes a test of step 1
-- **THEN** the coordinator runs step 3's `**Test Command**` plus the selected tests, and closes the step only when step 3's tests and that test of step 1 pass
+- **THEN** the coordinator verifies GREEN's proof of step 3's `**Test Command**`, runs the selected test of step 1 itself, and closes the step only when both pass
+
+#### Scenario: Missing proof is run independently
+
+- **WHEN** GREEN's report carries no receipt, or GREEN changed a production file outside the approved inputs
+- **THEN** the coordinator runs the step's `**Test Command**` itself and uses that result
 
 #### Scenario: A later step's test turns green early
 
@@ -68,6 +103,25 @@ A verification-only step, one whose `**Files Affected**` holds only the `None` s
 
 - **WHEN** the step's tests pass after GREEN but a test file or a stub signature the tests depend on changed since the step began
 - **THEN** the coordinator restores it and counts the change as an attempt of the step
+
+### Requirement: Step Git goes through the shared Git proof tool
+
+The coordinator SHALL record the Git baseline of the shared Git proof tool (`plan-git.js --build-dir`) once per build directory, chained on `build_base` inside `/sai-build` and on `build_head`, or `build_base` when none is recorded, inside `/sai-deep-review`, with the Implement dirty baseline protected; a worker change to a dirty-baseline path SHALL be force majeure. Around every fix RED and GREEN intervention it SHALL take a `snapshot` and classify the delta with `scope` against the worker's write surface (the brief's writable paths plus the production files the worker names), its reported paths, and, for GREEN, the step's tests as guarded paths. An unreported change inside the surface SHALL be adopted and noted with no extra worker turn; a touched test, fixture, or stub signature SHALL follow the restore rule, counted as an attempt; any other changed path outside the dirty baseline, the run directory, and the surface SHALL be neither committed nor undone and SHALL be escalated as force majeure. Each step SHALL be committed with its own Conventional Commits message through the tool's `checkpoint`, in a private index that leaves ignored, dirty-baseline, and unrelated staged paths untouched, chained on the branch and never squashed by Implement; an interrupted commit SHALL be completed from its pending record, never repeated. A leftover path the run owns SHALL go into a follow-up commit of the same step with a deviation. Deep Review's handed-over reports SHALL enter the first step's commit.
+
+#### Scenario: An unreported production file inside the surface is adopted
+
+- **WHEN** GREEN changes a production helper inside its writable paths without listing it
+- **THEN** the coordinator adopts it as GREEN's, notes it, and commits it with the step
+
+#### Scenario: A foreign change outside the surface is escalated
+
+- **WHEN** a file outside the dirty baseline, the run directory, and the worker's surface changes during GREEN's turn and no report claims it
+- **THEN** the coordinator commits nothing of it, undoes nothing, and escalates it as force majeure
+
+#### Scenario: User-staged work survives a step commit
+
+- **WHEN** the user has an unrelated file staged and a step commits
+- **THEN** the step commit leaves it out and it stays staged with the same bytes
 
 #### Scenario: The writable paths of a step with tests
 

@@ -1,0 +1,467 @@
+'use strict';
+
+// The Implement and Build mode of the shared Git proof tool (`plan-git.js --build-dir`):
+// step and stage commits chained on the branch, per-intervention attribution, and
+// the final squash bound to the verified tree. Plan's own mode is covered by
+// test/plan-git.test.js.
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const os = require('os');
+const fs = require('fs');
+const { spawnSync } = require('child_process');
+
+const usage = require('../sai/tools/usage');
+const planGit = require('../sai/tools/plan-git.js');
+
+const REPO_ROOT = path.join(__dirname, '..');
+const TOOL = path.join(REPO_ROOT, 'sai', 'tools', 'plan-git.js');
+
+function tool(args) {
+  const result = spawnSync(process.execPath, [TOOL, ...args], { cwd: REPO_ROOT, encoding: 'utf8', input: '' });
+  let payload = null;
+  if (result.stdout.trim() && args.includes('--json')) payload = JSON.parse(result.stdout);
+  return { status: result.status, payload, stdout: result.stdout, stderr: result.stderr };
+}
+
+function git(cwd, args, env = {}) {
+  const result = spawnSync(
+    'git',
+    ['-c', 'user.email=test@example.com', '-c', 'user.name=test', '-c', 'commit.gpgsign=false', ...args],
+    { cwd, encoding: 'utf8', env: { ...process.env, ...env } },
+  );
+  assert.equal(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+function write(root, relative, content) {
+  const target = path.join(root, relative);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, content);
+}
+
+function makeDir(prefix) {
+  return fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
+}
+
+function head(root) {
+  return git(root, ['rev-parse', 'HEAD']).trim();
+}
+
+function commitCount(root) {
+  return Number(git(root, ['rev-list', '--count', 'HEAD']).trim());
+}
+
+/** A repository with production code, a committed test and an unrelated file, and its Git identity. */
+function makeRepo() {
+  const root = makeDir('sai-build-git-repo-');
+  git(root, ['init', '-q']);
+  git(root, ['config', 'user.email', 'test@example.com']);
+  git(root, ['config', 'user.name', 'test']);
+  git(root, ['config', 'commit.gpgsign', 'false']);
+  write(root, 'src/cart.js', 'module.exports = {};\n');
+  write(root, 'test/cart.test.js', 'test("cart");\n');
+  write(root, 'openspec/changes/demo/tasks.md', '- [ ] 1.1 cart\n');
+  write(root, 'notes.txt', 'notes\n');
+  write(root, '.gitignore', '*.log\n');
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'base']);
+  return root;
+}
+
+/** The build directory of an opened run, with the dirty baseline `build-open` writes. */
+function makeBuild(root) {
+  const dir = makeDir('sai-build-git-dir-');
+  fs.writeFileSync(path.join(dir, 'baseline-dirty.txt'), git(root, ['status', '--porcelain']), { mode: 0o600 });
+  return dir;
+}
+
+function lines(dir, name, paths) {
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, paths.length ? `${paths.join('\n')}\n` : '', { mode: 0o600 });
+  return file;
+}
+
+function baseline(root, dir, base = head(root)) {
+  const result = tool(['baseline', '--build-dir', dir, '--base', base, '--json', '--cwd', root]);
+  assert.equal(result.status, 0, result.stderr);
+  return result.payload;
+}
+
+function checkpoint(root, dir, paths, message) {
+  return tool(['checkpoint', '--build-dir', dir, '--paths-file', lines(dir, 'step-paths.txt', paths), '--message', message, '--json', '--cwd', root]);
+}
+
+function cleanup(...dirs) {
+  for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+}
+
+test('every help example of every caller parses and runs through the tool on a fixture', () => {
+  assert.deepEqual(usage.lint(planGit.USAGE), []);
+  const root = makeRepo();
+  const plan = makeDir('sai-build-git-plan-');
+  const build = makeBuild(root);
+  const implement = makeDir('sai-build-git-implement-');
+  try {
+    const base = head(root);
+    fs.writeFileSync(path.join(plan, 'base.txt'), `${base}\n`);
+    fs.writeFileSync(path.join(plan, 'worktree.txt'), `${fs.realpathSync(root)}\n`);
+    lines(plan, 'plan-paths.txt', ['openspec/changes/demo']);
+    lines(plan, 'plan-tests.txt', []);
+    lines(plan, 'expert-changed.txt', []);
+    fs.writeFileSync(path.join(implement, 'baseline-dirty.txt'), '');
+    lines(implement, 'step-paths.txt', ['src/cart.js']);
+    lines(implement, 'green-surface.txt', ['src/cart.js']);
+    lines(implement, 'green-changed.txt', ['src/cart.js']);
+    lines(implement, 'step-tests.txt', ['test/cart.test.js']);
+    lines(build, 'stage-paths.txt', ['src/cart.js']);
+    lines(build, 'product.txt', ['src/cart.js']);
+    lines(build, 'expert-changed.txt', []);
+    lines(build, 'correction-paths.txt', []);
+
+    const substitutions = [
+      ['/tmp/opencode/sai/plan-demo-AbC123', plan],
+      ['/tmp/claude/sai/build-demo-Q1w2E3', build],
+      ['/tmp/claude/sai/implement-demo-R4t5Y6', implement],
+      ['/path/to/project', root],
+      ['0123456789abcdef0123456789abcdef01234567', base],
+    ];
+    const order = ['baseline', 'snapshot', 'scope', 'checkpoint', 'finalize'];
+    let token = null;
+    for (const name of order) {
+      for (const example of planGit.USAGE.subcommands[name].examples) {
+        const argv = usage.exampleArguments(example);
+        assert.equal(usage.check(planGit.USAGE, argv), null, example);
+        const isBuild = argv.includes('--build-dir');
+        let args = argv.map((value) => substitutions.reduce((text, [from, to]) => text.split(from).join(to), value));
+        if (token && name !== 'snapshot') args = args.map((value) => (value === '0f1e2d3c4b5a6978' ? token : value));
+        if (name === 'checkpoint' && isBuild) write(root, 'src/cart.js', `module.exports = { step: ${Math.random()} };\n`);
+        const result = tool(args);
+        assert.notEqual(result.status, 2, `${example}\n${result.stderr}`);
+        assert.ok(result.payload && result.payload.verdict, example);
+        if (name === 'snapshot' && isBuild) token = result.payload.snapshot;
+        if (name === 'finalize' && isBuild) assert.equal(result.payload.verdict, 'refused', 'the example snapshot predates the example commits');
+      }
+    }
+  } finally {
+    cleanup(root, plan, build, implement);
+  }
+});
+
+test('step commits chain on the branch with their own messages, and user-staged work survives them and the squash', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    assert.equal(baseline(root, dir).verdict, 'recorded');
+    write(root, 'notes.txt', 'notes, staged by the user\n');
+    git(root, ['add', 'notes.txt']);
+
+    write(root, 'src/cart.js', 'module.exports = { total() { return 1; } };\n');
+    write(root, 'openspec/changes/demo/tasks.md', '- [x] 1.1 cart\n');
+    const first = checkpoint(root, dir, ['src/cart.js', 'openspec/changes/demo/tasks.md'], 'feat(cart): add the total');
+    assert.equal(first.status, 0, first.stderr);
+    assert.equal(first.payload.verdict, 'committed');
+    write(root, 'src/discount.js', 'module.exports = 0.1;\n');
+    const second = checkpoint(root, dir, ['src/discount.js'], 'feat(cart): add the discount');
+    assert.equal(second.payload.verdict, 'committed');
+    assert.equal(second.payload.parent, first.payload.checkpoint);
+    assert.deepEqual(git(root, ['log', '--format=%s', `${base}..HEAD`]).trim().split('\n'), ['feat(cart): add the discount', 'feat(cart): add the total']);
+    assert.equal(git(root, ['diff', '--cached', '--name-only']).trim(), 'notes.txt', 'the user-staged path stays staged');
+
+    const snapshot = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--snapshot', snapshot, '--message', 'feat(cart): add totals', '--json', '--cwd', root]);
+    assert.equal(final.status, 0, final.stderr);
+    assert.equal(final.payload.verdict, 'committed');
+    assert.equal(final.payload.squashed.length, 2);
+    assert.equal(git(root, ['rev-parse', 'HEAD^']).trim(), base, 'one commit on the base');
+    assert.deepEqual(git(root, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n').sort(), ['openspec/changes/demo/tasks.md', 'src/cart.js', 'src/discount.js']);
+    assert.equal(git(root, ['diff', '--cached', '--name-only']).trim(), 'notes.txt', 'the user-staged path survives the squash');
+    assert.equal(git(root, ['show', ':notes.txt']), 'notes, staged by the user\n');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('the squash keeps the committed content of the step commits and adds only the given correction paths', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    assert.equal(checkpoint(root, dir, ['src/cart.js'], 'feat(cart): step one').payload.verdict, 'committed');
+    // A later edit nobody attributed to the run, and a correction the run owns.
+    write(root, 'src/cart.js', 'module.exports = { step: 1, foreign: true };\n');
+    write(root, 'src/fix.js', 'module.exports = "corrected";\n');
+    const corrections = lines(dir, 'correction-paths.txt', ['src/fix.js']);
+
+    const final = tool(['finalize', '--build-dir', dir, '--message', 'feat(cart): step one', '--paths-file', corrections, '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+    assert.equal(git(root, ['show', 'HEAD:src/cart.js']), 'module.exports = { step: 1 };\n', 'the foreign edit is not committed');
+    assert.equal(git(root, ['show', 'HEAD:src/fix.js']), 'module.exports = "corrected";\n');
+    assert.equal(fs.readFileSync(path.join(root, 'src/cart.js'), 'utf8'), 'module.exports = { step: 1, foreign: true };\n', 'the foreign edit is not undone');
+    assert.equal(git(root, ['rev-parse', 'HEAD^']).trim(), base);
+
+    const again = tool(['finalize', '--build-dir', dir, '--message', 'feat(cart): step one', '--paths-file', corrections, '--json', '--cwd', root]);
+    assert.equal(again.payload.verdict, 'existing', 'a repeated squash makes no second commit');
+    assert.equal(commitCount(root), 2);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a dirty-baseline path, an untracked directory of the baseline and an ignored path are never committed', () => {
+  const root = makeRepo();
+  write(root, 'notes.txt', 'notes, dirty before the run\n');
+  write(root, 'scratch/a.txt', 'user scratch\n');
+  write(root, 'weird "name".txt', 'user file\n');
+  const dir = makeBuild(root);
+  try {
+    const recorded = baseline(root, dir);
+    assert.deepEqual(recorded.protected, ['notes.txt', 'scratch', 'weird "name".txt']);
+    write(root, 'scratch/b.txt', 'still user scratch\n');
+    write(root, 'run.log', 'ignored\n');
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    const result = checkpoint(root, dir, ['src/cart.js', 'notes.txt', 'scratch', 'run.log', 'weird "name".txt'], 'feat(cart): step one');
+    assert.equal(result.payload.verdict, 'committed');
+    assert.deepEqual(result.payload.paths, ['src/cart.js']);
+    assert.deepEqual(result.payload.skipped.protected, ['notes.txt', 'scratch/a.txt', 'scratch/b.txt', 'weird "name".txt']);
+    assert.deepEqual(result.payload.skipped.ignored, ['run.log']);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('scope adopts an unreported change inside the write surface, guards the tests, and leaves an unclaimed outside path unknown', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const token = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/cart.js', 'module.exports = { total() {} };\n');
+    write(root, 'src/helper.js', 'module.exports = {};\n');
+    const surface = lines(dir, 'green-surface.txt', ['src']);
+    const claims = lines(dir, 'green-changed.txt', ['src/cart.js']);
+    const tests = lines(dir, 'step-tests.txt', ['test/cart.test.js']);
+    const args = ['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', surface, '--changes-file', claims, '--adopt-unreported', '--guards-file', tests, '--json', '--cwd', root];
+
+    const adopted = tool(args);
+    assert.equal(adopted.status, 0, adopted.stdout);
+    assert.equal(adopted.payload.verdict, 'clean');
+    assert.deepEqual(adopted.payload.adopted, ['src/helper.js']);
+    assert.deepEqual(adopted.payload.unreported, []);
+
+    write(root, 'test/cart.test.js', 'test("cart, weakened");\n');
+    const guarded = tool(args);
+    assert.equal(guarded.payload.verdict, 'mismatch');
+    assert.deepEqual(guarded.payload.guarded, ['test/cart.test.js']);
+
+    git(root, ['checkout', '--', 'test/cart.test.js']);
+    write(root, 'docs/foreign.md', 'someone else\n');
+    const unknown = tool(args);
+    assert.equal(unknown.status, 1);
+    assert.equal(unknown.payload.verdict, 'unknown');
+    assert.deepEqual(unknown.payload.unknown, ['docs/foreign.md']);
+    assert.equal(fs.readFileSync(path.join(root, 'docs/foreign.md'), 'utf8'), 'someone else\n', 'nothing is undone');
+
+    const plan = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', surface, '--changes-file', claims, '--json', '--cwd', root]);
+    assert.deepEqual(plan.payload.adopted, [], 'without --adopt-unreported an unreported change stays unreported');
+    assert.ok(plan.payload.unreported.includes('src/helper.js'));
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a stage product fixed at opening leaves a foreign untracked file out of the stage commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): step one');
+    // The product is the build's committed change at stage opening.
+    const product = git(root, ['diff', '--name-only', base, 'HEAD']).trim().split('\n');
+    const productFile = lines(dir, 'product.txt', product);
+    write(root, 'foreign.txt', 'created by someone else\n');
+    const token = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/cart.js', 'module.exports = { step: 1, expert: true };\n');
+    write(root, 'stray.txt', 'unreported, outside the product\n');
+    const claims = lines(dir, 'expert-changed.txt', ['src/cart.js']);
+
+    const scoped = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', productFile, '--changes-file', claims, '--adopt-unreported', '--json', '--cwd', root]);
+    assert.equal(scoped.payload.verdict, 'unknown');
+    assert.deepEqual(scoped.payload.in_scope, ['src/cart.js']);
+    assert.deepEqual(scoped.payload.unknown, ['stray.txt']);
+
+    const stage = checkpoint(root, dir, scoped.payload.in_scope, 'chore(build): temporary commit of expert stage');
+    assert.equal(stage.payload.verdict, 'committed');
+    assert.deepEqual(git(root, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n'), ['src/cart.js']);
+    assert.ok(fs.existsSync(path.join(root, 'foreign.txt')) && fs.existsSync(path.join(root, 'stray.txt')), 'foreign files are not undone');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('an interrupted step commit completes from its pending record without a second commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  const indexDir = makeDir('sai-build-git-index-');
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    const env = { GIT_INDEX_FILE: path.join(indexDir, 'index') };
+    git(root, ['read-tree', base], env);
+    git(root, ['add', '-A', '--', 'src/cart.js'], env);
+    const tree = git(root, ['write-tree'], env).trim();
+    const message = 'feat(cart): step one';
+    const commit = git(root, ['commit-tree', tree, '-p', base, '-m', message]).trim();
+    const [mode, blob] = git(root, ['ls-files', '--stage', '--', 'src/cart.js']).split(' ');
+    fs.writeFileSync(
+      path.join(dir, planGit.PENDING_FILE),
+      `${JSON.stringify({ version: 1, action: 'checkpoint', commit, parent: base, tree, message, paths: ['src/cart.js'], index_before: { 'src/cart.js': `${mode} ${blob}` } })}\n`,
+      { mode: 0o600 },
+    );
+    git(root, ['update-ref', 'HEAD', commit, base]);
+
+    const result = checkpoint(root, dir, ['src/cart.js'], message);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.payload.verdict, 'committed');
+    assert.equal(result.payload.recovered, true);
+    assert.equal(result.payload.checkpoint, commit);
+    assert.equal(commitCount(root), 2, 'the step commit is completed, not repeated');
+    assert.equal(fs.existsSync(path.join(dir, planGit.PENDING_FILE)), false);
+    const next = checkpoint(root, dir, ['src/cart.js'], message);
+    assert.equal(next.payload.verdict, 'empty', 'the recovered commit is owned and nothing is left to commit');
+  } finally {
+    cleanup(root, dir, indexDir);
+  }
+});
+
+test('an interrupted squash completes from its pending record without a second commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  const indexDir = makeDir('sai-build-git-index-');
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    const step = checkpoint(root, dir, ['src/cart.js'], 'feat(cart): step one').payload.checkpoint;
+    const tree = git(root, ['rev-parse', `${step}^{tree}`]).trim();
+    const message = 'feat(cart): add the cart';
+    const commit = git(root, ['commit-tree', tree, '-p', base, '-m', message]).trim();
+    const [mode, blob] = git(root, ['ls-files', '--stage', '--', 'src/cart.js']).split(' ');
+    fs.writeFileSync(
+      path.join(dir, planGit.PENDING_FILE),
+      `${JSON.stringify({ version: 1, action: 'finalize', commit, parent: base, tree, message, paths: ['src/cart.js'], index_paths: ['src/cart.js'], index_before: { 'src/cart.js': `${mode} ${blob}` }, squashed: [step] })}\n`,
+      { mode: 0o600 },
+    );
+    git(root, ['update-ref', 'HEAD', commit, step]);
+
+    const result = tool(['finalize', '--build-dir', dir, '--base', base, '--message', message, '--json', '--cwd', root]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.payload.verdict, 'committed');
+    assert.equal(result.payload.recovered, true);
+    assert.equal(result.payload.commit, commit);
+    assert.equal(commitCount(root), 2, 'the squash is completed, not repeated');
+    const again = tool(['finalize', '--build-dir', dir, '--base', base, '--message', message, '--json', '--cwd', root]);
+    assert.equal(again.payload.verdict, 'existing');
+  } finally {
+    cleanup(root, dir, indexDir);
+  }
+});
+
+test('the build mode refuses a different base, an unowned commit and a missing message, and records its base once', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'notes.txt', 'notes, committed by hand\n');
+    git(root, ['commit', '-q', '-am', 'manual']);
+    const manual = head(root);
+    const retried = tool(['baseline', '--build-dir', dir, '--base', manual, '--json', '--cwd', root]);
+    assert.equal(retried.payload.verdict, 'existing');
+    assert.equal(retried.payload.base, base, 'a later baseline keeps the recorded base');
+
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    const refused = checkpoint(root, dir, ['src/cart.js'], 'feat(cart): step one');
+    assert.equal(refused.payload.verdict, 'refused');
+    assert.equal(refused.payload.reason, 'head-moved');
+    const mismatch = tool(['finalize', '--build-dir', dir, '--base', manual, '--message', 'feat: x', '--json', '--cwd', root]);
+    assert.equal(mismatch.payload.reason, 'base-mismatch');
+    const noMessage = tool(['checkpoint', '--build-dir', dir, '--paths-file', lines(dir, 'p.txt', ['src/cart.js']), '--json', '--cwd', root]);
+    assert.equal(noMessage.status, 2);
+    assert.match(noMessage.stderr, /--message/);
+    const planOnly = tool(['scope', '--run-dir', dir, '--snapshot', '0f1e2d3c4b5a6978', '--adopt-unreported', '--json', '--cwd', root]);
+    assert.equal(planOnly.status, 2);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a squash with nothing left to commit answers empty and makes no commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    const result = tool(['finalize', '--build-dir', dir, '--base', base, '--message', 'feat(cart): nothing', '--json', '--cwd', root]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.payload.verdict, 'empty');
+    assert.equal(head(root), base);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('scope reports a dirty-baseline path a worker changed as protected, and needs a write surface', () => {
+  const root = makeRepo();
+  write(root, 'notes.txt', 'notes, dirty before the run\n');
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const token = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'notes.txt', 'notes, changed during the turn\n');
+    const surface = lines(dir, 'surface.txt', ['src']);
+    const result = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', surface, '--changed-file', 'notes.txt', '--adopt-unreported', '--json', '--cwd', root]);
+    assert.deepEqual(result.payload.protected, ['notes.txt']);
+    assert.deepEqual(result.payload.out_of_scope, []);
+    const missing = tool(['scope', '--build-dir', dir, '--snapshot', token, '--json', '--cwd', root]);
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /--paths-file/);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a recreated build directory adopts the linear run history with --adopt-head so the squash still covers it', () => {
+  const root = makeRepo();
+  const lost = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, lost);
+    write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+    checkpoint(root, lost, ['src/cart.js'], 'feat(cart): step one');
+    const recreated = makeBuild(root);
+    try {
+      const plain = tool(['baseline', '--build-dir', recreated, '--base', base, '--json', '--cwd', root]);
+      assert.deepEqual(plain.payload.adopted, []);
+      fs.rmSync(path.join(recreated, planGit.BASELINE_FILE));
+      const adopted = tool(['baseline', '--build-dir', recreated, '--base', base, '--adopt-head', '--json', '--cwd', root]);
+      assert.equal(adopted.payload.verdict, 'recorded');
+      assert.equal(adopted.payload.adopted.length, 1);
+      const final = tool(['finalize', '--build-dir', recreated, '--base', base, '--message', 'feat(cart): add the cart', '--json', '--cwd', root]);
+      assert.equal(final.payload.verdict, 'committed', final.stdout);
+      assert.equal(git(root, ['rev-parse', 'HEAD^']).trim(), base);
+      assert.equal(commitCount(root), 2);
+    } finally {
+      cleanup(recreated);
+    }
+  } finally {
+    cleanup(root, lost);
+  }
+});

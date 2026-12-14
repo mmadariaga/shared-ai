@@ -299,6 +299,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0287 — Build entry issues one startability verdict](./0287-build-entry-issues-one-startability-verdict.md) — Refs 0282, Refs 0284
 - [0290 — Implement startup is worktree-bound](./0290-implement-startup-is-worktree-bound.md) — Refs 0283, Refs 0287
 - [0291 — Startup uses one publication target lookup](./0291-startup-uses-one-publication-target-lookup.md) — Refs 0284, Refs 0290
+- [0292 — Plan and Build share the Git and execution-proof tools](./0292-plan-and-build-share-the-git-and-proof-tools.md) — Refs 0286, Refs 0285
+- [0293 — Build records the closed expert stage and its review base](./0293-build-records-the-closed-expert-stage-and-its-review-base.md) — Refs 0292
 
 ### `/sai-build-new`, `/sai-3-implement-new`, and `/sai-4-review-new`
 

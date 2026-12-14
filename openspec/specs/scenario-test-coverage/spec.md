@@ -21,6 +21,20 @@ TBD - created by archiving change scenario-test-coverage-check. Update Purpose a
 - **WHEN** change mode runs with `--parent-branch release` on a branch cut from `release`
 - **THEN** the tool prints `release` as `parent_branch` and the commit of `git merge-base HEAD release` as `change_base`
 
+### Requirement: The implement segment runs step mode when its verdict can change
+
+In a step's review, the implement segment SHALL run step mode in the step's first pass and in a later pass only when that pass's delta touches a test file; every other pass SHALL reuse the last verdict, and a resumed run that lacks it SHALL run the check again. Change mode SHALL keep running once after every task is checked.
+
+#### Scenario: A fix round that changes only production code reuses the verdict
+
+- **WHEN** a step's second review pass follows a fix round whose delta touches no test file
+- **THEN** the coordinator reuses the step's last scenario coverage verdict and runs no step mode
+
+#### Scenario: A fix RED that writes a test reruns step mode
+
+- **WHEN** a fix round's delta adds or corrects a test file
+- **THEN** the next pass runs step mode again
+
 ### Requirement: Scenarios match by normalized title in the files changed by the change
 
 The tool SHALL normalize a title and a file's content by lowercasing them, turning every run of punctuation into one space, and collapsing whitespace runs to one space. It SHALL count a scenario as covered when its normalized title, padded with one space on each side, appears in the normalized content of a file changed by the change, padded the same way, so that a title matches only on word boundaries. The files changed by the change SHALL be the paths of `git diff --name-only <change base>`, plus staged changes and untracked files that are not ignored, where the change base is the merge-base of `HEAD` with the parent branch: the `--parent-branch` value when given, otherwise the first of the default branch of `origin/HEAD` (without its `origin/` prefix), `master`, and `main` that `git rev-parse --verify` accepts. A `--parent-branch` value that does not resolve to a commit SHALL exit 2 with a message that names it. Every changed text file SHALL count, test or not. Files under `openspec/`, deleted files, and non-text files SHALL be excluded. A title found only in a comment or a non-test file SHALL count as covered.

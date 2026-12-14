@@ -119,7 +119,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 154.1k; with every on-demand file: 154.1k.
+**Prompts:** Always loaded: 154.2k; with every on-demand file: 154.2k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -134,7 +134,7 @@ sequenceDiagram
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.8k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.9k)
         participant R as sai-2-red-worker<br/>design/red-worker.md (4.6k)
-        participant X as sai-expert-worker<br/>expert/worker.md (9.6k)
+        participant X as sai-expert-worker<br/>expert/worker.md (9.7k)
     end
     U->>C: /sai-plan <document | name | URL>
     C->>C: plan-open → fresh or recovered

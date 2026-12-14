@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 122.0k; with every on-demand file: 262.8k. |
+| Size | Always loaded: 122.3k; with every on-demand file: 263.1k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -87,7 +87,7 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 78.9k; with every on-demand file: 78.9k.
+**Prompts:** Always loaded: 79.0k; with every on-demand file: 79.0k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
@@ -98,7 +98,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.9k)
-        participant X as expert agenter<br/>expert/worker.md (9.6k)
+        participant X as expert agenter<br/>expert/worker.md (9.7k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.7k)
     end
     U->>C: --document-file, --document-hash [--expert]
@@ -123,12 +123,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.0k; with every on-demand file: 262.8k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.3k; with every on-demand file: 263.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 24 conditional, 3 skills, 0 unresolved, 262.5k chars
+graph: 1 entries, 40 nodes, 24 conditional, 3 skills, 0 unresolved, 262.8k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.8k)
@@ -140,10 +140,10 @@ commands/sai-direct-build.md  (0.7k)
     sai/policies/chat-language.md  (3.0k)
     sai/commands/explore/direct-build-coordinator.md  (23.4k)
       [skill] safe-operations
-      sai/policies/test-execution.md  (15.3k)
+      sai/policies/test-execution.md  (15.4k)
       sai/policies/command-execution.md  (5.1k)
       sai/policies/no-commit-guard.md  (11.2k)
-      sai/policies/worker-report-transport.md  (11.8k)
+      sai/policies/worker-report-transport.md  (12.0k)
         ? sai/policies/worker-report-author.md  (2.6k)
         ? sai/policies/worker-report-budget.md  (5.2k)
       sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
@@ -188,10 +188,10 @@ flowchart LR
         N8["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N9["🔗 commands/explore/direct-build-coordinator.md (23.4k)<br/>Direct Build run"]
         N10["🔗 safe-operations skill"]
-        N11["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
+        N11["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
         N12["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N13["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N14["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N14["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N17["🔗 orchestration/workers/bindings/direct-build-worker.md (2.6k)<br/>binding: creates sai-direct-build-worker"]
         N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N19["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]

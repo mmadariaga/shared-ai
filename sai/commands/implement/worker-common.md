@@ -43,6 +43,7 @@ summary: string
 changed_files: string[]
 test_command: string
 notes: string
+verification_receipts: object[]   # only when the brief names a proof check
 ```
 
 A `needs_input` report adds `question` and `options` (`{label, value}` items) after `notes`, shaped per `@sai/policies/question-context.md`.
@@ -52,6 +53,7 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - `changed_files`: every repo-relative path you created, modified, or removed in this step, scratch and the report file excluded. An empty list is valid.
 - `test_command`: RED gives the exact command that runs only this step's tests. GREEN repeats the command from the brief.
 - `notes`: differences from the plan and anything the coordinator should know, or an empty string.
+- `verification_receipts`: on a completed fix RED or GREEN report whose brief names a proof check, the receipts `plan-proof.js run` printed, copied unchanged; omit the field otherwise. The plan RED copies its receipts as its Plan brief says.
 
 ## Boundaries
 
