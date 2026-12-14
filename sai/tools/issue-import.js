@@ -57,8 +57,8 @@ const USAGE = {
         + 'With --reference and no --dir the tool opens its own transfer directory, returns it as dir on status composed, and removes it on every other outcome; '
         + 'a --dir the caller passes is never removed. The registry defaults to the one installed beside the tool. '
         + 'Every result carries display_lines, the lines to print in order: warnings, notices, the cause, the message, then one line per violation. '
-        + 'A composed result (exit 0) is {status: "composed", change_name, document_file, hash, dir, owned, display_lines}, plus backlog_origin, warnings, and notices; '
-        + 'owned is true only for a directory the tool opened itself.'],
+        + 'A composed result (exit 0) is {status: "composed", change_name, document_file, hash, dir, owned, provider, display_lines}, plus backlog_origin, warnings, and notices; '
+        + 'owned is true only for a directory the tool opened itself, and provider is the registered provider id the read resolved.'],
       examples: [PLAN_EXAMPLE, `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
       content: [{
         invocation: `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
@@ -286,6 +286,7 @@ async function plan(request, registry, io) {
     document_file: documentFile,
     hash: changeDocument.hashDocument(document),
     dir,
+    provider: read.provider ?? detected.provider,
     backlog_origin: origin,
     warnings,
     notices,
