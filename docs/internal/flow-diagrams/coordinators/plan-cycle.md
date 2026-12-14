@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 42.4k; with every on-demand file: 56.3k. |
+| Size | Always loaded: 42.1k; with every on-demand file: 56.0k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -18,11 +18,11 @@ The worker writes artifacts and runs its checks; Plan verifies the evidence and 
 
 ## 1. Run state
 
-**Prompts:** Always loaded: 14.4k; with every on-demand file: 14.4k.
+**Prompts:** Always loaded: 14.1k; with every on-demand file: 14.1k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["cycle.md (14.4k) › § Run state › ¶ Opening the run"]
+    subgraph RS["cycle.md (14.1k) › § Run state › ¶ Opening the run"]
         OPEN>"sai-state plan-open<br/>name, harness, project root"]
         OPEN -->|"fresh"| FR["Private run and report directories,<br/>initial base.txt, optional research directory"]
         OPEN -->|"recovered"| RE["Reuse active run: original base, baseline,<br/>temporary commits, records, and answers"]
@@ -39,11 +39,11 @@ directory. An unavailable research directory is reported at close.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 14.4k; with every on-demand file: 14.4k.
+**Prompts:** Always loaded: 14.1k; with every on-demand file: 14.1k.
 
 ```mermaid
 flowchart TD
-    subgraph W["cycle.md (14.4k) › § The worker"]
+    subgraph W["cycle.md (14.1k) › § The worker"]
         CR["Create the segment's worker once<br/>(binding named by the segment card), ready prompt only"]
         CR --> RDY{"event: ready?"}
         RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
@@ -79,11 +79,11 @@ flowchart TD
 
 ## 3. Obstacles
 
-**Prompts:** Always loaded: 14.4k; with every on-demand file: 14.4k.
+**Prompts:** Always loaded: 14.1k; with every on-demand file: 14.1k.
 
 ```mermaid
 flowchart TD
-    subgraph OB["cycle.md (14.4k) › § Obstacles"]
+    subgraph OB["cycle.md (14.1k) › § Obstacles"]
         O["Obstacle: checks · worker · report-{k} · segment's own"]
         O --> A[("emit attempt")]
         A --> AP{"Approach"}
@@ -109,13 +109,13 @@ Its `segment-start` clears stale completion and the expert checkpoint in
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 42.4k; with every on-demand file: 56.3k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 42.1k; with every on-demand file: 56.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 3 conditional, 0 skills, 0 unresolved, 56.3k chars
-sai/commands/plan/cycle.md  (14.4k)
+graph: 1 entries, 7 nodes, 3 conditional, 0 skills, 0 unresolved, 56.0k chars
+sai/commands/plan/cycle.md  (14.1k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/worker-report-receiver.md  (18.9k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -126,7 +126,7 @@ sai/commands/plan/cycle.md  (14.4k)
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/cycle.md (14.4k)<br/>segment cycle"]
+    N0["commands/plan/cycle.md (14.1k)<br/>segment cycle"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N2["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]

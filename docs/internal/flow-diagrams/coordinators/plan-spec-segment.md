@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 135.7k; with every on-demand file: 157.5k. |
+| Size | Always loaded: 135.4k; with every on-demand file: 157.2k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -16,7 +16,7 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 16.4k; with every on-demand file: 16.4k.
+**Prompts:** Always loaded: 15.9k; with every on-demand file: 15.9k.
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
         S5 --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
         HJ --> S6
     end
-    S6 --> ANS[["🔗 plan/coordinator.md (7.5k) resolves Start answers<br/>before the first worker"]]
+    S6 --> ANS[["🔗 plan/coordinator.md (7.0k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
     subgraph SG["spec/coordinator.md (6.3k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (2.6k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 135.7k; with every on-demand file: 157.5k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 135.4k; with every on-demand file: 157.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 5 conditional, 3 skills, 0 unresolved, 157.5k chars
+graph: 1 entries, 19 nodes, 5 conditional, 3 skills, 0 unresolved, 157.2k chars
 sai/commands/spec/coordinator.md  (6.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -73,7 +73,7 @@ sai/commands/spec/coordinator.md  (6.3k)
   sai/policies/cache-warming.md  (25.1k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/commands/plan/cycle.md  (14.4k)
+  sai/commands/plan/cycle.md  (14.1k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/commands/plan/validation.md  (4.4k)
@@ -100,7 +100,7 @@ flowchart LR
         N8["policies/cache-warming.md (25.1k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (14.4k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (14.1k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N15["policies/issue-format.md (17.9k)<br/>change document format"]

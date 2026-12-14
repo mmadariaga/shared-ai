@@ -23,7 +23,7 @@ New invocations still enter Spec before Design. Compaction within an invocation 
 
 ## Consequences
 
-The CLI returns one opening result on either harness. An unsafe opening blocks planning until the state can be accessed safely. Later emits still have the run-directory fallback.
+The CLI returns one opening result on either harness. An unsafe opening blocks planning until the state can be accessed safely. Later emits still have the run-directory fallback. The CLI recovers a second concurrent invocation as an interrupted run, so one Plan invocation per change at a time is a user constraint, stated in the `/sai-plan` user page.
 
 ## Provenance
 
