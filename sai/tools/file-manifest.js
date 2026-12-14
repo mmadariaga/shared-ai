@@ -101,7 +101,8 @@ const USAGE = {
       usage: [`${FM} startable <change-name> [--json] [--cwd <dir>]`],
       notes: [
         'Checks an already selected change for proposal.md, tasks.md, specs (or skip_specs: true), and a current, nonempty plan with Tests or Closure criterion in every step.',
-        'With --json, prints {ok:true} (exit 0) or {ok:false, message} (exit 1). Shared with invocation.js build.',
+        'With --json, prints {ok:true} (exit 0) or {ok:false, message} (exit 1); the message reads "Cannot fix <change-name>: <detail>", or "Cannot fix: <detail>" for an invalid name. '
+          + 'Shared with invocation.js build, which heads the same detail with /sai-build.',
       ],
       examples: [`${FM} startable my-change --json --cwd /path/to/project`],
       flags: FM_BASE,
@@ -449,13 +450,17 @@ function containsSpecFile(dir) {
     entry.isFile() || (entry.isDirectory() && containsSpecFile(path.join(dir, entry.name))));
 }
 
-/** Read-only entry check for both Implement callers. Validate the name before any path use. */
+/**
+ * Read-only entry check for both Implement callers. Validate the name before any path use.
+ * A refusal returns only its detail; each caller heads it with its own command.
+ * `named: false` marks an invalid name, which the head must not repeat.
+ */
 function checkStartable(name, cwd) {
   const { isChangeName } = require('./change-document');
   if (!isChangeName(name) || name === 'archive') {
-    return { ok: false, message: 'Cannot start /sai-build: pass a kebab-case change name other than archive.' };
+    return { ok: false, named: false, detail: 'pass a kebab-case change name other than archive.' };
   }
-  const fail = detail => ({ ok: false, message: `Cannot start /sai-build for ${name}: ${detail}` });
+  const fail = detail => ({ ok: false, named: true, detail });
   const dir = path.join(cwd, 'openspec', 'changes', name);
   const missing = [];
   const required = ['proposal.md', 'tasks.md'];
@@ -792,7 +797,8 @@ function main(argv) {
       throw new ToolError('--input-file, --guard and --report-command belong to writeback');
     }
     if (mode === 'startable') {
-      const verdict = checkStartable(changeName, opts.cwd);
+      const entry = checkStartable(changeName, opts.cwd);
+      const verdict = entry.ok ? { ok: true } : { ok: false, message: `${entry.named ? `Cannot fix ${changeName}` : 'Cannot fix'}: ${entry.detail}` };
       process.stdout.write((opts.json ? JSON.stringify(verdict) : verdict.message ?? 'file-manifest startable: ready') + '\n');
       return verdict.ok ? 0 : 1;
     }

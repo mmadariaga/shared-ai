@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 60.6k; with every on-demand file: 204.3k. |
+| Size | Always loaded: 60.6k; with every on-demand file: 204.2k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.6k; with every on-demand file: 39.2k.
+**Prompts:** Always loaded: 17.6k; with every on-demand file: 39.1k.
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
     VALID -->|"accepted / no document"| ER
     VALID -->|refused| VSTOP["Stop before questions about publication"]
     subgraph ANS["coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.3k) § The answer"]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.2k) § The answer"]
         ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (3.0k) § Resolve the answer"]]
         PA --> REC[("Record a resolved answer in plan-run@1")]
     end
@@ -166,7 +166,7 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 60.6k; with every on-demand file: 204.3k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 60.6k; with every on-demand file: 204.2k.
 
 Raw `fetch.js` output:
 
@@ -184,7 +184,7 @@ sai/commands/plan/coordinator.md  (6.8k)
   ? sai/commands/plan/issue-import.md  (2.9k)
     ? sai/policies/backlog-implementation-start.md  (11.5k)
     ? [skill] safe-operations
-  ? sai/policies/expert.md  (10.3k)
+  ? sai/policies/expert.md  (10.2k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
       ? sai/policies/worker-lifecycle.md  (17.0k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -225,7 +225,7 @@ flowchart LR
         N9["commands/plan/issue-import.md (2.9k)<br/>issue URL import"]
         N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N11["🔗 safe-operations skill"]
-        N12["policies/expert.md (10.3k)<br/>expert checkpoint"]
+        N12["policies/expert.md (10.2k)<br/>expert checkpoint"]
         N13["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N14["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N15["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]

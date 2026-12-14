@@ -10,10 +10,19 @@ Runs a change's build in one invocation. At Start it parses the arguments, resol
 - `--publish [yes|no|draft]`: answers the publication question below in advance. A bare `--publish` (at the end, before another option, or before the change name when that comes next) is `yes`; `yes` publishes a ready request, `draft` creates or keeps a draft, and `no` publishes nothing. Any other value after the change name, or a second `--publish`, ends the run before anything is written.
 - `--parent-branch <branch>`: the branch the scenario coverage check takes its change base against. The command passes it to the implementation segment as a value.
 - `--expert [no|auto|ask]`: answers the expert agent question below in advance. A bare `--expert` at the end or before another option is `auto`; any other value, or a second `--expert`, ends the run before anything is written with `Cannot start /sai-build: --expert takes no, auto or ask.` The `expert.build` project setting answers it when no argument is given.
+- Any other word that starts with `--` ends the run before anything is written with `Cannot start /sai-build: unknown option <word>.`
 
 ## In detail
 
-The command runs the implementation segment, the expert stage, the review stage, and the final verification in the same session, with no approval between them. The implementation segment turns the plan tests that the design segment left red green, step by step: GREEN only, with the fix RED used only for findings that need a new test. A change planned with the earlier format (it has `interfaces.md` and no plan tests) is refused at Start, before state, questions, or writes, with the guidance to run `/sai-plan {change}` again; no stage starts.
+The command runs the implementation segment, the expert stage, the review stage, and the final verification in the same session, with no approval between them. The implementation segment turns the plan tests that the design segment left red green, step by step: GREEN only, with the fix RED used only for findings that need a new test.
+
+At Start the command refuses, before anything is written and before any question, when:
+
+- the change has no `proposal.md`, no `tasks.md`, or no specs (a change marked `skip_specs: true` needs none);
+- its plan is in the earlier format, is empty, or has a step with neither tests nor a closure criterion; the refusal tells you to run `/sai-plan {change}` again;
+- the arguments carry an invalid change name, more than one change name, or an unknown option.
+
+A missing `design.md` does not prevent the start.
 
 The command resolves the change once at Start and checks that its plan is startable; that name is the one the later stages use, and they never resolve a change again. Like any run of the implement segment, the implementation segment also applies the open findings of the audit reports already in the change directory. Before it starts, the command records in the run state the commit the run started from (the run base) and the uncommitted paths you already had (the dirty baseline), which no stage, check, or commit of the run touches. The step commits of the implementation segment are the build's temporary commit.
 

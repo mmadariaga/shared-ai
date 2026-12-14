@@ -55,7 +55,8 @@ const USAGE = {
       usage: [`${IM} build [--cwd <project-root>] -- [<arguments...>]`],
       notes: [
         'Takes --publish yes|no|draft (a bare --publish is yes, and leaves the next word as input while no change name was given), --expert no|auto|ask '
-          + '(bare: auto, at the end or before another option), and --parent-branch <branch> out of the /sai-build arguments.',
+          + '(bare: auto, at the end or before another option), and --parent-branch <branch> out of the /sai-build arguments. '
+          + 'Any other word that starts with -- is refused as an unknown option.',
         'Accepts at most one kebab-case change name. If omitted, selects the sole non-archive change directory with tasks.md. '
           + 'Checks that the selected plan is startable. --cwd defaults to the current directory.',
         'Prints {ok:true, change_name, publish, expert, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
@@ -239,9 +240,11 @@ function selectBuildChange(tokens, cwd) {
 
 function parseBuild(tokens, cwd) {
   const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, parentBranch: true, pending: state => state.words.length === 0 });
+  const unknown = found.words.find(word => word.startsWith('--'));
+  if (unknown !== undefined) refuse(`Cannot start /sai-build: unknown option ${unknown}.`);
   const name = selectBuildChange(found.words, cwd);
   const entry = require('./file-manifest').checkStartable(name, cwd);
-  if (!entry.ok) refuse(entry.message);
+  if (!entry.ok) refuse(`${entry.named ? `Cannot start /sai-build for ${name}` : 'Cannot start /sai-build'}: ${entry.detail}`);
   return { ok: true, change_name: name, publish: found.publish, expert: found.expert, parent_branch: found.parentBranch };
 }
 
