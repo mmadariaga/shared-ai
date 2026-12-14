@@ -95,3 +95,7 @@ Ending a worker or helper does not depend on warming: `@sai/policies/worker-life
 ## Stop your own wait
 
 To stop the wait that your own session armed (the benchmark's measurement needs this), end the background task it launched: Claude Code `TaskStop` with that task's ID, opencode the shell removal of that shell. Then dispose every worker and helper still alive, under `@sai/policies/worker-lifecycle.md`. A stop that finds the task already ended is harmless and spends no attempt.
+
+## Build entry verdict
+
+`/sai-build` checks its read-only entry verdict before § Begin or any arm, because warming writes session state. An accepted invocation begins warming before ownership and questions. A refused invocation ends without touching the warming chain.

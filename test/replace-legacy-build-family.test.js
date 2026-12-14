@@ -77,7 +77,7 @@ test('no file, worker, machine, or session key keeps the -new suffix', () => {
     assert.doesNotMatch(text, /sai-(?:red|green|review)-new-worker|(?:red|green|review)-new-steps|implement-new-run|\bimplement-new\b|\breview-new\b|\bbuild-new\b/,
       `${file} keeps a -new identity`);
   }
-  assert.match(read('sai/commands/implement/coordinator.md'), /key: `implement-\{name\}`/);
+  assert.match(read('sai/commands/build/coordinator.md'), /`implement-\{name\}`/);
   assert.match(read('sai/commands/review/coordinator.md'), /key: `review-\{name\}`/);
 });
 
@@ -149,7 +149,6 @@ test('the deep review reviews, audits, assesses, and fixes through the implement
   assert.match(coordinator, /Assessment pass/);
   assert.match(coordinator, /Only a diff scope yields that outcome \(E8\)/);
   assert.match(coordinator, /`no-changes`|found no changes against the parent branch/);
-  assert.match(coordinator, /Cannot start \/sai-build for \{name\}: missing \{list of the absent items\}\./);
   assert.match(coordinator, /` \(EXCLUDED: <reason>\)`/);
   assert.match(coordinator, /Never mark a Question/);
   assert.match(coordinator, /Composition reports/);

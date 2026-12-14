@@ -1,5 +1,5 @@
 ---
-description: Build a change in one run — the implement segment, then optional expert and patching review stages, a final full-suite verification, and one squashed local commit (commits pre-authorized, no stop between stages). Accepts --publish [yes|no|draft], --parent-branch <branch>, --expert [no|auto|ask].
+description: Implement a planned change, optionally run expert and review stages, run the full test suite, and squash the work into one local commit.
 argument-hint: "[change-name] [--publish [yes|no|draft]] [--parent-branch <branch>] [--expert [no|auto|ask]]"
 model: haiku
 effort: high

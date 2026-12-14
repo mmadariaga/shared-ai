@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 248.5k; with every on-demand file: 324.3k. |
+| Size | Always loaded: 168.7k; with every on-demand file: 319.2k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -28,7 +28,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name deep-review, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["deep-review/coordinator.md (38.6k) › § Start"]
+    subgraph ST["deep-review/coordinator.md (38.5k) › § Start"]
         S1["1. Options = union of review, security, performance,<br/>accessibility options.md (1.0k) + --expert, --unattended"]
         S1 -->|"unknown, --full + --parent-branch,<br/>--unattended + --expert ask"| BAD["Cannot start /sai-deep-review: … (end)"]
         S1 --> S2["🔗 2. Resolve the change name (as the review segment does)"]
@@ -46,11 +46,11 @@ flowchart TD
 
 ## 2. Start round
 
-**Prompts:** Always loaded: 38.6k; with every on-demand file: 38.6k.
+**Prompts:** Always loaded: 38.5k; with every on-demand file: 38.5k.
 
 ```mermaid
 flowchart TD
-    subgraph SR["deep-review/coordinator.md (38.6k) › § Start › 3. Start round"]
+    subgraph SR["deep-review/coordinator.md (38.5k) › § Start › 3. Start round"]
         R[("status of implement-run@1")]
         R --> OWN{"build_owner = build?"}
         OWN -->|yes| DQ(["Discard and start / Stop<br/>(--unattended: stop)"])
@@ -78,7 +78,7 @@ A rerun that reuses `review.md` marks each audit whose triage value is `Yes` as
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-deep-review<br/>deep-review/coordinator.md (38.6k)
+    participant C as /sai-deep-review<br/>deep-review/coordinator.md (38.5k)
     box rgba(37,99,235,0.12) Subagents
         participant RV as sai-4-review-worker<br/>review/worker.md (5.9k)
         participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.4k)<br/>performance/worker.md (1.5k)<br/>accessibility/worker.md (2.1k)
@@ -135,15 +135,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 248.5k; with every on-demand file: 324.3k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 168.7k; with every on-demand file: 319.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 11 conditional, 5 skills, 0 unresolved, 324.1k chars
+graph: 1 entries, 37 nodes, 18 conditional, 5 skills, 0 unresolved, 319.0k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
-  sai/commands/deep-review/coordinator.md  (38.6k)
+  sai/commands/deep-review/coordinator.md  (38.5k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -160,7 +160,6 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/expert.md  (10.3k)
       sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         sai/policies/worker-lifecycle.md  (17.0k)
-        ? sai/policies/opencode-dispatch.md  (6.7k)
     sai/commands/review/coordinator.md  (13.3k)
       sai/policies/obstacle-escalation.md  (6.4k)
       sai/commands/review/options.md  (0.8k)
@@ -168,21 +167,22 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/chat-language.md  (3.0k)
     sai/commands/build/expert-checkpoint.md  (9.7k)
     sai/policies/decision-record-creation.md  (5.0k)
-      ? sai/policies/tool-results.md  (3.0k)
-    sai/commands/build/coordinator.md  (16.7k)
-      sai/commands/implement/coordinator.md  (52.0k)
-        [skill] budget-executor
-        [skill] budget-explorer
-        sai/policies/test-execution.md  (15.3k)
-        sai/policies/incremental-review.md  (4.4k)
-        sai/policies/artifact-review-contract.md  (4.8k)
-        sai/orchestration/workers/bindings/green-worker.md  (2.6k)
-        ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
-        ? sai/policies/inherent-risk.md  (5.2k)
-        ? sai/policies/sai-learnings-format.md  (7.9k)
+    sai/commands/build/coordinator.md  (16.1k)
       ? sai/policies/publication-answer.md  (3.0k)
       ? sai/policies/change-telemetry.md  (15.0k)
       ? sai/commands/build/publication.md  (5.7k)
+    ? sai/commands/implement/coordinator.md  (47.6k)
+      ? [skill] budget-executor
+      ? [skill] budget-explorer
+      ? sai/policies/test-execution.md  (15.3k)
+        ? sai/policies/tool-results.md  (3.0k)
+      ? sai/policies/incremental-review.md  (4.4k)
+      ? sai/policies/artifact-review-contract.md  (4.8k)
+      ? sai/orchestration/workers/bindings/green-worker.md  (2.6k)
+        ? sai/policies/opencode-dispatch.md  (6.7k)
+      ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
+      ? sai/policies/inherent-risk.md  (5.2k)
+      ? sai/policies/sai-learnings-format.md  (7.9k)
 ```
 
 ```mermaid
@@ -190,7 +190,7 @@ flowchart LR
     N0["commands/sai-deep-review.md (1.0k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/deep-review/coordinator.md (38.6k)<br/>deep-review card"]
+        N2["🔗 commands/deep-review/coordinator.md (38.5k)<br/>deep-review card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
@@ -204,34 +204,34 @@ flowchart LR
         N16["policies/expert.md (10.3k)<br/>expert checkpoint"]
         N17["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
-        N20["🔗 commands/review/coordinator.md (13.3k)<br/>review segment"]
-        N21["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N22["commands/review/options.md (0.8k)<br/>review scope options"]
-        N23["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
-        N24["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
-        N25["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
-        N26["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N28["🔗 commands/build/coordinator.md (16.7k)<br/>build card"]
-        N29["🔗 commands/implement/coordinator.md (52.0k)<br/>implement segment"]
-        N30["🔗 budget-executor skill"]
-        N31["🔗 budget-explorer skill"]
-        N32["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
-        N33["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
-        N34["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N35["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
+        N19["🔗 commands/review/coordinator.md (13.3k)<br/>review segment"]
+        N20["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N21["commands/review/options.md (0.8k)<br/>review scope options"]
+        N22["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
+        N23["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N24["🔗 commands/build/expert-checkpoint.md (9.7k)<br/>expert and review stages"]
+        N25["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N26["🔗 commands/build/coordinator.md (16.1k)<br/>build card"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N13["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
         N14["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N15["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N19["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N27["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N36["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
-        N37["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N38["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
-        N39["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
-        N40["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
-        N41["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N27["🔗 policies/publication-answer.md (3.0k)<br/>publication choice and target authorization"]
+        N28["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N29["🔗 commands/build/publication.md (5.7k)<br/>PR publication"]
+        N30["🔗 commands/implement/coordinator.md (47.6k)<br/>implement segment"]
+        N31["🔗 budget-executor skill"]
+        N32["🔗 budget-explorer skill"]
+        N33["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
+        N34["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N35["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
+        N36["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
+        N37["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
+        N38["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N39["🔗 orchestration/workers/bindings/red-worker.md (2.6k)<br/>binding: creates sai-3-red-worker"]
+        N40["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N41["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
     end
     N0 --> N1
     N0 --> N2
@@ -251,31 +251,31 @@ flowchart LR
     N2 --> N16
     N16 --> N17
     N17 --> N18
-    N17 -.->|"route query answers opencode"| N19
-    N2 --> N20
-    N20 --> N21
-    N20 --> N22
-    N20 --> N23
+    N2 --> N19
+    N19 --> N20
+    N19 --> N21
+    N19 --> N22
+    N2 --> N23
     N2 --> N24
     N2 --> N25
     N2 --> N26
-    N26 -.->|"before reading a tool result"| N27
-    N2 --> N28
-    N28 --> N29
-    N29 --> N30
-    N29 --> N31
-    N29 --> N32
-    N29 --> N33
-    N29 --> N34
-    N29 --> N35
-    N29 -.->|"a finding first needs a test"| N36
-    N29 -.->|"Close 1, audit finding fixed"| N37
-    N29 -.->|"Close 2, a deviation qualifies"| N38
-    N28 -.->|"before resolving the publication answer"| N39
-    N28 -.->|"after the final commit"| N40
-    N28 -.->|"answer yes or draft, build completed"| N41
+    N26 -.->|"before resolving the publication answer"| N27
+    N26 -.->|"after the final commit"| N28
+    N26 -.->|"answer yes or draft, build completed"| N29
+    N2 -.->|"startable plan and findings left to fix"| N30
+    N30 --> N31
+    N30 --> N32
+    N30 --> N33
+    N33 -.->|"before reading a tool result"| N34
+    N30 --> N35
+    N30 --> N36
+    N30 --> N37
+    N37 -.->|"route query answers opencode"| N38
+    N30 -.->|"a finding first needs a test"| N39
+    N30 -.->|"Close 1, audit finding fixed"| N40
+    N30 -.->|"Close 2, a deviation qualifies"| N41
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N13,N14,N15,N19,N27,N36,N37,N38,N39,N40,N41 lazy
+    class N13,N14,N15,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
