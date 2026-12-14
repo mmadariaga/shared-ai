@@ -23,6 +23,10 @@ The review stage of `/sai-build` handed its worker the current `build_head` as b
 
 The review stage reviews every change of the expert stage, across retries, with no extra question or call. Deep Review keeps emitting `done` after its own expert stage and never records `review_base`.
 
+## Amendment: the machine enforces the review base
+
+`implement-run@1` accepts the first `review_base` and an idempotent repeat of the same commit, and rejects another commit without mutating state until `build_reset`; `build_head` still advances. The immutability no longer depends on the coordinator's prose.
+
 ## Provenance
 
-Change `build-run-and-close`, decisions 3.12, 3.13 and 3.15.
+Change `build-run-and-close`, decisions 3.12, 3.13 and 3.15; amended by `build-run-and-close-review`, correction RB3.21.

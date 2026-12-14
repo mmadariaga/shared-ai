@@ -363,10 +363,10 @@ When a listed session is not a root session in the local data of its harness (`o
 
 ### Requirement: The exploration record is documented
 
-`docs/project-settings.md`, `sai/policies/change-telemetry.md` § Exploration, and the `## Exploration` part of `openspec/schemas/sai-workflow/templates/telemetry.md` SHALL describe the exploration section: written once per change from `explore_origin` on both harnesses, one segment per listed session read with the reader of its own harness, shared segments counted in each change, an `unavailable` segment for a session missing from the data of its harness (`opencode.db` or the Claude Code transcripts), the fields unavailable on Claude Code (reasoning, variant), the Claude Code cost estimated from the dated price table in `sai/tools/model-prices.js`, and every listed session ID visible in a published issue.
+`docs/project-settings.md`, `docs/change-telemetry.md` § Exploration, and the `## Exploration` part of `openspec/schemas/sai-workflow/templates/telemetry.md` SHALL describe the exploration section: written once per change from `explore_origin` on both harnesses, one segment per listed session read with the reader of its own harness, shared segments counted in each change, an `unavailable` segment for a session missing from the data of its harness (`opencode.db` or the Claude Code transcripts), the fields unavailable on Claude Code (reasoning, variant), the Claude Code cost estimated from the dated price table in `sai/tools/model-prices.js`, and every listed session ID visible in a published issue.
 
 #### Scenario: the documentation names the exploration section
-- **WHEN** `docs/project-settings.md` and `sai/policies/change-telemetry.md` are read
+- **WHEN** `docs/project-settings.md` and `docs/change-telemetry.md` are read
 - **THEN** both describe the `Exploration` section recorded from `explore_origin`
 
 ### Requirement: On Claude Code the collector reads the session transcripts through the shared reader
@@ -463,10 +463,10 @@ Each execution section and each exploration segment SHALL end with a `Cache-warm
 
 ### Requirement: The wake figures are documented
 
-`sai/policies/change-telemetry.md` and the change telemetry setting documentation SHALL describe the wake definition, the `Wakes` column, the wake-cost table, and that wake figures are a subset of the existing figures. They SHALL name the reply literals of `sai/policies/cache-warming.md` instead of a bare `ok`, and SHALL state that a stop literal answering a `dispose` message is never counted as a wake.
+`docs/change-telemetry.md` and the change telemetry setting documentation SHALL describe the wake definition, the `Wakes` column, the wake-cost table, and that wake figures are a subset of the existing figures. They SHALL name the reply literals of `sai/policies/cache-warming.md` instead of a bare `ok`, and SHALL state that a stop literal answering a `dispose` message is never counted as a wake.
 
 #### Scenario: the policy defines a wake
-- **WHEN** a reader opens the `Cache-warming wakes` section of `sai/policies/change-telemetry.md`
+- **WHEN** a reader opens the `Cache-warming wakes` section of `docs/change-telemetry.md`
 - **THEN** it defines a wake from the wait command on both harnesses and states that a reply literal alone is not a wake
 
 ### Requirement: A cache miss is a request whose cached prefix shrank and had to be rewritten
@@ -531,10 +531,10 @@ A section written before the `rewritten` and `overcost` figures existed SHALL ke
 
 ### Requirement: The cache and cost figures are documented
 
-`sai/policies/change-telemetry.md` SHALL describe the cache miss rule, the rewritten tokens, the overcost, `Overcost/miss`, `Cache hit`, the stored figures, the estimated Claude Code cost with its dated price table, the older sections, and the `By command` section. `docs/project-settings.md` and `openspec/schemas/sai-workflow/templates/telemetry.md` SHALL mention the new figures and the `By command` table.
+`docs/change-telemetry.md` SHALL describe the cache miss rule, the rewritten tokens, the overcost, `Overcost/miss`, `Cache hit`, the stored figures, the estimated Claude Code cost with its dated price table, the older sections, and the `By command` section. `docs/project-settings.md` and `openspec/schemas/sai-workflow/templates/telemetry.md` SHALL mention the new figures and the `By command` table.
 
 #### Scenario: the policy defines the cache figures
-- **WHEN** a reader opens `sai/policies/change-telemetry.md`
+- **WHEN** a reader opens `docs/change-telemetry.md`
 - **THEN** it has a `## Cache and cost` section that defines a cache miss, the overcost, `Overcost/miss`, and `Cache hit`, and a `## By command` section
 
 ### Requirement: Claude Code telemetry rows include opencode-routed workers
@@ -604,3 +604,19 @@ The `/sai-explore` Direct Build route SHALL record telemetry after the archive w
 #### Scenario: a stopped Direct Build records nothing
 - **WHEN** a Direct Build run stops before the archive worker's clean `completed` result
 - **THEN** no collector runs, no `telemetry.md` is written, and no telemetry file is staged
+
+### Requirement: The close prompt carries only the operational telemetry rules
+
+`sai/policies/change-telemetry.md` SHALL hold only what a coordinator does: when telemetry applies, the `collect` invocation, how to read its result, the commit, and the failure handling. The explanation of the recorded figures SHALL live in `docs/change-telemetry.md`, which no installed prompt loads.
+
+#### Scenario: the policy holds no figure definitions
+- **WHEN** a coordinator fetches `sai/policies/change-telemetry.md`
+- **THEN** it reads the applicability, collection, result, commit and error rules, and no definition of a cache miss, a wake, or an exploration segment
+
+### Requirement: The collector leaves an edited telemetry file alone and binds the commit to what it wrote
+
+The collector SHALL end every `telemetry.md` it writes with a digest line over the content it wrote. When a later collection finds a file whose digest no longer matches, or text after that line, it SHALL skip with the reason and leave the file and the index unchanged. A `written` result SHALL carry the Git blob id of the bytes written, and every caller SHALL commit or stage the file only while `git hash-object` of the path still prints that id; otherwise it SHALL commit nothing of it and report one line. A file written before the digest existed SHALL be read as before.
+
+#### Scenario: a note added to a collected file is never overwritten or committed
+- **WHEN** a user edits `telemetry.md` after a collection
+- **THEN** the next collection skips with the edit as its reason, and no caller commits the edited bytes

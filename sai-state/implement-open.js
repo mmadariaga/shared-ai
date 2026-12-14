@@ -10,6 +10,7 @@ const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const DIGEST = /^[0-9a-f]{64}$/;
 const OWNER_FILE = '.sai-implement-owner';
 const TARGET_FILE = 'publication-target.json';
+const ANSWERS_FILE = 'answers.txt';
 const PUBLICATION = ['yes', 'no', 'draft'];
 const EXPERT = ['no', 'auto', 'ask'];
 const TARGET_KEYS = ['provider', 'host', 'repository_id', 'source', 'base', 'remote', 'push_url'];
@@ -249,6 +250,19 @@ function replaceFile(file, bytes) {
   }
 }
 
+// One `field: previous → new (flag)` line per flag that replaced a valid answer the same run recorded.
+function replacementLines(recorded, input) {
+  if (!recorded) return '';
+  const lines = [];
+  if (PUBLICATION.includes(recorded.publication) && PUBLICATION.includes(input.publication) && input.publication !== recorded.publication) {
+    lines.push(`publication: ${recorded.publication} → ${input.publication} (--publish)`);
+  }
+  if (EXPERT.includes(recorded.expert_answer) && input.expert !== recorded.expert_answer) {
+    lines.push(`expert: ${recorded.expert_answer} → ${input.expert} (--expert)`);
+  }
+  return lines.map(line => `${line}\n`).join('');
+}
+
 function openImplement(context) {
   const { args, input, identity, inspected, machine, record, tempRoot, transfer, root, commit } = context;
   const { result, marker } = inspected;
@@ -365,6 +379,17 @@ function openImplement(context) {
     }
     const saved = commit(state, binding, { resetSteps: !retry && !fix });
     const warnings = [];
+    let answersFile = null;
+    if (!review) {
+      // The current invocation's flag replacements of a same-run recorded answer, rewritten on every
+      // opening so a reused build directory never carries an earlier invocation's notices.
+      answersFile = path.join(buildDir, ANSWERS_FILE);
+      try { replaceFile(answersFile, replacementLines(retry ? run : null, input)); } catch (error) {
+        try { fs.rmSync(answersFile, { force: true }); } catch { /* reported below */ }
+        warnings.push(`Flag replacement notices could not be recorded: ${error.message}`);
+        answersFile = null;
+      }
+    }
     if (clearTarget) {
       try { fs.rmSync(clearTarget, { force: true }); } catch (error) {
         warnings.push(`Obsolete publication evidence is invalidated but could not be removed: ${error.message}`);
@@ -372,7 +397,7 @@ function openImplement(context) {
     }
     return {
       saved, mode: recovered ? 'recovered' : 'fresh', continuity, unsquashed: commits,
-      report_dir: reportDir, authorized_target: target, warnings,
+      report_dir: reportDir, authorized_target: target, answers_file: answersFile, warnings,
     };
   } catch (error) {
     if (rollbackTarget) {

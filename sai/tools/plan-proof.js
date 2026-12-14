@@ -58,7 +58,7 @@
  * evidence. The report is verified as a transfer reference and validated through
  * `worker-report-validator.js`; its terminal shape is unchanged, and its declared
  * test commands must be approved checks with accepted evidence while its
- * `changed_files` must lie inside the approved input surface.
+ * `changed_files` must lie inside the input surface of the selected checks that verified.
  *
  * Limits, named rather than hidden:
  *   - The fingerprint, the approval digest, and the report digests travel on the
@@ -807,7 +807,11 @@ function evaluateReport(spec, { plan, results, io }) {
   const unproven = declared.filter(command => !plan.checks.some(check => declaredMatches(check.command, command)));
   const unaccepted = declared.filter(command => !plan.checks.some(check => declaredMatches(check.command, command)
     && results.some(result => result.check === check.id && result.status === 'ok')));
-  const surface = plan.checks.flatMap(check => check.inputs);
+  // Only the inputs of a selected check that verified here can cover a changed path: an
+  // approved check this call did not verify proves nothing about the files it reads.
+  const surface = plan.checks
+    .filter(check => results.some(result => result.check === check.id && result.status === 'ok'))
+    .flatMap(check => check.inputs);
   const uncovered = (Array.isArray(payload.changed_files) ? payload.changed_files : [])
     .map(repoPath)
     .filter(changed => !surface.some(input => coversInput(input, changed)));
@@ -831,7 +835,7 @@ function evaluateReport(spec, { plan, results, io }) {
   const problems = [];
   if (unproven.length !== 0) problems.push(`declared commands that no approved check names: ${unproven.join('; ')}`);
   if (unaccepted.length !== 0) problems.push(`declared commands without accepted evidence: ${unaccepted.join('; ')}`);
-  if (uncovered.length !== 0) problems.push(`changed files outside the approved input surface: ${uncovered.join(', ')}`);
+  if (uncovered.length !== 0) problems.push(`changed files outside the input surface of the verified checks: ${uncovered.join(', ')}`);
   if (unmatched.length !== 0) problems.push(`verification receipts that name no matching evidence: ${unmatched.map(item => `${item.check} (${item.reason})`).join('; ')}`);
   if (missing.length !== 0) problems.push(`selected tool checks with no verification receipt: ${missing.join(', ')}`);
   return {

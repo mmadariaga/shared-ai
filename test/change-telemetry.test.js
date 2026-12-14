@@ -77,7 +77,9 @@ function scratch({ parts = false } = {}) {
 const tool = (name, status = 'completed', input = {}, content = []) => ({ type: 'tool', id: `call_${name}`, name, state: { status, input, content } });
 const dispatch = (sessionId, name = 'task') => ({ type: 'tool', id: `call_${sessionId}`, name, state: { status: 'completed', input: {}, metadata: { sessionId }, content: [] } });
 const options = (fixture, extra = {}) => ({ harness: 'opencode', command: 'sai-plan', change: 'demo', cwd: fixture.project, status: 'completed', ...extra });
-const telemetryOf = (fixture, relative = 'openspec/changes/demo/telemetry.md') => fs.readFileSync(path.join(fixture.project, relative), 'utf8');
+// The collector seals each file with a final digest line; a test that compares or rewrites sections reads it without that line.
+const unsealed = text => text.replace(/<!-- telemetry-digest [0-9a-f]{64} -->\n$/, '');
+const telemetryOf = (fixture, relative = 'openspec/changes/demo/telemetry.md') => unsealed(fs.readFileSync(path.join(fixture.project, relative), 'utf8'));
 const section = (text, heading) => text.split(/^### /m).find(part => part.startsWith(heading)) ?? '';
 const rowOf = (text, agent) => text.split('\n').find(line => line.startsWith(`| ${agent} |`));
 
@@ -207,7 +209,8 @@ test('claude collect: a direct /sai-plan is measured from its transcripts, with 
   const f = claudePlanFixture();
   try {
     const result = collect(claudeOptions(f), { env: f.env });
-    assert.deepEqual(result, { outcome: 'written', path: 'openspec/changes/demo/telemetry.md', message: 'Change telemetry written to openspec/changes/demo/telemetry.md (execution 1).' });
+    assert.match(result.blob, /^[0-9a-f]{40}$/);
+    assert.deepEqual({ ...result, blob: undefined }, { outcome: 'written', path: 'openspec/changes/demo/telemetry.md', blob: undefined, message: 'Change telemetry written to openspec/changes/demo/telemetry.md (execution 1).' });
     const text = telemetryOf(f);
     assert.match(text, /## Execution 1 — \/sai-plan — completed/);
     assert.match(text, /Session: cs-root · Harness: Claude Code/);
@@ -335,6 +338,28 @@ test('claude collect: a rerun is idempotent, a foreign telemetry.md is left alon
     fs.writeFileSync(foreign, 'my own notes\n');
     assert.match(collect(claudeOptions(f, { status: 'completed' }), { env: f.env }).reason, /was not written by this tool/);
     assert.equal(fs.readFileSync(foreign, 'utf8'), 'my own notes\n');
+  } finally { f.close(); }
+});
+
+test('claude collect: a user edit to a collected telemetry.md skips the next collection, and the blob binds the commit (RB3.25)', () => {
+  const f = claudePlanFixture();
+  try {
+    const written = collect(claudeOptions(f, { status: 'stopped' }), { env: f.env });
+    const file = path.join(f.project, 'openspec', 'changes', 'demo', 'telemetry.md');
+    const hashed = require('node:child_process').spawnSync('git', ['hash-object', '--', file], { encoding: 'utf8' }).stdout.trim();
+    assert.equal(written.blob, hashed, 'blob is the Git blob id of the written bytes');
+    const edited = fs.readFileSync(file, 'utf8').replace('# ', '# my note\n\n# ');
+    fs.writeFileSync(file, edited);
+    const root = f.root('cs-root');
+    f.command(root, 'cs-root', 100, 'sai-plan', 'demo');
+    f.request(root, 'cs-root', 101, { usage: SPLIT_USAGE(1, 1, 0) });
+    f.request(root, 'cs-root', 105, { pending: true, tools: [use('Bash')] });
+    const skipped = collect(claudeOptions(f, { status: 'blocked' }), { env: f.env });
+    assert.equal(skipped.outcome, 'skipped');
+    assert.match(skipped.reason, /was edited after the collector wrote it/);
+    assert.equal(fs.readFileSync(file, 'utf8'), edited, 'the edited file is left as it is');
+    fs.appendFileSync(file, 'appended later\n');
+    assert.match(collect(claudeOptions(f, { status: 'blocked' }), { env: f.env }).reason, /was edited after the collector wrote it/);
   } finally { f.close(); }
 });
 
@@ -599,7 +624,8 @@ sqliteTest('collect: reads per-agent figures, counts tool calls apart from dispa
   try {
     f.db.close();
     const result = collect(options(f), { env: f.env });
-    assert.deepEqual(result, { outcome: 'written', path: 'openspec/changes/demo/telemetry.md', message: 'Change telemetry written to openspec/changes/demo/telemetry.md (execution 1).' });
+    assert.match(result.blob, /^[0-9a-f]{40}$/);
+    assert.deepEqual({ ...result, blob: undefined }, { outcome: 'written', path: 'openspec/changes/demo/telemetry.md', blob: undefined, message: 'Change telemetry written to openspec/changes/demo/telemetry.md (execution 1).' });
     const text = telemetryOf(f);
     // E6: the third coordinator request is still running (no completion), so it is the closing turn and is left out.
     const coordinator = rowOf(section(text, 'Coordinator'), 'sai-plan').split(' | ').map(cell => cell.trim());
@@ -1415,7 +1441,7 @@ sqliteTest('wakes: a telemetry.md written before the Wakes column keeps its sect
     collect(options(f), { env: f.env });
     const file = path.join(f.project, 'openspec', 'changes', 'demo', 'telemetry.md');
     // Make the first section read as one an earlier version wrote: no wakes in its totals.
-    const old = fs.readFileSync(file, 'utf8').replace(/<!-- telemetry-totals (\{.*\}) -->/, (_, json) => { const totals = JSON.parse(json); delete totals.wakes; return `<!-- telemetry-totals ${JSON.stringify(totals)} -->`; });
+    const old = unsealed(fs.readFileSync(file, 'utf8')).replace(/<!-- telemetry-totals (\{.*\}) -->/, (_, json) => { const totals = JSON.parse(json); delete totals.wakes; return `<!-- telemetry-totals ${JSON.stringify(totals)} -->`; });
     fs.writeFileSync(file, old);
     const db = new DatabaseSync(f.file);
     const insert = db.prepare('INSERT INTO session_message (id, session_id, type, seq, time_created, data) VALUES (?, ?, ?, ?, ?, ?)');
@@ -1594,7 +1620,7 @@ test('by command: sections written before the miss figures make the new figures 
     claudeRun(f, 'cs-root', 1, 'sai-plan', [[1, SPLIT_USAGE(10, 1, 0, 100, 0)], [4, SPLIT_USAGE(10, 1, 100, 0, 0)], [7, SPLIT_USAGE(1, 1, 100, 0, 0)]]);
     assert.equal(collect(claudeOptions(f), { env: f.env }).outcome, 'written');
     const file = path.join(f.project, 'openspec', 'changes', 'demo', 'telemetry.md');
-    const written = fs.readFileSync(file, 'utf8');
+    const written = unsealed(fs.readFileSync(file, 'utf8'));
     const legacy = written.replace(/<!-- telemetry-totals (\{.*\}) -->/, (_, json) => { const totals = JSON.parse(json); delete totals.rewritten; delete totals.overcost; return `<!-- telemetry-totals ${JSON.stringify(totals)} -->`; });
     fs.writeFileSync(file, legacy);
     // Rebuilding the summaries from the legacy section alone shows the new figures as unavailable.

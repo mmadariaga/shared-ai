@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 20.0k; with every on-demand file: 65.6k. |
+| Size | Always loaded: 20.2k; with every on-demand file: 65.8k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -19,14 +19,14 @@ becomes the **build worker** that answers the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 11.0k; with every on-demand file: 11.0k.
+**Prompts:** Always loaded: 11.1k; with every on-demand file: 11.1k.
 
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]
     R --> M{"Message kind"}
     M -->|"step brief (Active step: … — follow green-step.md (2.2k))"| TI
-    subgraph WC["implement/worker-common.md (5.8k) › § Step message"]
+    subgraph WC["implement/worker-common.md (5.9k) › § Step message"]
         TI["1. task-intake · 2. Fetch the step file once"]
     end
     TI --> G1
@@ -36,7 +36,7 @@ flowchart TD
         G2 --> G3["3. Run test_command, iterate on production files ·<br/>then plan-proof.js run of the brief's check"]
     end
     G3 --> D
-    subgraph GW["implement/green-worker.md (2.9k)"]
+    subgraph GW["implement/green-worker.md (3.0k)"]
         D{"§ Done<br/>tests pass, receipt copied, no placeholder left?"}
         D -->|"needs a test or stub-signature change"| NI["§ Needs input<br/>failing test, contradiction, ways forward"]
         M -->|"expert-change list (/sai-build stages)"| EL["§ Expert-change list<br/>one line per entry: accept | reject — reason<br/>no file changed, changed_files: []"]
@@ -44,7 +44,7 @@ flowchart TD
     D -->|yes| REP
     NI --> REP
     EL --> REP
-    subgraph WC2["implement/worker-common.md (5.8k) › § Report"]
+    subgraph WC2["implement/worker-common.md (5.9k) › § Report"]
         REP["transfer.js put → return {path, sha256} + warming"]
     end
     REP --> W{"Next message"}
@@ -73,14 +73,14 @@ verification_receipts: object[]   # only when the brief names a proof check
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 20.0k; with every on-demand file: 65.6k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 20.2k; with every on-demand file: 65.8k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 65.6k chars
-sai/commands/implement/green-worker.md  (2.9k)
-  sai/commands/implement/worker-common.md  (5.8k)
+sai/commands/implement/green-worker.md  (3.0k)
+  sai/commands/implement/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
@@ -96,9 +96,9 @@ sai/commands/implement/green-worker.md  (2.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/green-worker.md (2.9k)"]
+    N0["commands/implement/green-worker.md (3.0k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.9k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]

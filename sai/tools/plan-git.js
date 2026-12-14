@@ -73,6 +73,10 @@ const CHECKPOINTS_FILE = 'plan-git-checkpoints.json';
 const PENDING_FILE = 'plan-git-pending.json';
 const FINAL_FILE = 'plan-git-final.json';
 const LEGACY_DIRTY_FILE = 'baseline-dirty.txt';
+const ACCEPTED_FILE = 'plan-git-accepted.json';
+// The run identity `sai-state build-open` writes into the build directory it owns.
+const OWNER_FILE = '.sai-implement-owner';
+const LEDGER_DIR = 'sai-plan-git';
 
 const TEMPORARY_MESSAGE = 'docs(plan): temporary commit of the plan';
 
@@ -478,6 +482,52 @@ function readJson(file, label) {
   return record;
 }
 
+/**
+ * The run's commit ledger: the temporary commits it made, kept in the worktree's
+ * Git directory so it outlives a replaced build directory. It is keyed by the run
+ * identity of the build directory and the chain base; without that identity a
+ * build directory keeps no ledger and adopts nothing.
+ */
+function ledgerFile(run) {
+  if (run.mode !== 'build' || !run.base) return null;
+  let owner;
+  try {
+    owner = fs.readFileSync(path.join(run.dir, OWNER_FILE), 'utf8').trim();
+  } catch (err) {
+    return null;
+  }
+  if (!/^[0-9a-f]{64}$/.test(owner)) return null;
+  const key = crypto.createHash('sha256').update(`${owner}\0${run.base}`).digest('hex').slice(0, 32);
+  const relative = gitOutput(['rev-parse', '--git-path', `${LEDGER_DIR}/${key}.json`], run.worktree, 'git rev-parse --git-path').trim();
+  return path.resolve(run.worktree, relative);
+}
+
+function readLedger(run) {
+  const file = ledgerFile(run);
+  if (!file) return { file: null, record: null };
+  const record = readJson(file, 'commit ledger');
+  if (record && (record.base !== run.base || record.worktree !== run.worktree || !Array.isArray(record.commits))) {
+    throw new Refusal('provenance', { detail: 'the commit ledger belongs to another base or worktree', ledger: file });
+  }
+  return { file, record };
+}
+
+/** Record a prepared temporary commit before the ref moves, dropping entries a reached HEAD no longer contains. */
+function ledgerAppend(run, entry) {
+  const { file, record } = readLedger(run);
+  if (!file) return;
+  const commits = (record ? record.commits : []).filter((item) => item.commit === entry.parent
+    || git(['merge-base', '--is-ancestor', item.commit, entry.parent], run.worktree).status === 0);
+  if (!commits.some((item) => item.commit === entry.commit)) commits.push({ commit: entry.commit, parent: entry.parent, tree: entry.tree });
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeJson(file, { version: 1, base: run.base, worktree: run.worktree, commits });
+}
+
+function retireLedger(run) {
+  const file = ledgerFile(run);
+  if (file) removeFile(file);
+}
+
 function readBaseline(run) {
   const file = path.join(run.dir, BASELINE_FILE);
   const record = readJson(file, 'baseline record');
@@ -607,14 +657,21 @@ function adoptableChain(run) {
     throw new Refusal('head-moved', { base: run.given, head, detail: 'the base is not an ancestor of HEAD' });
   }
   const lines = gitOutput(['rev-list', '--reverse', '--parents', `${run.given}..${head}`], root, 'git rev-list').split('\n').filter(Boolean);
+  // Ancestry proves nothing about who made a commit: each one must be the ledger's entry at its position.
+  const { record: ledger } = readLedger({ ...run, base: run.given });
+  if (!ledger) throw new Refusal('provenance', { base: run.given, head, detail: 'no commit ledger of this run proves the commits from the base to HEAD' });
   const entries = [];
   let parent = run.given;
-  for (const line of lines) {
+  for (const [position, line] of lines.entries()) {
     const [commit, ...parents] = line.trim().split(' ');
     if (parents.length !== 1 || parents[0] !== parent) {
       throw new Refusal('provenance', { commit, detail: 'the chain from the base to HEAD is not linear' });
     }
     const tree = treeOf(root, commit);
+    const recorded = ledger.commits[position];
+    if (!recorded || recorded.commit !== commit || recorded.parent !== parent || recorded.tree !== tree) {
+      throw new Refusal('provenance', { commit, detail: 'the commit is not the one this run recorded at its position' });
+    }
     entries.push({
       commit, parent, tree,
       message: gitOutput(['log', '-1', '--format=%s', commit], root, 'git log').trim(),
@@ -856,6 +913,45 @@ function stagedDiff(root, files) {
     .split('\0').filter(Boolean);
 }
 
+/**
+ * The accepted content of a build run: the working-tree identity (`mode oid`, or
+ * null for a removal) of every path a `scope` call accepted for a worker, until a
+ * commit takes it. A checkpoint or final commit refuses a path whose content
+ * moved since it was accepted; a path with no accepted entry is the caller's own edit.
+ */
+function readAccepted(run) {
+  const file = path.join(run.dir, ACCEPTED_FILE);
+  const record = readJson(file, 'accepted-content record');
+  return { file, paths: record && record.paths && typeof record.paths === 'object' ? record.paths : {} };
+}
+
+function recordAccepted(run, paths) {
+  if (run.mode !== 'build' || paths.length === 0) return;
+  const { file, paths: accepted } = readAccepted(run);
+  const working = workingIdentity(run.worktree, paths);
+  for (const relative of paths) accepted[relative] = working.get(relative) ?? null;
+  writeJson(file, { version: 1, paths: accepted });
+}
+
+function forgetAccepted(run, paths) {
+  if (run.mode !== 'build' || paths.length === 0) return;
+  const { file, paths: accepted } = readAccepted(run);
+  if (!paths.some((relative) => Object.hasOwn(accepted, relative))) return;
+  for (const relative of paths) delete accepted[relative];
+  writeJson(file, { version: 1, paths: accepted });
+}
+
+function assertAccepted(run, files) {
+  if (run.mode !== 'build') return;
+  const { paths: accepted } = readAccepted(run);
+  const bound = files.filter((relative) => Object.hasOwn(accepted, relative));
+  const working = workingIdentity(run.worktree, bound);
+  const moved = bound.filter((relative) => (working.get(relative) ?? null) !== accepted[relative]);
+  if (moved.length > 0) {
+    throw new Refusal('unaccepted-content', { changed: moved, detail: 'the content changed after its scope check accepted it' });
+  }
+}
+
 function readCheckpoints(run) {
   const file = path.join(run.dir, CHECKPOINTS_FILE);
   const record = readJson(file, 'checkpoint record');
@@ -925,6 +1021,8 @@ function checkpoint({ run, planPaths, tests, message }) {
       };
       if (!provenance.checkpoints.some((item) => item && item.commit === adopted)) provenance.checkpoints.push(entry);
       writeJson(provenanceFile, provenance);
+      ledgerAppend(run, entry);
+      forgetAccepted(run, entry.paths);
       const synced = restoreIndex(root, entry.paths, adopted, pending.record.index_before);
       if (synced) removeFile(pending.file);
       return {
@@ -956,6 +1054,7 @@ function checkpoint({ run, planPaths, tests, message }) {
     return { ...base, verdict: 'empty', checkpoint: expected, reason: 'nothing eligible to stage' };
   }
 
+  assertAccepted(run, files);
   const inspected = inspectCandidates(root, files, record);
   if (inspected.conflicts.length > 0) {
     throw new Refusal('staged-conflict', {
@@ -974,7 +1073,9 @@ function checkpoint({ run, planPaths, tests, message }) {
     const commit = prepareCommit(run, expected, { env, tree }, message);
     const recordedMessage = gitOutput(['log', '-1', '--format=%s', commit], root, 'git log').trim();
     writeJson(pending.file, { version: 1, action: 'checkpoint', commit, parent: expected, tree, message: recordedMessage, paths, index_before: priorIndex });
+    ledgerAppend(run, { commit, parent: expected, tree });
     moveHead(root, ref, commit, expected);
+    forgetAccepted(run, paths);
     provenance.checkpoints.push({ commit, parent: expected, tree, message: recordedMessage, paths });
     writeJson(provenanceFile, provenance);
     const synced = restoreIndex(root, paths, commit, priorIndex);
@@ -991,22 +1092,158 @@ function checkpoint({ run, planPaths, tests, message }) {
   });
 }
 
-/** Record the working tree before one expert intervention. */
-function snapshot({ run }) {
+/**
+ * The exact working-tree bytes of the regular files among `paths` as blob identities
+ * (`mode oid`), with no clean filter, written to the object store when `write` is set;
+ * any other existing entry (a symbolic link, a directory) is `unsupported`.
+ */
+function storeContent(root, paths, write = true) {
+  const entries = new Map();
+  const present = paths.filter((relative) => {
+    const stat = fs.lstatSync(path.join(root, relative), { throwIfNoEntry: false });
+    if (stat && !stat.isFile()) entries.set(relative, 'unsupported');
+    return Boolean(stat && stat.isFile());
+  });
+  if (present.length === 0) return entries;
+  const blobs = gitOutput(['hash-object', '--no-filters', ...(write ? ['-w'] : []), '--', ...present], root, 'git hash-object').split('\n').map((line) => line.trim());
+  present.forEach((relative, position) => {
+    const stat = fs.lstatSync(path.join(root, relative));
+    entries.set(relative, `${stat.mode & 0o111 ? '100755' : '100644'} ${blobs[position] || ''}`);
+  });
+  return entries;
+}
+
+/**
+ * Build mode: the tree `finalize` would commit (the last owned temporary commit
+ * plus the working-tree content of `paths`), refused when any non-ignored path
+ * outside the dirty baseline differs between it and the working tree, so the
+ * verification that follows runs on exactly that candidate.
+ */
+function candidateTree(run, paths) {
+  const root = run.worktree;
+  const { record } = readBaseline(run);
+  const owned = ownedCheckpoints(run);
+  const last = owned.length > 0 ? owned[owned.length - 1].commit : run.base;
+  const head = headOf(root);
+  if (head !== last) throw new Refusal('head-moved', { base: run.base, head, expected: last, unproven: commitsBetween(root, last, head) });
+  const staged = stageableFiles(root, paths, record);
+  assertAccepted(run, staged.files);
+  const tree = withPrivateIndex(run, last, staged.files, ({ tree: built }) => built);
+  const inTree = new Set(gitOutput(['ls-tree', '-r', '--name-only', '-z', tree], root, 'git ls-tree').split('\0').filter(Boolean));
+  // Tracked paths and the candidate's own files only: an untracked file the commit never
+  // holds (a test byproduct, an unknown path the stages reported) does not change the candidate.
+  const suspects = unique([
+    ...gitOutput(['diff', '--name-only', '-z', '--no-renames', tree, '--'], root, 'git diff').split('\0').filter(Boolean),
+    ...gitOutput(['ls-files', '-z', '--others', '--exclude-standard'], root, 'git ls-files --others').split('\0').filter((relative) => relative && inTree.has(relative)),
+  ]).filter((relative) => !isProtected(record, relative));
+  const committed = new Map();
+  if (suspects.length > 0) {
+    for (const field of gitOutput(['ls-tree', '-r', '-z', tree, '--', ...suspects], root, 'git ls-tree').split('\0')) {
+      const tab = field.indexOf('\t');
+      if (tab < 0) continue;
+      const [mode, , oid] = field.slice(0, tab).split(' ');
+      committed.set(field.slice(tab + 1), `${mode} ${oid}`);
+    }
+  }
+  const working = workingIdentity(root, suspects);
+  const differing = suspects.filter((relative) => (working.get(relative) ?? null) !== (committed.get(relative) ?? null)
+    && (inTree.has(relative) || working.has(relative))).sort();
+  if (differing.length > 0) {
+    throw new Refusal('candidate-mismatch', { changed: differing, detail: 'the working tree differs from the tree finalize would commit' });
+  }
+  return tree;
+}
+
+/**
+ * Record the working tree before one intervention. --preserve-file stores the
+ * content and index identity of the paths the caller may need to restore;
+ * --keep-preserved carries the earlier preserved and observed entries forward so
+ * a multi-pass stage restores its pre-stage state. --candidate binds the record
+ * to the tree finalize would commit.
+ */
+function snapshot({ run, preserve = [], keepPreserved = false, candidate = null }) {
   const root = run.worktree;
   const head = headOf(root);
   const ref = currentRef(root);
   const entries = scanStatus(root);
   const index = scanIndex(root);
   const token = crypto.createHash('sha256').update(JSON.stringify({ head, ref, entries, index })).digest('hex').slice(0, 16);
-  writeJson(path.join(run.dir, SNAPSHOT_FILE), { version: 1, token, head, ref, entries, index });
+  const previous = keepPreserved ? readJson(path.join(run.dir, SNAPSHOT_FILE), 'snapshot record') : null;
+  const preserved = { ...(previous && previous.preserved) };
+  const observed = { ...(previous && previous.observed) };
+  const files = unique(preserve.flatMap((candidatePath) => {
+    const expanded = expandCandidate(root, candidatePath);
+    return expanded.length > 0 ? expanded : [candidatePath];
+  })).filter((relative) => !Object.hasOwn(preserved, relative));
+  const stored = storeContent(root, files);
+  for (const relative of files) preserved[relative] = { content: stored.get(relative) ?? null, index: index[relative] ?? null };
+  const tree = candidate ? candidateTree(run, candidate) : null;
+  writeJson(path.join(run.dir, SNAPSHOT_FILE), { version: 1, token, head, ref, entries, index, preserved, observed, candidate: tree });
   return {
     action: 'snapshot',
     verdict: 'recorded',
     snapshot: token,
     head,
     modified: Object.keys(entries).sort(),
+    preserved: Object.keys(preserved).sort(),
+    ...(tree ? { candidate: tree } : {}),
   };
+}
+
+/**
+ * Restore preserved paths to their content before the intervention: only a path
+ * the snapshot preserved, that a scope call attributed to the worker and that has
+ * not changed since, whose index entry is as it was, and that the baseline does
+ * not protect. Any doubt refuses the whole call and writes nothing.
+ */
+function restore({ run, token, paths }) {
+  const { record } = readBaseline(run);
+  const snap = readSnapshot(run, token);
+  const root = run.worktree;
+  const preserved = snap.preserved || {};
+  const observed = snap.observed || {};
+  const index = scanIndex(root);
+  const working = workingIdentity(root, paths);
+  const exact = storeContent(root, paths, false);
+  const realRoot = fs.realpathSync(root);
+  const uncertain = [];
+  for (const relative of paths) {
+    let reason = null;
+    let parent = null;
+    try { parent = fs.realpathSync(path.dirname(path.join(root, relative))); } catch { parent = null; }
+    if (!Object.hasOwn(preserved, relative)) reason = 'not-preserved';
+    // Already holding its preserved bytes: an earlier, interrupted restore wrote it.
+    else if ((exact.get(relative) ?? null) === preserved[relative].content && preserved[relative].content !== 'unsupported') continue;
+    else if (preserved[relative].content === 'unsupported' || exact.get(relative) === 'unsupported') reason = 'not-a-regular-file';
+    else if (parent !== null && parent !== realRoot && !parent.startsWith(`${realRoot}${path.sep}`)) reason = 'outside-the-worktree';
+    else if (isProtected(record, relative)) reason = 'protected';
+    else if ((index[relative] ?? null) !== preserved[relative].index) reason = 'index-changed';
+    else if (!Object.hasOwn(observed, relative)) reason = 'not-attributed';
+    else if ((working.get(relative) ?? null) !== observed[relative]) reason = 'changed-after-scope';
+    if (reason) uncertain.push(`${relative} (${reason})`);
+  }
+  if (uncertain.length > 0) throw new Refusal('restore-uncertain', { uncertain, detail: 'nothing was restored' });
+  const restored = [];
+  for (const relative of paths) {
+    const content = preserved[relative].content;
+    if ((exact.get(relative) ?? null) === content) continue;
+    const target = path.join(root, relative);
+    if (content === null) {
+      fs.rmSync(target, { force: true });
+    } else {
+      const [mode, oid] = content.split(' ');
+      const blob = spawnSync('git', ['cat-file', 'blob', oid], { cwd: root, maxBuffer: 256 * 1024 * 1024, windowsHide: true });
+      if (blob.status !== 0) throw new ToolError(`git cat-file failed for ${relative}`);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.rmSync(target, { force: true });
+      fs.writeFileSync(target, blob.stdout, { mode: mode === '100755' ? 0o755 : 0o644 });
+    }
+    observed[relative] = content;
+    restored.push(relative);
+  }
+  forgetAccepted(run, restored);
+  writeJson(path.join(run.dir, SNAPSHOT_FILE), { ...snap, observed });
+  return { action: 'restore', verdict: 'restored', snapshot: token, restored, unchanged: paths.filter((relative) => !restored.includes(relative)) };
 }
 
 function readSnapshot(run, token) {
@@ -1044,7 +1281,7 @@ function turnDelta(root, snap) {
  * eligible paths, the paths dirty before the run, and the paths nothing
  * explains (a stop, never an undo order).
  */
-function scope({ run, planPaths, tests, token, claimed, reported, guards = [], adopt = false }) {
+function scope({ run, planPaths, tests, token, claimed, reported, guards = [], adopt = false, admitNew = false, pathsFile = null }) {
   const { record } = readBaseline(run);
   const snap = readSnapshot(run, token);
   const root = run.worktree;
@@ -1062,6 +1299,12 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
   const unverified = [];
   const adopted = [];
   const guarded = [];
+  const admitted = [];
+  const productDirs = new Set(allowed.map((relative) => path.posix.dirname(relative)).filter((dir) => dir !== '.'));
+  // A declared new file beside a product file joins the product (Build's expert): new, present and claimed only.
+  const admissible = (relative) => admitNew && claimedSet.has(relative) && productDirs.has(path.posix.dirname(relative))
+    && !snap.entries[relative] && fs.lstatSync(path.join(root, relative), { throwIfNoEntry: false })?.isFile()
+    && !(snap.head && git(['cat-file', '-e', `${snap.head}:${relative}`], root).status === 0);
 
   for (const relative of delta) {
     if (isProtected(record, relative)) {
@@ -1074,7 +1317,11 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
       guarded.push(relative);
       continue;
     }
-    const allowedPath = within(relative, allowed);
+    let allowedPath = within(relative, allowed);
+    if (!allowedPath && admissible(relative)) {
+      admitted.push(relative);
+      allowedPath = true;
+    }
     if (reported && !claimedSet.has(relative)) {
       // The caller adopts an unreported change inside the write surface as the worker's.
       if (adopt && allowedPath) adopted.push(relative);
@@ -1092,6 +1339,22 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
   if (unknown.length > 0) verdict = 'unknown';
   else if (outOfScope.length > 0 || unreported.length > 0 || unverified.length > 0 || guarded.length > 0) verdict = 'mismatch';
 
+  if (run.mode === 'build') {
+    if (admitted.length > 0 && pathsFile) {
+      const text = fs.readFileSync(pathsFile, 'utf8');
+      fs.appendFileSync(pathsFile, `${text === '' || text.endsWith('\n') ? '' : '\n'}${admitted.join('\n')}\n`);
+    }
+    // The content each attributed path holds now, so a restore or commit can tell a later edit apart.
+    const attributed = unique([...inScope, ...guarded, ...outOfScope]);
+    const observedNow = workingIdentity(root, attributed);
+    const preserved = { ...snap.preserved };
+    for (const relative of admitted) if (!Object.hasOwn(preserved, relative)) preserved[relative] = { content: null, index: null };
+    const observed = { ...snap.observed };
+    for (const relative of attributed) observed[relative] = observedNow.get(relative) ?? null;
+    writeJson(path.join(run.dir, SNAPSHOT_FILE), { ...snap, preserved, observed });
+    recordAccepted(run, inScope);
+  }
+
   return {
     action: 'scope',
     verdict,
@@ -1107,6 +1370,7 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
     unverified,
     adopted,
     guarded,
+    admitted,
   };
 }
 
@@ -1165,6 +1429,7 @@ function finishEmptyConsolidation(run, pendingFile, record) {
   const synced = restoreIndex(root, record.index_paths, base, record.index_before);
   if (!synced) return { action: 'finalize', verdict: 'uncertain', reason: 'index-sync', base, commit: null };
   writeJson(path.join(run.dir, CHECKPOINTS_FILE), { version: 1, base, checkpoints: [] });
+  retireLedger(run);
   writeJson(path.join(run.dir, FINAL_FILE), { ...record, verdict: 'empty' });
   removeFile(pendingFile);
   return { action: 'finalize', verdict: 'empty', base, paths: [], squashed: record.squashed, reason: 'nothing to commit' };
@@ -1246,6 +1511,7 @@ function finalize({ run, planPaths, tests, message, token }) {
       };
       writeJson(finalFile, result);
       writeJson(checkpointsFile, { version: 1, base: run.base, checkpoints: [] });
+      retireLedger(run);
       const synced = restoreIndex(root, result.index_paths, adopted, result.index_before);
       if (synced) writeJson(finalFile, { ...result, index_synced: true });
       if (synced) removeFile(pending.file);
@@ -1278,6 +1544,7 @@ function finalize({ run, planPaths, tests, message, token }) {
   const verified = token ? readSnapshot(run, token) : null;
   if (verified) assertVerifiedSnapshot(run, verified);
 
+  if (build) assertAccepted(run, staged.files);
   const inspected = inspectCandidates(root, staged.files, record);
   if (inspected.conflicts.length > 0) {
     throw new Refusal('staged-conflict', {
@@ -1287,6 +1554,9 @@ function finalize({ run, planPaths, tests, message, token }) {
   }
 
   return withPrivateIndex(run, build ? last : run.base, staged.files, ({ env, tree }) => {
+    if (verified && verified.candidate && verified.candidate !== tree) {
+      throw new Refusal('candidate-mismatch', { candidate: verified.candidate, tree, detail: 'the tree to commit is not the candidate the verification ran on' });
+    }
     const paths = treeDelta(root, parentTree, tree);
     const body = {
       action: 'finalize',
@@ -1335,6 +1605,7 @@ function finalize({ run, planPaths, tests, message, token }) {
     moveHead(root, ref, commit, last);
     writeJson(finalFile, result);
     writeJson(checkpointsFile, { version: 1, base: run.base, checkpoints: [] });
+    retireLedger(run);
     const synced = restoreIndex(root, indexPaths, commit, priorIndex);
     if (synced) writeJson(finalFile, { ...result, index_synced: true });
     if (synced) removeFile(pending.file);
@@ -1353,9 +1624,10 @@ const BASE_EXAMPLE = '0123456789abcdef0123456789abcdef01234567';
 
 const USAGE = {
   notes: [
-    'Sub-commands: baseline records the run\'s protected paths once; checkpoint makes one temporary commit (Plan\'s T1, an Implement step commit, a Build stage or decision-record commit); snapshot and scope bound one worker intervention (plan RED, fix RED, GREEN, expert, or review patch); finalize makes the one final local commit.',
+    'Sub-commands: baseline records the run\'s protected paths once; checkpoint makes one temporary commit (Plan\'s T1, an Implement step commit, a Build stage or decision-record commit); snapshot and scope bound one worker intervention (plan RED, fix RED, GREEN, expert, or review patch); restore brings preserved paths back to their content before an intervention (build mode); finalize makes the one final local commit.',
     'Verdicts (closed vocabulary), each with its exit code and the caller\'s action:',
     '  recorded   0  continue: the baseline or snapshot is recorded.',
+    '  restored   0  continue: the named paths hold their preserved content again (restored, or already unchanged).',
     '  existing   0  continue: the baseline or the final commit was already recorded and is still in place; nothing was rewritten.',
     '  committed  0  continue: a local commit was made, or completed after an interruption; the payload names it.',
     '  empty      0  continue: nothing eligible to commit, and no empty commit was made.',
@@ -1364,8 +1636,8 @@ const USAGE = {
     '  mismatch   1  route the claimed out_of_scope paths back to the worker to undo by editing, and give guarded paths to the caller\'s restore rule; unreported and unverified paths mean the report and the tree disagree, so resolve them with the worker before accepting the delta.',
     '  unknown    1  commit nothing of the unknown paths and undo nothing: a changed path belongs to no claim and no eligible path. Plan stops, Implement escalates it as force majeure, Build\'s stages name it in the closing report and go on.',
     '  uncertain  1  stop: a commit exists but a later step did not finish; check what the payload names and never repeat the commit.',
-    '  refused    1  stop: a safety check failed and the repository was left as it was; the reason names it.',
-    'Exit codes: 0 = recorded, existing, committed, empty, clean or n/a; 1 = mismatch, unknown, uncertain or refused; 2 = usage or IO error.',
+    '  refused    1  stop: a safety check failed and the repository was left as it was; the reason names it. unaccepted-content: a path changed after scope accepted it; commit none of it and treat the change as an obstacle of the step or stage. candidate-mismatch: the working tree is not the tree finalize would commit; name the changed paths and stop. restore-uncertain: nothing was restored because a path was not preserved, not attributed, changed since its scope, or its index entry moved; stop without overwriting.',
+    'Exit codes: 0 = recorded, restored, existing, committed, empty, clean or n/a; 1 = mismatch, unknown, uncertain or refused; 2 = usage or IO error.',
     'Plan passes --run-dir, which holds base.txt and worktree.txt written when Plan opened the run. Implement and Build pass --build-dir, the run\'s build directory: baseline --base records the chain base once and the protected paths of baseline-dirty.txt, and every later call reads them. Directories are absolute.',
     'Path files hold one repository-relative path per line. A directory stands for everything beneath it.',
     'Paths are literal. Ordinary Git commits run hooks with the private index and a private detached HEAD. Only a verified candidate moves the original ref by compare-and-swap. Sync touches eligible index entries only and refuses an unexpected staged change. A recorded commit is never made twice. No sub-command pushes.',
@@ -1381,7 +1653,7 @@ const USAGE = {
         'Plan: every path already dirty before the run, and every ignored path, becomes protected: no commit of the run may stage it, even when it becomes a candidate later in the run.',
         'Plan: reads a legacy baseline-dirty.txt already present in the run directory, so a recovered run keeps its protection.',
         'Implement and Build: records --base as the commit the temporary commits chain from, and protects every path of the --dirty-baseline files (default: baseline-dirty.txt of the build directory). A later call, a retried build included, reports existing with the recorded base and ignores its own --base and --adopt-head.',
-        '--adopt-head (Build) records the linear commits from --base to HEAD as owned temporary commits when the record is new: pass it only when the run state proves that history is this run\'s (a same-run retry whose build directory was recreated). A merge in that chain is refused.',
+        '--adopt-head (Build) records the commits from --base to HEAD as owned temporary commits when the record is new (a same-run retry whose build directory was recreated). Each commit must be the entry at its position in the run\'s commit ledger, which checkpoint keeps in the worktree\'s Git directory under the run identity of the build directory; a missing ledger, a foreign or reordered commit, or a merge is refused and nothing is rewritten.',
       ],
       examples: [
         `${SP} baseline --run-dir ${PLAN_RUN} --paths-file ${PLAN_RUN}/plan-paths.txt --json --cwd /path/to/project`,
@@ -1398,7 +1670,7 @@ const USAGE = {
         `${SP} checkpoint --build-dir <dir> --paths-file <file> --message <text> [--json] [--cwd <dir>]`,
       ],
       notes: [
-        'Stages the eligible candidate paths (--paths-file, --plan-path, --test, --tests-file), skipping protected and ignored paths, in a private index on top of the last temporary commit this run owns, and commits them when anything differs from it.',
+        'Stages the eligible candidate paths (--paths-file, --plan-path, --test, --tests-file), skipping protected and ignored paths, in a private index on top of the last temporary commit this run owns, and commits them when anything differs from it. Build mode refuses with unaccepted-content a path whose content changed after a scope call accepted it; a path no scope accepted is the caller\'s own edit.',
         'Committed reports the temporary commit; empty makes no commit and reports the current one as the checkpoint. Each call chains one more commit, so Implement makes one per step (and a follow-up of the same step) and Build one per stage or decision-record set.',
         'Refuses with head-moved when HEAD is not the last temporary commit this run owns, and with staged-conflict when a candidate holds staged content the commit would drop. Over proven temporary commits inherited from an interrupted run of the same change, it adds the new commit on top of the last one.',
         'Plan: the message defaults to docs(plan): temporary commit of the plan; omit this call when no expert participates. Implement and Build: --message is the caller\'s Conventional Commits message and --paths-file is required.',
@@ -1416,22 +1688,45 @@ const USAGE = {
     snapshot: {
       usage: [
         `${SP} snapshot --run-dir <dir> [--json] [--cwd <dir>]`,
-        `${SP} snapshot --build-dir <dir> [--json] [--cwd <dir>]`,
+        `${SP} snapshot --build-dir <dir> [--preserve-file <file>] [--keep-preserved] [--candidate [--paths-file <file>]] [--json] [--cwd <dir>]`,
       ],
       notes: [
-        'Records the status, content and index state of the working tree before one worker intervention and reports its snapshot token; the record holds the last snapshot only.',
-        'Call it before every intervention, then pass the token to scope after it. Build also takes one right before the verification run whose tree finalize must commit.',
+        'Records the status, content and index state of the working tree before one worker intervention and reports its snapshot token; the record holds the last snapshot only. Equal tokens mean equal HEAD, index, status and dirty-path contents.',
+        'Call it before every intervention, then pass the token to scope after it.',
+        '--preserve-file (build mode) stores the current content and index entry of each listed path, so restore can bring it back; --keep-preserved keeps the entries of the previous snapshot, the earliest content winning, for a stage of several passes.',
+        '--candidate (build mode) builds the tree finalize would commit (the last owned temporary commit plus the --paths-file paths) and refuses with candidate-mismatch when a tracked or candidate path outside the dirty baseline differs from it in the working tree (an untracked file the commit never holds does not count); take it right before the verification run, and pass its token to finalize.',
       ],
       examples: [
         `${SP} snapshot --run-dir ${PLAN_RUN} --json --cwd /path/to/project`,
-        `${SP} snapshot --build-dir ${BUILD_DIR} --json --cwd /path/to/project`,
+        `${SP} snapshot --build-dir ${BUILD_DIR} --preserve-file ${IMPLEMENT_RUN}/step-tests.txt --json --cwd /path/to/project`,
+        `${SP} snapshot --build-dir ${BUILD_DIR} --preserve-file ${BUILD_DIR}/product.txt --keep-preserved --json --cwd /path/to/project`,
+        `${SP} snapshot --build-dir ${BUILD_DIR} --candidate --paths-file ${BUILD_DIR}/correction-paths.txt --json --cwd /path/to/project`,
       ],
-      flags: { '--run-dir': true, '--build-dir': true, '--json': false, '--cwd': true },
+      flags: {
+        '--run-dir': true, '--build-dir': true, '--preserve-file': true, '--keep-preserved': false, '--candidate': false,
+        '--paths-file': true, '--json': false, '--cwd': true,
+      },
+    },
+    restore: {
+      usage: [
+        `${SP} restore --build-dir <dir> --snapshot <token> --paths-file <file> [--json] [--cwd <dir>]`,
+      ],
+      notes: [
+        'Writes back the preserved content of each listed path (deleting a path that did not exist), so a guarded test or fixture GREEN changed, or a failed stage\'s attributed product edits, return to their state before the intervention. The index and every other path stay untouched.',
+        'Refuses the whole call with restore-uncertain, writing nothing, when a path was not preserved by the snapshot, is not a regular file, lies beyond a link out of the worktree, is a dirty-baseline path, was not attributed by a scope call on that snapshot, changed after that scope, or has an index entry that moved since the snapshot. A path that already holds its preserved bytes is left as it is, so a repeated call completes an interrupted one.',
+      ],
+      examples: [
+        `${SP} restore --build-dir ${BUILD_DIR} --snapshot 0f1e2d3c4b5a6978 --paths-file ${IMPLEMENT_RUN}/restore-paths.txt --json --cwd /path/to/project`,
+      ],
+      flags: {
+        '--build-dir': true, '--snapshot': { pattern: TOKEN_RE, expect: 'a 16-hex snapshot token' }, '--paths-file': true, '--json': false, '--cwd': true,
+      },
+      required: ['--build-dir', '--snapshot', '--paths-file'],
     },
     scope: {
       usage: [
         `${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changed-file <path>]... [--json] [--cwd <dir>]`,
-        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changed-file <path>]... [--adopt-unreported] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
+        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changed-file <path>]... [--adopt-unreported] [--admit-new] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
       ],
       notes: [
         'After one worker intervention, compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported, unverified, adopted and guarded.',
@@ -1442,11 +1737,13 @@ const USAGE = {
         'protected paths were dirty before the run: they are never attributed to the worker and never staged, even inside an allowed path.',
         '--adopt-unreported (Implement and Build) lists an unreported change inside the allowed paths in adopted instead of unreported: the caller takes it as the worker\'s and notes it.',
         '--guard and --guards-file name paths the worker must not change (Implement\'s tests, fixtures and stubs for GREEN): a changed guarded path, claimed or not, is listed in guarded for the caller\'s restore rule.',
+        '--admit-new (Build\'s expert stage) admits a claimed file that did not exist at the snapshot, is not ignored, and lies in a non-root directory that already holds an allowed path: it is in_scope, listed in admitted, and appended to the --paths-file.',
+        'Build mode records the content of every in_scope path as accepted (checkpoint and finalize refuse it after a later change) and the content of every attributed path as observed (restore refuses it after a later change).',
       ],
       examples: [
         `${SP} scope --run-dir ${PLAN_RUN} --snapshot 0f1e2d3c4b5a6978 --paths-file ${PLAN_RUN}/plan-paths.txt --tests-file ${PLAN_RUN}/plan-tests.txt --changes-file ${PLAN_RUN}/expert-changed.txt --json --cwd /path/to/project`,
         `${SP} scope --build-dir ${BUILD_DIR} --snapshot 0f1e2d3c4b5a6978 --paths-file ${IMPLEMENT_RUN}/green-surface.txt --changes-file ${IMPLEMENT_RUN}/green-changed.txt --adopt-unreported --guards-file ${IMPLEMENT_RUN}/step-tests.txt --json --cwd /path/to/project`,
-        `${SP} scope --build-dir ${BUILD_DIR} --snapshot 0f1e2d3c4b5a6978 --paths-file ${BUILD_DIR}/product.txt --changes-file ${BUILD_DIR}/expert-changed.txt --adopt-unreported --json --cwd /path/to/project`,
+        `${SP} scope --build-dir ${BUILD_DIR} --snapshot 0f1e2d3c4b5a6978 --paths-file ${BUILD_DIR}/product.txt --changes-file ${BUILD_DIR}/expert-changed.txt --adopt-unreported --admit-new --json --cwd /path/to/project`,
       ],
       flags: {
         '--run-dir': true,
@@ -1460,6 +1757,7 @@ const USAGE = {
         '--changes-file': true,
         '--changed-file': true,
         '--adopt-unreported': false,
+        '--admit-new': false,
         '--guards-file': true,
         '--guard': true,
         '--json': false,
@@ -1473,7 +1771,7 @@ const USAGE = {
         `${SP} finalize --build-dir <dir> --message <text> [--base <commit>] [--snapshot <token>] [--paths-file <file>] [--json] [--cwd <dir>]`,
       ],
       notes: [
-        'Use --snapshot with the token taken before final verification to refuse any later tree or index change.',
+        'Use --snapshot with the token taken before final verification to refuse any later tree or index change; in build mode take it with --candidate, so finalize refuses a tree other than the verified candidate.',
         'Plan: include checkpoint paths and any approved new tests. With proven temporary commits it consolidates them onto the recorded base; with none it commits directly.',
         'Implement and Build: squashes every proven temporary commit of the build directory onto the recorded base, keeping their committed content, and adds the working-tree content of the --paths-file paths (the correction paths left uncommitted). --base, when given, must equal the recorded base.',
         'Refuses with head-moved, provenance, staged-conflict or base-mismatch when a safety check fails, leaving the repository as it was. Unrelated staged work stays staged.',
@@ -1572,7 +1870,9 @@ function renderText(payload) {
       }
       return [`empty: ${payload.reason}; checkpoint is ${payload.checkpoint}.`, ...skipped].join('\n');
     case 'snapshot':
-      return `recorded: snapshot ${payload.snapshot} over ${payload.modified.length} modified path(s).`;
+      return `recorded: snapshot ${payload.snapshot} over ${payload.modified.length} modified path(s)${payload.candidate ? `, candidate ${payload.candidate}` : ''}.`;
+    case 'restore':
+      return [`restored: ${payload.restored.length} path(s).`, ...payload.restored.map((name) => `restored ${name}`)].join('\n');
     case 'scope': {
       const lines = [
         `${payload.verdict}: ${payload.in_scope.length} in scope, ${payload.out_of_scope.length} out of scope, ${payload.unknown.length} unknown, ${payload.protected.length} protected.`,
@@ -1584,6 +1884,7 @@ function renderText(payload) {
       for (const name of payload.unverified) lines.push(`unverified ${name}`);
       for (const name of payload.adopted) lines.push(`adopted ${name}`);
       for (const name of payload.guarded) lines.push(`guarded ${name}`);
+      for (const name of payload.admitted || []) lines.push(`admitted ${name}`);
       if (payload.attribution === 'absent') lines.push('attribution absent: no worker claim was checked.');
       return lines.join('\n');
     }
@@ -1636,8 +1937,8 @@ function run(argv) {
     if (build && subcommand !== 'baseline' && open.given && open.base && open.given !== open.base) {
       throw new Refusal('base-mismatch', { base: open.given, recorded: open.base });
     }
-    if (!build && (options['adopt-unreported'] !== undefined || options.guard !== undefined || options['guards-file'] !== undefined)) {
-      throw new ToolError('--adopt-unreported, --guard and --guards-file belong to --build-dir runs');
+    if (!build && (options['adopt-unreported'] !== undefined || options['admit-new'] !== undefined || options.guard !== undefined || options['guards-file'] !== undefined)) {
+      throw new ToolError('--adopt-unreported, --admit-new, --guard and --guards-file belong to --build-dir runs');
     }
 
     switch (subcommand) {
@@ -1659,8 +1960,20 @@ function run(argv) {
         const message = options.message === undefined || options.message === true ? TEMPORARY_MESSAGE : options.message;
         return write(checkpoint({ run: open, planPaths: paths.planPaths, tests: paths.tests, message }), 0);
       }
-      case 'snapshot':
-        return write(snapshot({ run: open }), 0);
+      case 'snapshot': {
+        const buildOnly = ['preserve-file', 'keep-preserved', 'candidate'].filter((flag) => options[flag] !== undefined);
+        if (!build && buildOnly.length > 0) throw new ToolError(`--${buildOnly[0]} belongs to --build-dir runs`);
+        if (options['paths-file'] !== undefined && options.candidate !== true) throw new ToolError('snapshot takes --paths-file only with --candidate');
+        const preserve = options['preserve-file'] ? readLinesFile(options['preserve-file'], '--preserve-file') : [];
+        return write(snapshot({
+          run: open, preserve, keepPreserved: options['keep-preserved'] === true,
+          candidate: options.candidate === true ? paths.planPaths : null,
+        }), 0);
+      }
+      case 'restore': {
+        if (!build) throw new ToolError('restore belongs to --build-dir runs');
+        return write(restore({ run: open, token: options.snapshot, paths: paths.planPaths }), 0);
+      }
       case 'scope': {
         if (build && paths.planPaths.length + paths.tests.length === 0) {
           throw new ToolError('scope of a --build-dir run needs --paths-file with the write surface');
@@ -1681,6 +1994,8 @@ function run(argv) {
           reported: claims.reported,
           guards: unique(guards),
           adopt: options['adopt-unreported'] === true,
+          admitNew: options['admit-new'] === true,
+          pathsFile: options['paths-file'] || null,
         });
         return write(payload, payload.verdict === 'clean' ? 0 : 1);
       }
@@ -1713,6 +2028,7 @@ module.exports = {
   checkpoint,
   snapshot,
   scope,
+  restore,
   finalize,
   ownedCheckpoints,
   within,
@@ -1724,6 +2040,8 @@ module.exports = {
   CHECKPOINTS_FILE,
   PENDING_FILE,
   FINAL_FILE,
+  ACCEPTED_FILE,
+  OWNER_FILE,
   LEGACY_DIRTY_FILE,
   TOKEN_RE,
   readDirtyBaseline,

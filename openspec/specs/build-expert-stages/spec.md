@@ -59,12 +59,12 @@ The expert stage SHALL run at most three feedback rounds with the build worker, 
 
 ### Requirement: The ask answer asks the user once per stage
 
-With the expert agent answer `ask`, the coordinator SHALL ask the user one question for a stage when that stage ends its feedback rounds with a disagreement still open, asking whether to keep or revert it, and a revert SHALL go back to the owner, which undoes it by editing the file. With the answer `auto`, the expert SHALL decide alone and the coordinator SHALL ask nothing.
+With the expert agent answer `ask`, the coordinator SHALL ask the user one question through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode) for a stage when that stage ends its last feedback round with a disagreement still open, asking whether to keep or revert the disputed changes. A revert, a cancelled question, or a dismissed question SHALL go back to the expert, which undoes only the disputed changes by editing the files, and the agreed changes SHALL stay. With the answer `auto`, the expert SHALL decide alone and the coordinator SHALL ask nothing.
 
 #### Scenario: Open disagreement under ask is put to the user
 
-- **WHEN** the expert agent answer is `ask` and a stage ends its third round with a disagreement still open
-- **THEN** the user is asked once whether to keep or revert that disagreement
+- **WHEN** the expert agent answer is `ask` and a stage ends its last round with a disagreement still open
+- **THEN** the user is asked once, through the native picker, whether to keep or revert the disputed changes, and a dismissal reverts only those
 
 #### Scenario: Auto asks nothing
 
@@ -73,7 +73,7 @@ With the expert agent answer `ask`, the coordinator SHALL ask the user one quest
 
 ### Requirement: A stage that changes nothing closes without a commit
 
-A stage SHALL close at once, with no further round and no temporary commit, when the expert's pass changes no file in the expert stage, or when the review worker reports no patches in the review stage.
+A stage SHALL close at once, with no further round and no temporary commit, when the expert's pass changes no file in the expert stage, or when the review worker reports no patches and `scope` attributes no change to it in the review stage. When `scope` attributes edits to the review worker that no patch names, the coordinator SHALL obtain a corrected report that justifies them as patches from the same worker, without repeating the work, and the stage SHALL continue with expert feedback and its checkpoint.
 
 #### Scenario: Empty expert pass closes the stage
 
@@ -96,7 +96,7 @@ When a stage closes with changes, the coordinator SHALL make one local temporary
 
 ### Requirement: The review stage relays patches to the expert and bounds counter-arguments
 
-The review stage SHALL dispatch the review worker in build patch mode with the review base `review_base`, the `build_head` recorded when the expert stage first opened, and the product paths, so the worker reads exactly the expert stage's changes and its own patches; it SHALL relay the review worker's patches to the expert as one list, and let the expert accept or retire each justification. A retirement that the review worker disputes SHALL go back to it as a counter-argument continuation, for at most three rounds, and the expert's decision SHALL stand at the end.
+The review stage SHALL dispatch the review worker in build patch mode with the review base `review_base`, the `build_head` recorded when the expert stage first opened (the run machine SHALL accept a repeat of the same commit and reject another one until `build_reset`), and the product paths, so the worker reads exactly the expert stage's changes and its own patches; it SHALL relay the review worker's patches to the expert as one list, and let the expert accept or retire each justification. A retirement that the review worker disputes SHALL go back to it as a counter-argument continuation, for at most three rounds, and the expert's decision SHALL stand at the end.
 
 #### Scenario: The review stage reviews the expert's diff from the pre-expert head
 
@@ -124,7 +124,7 @@ The first pass of the expert stage SHALL read the whole build from the run base 
 
 ### Requirement: Stage changes are attributed by the shared Git proof tool
 
-Around every expert pass, every review-worker turn, and every correction round of the final verification, the coordinator SHALL take a `snapshot` and classify the turn's delta with `scope` against the product, the report's claimed paths, and the dirty baseline, adopting unreported changes inside the product. A reported change inside the product SHALL be accepted; a reported change outside it SHALL go back to the expert, which undoes it by editing the file; an unreported change inside the product SHALL be adopted and noted; an unreported change outside the product and the dirty baseline SHALL be neither undone nor committed and SHALL be named in the closing report, without stopping the run. A reported new file in a directory other than the repository root that already holds a product file SHALL join the product. A missing, invalid, or failed expert report SHALL bring back only the in-product paths the tool attributes to the run.
+Around every expert pass, every review-worker turn, and every correction round of the final verification, the coordinator SHALL take a `snapshot` and classify the turn's delta with `scope` against the product, the report's claimed paths, and the dirty baseline, adopting unreported changes inside the product. A reported change inside the product SHALL be accepted; a reported change outside it SHALL go back to the expert, which undoes it by editing the file; an unreported change inside the product SHALL be adopted and noted; an unreported change outside the product and the dirty baseline SHALL be neither undone nor committed and SHALL be named in the closing report, without stopping the run. A reported new file that did not exist at the snapshot, is not ignored, and lies in a directory other than the repository root that already holds a product file SHALL be classified in the same `scope` call (`--admit-new`) as in scope, appended to the product, and bound for the stage commit. Undelivered and invalid expert reports SHALL first go through the shared receiver recovery; only a confirmed failed report or exhausted recovery SHALL restore the stage, through `plan-git.js restore`, to the content preserved before its first pass, for the paths `scope` attributed to the expert, leaving the index, foreign, and baseline-dirty paths unchanged; when that attribution is uncertain, the run SHALL stop without overwriting and without marking the stage handled.
 
 #### Scenario: Review-worker patch outside the product
 
@@ -227,7 +227,7 @@ When the verification still fails after the expert's last round, the coordinator
 
 ### Requirement: The final commit squashes the temporary commits into one commit
 
-When the final verification passes, the coordinator SHALL make the final commit with the shared Git proof tool's `finalize`, bound to the snapshot of the passing verification run: it squashes every temporary commit the build directory proves run-owned onto the run base `base_sha`, the commit the run started from and never the merge-base with the parent branch, keeping their committed content, adds the accepted correction paths, and makes one commit with a Conventional Commits message of at most 50 characters, without resetting the branch or pushing. Unrelated staged work SHALL stay staged; a tree changed after the verified snapshot SHALL be refused; an interrupted squash SHALL be completed from its pending record, never repeated; a run with nothing left to commit (`empty`, as on a rerun of an already built change) SHALL complete without a final commit and still reach telemetry, publication, and session close. On a same-run retry whose build directory was recreated, the earlier linear commits from the run base SHALL be adopted as the run's temporary commits. The dirty-baseline paths and `SAI_LEARNINGS.md` SHALL stay out of it. `build_reset` SHALL follow the final record. The decision records SHALL be created before the final verification and committed through the same tool, so the final commit holds them; only the telemetry commit SHALL follow it.
+When the final verification passes, the coordinator SHALL make the final commit with the shared Git proof tool's `finalize`, bound to the candidate snapshot of the passing verification run, which is refused when the working tree differs from the tree `finalize` would commit outside the dirty baseline, so the verified tree and the committed tree are the same: it squashes every temporary commit the build directory proves run-owned onto the run base `base_sha`, the commit the run started from and never the merge-base with the parent branch, keeping their committed content, adds the accepted correction paths, and makes one commit with a Conventional Commits message of at most 50 characters, without resetting the branch or pushing. Unrelated staged work SHALL stay staged; a tree changed after the verified snapshot SHALL be refused; an interrupted squash SHALL be completed from its pending record, never repeated; a run with nothing left to commit (`empty`, as on a rerun of an already built change) SHALL complete without a final commit and still reach telemetry, publication, and session close. On a same-run retry whose build directory was recreated, the commits from the run base SHALL be adopted as the run's temporary commits only when each one is the entry at its position in the run's commit ledger, kept in the worktree's Git directory under the run identity and base; a missing ledger or any foreign commit SHALL stop the recovery without rewriting history or touching the index. Each stage checkpoint SHALL refuse a path whose content changed after `scope` accepted it. The dirty-baseline paths and `SAI_LEARNINGS.md` SHALL stay out of it. `build_reset` SHALL follow the final record. The decision records SHALL be created before the final verification and committed through the same tool, so the final commit holds them; only the telemetry commit SHALL follow it.
 
 #### Scenario: Passing run leaves one final commit
 

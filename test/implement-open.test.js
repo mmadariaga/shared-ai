@@ -187,6 +187,21 @@ test('one settings read applies local precedence, ordered pending questions and 
   assert.equal(fs.readFileSync(log, 'utf8'), 'read\nread\n');
 });
 
+test('build-open persists the current flag replacements and clears stale notices on a reused build directory', t => {
+  const f = fixture(t);
+  const first = f.open(f.inspect());
+  const file = path.join(first.run.build_dir, 'answers.txt');
+  assert.equal(first.answers_file, file);
+  assert.equal(fs.readFileSync(file, 'utf8'), '', 'a fresh run records no replacement');
+  const replaced = f.opening(f.inspect('build', ['--publication', 'yes', '--expert', 'auto']),
+    ['--expert', 'auto', '--publication', 'yes', '--publication-source', 'fresh']);
+  assert.equal(replaced.run.build_dir, first.run.build_dir);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'publication: no → yes (--publish)\nexpert: no → auto (--expert)\n');
+  const plain = f.opening(f.inspect(), ['--expert', 'auto', '--publication', 'yes', '--publication-source', 'recorded']);
+  assert.equal(plain.answers_file, file);
+  assert.equal(fs.readFileSync(file, 'utf8'), '', 'a retry without replacements invalidates the earlier notices');
+});
+
 test('a same-name Git worktree at the identical HEAD cannot inspect or take the owned session', t => {
   const f = fixture(t, 'opencode');
   f.prepare(f.inspect('deep-review'));
