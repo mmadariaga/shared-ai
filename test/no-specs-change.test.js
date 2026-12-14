@@ -135,8 +135,10 @@ test('E8: no spec worker sets skip_specs on its own judgment', () => {
 });
 
 test('E1: /sai-2-design starts from the proposal and names its tests from it', () => {
-  const coordinator = read('sai/commands/design/coordinator.md');
-  assert.match(coordinator, /either at least one file under `specs\/` or a `\.openspec\.yaml` that sets `skip_specs: true`/);
+  // Design runs only after Spec completed, which guarantees the specs or the skip_specs declaration.
+  assert.doesNotMatch(read('sai/commands/design/coordinator.md'), /Cannot start \/sai-plan for/);
+  assert.match(read('sai/commands/plan/coordinator.md'), /Every invocation enters Spec, then Design, then § Plan stage; advance only on completion\./);
+  assert.match(read('openspec/specs/plan-spec-design-segments/spec.md'), /SHALL start only after the spec segment of the same run completed, which guarantees `proposal\.md` and at least one file under `specs\/`, or a `\.openspec\.yaml` that declares `skip_specs: true`/);
   assert.match(read('sai/commands/plan/validation.md'), /`skip_specs: true` and no spec files, omit delta headers/);
   const worker = read('sai/commands/design/worker.md');
   assert.match(worker, /unless `\.openspec\.yaml` sets `skip_specs: true`/);

@@ -42,11 +42,11 @@ flowchart TD
 
 ## Unattended flow (§ 5)
 
-**Prompts:** Always loaded: 30.8k; with every on-demand file: 30.8k.
+**Prompts:** Always loaded: 29.8k; with every on-demand file: 29.8k.
 
 ```mermaid
 flowchart TD
-    subgraph PUBP["sai/commands/plan/publication.md (4.0k)"]
+    subgraph PUBP["sai/commands/plan/publication.md (3.0k)"]
         PL1["<b>1. Destination</b>"] --> PL2>"<b>2. Plan inclusion</b><br/>plan-query → plan-commit --unattended"]
         PL2 --> PL3["<b>3. Request content</b><br/>publish_pr_as_draft: true, no closing fields"]
         PL3 --> PL4["<b>4. Push and publish</b>"]
