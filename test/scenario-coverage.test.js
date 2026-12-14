@@ -257,7 +257,7 @@ test('E6: change mode reports scenarios of different requirements that share a t
 
 test('E7: skip_specs gives an explicit n/a', (t) => {
   const f = repo(t);
-  f.write('openspec/changes/c/.openspec.yaml', 'schema: sai-workflow\nskip_specs: true\n');
+  f.write('openspec/changes/c/.openspec.yaml', 'schema: sai-workflow\r\nskip_specs: true # accepted at Build entry\r\nrules:\r\n  - keep proposals short\r\n');
   const result = f.run('change', 'c');
   assert.equal(result.status, 0);
   assert.equal(result.report.verdict, 'n/a');

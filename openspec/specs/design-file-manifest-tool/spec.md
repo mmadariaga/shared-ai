@@ -177,6 +177,35 @@ The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool
 - **WHEN** a closed step of `tasks.md` carries `**Verified**` after its `**Closure criterion**`, and every other step field is in the current format
 - **THEN** `format` answers `current`, exits 0, and names no signal for the field
 
+### Requirement: The startable sub-command answers whether a plan can be built
+
+`file-manifest.js startable <change-name> --json --cwd <dir>` SHALL apply the shared read-only Implement entry check, without changing `format` or `writeback`. It SHALL validate names with `isChangeName` before path use and output `{"ok":true}` (exit 0) or `{"ok":false,"message":<refusal>}` (exit 1).
+
+#### Scenario: A missing artifact is refused
+
+- **WHEN** the change directory has no `tasks.md`, or has no spec file and no `skip_specs: true`
+- **THEN** `startable` answers `ok: false` with the absent items named, exits 1, and writes nothing
+
+#### Scenario: A legacy or empty plan is refused
+
+- **WHEN** `tasks.md` carries `## Required Documentation`, or has no steps, or a step carries neither `**Tests**` nor `**Closure criterion**`
+- **THEN** `startable` answers `ok: false`, exits 1, and names `/sai-plan {name}` again for an obsolete plan
+
+#### Scenario: A closure-only plan is startable
+
+- **WHEN** every step of a current-format `tasks.md` carries `**Closure criterion**` and none carries `**Tests**`
+- **THEN** `startable` answers `ok: true` and exits 0
+
+#### Scenario: An accepted plan can mix tests and closure steps
+
+- **WHEN** the change has `proposal.md`, a mix of test and closure steps in `tasks.md`, a file nested under `specs/` or `.openspec.yaml` with `skip_specs: true`, and no `design.md`
+- **THEN** the missing design does not prevent an `ok: true` verdict
+
+#### Scenario: An invalid or reserved name is refused
+
+- **WHEN** the name is not kebab-case or is `archive`
+- **THEN** `startable` answers `ok: false`, exits 1, and touches no path
+
 ### Requirement: The writeback sub-command records the plan RED's test facts in tasks.md
 
 The `writeback` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool-path> writeback <change-name> --input-file <accepted plan RED report> [--guard "<test path> :: <test name>"]... --json --cwd <project-root>`, SHALL read the report, require it to be a valid `implement` terminal report with status `completed` and a non-empty `plan_tests`, and write into each step with tests a `**Tests**` field (one `- <test path> :: <test name>` bullet per reported test, with ` [regression guard]` appended when the report flags `regression_guard: true` or a `--guard` value names that test) followed by `**Test Command**: <the step's test_command>`, placed after the step's `**Scenarios**` field. It SHALL replace any `**Tests**` and `**Test Command**` the step already carries, so a second run with the same report and the same `--guard` list reports `unchanged` and leaves `tasks.md` byte-identical. It SHALL write nothing and fail with exit 1 when `tasks.md` is in the earlier format, when the report lists a step twice, names a step that `tasks.md` lacks or that has no tests, or omits a step with tests, or when a `--guard` value names a test the report does not list. `--input-file` and `--guard` SHALL belong to `writeback` alone.

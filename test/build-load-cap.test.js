@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const manifest = require('../sai/install-manifest.json');
 const { expandInstallManifest } = require('../bin/install-manifest.js');
 const fetch = require('../skills/universal/fetch/fetch.js');
@@ -13,8 +14,8 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 186520, opencode: 188212 }],
-  ['implement/coordinator.md', null, { claude: 166739, opencode: 168431 }],
+  ['build/coordinator.md', null, { claude: 44264, opencode: 44264 }],
+  ['implement/coordinator.md', null, { claude: 162308, opencode: 164000 }],
   ['review/coordinator.md', null, { claude: 95668, opencode: 97373 }],
   ['explore/direct-build-coordinator.md', null, { claude: 105654, opencode: 109078 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 50817, opencode: 50958 }],
@@ -36,8 +37,8 @@ function project(harness, cwd) {
     destinationRoot[kind] = path.join(config, kind);
   }
   for (const { destinationPath, sourcePath, sourceText } of
-    expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot })) {
-    if (!destinationPath.endsWith('.md')) continue;
+    expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true })) {
+    if (!destinationPath.endsWith('.md') && !destinationPath.startsWith(path.join(destinationRoot.sai, 'tools') + path.sep)) continue;
     fs.mkdirSync(path.dirname(destinationPath), { recursive: true });
     fs.writeFileSync(destinationPath, sourceText ?? fs.readFileSync(sourcePath));
   }
@@ -119,7 +120,12 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     assert.ok(!loaded.has('sai/policies/worker-report-budget.md'), `${card} loads budget at start`);
   } else {
     assert.ok(!loaded.has('sai/policies/worker-report-author.md'), `${card} loads author at start`);
-    if (dispatch) {
+    if (card === 'build/coordinator.md') {
+      for (const deferred of ['commands/implement/coordinator.md', 'policies/worker-report-transport.md',
+        'policies/worker-report-receiver.md', 'policies/worker-report-budget.md']) {
+        assert.ok(!loaded.has(`sai/${deferred}`), `Build entry loads ${deferred} early`);
+      }
+    } else if (dispatch) {
       assert.ok(loaded.has('sai/policies/worker-report-receiver.md'), `${card} needs receiver recovery`);
       assert.ok(loaded.has('sai/policies/worker-report-budget.md'), `${card} needs budget dispatch`);
     }
@@ -135,6 +141,16 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
   }
   return sectionSize + [...loaded.values()].reduce((sum, text) => sum + text.length, 0);
 }
+
+test('both callers have one conditional Implement dependency', () => {
+  const pathToImplement = 'sai/commands/implement/coordinator.md';
+  for (const name of ['build', 'deep-review']) {
+    const caller = fs.readFileSync(path.join(root, 'sai/commands', name, 'coordinator.md'), 'utf8');
+    const pointers = fetch.parseDirectives(caller).filter(item => item.subpath === pathToImplement);
+    assert.equal(pointers.length, 1);
+    assert.equal(pointers[0].conditional, true);
+  }
+});
 
 test('Direct Build rare branches and first-use policies remain conditional', () => {
   const core = fs.readFileSync(path.join(root, 'sai/commands/explore/direct-build-coordinator.md'), 'utf8');
@@ -180,6 +196,23 @@ for (const harness of ['claude', 'opencode']) {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-build-load-'));
     t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
     const installed = project(harness, cwd);
+    await t.test('both entry tools work in the installed layout', () => {
+      const wrapper = fs.readFileSync(path.join(installed.commands, 'sai-build.md'), 'utf8');
+      assert.match(wrapper, /^InvocationEnvelope:\n  command_name: build\n  arguments_value: \$ARGUMENTS\n\n<!-- User customizations below this line -->$/m);
+      const dir = path.join(cwd, 'openspec', 'changes', 'test-change');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'proposal.md'), '# A test change');
+      fs.writeFileSync(path.join(dir, '.openspec.yaml'), 'skip_specs: true\n');
+      fs.writeFileSync(path.join(dir, 'tasks.md'), '## Step 1: Verify\n**Closure criterion**: The output matches.\n');
+      const run = (tool, args) => {
+        const result = spawnSync(process.execPath, [path.join(installed.sai, 'tools', tool), ...args], { encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        return JSON.parse(result.stdout);
+      };
+      assert.deepEqual(run('invocation.js', ['build', '--cwd', cwd, '--', '--parent-branch', 'release/a']),
+        { ok: true, change_name: 'test-change', publish: null, expert: null, parent_branch: 'release/a' });
+      assert.deepEqual(run('file-manifest.js', ['startable', 'test-change', '--cwd', cwd, '--json']), { ok: true });
+    });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
       assert.equal(total, 31302, `wrapper loads ${total} characters`);
