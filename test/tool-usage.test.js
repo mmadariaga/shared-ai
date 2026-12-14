@@ -214,6 +214,25 @@ test('E6 a JSON usage error keeps its existing keys and adds usage and examples;
   assert.equal(transfer.json.command, 'live');
 });
 
+test('every declared note is part of the help, at the general level and in each subcommand, text or JSON', () => {
+  let checked = 0;
+  for (const tool of TOOLS) {
+    const declaration = declarationOf(tool);
+    const levels = [[[], tool.subcommands.length ? declaration.notes : declaration.general.notes]];
+    for (const name of tool.subcommands) levels.push([[name], declaration.subcommands[name].notes]);
+    for (const [args, notes] of levels) {
+      if (!notes || !notes.length) continue;
+      checked += 1;
+      const result = run(tool, [...args, '--help']);
+      const label = `${tool.name} ${[...args, '--help'].join(' ')}`;
+      assert.equal(result.status, 0, label);
+      if (tool.kind === 'json') assert.deepEqual(result.json.notes, notes, `${label}: notes in the JSON help`);
+      else for (const note of notes) assert.ok(result.stdout.includes(note), `${label}: note in the text help: ${note}`);
+    }
+  }
+  assert.ok(checked > 0, 'at least one tool declares notes');
+});
+
 test('E7 a text tool prints the block to stderr on errors and to stdout on --help', () => {
   for (const tool of TOOLS.filter(entry => entry.kind === 'text' && entry.subcommands.length)) {
     const name = tool.subcommands[0];

@@ -60,12 +60,17 @@ A tool SHALL detect an unknown flag, a missing value for a flag, a positional it
 
 ### Requirement: The usage block keeps each tool's output channel and error shape
 
-A tool whose usage error is text SHALL print the block to stderr on an error and to stdout on `--help`. A tool whose usage error is a JSON object on stdout SHALL keep every existing key and value of that object (such as `status`, `reason`, `ok`, and `error.code`) and add only `usage` (text), `examples` (a list of texts), and, when the entry declares content examples, `content` (the ordered `{ invocation, text }` pairs), so stdout stays one parseable JSON object; its `--help` SHALL also be one JSON object that carries `usage`, `examples`, and `content` when content examples exist, and `temp-root` and `transfer` SHALL keep their existing `--help` keys. Accepted flags, default values, success payloads, success exit codes, and domain-failure exit codes SHALL stay unchanged.
+A tool whose usage error is text SHALL print the block to stderr on an error and to stdout on `--help`. A tool whose usage error is a JSON object on stdout SHALL keep every existing key and value of that object (such as `status`, `reason`, `ok`, and `error.code`) and add only `usage` (text), `examples` (a list of texts), and, when the entry declares content examples, `content` (the ordered `{ invocation, text }` pairs), so stdout stays one parseable JSON object; its `--help` SHALL also be one JSON object that carries `usage`, `examples`, `content` when content examples exist, and `notes` when the help's level (the general block or the selected subcommand) declares notes, and `temp-root` and `transfer` SHALL keep their existing `--help` keys. Declared notes SHALL be part of the help in both forms: a text help prints them, and a JSON help lists them in `notes`. Accepted flags, default values, success payloads, success exit codes, and domain-failure exit codes SHALL stay unchanged.
 
 #### Scenario: A JSON usage error keeps its keys
 
 - **WHEN** an agent runs a JSON tool such as `to-pr` with a wrong argument
 - **THEN** stdout is one JSON object that keeps the tool's existing usage-error keys and values and adds `usage`, `examples`, and, when declared, `content`
+
+#### Scenario: A JSON help shows its declared notes
+
+- **WHEN** an agent runs `issue-import.js plan --help`, whose usage entry declares notes
+- **THEN** the JSON help carries those notes in `notes`, in their declared order
 
 #### Scenario: A text tool separates help and error channels
 

@@ -204,7 +204,7 @@ const USAGE = {
 
 if (require.main === module) {
   const guarded = usageKit.handle(USAGE, process.argv.slice(2), {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
       : { status: 'failed', reason: info.cause, attempted: false, created: false, active_branch: active(process.cwd()), incomplete: 'invalid input', usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) process.exitCode = guarded;

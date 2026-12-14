@@ -56,7 +56,9 @@ const USAGE = {
       notes: ['Imports one issue URL for /sai-plan: refuses unready, closed, or parent issues, and composes the change document in a transfer directory. '
         + 'With --reference and no --dir the tool opens its own transfer directory, returns it as dir on status composed, and removes it on every other outcome; '
         + 'a --dir the caller passes is never removed. The registry defaults to the one installed beside the tool. '
-        + 'Every result carries display_lines, the lines to print in order: warnings, notices, the cause, the message, then one line per violation.'],
+        + 'Every result carries display_lines, the lines to print in order: warnings, notices, the cause, the message, then one line per violation. '
+        + 'A composed result (exit 0) is {status: "composed", change_name, document_file, hash, dir, owned, display_lines}, plus backlog_origin, warnings, and notices; '
+        + 'owned is true only for a directory the tool opened itself.'],
       examples: [PLAN_EXAMPLE, `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
       content: [{
         invocation: `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
@@ -403,7 +405,7 @@ function release(argv, { stdout = process.stdout } = {}) {
 async function main(rawArgv, io = {}) {
   const mode = rawArgv[0];
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
       : withDisplay(mode, { status: mode === 'explore' ? 'detect-failed' : 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) })),
   });
   if (guarded !== null) return guarded;

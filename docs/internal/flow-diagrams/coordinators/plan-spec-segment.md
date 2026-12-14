@@ -16,7 +16,7 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 16.8k; with every on-demand file: 16.8k.
+**Prompts:** Always loaded: 16.4k; with every on-demand file: 16.4k.
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
         S5 --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
         HJ --> S6
     end
-    S6 --> ANS[["🔗 plan/coordinator.md (7.9k) resolves Start answers<br/>before the first worker"]]
+    S6 --> ANS[["🔗 plan/coordinator.md (7.5k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
     subgraph SG["spec/coordinator.md (6.3k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (2.6k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]

@@ -315,7 +315,7 @@ function parseArguments(args) {
 
 function main(argv) {
   const guarded = usageKit.handle(USAGE, argv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples } : { status: 'error', message: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, ...(info.notes.length ? { notes: info.notes } : {}), examples: info.examples } : { status: 'error', message: info.cause, usage: info.usage, examples: info.examples }),
   });
   if (guarded !== null) return guarded;
   try {
