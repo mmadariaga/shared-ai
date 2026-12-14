@@ -139,7 +139,7 @@ commands/sai-backfill.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/worker-report-transport.md  (11.7k)
+    sai/policies/worker-report-transport.md  (11.8k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -149,7 +149,7 @@ commands/sai-backfill.md  (0.6k)
     sai/policies/no-commit-guard.md  (11.2k)
     sai/policies/chat-language.md  (3.0k)
     sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
-      sai/policies/worker-lifecycle.md  (17.1k)
+      sai/policies/worker-lifecycle.md  (17.0k)
       ? sai/policies/opencode-dispatch.md  (6.7k)
     sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -171,12 +171,12 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N9["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N16["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
         N17["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N18["🔗 orchestration/workers/bindings/backfill-worker.md (2.6k)<br/>binding: creates sai-backfill-worker"]
-        N19["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N19["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N21["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N23["policies/backfill-draft-validation.md (4.0k)<br/>draft CLI validation"]
         N24["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 145.3k; with every on-demand file: 202.4k. |
+| Size | Always loaded: 144.9k; with every on-demand file: 202.0k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a finding needs a test) |
@@ -182,12 +182,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 145.3k; with every on-demand file: 202.4k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 144.9k; with every on-demand file: 202.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 9 conditional, 4 skills, 0 unresolved, 202.4k chars
+graph: 1 entries, 24 nodes, 9 conditional, 4 skills, 0 unresolved, 201.9k chars
 sai/commands/implement/coordinator.md  (52.0k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -200,16 +200,16 @@ sai/commands/implement/coordinator.md  (52.0k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/test-execution.md  (15.3k)
   sai/policies/finding-state.md  (3.5k)
-  sai/policies/incremental-review.md  (4.6k)
+  sai/policies/incremental-review.md  (4.4k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/policies/worker-report-transport.md  (11.7k)
+  sai/policies/worker-report-transport.md  (11.8k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
-  sai/policies/artifact-review-contract.md  (5.0k)
+  sai/policies/artifact-review-contract.md  (4.8k)
   sai/orchestration/workers/bindings/green-worker.md  (2.6k)
-    sai/policies/worker-lifecycle.md  (17.1k)
+    sai/policies/worker-lifecycle.md  (17.0k)
   ? sai/policies/tool-results.md  (3.0k)
   ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
     ? sai/policies/opencode-dispatch.md  (6.7k)
@@ -233,13 +233,13 @@ flowchart LR
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N11["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N12["policies/incremental-review.md (4.6k)<br/>review passes and deltas"]
+        N12["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N15["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N19["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
+        N15["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N19["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
         N20["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
-        N21["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N21["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N16["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]

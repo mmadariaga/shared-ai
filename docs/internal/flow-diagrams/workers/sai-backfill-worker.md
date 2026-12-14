@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 79.7k; with every on-demand file: 125.0k. |
+| Size | Always loaded: 79.8k; with every on-demand file: 125.1k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -53,14 +53,14 @@ outside the execute order, git reads only.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.7k; with every on-demand file: 125.0k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.8k; with every on-demand file: 125.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 125.0k chars
+graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 125.1k chars
 sai/commands/backfill/worker.md  (14.9k)
-  sai/policies/worker-report-transport.md  (11.7k)
+  sai/policies/worker-report-transport.md  (11.8k)
     sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
@@ -85,7 +85,7 @@ sai/commands/backfill/worker.md  (14.9k)
 flowchart LR
     N0["commands/backfill/worker.md (14.9k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N1["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N2["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N9["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]

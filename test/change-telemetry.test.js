@@ -778,6 +778,26 @@ sqliteTest('plan: a segment that ends after its first round reports the same cou
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
+sqliteTest('plan: one expert is counted under Design across continuations and the actual last pass supplies the pending tally', () => {
+  const f = planFixture();
+  try {
+    f.session('ses_design', 'ses_root', 'sai-2-design-worker', 20);
+    f.request('ses_design', 21, { cost: 1 });
+    f.session('ses_expert', 'ses_root', 'sai-expert-worker', 30);
+    f.request('ses_expert', 31, { cost: 1 });
+    f.request('ses_expert', 32, { cost: 1 });
+    f.db.close();
+    const runDir = writeRounds(f.project, {
+      'design-round-1.md': 'Summary: High=2 Medium=0 Low=0\nSummary: High=1 Medium=0 Low=0\n',
+      'design-round-2.md': 'Summary: High=0 Medium=1 Low=0\nReconciliation reverted H1.\nSummary: High=1 Medium=1 Low=0\n',
+    });
+    collect(options(f, { runDir }), { env: f.env });
+    const design = section(telemetryOf(f), 'Design');
+    assert.match(design, /Findings found: High=2 Medium=0 Low=0 · pending: High=1 Medium=1 Low=0/);
+    assert.equal(design.split('\n').filter(line => line.startsWith('| sai-expert-worker |')).length, 1);
+  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
+});
+
 // An explore session hosting an in-session Direct Build route: the route workers write the change.
 function routeFixture() {
   const f = scratch();

@@ -1,6 +1,6 @@
 # Plan worker common
 
-Rules shared by the spec worker and the design worker of the plan commands. The coordinator that dispatches you owns the input, the answers to your questions, the mechanical checks, the review, and git. You write your segment's artifacts.
+Write and validate your segment's artifacts. The coordinator owns input, answers, evidence acceptance and Git.
 
 Fetch `@sai/policies/remember.md`
 Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
@@ -28,7 +28,7 @@ The first message opens with the line `--report-dir <path>`, the report director
 
 Send the output of any command that can run long to a log in your scratch folder, per `@sai/policies/worker-lifecycle.md` § Worker side.
 
-Later messages carry a pointer line for the next step, or none. A message without a pointer line is a fix round or an answer to your question; it leaves the active step unchanged. A fix round lists findings in a file: correct exactly those, touch nothing else, and write the report again.
+Later messages carry a pointer for the next step, or leave it unchanged. Follow the continuation's procedure: answer, scoped fix, expert feedback or validation. When the brief requests proof, Fetch? `@sai/commands/plan/validation.md` and produce the evidence for your gate, including on no-change or validation-only work.
 
 ## Questions
 
@@ -55,6 +55,7 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - `changed_files`: every repo-relative path you created or modified in this message, scratch and the report file excluded. An empty list is valid.
 - `warnings`: the consistency warnings your step names. An empty list otherwise.
 - `notes`: differences from the brief and anything the coordinator should know, or an empty string.
+- `verification_receipts`: on completed work that runs Plan validation, copy the receipts from `plan-proof.js run` per its `--help`. A report of an intermediate step without checks omits it.
 
 ## Boundaries
 

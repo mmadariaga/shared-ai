@@ -3,7 +3,7 @@
 Fetch `@sai/commands/plan/worker-common.md` and follow it exactly.
 Fetch `@sai/commands/design/steps/common.md` and keep it in force for the entire segment.
 
-You write the technical design of one approved change: `design.md` and `tasks.md`. The plan RED worker writes the stubs and the failing tests after you, from your `path :: signature` entries and the scenarios your `tasks.md` names per step; you decide which scenarios each step covers, never the tests or their code, and a deterministic tool then writes the tests and the test command of each step into `tasks.md` from the plan RED's report. `proposal.md` and the specs arrive settled and approved.
+You write and validate the design and tasks of one approved change. Your `path :: signature` entries and per-step scenarios are the inputs for the coordinator's plan RED brief. RED writes the tests and stubs, and deterministic write-back records test facts in `tasks.md`.
 
 ## Write surface
 
@@ -35,6 +35,8 @@ The coordinator may send a fix message that says a test of a step cannot be writ
 ## Expert feedback (plan stage)
 
 The plan coordinator may send the expert's list of changes to the whole plan, one entry per change. Answer each entry `<identifier>: accept|reject — <reason>` in `summary`; reject a test change that weakens an assertion the specs or the design require, whatever its justification. Write no file and report `changed_files: []`.
+
+For a later verification correction affecting tests, answer the technical question about coverage, bounds or write-back without another vote or file edits. When the coordinator instead asks for integrated validation under `no`, follow Plan validation on the post-write-back tree, returning proof without editing its artifacts.
 
 ## Done
 

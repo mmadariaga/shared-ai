@@ -16,8 +16,12 @@ const { PLAN_INVALID_INPUT } = require('./invocation');
 const CLOSED_STATES = ['CLOSED', 'Closed', 'Done', 'Removed'];
 // A text part above this many characters is split, so each part fits one tool response (E8).
 const PART_LIMIT = 20000;
+// The ownership record the import writes only in the directory it opened itself.
+// `release` refuses every directory without it, so a caller-provided --dir is never removed.
+const PROVENANCE = '.sai-import';
 
 const IM = 'node sai/tools/issue-import.js';
+const RELEASE_EXAMPLE = `${IM} release --dir /path/to/transfer-dir --harness claude`;
 // The registry installed beside the tool, in an install root and in a checkout.
 const REGISTRY_CANDIDATES = [
   path.join(__dirname, '..', '..', 'skills', 'from-backlog', 'providers', 'registry.json'),
@@ -60,6 +64,16 @@ const USAGE = {
       }],
       flags: { '--reference': { once: true }, '--harness': ['claude', 'opencode'], '--input-file': { once: true }, '--dir': { once: true }, '--cwd': { once: true } },
       positionals: { min: 0, max: 1, names: ['registry.json'] },
+    },
+    release: {
+      usage: [`${IM} release --dir <transfer-dir> --harness <claude|opencode> [--reference <url>]`],
+      notes: ['Removes the transfer directory an import opened itself, after the last consumer of its document. '
+        + 'Only a directory that holds the import provenance file is removed; a caller-provided --dir, any other directory, and a mismatched --reference or --harness are refused and left as they are. '
+        + 'A directory already gone is not an error. Issue import owns this directory alone; a Plan run directory is closed by sai-state plan-close.'],
+      examples: [RELEASE_EXAMPLE],
+      flags: { '--dir': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] }, '--reference': { once: true } },
+      required: ['--dir', '--harness'],
+      positionals: { max: 0 },
     },
   },
 };
@@ -308,6 +322,84 @@ function withDisplay(mode, result) {
   return mode === 'plan' ? { ...result, display_lines: displayLines(result) } : result;
 }
 
+// The ownership record of a directory the import opened itself. Writing one in a
+// caller-provided --dir would claim a directory that is not ours, so only `openDir`
+// calls it; a failure aborts the import, which then removes the directory it opened.
+function writeProvenance(dir, { reference, harness }) {
+  const body = JSON.stringify({ tool: 'issue-import', version: 1, mode: 'plan', reference, harness });
+  fs.writeFileSync(path.join(dir, PROVENANCE), `${body}\n`, { mode: 0o600, flag: 'wx' });
+}
+
+function readProvenance(dir) {
+  const file = path.join(dir, PROVENANCE);
+  let stat;
+  try { stat = fs.lstatSync(file); } catch (error) {
+    throw Object.assign(new Error('The directory was not opened by issue-import: a caller-provided --dir is never removed.'), { reason: 'not-owned' });
+  }
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw Object.assign(new Error('The issue-import provenance is not a regular file, so ownership cannot be confirmed.'), { reason: 'changed' });
+  }
+  let record;
+  try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) {
+    throw Object.assign(new Error('The issue-import provenance is unreadable, so ownership cannot be confirmed.'), { reason: 'changed' });
+  }
+  if (!record || typeof record !== 'object' || Array.isArray(record) || Object.keys(record).length !== 5 ||
+      record.tool !== 'issue-import' || record.version !== 1 || record.mode !== 'plan' ||
+      typeof record.reference !== 'string' || !['claude', 'opencode'].includes(record.harness)) {
+    throw Object.assign(new Error('The issue-import provenance does not describe an issue-import directory.'), { reason: 'changed' });
+  }
+  return record;
+}
+
+// Release one import-owned transfer directory after its last consumer. Independent
+// of Plan's close: an opening failure still releases the imported document. Returns
+// the exit code; the one JSON answer goes to `stdout`.
+function release(argv, { stdout = process.stdout } = {}) {
+  const reference = takeFlag(argv, '--reference');
+  const harness = takeFlag(argv, '--harness');
+  const dir = takeFlag(argv, '--dir');
+  const answer = (result, code) => {
+    stdout.write(`${JSON.stringify(result)}\n`);
+    return code;
+  };
+  try {
+    if (argv.length !== 1 || !dir || !path.isAbsolute(dir) || !['claude', 'opencode'].includes(harness)) {
+      throw Object.assign(new Error(`Usage: ${IM} release --dir <transfer-dir> --harness <claude|opencode> [--reference <url>]`), { reason: 'usage' });
+    }
+    const tempRoot = require('./temp-root');
+    // A directory already gone is a completed earlier release; the temp-root check
+    // still refuses a path outside the authorized root.
+    if (!fs.existsSync(dir)) {
+      tempRoot.removeInside(harness, dir);
+      return answer({ status: 'released', dir, removed: false, display_lines: [] }, 0);
+    }
+    transfer.checkTransferDir(dir);
+    const provenance = readProvenance(dir);
+    if (provenance.harness !== harness) {
+      throw Object.assign(new Error(`The directory was opened for ${provenance.harness}, not ${harness}; nothing was removed.`), { reason: 'changed' });
+    }
+    if (reference && provenance.reference !== reference) {
+      throw Object.assign(new Error('The directory was imported from a different reference; nothing was removed.'), { reason: 'changed' });
+    }
+    const removed = tempRoot.removeInside(harness, dir);
+    return answer({
+      status: 'released',
+      dir,
+      removed,
+      provenance: { mode: provenance.mode, reference: provenance.reference, harness: provenance.harness },
+      display_lines: [],
+    }, 0);
+  } catch (error) {
+    return answer({
+      status: 'refused',
+      dir: dir || null,
+      reason: error.reason || 'release-failed',
+      message: error.message,
+      display_lines: [error.message],
+    }, error.reason === 'usage' ? 2 : 1);
+  }
+}
+
 async function main(rawArgv, io = {}) {
   const mode = rawArgv[0];
   const guarded = usageKit.handle(USAGE, rawArgv, {
@@ -315,6 +407,7 @@ async function main(rawArgv, io = {}) {
       : withDisplay(mode, { status: mode === 'explore' ? 'detect-failed' : 'error', reason: 'usage', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) })),
   });
   if (guarded !== null) return guarded;
+  if (rawArgv[0] === 'release') return release([...rawArgv]);
   const argv = [...rawArgv];
   let openedDir = null;
   // A directory this call opened holds no usable import unless the import succeeded: remove it, so no outcome leaves
@@ -337,11 +430,19 @@ async function main(rawArgv, io = {}) {
     const request = reference ? parseRequest(JSON.stringify({ reference })) : parseRequest(fs.readFileSync(inputFile, 'utf8'));
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
     // The tool opens its own transfer directory only once an issue was read and has text to store.
-    const context = { ...io, dir, openDir: () => { openedDir = transfer.open(harness).dir; return openedDir; }, cwd: cwd || io.cwd || process.cwd() };
+    const context = { ...io, dir, harness, openDir: () => {
+      openedDir = transfer.open(harness).dir;
+      if (mode === 'plan') writeProvenance(openedDir, { reference: request.reference, harness });
+      return openedDir;
+    }, cwd: cwd || io.cwd || process.cwd() };
     const result = mode === 'explore' ? await explore(request, registry, context) : await plan(request, registry, context);
     const succeeded = ['imported', 'composed'].includes(result.status);
     if (!succeeded) removeOpened();
-    process.stdout.write(`${JSON.stringify(withDisplay(mode, result))}\n`);
+    // Ownership travels with the result so the close step releases only what this
+    // import opened, never a caller-provided --dir.
+    const owned = succeeded && openedDir !== null;
+    const answer = mode === 'plan' ? { ...result, owned } : result;
+    process.stdout.write(`${JSON.stringify(withDisplay(mode, answer))}\n`);
     return succeeded ? 0 : 1;
   } catch (error) {
     removeOpened();
@@ -353,4 +454,4 @@ async function main(rawArgv, io = {}) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { main, explore, plan, displayLines, splitParts, parseRequest, USAGE, PART_LIMIT, REGISTRY_CANDIDATES };
+module.exports = { main, explore, plan, release, readProvenance, writeProvenance, displayLines, splitParts, parseRequest, USAGE, PART_LIMIT, PROVENANCE, REGISTRY_CANDIDATES };

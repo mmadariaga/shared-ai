@@ -65,6 +65,12 @@ class ToolError extends Error {
 const FM = 'node sai/tools/file-manifest.js';
 const FM_BASE = { '--json': false, '--cwd': true };
 const FM_POSITIONALS = { min: 1, max: 1, names: ['change-name'] };
+const EXPERT_WRITEBACK = `${FM} writeback my-change --input-file expert-report.json --report-command expert --json --cwd /path/to/project`;
+const BANNER_TESTS = [{
+  step: 1,
+  test_command: 'node --test test/banner.test.js',
+  tests: [{ path: 'test/banner.test.js', name: 'shows the greeting in a banner' }],
+}];
 
 const USAGE = {
   subcommands: {
@@ -90,12 +96,13 @@ const USAGE = {
       positionals: FM_POSITIONALS,
     },
     writeback: {
-      usage: [`${FM} writeback <change-name> --input-file <report> [--guard "<path> :: <name>"]... [--json] [--cwd <dir>]`],
+      usage: [`${FM} writeback <change-name> --input-file <report> [--report-command <implement|expert>] [--guard "<path> :: <name>"]... [--json] [--cwd <dir>]`],
       notes: [
-        'Writes **Tests**, **Test Command**, and the [regression guard] marks into tasks.md from the accepted plan RED report given with --input-file.',
+        'Writes **Tests**, **Test Command**, and the [regression guard] marks into tasks.md from the accepted Plan report given with --input-file.',
+        'The default is an implement (plan RED) report. With --report-command expert, the report must hold the revised facts for every step with scenarios.',
         '--guard marks one more test as a regression guard (repeatable).',
       ],
-      examples: [`${FM} writeback my-change --input-file red-report.json --guard "test/banner.test.js :: shows the greeting in a banner" --json --cwd /path/to/project`],
+      examples: [`${FM} writeback my-change --input-file red-report.json --guard "test/banner.test.js :: shows the greeting in a banner" --json --cwd /path/to/project`, EXPERT_WRITEBACK],
       content: [{
         invocation: `${FM} writeback my-change --input-file red-report.json --guard "test/banner.test.js :: shows the greeting in a banner" --json --cwd /path/to/project`,
         text: JSON.stringify({
@@ -104,15 +111,21 @@ const USAGE = {
           changed_files: ['test/banner.test.js'],
           test_command: 'node --test test/banner.test.js',
           notes: 'None.',
-          plan_tests: [{
-            step: 1,
-            test_command: 'node --test test/banner.test.js',
-            tests: [{ path: 'test/banner.test.js', name: 'shows the greeting in a banner' }],
-          }],
+          plan_tests: BANNER_TESTS,
+          modified_tests: [],
+        }, null, 2),
+      }, {
+        invocation: EXPERT_WRITEBACK,
+        text: JSON.stringify({
+          status: 'completed',
+          summary: 'The revised banner test keeps the scenario title.',
+          changed_files: ['test/banner.test.js'],
+          findings: [],
+          plan_tests: BANNER_TESTS,
           modified_tests: [],
         }, null, 2),
       }],
-      flags: { ...FM_BASE, '--input-file': true, '--guard': true },
+      flags: { ...FM_BASE, '--input-file': true, '--guard': true, '--report-command': { once: true, values: ['implement', 'expert'] } },
       positionals: FM_POSITIONALS,
     },
   },
@@ -133,6 +146,9 @@ function parseArgs(argv) {
     } else if (arg === '--input-file') {
       if (argv[i + 1] === undefined) throw new ToolError('--input-file requires a value');
       opts.inputFile = argv[++i];
+    } else if (arg === '--report-command') {
+      opts.reportCommand = argv[++i];
+      if (!['implement', 'expert'].includes(opts.reportCommand)) throw new ToolError('--report-command must be implement or expert');
     } else if (arg === '--guard') {
       if (argv[i + 1] === undefined) throw new ToolError('--guard requires a value');
       opts.guards.push(argv[++i]);
@@ -380,18 +396,18 @@ function planWriteback(tasksText, report, guardList) {
 
 // The production report parse and payload checks that precede the tasks write:
 // runWriteback and the help-example test share them.
-function parseWritebackReport(reportText) {
+function parseWritebackReport(reportText, command = 'implement') {
   const validator = require('./worker-report-validator.js');
   const parsed = validator.parsePayloadText(reportText);
   if (parsed.error) throw new ToolError(`the report cannot be read: ${parsed.error}`);
-  const problems = validator.validatePayload(parsed.payload, 'terminal', { command: 'implement' });
-  if (problems.length > 0) throw new ToolError(`the report is not a valid implement report: ${problems.join('; ')}`);
+  const problems = validator.validatePayload(parsed.payload, 'terminal', { command });
+  if (problems.length > 0) throw new ToolError(`the report is not a valid ${command} report: ${problems.join('; ')}`);
   if (parsed.payload.status !== 'completed') throw new ToolError(`the report status is ${parsed.payload.status}, not completed`);
   if (!Array.isArray(parsed.payload.plan_tests) || parsed.payload.plan_tests.length === 0) throw new ToolError('the report carries no plan_tests');
   return parsed.payload;
 }
 
-function runWriteback(changeName, cwd, inputFile, guardList) {
+function runWriteback(changeName, cwd, inputFile, guardList, command) {
   if (!inputFile) throw new ToolError('writeback requires --input-file <accepted plan RED report>');
   const dir = path.join(path.resolve(cwd), 'openspec', 'changes', changeName);
   const tasksFile = path.join(dir, 'tasks.md');
@@ -400,7 +416,7 @@ function runWriteback(changeName, cwd, inputFile, guardList) {
   const result = { mode: 'writeback', change: changeName, tasks: tasksFile };
   const fail = (message) => ({ ...result, ok: false, status: 'error', errors: [{ line: 0, step: null, message }] });
   let payload;
-  try { payload = parseWritebackReport(reportText); } catch (error) { return fail(error.message); }
+  try { payload = parseWritebackReport(reportText, command); } catch (error) { return fail(error.message); }
   const plan = planWriteback(tasks, payload, guardList);
   if (plan.errors.length > 0) return { ...result, ok: false, status: 'error', errors: plan.errors };
   const modified = payload.modified_tests || [];
@@ -716,11 +732,13 @@ function main(argv) {
     if (!mode || !['fold', 'verify', 'format', 'writeback'].includes(mode)) throw new ToolError('sub-command required: fold, verify, format, or writeback');
     if (!changeName) throw new ToolError('change name required');
     if (extra.length > 0) throw new ToolError(`unexpected argument: ${extra[0]}`);
-    if (mode !== 'writeback' && (opts.inputFile || opts.guards.length > 0)) throw new ToolError('--input-file and --guard belong to writeback');
+    if (mode !== 'writeback' && (opts.inputFile || opts.guards.length > 0 || opts.reportCommand)) {
+      throw new ToolError('--input-file, --guard and --report-command belong to writeback');
+    }
     const result = mode === 'format'
       ? runFormat(changeName, opts.cwd)
       : mode === 'writeback'
-        ? runWriteback(changeName, opts.cwd, opts.inputFile, opts.guards)
+        ? runWriteback(changeName, opts.cwd, opts.inputFile, opts.guards, opts.reportCommand)
         : run(mode, changeName, opts.cwd);
     process.stdout.write((opts.json ? JSON.stringify(result, null, 2) : render(result)) + '\n');
     return result.ok ? 0 : 1;

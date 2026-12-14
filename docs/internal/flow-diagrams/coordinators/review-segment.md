@@ -100,13 +100,13 @@ sai/commands/review/coordinator.md  (13.3k)
   sai/policies/finding-state.md  (3.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/policies/worker-report-transport.md  (11.7k)
+  sai/policies/worker-report-transport.md  (11.8k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
     ? sai/policies/worker-report-budget.md  (5.2k)
   sai/commands/review/options.md  (0.8k)
   sai/orchestration/workers/bindings/review-worker.md  (2.6k)
-    sai/policies/worker-lifecycle.md  (17.1k)
+    sai/policies/worker-lifecycle.md  (17.0k)
     ? sai/policies/opencode-dispatch.md  (6.7k)
 ```
 
@@ -124,10 +124,10 @@ flowchart LR
         N8["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N11["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N15["commands/review/options.md (0.8k)<br/>review scope options"]
         N16["🔗 orchestration/workers/bindings/review-worker.md (2.6k)<br/>binding: creates sai-4-review-worker"]
-        N17["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N17["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]

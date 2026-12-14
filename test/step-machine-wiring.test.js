@@ -160,7 +160,7 @@ test('the audit coordinator sends the first filed pointer with the task disclosu
 
 test('the plan commands deliver the first filed pointer with the task message and advance the machines per report', () => {
   const cycle = readRepo('sai/commands/plan/cycle.md');
-  assert.match(cycle, /`reset` the segment's step machine; the response names the first filed step/);
+  assert.match(cycle, /The segment's `reset` response names its first filed step/);
   assert.match(cycle, /The task message opens with `Active step: <stage> — follow <next\.follow>`/);
   assert.match(cycle, /emit the step ids to the machine/);
   for (const [name, machineId] of [['spec', 'spec-steps@1'], ['design', 'design-steps@1']]) {

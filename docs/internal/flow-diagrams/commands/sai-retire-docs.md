@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 27.9k; with every on-demand file: 97.2k. |
+| Size | Always loaded: 27.9k; with every on-demand file: 97.1k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,12 +71,12 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 97.2k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 97.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 97.3k chars
+graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 97.2k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (15.2k)
@@ -95,7 +95,7 @@ commands/sai-retire-docs.md  (0.5k)
     ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/policies/worker-lifecycle.md  (17.0k)
 ```
 
 ```mermaid
@@ -121,7 +121,7 @@ flowchart LR
         N15["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
     end
     N0 --> N1
     N0 --> N2

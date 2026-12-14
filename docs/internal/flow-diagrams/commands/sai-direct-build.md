@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 122.0k; with every on-demand file: 263.1k. |
+| Size | Always loaded: 122.0k; with every on-demand file: 262.9k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -52,7 +52,7 @@ dismissed question is `no`.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 52.4k; with every on-demand file: 52.4k.
+**Prompts:** Always loaded: 52.3k; with every on-demand file: 52.3k.
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
     R --> DB[["Direct Build card: Start 2–4, The run steps 1–8, final commit"]]
     DB --> CL
     subgraph C["direct-build/coordinator.md (7.8k) › § Close"]
-        CL["Dispose every worker and helper (worker-lifecycle.md (17.1k))"]
+        CL["Dispose every worker and helper (worker-lifecycle.md (17.0k))"]
         CL --> REP["Terminal report (implementation-closing-report.md (4.1k))"]
         REP --> OK{"Clean archive, commit confirmed,<br/>closing footer present or amended?"}
         OK -->|yes| DONE["Direct build done."]
@@ -87,7 +87,7 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 78.6k; with every on-demand file: 78.6k.
+**Prompts:** Always loaded: 78.9k; with every on-demand file: 78.9k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
@@ -98,7 +98,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.9k)
-        participant X as expert agenter<br/>expert/worker.md (9.2k)
+        participant X as expert agenter<br/>expert/worker.md (9.6k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.7k)
     end
     U->>C: --document-file, --document-hash [--expert]
@@ -123,12 +123,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.0k; with every on-demand file: 263.1k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 122.0k; with every on-demand file: 262.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 24 conditional, 3 skills, 0 unresolved, 262.9k chars
+graph: 1 entries, 40 nodes, 24 conditional, 3 skills, 0 unresolved, 262.5k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.8k)
@@ -143,11 +143,11 @@ commands/sai-direct-build.md  (0.7k)
       sai/policies/test-execution.md  (15.3k)
       sai/policies/command-execution.md  (5.1k)
       sai/policies/no-commit-guard.md  (11.2k)
-      sai/policies/worker-report-transport.md  (11.7k)
+      sai/policies/worker-report-transport.md  (11.8k)
         ? sai/policies/worker-report-author.md  (2.6k)
         ? sai/policies/worker-report-budget.md  (5.2k)
       sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
-        sai/policies/worker-lifecycle.md  (17.1k)
+        sai/policies/worker-lifecycle.md  (17.0k)
       sai/policies/slice-path-scope.md  (3.9k)
       sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
       ? sai/commands/explore/direct-build-resume.md  (7.2k)
@@ -169,7 +169,7 @@ commands/sai-direct-build.md  (0.7k)
       ? sai/policies/implementation-closing-report.md  (4.1k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (10.5k)
+    ? sai/policies/expert.md  (10.3k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
 ```
@@ -191,9 +191,9 @@ flowchart LR
         N11["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
         N12["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N13["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N14["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N14["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N17["🔗 orchestration/workers/bindings/direct-build-worker.md (2.6k)<br/>binding: creates sai-direct-build-worker"]
-        N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N19["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
         N20["🔗 orchestration/workers/bindings/archive-worker.md (2.6k)<br/>binding: creates sai-archive-worker"]
     end
@@ -219,7 +219,7 @@ flowchart LR
         N37["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N38["policies/autonomy-audit-log.md (0.9k)"]
         N39["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N40["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N40["policies/expert.md (10.3k)<br/>expert checkpoint"]
         N41["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
         N42["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
     end
