@@ -25,6 +25,8 @@ The Plan Git helper records the run baseline, limits the local write set, and ch
 
 The coordinator retains the outcome decision and exact-target publication gate. Helpers have no remote operations; ownership failures preserve unrelated work and surface in the report.
 
+`plan-git.js --help` carries the helper's contract: what each sub-command does and the closed verdict table with each verdict's exit code and the caller's action, kept in step with the implementation by a test. Cards point to that help instead of restating verdicts. `snapshot` and `scope` bound every worker intervention that edits plan tests, the plan RED of the design segment as well as the expert, so the RED's modified-test check classifies its delta with the same baseline protection.
+
 ## Provenance
 
-Change `plan-run-and-close`, decisions 3.2.1, 3.2.4, 3.2.7 and 3.3.3.
+Change `plan-run-and-close`, decisions 3.2.1, 3.2.4, 3.2.7 and 3.3.3. Consequences amended by change `plan-run-and-close-review`, decisions R3.16 and R3.22.

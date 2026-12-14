@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 25.8k; with every on-demand file: 30.2k. |
+| Size | Always loaded: 25.8k; with every on-demand file: 30.0k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design,tasks}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -53,19 +53,19 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 25.8k; with every on-demand file: 30.2k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 25.8k; with every on-demand file: 30.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 30.2k chars
+graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 30.0k chars
 sai/commands/design/worker.md  (5.9k)
   sai/commands/plan/worker-common.md  (5.6k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-author.md  (2.6k)
       sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/commands/plan/validation.md  (4.4k)
+    ? sai/commands/plan/validation.md  (4.2k)
   sai/commands/design/steps/common.md  (3.8k)
     sai/policies/glossary-format.md  (2.4k)
     [skill] budget
@@ -85,7 +85,7 @@ flowchart LR
         N9["🔗 budget skill"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
+        N6["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
     end
     N0 --> N1
     N1 --> N2

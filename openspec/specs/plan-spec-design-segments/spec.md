@@ -34,17 +34,12 @@ When `/sai-plan` receives feedback, both segments SHALL receive it verbatim. Eac
 
 ### Requirement: The design segment uses the approved specs
 
-The design segment SHALL require `proposal.md` and at least one file under `specs/`, unless `.openspec.yaml` declares `skip_specs: true`. If required artifacts are missing, it SHALL print `Cannot start /sai-plan for {name}: missing {list of the absent items}.` and dispatch nothing. Invoking `/sai-plan` SHALL approve the specs without asking: the design worker SHALL write `approval.specs.approved_at` in `.openspec.yaml` only when it is absent or empty, and `approval.specs.notes` as an empty string only when the key is absent, preserving every other key.
+The design segment SHALL start only after the spec segment of the same run completed, which guarantees `proposal.md` and at least one file under `specs/`, or a `.openspec.yaml` that declares `skip_specs: true`. Invoking `/sai-plan` SHALL approve the specs without asking: the design worker SHALL write `approval.specs.approved_at` in `.openspec.yaml` only when it is absent or empty, and `approval.specs.notes` as an empty string only when the key is absent, preserving every other key.
 
 #### Scenario: an existing approval is preserved
 
 - **WHEN** the design segment runs on a change whose `.openspec.yaml` already carries `approval.specs.approved_at`
 - **THEN** the existing timestamp is kept unchanged
-
-#### Scenario: missing specs stop design
-
-- **WHEN** the design segment finds missing required artifacts
-- **THEN** it names the absent items and dispatches no design worker
 
 ### Requirement: Spec and design steps are delivered by spec-steps@1 and design-steps@1
 
