@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 103.3k; with every on-demand file: 244.1k. |
+| Size | Always loaded: 103.6k; with every on-demand file: 244.4k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -51,7 +51,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 23.4k; with every on-demand file: 38.7k.
+**Prompts:** Always loaded: 23.4k; with every on-demand file: 38.8k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -61,7 +61,7 @@ a hand-over.
 flowchart TD
     subgraph RUN["direct-build-coordinator.md (23.4k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>backlog-implementation-start → base_sha, slice_snapshot<br/>→ sai-direct-build-worker"]
-        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.3k): select, run, classify (test-select.js)"]
+        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.4k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
         G -->|"new failures, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         G -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
@@ -148,7 +148,7 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 71.1k; with every on-demand file: 71.1k.
+**Prompts:** Always loaded: 71.2k; with every on-demand file: 71.2k.
 
 ```mermaid
 sequenceDiagram
@@ -156,7 +156,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (10.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (14.9k)
-        participant E as sai-expert-worker<br/>expert/worker.md (9.6k)
+        participant E as sai-expert-worker<br/>expert/worker.md (9.7k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.7k)
     end
     C->>I: ready prompt
@@ -196,20 +196,20 @@ correction that would change agreed content) escalates at once. A non-clean end 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.3k; with every on-demand file: 244.1k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.6k; with every on-demand file: 244.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 24 conditional, 1 skills, 0 unresolved, 243.8k chars
+graph: 1 entries, 35 nodes, 24 conditional, 1 skills, 0 unresolved, 244.1k chars
 sai/commands/explore/direct-build-coordinator.md  (23.4k)
   [skill] safe-operations
-  sai/policies/test-execution.md  (15.3k)
+  sai/policies/test-execution.md  (15.4k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (5.1k)
   sai/policies/no-commit-guard.md  (11.2k)
-  sai/policies/worker-report-transport.md  (11.8k)
+  sai/policies/worker-report-transport.md  (12.0k)
     ? sai/policies/worker-report-author.md  (2.6k)
     ? sai/policies/worker-report-budget.md  (5.2k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (2.6k)
@@ -245,12 +245,12 @@ flowchart LR
     N0["commands/explore/direct-build-coordinator.md (23.4k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
-        N2["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
+        N2["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N6["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
-        N7["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N7["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N10["🔗 orchestration/workers/bindings/direct-build-worker.md (2.6k)<br/>binding: creates sai-direct-build-worker"]
         N11["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N12["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]

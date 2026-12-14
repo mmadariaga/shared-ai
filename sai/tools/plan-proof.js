@@ -3,9 +3,12 @@
 'use strict';
 
 /**
- * plan-proof — approved Plan checks, executed by a trusted issuer, bound to the
- * exact inputs they observed, and verified offline against a key the coordinator
- * holds.
+ * plan-proof — approved checks, executed by a trusted issuer, bound to the exact
+ * inputs they observed, and verified offline against a key the coordinator
+ * holds. One mechanism serves every caller: `/sai-plan`'s producers, the
+ * implement segment's fix RED and GREEN workers (`/sai-build`,
+ * `/sai-deep-review`), and `/sai-build`'s expert in its final-verification
+ * correction rounds. The caller names its stages and roles in the plan.
  *
  * A worker report, a worker-written file, and a bare sha256 are never proof of
  * execution: they are worker-writable, so they authenticate nothing. The proof is
@@ -970,6 +973,7 @@ const PLAN_CONTENT = JSON.stringify({
 
 const USAGE = {
   notes: [
+    'One proof channel serves Plan producers, Implement fix RED and GREEN workers, and the Build expert: the coordinator approves the checks with its own stages and roles, the worker runs them, and the coordinator verifies the receipts of its report.',
     'The broker signs the evidence it produces; a report, a worker artifact, and a bare sha256 are never proof of execution.',
     'A check runs without a shell, in the project root, and its proof binds the exact content of every declared input path.',
     'A nonzero exit is never accepted as a successful assertion failure: read the output and pass --accept to record the domain decision.',
@@ -979,7 +983,7 @@ const USAGE = {
     open: {
       usage: [`${PP} open --harness <claude|opencode> [--run-dir <dir>]`],
       notes: ['--run-dir places the proof directory inside a run directory the orchestration already owns; it must lie inside the harness SAI temp root.'],
-      examples: [`${PP} open --harness claude`, `${PP} open --harness claude --run-dir /path/to/plan-run`],
+      examples: [`${PP} open --harness claude`, `${PP} open --harness claude --run-dir /path/to/plan-run`, `${PP} open --harness opencode --run-dir /path/to/implement-run`],
       flags: { '--harness': HARNESS, '--run-dir': ONCE },
       required: ['--harness'],
     },
@@ -1015,14 +1019,17 @@ const USAGE = {
         'The receipt is {check, key_fingerprint, binding, output_digest, outcome, exit_code}: copy those fields unchanged into a completed report verification_receipts.',
         'A command that changes its own input surface is reported as inputs-changed and never verifies.',
       ],
-      examples: [`${PP} run --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --check unit-tests`],
+      examples: [
+        `${PP} run --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --check unit-tests`,
+        `${PP} run --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --check step-2`,
+      ],
       flags: { '--dir': ONCE, '--approval': HEX, '--check': ONCE, '--timeout': ONCE },
       required: ['--dir', '--approval', '--check'],
     },
     verify: {
       usage: [
         `${PP} verify --dir <dir> --approval <digest> --key <fingerprint> [--accept <check>=<output_digest>]... [--cwd <root>] [--stage <name>]... [--role <name>]... [--check <id>]... [--timeout <duration>]`,
-        `${PP} verify --dir <dir> --approval <digest> --key <fingerprint> [--cwd <root>] [--stage <name>]... --report-dir <dir> --report-path <path> --report-sha256 <hex> --command <name>`,
+        `${PP} verify --dir <dir> --approval <digest> --key <fingerprint> [--accept <check>=<output_digest>]... [--cwd <root>] [--stage <name>]... [--role <name>]... [--check <id>]... --report-dir <dir> --report-path <path> --report-sha256 <hex> --command <name>`,
       ],
       notes: [
         '--key is the fingerprint broker start printed and is required for a tool check; a rerun check is executed again here.',
@@ -1034,6 +1041,7 @@ const USAGE = {
       examples: [
         `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --stage final --cwd /path/to/project`,
         `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --role design --cwd /path/to/project --report-dir /path/to/report-dir --report-path report.json --report-sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --command design`,
+        `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --check step-2 --cwd /path/to/project --report-dir /path/to/report-dir --report-path step-2-green-1.yaml --report-sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --command implement`,
       ],
       flags: {
         '--dir': ONCE, '--approval': HEX, '--key': HEX, '--cwd': ONCE, '--stage': true, '--role': true,

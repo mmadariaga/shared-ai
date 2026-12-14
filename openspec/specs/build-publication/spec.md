@@ -41,7 +41,7 @@ The `/sai-build` entry verdict `sai/tools/invocation.js build` SHALL take `--pub
 
 ### Requirement: Build resolves the publication answer once at its start
 
-The `/sai-build` coordinator SHALL resolve the publication answer once through the shared read-only Implement inspection after the accepted entry verdict and ownership check, and before the implement segment is loaded. The ownership conflict SHALL still precede the answers and SHALL defer resolution; state discarded with the user's approval SHALL supply no recorded answer, and the resolver SHALL run again on the fresh new state. Only a valid same-run `retry` SHALL reuse the recorded `publication` field of `implement-run@1` in session `implement-{name}`. The coordinator SHALL supply its parsed `--publish` value and allowed values `yes`, `no`, and `draft`. The source order SHALL be the flag, the valid recorded answer of that run, the effective `pr.publishAfterRun` value when it reads `yes` or `no`, and then the question; `ask`, an absent, invalid, or unavailable setting SHALL leave the question pending. Settings SHALL be read once only when needed, returning each resolved value with its source, printing warnings verbatim once per read, and retaining differing-flag replacement notices for Close.
+The `/sai-build` coordinator SHALL resolve the publication answer once through the shared read-only Implement inspection after the accepted entry verdict and ownership check, and before the implement segment is loaded. The ownership conflict SHALL still precede the answers and SHALL defer resolution; state discarded with the user's approval SHALL supply no recorded answer, and the resolver SHALL run again on the fresh new state. Only a valid same-run `retry` SHALL reuse the recorded `publication` field of `implement-run@1` in session `implement-{name}`. The coordinator SHALL supply its parsed `--publish` value and allowed values `yes`, `no`, and `draft`. The source order SHALL be the flag, the valid recorded answer of that run, the effective `pr.publishAfterRun` value when it reads `yes` or `no`, and then the question; `ask`, an absent, invalid, or unavailable setting SHALL leave the question pending. Settings SHALL be read once only when needed, returning each resolved value with its source, printing warnings verbatim once per read, and retaining differing-flag replacement notices for Close: after `build-open` succeeds Build SHALL write them once to a file in its build directory, and every closing outcome (completed, stopped on the final verification, segment 1 failed, stopped, or blocked) SHALL print one `Answers:` line listing each replacement as `field: previous → new (flag)` before the stage reports, and nothing when there is none.
 
 The question SHALL be part of Build's single answer round, publication first, with the target context from one `to-pr.js authorization-target` lookup held through the reply. It SHALL name the change, the branch and remote, the destination repository and base when resolved, or the reason it cannot be resolved, and offer `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`); cancellation rules are those of the Build answer round. Without a native picker but with interactive chat, Build SHALL present the question in its plain-text fallback. On a detached or unreadable HEAD it SHALL ask nothing, record no answer, and report the cause. The answer SHALL authorize only the non-force push and creation or update of the request in the selected state for the authorized target.
 
@@ -172,18 +172,23 @@ A skipped or failed publication SHALL be reported with its reason and SHALL NOT 
 - **WHEN** the content update succeeds but marking the draft request ready fails
 - **THEN** the report says the request stays a draft and why, and the build still ends completed
 
-### Requirement: Build request lists the open stage disagreements
+### Requirement: Build request lists the open stage disagreements and Implement's pending findings
 
-When the build writes the request description (a new request, or an open request it updates or marks ready), the description SHALL carry a `## Pending findings` section, headed in the resolved request language and placed right before `## Out of Scope / Follow-ups`, that lists with identifier, title, and reason the disagreements that the expert and review stages left open after their last round.
+When the build writes the request description (a new request, or an open request it updates or marks ready), the description SHALL carry a `## Pending findings` section, headed in the resolved request language and placed right before `## Out of Scope / Follow-ups`, that lists with identifier, title, and reason the disagreements that the expert and review stages left open after their last round, the step-review findings of segment 1 that survived their third fix round, and the audit findings segment 1 left open with a deviation. Under `/sai-build`, segment 1's Close SHALL write those findings with their reasons to the build directory before it removes its run directory, so they survive a compaction and reach the publication. Excluded findings SHALL stay empty for `/sai-build`.
 
 #### Scenario: Ready request lists pending findings
 
 - **WHEN** a completed build holds the answer `yes`, the expert stage left one disagreement open after its last round, and the review stage left another one open
 - **THEN** the published request is ready for review and its description has a `## Pending findings` section that lists both disagreements as pending, each with identifier, title, and reason
 
+#### Scenario: A step-review finding left after its fix rounds is pending
+
+- **WHEN** a completed build holds the answer `yes` and segment 1 left one step-review finding open after its third fix round
+- **THEN** the request's `## Pending findings` section lists it with its identifier, title, and reason, even after a compaction removed segment 1's run directory
+
 ### Requirement: Build request omits the section without open disagreements
 
-With no disagreement left open by the expert and review stages, the build request description SHALL have no `## Pending findings` section. The request SHALL stay ready for review whether or not the section is present.
+With no disagreement left open by the expert and review stages and no pending finding of segment 1, the build request description SHALL have no `## Pending findings` section. The request SHALL stay ready for review whether or not the section is present.
 
 #### Scenario: Build with no unresolved finding adds no section
 
