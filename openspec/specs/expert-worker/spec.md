@@ -44,16 +44,16 @@ The explore checkpoint SHALL take over every change document of the crystallized
 
 ### Requirement: All-or-nothing verification of kept corrections
 
-The coordinator SHALL re-run the checks and tests the command names over the kept corrections, and when one fails it SHALL revert every worker change from the before-snapshot so that the product equals its state before the checkpoint.
+The run SHALL establish, from the producer's delivered proof or an independent rerun where that proof cannot establish it, whether the checks and tests the command names pass over the kept corrections. When one fails, the checkpoint SHALL revert every worker change so that the product equals its state before the checkpoint; where the command reverts by editing, the worker undoes its own changes and the result is verified again before any commit.
 
 #### Scenario: Kept correction fails a test
 
 - **WHEN** a kept correction fails a check or a test
-- **THEN** the coordinator SHALL revert every worker change and state in one line which check or test failed.
+- **THEN** the run reverts every worker change and states in one line which check or test failed
 
 ### Requirement: Checkpoint positions in the three commands
 
-`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run it inside the design segment after that segment's review rounds and before its two commits; and `/sai-build` SHALL run its expert stage after segment 1 completed and its review stage after the expert stage, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
+`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run its expert pass in the plan stage after both segments completed, after its conditional temporary checkpoint and before the final local commit, with the contrast, the reconciliation, and the final verification of `plan-whole-plan-expert`; and `/sai-build` SHALL run its expert stage after segment 1 completed and its review stage after the expert stage, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
 
 #### Scenario: Build checkpoint placement
 
@@ -80,7 +80,7 @@ When the product is, or contains, text an agent will read, the expert agent SHAL
 
 ### Requirement: Closing report of the checkpoint
 
-Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a pass with no findings SHALL be reported as `Expert agent: no findings.` with no findings list, no reconciliation question, no summary line, and no commit.
+Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a pass with no findings SHALL be reported as `Expert agent: no findings.` with no findings list, no contrast, no reconciliation question, no summary line, and no commit.
 
 #### Scenario: Expert report missing or failed
 

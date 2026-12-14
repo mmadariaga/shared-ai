@@ -48,3 +48,18 @@ test('the help names the reset of segment-start', () => {
   const help = machine.help || machine.HELP || {};
   assert.match(JSON.stringify(help), /no longer completed, and expert_checkpoint is cleared/);
 });
+
+test('only completed Spec unlocks Design, and an unstarted segment cannot complete', () => {
+  const { state } = run(start, begin('spec'));
+  assert.equal(machine.transition(state, begin('design')).rejected, 'spec must complete before design starts');
+  assert.equal(machine.transition(state, done('design')).rejected, 'segment was not started');
+  const design = run(start, begin('spec'), done('spec'), begin('design'), done('spec'), done('design'));
+  assert.deepEqual(design.state.completed, ['spec', 'design']);
+});
+
+test('closing on an unanswered escalation preserves the active segment for the answer', () => {
+  const { state } = run(start, begin('spec'), done('spec'), begin('design'),
+    { kind: 'escalate', obstacle: 'plan-tests' }, { kind: 'close', outcome: 'escalated' },
+    { kind: 'answer', obstacle: 'plan-tests', choice: 'continue' }, done('design'));
+  assert.deepEqual(state.completed, ['spec', 'design']);
+});

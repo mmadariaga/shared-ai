@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 249.1k; with every on-demand file: 324.9k. |
+| Size | Always loaded: 248.5k; with every on-demand file: 324.3k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -73,7 +73,7 @@ A rerun that reuses `review.md` marks each audit whose triage value is `Yes` as
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 61.3k; with every on-demand file: 61.3k.
+**Prompts:** Always loaded: 61.6k; with every on-demand file: 61.6k.
 
 ```mermaid
 sequenceDiagram
@@ -82,7 +82,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant RV as sai-4-review-worker<br/>review/worker.md (5.9k)
         participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.4k)<br/>performance/worker.md (1.5k)<br/>accessibility/worker.md (2.1k)
-        participant X as expert agenter<br/>expert/worker.md (9.2k)
+        participant X as expert agenter<br/>expert/worker.md (9.6k)
         participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (2.6k)
     end
     U->>C: /sai-deep-review <name> [options]
@@ -135,12 +135,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 249.1k; with every on-demand file: 324.9k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 248.5k; with every on-demand file: 324.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 11 conditional, 5 skills, 0 unresolved, 324.8k chars
+graph: 1 entries, 37 nodes, 11 conditional, 5 skills, 0 unresolved, 324.1k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (38.6k)
@@ -153,13 +153,13 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/finding-state.md  (3.5k)
     sai/policies/stage-machine-steps.md  (3.6k)
       sai/policies/stage-machine.md  (5.9k)
-    sai/policies/worker-report-transport.md  (11.7k)
+    sai/policies/worker-report-transport.md  (11.8k)
       ? sai/policies/worker-report-author.md  (2.6k)
       ? sai/policies/worker-report-receiver.md  (18.9k)
       ? sai/policies/worker-report-budget.md  (5.2k)
-    sai/policies/expert.md  (10.5k)
+    sai/policies/expert.md  (10.3k)
       sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
-        sai/policies/worker-lifecycle.md  (17.1k)
+        sai/policies/worker-lifecycle.md  (17.0k)
         ? sai/policies/opencode-dispatch.md  (6.7k)
     sai/commands/review/coordinator.md  (13.3k)
       sai/policies/obstacle-escalation.md  (6.4k)
@@ -174,8 +174,8 @@ commands/sai-deep-review.md  (1.0k)
         [skill] budget-executor
         [skill] budget-explorer
         sai/policies/test-execution.md  (15.3k)
-        sai/policies/incremental-review.md  (4.6k)
-        sai/policies/artifact-review-contract.md  (5.0k)
+        sai/policies/incremental-review.md  (4.4k)
+        sai/policies/artifact-review-contract.md  (4.8k)
         sai/orchestration/workers/bindings/green-worker.md  (2.6k)
         ? sai/orchestration/workers/bindings/red-worker.md  (2.6k)
         ? sai/policies/inherent-risk.md  (5.2k)
@@ -200,10 +200,10 @@ flowchart LR
         N9["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N12["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
-        N16["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N12["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
+        N16["policies/expert.md (10.3k)<br/>expert checkpoint"]
         N17["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
-        N18["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N20["🔗 commands/review/coordinator.md (13.3k)<br/>review segment"]
         N21["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N22["commands/review/options.md (0.8k)<br/>review scope options"]
@@ -216,8 +216,8 @@ flowchart LR
         N30["🔗 budget-executor skill"]
         N31["🔗 budget-explorer skill"]
         N32["policies/test-execution.md (15.3k)<br/>choose, run, classify tests"]
-        N33["policies/incremental-review.md (4.6k)<br/>review passes and deltas"]
-        N34["policies/artifact-review-contract.md (5.0k)<br/>finding shape"]
+        N33["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
+        N34["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
         N35["🔗 orchestration/workers/bindings/green-worker.md (2.6k)<br/>binding: creates sai-3-green-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]

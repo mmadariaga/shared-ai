@@ -28,6 +28,20 @@ Defines `sai-2-red-worker`, the dedicated plan RED agent that writes, once for t
 - **WHEN** a plan RED report carries a `plan_tests` entry whose `tests` list is empty
 - **THEN** `worker-report-validator.js` rejects the report
 
+### Requirement: The plan RED delivers its own test evidence
+
+The plan RED SHALL run the commands its proof rests on and SHALL deliver their evidence bound to its accepted report: the test command it ran, each test's outcome with an assertion failure rather than a compile, import, or fixture error, the regression guards it declared, and its scenario coverage result. Design SHALL verify that evidence against the report and the project root and SHALL run a check itself only when the evidence cannot establish it. The plan RED SHALL be disposed at a successful design segment close, and a replacement SHALL follow `sai/policies/worker-lifecycle.md`.
+
+#### Scenario: RED proves its own expected failures
+
+- **WHEN** the plan RED completes its brief
+- **THEN** its accepted report carries the command, outcome, and evidence of each plan test, and Design verifies them without rerunning what the evidence establishes
+
+#### Scenario: an unproven claim is rerun
+
+- **WHEN** a plan RED report claims a failing test without evidence bound to the current test inputs
+- **THEN** Design runs that check before accepting the report
+
 ### Requirement: The plan RED writes only tests, fixtures, and stubs
 
 The plan RED SHALL write only new test files for the plan and the fixtures and helpers they need, the interface stubs that the tests import, only at the paths of the `path :: signature` entries of `design.md` `## Target State` (in their production files, with the declared signature, returning a null, empty, or wrong value with no logic that could satisfy an assertion), and existing tests inside this bound: an existing test MAY be modified only when it uses a symbol whose signature `design.md` changes or removes, or when it asserts a scenario that the change's specs MODIFY or REMOVE. It SHALL report each modified existing test in `modified_tests` with its path and a reason that names the signature or the scenario. An existing test outside the bound SHALL stay untouched, and a test that breaks for another reason SHALL be named in `notes`, never edited. The plan RED SHALL NOT write production logic, `design.md`, `tasks.md`, `proposal.md`, or `specs/`, and SHALL NOT skip, disable, or mark a test expected-to-fail. It SHALL write the tests from the specs and `design.md` `## Target State`, never from what it expects the code to do.

@@ -5,28 +5,17 @@ then report the `validation` step.
 
 1. Run verification (`steps/common.md` § Verification) and correct every
    failure.
-2. Run the cited-path gate.
+2. Produce Spec proof per Plan validation, fixing any failed cited path using
+   the tool's basename candidates as suggestions, never as rewrites.
 3. Compose the decision summary and the warnings (§ Completion).
-
-## Cited-path gate
-
-Fetch `@sai/policies/tool-resolution.md`, resolve `check-cited-paths.js` by it,
-and run `node <tool> sai-1 <change-name> --cwd <project-root>`. A non-zero exit
-blocks: fix every cited evidence path in `proposal.md` and `specs/**` (the
-tool's basename candidates are suggestions; it never rewrites artifacts) and
-re-run until it passes.
-
-When no candidate exists, continue without the gate and add the line
-`Cited-path gate skipped: check-cited-paths.js not found` to the decision
-summary. This gate is the one exception to the policy's stop rule.
 
 ## Completion
 
 Hold two things for your report, which the coordinator reads: the decision
 summary as its `summary`, and every Rule #1 and Rule #2 warning as an ordered
 `warnings` entry (`spec_assertion`, `other_side`, `disagreement`; an empty list
-when there are none). The coordinator prints every warning after the summary in
-the form below, and the user decides which side is stale.
+when there are none). Plan carries each warning into its closing report; the
+user decides which side is stale.
 
 ```text
 ⚠ Consistency warning — not auto-resolved; you decide which side is stale.

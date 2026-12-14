@@ -108,6 +108,13 @@ const records = (...keys) => ({ kind: 'records', keys });
 const oneOf = (...values) => ({ kind: 'enum', values });
 const PLAN_TESTS = { kind: 'plan-tests' };
 const FINDINGS = { kind: 'findings' };
+const RECEIPTS = { kind: 'receipts' };
+
+/** The closed verification receipt of a Plan producer: the identity of one signed proof record. */
+const RECEIPT_KEYS = Object.freeze(['check', 'key_fingerprint', 'binding', 'output_digest', 'outcome', 'exit_code']);
+const RECEIPT_OUTCOMES = Object.freeze(['passed', 'nonzero']);
+const RECEIPT_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const RECEIPT_HEX = /^[0-9a-f]{64}$/;
 
 /** The closed severity set and finding keys of the expert report. */
 const FINDING_SEVERITIES = Object.freeze(['High', 'Medium', 'Low']);
@@ -132,6 +139,8 @@ const PLAN_FIELDS = {
   step_ids: { type: STRING_LIST, required: ['completed'] },
   warnings: { type: records('spec_assertion', 'other_side', 'disagreement'), required: ['completed'] },
   notes: { type: STRING, required: ['completed'] },
+  // The Plan producer's proof pointers: one per approved check it ran, each matching the signed record.
+  verification_receipts: { type: RECEIPTS, only: ['completed'] },
 };
 const SPEC_FIELDS = {
   ...PLAN_FIELDS,
@@ -150,6 +159,7 @@ const COMMAND_FIELDS = Object.freeze({
     // The plan RED's per-step test facts and the existing tests it modified (ADR 0227a write-back).
     plan_tests: { type: PLAN_TESTS, only: ['completed'] },
     modified_tests: { type: records('path', 'reason'), only: ['completed'] },
+    verification_receipts: { type: RECEIPTS, only: ['completed'] },
   },
   review: {
     review_path: { type: STRING, required: ['completed'] },
@@ -190,6 +200,11 @@ const COMMAND_FIELDS = Object.freeze({
     // corrected change documents of document mode, each with its hash and name.
     findings: { type: FINDINGS, required: ['completed'] },
     corrected_documents: { type: records('path', 'sha256', 'change_name'), only: ['completed'] },
+    verification_receipts: { type: RECEIPTS, only: ['completed'] },
+    // The expert's revised test facts, in the implement worker's own shapes, so a
+    // deterministic write-back reads them from the same closed fields.
+    plan_tests: { type: PLAN_TESTS, only: ['completed'], pair: 'modified_tests' },
+    modified_tests: { type: records('path', 'reason'), only: ['completed'], pair: 'plan_tests' },
   },
   'build-review': {
     // The review worker of the /sai-build review stage, in patch mode: each patch
@@ -313,6 +328,28 @@ function checkType(name, value, type) {
       }
       return null;
     }
+    case 'receipts': {
+      // The closed verification receipt list of a Plan producer: the exact identity fields of
+      // one signed proof record. It is a pointer, never an inline proof of execution.
+      if (!Array.isArray(value)) return `${name} must be an array, got ${describe(value)}`;
+      for (const [index, item] of value.entries()) {
+        const at = `${name}[${index}]`;
+        if (!isRecord(item)) return `${at} must be an object`;
+        const extra = Object.keys(item).find(key => !RECEIPT_KEYS.includes(key));
+        if (extra) return `${at} has the unknown key ${extra}`;
+        const missing = RECEIPT_KEYS.find(key => !(key in item));
+        if (missing) return `${at}.${missing} is missing`;
+        if (typeof item.check !== 'string' || !RECEIPT_ID.test(item.check)) return `${at}.check must be an approved check id`;
+        for (const key of ['key_fingerprint', 'binding', 'output_digest']) {
+          if (typeof item[key] !== 'string' || !RECEIPT_HEX.test(item[key])) return `${at}.${key} must be 64 lowercase hex characters`;
+        }
+        if (!RECEIPT_OUTCOMES.includes(item.outcome)) {
+          return `${at}.outcome must be one of [${RECEIPT_OUTCOMES.join(', ')}], got "${item.outcome}"`;
+        }
+        if (!Number.isInteger(item.exit_code) || item.exit_code < 0) return `${at}.exit_code must be a non-negative integer`;
+      }
+      return null;
+    }
     case 'findings': {
       // The closed artifact review finding list: five required string fields and,
       // in mutations mode, the working-tree paths the correction changed.
@@ -425,8 +462,30 @@ function validateTerminal(payload, options = {}) {
       errors.push(`${key} is missing (required for post-resolution failed)`);
     }
   }
+  // An optional pair arrives whole or not at all: one member alone states half a fact.
+  for (const [key, spec] of Object.entries(fields || {})) {
+    if (status !== 'completed' || !spec.pair || !(key in payload)) continue;
+    if (!(spec.pair in payload)) errors.push(`${spec.pair} is missing (required with ${key})`);
+  }
 
   return errors;
+}
+
+/**
+ * The test commands a completed report declares, in order: `test_command` and then
+ * each `plan_tests[].test_command`. Call it on a payload the validator accepted: it
+ * reads those two closed fields and repairs nothing, so a caller comparing a
+ * report with an approved check plan never parses prose. A report that declares
+ * none answers an empty list.
+ */
+function declaredTestCommands(payload) {
+  if (!isRecord(payload)) return [];
+  const commands = [];
+  if (typeof payload.test_command === 'string') commands.push(payload.test_command);
+  for (const item of Array.isArray(payload.plan_tests) ? payload.plan_tests : []) {
+    if (isRecord(item) && typeof item.test_command === 'string') commands.push(item.test_command);
+  }
+  return commands;
 }
 
 /**
@@ -582,7 +641,19 @@ function validateFile(dir, reference, kind, options = {}) {
 const VALIDATE = 'node sai/tools/worker-report-validator.js validate';
 const TERMINAL_EXAMPLE_FIELDS = {
   spec: { step_ids: ['spec-intake'], warnings: [], notes: 'None.', research_files: [] },
-  design: { step_ids: ['design-intake'], warnings: [], notes: 'None.' },
+  design: {
+    step_ids: ['design-intake'],
+    warnings: [],
+    notes: 'None.',
+    verification_receipts: [{
+      check: 'unit-tests',
+      key_fingerprint: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      binding: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      output_digest: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      outcome: 'passed',
+      exit_code: 0,
+    }],
+  },
   implement: { test_command: 'node --test test/banner.test.js', notes: 'None.' },
   review: { review_path: 'review.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 }, recommended_audits: 'None.' },
   security: { report_path: 'security.md', counts: { critical: 0, high: 0, medium: 0, low: 0 } },
@@ -593,7 +664,11 @@ const TERMINAL_EXAMPLE_FIELDS = {
   backfill: { resolved_change_name: 'greeting-banner' },
   merge: { applicability: 'not-applicable' },
   'direct-build': { resolved_change_name: 'greeting-banner' },
-  expert: { findings: [] },
+  expert: {
+    findings: [],
+    plan_tests: [{ step: 1, test_command: 'node --test test/example.test.js', tests: [{ path: 'test/example.test.js', name: 'passes' }] }],
+    modified_tests: [],
+  },
   'build-review': { patches: [] },
 };
 const VALIDATE_CONTENT = [
@@ -768,6 +843,7 @@ module.exports = {
   validatePayload,
   validateTerminal,
   validateProgress,
+  declaredTestCommands,
   generateReceivedAt,
   usage,
   USAGE,
@@ -776,5 +852,6 @@ module.exports = {
   VALID_KINDS,
   COMMAND_OUTCOMES,
   COMMAND_FIELDS,
+  TERMINAL_EXAMPLE_FIELDS,
   RECEIVED_AT_PATTERN,
 };

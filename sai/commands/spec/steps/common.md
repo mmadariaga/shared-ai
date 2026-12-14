@@ -75,7 +75,7 @@ existing artifact. Correct every failure before the step completes.
 - `proposal.md` exists and is non-empty.
 - At least one non-empty `specs/**/*.md` exists. The one exception is a change
   whose `.openspec.yaml` sets `skip_specs: true`: it has no spec, `specs/` holds
-  no file, `openspec validate` passes, and Rule #1 and Rule #2 have nothing to
+  no file, and Rule #1 and Rule #2 have nothing to
   check.
 - Every requirement has at least one valid scenario.
 - This invocation writes only within the write surface of `worker.md`. Pre-existing

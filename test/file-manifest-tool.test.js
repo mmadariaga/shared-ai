@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const TOOL = path.join(REPO_ROOT, 'sai', 'tools', 'file-manifest.js');
-const { fold, extractEntries } = require(TOOL);
+const { fold, extractEntries, parseWritebackReport } = require(TOOL);
 
 function foldText(entriesBySteps) {
   const tasks = Object.entries(entriesBySteps)
@@ -408,6 +408,30 @@ test('writeback refuses a report that omits a step with tests, names a step with
       assert.equal(r.payload.status, 'error');
       assert.equal(fs.readFileSync(tasksFile, 'utf8'), original, 'nothing is written');
     }
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('expert writeback applies revised tests and the prior RED report restores the accepted test facts on a revert', () => {
+  const { root } = project(NEW_TASKS, DESIGN_WITH);
+  try {
+    const tasks = path.join(root, 'openspec', 'changes', 'c', 'tasks.md');
+    const red = writeReport(root, RED_REPORT);
+    assert.equal(writeback(root, red).status, 0);
+    const original = fs.readFileSync(tasks, 'utf8');
+    const { plan_tests, modified_tests } = parseWritebackReport(RED_REPORT);
+    const step = plan_tests.find(item => item.step === 3);
+    step.test_command = 'node --test test/revised-b.test.js';
+    step.tests[0].path = 'test/revised-b.test.js';
+    const expert = path.join(root, 'expert-report.json');
+    fs.writeFileSync(expert, JSON.stringify({
+      status: 'completed', summary: 'The beta test is moved.', findings: [],
+      changed_files: ['test/revised-b.test.js'], plan_tests, modified_tests,
+    }));
+    assert.equal(writeback(root, expert).status, 1, 'an expert report needs the expert role');
+    assert.equal(writeback(root, expert, '--report-command', 'expert').status, 0);
+    assert.match(fs.readFileSync(tasks, 'utf8'), /node --test test\/revised-b\.test\.js/);
+    assert.equal(writeback(root, red).status, 0);
+    assert.equal(fs.readFileSync(tasks, 'utf8'), original);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

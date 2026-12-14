@@ -209,7 +209,7 @@ Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.6k chars
+graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 173.5k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (19.6k)
@@ -219,7 +219,7 @@ commands/sai-archive.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/worker-report-transport.md  (11.7k)
+    sai/policies/worker-report-transport.md  (11.8k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/worker-report-author.md  (2.6k)
@@ -236,7 +236,7 @@ commands/sai-archive.md  (0.6k)
     sai/policies/chat-language.md  (3.0k)
     sai/policies/change-picker.md  (4.6k)
     sai/orchestration/workers/bindings/archive-worker.md  (2.6k)
-      sai/policies/worker-lifecycle.md  (17.1k)
+      sai/policies/worker-lifecycle.md  (17.0k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-results.md  (3.0k)
     ? sai/orchestration/workers/bindings/backfill-worker.md  (2.6k)
@@ -256,7 +256,7 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/worker-report-transport.md (11.7k)<br/>report file + hash transport"]
+        N9["policies/worker-report-transport.md (11.8k)<br/>report file + hash transport"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N16["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
@@ -267,7 +267,7 @@ flowchart LR
         N23["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
         N24["policies/change-picker.md (4.6k)<br/>resolve the change name"]
         N25["🔗 orchestration/workers/bindings/archive-worker.md (2.6k)<br/>binding: creates sai-archive-worker"]
-        N26["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N26["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

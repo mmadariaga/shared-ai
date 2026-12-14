@@ -38,7 +38,7 @@ modified_tests:
 
 - `test_command` in your report names the command that runs only one step's tests, as it does for every RED worker: repeat the command of the first `plan_tests` entry. Each `plan_tests` entry carries the command that runs only its own step's tests. A deterministic tool writes `**Tests**`, `**Test Command**`, and the guard marks of each step into `tasks.md` from this report, so the report is the only place where they are recorded: list every test and every step that lists `**Scenarios**`.
 
-You may run each step's test command to check your own work. The coordinator's run is the verdict.
+Fetch? `@sai/commands/plan/validation.md` before reporting completed work. Run the RED commands and coverage, and include the proof per that card. The coordinator verifies the evidence, including the distinction between assertion failure and an invalid test run.
 
 ## Needs input
 

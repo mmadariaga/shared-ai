@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 130.7k; with every on-demand file: 140.4k. |
+| Size | Always loaded: 124.1k; with every on-demand file: 138.2k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -18,30 +18,29 @@ and makes no commit or review round of its own.
 
 ## Flow
 
-**Prompts:** Always loaded: 19.4k; with every on-demand file: 19.4k.
+**Prompts:** Always loaded: 15.4k; with every on-demand file: 15.4k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (14.2k) › § Start"]
+    subgraph ST["design/coordinator.md (10.3k) › § Start"]
         S3{"1. proposal.md + specs/<br/>(or skip_specs)?"}
         S3 -->|no| STOP["Cannot start … (end)"]
         S3 -->|yes| S4[("2. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
-        S4 --> S5["3. Record the dirty baseline (once per run)"]
     end
-    S5 --> P1
+    S4 --> P1
     subgraph PH1["§ The segment › § Phase 1: the design"]
         P1["🔗 Binding design-worker.md (2.6k)<br/>sai-2-design-worker (brief: research pointers)"]
         P1 --> CYC[["🔗 plan segment cycle"]]
         CYC --> SD{"¶ Spec defects<br/>amend proposal/specs in place?"}
         SD --> DONE1["design.md + tasks.md"]
     end
-    DONE1 --> MC1>"¶ Mechanical checks on the last step of phase 1"]
+    DONE1 --> MC1>"Verify Design proof on the last step of phase 1"]
     MC1 --> SC{"Any tasks.md step lists<br/>**Scenarios**?"}
     SC -->|no| MC
     SC -->|yes| P2
     subgraph PH2["§ Phase 2: the plan tests"]
         P2["🔗 Binding design-red-worker.md (2.6k)<br/>sai-2-red-worker · reset red-steps@1"]
-        P2 --> ACC>"¶ Acceptance (E3)<br/>run each step's tests: red by assertion?"]
+        P2 --> ACC>"¶ Acceptance (E3)<br/>verify RED evidence: assertion or guard?"]
         ACC --> MOD{"¶ Modified tests (E5)<br/>reason names a changed signature<br/>or MODIFIED/REMOVED scenario?"}
         MOD --> COV>"¶ Scenario coverage (E6)<br/>scenario-coverage.js change"]
         COV --> WB>"¶ Write-back<br/>file-manifest.js writeback"]
@@ -49,16 +48,20 @@ flowchart TD
     end
     WB --> MC
     subgraph CK["§ Mechanical checks and review criteria"]
-        MC>"¶ Mechanical checks<br/>openspec validate · check-delta-headers ·<br/>check-cited-paths sai-2 · …"]
+        MC{"¶ Integrated validation<br/>expert=no?"}
+        MC -->|yes| FV["🔗 sai-2-design-worker<br/>final proof on integrated tree"]
+        FV -->|failure| STOP
     end
-    MC --> CL["§ Close<br/>design summary, plan tests per step,<br/>modified tests, closure-criterion steps"]
+    MC -->|no| CL["§ Close<br/>return evidence and notices to Plan"]
+    FV -->|verified| CL
     CL --> DONE[("segment-done design<br/>Plan keeps the session open")]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class P1,P2,ACC,COV,MC,MC1 subagent
+    class P1,P2,FV subagent
 ```
 
-Both workers stay alive until the plan stage of the coordinator closes: the
-expert's feedback goes to the design worker.
+Plan RED is disposed on successful Design close. With `no`, Design is also
+disposed after final proof; otherwise it stays for expert feedback and
+verification-related questions.
 
 > **Links:** [plan segment cycle](plan-cycle.md) · [`/sai-plan`](../commands/sai-plan.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
@@ -67,13 +70,13 @@ expert's feedback goes to the design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 130.7k; with every on-demand file: 140.4k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 124.1k; with every on-demand file: 138.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 2 conditional, 3 skills, 0 unresolved, 140.4k chars
-sai/commands/design/coordinator.md  (14.2k)
+graph: 1 entries, 17 nodes, 3 conditional, 3 skills, 0 unresolved, 138.2k chars
+sai/commands/design/coordinator.md  (10.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -84,11 +87,12 @@ sai/commands/design/coordinator.md  (14.2k)
   sai/policies/cache-warming.md  (24.8k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/commands/plan/cycle.md  (17.0k)
+  sai/commands/plan/cycle.md  (14.4k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/commands/plan/validation.md  (4.4k)
   sai/orchestration/workers/bindings/design-worker.md  (2.6k)
-    sai/policies/worker-lifecycle.md  (17.1k)
+    sai/policies/worker-lifecycle.md  (17.0k)
     ? sai/policies/opencode-dispatch.md  (6.7k)
   sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
   ? sai/policies/tool-results.md  (3.0k)
@@ -96,7 +100,7 @@ sai/commands/design/coordinator.md  (14.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (14.2k)<br/>design segment"]
+    N0["commands/design/coordinator.md (10.3k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -108,16 +112,17 @@ flowchart LR
         N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["🔗 commands/plan/cycle.md (17.0k)<br/>segment cycle"]
+        N11["🔗 commands/plan/cycle.md (14.4k)<br/>segment cycle"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N14["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
-        N15["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
-        N17["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
+        N15["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
+        N16["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
+        N18["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N16["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
-        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N14["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
+        N17["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2
@@ -132,13 +137,14 @@ flowchart LR
     N0 --> N11
     N11 --> N12
     N11 --> N13
-    N0 --> N14
-    N14 --> N15
-    N14 -.->|"route query answers opencode"| N16
-    N0 --> N17
-    N0 -.->|"before reading a tool result"| N18
+    N11 -.->|"prepare or accept Plan proof"| N14
+    N0 --> N15
+    N15 --> N16
+    N15 -.->|"route query answers opencode"| N17
+    N0 --> N18
+    N0 -.->|"before reading a tool result"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N16,N18 lazy
+    class N14,N17,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

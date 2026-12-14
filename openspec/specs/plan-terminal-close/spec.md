@@ -1,20 +1,25 @@
 # plan-terminal-close Specification
 
 ## Purpose
-TBD - created by archiving change expand-plan-unattended-terminal-handoff. Update Purpose after archive.
+Close a successful `/sai-plan` run with one bare recommendation to run `/sai-build` in a new chat, and with no Build-specific setting read.
 
 ## Requirements
 
-### Requirement: Build hint falls back to the project setting
+### Requirement: Build hint names the command alone
 
-Without a build hint override, the plan coordinator SHALL read `pr.publishAfterRun`: `no` SHALL give `--publish no`, and `yes`, `ask`, an absent key, an invalid value, and an unreadable setting SHALL give the bare `--publish` as a recommendation. It SHALL print the only build hint, and a failed or stopped run SHALL print none.
+The plan coordinator SHALL end a completed run with the literal ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name}` in a new chat when ready.`` It SHALL read no Build setting, derive no Build flag, and print no `--publish` value in that line. It SHALL print the hint only for a successful plan, SHALL never run `/sai-build`, and SHALL never take Build's publication authorization from the plan's own answer. A failed, stopped, or unanswered run SHALL print no hint.
 
-#### Scenario: No setting gives the bare recommendation
+#### Scenario: A completed plan prints the bare recommendation
 
-- **WHEN** a plan completes with an absent `pr.publishAfterRun`
-- **THEN** the build hint names `/sai-build {name} --publish`
+- **WHEN** a plan completes and the project has no `pr.publishAfterRun` setting
+- **THEN** the closing line names `/sai-build {name}` with no flag, and no Build setting is read
 
-#### Scenario: A no setting gives --publish no
+#### Scenario: A setting changes nothing
 
-- **WHEN** a plan completes with `pr.publishAfterRun` read as `no`
-- **THEN** the build hint names `/sai-build {name} --publish no`
+- **WHEN** a plan completes in a project whose `pr.publishAfterRun` is `no`
+- **THEN** the closing line still names only `/sai-build {name}`
+
+#### Scenario: A failed run prints no hint
+
+- **WHEN** a plan run fails, is stopped, or ends on an unanswered escalation
+- **THEN** no Build hint is printed and Build is not dispatched

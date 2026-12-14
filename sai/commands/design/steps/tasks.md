@@ -102,6 +102,6 @@ The section is mandatory and must contain real content derived from research, no
 
 ## Cited-path existence gate (blocking)
 
-After `tasks.md` is fully written and the manifest fold exits 0, and before reporting the `tasks` step, Fetch `@sai/policies/tool-resolution.md` and resolve `check-cited-paths.js` through the fetch tool as it states. Run `node <tool> sai-2 <change-name> --cwd <project-root>`. A non-zero exit is blocking: `A` paths may stay absent, but every `M`/`D`/`R` path in the `**Files Affected**` entries of `tasks.md` must exist — fix the plan entries (using the tool's basename candidates as suggestions only — the tool never rewrites artifacts) and re-run until it passes. This gate is read-only and performs no auto-fix.
+After the manifest fold and before reporting `tasks`, produce Design proof per Plan validation. For cited paths, `A` paths may stay absent; correct invalid `M`/`D`/`R` paths, using basename candidates as suggestions only.
 
 When no candidate exists, name the tried candidates and proceed without this check. This is an explicit optional-gate exception to the tool-resolution policy's default stop rule; it does not authorize a prose replacement for the checker.

@@ -65,7 +65,7 @@ The import SHALL refuse without writing any repository file, without changing an
 
 ### Requirement: The composed document enters the existing plan path
 
-After a successful import, `/sai-plan` SHALL continue with the `change_name`, `document_file`, and `hash` that `issue-import.js plan --reference <url>` returns, as if it had received `--document-file` and `--document-hash` for the composed document, carrying the imported issue URL as the document's `Backlog origin:` line; when the issue already names a different origin, the existing origin SHALL be kept and a warning shown. The composed document SHALL be the only write of the import, and it SHALL go to a transfer directory outside the repository that the tool opens, removes on every outcome other than `composed`, and that `/sai-plan` closes once the run no longer needs the document.
+After a successful import, `/sai-plan` SHALL continue with the `change_name`, `document_file`, and `hash` that `issue-import.js plan --reference <url>` returns, as if it had received `--document-file` and `--document-hash` for the composed document, carrying the imported issue URL as the document's `Backlog origin:` line; when the issue already names a different origin, the existing origin SHALL be kept and a warning shown. The composed document SHALL be the only write of the import, and it SHALL go to a transfer directory outside the repository that the tool opens, removes on every outcome other than `composed`, and that `/sai-plan` releases once the last consumer of the document has finished, including when the run ends before it opens. Only a directory the import reports as its own SHALL be released, and a document reference the user or another command supplied SHALL never be removed. A run that opened no session SHALL release only that import and SHALL never close a session it did not open.
 
 #### Scenario: Ready issue planned
 
@@ -108,7 +108,7 @@ Plan SHALL use single-issue `inspect-assignment` and ask one contextual yes/no a
 #### Scenario: A created branch becomes the plan base
 
 - **WHEN** a fresh URL run answers `yes` to the branch question and the branch is created
-- **THEN** the run's recorded base is the verified SHA returned by branch creation, and the plan stage's final squash resets to it
+- **THEN** the run's recorded base is the verified SHA returned by branch creation, and the plan stage consolidates its plan commits against that recorded base with no reset onto another commit
 
 #### Scenario: Assignees change before the assignment runs
 

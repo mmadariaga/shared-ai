@@ -103,7 +103,7 @@ Every git call of plan publication SHALL run through the shared asynchronous pro
 
 ### Requirement: Plan publication lists only the current plan documents
 
-`sai/tools/plan-publication.js` SHALL list as plan documents `proposal.md`, `design.md`, `tasks.md`, and `.openspec.yaml`, plus the change's specifications, and SHALL NOT list `interfaces.md` or `change-overview.md`. The code commits of the design segment (stubs and plan tests) SHALL reach the draft pull request through the existing whole-branch `to-pr.js push`, with no publication change for them.
+`sai/tools/plan-publication.js` SHALL list as plan documents `proposal.md`, `design.md`, `tasks.md`, and `.openspec.yaml`, plus the change's specifications, and SHALL NOT list `interfaces.md` or `change-overview.md`. The plan stage's commit of the stubs and plan tests SHALL reach the draft pull request through the existing whole-branch `to-pr.js push`, with no publication change for it.
 
 #### Scenario: Plan documents of a new plan
 
@@ -113,4 +113,4 @@ Every git call of plan publication SHALL run through the shared asynchronous pro
 #### Scenario: Plan tests reach the draft request
 
 - **WHEN** a `/sai-plan` run with a `yes` publication answer pushes the branch
-- **THEN** the design segment's test and stub commits are part of the pushed branch
+- **THEN** the plan stage's commit of the tests and stubs is part of the pushed branch

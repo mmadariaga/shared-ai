@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { privateChild } = require('./private-child.js');
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
@@ -10,22 +11,18 @@ function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).replace(/\r?\n$/, '');
 }
 
-// All directories opened by Plan are direct children of its harness root.
-// Check the boundary before statting the child or passing it to transfer.
-function privateChild(root, dir) {
-  if (!root || !path.isAbsolute(dir) || path.resolve(dir) !== dir || path.dirname(dir) !== root) {
-    throw new Error(`Recorded directory is outside the authorized SAI temp root: ${dir || '(missing path)'}`);
+// Only a fresh opening may clean up a pre-dispatch document rejection. Remove
+// the marker on recovery, so a failed opening cannot lend fresh authority to a
+// later invocation. Never follow a link at the marker path.
+function recordOpening(runDir, mode) {
+  const marker = path.join(runDir, 'opening.txt');
+  if (mode === 'fresh') {
+    fs.writeFileSync(marker, 'fresh\n', { flag: 'wx', mode: 0o600 });
+  } else {
+    try { fs.unlinkSync(marker); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
   }
-  let stat;
-  try { stat = fs.lstatSync(dir); } catch (error) {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  }
-  if (!stat.isDirectory() || stat.isSymbolicLink() ||
-      (process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o077)))) {
-    throw new Error(`Recorded directory is not a private SAI directory: ${dir}`);
-  }
-  return dir;
 }
 
 function openPlan({ name, harness, cwd, tempRoot, transfer, state, assertCurrent, emit }) {
@@ -42,7 +39,7 @@ function openPlan({ name, harness, cwd, tempRoot, transfer, state, assertCurrent
   }
 
   function openTransfer() {
-    const { dir } = transfer.open(harness);
+    const { dir } = transfer.open(harness, { planRunDir: runDir });
     opened.push(dir);
     return dir;
   }
@@ -67,10 +64,12 @@ function openPlan({ name, harness, cwd, tempRoot, transfer, state, assertCurrent
       if (!fs.lstatSync(base, { throwIfNoEntry: false })?.isFile() || !SHA.test(fs.readFileSync(base, 'utf8').trim())) {
         throw new Error(`Recorded Plan base is missing or invalid: ${base}`);
       }
+      assertCurrent();
+      recordOpening(runDir, mode);
 
       const report = run.report_dirs.at(-1);
       reportDir = report ? privateChild(root, report) : null;
-      if (reportDir) transfer.checkTransferDir(reportDir);
+      if (reportDir) transfer.assertPlanOwner(reportDir, runDir, { allowLegacy: true });
       if (!reportDir) {
         reportDir = openTransfer();
         send({ kind: 'record', ref: 'report-dir', path: reportDir });
@@ -80,7 +79,7 @@ function openPlan({ name, harness, cwd, tempRoot, transfer, state, assertCurrent
       try {
         researchDir = research ? privateChild(root, research) : null;
         if (researchDir === reportDir) throw new Error('the recorded research and report directories are the same');
-        if (researchDir) transfer.checkTransferDir(researchDir);
+        if (researchDir) transfer.assertPlanOwner(researchDir, runDir, { allowLegacy: true });
         else researchWarning = 'Research hand-over: the saved research directory is unavailable.';
       } catch (error) {
         researchDir = null;
@@ -116,6 +115,7 @@ function openPlan({ name, harness, cwd, tempRoot, transfer, state, assertCurrent
       if (!SHA.test(sha)) throw new Error('Git did not return a valid Plan base');
       fs.writeFileSync(path.join(runDir, 'base.txt'), `${sha}\n`, { flag: 'wx', mode: 0o600 });
       fs.writeFileSync(path.join(runDir, 'worktree.txt'), `${worktree}\n`, { flag: 'wx', mode: 0o600 });
+      recordOpening(runDir, mode);
     }
 
     assertCurrent();

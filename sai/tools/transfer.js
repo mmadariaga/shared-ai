@@ -118,7 +118,8 @@ const usageKit = require('./usage');
 const MARKER = '.sai-transfer';
 const LEDGER = '.sai-accepted';
 const RETIRED = '.sai-retired';
-const RESERVED = [MARKER, LEDGER, RETIRED];
+const PLAN_OWNER = '.sai-plan-owner';
+const RESERVED = [MARKER, LEDGER, RETIRED, PLAN_OWNER];
 const DEFAULT_SETTLE_MS = 60 * 1000;
 const DEFAULT_MAX_MS = 30 * 60 * 1000;
 const DEFAULT_POLL_MS = 5 * 1000;
@@ -168,7 +169,7 @@ function checkTransferDir(dir, { io = fs, uid = process.getuid?.() } = {}) {
 
 /** Create one unique private transfer directory under the SAI temp root. */
 function open(harness, options = {}) {
-  const { io = fs } = options;
+  const { io = fs, planRunDir } = options;
   let dir;
   try {
     dir = makeTempDir(harness, DIR_PREFIX, options);
@@ -177,6 +178,15 @@ function open(harness, options = {}) {
   }
   try {
     io.writeFileSync(path.join(dir, MARKER), '', { mode: 0o600, flag: 'wx' });
+    if (planRunDir !== undefined) {
+      const owner = typeof planRunDir === 'string' && path.isAbsolute(planRunDir) &&
+        path.resolve(planRunDir) === planRunDir && path.dirname(planRunDir) === path.dirname(dir) &&
+        /^plan-[a-z0-9-]+-[A-Za-z0-9]{6}$/.test(path.basename(planRunDir)) && lstatOrNull(planRunDir, io);
+      if (!owner || !owner.isDirectory() || (process.getuid && (owner.uid !== process.getuid() || owner.mode & 0o077))) {
+        throw new UsageError('--plan-run-dir must name a private Plan run in this harness temp root');
+      }
+      io.writeFileSync(path.join(dir, PLAN_OWNER), `${planRunDir}\n`, { mode: 0o600, flag: 'wx' });
+    }
   } catch (error) {
     try { removeInside(harness, dir, options); } catch (cleanupError) {
       error.message += `; could not remove ${dir}: ${cleanupError.message}`;
@@ -184,6 +194,15 @@ function open(harness, options = {}) {
     throw error;
   }
   return { dir };
+}
+
+function assertPlanOwner(dir, planRunDir, { io = fs, allowLegacy = false } = {}) {
+  const file = path.join(checkTransferDir(dir, { io }), PLAN_OWNER);
+  const owner = lstatOrNull(file, io);
+  if (!owner && allowLegacy) return;
+  if (!owner?.isFile() || io.readFileSync(file, 'utf8') !== `${planRunDir}\n`) {
+    throw new CheckError('The transfer directory does not prove ownership by this Plan run.');
+  }
 }
 
 /** Normalize a worker-supplied relative path; reject anything that escapes. */
@@ -735,9 +754,10 @@ const SHA256_FLAGS = { '--dir': ONCE, '--path': ONCE, '--sha256': ONCE, '--note'
 const USAGE = {
   subcommands: {
     open: {
-      usage: [`${TR} open [--note <text>] --harness <claude|opencode>`],
+      usage: [`${TR} open [--note <text>] --harness <claude|opencode> [--plan-run-dir <dir>]`],
+      notes: ['With --plan-run-dir, bind the new transfer to the named private Plan run for later cleanup.'],
       examples: [`${TR} open --note "open the report directory" --harness claude`],
-      flags: { '--harness': HARNESS, '--note': NOTE },
+      flags: { '--harness': HARNESS, '--note': NOTE, '--plan-run-dir': ONCE },
       required: ['--harness'],
     },
     put: {
@@ -829,7 +849,7 @@ function usageResponse(found) {
     : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples, ...content };
 }
 
-const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--handle': 'handle', '--settle': 'settle', '--max': 'max', '--poll': 'poll', '--silent-after': 'silentAfter', '--kind': 'kind', '--command': 'workerCommand', '--paths-file': 'pathsFile', '--since': 'since', '--role': 'role', '--note': 'note' };
+const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--handle': 'handle', '--settle': 'settle', '--max': 'max', '--poll': 'poll', '--silent-after': 'silentAfter', '--kind': 'kind', '--command': 'workerCommand', '--paths-file': 'pathsFile', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir' };
 
 function parseArgs(argv) {
   const opts = { command: null };
@@ -879,7 +899,7 @@ function execute(opts) {
   switch (opts.command) {
     case 'open':
       require_(opts, ['harness']);
-      return open(opts.harness);
+      return open(opts.harness, { planRunDir: opts.planRunDir });
     case 'put':
       require_(opts, ['dir', 'path']);
       return put(opts.dir, opts.path, opts.inputFile ? readInputBytes(opts.inputFile) : readStdin(), { exclusive: opts.exclusive === true, session: callerSession(opts.harness) });
@@ -963,6 +983,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, LEDGER, RETIRED, CheckError, UsageError, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, LEDGER, RETIRED, CheckError, UsageError, assertPlanOwner, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

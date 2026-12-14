@@ -7,7 +7,7 @@ Defines how `/sai-2-design` turns the approved specs into a reduced `design.md` 
 
 ### Requirement: The design segment writes the plan documents and then the plan tests
 
-`/sai-2-design` SHALL run two phases in one run. First `sai-2-design-worker` SHALL write the reduced `design.md` and `tasks.md`, which record only what the code of the plan tests does not express; then, when at least one step of `tasks.md` lists `**Scenarios**`, the plan RED worker `sai-2-red-worker` SHALL write the interface stubs for the `path :: signature` entries of `design.md` and the failing tests for the scenarios `tasks.md` lists per step. The design worker SHALL stay alive through the review, because a fix round on the tests may need a plan change. The segment SHALL be done only when `design.md` and `tasks.md` exist and pass the design worker's verification, every step of `tasks.md` carries its scenarios with their tests or its closure criterion, every plan test exists, carries its scenario's title, and is red by assertion or marked as a regression guard, every mechanical check passes, the review rounds have run, and the segment's paths are committed locally or left on disk when the project ignores them.
+`/sai-2-design` SHALL run two phases in one run. First `sai-2-design-worker` SHALL write the reduced `design.md` and `tasks.md`, which record only what the code of the plan tests does not express; then, when at least one step of `tasks.md` lists `**Scenarios**`, the plan RED worker `sai-2-red-worker` SHALL write the interface stubs for the `path :: signature` entries of `design.md` and the failing tests for the scenarios `tasks.md` lists per step. The design worker SHALL supply the scenario and interface inputs of that brief, and its lifetime SHALL follow the plan cycle: it closes with the segment under an `expert=no` answer and stays through the expert feedback otherwise. The segment SHALL be done only when `design.md` and `tasks.md` exist and pass the design worker's verification, every step of `tasks.md` carries its scenarios with their tests or its closure criterion, every plan test exists, carries its scenario's title, and is red by assertion or marked as a regression guard, every mechanical check passes, and its paths are left on disk for the plan stage.
 
 #### Scenario: A change with testable steps gets plan tests
 
@@ -17,11 +17,11 @@ Defines how `/sai-2-design` turns the approved specs into a reduced `design.md` 
 #### Scenario: A change of closure criteria only gets no plan RED
 
 - **WHEN** every step of the `tasks.md` the design worker wrote carries a `**Closure criterion**` (documentation or prompts only)
-- **THEN** the coordinator creates no plan RED worker, writes no plan tests, runs no write-back, says so in the closing report, and continues to the review, and the File Manifest folds every step
+- **THEN** the coordinator creates no plan RED worker, writes no plan tests, runs no write-back, says so in the closing report, and continues to its close, and the File Manifest folds every step
 
 ### Requirement: The coordinator accepts a plan test only when it is red by assertion
 
-After each plan RED report, the design coordinator SHALL run the plan tests with the `test_command` that the report's `plan_tests` gives for each step, from the project root, and SHALL check, for every test the report lists, that the test exists at the listed path under the listed name, that the name contains the literal title of a scenario the step lists, and that it fails by assertion on the behavior under test. A pass SHALL be accepted only for a test the report flags `regression_guard`, or when the coordinator decides from the specs and the code that it is a regression guard, records that as an assumption, and passes it to the write-back with `--guard`; only the write-back writes the `[regression guard]` mark. A test that fails to compile, fails for an import, syntax, or fixture error, passes without being flagged, or is skipped, disabled, or marked expected-to-fail SHALL go back to the plan RED as a corrected instruction counted as an attempt of the obstacle `plan-tests`.
+After each plan RED report, the design coordinator SHALL verify the report's proof for every test it lists: the test exists at the listed path under the listed name, the name contains the literal title of a scenario the step lists, and the reported result is a failure by assertion on the behavior under test, the command and inputs the report names included. It SHALL run the affected test itself only where the delivered proof cannot establish that result. A pass SHALL be accepted only for a test the report flags `regression_guard`, or when the coordinator decides from the specs and the code that it is a regression guard, records that as an assumption, and passes it to the write-back with `--guard`; only the write-back writes the `[regression guard]` mark. A test that fails to compile, fails for an import, syntax, or fixture error, passes without being flagged, or is skipped, disabled, or marked expected-to-fail SHALL go back to the plan RED as a corrected instruction counted as an attempt of the obstacle `plan-tests`.
 
 #### Scenario: A plan test fails for an import error
 
@@ -114,7 +114,7 @@ After each plan RED report, the design coordinator SHALL read its `modified_test
 
 ### Requirement: The design segment checks scenario coverage after the plan RED
 
-After the plan tests are accepted, the design coordinator SHALL run `scenario-coverage.js change {name} --cwd <project-root>`. `clean` and `n/a` (a change with `skip_specs: true`) SHALL pass. `missing` and `ambiguous` SHALL go back to the plan RED as a corrected instruction that names each scenario title, counted as an attempt of the obstacle `plan-tests`. A tool error SHALL be an obstacle of its own (`scenario-coverage`), never a finding. The check SHALL run again before each review round and before the segment closes.
+After the plan tests are accepted, the design coordinator SHALL verify the plan RED's scenario-coverage proof, or run `scenario-coverage.js change {name} --cwd <project-root>` itself when that proof cannot establish the current result. `clean` and `n/a` (a change with `skip_specs: true`) SHALL pass. `missing` and `ambiguous` SHALL go back to the plan RED as a corrected instruction that names each scenario title, counted as an attempt of the obstacle `plan-tests`. A tool error SHALL be an obstacle of its own (`scenario-coverage`), never a finding. The check SHALL run again after any later write that changes the covered scenarios and before the segment closes.
 
 #### Scenario: A scenario without a test
 
@@ -135,9 +135,9 @@ When the plan tests, the modified tests, and the scenario coverage are accepted,
 - **WHEN** the coordinator accepts the plan tests, the modified tests, and the scenario coverage
 - **THEN** it runs the write-back with the accepted report, and each step with tests gains `**Tests**` and `**Test Command**` in `tasks.md`
 
-#### Scenario: Write-back after a fix round
+#### Scenario: Write-back after a design fix
 
-- **WHEN** a review fix round changes a plan test and the plan RED sends a new report
+- **WHEN** a design fix changes a plan test and the plan RED sends a new report
 - **THEN** the coordinator runs the write-back again with that last accepted report and the same `--guard` list
 
 #### Scenario: The format check fails

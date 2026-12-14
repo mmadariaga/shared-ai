@@ -73,6 +73,11 @@ function fixture(t, harness = 'claude', installed = false) {
     assert.equal(result.status, code, result.stderr || result.stdout);
     return result.stdout;
   };
+  const runTool = (file, args) => {
+    const result = spawnSync(process.execPath, ['-r', preload, path.join(tools, file), ...args], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    return result.stdout;
+  };
   const open = (options = {}, name = 'demo') => JSON.parse(run(['plan-open', '--name', name, '--harness', harness, '--cwd', cwd], options));
   const emit = (id, kind, fields = {}, pathFields = {}) => {
     const result = JSON.parse(run([
@@ -83,7 +88,7 @@ function fixture(t, harness = 'claude', installed = false) {
     assert.equal(result.rejected, undefined);
     return result;
   };
-  return { dir, root, store, cwd, run, git, open, emit };
+  return { dir, root, store, cwd, run, runTool, git, open, emit };
 }
 
 test('both help examples pass the real CLI and each installed harness can open and reuse its session', t => {
@@ -105,6 +110,17 @@ test('both help examples pass the real CLI and each installed harness can open a
     assert.deepEqual(second.run, first.run);
     assert.equal(second.mode, 'recovered');
     assert.equal(second.id, first.id);
+
+    const paths = path.join(first.run.dir, 'plan-paths.txt');
+    fs.writeFileSync(paths, 'openspec/changes/demo/proposal.md\n');
+    const gitBaseline = JSON.parse(installed.runTool('plan-git.js', [
+      'baseline', '--run-dir', first.run.dir, '--paths-file', paths, '--json', '--cwd', installed.cwd,
+    ]));
+    assert.equal(gitBaseline.verdict, 'recorded');
+    const proof = JSON.parse(installed.runTool('plan-proof.js', [
+      'open', '--harness', harness, '--run-dir', first.run.dir,
+    ]));
+    assert.equal(path.dirname(proof.dir), first.run.dir);
 
     for (const profile of ['plan-command', 'build-command']) {
       const compiled = translate(manifest.capabilities, profile, harness).profile;

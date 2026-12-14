@@ -14,7 +14,7 @@ Print `display_lines` verbatim, one line each. If the output is unreadable, repo
 
 ## Result
 
-`status: composed` returns `change_name`, `document_file`, and `hash`: the run's document reference, passed on as they are, with the URL kept as the run's origin and the user's feedback and flag answers kept apart. `dir` is the import's own transfer directory; it stays open until the last consumer of the document has finished, and `coordinator.md` § Close closes it. Any other status ends the run before any worker starts, and the tool has already removed the directory it opened.
+`status: composed` returns `change_name`, `document_file`, and `hash`: the run's document reference, passed on as they are, with the URL kept as the run's origin and the user's feedback and flag answers kept apart. Keep its owned `dir` for release under `coordinator.md` § Close. Any other status ends the run before dispatch; the tool handles any directory it already opened.
 
 ## Start-up questions
 

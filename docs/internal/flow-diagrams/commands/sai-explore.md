@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 53.0k; with every on-demand file: 103.3k. |
+| Size | Always loaded: 53.0k; with every on-demand file: 103.2k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -448,12 +448,12 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.0k; with every on-demand file: 103.3k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.0k; with every on-demand file: 103.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.4k chars
+graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.3k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.5k)
@@ -479,7 +479,7 @@ commands/sai-explore.md  (0.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-executor
     ? sai/policies/investigation-batch.md  (2.7k)
-    ? sai/policies/worker-lifecycle.md  (17.1k)
+    ? sai/policies/worker-lifecycle.md  (17.0k)
     ? sai/commands/explore/steps/issue-url-import.md  (2.4k)
 ```
 
@@ -513,7 +513,7 @@ flowchart LR
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N23["🔗 budget-executor skill"]
         N24["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N25["policies/worker-lifecycle.md (17.1k)<br/>dispose workers and helpers"]
+        N25["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
         N26["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1
