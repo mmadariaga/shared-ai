@@ -46,6 +46,15 @@ A confirmation the running command already holds for the exact operation SHALL s
 - **WHEN** a command runs with `--fast-track` and reaches a destructive operation
 - **THEN** the agent still asks the user before proceeding
 
+### Requirement: A conflict stop never confirms Implement retirement
+
+When Build or Deep Review presents the shared Implement ownership conflict, only an explicit `Discard and start` answer SHALL confirm retirement of the inspected run. Stop, cancellation, inability to ask, and an unattended conflict SHALL never imply consent; the command SHALL fetch this skill before the single retirement operation and leave the other run in place on any refusal.
+
+#### Scenario: Unattended conflict writes nothing
+
+- **WHEN** Build or Deep Review meets an ownership conflict under `--unattended`
+- **THEN** it stops with the refusal and retires, resets, and cleans nothing
+
 ### Requirement: The pre-authorized remediation reset does not fire the confirmation gate
 
 The one mixed `git reset <guard_base>` that a coordinator runs while remediating a no-commit-guard violation SHALL be pre-authorized by the calling flow and, as a case of the requirement above that the skill names, SHALL be explicitly carved out of safe-operations: it SHALL NOT fire the destructive-operation confirmation gate. The carve-out SHALL cover exactly that one mixed reset; every other safe-operations confirmation — including `git reset --hard`, deleting files or branches, `--no-verify` bypasses, and amending published commits — SHALL remain in force.

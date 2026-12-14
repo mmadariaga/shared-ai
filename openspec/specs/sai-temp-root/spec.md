@@ -46,7 +46,7 @@ TBD - created by archiving change unify-sai-temp-root. Update Purpose after arch
 
 ### Requirement: Root creation boundaries
 
-On Linux the resolver SHALL NOT create the harness root, and a missing harness root SHALL be a blocker naming the missing path with no fallback to another root. On Windows and macOS the resolver SHALL create the missing `<harness>` folder. On every platform it SHALL create a missing `sai/` folder with mode 0700, applying no chmod on Windows.
+With the default `create: true`, on Linux the resolver SHALL NOT create the harness root, and a missing harness root SHALL be a blocker naming the missing path with no fallback to another root; on Windows and macOS it SHALL create the missing `<harness>` folder; on every platform it SHALL create a missing `sai/` folder with mode 0700, applying no chmod on Windows. With `create: false` it SHALL create nothing and return no root for either missing folder on every platform, so read-only callers never create a root.
 
 #### Scenario: Missing Linux harness root
 
@@ -62,6 +62,11 @@ On Linux the resolver SHALL NOT create the harness root, and a missing harness r
 
 - **WHEN** the SAI temp root is resolved on Windows or macOS and `<os.tmpdir()>/<harness>` does not exist
 - **THEN** the resolver creates it and reports no blocker
+
+#### Scenario: Read-only resolution creates nothing
+
+- **WHEN** the resolver with `create: false` finds the harness folder or `sai/` missing on any platform
+- **THEN** it returns no root and creates no folder
 
 ### Requirement: Root safety checks
 

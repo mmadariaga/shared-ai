@@ -230,10 +230,9 @@ test('RED, GREEN, and the Direct Build worker report through the policy in the u
   assert.match(read('sai/commands/explore/direct-build-worker.md'), /closed report schema/);
 });
 
-test('the implement coordinator opens the report directory, validates every report, and answers questions', () => {
+test('the implement coordinator validates every report and answers questions', () => {
   const card = read('sai/commands/implement/coordinator.md');
   assert.match(card, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its receiver side/);
-  assert.match(card, /`transfer\.js`, resolved per `tool-resolution\.md`\) and emit `record` \(`report-dir`\)/);
   assert.match(card, /opens with the line `--report-dir <report directory>`/);
   assert.match(card, /`node <transfer-path> receive --note "receive the step report" --kind terminal --command implement` on its reference/);
   assert.match(card, /before you read any field/);

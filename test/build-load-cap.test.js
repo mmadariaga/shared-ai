@@ -14,8 +14,8 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 44080, opencode: 44080 }],
-  ['implement/coordinator.md', null, { claude: 162308, opencode: 164000 }],
+  ['build/coordinator.md', null, { claude: 40749, opencode: 40749 }],
+  ['implement/coordinator.md', null, { claude: 161147, opencode: 162839 }],
   ['review/coordinator.md', null, { claude: 95668, opencode: 97373 }],
   ['explore/direct-build-coordinator.md', null, { claude: 105654, opencode: 109078 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 50817, opencode: 50958 }],
@@ -128,7 +128,9 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     assert.ok(!loaded.has('sai/policies/worker-report-author.md'), `${card} loads author at start`);
     if (card === 'build/coordinator.md') {
       for (const deferred of ['commands/implement/coordinator.md', 'policies/worker-report-transport.md',
-        'policies/worker-report-receiver.md', 'policies/worker-report-budget.md']) {
+        'policies/worker-report-receiver.md', 'policies/worker-report-budget.md', 'policies/implement-ownership.md',
+        'policies/publication-answer.md', 'policies/expert.md', 'policies/question-rounds.md', 'policies/question-context.md',
+        'policies/remember.md']) {
         assert.ok(!loaded.has(`sai/${deferred}`), `Build entry loads ${deferred} early`);
       }
     } else if (dispatch) {

@@ -41,31 +41,38 @@ The `/sai-build` entry verdict `sai/tools/invocation.js build` SHALL take `--pub
 
 ### Requirement: Build resolves the publication answer once at its start
 
-The `/sai-build` coordinator SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once, after the accepted entry verdict and the build ownership check, and before the implement segment is loaded. The build ownership check SHALL still precede the answers; state discarded with the user's approval SHALL supply no recorded answer. The coordinator SHALL supply its parsed `--publish` value, the recorded `publication` field of `implement-run@1` in session `implement-{name}`, its allowed values `yes`, `no`, and `draft`, and the question wording and options. Its question SHALL name the change and offer `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`). The answer SHALL authorize only the non-force push and creation or update of the request in the selected state for the authorized target.
+The `/sai-build` coordinator SHALL resolve the publication answer once through the shared read-only Implement inspection after the accepted entry verdict and ownership check, and before the implement segment is loaded. The ownership conflict SHALL still precede the answers and SHALL defer resolution; state discarded with the user's approval SHALL supply no recorded answer, and the resolver SHALL run again on the fresh new state. Only a valid same-run `retry` SHALL reuse the recorded `publication` field of `implement-run@1` in session `implement-{name}`. The coordinator SHALL supply its parsed `--publish` value and allowed values `yes`, `no`, and `draft`. The source order SHALL be the flag, the valid recorded answer of that run, the effective `pr.publishAfterRun` value when it reads `yes` or `no`, and then the question; `ask`, an absent, invalid, or unavailable setting SHALL leave the question pending. Settings SHALL be read once only when needed, returning each resolved value with its source, printing warnings verbatim once per read, and retaining differing-flag replacement notices for Close.
+
+The question SHALL be part of Build's single answer round, publication first, with the target context from one `to-pr.js authorization-target` lookup held through the reply. It SHALL name the change, the branch and remote, the destination repository and base when resolved, or the reason it cannot be resolved, and offer `Publish ready request` (`yes`), `Publish draft request` (`draft`), and `Do not publish` (`no`); cancellation rules are those of the Build answer round. Without a native picker but with interactive chat, Build SHALL present the question in its plain-text fallback. On a detached or unreadable HEAD it SHALL ask nothing, record no answer, and report the cause. The answer SHALL authorize only the non-force push and creation or update of the request in the selected state for the authorized target.
 
 #### Scenario: A resumed build reuses the recorded answer
 
-- **WHEN** a `/sai-build` run without `--publish` resumes and `implement-run@1` holds `publication: yes`
+- **WHEN** a `/sai-build` run without `--publish` resumes as a valid `retry` and `implement-run@1` holds `publication: yes`
 - **THEN** the run uses `yes` and asks no question
 
 #### Scenario: The setting answers before the question
 
-- **WHEN** no `--publish` argument and no recorded answer exist and `pr.publishAfterRun` reads `no`
+- **WHEN** no `--publish` argument and no reusable recorded answer exist and `pr.publishAfterRun` reads `no`
 - **THEN** the run uses `no` and asks no question
 
 #### Scenario: Nothing answers and the question is asked
 
-- **WHEN** no argument, recorded answer, or `yes`/`no` setting exists on an attached branch
-- **THEN** the coordinator asks the publication question once with the options `Publish ready request`, `Publish draft request`, and `Do not publish`
+- **WHEN** no argument, reusable recorded answer, or `yes`/`no` setting exists on an attached branch
+- **THEN** the coordinator asks the publication question once in the Build answer round with the options `Publish ready request`, `Publish draft request`, and `Do not publish`
 
 #### Scenario: A resumed build reuses a recorded draft answer
 
-- **WHEN** a `/sai-build` run without `--publish` resumes and `implement-run@1` holds `publication: draft`
+- **WHEN** a `/sai-build` run without `--publish` resumes as a valid `retry` and `implement-run@1` holds `publication: draft`
 - **THEN** the run uses `draft` and asks no question
+
+#### Scenario: A start-over does not reuse a recorded publication answer
+
+- **WHEN** Build inspection classifies the recorded Implement run as start-over and no flag or setting answers publication
+- **THEN** the question is pending and the old recorded answer is not reused
 
 ### Requirement: Implement run machine carries the publication field
 
-The `implement-run@1` machine SHALL carry the `publication` field and event of the shared run core, SHALL accept exactly `yes`, `no`, and `draft` as its values, and SHALL reject every other value with `publication must be yes or no or draft`, so its run view returns the recorded answer and an explicit later value replaces it. Only `/sai-build` SHALL emit that event: a direct `/sai-3-implement` run and `/sai-deep-review` SHALL ask, record, and publish nothing.
+The `implement-run@1` machine SHALL carry the `publication` field and event of the shared run core, SHALL accept exactly `yes`, `no`, and `draft` as its values, and SHALL reject every other value with `publication must be yes or no or draft`, so its run view returns the recorded answer and an explicit later value replaces it. Only `/sai-build` SHALL record that field through its opening operation: a direct `/sai-3-implement` run and `/sai-deep-review` SHALL ask, record, and publish nothing.
 
 #### Scenario: Recorded answer appears in the run view
 
@@ -89,12 +96,22 @@ The `implement-run@1` machine SHALL carry the `publication` field and event of t
 
 ### Requirement: Build records the answer once in its run state
 
-The `/sai-build` coordinator SHALL record a resolved publication answer with the `publication` event of `implement-run@1` right after the implement segment opens or takes up its run (its Start step 1), and SHALL NOT record it again, because the build opens no further implementation run. The run state keeps that answer until the build's Close, and a build SHALL publish with the answer of segment 1.
+The `/sai-build` coordinator SHALL record the resolved publication answer, applicable Build fields, and matching publication evidence through one `sai-state build-open` call at the opening boundary before implementation work. It SHALL record the answer with the `publication` field of `implement-run@1` and SHALL NOT record it again, because the build opens no further implementation run. A recorded positive answer SHALL reuse only its matching saved `authorized_target`; a fresh positive answer SHALL pass its held exact target, and a positive answer without a definite target SHALL record no authorization. A detached or unreadable branch with publication pending SHALL leave the answer unrecorded. The run state keeps that answer until the build's Close, and a build SHALL publish with the answer of segment 1.
 
 #### Scenario: Stages carry the answer over
 
-- **WHEN** the expert and review stages run after segment 1 recorded `yes`
-- **THEN** the run state still returns `yes` at the build's Close and no second `publication` event is emitted
+- **WHEN** the expert and review stages run after `build-open` recorded `yes`
+- **THEN** the run state still returns `yes` at the build's Close and no second `publication` record is made
+
+#### Scenario: Opening holds the fresh target
+
+- **WHEN** Build opens with a fresh positive publication answer and the held exact target from `authorization-target`
+- **THEN** `build-open` records the answer and `publication-target.json` carries that target, and Close receives the same target
+
+#### Scenario: A positive answer without a target authorizes nothing
+
+- **WHEN** Build opens with a positive publication choice but no definite destination
+- **THEN** the choice is recorded without authorization evidence and publication at Close is skipped with its reason
 
 ### Requirement: The build session stays open until the build's Close
 
