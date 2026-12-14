@@ -47,7 +47,7 @@
  * on Claude Code as the given session itself when it holds a `/sai-explore` invocation
  * in the Claude Code transcripts of the working directory.
  *
- * It prints one JSON object and exits 0: `{outcome: "written", path, message}` or
+ * It prints one JSON object and exits 0: `{outcome: "written", path, blob, message}` or
  * `{outcome: "skipped", reason}`; `explore-origin` prints `{outcome: "appended"|"unchanged",
  * value, session?, reason?, notice?}`. A usage error exits 2 with
  * `{error: {code, message}}`.
@@ -878,15 +878,24 @@ function headerText(change, count, totals, sections, exploration) {
 
 function readExisting(file) {
   if (!fs.existsSync(file)) return { sections: [], exploration: null };
-  const text = fs.readFileSync(file, 'utf8');
+  const read = fs.readFileSync(file, 'utf8');
+  if (!read.includes(MARKER)) return { foreign: true };
+  // The digest line the collector appends proves the file is exactly what it wrote; a file
+  // written before the digest existed has none and is read as before.
+  const sealed = read.match(/\n<!-- telemetry-digest ([0-9a-f]{64}) -->\n?$/);
+  if (sealed ? digestOf(read.slice(0, sealed.index + 1)) !== sealed[1] : read.includes('<!-- telemetry-digest ')) return { edited: true };
+  const text = sealed ? read.slice(0, sealed.index + 1) : read;
   const first = text.search(/^## Execution /m);
-  if (!text.includes(MARKER)) return { foreign: true };
   const exploration = text.search(/^## Exploration$/m);
   const end = first === -1 ? text.length : first;
   return {
     sections: first === -1 ? [] : text.slice(first).split(/(?=^## Execution )/m),
     exploration: exploration !== -1 && exploration < end ? `${text.slice(exploration, end).trimEnd()}\n\n` : null,
   };
+}
+
+function digestOf(text) {
+  return require('crypto').createHash('sha256').update(text).digest('hex');
 }
 
 function totalsOf(section) {
@@ -933,7 +942,7 @@ function collect(options, { env = process.env, loadSqlite = defaultLoadSqlite } 
   const file = path.join(directory.absolute, 'telemetry.md');
   const existing = readExisting(file);
   // The exploration is recorded once: by the first execution that writes the file, from the origin sessions of the change.
-  const origins = existing.foreign || existing.exploration ? [] : [...new Set(readOpenspecYaml(path.join(directory.absolute, '.openspec.yaml'))?.explore_origin ?? [])];
+  const origins = existing.foreign || existing.edited || existing.exploration ? [] : [...new Set(readOpenspecYaml(path.join(directory.absolute, '.openspec.yaml'))?.explore_origin ?? [])];
   const originSources = new Map([[harness, source]]);
   let execution, measured, exploration = null;
   try {
@@ -943,14 +952,20 @@ function collect(options, { env = process.env, loadSqlite = defaultLoadSqlite } 
   } finally { for (const opened of originSources.values()) if (opened) opened.close(); }
   if (!execution) return skipped(`No ${source.name} execution of ${commandLabel(command)} on ${change} was found for ${cwd}.`);
   if (existing.foreign) return skipped(`${relative} exists and was not written by this tool, so it is left as it is.`);
+  if (existing.edited) return skipped(`${relative} was edited after the collector wrote it, so it is left as it is.`);
   if (existing.sections.some(section => section.includes(`<!-- telemetry-execution ${execution.inv.id} -->`))) return skipped(`This execution is already recorded in ${relative}.`);
   const section = sectionText(existing.sections.length + 1, options, execution, measured, source);
   const sections = [...existing.sections, section];
   const header = headerText(change, sections.length, combine(sections.map(totalsOf)), sections, exploration ?? existing.exploration);
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, header + (exploration ?? existing.exploration ?? '') + sections.join(''));
+  const body = header + (exploration ?? existing.exploration ?? '') + sections.join('');
+  const bytes = `${body}${body.endsWith('\n') ? '' : '\n'}`;
+  const written = `${bytes}<!-- telemetry-digest ${digestOf(bytes)} -->\n`;
+  fs.writeFileSync(temporary, written);
   fs.renameSync(temporary, file);
-  return { outcome: 'written', path: relative, message: `Change telemetry written to ${relative} (execution ${sections.length}).` };
+  // The Git blob id of the written bytes: the caller commits the file only while it still holds them.
+  const blob = require('crypto').createHash('sha1').update(`blob ${Buffer.byteLength(written)}\0`).update(written).digest('hex');
+  return { outcome: 'written', path: relative, blob, message: `Change telemetry written to ${relative} (execution ${sections.length}).` };
 }
 
 // The explore root session of the current chat. On opencode, the explore root session of a subagent
@@ -1020,6 +1035,8 @@ const USAGE = {
         `--command is one of: ${Object.keys(COMMANDS).join(', ')}. --status is one of: ${STATUSES.join(', ')}.`,
         'It reads experimental.changeTelemetry from the project settings itself: unless it is true, it prints skipped and writes nothing.',
         'It always prints one JSON line (`written` or `skipped`) and exits 2 only for a usage error.',
+        'The file ends with a digest line over the content the collector wrote. A file whose digest no longer matches was edited by someone else: it prints skipped and leaves the file and the index as they are.',
+        '`written` carries `blob`, the Git blob id of the bytes written: commit or stage the file only while `git hash-object -- <path>` prints that id, so an edit made after the collection never enters the commit.',
       ],
       examples: [`${CT} collect --harness claude --command sai-build --change my-change --cwd /path/to/project --status completed`],
       flags: { '--harness': HARNESSES, '--command': Object.keys(COMMANDS), '--change': { pattern: /^[a-z0-9][a-z0-9-]*$/, expect: 'a kebab-case change name' }, '--cwd': true, '--status': STATUSES, '--run-dir': true },

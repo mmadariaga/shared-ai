@@ -221,7 +221,7 @@ Inside a build, an untrusted selection SHALL run the degraded set and SHALL NOT 
 
 ### Requirement: Final verification runs the full suite once
 
-The final verification of `/sai-build` SHALL run the full suite once on the final tree, even when every earlier selection was trusted. Direct Build SHALL run the full suite once at its Step 6d on the final tree. `/sai-merge` SHALL run the full suite once on the final tree only when a conflicted file is production code or a build or dependency file. Each of these SHALL skip the full suite when the tree of `HEAD` equals the tree of an earlier green full-suite run of the same run, recorded in the command's state. A failing test of the final verification SHALL be classified as flaky, pre-existing, or new, and only new failures SHALL enter the correction rounds; each round SHALL rerun the failed tests plus the tests related to the files the correction changed, and SHALL NOT repeat the full suite. `/sai-deep-review` SHALL run the full suite in its final verification only when the run changed a production file. A project with no test suite SHALL run no test in the final verification.
+The final verification of `/sai-build` SHALL run the full suite once on the final tree, even when every earlier selection was trusted. Direct Build SHALL run the full suite once at its Step 6d on the final tree. `/sai-merge` SHALL run the full suite once on the final tree only when a conflicted file is production code or a build or dependency file. Each of these SHALL skip the full suite only when the effective inputs equal those of an earlier green full-suite run of the same run, dirty contents included: `/sai-build` SHALL compare the `plan-git.js snapshot` token of its candidate with the token it recorded after the green run, and every other caller SHALL require its recorded tree unchanged with no unstaged or untracked change. A `HEAD` tree alone SHALL NOT establish reuse. A failing test of the final verification SHALL be classified as flaky, pre-existing, or new, and only new failures SHALL enter the correction rounds; each round SHALL rerun the failed tests plus the tests related to the files the correction changed, and SHALL NOT repeat the full suite. `/sai-deep-review` SHALL run the full suite in its final verification only when the run changed a production file. A project with no test suite SHALL run no test in the final verification.
 
 #### Scenario: The final verification runs the full suite on the final tree
 
@@ -230,8 +230,13 @@ The final verification of `/sai-build` SHALL run the full suite once on the fina
 
 #### Scenario: A resumed build skips a green final verification
 
-- **WHEN** a resumed `/sai-build` reaches its final verification on the tree of an earlier green full-suite run of the same run
+- **WHEN** a resumed `/sai-build` reaches its final verification with the same snapshot token as an earlier green full-suite run of the same run
 - **THEN** the full suite does not run again
+
+#### Scenario: A changed pre-existing dirty file reruns the suite
+
+- **WHEN** only the contents of a pre-existing dirty file changed after a green full-suite run, with `HEAD` and `git status` unchanged
+- **THEN** the snapshot token differs and the full suite runs again
 
 #### Scenario: A deep review without production changes runs no full suite
 

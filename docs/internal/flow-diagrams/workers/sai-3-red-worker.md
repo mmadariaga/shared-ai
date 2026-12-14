@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.1k; with every on-demand file: 64.7k. |
+| Size | Always loaded: 19.3k; with every on-demand file: 64.9k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -15,33 +15,33 @@
 Writes the failing test of a review or audit finding, or corrects a plan test
 the coordinator judged wrong against the spec. It never writes plan tests (the
 plan RED, [`sai-2-red-worker`](sai-2-red-worker.md), did) and never production
-logic. Created only when a finding first needs a test; lives for the whole run.
+logic. Created only when a step first needs a test written or corrected; lives for the whole run.
 
 ## Flow
 
-**Prompts:** Always loaded: 11.4k; with every on-demand file: 11.4k.
+**Prompts:** Always loaded: 11.6k; with every on-demand file: 11.6k.
 
 ```mermaid
 flowchart TD
     C["Creation: ready prompt only"] --> R["event: ready"]
-    R --> M["Step message<br/>--report-dir (first only) · Active step: … — follow red-step.md (3.6k) · brief"]
-    subgraph WC["implement/worker-common.md (5.8k) › § Step message"]
+    R --> M["Step message<br/>--report-dir (first only) · Active step: … — follow red-step.md (3.7k) · brief"]
+    subgraph WC["implement/worker-common.md (5.9k) › § Step message"]
         M --> TI["1. task-intake: read the brief and the plan references"]
         TI --> FP["2. Fetch the pointed step file (once per session)"]
     end
     FP --> FB
-    subgraph RS["implement/steps/red-step.md (3.6k) › § Finding brief"]
+    subgraph RS["implement/steps/red-step.md (3.7k) › § Finding brief"]
         FB["One test per finding, named with its identifier<br/>stubs only for a new symbol"]
         FB --> TC["Narrowest test_command for these tests"]
     end
     TC --> D
-    subgraph RW["implement/red-worker.md (2.0k)"]
+    subgraph RW["implement/red-worker.md (2.1k)"]
         D{"§ Done<br/>fails by assertion?"}
         D -->|"untestable without production change,<br/>or brief contradicts plan"| NI["§ Needs input<br/>options for the coordinator"]
     end
     D -->|yes| REP
     NI --> REP
-    subgraph WC2["implement/worker-common.md (5.8k) › § Report"]
+    subgraph WC2["implement/worker-common.md (5.9k) › § Report"]
         REP["transfer.js put → return {path, sha256} + warming"]
     end
     REP --> W{"Next message"}
@@ -71,14 +71,14 @@ verification_receipts: object[]   # only when the brief names a proof check
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 19.1k; with every on-demand file: 64.7k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 19.3k; with every on-demand file: 64.9k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 12 nodes, 5 conditional, 1 skills, 0 unresolved, 64.7k chars
-sai/commands/implement/red-worker.md  (2.0k)
-  sai/commands/implement/worker-common.md  (5.8k)
+sai/commands/implement/red-worker.md  (2.1k)
+  sai/commands/implement/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
@@ -94,9 +94,9 @@ sai/commands/implement/red-worker.md  (2.0k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/red-worker.md (2.0k)"]
+    N0["commands/implement/red-worker.md (2.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.9k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]

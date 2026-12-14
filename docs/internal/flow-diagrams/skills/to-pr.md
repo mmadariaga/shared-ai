@@ -42,7 +42,7 @@ flowchart TD
 
 ## Unattended flow (§ 5)
 
-**Prompts:** Always loaded: 29.8k; with every on-demand file: 29.8k.
+**Prompts:** Always loaded: 29.7k; with every on-demand file: 29.7k.
 
 ```mermaid
 flowchart TD

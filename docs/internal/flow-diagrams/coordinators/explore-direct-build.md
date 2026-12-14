@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 103.6k; with every on-demand file: 244.4k. |
+| Size | Always loaded: 103.7k; with every on-demand file: 234.3k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -51,7 +51,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 23.4k; with every on-demand file: 38.8k.
+**Prompts:** Always loaded: 23.4k; with every on-demand file: 39.0k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -61,7 +61,7 @@ a hand-over.
 flowchart TD
     subgraph RUN["direct-build-coordinator.md (23.4k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>backlog-implementation-start → base_sha, slice_snapshot<br/>→ sai-direct-build-worker"]
-        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.4k): select, run, classify (test-select.js)"]
+        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.5k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
         G -->|"new failures, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         G -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
@@ -196,15 +196,15 @@ correction that would change agreed content) escalates at once. A non-clean end 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.6k; with every on-demand file: 244.4k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 103.7k; with every on-demand file: 234.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 24 conditional, 1 skills, 0 unresolved, 244.1k chars
+graph: 1 entries, 35 nodes, 24 conditional, 1 skills, 0 unresolved, 234.0k chars
 sai/commands/explore/direct-build-coordinator.md  (23.4k)
   [skill] safe-operations
-  sai/policies/test-execution.md  (15.4k)
+  sai/policies/test-execution.md  (15.5k)
     sai/policies/tool-resolution.md  (7.7k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (5.1k)
@@ -234,7 +234,7 @@ sai/commands/explore/direct-build-coordinator.md  (23.4k)
   ? sai/policies/decision-record-creation.md  (5.0k)
   ? sai/commands/explore/direct-build-expert.md  (6.6k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/change-telemetry.md  (15.0k)
+  ? sai/policies/change-telemetry.md  (4.8k)
   ? sai/commands/build/publication.md  (5.6k)
   ? sai/policies/implementation-closing-report.md  (4.1k)
   ? sai/policies/autonomy-audit-log.md  (0.9k)
@@ -245,7 +245,7 @@ flowchart LR
     N0["commands/explore/direct-build-coordinator.md (23.4k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
-        N2["policies/test-execution.md (15.4k)<br/>choose, run, classify tests"]
+        N2["policies/test-execution.md (15.5k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (5.1k)<br/>command mutation points"]
@@ -277,7 +277,7 @@ flowchart LR
         N29["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
         N30["commands/explore/direct-build-expert.md (6.6k)<br/>Step 6c expert stage"]
         N31["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N32["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N32["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
         N33["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
         N34["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N35["policies/autonomy-audit-log.md (0.9k)"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 32.0k; with every on-demand file: 79.4k. |
+| Size | Always loaded: 32.1k; with every on-demand file: 79.5k. |
 | Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -70,14 +70,14 @@ On the full route the report is a file under `--report-dir`
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 32.0k; with every on-demand file: 79.4k.
+Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 32.1k; with every on-demand file: 79.5k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 14 nodes, 6 conditional, 1 skills, 0 unresolved, 79.4k chars
 sai/commands/explore/direct-build-worker.md  (10.5k)
-  sai/commands/implement/worker-common.md  (5.8k)
+  sai/commands/implement/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
@@ -97,7 +97,7 @@ sai/commands/explore/direct-build-worker.md  (10.5k)
 flowchart LR
     N0["commands/explore/direct-build-worker.md (10.5k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.9k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]

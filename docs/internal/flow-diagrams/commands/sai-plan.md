@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 61.3k; with every on-demand file: 204.9k. |
+| Size | Always loaded: 61.3k; with every on-demand file: 194.7k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -119,7 +119,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 154.2k; with every on-demand file: 154.2k.
+**Prompts:** Always loaded: 143.9k; with every on-demand file: 143.9k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -184,7 +184,7 @@ sequenceDiagram
     opt Verified and resolved
         C->>C: Final local commit if needed
     end
-    Note over C: close: policies/change-telemetry.md (15.0k)
+    Note over C: close: policies/change-telemetry.md (4.8k)
     C->>C: Telemetry with the run's outcome
     opt Completed and publication yes
         Note over C: publication yes: plan/publication.md (3.0k) and the to-pr skill
@@ -205,12 +205,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 61.3k; with every on-demand file: 204.9k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 61.3k; with every on-demand file: 194.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 26 conditional, 4 skills, 0 unresolved, 204.9k chars
+graph: 1 entries, 32 nodes, 26 conditional, 4 skills, 0 unresolved, 194.7k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.8k)
@@ -245,7 +245,7 @@ commands/sai-plan.md  (0.7k)
       ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
     ? sai/commands/plan/stage.md  (4.2k)
-    ? sai/policies/change-telemetry.md  (15.0k)
+    ? sai/policies/change-telemetry.md  (4.8k)
     ? sai/commands/plan/publication.md  (3.0k)
 ```
 
@@ -288,7 +288,7 @@ flowchart LR
         N31["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
         N32["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
         N33["commands/plan/stage.md (4.2k)<br/>expert and final Plan commit"]
-        N34["policies/change-telemetry.md (15.0k)<br/>telemetry.md"]
+        N34["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
         N35["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
     end
     N0 --> N1

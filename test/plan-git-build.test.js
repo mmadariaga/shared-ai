@@ -115,6 +115,7 @@ test('every help example of every caller parses and runs through the tool on a f
     lines(implement, 'green-surface.txt', ['src/cart.js']);
     lines(implement, 'green-changed.txt', ['src/cart.js']);
     lines(implement, 'step-tests.txt', ['test/cart.test.js']);
+    lines(implement, 'restore-paths.txt', ['test/cart.test.js']);
     lines(build, 'stage-paths.txt', ['src/cart.js']);
     lines(build, 'product.txt', ['src/cart.js']);
     lines(build, 'expert-changed.txt', []);
@@ -127,7 +128,7 @@ test('every help example of every caller parses and runs through the tool on a f
       ['/path/to/project', root],
       ['0123456789abcdef0123456789abcdef01234567', base],
     ];
-    const order = ['baseline', 'snapshot', 'scope', 'checkpoint', 'finalize'];
+    const order = ['baseline', 'snapshot', 'scope', 'restore', 'checkpoint', 'finalize'];
     let token = null;
     for (const name of order) {
       for (const example of planGit.USAGE.subcommands[name].examples) {
@@ -438,15 +439,18 @@ test('scope reports a dirty-baseline path a worker changed as protected, and nee
   }
 });
 
-test('a recreated build directory adopts the linear run history with --adopt-head so the squash still covers it', () => {
+test('a recreated build directory adopts the run history its commit ledger proves, so the squash still covers it', () => {
   const root = makeRepo();
   const lost = makeBuild(root);
+  const owner = `${'c'.repeat(64)}\n`;
   try {
     const base = head(root);
+    fs.writeFileSync(path.join(lost, planGit.OWNER_FILE), owner);
     baseline(root, lost);
     write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
     checkpoint(root, lost, ['src/cart.js'], 'feat(cart): step one');
     const recreated = makeBuild(root);
+    fs.writeFileSync(path.join(recreated, planGit.OWNER_FILE), owner);
     try {
       const plain = tool(['baseline', '--build-dir', recreated, '--base', base, '--json', '--cwd', root]);
       assert.deepEqual(plain.payload.adopted, []);
@@ -463,5 +467,226 @@ test('a recreated build directory adopts the linear run history with --adopt-hea
     }
   } finally {
     cleanup(root, lost);
+  }
+});
+
+test('--adopt-head refuses a commit the run ledger does not prove and rewrites nothing', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    fs.writeFileSync(path.join(dir, planGit.OWNER_FILE), `${'d'.repeat(64)}\n`);
+    write(root, 'user.txt', 'user work\n');
+    git(root, ['add', 'user.txt']);
+    git(root, ['commit', '-q', '-m', 'user work']);
+    const userHead = head(root);
+    const refused = tool(['baseline', '--build-dir', dir, '--base', base, '--adopt-head', '--json', '--cwd', root]);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.payload.reason, 'provenance');
+    assert.equal(fs.existsSync(path.join(dir, planGit.BASELINE_FILE)), false, 'no baseline is recorded');
+    assert.equal(head(root), userHead, 'history is not rewritten');
+
+    // A ledger of this run that holds its own commit still refuses a foreign one on top.
+    const owned = makeBuild(root);
+    try {
+      fs.writeFileSync(path.join(owned, planGit.OWNER_FILE), `${'e'.repeat(64)}\n`);
+      baseline(root, owned, userHead);
+      write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
+      assert.equal(checkpoint(root, owned, ['src/cart.js'], 'feat(cart): step one').payload.verdict, 'committed');
+      write(root, 'notes.txt', 'foreign\n');
+      git(root, ['commit', '-q', '-am', 'foreign']);
+      const recreated = makeBuild(root);
+      try {
+        fs.writeFileSync(path.join(recreated, planGit.OWNER_FILE), `${'e'.repeat(64)}\n`);
+        const foreign = tool(['baseline', '--build-dir', recreated, '--base', userHead, '--adopt-head', '--json', '--cwd', root]);
+        assert.equal(foreign.payload.verdict, 'refused');
+        assert.equal(foreign.payload.reason, 'provenance');
+      } finally {
+        cleanup(recreated);
+      }
+    } finally {
+      cleanup(owned);
+    }
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('GREEN restore brings back the pre-GREEN RED edit of a guarded test, not HEAD, and refuses when attribution is uncertain', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    write(root, 'test/cart.test.js', 'test("cart, corrected by fix RED");\n');
+    const tests = lines(dir, 'step-tests.txt', ['test/cart.test.js']);
+    const token = tool(['snapshot', '--build-dir', dir, '--preserve-file', tests, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/cart.js', 'module.exports = { total() {} };\n');
+    write(root, 'test/cart.test.js', 'test("weakened by GREEN");\n');
+    const surface = lines(dir, 'green-surface.txt', ['src/cart.js']);
+    const claims = lines(dir, 'green-changed.txt', ['src/cart.js', 'test/cart.test.js']);
+    const scoped = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', surface, '--changes-file', claims, '--adopt-unreported', '--guards-file', tests, '--json', '--cwd', root]);
+    assert.deepEqual(scoped.payload.guarded, ['test/cart.test.js']);
+
+    fs.writeFileSync(path.join(dir, 'restore-paths.txt'), 'src/cart.js\n');
+    const unpreserved = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', path.join(dir, 'restore-paths.txt'), '--json', '--cwd', root]);
+    assert.equal(unpreserved.payload.reason, 'restore-uncertain', 'a path the snapshot did not preserve is never restored');
+
+    write(root, 'test/cart.test.js', 'test("edited again after the scope");\n');
+    const later = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', tests, '--json', '--cwd', root]);
+    assert.equal(later.payload.reason, 'restore-uncertain', 'a change after the scope is not overwritten');
+    assert.equal(fs.readFileSync(path.join(root, 'test/cart.test.js'), 'utf8'), 'test("edited again after the scope");\n');
+
+    write(root, 'test/cart.test.js', 'test("weakened by GREEN");\n');
+    const restored = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', tests, '--json', '--cwd', root]);
+    assert.equal(restored.status, 0, restored.stdout);
+    assert.deepEqual(restored.payload.restored, ['test/cart.test.js']);
+    assert.equal(fs.readFileSync(path.join(root, 'test/cart.test.js'), 'utf8'), 'test("cart, corrected by fix RED");\n', 'the RED edit survives');
+    assert.equal(git(root, ['show', ':test/cart.test.js']), 'test("cart");\n', 'the index is untouched');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a failed expert stage restores only its own edits over a pre-stage staged user edit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'build\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): build');
+    write(root, 'src/cart.js', 'build + user\n');
+    git(root, ['add', 'src/cart.js']);
+    const product = lines(dir, 'product.txt', ['src/cart.js']);
+    const token = tool(['snapshot', '--build-dir', dir, '--preserve-file', product, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/cart.js', 'build + user + expert\n');
+    const scoped = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', product, '--adopt-unreported', '--json', '--cwd', root]);
+    assert.deepEqual(scoped.payload.in_scope, ['src/cart.js']);
+    const restored = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', product, '--json', '--cwd', root]);
+    assert.equal(restored.payload.verdict, 'restored', restored.stdout);
+    assert.equal(fs.readFileSync(path.join(root, 'src/cart.js'), 'utf8'), 'build + user\n');
+    assert.equal(git(root, ['show', ':src/cart.js']), 'build + user\n', 'the staged user edit stays staged');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a checkpoint refuses an accepted path whose content changed after its scope', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const token = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/cart.js', 'module.exports = { green: true };\n');
+    const surface = lines(dir, 'green-surface.txt', ['src/cart.js']);
+    const scoped = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', surface, '--changes-file', lines(dir, 'claims.txt', ['src/cart.js']), '--adopt-unreported', '--json', '--cwd', root]);
+    assert.equal(scoped.payload.verdict, 'clean');
+    write(root, 'src/cart.js', 'module.exports = { green: true, independent: true };\n');
+    const refused = checkpoint(root, dir, ['src/cart.js'], 'feat(cart): step one');
+    assert.equal(refused.payload.reason, 'unaccepted-content');
+    assert.deepEqual(refused.payload.changed, ['src/cart.js']);
+    assert.equal(commitCount(root), 1);
+    write(root, 'src/cart.js', 'module.exports = { green: true };\n');
+    assert.equal(checkpoint(root, dir, ['src/cart.js'], 'feat(cart): step one').payload.verdict, 'committed');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('scope admits a declared new expert file beside a product file and binds it for the stage commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const product = lines(dir, 'product.txt', ['src/cart.js']);
+    const token = tool(['snapshot', '--build-dir', dir, '--preserve-file', product, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/price.js', 'module.exports = 1;\n');
+    write(root, 'lib/other.js', 'module.exports = 2;\n');
+    const claims = lines(dir, 'expert-changed.txt', ['src/price.js', 'lib/other.js']);
+    const scoped = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', product, '--changes-file', claims, '--adopt-unreported', '--admit-new', '--json', '--cwd', root]);
+    assert.deepEqual(scoped.payload.admitted, ['src/price.js']);
+    assert.deepEqual(scoped.payload.in_scope, ['src/price.js']);
+    assert.deepEqual(scoped.payload.out_of_scope, ['lib/other.js'], 'a directory with no product file stays outside');
+    assert.equal(fs.readFileSync(product, 'utf8'), 'src/cart.js\nsrc/price.js\n');
+    const restored = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', lines(dir, 'undo.txt', ['src/price.js']), '--json', '--cwd', root]);
+    assert.deepEqual(restored.payload.restored, ['src/price.js'], 'an admitted file a failed stage created is removed');
+    assert.equal(fs.existsSync(path.join(root, 'src/price.js')), false);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a candidate snapshot refuses a foreign edit that would make the verified worktree differ from the commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = 2;\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): two');
+    write(root, 'src/cart.js', 'module.exports = 1;\n');
+    const refused = tool(['snapshot', '--build-dir', dir, '--candidate', '--json', '--cwd', root]);
+    assert.equal(refused.payload.reason, 'candidate-mismatch');
+    assert.deepEqual(refused.payload.changed, ['src/cart.js']);
+    write(root, 'src/cart.js', 'module.exports = 2;\n');
+    write(root, 'src/fix.js', 'module.exports = "fix";\n');
+    const corrections = lines(dir, 'correction-paths.txt', ['src/fix.js']);
+    const verified = tool(['snapshot', '--build-dir', dir, '--candidate', '--paths-file', corrections, '--json', '--cwd', root]);
+    assert.equal(verified.payload.verdict, 'recorded', verified.stdout);
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--snapshot', verified.payload.snapshot, '--paths-file', corrections, '--message', 'feat(cart): two', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('equal snapshot tokens bind equal dirty contents: a changed pre-existing dirty file changes the token', () => {
+  const root = makeRepo();
+  write(root, 'notes.txt', 'dirty before the run\n');
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const first = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    assert.equal(tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot, first);
+    const status = git(root, ['status', '--porcelain']);
+    write(root, 'notes.txt', 'dirty, other content\n');
+    assert.equal(git(root, ['status', '--porcelain']), status, 'HEAD and status are unchanged');
+    assert.notEqual(tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot, first);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('restore refuses a non-regular preserved path, completes an interrupted call, and the candidate ignores untracked byproducts', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    fs.symlinkSync('cart.test.js', path.join(root, 'test/link.test.js'));
+    git(root, ['add', 'test/link.test.js']);
+    git(root, ['commit', '-q', '-m', 'link']);
+    baseline(root, dir);
+    const tests = lines(dir, 'step-tests.txt', ['test/cart.test.js', 'test/link.test.js']);
+    const token = tool(['snapshot', '--build-dir', dir, '--preserve-file', tests, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'test/cart.test.js', 'test("weakened");\n');
+    fs.rmSync(path.join(root, 'test/link.test.js'));
+    write(root, 'test/link.test.js', 'replaced\n');
+    tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', lines(dir, 'surface.txt', ['src']), '--adopt-unreported', '--guards-file', tests, '--json', '--cwd', root]);
+    const link = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', tests, '--json', '--cwd', root]);
+    assert.equal(link.payload.reason, 'restore-uncertain');
+    assert.ok(link.payload.uncertain.some((line) => line.startsWith('test/link.test.js (not-a-regular-file)')));
+    assert.equal(fs.readFileSync(path.join(root, 'test/link.test.js'), 'utf8'), 'replaced\n', 'nothing is written');
+
+    const only = lines(dir, 'only.txt', ['test/cart.test.js']);
+    assert.deepEqual(tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', only, '--json', '--cwd', root]).payload.restored, ['test/cart.test.js']);
+    // A repeat after an interruption finds the bytes already in place and succeeds.
+    const again = tool(['restore', '--build-dir', dir, '--snapshot', token, '--paths-file', only, '--json', '--cwd', root]);
+    assert.equal(again.payload.verdict, 'restored', again.stdout);
+    assert.deepEqual(again.payload.restored, []);
+
+    git(root, ['checkout', '--', 'test/link.test.js']);
+    write(root, 'coverage/out.json', '{}\n');
+    const candidate = tool(['snapshot', '--build-dir', dir, '--candidate', '--json', '--cwd', root]);
+    assert.equal(candidate.payload.verdict, 'recorded', candidate.stdout);
+  } finally {
+    cleanup(root, dir);
   }
 });
