@@ -17,7 +17,7 @@ Define the adversarial expert agent answer of `/sai-plan` and `/sai-build`, the 
 
 ### Requirement: Plan and Build load the expert answer policy at the decision point
 
-`/sai-plan` and `/sai-build` SHALL follow `sai/policies/expert.md` § The answer at their existing decision point, after their input checks and before their first worker. Plan SHALL use its opened run, and Build SHALL use its owned state after the ownership check and record the answer when the implement segment's run opens or recovers. Build SHALL still forward `--expert no` to the implement segment; Build owns the checkpoint.
+`/sai-plan` and `/sai-build` SHALL follow `sai/policies/expert.md` § The answer at their existing decision point, after their input checks and before their first worker. Plan SHALL use its opened run, and Build SHALL use its owned state after the ownership check and record the answer when the implement segment's run opens or recovers. Build SHALL pass no expert option to the implement segment and SHALL load that segment only after the answer resolves; Build owns the checkpoint.
 
 #### Scenario: Build discards another run's state
 

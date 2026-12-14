@@ -20,7 +20,7 @@ const TOOLS = [
   { name: 'to-backlog', file: 'sai/tools/to-backlog.js', kind: 'json', keep: { status: 'failure_before_publication' }, subcommands: ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'inspect-assignment-set', 'propose-assignment', 'assign', 'verify-assignment'] },
   { name: 'from-backlog', file: 'sai/tools/from-backlog.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['resolve', 'read', 'detect'] },
   { name: 'from-next-backlog-item', file: 'sai/tools/from-next-backlog-item.js', kind: 'json', keep: { status: 'pending', reason: 'usage' }, subcommands: ['select'] },
-  { name: 'file-manifest', file: 'sai/tools/file-manifest.js', kind: 'text', subcommands: ['fold', 'verify', 'format', 'writeback'] },
+  { name: 'file-manifest', file: 'sai/tools/file-manifest.js', kind: 'text', subcommands: ['fold', 'verify', 'format', 'startable', 'writeback'] },
   { name: 'check-delta-headers', file: 'sai/tools/check-delta-headers.js', kind: 'text', subcommands: [] },
   { name: 'scenario-coverage', file: 'sai/tools/scenario-coverage.js', kind: 'text', subcommands: ['step', 'change'] },
   { name: 'test-select', file: 'sai/tools/test-select.js', kind: 'text', subcommands: ['select', 'swap', 'restore', 'command', 'classify'] },

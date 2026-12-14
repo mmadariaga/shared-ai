@@ -22,6 +22,8 @@
  *              read-only. Exit 1 on divergence or a missing subsection.
  *   format     Answer whether tasks.md is in the current or the earlier format;
  *              read-only. Exit 1 on the earlier format.
+ *   startable  Check the plan artifacts and step fields required by Implement;
+ *              read-only. Exit 1 on refusal.
  *   writeback  Write `**Tests**`, `**Test Command**`, and the `[regression guard]`
  *              marks of every step with tests into tasks.md from the accepted
  *              plan RED report (`--input-file`). Idempotent.
@@ -30,7 +32,7 @@
  * its tasks.md line number and nothing is written (no partial write).
  *
  * Usage:
- *   node sai/tools/file-manifest.js <fold|verify|format|writeback> <change-name>
+ *   node sai/tools/file-manifest.js <fold|verify|format|startable|writeback> <change-name>
  *     [--input-file <report>] [--guard "<test path> :: <test name>"]... [--json]
  *     [--cwd <dir>]
  *
@@ -92,6 +94,16 @@ const USAGE = {
       usage: [`${FM} format <change-name> [--json] [--cwd <dir>]`],
       notes: ['Answers `current` or `earlier` for the format of tasks.md (read-only).'],
       examples: [`${FM} format my-change --json --cwd /path/to/project`],
+      flags: FM_BASE,
+      positionals: FM_POSITIONALS,
+    },
+    startable: {
+      usage: [`${FM} startable <change-name> [--json] [--cwd <dir>]`],
+      notes: [
+        'Checks an already selected change for proposal.md, tasks.md, specs (or skip_specs: true), and a current, nonempty plan with Tests or Closure criterion in every step.',
+        'With --json, prints {ok:true} (exit 0) or {ok:false, message} (exit 1). Shared with invocation.js build.',
+      ],
+      examples: [`${FM} startable my-change --json --cwd /path/to/project`],
       flags: FM_BASE,
       positionals: FM_POSITIONALS,
     },
@@ -315,10 +327,10 @@ function withTests(step) {
 }
 
 /** Answer whether tasks.md is in the current or the earlier format. */
-function formatCheck(tasksText) {
+function formatCheck(tasksText, steps = parseSteps(tasksText)) {
   const signals = [];
   if (/^##\s+Required Documentation\s*$/m.test(tasksText)) signals.push('## Required Documentation');
-  for (const step of parseSteps(tasksText)) {
+  for (const step of steps) {
     if (step.hasWhatWillBeDone) signals.push(`**What Will Be Done** (Step ${step.n})`);
     if (step.hasExistingBroken) signals.push(`**Existing Tests Broken** (Step ${step.n})`);
     if (step.hasFiles && withTests(step)) signals.push(`**Files Affected** on a step with tests (Step ${step.n})`);
@@ -429,6 +441,50 @@ function runFormat(changeName, cwd) {
   const tasksFile = path.join(path.resolve(cwd), 'openspec', 'changes', changeName, 'tasks.md');
   const check = formatCheck(readFile(tasksFile, 'tasks.md'));
   return { mode: 'format', change: changeName, tasks: tasksFile, ok: check.format === 'current', status: check.format, signals: check.signals };
+}
+
+function containsSpecFile(dir) {
+  if (!fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return false;
+  return fs.readdirSync(dir, { withFileTypes: true }).some(entry =>
+    entry.isFile() || (entry.isDirectory() && containsSpecFile(path.join(dir, entry.name))));
+}
+
+/** Read-only entry check for both Implement callers. Validate the name before any path use. */
+function checkStartable(name, cwd) {
+  const { isChangeName } = require('./change-document');
+  if (!isChangeName(name) || name === 'archive') {
+    return { ok: false, message: 'Cannot start /sai-build: pass a kebab-case change name other than archive.' };
+  }
+  const fail = detail => ({ ok: false, message: `Cannot start /sai-build for ${name}: ${detail}` });
+  const dir = path.join(cwd, 'openspec', 'changes', name);
+  const missing = [];
+  const required = ['proposal.md', 'tasks.md'];
+  const specs = 'specs/ or .openspec.yaml with skip_specs: true';
+  try {
+    if (!fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+      return fail(`missing ${[...required, specs].join(', ')}.`);
+    }
+    for (const file of required) {
+      if (!fs.statSync(path.join(dir, file), { throwIfNoEntry: false })?.isFile()) missing.push(file);
+    }
+    if (!containsSpecFile(path.join(dir, 'specs'))) {
+      const meta = path.join(dir, '.openspec.yaml');
+      const metadata = fs.statSync(meta, { throwIfNoEntry: false })?.isFile()
+        ? require('./yaml-subset').parseYaml(fs.readFileSync(meta, 'utf8'))
+        : {};
+      if (!Object.hasOwn(metadata, 'skip_specs') || metadata.skip_specs !== true) missing.push(specs);
+    }
+    if (missing.length) return fail(`missing ${missing.join(', ')}.`);
+    const tasks = fs.readFileSync(path.join(dir, 'tasks.md'), 'utf8');
+    const text = require('./spec-scenarios').structuralLines(tasks).join('\n');
+    const steps = parseSteps(text);
+    const replan = `Run /sai-plan ${name} again to redo the design.`;
+    if (formatCheck(text, steps).format === 'earlier') return fail(`its plan is in the earlier format. ${replan}`);
+    if (!steps.length || steps.some(step => !step.hasTests && !step.hasClosure)) return fail(`its plan has no plan tests. ${replan}`);
+    return { ok: true };
+  } catch (error) {
+    return fail(`cannot read the plan (${error.message}).`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -729,11 +785,16 @@ function main(argv) {
       return 0;
     }
     const [mode, changeName, ...extra] = opts.positional;
-    if (!mode || !['fold', 'verify', 'format', 'writeback'].includes(mode)) throw new ToolError('sub-command required: fold, verify, format, or writeback');
+    if (!mode || !USAGE.subcommands[mode]) throw new ToolError('sub-command required: fold, verify, format, startable, or writeback');
     if (!changeName) throw new ToolError('change name required');
     if (extra.length > 0) throw new ToolError(`unexpected argument: ${extra[0]}`);
     if (mode !== 'writeback' && (opts.inputFile || opts.guards.length > 0 || opts.reportCommand)) {
       throw new ToolError('--input-file, --guard and --report-command belong to writeback');
+    }
+    if (mode === 'startable') {
+      const verdict = checkStartable(changeName, opts.cwd);
+      process.stdout.write((opts.json ? JSON.stringify(verdict) : verdict.message ?? 'file-manifest startable: ready') + '\n');
+      return verdict.ok ? 0 : 1;
     }
     const result = mode === 'format'
       ? runFormat(changeName, opts.cwd)
@@ -753,4 +814,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { USAGE, extractEntries, fold, run, main, EMPTY_LINE, RED_LINE, parseDeclaration, declarationsOverlap, parseSteps, formatCheck, planWriteback, parseWritebackReport };
+module.exports = { USAGE, extractEntries, fold, run, main, EMPTY_LINE, RED_LINE, parseDeclaration, declarationsOverlap, parseSteps, formatCheck, checkStartable, planWriteback, parseWritebackReport };

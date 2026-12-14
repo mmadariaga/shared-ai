@@ -3,7 +3,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const invocation = require('../sai/tools/invocation');
 const usage = require('../sai/tools/usage');
 const transfer = require('../sai/tools/transfer');
@@ -14,8 +16,28 @@ const PUBLISH_PLAN = 'Cannot start /sai-plan: --publish takes yes, no or draft.'
 const EXPERT_PLAN = 'Cannot start /sai-plan: --expert takes no, auto or ask.';
 
 const plan = (...external) => invocation.parse(['plan', '--', ...external]);
-const build = (...external) => invocation.parse(['build', '--', ...external]);
 const directBuild = (...external) => invocation.parse(['direct-build', '--', ...external]);
+const TEST_STEP = '## Step 1: Toggle\n\n**Tests**:\n- test/toggle.test.js :: toggles dark mode\n';
+const CLOSURE_STEP = '## Step 2: Docs\n\n**Closure criterion**: The usage shows the toggle.\n';
+const TOOL = path.resolve(__dirname, '../sai/tools/invocation.js');
+
+function buildProject(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "build's project root "));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const changes = path.join(root, 'openspec', 'changes');
+  const write = (name, file, text) => {
+    const target = path.join(changes, name, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, text);
+  };
+  const ready = name => {
+    write(name, 'proposal.md', '# Toggle');
+    write(name, 'tasks.md', TEST_STEP);
+    write(name, 'specs/ui/spec.md', '# Toggle spec');
+  };
+  const build = (...external) => runMain(['build', '--cwd', root, '--', ...external]).json;
+  return { root, changes, write, ready, build };
+}
 
 // A stored change document in a real transfer directory, so verifyDocumentFile accepts its location.
 function storedDocument(text, { name = 'document.md' } = {}) {
@@ -36,11 +58,16 @@ function runMain(argv) {
   return { code, stdout: out.join(''), stderr: err.join(''), json };
 }
 
-test('the usage declaration lints clean and every help example runs through the real parser', () => {
+test('the usage declaration lints clean and every help example runs through the real parser', t => {
   assert.deepEqual(usage.lint(invocation.USAGE), []);
+  const { root, ready } = buildProject(t);
+  ready('add-dark-mode');
   const outcomes = {};
   for (const [name, entry] of Object.entries(invocation.USAGE.subcommands)) {
-    for (const example of entry.examples) outcomes[example] = runMain(usage.exampleArguments(example));
+    for (const example of entry.examples) {
+      const argv = usage.exampleArguments(example).map(word => word === '/path/to/project root' ? root : word);
+      outcomes[example] = runMain(argv);
+    }
     assert.ok(entry.examples.length, name);
   }
   const results = Object.values(outcomes);
@@ -53,8 +80,9 @@ test('the usage declaration lints clean and every help example runs through the 
   assert.deepEqual(forms.sort(), ['name', 'pasted', 'url']);
   const referenceExample = invocation.USAGE.subcommands.plan.examples.find(example => example.includes('--document-file'));
   assert.match(outcomes[referenceExample].json.message, /^Cannot start \/sai-plan: the document file does not verify against --document-hash/);
-  const buildExample = runMain(usage.exampleArguments(invocation.USAGE.subcommands.build.examples[0])).json;
-  assert.deepEqual(buildExample, { ok: true, arguments: ['add-dark-mode'], publish: 'draft', expert: null, parent_branch: 'main' });
+  const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
+  assert.equal(buildExample.code, 0);
+  assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, parent_branch: 'main' });
   const directExample = runMain(usage.exampleArguments(invocation.USAGE.subcommands['direct-build'].examples[0])).json;
   assert.equal(directExample.ok, true);
   assert.equal(directExample.expert, 'ask');
@@ -192,14 +220,101 @@ test('a referenced document needs exactly one kebab-case Change name line; fence
   }
 });
 
-test('build keeps draft distinct, forwards the remaining words in order, and refuses a missing or second --parent-branch', () => {
-  assert.deepEqual(build('add-dark-mode', '--publish', 'draft'), { ok: true, arguments: ['add-dark-mode'], publish: 'draft', expert: null, parent_branch: null });
-  assert.equal(build('--publish', 'add-dark-mode').arguments[0], 'add-dark-mode');
-  assert.deepEqual(build('add-dark-mode', '--publish', 'maybe'), { ok: false, message: 'Cannot start /sai-build: --publish takes yes, no or draft.' });
+test('build preserves flag values, positions, bare forms and refusals', t => {
+  const { ready, build } = buildProject(t);
+  ready('add-dark-mode');
+  const expected = { ok: true, change_name: 'add-dark-mode', publish: null, expert: null, parent_branch: null };
+  assert.deepEqual(build(), expected);
+  assert.deepEqual(build('--publish=draft', '--parent-branch', 'feature/x', 'add-dark-mode', '--expert', 'ask'),
+    { ...expected, publish: 'draft', parent_branch: 'feature/x', expert: 'ask' });
+  assert.deepEqual(build('--publish', 'add-dark-mode', '--expert'), { ...expected, publish: 'yes', expert: 'auto' });
+  assert.deepEqual(build('--expert', '--publish', 'no', 'add-dark-mode'), { ...expected, publish: 'no', expert: 'auto' });
+  assert.equal(build('add-dark-mode', '--publish').publish, 'yes');
+  assert.equal(build('add-dark-mode', '--expert=no').expert, 'no');
+  for (const options of [['--publish', 'maybe'], ['--publish=maybe'], ['--publish=no', '--publish']]) {
+    assert.deepEqual(build('add-dark-mode', ...options), { ok: false, message: 'Cannot start /sai-build: --publish takes yes, no or draft.' });
+  }
   assert.deepEqual(build('--expert', 'add-dark-mode'), { ok: false, message: 'Cannot start /sai-build: --expert takes no, auto or ask.' });
-  assert.deepEqual(build('x', '--parent-branch'), { ok: false, message: 'Cannot start /sai-build: --parent-branch takes one branch name.' });
-  assert.deepEqual(build('x', '--parent-branch', 'a', '--parent-branch', 'b'), { ok: false, message: 'Cannot start /sai-build: --parent-branch takes one branch name.' });
-  assert.deepEqual(build().arguments, []);
+  for (const options of [['--expert=maybe'], ['--expert', 'no', '--expert=ask']]) {
+    assert.deepEqual(build('add-dark-mode', ...options), { ok: false, message: 'Cannot start /sai-build: --expert takes no, auto or ask.' });
+  }
+  for (const options of [['--parent-branch'], ['--parent-branch', ''], ['--parent-branch', '--expert'], ['--parent-branch', 'a', '--parent-branch', 'b']]) {
+    assert.deepEqual(build('add-dark-mode', ...options), { ok: false, message: 'Cannot start /sai-build: --parent-branch takes one branch name.' });
+  }
+});
+
+test('build resolves by tasks.md alone, excludes archive, and validates the selected name', t => {
+  const { changes, write, ready, build } = buildProject(t);
+  assert.deepEqual(build(), { ok: false, message: 'Cannot start /sai-build: name the change (none).' });
+  ready('archive');
+  ready('archive/old-change');
+  write('no-tasks', 'proposal.md', '# Ignored');
+  assert.match(build().message, /name the change \(none\)/);
+  write('incomplete', 'tasks.md', '');
+  assert.match(build().message, /for incomplete: missing proposal\.md/);
+  ready('add-dark-mode');
+  assert.match(build().message, /name the change \(add-dark-mode, incomplete\)/);
+  assert.equal(build('add-dark-mode').change_name, 'add-dark-mode');
+  fs.renameSync(path.join(changes, 'incomplete'), path.join(changes, 'Invalid Name'));
+  fs.renameSync(path.join(changes, 'add-dark-mode'), path.join(changes, 'no-tasks', 'unselected'));
+  assert.match(build().message, /kebab-case/);
+  for (const name of ['', '../incomplete', 'archive/old-change', 'archive', '/tmp', 'add dark mode', 'a\\b', '--typo']) {
+    assert.match(build(name).message, /kebab-case/, name);
+  }
+  assert.match(build('one', 'two').message, /at most one change name/);
+});
+
+test('build accepts only startable plans without requiring a design or changing the project', t => {
+  const { root, changes, write, build } = buildProject(t);
+  const name = 'add-dark-mode';
+  write(name, 'proposal.md', '# Toggle');
+  write(name, 'specs/ui/empty-dir/.keep', '');
+  assert.match(build(name).message, /missing tasks\.md/);
+  fs.unlinkSync(path.join(changes, name, 'specs/ui/empty-dir/.keep'));
+  write(name, 'tasks.md', TEST_STEP);
+  for (const metadata of ['skip_specs: false\n', 'skip_specs: "true"\n', 'custom:\n  skip_specs: true\n', '__proto__:\n  skip_specs: true\n']) {
+    write(name, '.openspec.yaml', metadata);
+    assert.match(build(name).message, /missing specs\//, metadata);
+  }
+  write(name, '.openspec.yaml', 'skip_specs: true # intentionally has no specs\r\nrules:\r\n  - keep proposals short\r\n');
+  for (const text of [TEST_STEP, CLOSURE_STEP, TEST_STEP + '\n' + CLOSURE_STEP,
+    CLOSURE_STEP + '\n```markdown\n## Required Documentation\n```\n']) {
+    write(name, 'tasks.md', text);
+    assert.equal(build(name).ok, true, text);
+  }
+  for (const [text, refusal] of [
+    ['', 'its plan has no plan tests.'],
+    [`\`\`\`markdown\n${TEST_STEP}\`\`\`\n`, 'its plan has no plan tests.'],
+    ['## Implementation Context\n', 'its plan has no plan tests.'],
+    [CLOSURE_STEP + '\n## Step 3: Unclassified\n', 'its plan has no plan tests.'],
+    ['## Step 1: Not written back\n\n**Scenarios**:\n- Toggle\n', 'its plan has no plan tests.'],
+    ['## Required Documentation\n\n' + TEST_STEP, 'its plan is in the earlier format.'],
+    [TEST_STEP + '\n**Files Affected**:\n- M src/toggle.js\n', 'its plan is in the earlier format.'],
+  ]) {
+    write(name, 'tasks.md', text);
+    const before = fs.readdirSync(root, { recursive: true }).sort();
+    const result = runMain(['build', '--cwd', root, '--', name]);
+    assert.deepEqual(result.json, { ok: false, message: `Cannot start /sai-build for ${name}: ${refusal} Run /sai-plan ${name} again to redo the design.` });
+    assert.equal(result.code, 1);
+    assert.deepEqual(fs.readdirSync(root, { recursive: true }).sort(), before);
+    assert.equal(fs.readFileSync(path.join(changes, name, 'tasks.md'), 'utf8'), text);
+  }
+});
+
+test('the Build CLI takes shell-quoted project roots and arguments as separate words', t => {
+  const { root, ready } = buildProject(t);
+  ready('add-dark-mode');
+  const quote = word => `'${word.replaceAll("'", "'\\''")}'`;
+  const cli = (...words) => spawnSync('sh', ['-c', [
+    process.execPath, TOOL, 'build', '--cwd', root, '--', ...words,
+  ].map(quote).join(' ')], { encoding: 'utf8' });
+  const branch = "release/it's-ready";
+  const accepted = cli('--parent-branch', branch, 'add-dark-mode', '--publish', 'draft');
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.equal(JSON.parse(accepted.stdout).parent_branch, branch);
+  const refused = cli('add-dark-mode and another');
+  assert.equal(refused.status, 1, refused.stderr);
+  assert.match(JSON.parse(refused.stdout).message, /kebab-case/);
 });
 
 test('direct-build takes only --expert and exactly one file and hash pair', () => {
@@ -216,6 +331,7 @@ test('the CLI exits 0 on a parse, 1 on a refusal, and 2 on a usage error, writin
   assert.equal(runMain(['plan', '--', 'Please']).code, 1);
   assert.equal(runMain(['plan', 'x']).code, 2);
   assert.equal(runMain(['plan', '--change-name', 'x', '--', 'x']).code, 2);
+  assert.equal(runMain(['build', 'stray', '--', 'x']).code, 2);
   // --help after `--` belongs to the user's arguments, not to the tool.
   assert.equal(runMain(['plan', '--', '--help']).json.ok, false);
   assert.equal(runMain(['plan', '--help']).code, 0);

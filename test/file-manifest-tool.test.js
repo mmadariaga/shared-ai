@@ -367,6 +367,34 @@ test('format answers current for the new format and earlier for each earlier-for
   }
 });
 
+test('the startable help example exercises the Deep Review verdict through the CLI', t => {
+  const { root, design } = project('## Step 1: Verify\n\n**Closure criterion**: The output matches.\n', DESIGN_WITH);
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = path.dirname(design);
+  fs.writeFileSync(path.join(dir, 'proposal.md'), '# Verification');
+  fs.writeFileSync(path.join(dir, '.openspec.yaml'), 'skip_specs: true\n');
+  fs.renameSync(dir, path.join(path.dirname(dir), 'my-change'));
+  const help = spawnSync(process.execPath, [TOOL, 'startable', '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  const example = help.stdout.split('\n').find(line => line.startsWith('  node ')).trim();
+  const args = require('../sai/tools/usage').exampleArguments(example).map(word => word === '/path/to/project' ? root : word);
+  const accepted = spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8' });
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.deepEqual(JSON.parse(accepted.stdout), { ok: true });
+
+  const tasks = path.join(path.dirname(dir), 'my-change', 'tasks.md');
+  fs.writeFileSync(tasks, '');
+  const format = spawnSync(process.execPath, [TOOL, 'format', ...args.slice(1)], { encoding: 'utf8' });
+  const refused = spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8' });
+  assert.equal(format.status, 0);
+  assert.equal(refused.status, 1);
+  assert.deepEqual(JSON.parse(refused.stdout), {
+    ok: false,
+    message: 'Cannot start /sai-build for my-change: its plan has no plan tests. Run /sai-plan my-change again to redo the design.',
+  });
+  assert.equal(fs.readFileSync(tasks, 'utf8'), '');
+});
+
 test('writeback writes Tests, Test Command, and guard marks after the Scenarios, and is idempotent', () => {
   const { root } = project(NEW_TASKS, DESIGN_WITH);
   try {
@@ -444,11 +472,13 @@ test('writeback refuses a tasks.md in the earlier format', () => {
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('writeback and format are the only sub-commands that take the report and guard options', () => {
+test('only writeback takes the report and guard options', () => {
   const { root } = project(NEW_TASKS, DESIGN_WITH);
   try {
-    const r = spawnSync(process.execPath, [TOOL, 'fold', 'c', '--input-file', 'x', '--cwd', root], { encoding: 'utf8' });
-    assert.equal(r.status, 2);
+    for (const mode of ['fold', 'verify', 'format', 'startable']) {
+      const r = spawnSync(process.execPath, [TOOL, mode, 'c', '--input-file', 'x', '--cwd', root], { encoding: 'utf8' });
+      assert.equal(r.status, 2, mode);
+    }
     const noReport = spawnSync(process.execPath, [TOOL, 'writeback', 'c', '--cwd', root], { encoding: 'utf8' });
     assert.equal(noReport.status, 2);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }

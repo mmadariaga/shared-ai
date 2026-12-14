@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 135.4k; with every on-demand file: 157.2k. |
+| Size | Always loaded: 135.7k; with every on-demand file: 157.5k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 135.4k; with every on-demand file: 157.2k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 135.7k; with every on-demand file: 157.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 5 conditional, 3 skills, 0 unresolved, 157.3k chars
+graph: 1 entries, 19 nodes, 5 conditional, 3 skills, 0 unresolved, 157.5k chars
 sai/commands/spec/coordinator.md  (6.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -70,7 +70,7 @@ sai/commands/spec/coordinator.md  (6.3k)
   [skill] budget
   sai/policies/tool-resolution.md  (7.7k)
     sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/cache-warming.md  (24.8k)
+  sai/policies/cache-warming.md  (25.1k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
   sai/commands/plan/cycle.md  (14.4k)
@@ -97,7 +97,7 @@ flowchart LR
         N5["🔗 budget skill"]
         N6["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["policies/cache-warming.md (24.8k)<br/>prompt-cache warming"]
+        N8["policies/cache-warming.md (25.1k)<br/>prompt-cache warming"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N11["🔗 commands/plan/cycle.md (14.4k)<br/>segment cycle"]

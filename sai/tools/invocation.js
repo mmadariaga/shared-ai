@@ -10,6 +10,8 @@
 // line the command prints before it ends. It writes nothing, and a rejection is final: no caller infers an answer
 // from a call that failed.
 
+const fs = require('node:fs');
+const path = require('node:path');
 const changeDocument = require('./change-document');
 const usageKit = require('./usage');
 
@@ -49,14 +51,18 @@ const USAGE = {
       positionals: { min: 0, max: null },
     },
     build: {
-      usage: [`${IM} build -- <arguments...>`],
+      usage: [`${IM} build [--cwd <project-root>] -- [<arguments...>]`],
       notes: [
         'Takes --publish yes|no|draft (a bare --publish is yes, and leaves the next word as input while no change name was given), --expert no|auto|ask '
           + '(bare: auto, at the end or before another option), and --parent-branch <branch> out of the /sai-build arguments.',
-        'Prints {ok:true, arguments, publish, expert, parent_branch} (exit 0), arguments being the remaining words in order, or {ok:false, message} (exit 1).',
+        'Accepts at most one kebab-case change name. If omitted, selects the sole non-archive change directory with tasks.md. '
+          + 'Checks that the selected plan is startable. --cwd defaults to the current directory.',
+        'Prints {ok:true, change_name, publish, expert, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
+          + 'Absent flags return null. The result does not authorize publication or resolve an answer.',
       ],
-      examples: [`${IM} build -- add-dark-mode --publish draft --parent-branch main`],
-      positionals: { min: 0, max: null },
+      examples: [`${IM} build --cwd "/path/to/project root" -- add-dark-mode --publish draft --parent-branch main`],
+      flags: { '--cwd': { once: true } },
+      positionals: { min: 0, max: 0 },
     },
     'direct-build': {
       usage: [`${IM} direct-build -- <arguments...>`],
@@ -203,9 +209,31 @@ function parsePlan(tokens, { pasted, changeNames }) {
   return { ok: true, form: 'name', change_name: primary, ...answers, unclassified: rest };
 }
 
-function parseBuild(tokens) {
+function selectBuildChange(tokens, cwd) {
+  if (tokens.length > 1) refuse('Cannot start /sai-build: pass at most one change name.');
+  if (tokens.length === 1) return tokens[0];
+  const dir = path.join(cwd, 'openspec', 'changes');
+  let candidates;
+  try {
+    candidates = fs.readdirSync(dir, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && entry.name !== 'archive')
+      .map(entry => entry.name)
+      .filter(name => fs.statSync(path.join(dir, name, 'tasks.md'), { throwIfNoEntry: false })?.isFile())
+      .sort();
+  } catch (error) {
+    if (error.code !== 'ENOENT') refuse(`Cannot start /sai-build: cannot list changes (${error.message}).`);
+    candidates = [];
+  }
+  if (candidates.length !== 1) refuse(`Cannot start /sai-build: name the change (${candidates.join(', ') || 'none'}).`);
+  return candidates[0];
+}
+
+function parseBuild(tokens, cwd) {
   const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, parentBranch: true, pending: state => state.words.length === 0 });
-  return { ok: true, arguments: found.words, publish: found.publish, expert: found.expert, parent_branch: found.parentBranch };
+  const name = selectBuildChange(found.words, cwd);
+  const entry = require('./file-manifest').checkStartable(name, cwd);
+  if (!entry.ok) refuse(entry.message);
+  return { ok: true, change_name: name, publish: found.publish, expert: found.expert, parent_branch: found.parentBranch };
 }
 
 const DIRECT_BUILD_REFERENCE = 'Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).';
@@ -234,7 +262,7 @@ function parse(argv) {
   if (changeNames.length && !pasted) throw Object.assign(new Error('--change-name is taken only with --pasted-document'), { usage: true });
   try {
     if (subcommand === 'plan') return parsePlan(external, { pasted, changeNames });
-    if (subcommand === 'build') return parseBuild(external);
+    if (subcommand === 'build') return parseBuild(external, path.resolve(options.cwd ?? process.cwd()));
     return parseDirectBuild(external);
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };
