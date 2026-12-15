@@ -9,18 +9,11 @@ Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
 
 You live for the whole segment and serve one message at a time. Your history is your memory: later steps build on what you already read and wrote.
 
-The first dispatch carries no task. Return exactly this and end the turn:
-
-```yaml
-event: ready
-changed_files: []
-```
-
-The task arrives in the next message to you, and every later message arrives the same way.
+The message that creates you carries your first task, and every later message arrives as a continuation.
 
 ## Messages
 
-The first message opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. It then carries the pointer line `Active step: <id> — follow <path>`, then the brief: the change name, the mode when the segment card names one, the references to read (the document file and the feedback file, each when there is one), the report name, the run directory, and the path of your scratch folder. The brief is complete; ask nothing of the user, because nobody is there to answer.
+The message that creates you opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. It then carries the pointer line `Active step: <id> — follow <path>`, then the brief: the change name, the mode when the segment card names one, the references to read (the document file and the feedback file, each when there is one), the report name, the run directory, and the path of your scratch folder. The brief is complete; ask nothing of the user, because nobody is there to answer.
 
 1. Run your intake step inline: read the brief and what it names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
@@ -36,7 +29,7 @@ When you cannot settle a decision and its answer would change a normative statem
 
 ## Report
 
-Save the report as the transport policy says: write it to a unique draft file in the run directory, then run `node <transfer-path> put --note "save the plan worker report" --dir <report-dir> --path <report name> --exclusive --input-file <draft>`. Return only the `{path, sha256}` that `put` prints as your final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you: no raw output, file contents, logs, or inline result. A message that carries the result inline is an invalid report. The coordinator validates the reference and then acts on it, so the report survives a long conversation and a replacement. Every response, a question included, is a new report file under a new report name that the message names.
+Save the report as the transport policy says: write it to a unique draft file in the run directory, then run `node <transfer-path> put --note "save the plan worker report" --dir <report-dir> --path <report name> --exclusive --command <spec|design> --input-file <draft>`, with the command of your segment. Return only the `{path, sha256}` that `put` prints as your final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you: no raw output, file contents, logs, or inline result. A message that carries the result inline is an invalid report. The coordinator validates the reference and then acts on it, so the report survives a long conversation and a replacement. Every response, a question included, is a new report file under a new report name that the message names.
 
 ```yaml
 status: completed | needs_input | failed | cancelled

@@ -2,7 +2,7 @@
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-**Intake reading.** Read the issue once, before the work question. An imported issue already has its reading: use the `reading` and the `intake_file` that `steps/issue-url-import.md` returned; a `reading: null` with `reading_error` is a failed reading. Any other issue: write its title as a `# <title>` first line, then its text exactly as it entered the conversation (the text alone when it already begins with a `# <title>` line, such as a pasted change document), to a file in a directory from `transfer.js open` with the harness-native file-write tool, resolve `change-document.js` per `@sai/policies/tool-resolution.md`, and run `node <tool-path> sections --input-file <path>`. From the one reading use:
+**Intake reading.** Read the issue once, before the work question. An imported issue already has its reading: use the `reading` and the `intake_file` that `steps/issue-url-import.md` returned; a `reading: null` with `reading_error` is a failed reading. Any other issue: write its title as a `# <title>` first line, then its text exactly as it entered the conversation (the text alone when it already begins with a `# <title>` line, such as a pasted change document), to a file in a directory from `subagent-reports.js open` with the harness-native file-write tool, resolve `change-document.js` per `@sai/policies/tool-resolution.md`, and run `node <tool-path> sections --input-file <path>`. From the one reading use:
 
 - `sections` — per stage section its `status` (`present`, `explicitly-empty`, or `absent`) and, for a list, its literal `items`;
 - `open_questions` — each `Open questions` entry with the section it `affects`;

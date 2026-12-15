@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 69.3k; with every on-demand file: 114.6k. |
+| Size | Always loaded: 69.2k; with every on-demand file: 116.6k. |
 | Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
@@ -17,12 +17,12 @@ commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 12.7k; with every on-demand file: 12.7k.
+**Prompts:** Always loaded: 12.4k; with every on-demand file: 12.4k.
 
 ```mermaid
 flowchart TD
-    R["ready"] --> LC
-    subgraph AW["archive/worker.md (12.7k)"]
+    R["Creation message: --report-dir + envelope"] --> LC
+    subgraph AW["archive/worker.md (12.4k)"]
         LC["§ Lifecycle<br/>strip --report-dir, keep it for every report"]
         LC --> ENV{"§ Invocation<br/>first line?"}
         ENV -->|"--archive-commit-message"| MS["🔗 § Message stretch (/sai-archive commit gate)<br/>read-only: git diff --cached → message under commit-rules<br/>(given body lines, given closing line last, no Closes of its own)"]
@@ -52,23 +52,23 @@ mutation there; the coordinator commits the returned `summary` with
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 69.3k; with every on-demand file: 114.6k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 69.2k; with every on-demand file: 116.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 19 nodes, 8 conditional, 1 skills, 0 unresolved, 114.5k chars
-sai/commands/archive/worker.md  (12.7k)
+graph: 1 entries, 19 nodes, 8 conditional, 1 skills, 0 unresolved, 116.5k chars
+sai/commands/archive/worker.md  (12.4k)
   sai/policies/worker-report-transport.md  (12.0k)
-    sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-call-notes.md  (2.8k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.2k)
+    ? sai/policies/worker-report-author.md  (3.2k)
+    ? sai/policies/worker-report-receiver.md  (20.2k)
+    ? sai/policies/worker-report-budget.md  (5.4k)
   sai/policies/public-chat.md  (4.4k)
   sai/commands/archive/instructions.md  (2.5k)
-    sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-resolution.md  (7.8k)
     sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/stage-machine-documents.md  (4.3k)
     ? sai/policies/tool-results.md  (3.0k)
@@ -82,13 +82,13 @@ sai/commands/archive/worker.md  (12.7k)
 
 ```mermaid
 flowchart LR
-    N0["commands/archive/worker.md (12.7k)"]
+    N0["commands/archive/worker.md (12.4k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N2["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N2["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N8["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N9["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
-        N10["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N10["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N11["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N14["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
         N15["policies/command-execution.md (5.1k)<br/>command mutation points"]
@@ -99,9 +99,9 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N3["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N4["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N5["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N7["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N5["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N6["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N7["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
         N12["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N13["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]

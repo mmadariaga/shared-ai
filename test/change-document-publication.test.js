@@ -13,7 +13,7 @@ const { spawnSync } = require('node:child_process');
 const repoRoot = path.resolve(__dirname, '..');
 const toolPath = path.join(repoRoot, 'sai', 'tools', 'change-document.js');
 const doc = require(toolPath);
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 const { document } = require('./helpers/change-document-fixture');
 const { resolveDocuments } = require('../sai/tools/to-backlog');
 

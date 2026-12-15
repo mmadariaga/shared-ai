@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 const { translate, resolveProfile } = require('../bin/capabilities');
 const manifest = require('../sai/install-manifest.json');
 
@@ -56,16 +56,16 @@ test('E2, E5-E10: the dispatcher opens, tags, accepts, recovers, and closes the 
   assert.match(dispatcher, /`already: true` marks a reference you already accepted/);
   assert.match(dispatcher, /text after the reference other than the `warming:` line/);
   assert.match(dispatcher, /run the scan on the helper directory and accept any saved report it lists\. Only when it lists none, ask that agent once/);
-  assert.match(dispatcher, /run the watch of § Undelivered reports on the helper directory/);
+  assert.match(dispatcher, /Keep one watch of § Undelivered reports on the helper directory while a message to any helper of it is outstanding/);
   assert.match(dispatcher, /when you dispose the agent for a main session in budget mode/);
   assert.match(dispatcher, /research directory of `\/sai-plan`[\s\S]{0,120}closed by the agent that created it, at the end of its run/);
 });
 
-test('the budget reports are not added to the validator, and transfer.js gains no sub-command for the budget agents', () => {
+test('the budget reports are not added to the validator, and subagent-reports.js gains no sub-command for the budget agents', () => {
   const validator = read('sai/tools/worker-report-validator.js');
   assert.doesNotMatch(validator, /\bbudget\b\s*:/);
-  const usage = spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/transfer.js'), '--help'], { encoding: 'utf8' });
-  const commands = [...JSON.parse(usage.stdout).usage.matchAll(/node sai\/tools\/transfer\.js (\S+)/g)].map(match => match[1]);
+  const usage = spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/subagent-reports.js'), '--help'], { encoding: 'utf8' });
+  const commands = [...JSON.parse(usage.stdout).usage.matchAll(/node sai\/tools\/subagent-reports\.js (\S+)/g)].map(match => match[1]);
   assert.deepEqual(commands, ['open', 'put', 'verify', 'materialize', 'accept', 'receive', 'status', 'watch', 'retire-handle', 'live', 'close']);
 });
 
@@ -98,7 +98,7 @@ test('the six budget skills carry the dispatcher rule, and only the Claude Code 
 test('the executor writes natively only inside the SAI temp root; the explorer keeps its put; the subagent is unchanged', () => {
   assert.equal(registry.profiles.executor.write, 'temp');
   assert.equal(registry.profiles['task'].write, true);
-  assert.deepEqual(registry.profiles.research.shell.filter(rule => /transfer\.js/.test(rule)), ['node {sai}/tools/transfer.js put *', 'node {sai}/tools/transfer.js live *']);
+  assert.deepEqual(registry.profiles.research.shell.filter(rule => /subagent-reports\.js/.test(rule)), ['node {sai}/tools/subagent-reports.js put *', 'node {sai}/tools/subagent-reports.js live *']);
   const claude = translate(registry, 'executor', 'claude');
   const tools = claude.tools.split(', ');
   const allowed = claude.allowedTools.split(', ');
@@ -110,7 +110,7 @@ test('the executor writes natively only inside the SAI temp root; the explorer k
   assert.ok(edits[0].resource.endsWith('/sai/*'));
 });
 
-test('every profile that dispatches a budget agent allows transfer.js open, accept, watch, and close', () => {
+test('every profile that dispatches a budget agent allows subagent-reports.js open, accept, watch, and close', () => {
   const needs = ['open', 'accept', 'watch', 'close'];
   const checked = [];
   for (const name of Object.keys(registry.profiles)) {
@@ -118,9 +118,9 @@ test('every profile that dispatches a budget agent allows transfer.js open, acce
     if (!(profile.delegate || []).some(target => ['explorer', 'executor', 'budget'].includes(target))) continue;
     const shell = profile.shell || [];
     for (const sub of needs) {
-      const covered = shell.includes('*') || shell.includes('node {sai}/*') || shell.includes('node {sai}/tools/transfer.js *')
-        || shell.includes(`node {sai}/tools/transfer.js ${sub} *`);
-      assert.ok(covered, `${name} allows transfer.js ${sub}`);
+      const covered = shell.includes('*') || shell.includes('node {sai}/*') || shell.includes('node {sai}/tools/subagent-reports.js *')
+        || shell.includes(`node {sai}/tools/subagent-reports.js ${sub} *`);
+      assert.ok(covered, `${name} allows subagent-reports.js ${sub}`);
     }
     checked.push(name);
   }
@@ -137,7 +137,7 @@ test('a saved report whose message was lost is found by the ledger scan, accepte
 
   const paths = emptyPaths();
   t.after(() => fs.rmSync(path.dirname(paths), { recursive: true, force: true }));
-  const scan = () => spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/transfer.js'), 'watch', '--dir', dir,
+  const scan = () => spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/subagent-reports.js'), 'watch', '--dir', dir,
     '--input-file', paths, '--settle', '0s', '--max', '1s'], { encoding: 'utf8' });
   const found = JSON.parse(scan().stdout);
   assert.deepEqual(found.reports.map(entry => entry.path), [reference.path], 'the draft is never a report');

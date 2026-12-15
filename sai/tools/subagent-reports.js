@@ -3,7 +3,7 @@
 'use strict';
 
 /**
- * transfer — worker-to-coordinator transfer files outside the repository.
+ * subagent-reports — worker-to-coordinator transfer files outside the repository.
  *
  * A worker hands a large document to its coordinator as a reference
  * `{path, sha256, destination}` to a transfer file instead of a message body.
@@ -135,6 +135,21 @@ const SHA256 = /^[0-9a-f]{64}$/;
 class CheckError extends Error {}
 /** A usage error or IO failure (exit 2). */
 class UsageError extends Error {}
+/** A refusal because the caller's run is over: `state` is `retired` or `gone`, as `live` answers (exit 1). */
+class LivenessError extends CheckError {
+  constructor(state, message) {
+    super(message);
+    this.state = state;
+  }
+}
+/** A draft that fails the report validator, so nothing was written (exit 1). */
+class ReportInvalidError extends CheckError {
+  constructor(kind, errors) {
+    super(`The ${kind} report is invalid, so put wrote nothing: correct the draft and run put again`);
+    this.kind = kind;
+    this.errors = errors;
+  }
+}
 
 const sha256Of = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -224,11 +239,27 @@ function relativeSegments(value) {
  * the bytes are written to a private `*.draft.put-*` name beside the target and then
  * hard-linked to it, so a scan never reads a partial report and an existing name (a
  * file, a symbolic link, anything) fails atomically and nothing is replaced.
+ * The liveness refusal comes first (`gone`, then `retired`), so a worker whose run is over never gets errors to fix.
+ * A target named `progress-*` is then validated as a progress report; with `command`, any other target is validated as
+ * that command's terminal report. An invalid draft writes nothing. Without `command`, other targets are written as given.
  */
-function put(dir, relative, bytes, { io = fs, exclusive = false, session = null } = {}) {
+function put(dir, relative, bytes, { io = fs, exclusive = false, session = null, command = null } = {}) {
+  if (typeof dir === 'string' && path.isAbsolute(dir) && !lstatOrNull(path.resolve(dir), io)) {
+    throw new LivenessError('gone', 'The report directory no longer exists: the run is over, so put writes nothing');
+  }
   const root = checkTransferDir(dir, { io });
-  if (session && readRetired(root, { io }).has(session)) throw new CheckError('The calling worker is retired: its coordinator replaced or ended it, so put writes nothing');
+  if (session && readRetired(root, { io }).has(session)) throw new LivenessError('retired', 'The calling worker is retired: its coordinator replaced or ended it, so put writes nothing');
   const segments = relativeSegments(relative);
+  const kind = segments[segments.length - 1].startsWith('progress-') ? 'progress' : command ? 'terminal' : null;
+  if (kind) {
+    // Loaded here, never at the top: the validator loads this module back to verify a report.
+    const validator = require('./worker-report-validator');
+    if (kind === 'terminal' && !Object.hasOwn(validator.COMMAND_OUTCOMES, command)) {
+      throw new UsageError(`put --command must be one of: ${Object.keys(validator.COMMAND_OUTCOMES).join(', ')}`);
+    }
+    const verdict = validator.validateBytes(bytes, kind, { command: kind === 'terminal' ? command : undefined, source: 'the draft' });
+    if (!verdict.ok) throw new ReportInvalidError(kind, verdict.errors);
+  }
   let current = root;
   for (const segment of segments.slice(0, -1)) {
     current = path.join(current, segment);
@@ -746,7 +777,7 @@ function close(dir, { io = fs } = {}) {
   return { dir: root, removed: true };
 }
 
-const TR = 'node sai/tools/transfer.js';
+const TR = 'node sai/tools/subagent-reports.js';
 const ONCE = { once: true };
 const NOTE = { once: true };
 const HARNESS = { values: ['claude', 'opencode'], once: true };
@@ -762,14 +793,23 @@ const USAGE = {
       required: ['--harness'],
     },
     put: {
-      usage: [`${TR} put [--note <text>] --dir <dir> --path <relative> [--exclusive] [--input-file <path>] [--harness <claude|opencode>]`],
-      notes: ['The content comes from the input file, else from stdin. --exclusive refuses an existing name. --note is display-only.'],
-      examples: [`${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --input-file report.draft.json`],
+      usage: [`${TR} put [--note <text>] --dir <dir> --path <relative> [--exclusive] [--command <name>] [--input-file <path>] [--harness <claude|opencode>]`],
+      notes: [
+        'The content comes from the input file, else from stdin. --exclusive refuses an existing name. --note is display-only.',
+        'Liveness comes first: a missing directory answers state "gone" and a retired caller answers state "retired", exit 1, nothing written.',
+        'With --command (a command of worker-report-validator.js), the draft is validated as that command\'s terminal report before it is written. A target named progress-* is always validated as a progress report, and --command is then ignored.',
+        'An invalid draft answers outcome "report-invalid" with the validator errors, exit 1, nothing written: correct the draft and run put again with the same --path.',
+        'Without --command, any target not named progress-* is written as given.',
+      ],
+      examples: [
+        `${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --command implement --input-file report.draft.json`,
+        `${TR} put --note "save a progress report" --dir /path/to/report-dir --path progress-1.json --exclusive --input-file progress.draft.json`,
+      ],
       content: [{
-        invocation: `${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --input-file report.draft.json`,
-        text: JSON.stringify({ status: 'completed', summary: 'The greeting banner is implemented.', changed_files: ['src/banner.js'], findings: [] }, null, 2),
+        invocation: `${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --command implement --input-file report.draft.json`,
+        text: JSON.stringify({ status: 'completed', summary: 'The greeting banner is implemented.', changed_files: ['src/banner.js'], test_command: 'node --test test/banner.test.js', notes: 'None.' }, null, 2),
       }],
-      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--exclusive': false, '--input-file': ONCE, '--harness': HARNESS },
+      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--exclusive': false, '--command': ONCE, '--input-file': ONCE, '--harness': HARNESS },
       required: ['--dir', '--path'],
     },
     verify: {
@@ -903,7 +943,7 @@ function execute(opts) {
       return open(opts.harness, { planRunDir: opts.planRunDir });
     case 'put':
       require_(opts, ['dir', 'path']);
-      return put(opts.dir, opts.path, opts.inputFile ? readInputBytes(opts.inputFile) : readStdin(), { exclusive: opts.exclusive === true, session: callerSession(opts.harness) });
+      return put(opts.dir, opts.path, opts.inputFile ? readInputBytes(opts.inputFile) : readStdin(), { exclusive: opts.exclusive === true, session: callerSession(opts.harness), command: opts.workerCommand || null });
     case 'verify': {
       require_(opts, ['dir', 'path', 'sha256']);
       const { path: verified, sha256 } = verify(opts.dir, { path: opts.path, sha256: opts.sha256 });
@@ -952,7 +992,11 @@ function main(argv) {
     const result = execute(parsed.opts);
     return respond({ ok: true, command: parsed.opts.command, ...result }, result.ok === false ? 1 : 0);
   } catch (error) {
-    if (error instanceof CheckError) return respond({ ok: false, command: parsed.opts.command, check: 'failed', error: error.message }, 1);
+    if (error instanceof CheckError) {
+      const detail = error instanceof LivenessError ? { state: error.state }
+        : error instanceof ReportInvalidError ? { outcome: 'report-invalid', kind: error.kind, errors: error.errors } : {};
+      return respond({ ok: false, command: parsed.opts.command, check: 'failed', ...detail, error: error.message }, 1);
+    }
     return respond({ ok: false, command: parsed.opts.command, error: error.message }, 2);
   }
 }
@@ -984,6 +1028,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, LEDGER, RETIRED, IMPLEMENT_OWNER, CheckError, UsageError, assertPlanOwner, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, LEDGER, RETIRED, IMPLEMENT_OWNER, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

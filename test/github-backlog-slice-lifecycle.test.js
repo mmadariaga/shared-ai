@@ -580,7 +580,7 @@ test('H2 publication -> amended stored document/hash -> spec provenance -> cold 
   const publication = (await publish(t, fixture)).result;
   const root = path.join(__dirname, '..');
   const { sessionFile } = require('../bin/sai-state');
-  const transfer = require('../sai/tools/transfer');
+  const transfer = require('../sai/tools/subagent-reports');
   function cli(args) {
     const result = spawnSync(process.execPath, [path.join(root, 'bin/sai-state.js'), ...args], { input: '{"intent":"next-step"}', encoding: 'utf8' });
     assert.equal(result.status, 0, result.stdout + result.stderr);

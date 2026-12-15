@@ -267,8 +267,8 @@ test('E1: the direct-build document goes through the harness temporary root, tra
     const joined = args.join(' ');
     let stdout = '';
     if (joined.endsWith('id -u')) stdout = '1000\n';
-    if (joined.includes('transfer.js open')) stdout = JSON.stringify({ ok: true, command: 'open', dir: transferDir });
-    if (joined.includes('transfer.js put')) stdout = JSON.stringify({ ok: true, command: 'put', path: `${transferDir}/document.md`, sha256: 'f'.repeat(64) });
+    if (joined.includes('subagent-reports.js open')) stdout = JSON.stringify({ ok: true, command: 'open', dir: transferDir });
+    if (joined.includes('subagent-reports.js put')) stdout = JSON.stringify({ ok: true, command: 'put', path: `${transferDir}/document.md`, sha256: 'f'.repeat(64) });
     if (args[0] === 'exec' && args.includes('-p')) stdout = outputFor('claude', 'Direct build done.');
     if (joined.includes('SUITE_RESULT')) stdout = 'SUITE_RESULT {"passed":1,"total":1}\n';
     return { code: 0, stdout, stderr: '', timedOut: false, wallMs: 1 };
@@ -281,8 +281,8 @@ test('E1: the direct-build document goes through the harness temporary root, tra
   const index = (needle) => flat.findIndex((line) => line.includes(needle));
   const installing = index('container-setup.js');
   const rootStep = index('mkdir -p -m 700 /tmp/claude-1000');
-  const open = index('transfer.js open --harness claude');
-  const put = index(`transfer.js put --dir ${transferDir} --path document.md --input-file`);
+  const open = index('subagent-reports.js open --harness claude');
+  const put = index(`subagent-reports.js put --dir ${transferDir} --path document.md --input-file`);
   assert.ok(installing >= 0 && rootStep > installing && open > rootStep && put > open, 'root, open, and put run in order after the install');
   assert.ok(flat.every((line) => !line.includes('benchmark-brief')), 'the old brief folder is gone');
   assert.ok(calls[open].every((arg) => arg !== '-u') && calls[put].every((arg) => arg !== '-u'), 'open and put run as the unprivileged user');
@@ -295,8 +295,8 @@ test('E2: a failing transfer step is an infrastructure error and the agent never
   const exec = async (command, args) => {
     calls.push(args);
     const joined = args.join(' ');
-    const failing = joined.includes('transfer.js put');
-    const stdout = joined.endsWith('id -u') ? '1000\n' : joined.includes('transfer.js open') ? '{"dir":"/tmp/claude-1000/sai/sai-transfer-x"}' : '';
+    const failing = joined.includes('subagent-reports.js put');
+    const stdout = joined.endsWith('id -u') ? '1000\n' : joined.includes('subagent-reports.js open') ? '{"dir":"/tmp/claude-1000/sai/sai-transfer-x"}' : '';
     return { code: failing ? 1 : 0, stdout, stderr: failing ? 'put failed' : '', timedOut: false, wallMs: 1 };
   };
   const backend = new DockerBackend({ checkoutDir: repoRoot, environment: { ANTHROPIC_API_KEY: 'x' }, exec });

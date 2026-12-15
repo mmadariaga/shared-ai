@@ -381,7 +381,7 @@ function wroteChange(source, sessionId, change) {
   return false;
 }
 
-// Direct Build workers write the change through `transfer.js materialize` and git
+// Direct Build workers write the change through `subagent-reports.js materialize` and git
 // in shell calls, not through a write tool, so any tool input naming the change
 // path counts as a touch.
 function touchesChange(source, sessionId, change) {

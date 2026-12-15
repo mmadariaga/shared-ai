@@ -46,7 +46,7 @@ flowchart TD
 ```
 
 Each input file is written with the native file-write tool in a directory from
-`transfer.js open`, never through a pipe or heredoc. Each `wait` call waits once,
+`subagent-reports.js open`, never through a pipe or heredoc. Each `wait` call waits once,
 at most the interval or the time left; the clock is rechecked before every wait,
 so a late wake-up past the closing time reports `finished`. No periodic status
 checks and no shell sleep loop: every next wait is a new tool call by the main

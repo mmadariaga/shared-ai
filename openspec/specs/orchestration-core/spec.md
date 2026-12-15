@@ -49,5 +49,5 @@ A coordinator that validates worker reports SHALL consume tool verdicts rather t
 - **THEN** it reads the tool verdict or progress emit validation block rather than duplicating shape, field-type, or timestamp checks in prose or consumer logic
 
 #### Scenario: Full Direct Build consumes verified report references
-- **WHEN** a full Direct Build worker returns a post-ready path/hash reference
+- **WHEN** a full Direct Build worker returns a path/hash reference
 - **THEN** the coordinator passes reference values to file-mode validation and consumes only its accepted parsed payload without copying or re-reading the report

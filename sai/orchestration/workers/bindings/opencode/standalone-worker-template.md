@@ -6,21 +6,25 @@ to replace it, and what each message carries.
 
 ## Create
 
+Fetch? `@sai/policies/worker-report-receiver.md` before you create the first worker of this binding, when it is not already loaded.
+
 Before the first creation, resolve `sai/policies/claude-dispatch.md` with the
 fetch tool in path mode and read only § Route. Before every creation of the
 worker, a replacement included, run that route query. The query reads the
 agent file, so never decide the route yourself. Take the branch it answers:
 
-- `opencode`: Create the worker with the ready prompt alone, through the call
-  below. It runs in the background, and the `sessionID` the call returns is its
-  handle for the whole run. A replacement worker is created with the same call.
+- `opencode`: Create the worker with its first message (the `--report-dir`
+  line, any other envelope line the card names, then the task), through the
+  call below. It runs in the background, and the `sessionID` the call returns
+  is its handle for the whole run, held from launch. A replacement worker is
+  created with the same call.
 - `claude`: Fetch? `@sai/policies/claude-dispatch.md` and create the worker as
-  § Create says. Keep the `sessionID`
-  it returns as the handle. A ready turn that is `failed` falls back to the call
+  § Create says, with the same first message. Keep the UUID it chose as the
+  handle. A first turn that never reached Claude Code falls back to the call
   below, with the one notice that policy prints.
 
 ```
-subagent(agent: "{{workerName}}", description: "{{phase}} worker", prompt: "{{dispatchPrompt}}", background: true)
+subagent(agent: "{{workerName}}", description: "{{phase}} worker", prompt: "<first message>", background: true)
 ```
 
 The worker's completion notification reaches the coordinator's conversation
@@ -33,6 +37,17 @@ message (a report reference, or a reply without one under
 `@sai/policies/worker-report-receiver.md` § Undelivered reports) and may
 continue it. A `running` worker with any other background work keeps the rule:
 wait for its completion.
+
+## Coordinator cycle
+
+
+The card adds only its own data (report `--command`, envelope lines, writable paths, report names, run-state records, hand-overs, dispose points, exceptions) to this cycle:
+
+1. Take the guard `snapshot` first when the card runs a no-commit guard window.
+2. Create the worker with its first task (§ Create) and launch its report watch with that message.
+3. `receive` every response before reading any field; act on `validation.payload`.
+4. Keep the watch and recover invalid and undelivered reports as the receiver says.
+5. Dispose the worker as `@sai/policies/worker-lifecycle.md` says.
 
 ## Continue
 

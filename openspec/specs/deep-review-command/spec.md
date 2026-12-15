@@ -25,7 +25,7 @@ When the review segment's accepted report carries `outcome: no-changes`, `/sai-d
 
 ### Requirement: Recommended audits run after the review
 
-After a completed review segment, `/sai-deep-review` SHALL activate the audits whose triage value in `review.md` is exactly `Yes`, on every scope, including `--full` and `--path`, SHALL drop from the activated audits every audit the user did not select at Start (under `--unattended` every activated audit counts as selected), and SHALL run each remaining audit as one cycle of the shared audit coordinator `sai/commands/audit/coordinator.md`, with the change, the options that audit declares, and the report path `openspec/changes/{name}/{audit}.md` in place of that coordinator's own start steps. It SHALL create the activated audit workers in one batch (several `Agent` calls in one turn on Claude Code, several `task` calls on opencode), each creation carrying only the ready prompt, and each cycle SHALL keep its own `sai-state` session keyed `{audit}-{name}` and its own `{audit}-steps@1` machine.
+After a completed review segment, `/sai-deep-review` SHALL activate the audits whose triage value in `review.md` is exactly `Yes`, on every scope, including `--full` and `--path`, SHALL drop from the activated audits every audit the user did not select at Start (under `--unattended` every activated audit counts as selected), and SHALL run each remaining audit as one cycle of the shared audit coordinator `sai/commands/audit/coordinator.md`, with the change, the options that audit declares, and the report path `openspec/changes/{name}/{audit}.md` in place of that coordinator's own start steps. It SHALL create the activated audit workers in one batch (several `Agent` calls in one turn on Claude Code, several `task` calls on opencode), each creation message carrying that audit's task opened by its cycle's `--report-dir` line, with no ready handshake, and each cycle SHALL keep its own `sai-state` session keyed `{audit}-{name}` and its own `{audit}-steps@1` machine.
 
 #### Scenario: Triage recommends security only
 
@@ -131,12 +131,12 @@ After the last segment that ran, the coordinator SHALL re-read `review.md` and p
 
 ### Requirement: Audit cycles of /sai-deep-review validate their reports through the shared transport
 
-`/sai-deep-review` SHALL follow the receiver side of `sai/policies/worker-report-transport.md` for every audit report. Each activated audit cycle SHALL open its own report directory with `transfer.js open` before its worker exists, and its task message SHALL open with that directory's `--report-dir` line. The driving session SHALL validate every audit report against its own cycle's report directory and with the `--command` of its own audit before reading any field, and SHALL pass each accepted progress report file unchanged to `sai-state emit <id> {audit}-steps@1 --progress --input-file <report file>`, issuing these calls one at a time in the fixed order security, performance, accessibility among the reports that are ready. A cycle that ends with its report verified and committed or left on disk SHALL close its report directory; a cycle recorded as `failed` SHALL keep it. Claude Code and opencode SHALL behave identically.
+`/sai-deep-review` SHALL follow the receiver side of `sai/policies/worker-report-transport.md` for every audit report. Each activated audit cycle SHALL open its own report directory with `subagent-reports.js open` before its worker exists, and that worker's creation message SHALL carry its task and open with that directory's `--report-dir` line. The driving session SHALL validate every audit report against its own cycle's report directory and with the `--command` of its own audit before reading any field, and SHALL pass each accepted progress report file unchanged to `sai-state emit <id> {audit}-steps@1 --progress --input-file <report file>`, issuing these calls one at a time in the fixed order security, performance, accessibility among the reports that are ready. A cycle that ends with its report verified and committed or left on disk SHALL close its report directory; a cycle recorded as `failed` SHALL keep it. Claude Code and opencode SHALL behave identically.
 
 #### Scenario: Parallel audits each use their own report directory
 
 - **WHEN** security and accessibility are activated and their workers run in parallel
-- **THEN** each task message opens with the `--report-dir` line of its own cycle, and the driving session validates the security report with `--command security` and the accessibility report with `--command accessibility`, one at a time
+- **THEN** each creation message opens with the `--report-dir` line of its own cycle, and the driving session validates the security report with `--command security` and the accessibility report with `--command accessibility`, one at a time
 
 #### Scenario: A failed cycle keeps its report directory
 
@@ -224,7 +224,7 @@ Under `auto` or `ask`, after the fix segment, `/sai-deep-review` SHALL run the e
 
 #### Scenario: Expert unavailable stops the run
 
-- **WHEN** the expert fails with its obstacle budget exhausted
+- **WHEN** the expert fails with its obstacle budget exhausted, or its report is missing, failed, or still invalid after its single return to the same expert
 - **THEN** the run stops with no final commit, keeps its temporary commits, and runs no coordinator Assessment in its place
 
 ### Requirement: Ask mode asks at most twice in deep review

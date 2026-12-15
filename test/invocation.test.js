@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const invocation = require('../sai/tools/invocation');
 const usage = require('../sai/tools/usage');
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 const changeDocument = require('../sai/tools/change-document');
 
 const ISSUE = 'https://github.com/owner/repo/issues/7';

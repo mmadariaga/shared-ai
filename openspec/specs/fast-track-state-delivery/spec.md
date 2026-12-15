@@ -7,12 +7,12 @@ TBD - created by archiving change coordinator-owned-fast-track-gates. Update Pur
 
 ### Requirement: Coordinators Deliver an Explicit Fast-Track Boolean Separate From the Envelope
 
-The implementation and apply coordinators SHALL declare `fast_track_active` as an explicit true or false alongside the envelope (never as an envelope key and never written to any file), SHALL deliver the boolean in the post-ready task disclosure and again in replacement reconstruction including supervisor-injected build state, and SHALL never send the raw `--fast-track` token to the worker.
+The implementation and apply coordinators SHALL declare `fast_track_active` as an explicit true or false alongside the envelope (never as an envelope key and never written to any file), SHALL deliver the boolean with the task in the worker's creation message and again in replacement reconstruction including supervisor-injected build state, and SHALL never send the raw `--fast-track` token to the worker.
 
-#### Scenario: Worker receives an explicit boolean after ready
+#### Scenario: Worker receives an explicit boolean with its task
 
-- **WHEN** the implementation worker returns `event: ready` on a build or standalone run
-- **THEN** the coordinator discloses the task with the explicit fast-track boolean separate from `arguments_value` and repeats it on replacement reconstruction
+- **WHEN** the coordinator creates the implementation worker on a build or standalone run
+- **THEN** the creation message carries the task with the explicit fast-track boolean separate from `arguments_value` and repeats it on replacement reconstruction
 
 ### Requirement: Workers Preserve Fast-Track State Across Continuations for Defined Branches
 

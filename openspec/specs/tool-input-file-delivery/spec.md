@@ -7,7 +7,7 @@ TBD - created by archiving change structured-input-file-delivery. Update Purpose
 
 ### Requirement: Shared input reader for structured tool input
 
-The repository SHALL provide one shared reader, `sai/tools/input-reader.js`, that every SAI tool reading structured input uses. The reader SHALL resolve `--input-file <path>` (or `--input-file=<path>`) first and SHALL fall back to standard input only when no input file is given. It SHALL reject the flag without a path and the flag given more than once. It SHALL reject `--input-file` followed by a separate value that starts with `--` as a usage error that names the flag and suggests the `=` form, while `--input-file=<path>` SHALL accept any path, one that starts with `--` included. The tools that read structured input through it SHALL include `bin/sai-state.js` `emit` (event, `--progress`, and `--ready-to-propose` forms), `worker-report-validator.js`, `validate-backfill-drafts.js`, `ready-to-propose.js` (`check`, `hash`, `dependencies`, `attach-origin`, and `convert`), `commit.js apply`, `from-backlog.js`, `from-next-backlog-item.js select`, `to-backlog.js`, `to-pr.js`, `new-change-branch.js`, `transfer.js put`, `merge.js` (`valid`, `collision`, and `correction`), and `skills/universal/sai-cache-warmer/wait.js` (`prepare`, `wait`, and the JSON form of `warm`), and each of them SHALL inherit that rejection with no change of its own.
+The repository SHALL provide one shared reader, `sai/tools/input-reader.js`, that every SAI tool reading structured input uses. The reader SHALL resolve `--input-file <path>` (or `--input-file=<path>`) first and SHALL fall back to standard input only when no input file is given. It SHALL reject the flag without a path and the flag given more than once. It SHALL reject `--input-file` followed by a separate value that starts with `--` as a usage error that names the flag and suggests the `=` form, while `--input-file=<path>` SHALL accept any path, one that starts with `--` included. The tools that read structured input through it SHALL include `bin/sai-state.js` `emit` (event, `--progress`, and `--ready-to-propose` forms), `worker-report-validator.js`, `validate-backfill-drafts.js`, `ready-to-propose.js` (`check`, `hash`, `dependencies`, `attach-origin`, and `convert`), `commit.js apply`, `from-backlog.js`, `from-next-backlog-item.js select`, `to-backlog.js`, `to-pr.js`, `new-change-branch.js`, `subagent-reports.js put`, `merge.js` (`valid`, `collision`, and `correction`), and `skills/universal/sai-cache-warmer/wait.js` (`prepare`, `wait`, and the JSON form of `warm`), and each of them SHALL inherit that rejection with no change of its own.
 
 #### Scenario: Input file wins over stdin
 - **WHEN** a converted tool is run with `--input-file <path>`
@@ -35,14 +35,14 @@ Every tool converted to the input file SHALL still accept its structured input o
 
 ### Requirement: Input file bytes arrive unchanged
 
-The reader SHALL read the input file as raw bytes and decode them as UTF-8 without normalization, so quotes, braces, and non-ASCII characters reach the tool exactly as written. `transfer.js put --input-file <path>` SHALL store the input file's bytes exactly.
+The reader SHALL read the input file as raw bytes and decode them as UTF-8 without normalization, so quotes, braces, and non-ASCII characters reach the tool exactly as written. `subagent-reports.js put --input-file <path>` SHALL store the input file's bytes exactly.
 
 #### Scenario: Shell-sensitive and non-ASCII content
 - **WHEN** an input file holds JSON with quotes, braces, and non-ASCII characters
 - **THEN** the tool receives exactly those characters
 
 #### Scenario: Transfer put keeps the bytes
-- **WHEN** `transfer.js put --dir <dir> --path <relative> --input-file <path>` runs
+- **WHEN** `subagent-reports.js put --dir <dir> --path <relative> --input-file <path>` runs
 - **THEN** the stored file has the same bytes and sha256 as the input file
 
 ### Requirement: Unusable input file fails without state change
@@ -63,11 +63,11 @@ A missing, unreadable, or empty input file SHALL make the tool fail with a usage
 
 ### Requirement: Instructions prescribe the input-file form
 
-Every instruction that hands structured input (JSON, a message, a block, a report, or an issue description) to a SAI tool SHALL prescribe the input-file form and SHALL NOT prescribe a stdin pipe, heredoc, here-string, or command argument for it. The agent SHALL open a private directory with `transfer.js open --harness <claude|opencode>`, write the input as UTF-8 to a unique file in that directory with the harness-native file-write tool (`Write` on Claude Code, `write` on opencode), pass that absolute path with `--input-file`, and close the directory with `transfer.js close --dir <dir>` when the work no longer needs it. Each call SHALL use its own file, and input files SHALL stay inside the SAI temp root, outside the repository. An identifier event of `sai-state emit`, one whose values are all identifiers or paths with no free text, is not structured input under this rule: it SHALL travel as `--set <field>=<id>`, repeatable `--add <field>=<id>`, and `--set-path <field>="<path>"` flags, while an event that holds free text or a path the flags reject SHALL keep the input-file form. `sai/policies/tool-resolution.md` § Invocation SHALL state this rule once for every tool, and `sai/policies/stage-machine.md`, `sai/policies/command-execution.md`, `sai/policies/worker-report-transport.md`, `sai/commands/backfill/worker.md`, `sai/commands/merge/mechanics.md`, and the from-backlog, from-next-backlog-item, to-backlog, to-pr, new-change-branch, and sai-cache-warmer skills SHALL use it.
+Every instruction that hands structured input (JSON, a message, a block, a report, or an issue description) to a SAI tool SHALL prescribe the input-file form and SHALL NOT prescribe a stdin pipe, heredoc, here-string, or command argument for it. The agent SHALL open a private directory with `subagent-reports.js open --harness <claude|opencode>`, write the input as UTF-8 to a unique file in that directory with the harness-native file-write tool (`Write` on Claude Code, `write` on opencode), pass that absolute path with `--input-file`, and close the directory with `subagent-reports.js close --dir <dir>` when the work no longer needs it. Each call SHALL use its own file, and input files SHALL stay inside the SAI temp root, outside the repository. An identifier event of `sai-state emit`, one whose values are all identifiers or paths with no free text, is not structured input under this rule: it SHALL travel as `--set <field>=<id>`, repeatable `--add <field>=<id>`, and `--set-path <field>="<path>"` flags, while an event that holds free text or a path the flags reject SHALL keep the input-file form. `sai/policies/tool-resolution.md` § Invocation SHALL state this rule once for every tool, and `sai/policies/stage-machine.md`, `sai/policies/command-execution.md`, `sai/policies/worker-report-transport.md`, `sai/commands/backfill/worker.md`, `sai/commands/merge/mechanics.md`, and the from-backlog, from-next-backlog-item, to-backlog, to-pr, new-change-branch, and sai-cache-warmer skills SHALL use it.
 
 #### Scenario: Agent hands JSON to a tool
 - **WHEN** an instruction tells an agent to pass JSON to a SAI tool
-- **THEN** the agent writes the JSON to a unique file in a `transfer.js open` directory with its native write tool and runs the tool with `--input-file <path>`
+- **THEN** the agent writes the JSON to a unique file in a `subagent-reports.js open` directory with its native write tool and runs the tool with `--input-file <path>`
 
 #### Scenario: Parallel calls do not share a file
 - **WHEN** two structured-input calls run in parallel
@@ -75,7 +75,7 @@ Every instruction that hands structured input (JSON, a message, a block, a repor
 
 #### Scenario: Direct Build report is saved from an input file
 - **WHEN** a full Direct Build worker saves its report
-- **THEN** it writes the report with the native file-write tool inside the SAI temp root and saves it with `transfer.js put --dir <report-dir> --path <name>.json --input-file <that file>`
+- **THEN** it writes the report with the native file-write tool inside the SAI temp root and saves it with `subagent-reports.js put --dir <report-dir> --path <name>.json --input-file <that file>`
 
 #### Scenario: Identifier event travels as flags
 - **WHEN** an instruction emits a `sai-state` event whose values are all identifiers or paths that the flags accept

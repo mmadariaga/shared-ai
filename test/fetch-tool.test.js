@@ -214,9 +214,9 @@ test('E12 a file whose only dependency is a skill returns the tree, not its cont
 
 test('naming a subpath twice returns its root line and no content, so a tool can be located without reading it', () => {
   const { cwd, home } = fixture();
-  const file = path.join(cwd, '.opencode/sai/tools/transfer.js');
+  const file = path.join(cwd, '.opencode/sai/tools/subagent-reports.js');
   write(file, '// tool');
-  const result = run(['--harness', 'opencode', 'sai/tools/transfer.js', 'sai/tools/transfer.js'], { cwd, home });
+  const result = run(['--harness', 'opencode', 'sai/tools/subagent-reports.js', 'sai/tools/subagent-reports.js'], { cwd, home });
   assert.equal(result.code, 0);
   assert.equal(result.out, [
     summary(1, 1, 0, 0, 0, 7),

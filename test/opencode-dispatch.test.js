@@ -182,6 +182,7 @@ const session = argv.includes('--session') ? argv[argv.indexOf('--session') + 1]
 const message = argv[argv.indexOf('--') + 1];
 if (process.env.FAKE_MODE === 'error') { console.log(JSON.stringify({ type: 'error', sessionID: session, error: { message: 'boom' } })); process.exit(1); }
 console.log(JSON.stringify({ type: 'step_start', sessionID: session, part: { messageID: 'm1' } }));
+if (process.env.FAKE_RELEASE) { while (!fs.existsSync(process.env.FAKE_RELEASE)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); }
 console.log(JSON.stringify({ type: 'text', sessionID: session, part: { messageID: 'm1', text: message.split('\\n')[0] } }));
 console.log(JSON.stringify({ type: 'step_finish', sessionID: session, part: { cost: 0, tokens: { input: 1, output: 2, reasoning: 0, cache: { read: 0, write: 0 } } } }));
 `, { mode: 0o755 });
@@ -223,6 +224,48 @@ test('E7 the CLI passes a message that starts with -- intact, with no shell and 
       assert.equal(call.stdinIsNull, true, 'the turn has no terminal input to wait on');
     }
     assert.ok(!fs.existsSync(path.join(dir, 'pwned')), 'no shell interpreted the message');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('start publishes the sessionID beside its message file while the turn still runs, and its final object is unchanged', { skip: process.platform === 'win32' }, async () => {
+  const dir = scratch('cli-early-session');
+  try {
+    const bin = fakeOpencode(dir);
+    const message = path.join(dir, 'message.txt');
+    const release = path.join(dir, 'release');
+    fs.writeFileSync(message, '--report-dir /tmp/claude-1000/sai/x\nTask.\n');
+    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: path.join(dir, 'log.jsonl'), FAKE_RELEASE: release };
+    const child = spawn(process.execPath, [SCRIPT, 'start', '--agent', 'worker', '--input-file', message, '--cwd', dir], { cwd: dir, env });
+    let stdout = '';
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    const exited = new Promise(resolve => child.on('close', resolve));
+    const sidecar = `${message}.session`;
+    const deadline = Date.now() + 10000;
+    while (!fs.existsSync(sidecar) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(fs.readFileSync(sidecar, 'utf8'), 'ses_worker\n', 'the handle is published from the first streamed event');
+    assert.equal(child.exitCode, null, 'the turn is still running when the handle appears');
+    fs.writeFileSync(release, '');
+    assert.equal(await exited, 0);
+    const result = JSON.parse(stdout);
+    assert.deepEqual(Object.keys(result), ['status', 'sessionID', 'text', 'tokens', 'cost', 'exit_code', 'error']);
+    assert.deepEqual([result.status, result.sessionID, result.text], ['ok', 'ses_worker', '--report-dir /tmp/claude-1000/sai/x']);
+    assert.deepEqual(fs.readdirSync(dir).filter(name => name.includes('.session.tmp-')), [], 'no temporary file is left');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('continue writes no session file: its handle is already known', { skip: process.platform === 'win32' }, () => {
+  const dir = scratch('cli-continue-session');
+  try {
+    const bin = fakeOpencode(dir);
+    const message = path.join(dir, 'message.txt');
+    fs.writeFileSync(message, 'next');
+    const env = { PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: path.join(dir, 'log.jsonl') };
+    assert.equal(cli(['continue', '--session', 'ses_worker', '--input-file', message, '--cwd', dir], env, dir).status, 0);
+    assert.equal(fs.existsSync(`${message}.session`), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -351,7 +394,7 @@ test('I8 the --harness envelope line is defined by the report transport and carr
   const boundary = read('sai/policies/worker-report-author.md');
   assert.match(boundary, /second line, `--harness <claude\|opencode>`/);
   assert.match(boundary, /strip that line the same way, retain it/);
-  assert.match(boundary, /`temp-root\.js` or `transfer\.js` call/);
+  assert.match(boundary, /`temp-root\.js` or `subagent-reports\.js` call/);
   assert.match(boundary, /Without the line[^.]*infer the harness from the installed root/);
   const tool = read('sai/tools/opencode-dispatch.js');
   assert.doesNotMatch(tool, /HARNESS_NOTE|temp root:/, 'the tool appends no instruction of its own');

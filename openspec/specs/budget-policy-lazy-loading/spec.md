@@ -29,7 +29,7 @@ The budget skill files SHALL NOT fetch `executor-agent.md`, `budget-agent.md`, o
 - **THEN** it fetches that behavior policy
 
 ### Requirement: Explore explorers start without a ready handshake
-`/sai-explore` explorers SHALL start without the ready handshake: the creation message SHALL carry the goal and the output contract that the `budget-explorer` skill of each harness defines, and `sai/commands/explore/body.md` SHALL load no explorer startup step file and restate no two-phase startup rule. The card SHALL load only the `budget-explorer` binding at load, and SHALL fetch the `budget-executor` binding conditionally before the first command-runner dispatch of pre-crystallization Explore. Routed workers SHALL keep their ready handshake.
+`/sai-explore` explorers SHALL start without the ready handshake: the creation message SHALL carry the goal and the output contract that the `budget-explorer` skill of each harness defines, and `sai/commands/explore/body.md` SHALL load no explorer startup step file and restate no two-phase startup rule. The card SHALL load only the `budget-explorer` binding at load, and SHALL fetch the `budget-executor` binding conditionally before the first command-runner dispatch of pre-crystallization Explore. Routed workers SHALL start the same way, with their first task in the creation message.
 
 #### Scenario: Card loads only the explorer binding
 - **WHEN** `sai/commands/explore/body.md` is read

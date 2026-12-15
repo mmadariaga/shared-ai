@@ -16,17 +16,17 @@ A coordinator or supervising surface that declares a `step_machine` SHALL retain
 
 ### Requirement: Task disclosure opens with the first filed step pointer
 
-Every coordinator that drives a step machine (spec, design, implement, review, security, performance, and accessibility) SHALL send the post-ready task-disclosure continuation with the pointer line `Active step: <stage> — follow <next.follow>` for the first filed step as its first line, followed by the task exactly as its card defines it. The first filed step SHALL be `research` for spec and design, `collapse-implemented-steps` for implement, `establish-diff-scope` for review, `discover-module-map` for security, `map-stack-hot-paths` for performance, and `map-ui-framework` for accessibility. The two-phase handshake SHALL stay unchanged: the initial dispatch carries no task content and no pointer.
+Every coordinator that drives a step machine (spec, design, implement, review, security, performance, and accessibility) SHALL send the worker's task in the creation message, with the pointer line `Active step: <stage> — follow <next.follow>` for the first filed step as its first line after the envelope lines (`--report-dir`, and `--harness` on a cross-routed worker), followed by the task exactly as its card defines it. The first filed step SHALL be `research` for spec and design, `collapse-implemented-steps` for implement, `establish-diff-scope` for review, `discover-module-map` for security, `map-stack-hot-paths` for performance, and `map-ui-framework` for accessibility. No ready-only dispatch SHALL precede it: the creation message is the task disclosure.
 
 #### Scenario: review disclosure carries the establish-diff-scope pointer
 
-- **WHEN** the review worker returns `event: ready`
-- **THEN** the task-disclosure continuation's first line is the `Active step:` pointer for `establish-diff-scope`, and the task follows it
+- **WHEN** the review coordinator creates the review worker
+- **THEN** the creation message's first line after the envelope lines is the `Active step:` pointer for `establish-diff-scope`, and the task follows it
 
-#### Scenario: the initial dispatch carries no pointer
+#### Scenario: the creation message carries the pointer
 
-- **WHEN** a step-machine coordinator dispatches its worker
-- **THEN** the dispatch carries only the ready prompt and base instructions, and the pointer first appears in the task-disclosure continuation
+- **WHEN** a step-machine coordinator creates its worker
+- **THEN** the creation message carries the envelope lines, the pointer, and the task, and no ready-only dispatch precedes it
 
 ### Requirement: Worker runs the fileless first step inline and reports both ids
 
@@ -85,8 +85,8 @@ The spec and design segments of `/sai-1-spec`, `/sai-2-design`, and `/sai-plan`,
 
 #### Scenario: supervised spec dispatch
 
-- **WHEN** the spec worker of a `/sai-plan` run followed by `/sai-explore` returns `event: ready`
-- **THEN** the task message opens with the `research` pointer line from `reset <id> spec-steps@1`
+- **WHEN** the coordinator of a `/sai-plan` run followed by `/sai-explore` creates the spec worker
+- **THEN** the creation message's task opens with the `research` pointer line from `reset <id> spec-steps@1`
 
 ### Requirement: The first-pointer rule is single-sourced and phase-neutral
 

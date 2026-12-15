@@ -82,7 +82,7 @@ selection, or any cold worker dispatch.
 ## After either mode
 
 Retain all export and amended-output directories until continuations and recovery
-no longer need them, then close them through `transfer.js close`. Later planning
+no longer need them, then close them through `subagent-reports.js close`. Later planning
 dispatch uses only fresh amended stored-file/hash references under
 `issue-format.md` § Change document (Transport). Spec persists the validated
 `backlog_origin` in the change's `.openspec.yaml` during proposal creation; the

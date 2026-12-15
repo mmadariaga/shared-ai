@@ -61,7 +61,7 @@ The shared batch SHALL open only after the checkpoint completes with a completed
 
 #### Scenario: Unusable expert report
 
-- **WHEN** the expert report is missing, invalid, or failed
+- **WHEN** the expert report is missing or failed, or is still invalid after the single return of a first invalid report to the same expert
 - **THEN** the checkpoint offers retry or explicit decline and the shared batch waits
 
 #### Scenario: Interrupted reconciliation

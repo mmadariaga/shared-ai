@@ -8,13 +8,13 @@
 // compose --document-file <path> --document-hash <sha256> --change-name <name> --transfer-dir <dir>
 //         [--backlog-origin <url>] [--explore-origin "<harness> <id>[, <id>...]"] [--created YYYY-MM-DD] [--cwd root]
 //   stdout: one JSON object. `ok: true` carries `draft_references` ({path, sha256, destination}, one per
-//   draft, the files written with transfer.js put) and `warnings`. `ok: false` with `eligible: false`
+//   draft, the files written with subagent-reports.js put) and `warnings`. `ok: false` with `eligible: false`
 //   means the change follows the worker route; any other `ok: false` is an error.
 const fs = require('node:fs');
 const path = require('node:path');
 const { verifyDocumentFile, checkDocument, parseIssueSections, sectionMap, visibleLines, listItems } = require('./change-document');
 const { exploreOriginHarness } = require('./openspec-yaml');
-const transfer = require('./transfer');
+const transfer = require('./subagent-reports');
 const usageKit = require('./usage');
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;

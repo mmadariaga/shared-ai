@@ -31,16 +31,16 @@ The merge worker SHALL NOT repeat a read-only check with a definitive answer whi
 
 ### Requirement: One standalone merge worker serves the run
 
-The merge worker SHALL keep the name `sai-merge-worker` and its worker-matrix key, and `merge` SHALL be listed in `STANDALONE_PHASES` of `bin/worker-matrix.js` so that its binding renders from the standalone worker template on both harnesses. The coordinator SHALL create the worker only at the first step that needs judgment, and once created one worker SHALL serve every later conflict stop, test correction, and renumbering plan of the run; a run with no such step creates none. Its first dispatch SHALL carry no task and SHALL be answered with exactly `event: ready` and empty `changed_files`; the task SHALL arrive in the next message. The worker contract SHALL load only `remember`, `tool-resolution` (for `merge.js` and `transfer.js`), and `worker-report-transport`, and the worker SHALL dispatch no subagent.
+The merge worker SHALL keep the name `sai-merge-worker` and its worker-matrix key, and `merge` SHALL be listed in `STANDALONE_PHASES` of `bin/worker-matrix.js` so that its binding renders from the standalone worker template on both harnesses. The coordinator SHALL create the worker only at the first step that needs judgment, and once created one worker SHALL serve every later conflict stop, test correction, and renumbering plan of the run; a run with no such step creates none. The message that creates it SHALL carry its first task, and the worker SHALL return no `event: ready`. The worker contract SHALL load only `remember`, `tool-resolution` (for `merge.js` and `subagent-reports.js`), and `worker-report-transport`, and the worker SHALL dispatch no subagent.
 
-#### Scenario: Ready before the task
+#### Scenario: The task arrives with the creation
 
 - **WHEN** the coordinator creates the merge worker
-- **THEN** the worker returns the ready payload and receives its first brief in the next message to the same worker
+- **THEN** the creation message carries the `--report-dir` line and the first brief, and the worker returns no ready payload
 
 ### Requirement: Merge worker steps arrive by pointer
 
-The first message to a merge worker, and the first message to a replacement, SHALL open with the line `--report-dir <path>`, which the worker SHALL strip and keep for every later message; no later message SHALL carry it. Each message SHALL then open with `Active step: <id> — follow <path>` naming one of `sai/commands/merge/steps/resolve.md`, `reuse.md`, `final-correction.md`, `test-correction.md`, or `renumbering-plan.md`, followed by a complete brief: the method, the provenance file, the stop number, the snapshot record and its hash, and the run directory. The `resolve` step SHALL load `steps/strategy.md` for its decision rules, and a `resolve` report that carries `escalations` SHALL be the strategy-only report of that file, with nothing written. The worker SHALL fetch the named step file once per session, read the shared definitions in `steps/common.md` once, do the step, and save the report it names. A message without a pointer line SHALL leave the active step unchanged as a fix round or an answer.
+The creation message of a merge worker, and that of a replacement, SHALL open with the line `--report-dir <path>`, which the worker SHALL strip and keep for every later message; no later message SHALL carry it. Each message SHALL then open with `Active step: <id> — follow <path>` naming one of `sai/commands/merge/steps/resolve.md`, `reuse.md`, `final-correction.md`, `test-correction.md`, or `renumbering-plan.md`, followed by a complete brief: the method, the provenance file, the stop number, the snapshot record and its hash, and the run directory. The `resolve` step SHALL load `steps/strategy.md` for its decision rules, and a `resolve` report that carries `escalations` SHALL be the strategy-only report of that file, with nothing written. The worker SHALL fetch the named step file once per session, read the shared definitions in `steps/common.md` once, do the step, and save the report it names. A message without a pointer line SHALL leave the active step unchanged as a fix round or an answer.
 
 #### Scenario: Fix round keeps the active step
 
@@ -49,8 +49,8 @@ The first message to a merge worker, and the first message to a replacement, SHA
 
 #### Scenario: The report directory arrives once
 
-- **WHEN** the coordinator sends the first brief to a new or replacement merge worker
-- **THEN** the message opens with `--report-dir <path>` before the pointer line, and later messages carry only the pointer line and brief
+- **WHEN** the coordinator creates a new or replacement merge worker with its first brief
+- **THEN** the creation message opens with `--report-dir <path>` before the pointer line, and later messages carry only the pointer line and brief
 
 #### Scenario: Final-tree correction arrives by pointer
 
@@ -64,7 +64,7 @@ The first message to a merge worker, and the first message to a replacement, SHA
 
 ### Requirement: Merge worker reports are run-directory files
 
-The merge worker SHALL save each report as `sai/policies/worker-report-transport.md` says: it SHALL write the report to a unique draft file in the run directory, save it with `transfer.js put --dir <report-dir> --path <report name> --input-file <draft>` under a unique name of its choosing, and return only the `{path, sha256}` that `put` prints as its final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when a warming line reached it, and with no raw output, file contents, or logs. Every report SHALL follow the closed schema of the transport policy: `status` `completed`, `failed`, or `cancelled`, with `summary`, `changed_files`, and the role fields its step file names. A report SHALL carry no time field and no `warming` field. When something stops the worker, it SHALL return a `failed` report naming the blocker and the affected path in `summary`, and SHALL ask the user nothing. A report with `status` `done`, `blocked`, or `escalate`, and a message that carries its result inline, SHALL be an invalid report.
+The merge worker SHALL save each report as `sai/policies/worker-report-transport.md` says: it SHALL write the report to a unique draft file in the run directory, save it with `subagent-reports.js put --dir <report-dir> --path <report name> --command merge --input-file <draft>` under a unique name of its choosing, correcting the draft and saving it again when `put` answers `outcome: report-invalid`, and return only the `{path, sha256}` that `put` prints as its final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when a warming line reached it, and with no raw output, file contents, or logs. Every report SHALL follow the closed schema of the transport policy: `status` `completed`, `failed`, or `cancelled`, with `summary`, `changed_files`, and the role fields its step file names. A report SHALL carry no time field and no `warming` field. When something stops the worker, it SHALL return a `failed` report naming the blocker and the affected path in `summary`, and SHALL ask the user nothing. A report with `status` `done`, `blocked`, or `escalate`, and a message that carries its result inline, SHALL be an invalid report.
 
 #### Scenario: Final message is only the path
 
@@ -96,7 +96,7 @@ The merge worker SHALL change an affected file only by handing resolved text to 
 
 ### Requirement: Replacement merge worker starts from a hand-over file
 
-A replacement merge worker SHALL return the ready payload, then read the hand-over file the coordinator wrote in the run directory before anything else. The hand-over file SHALL hold the method, branch, provenance, current stop with its record and hash, the reports and decisions so far, the files already written, and the symptom, and the files it names SHALL be the replacement's only history. The old worker's history SHALL never be forwarded.
+A replacement merge worker SHALL be created with a message that names the hand-over file, and SHALL read the hand-over file the coordinator wrote in the run directory before anything else. The hand-over file SHALL hold the method, branch, provenance, current stop with its record and hash, the reports and decisions so far, the files already written, and the symptom, and the files it names SHALL be the replacement's only history. The old worker's history SHALL never be forwarded.
 
 #### Scenario: Replacement resumes from the hand-over
 

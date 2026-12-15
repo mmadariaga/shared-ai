@@ -132,7 +132,7 @@
   instruction text — a sentence, list item, or paragraph — that states or
   enforces the rule the record justified, even when it does not cite the record.
   Resolve `retire-docs-passages.js` per
-  `@sai/policies/tool-resolution.md` as `<passages-path>`, and `transfer.js` as
+  `@sai/policies/tool-resolution.md` as `<passages-path>`, and `subagent-reports.js` as
   `<transfer-path>`. At the first eligible record candidate, open one private passage
   directory with
   `node <transfer-path> open --note "open the passage directory" --harness <claude|opencode>`

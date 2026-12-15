@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { readInput } = require('./input-reader');
 const usageKit = require('./usage');
-const { verify } = require('./transfer');
+const { verify } = require('./subagent-reports');
 const { makeTempDir, harnessFromInstalledPath } = require('./temp-root');
 const { exploreOriginHarness } = require('./openspec-yaml');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');

@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const TRANSFER = path.join(__dirname, '..', 'sai', 'tools', 'transfer.js');
+const TRANSFER = path.join(__dirname, '..', 'sai', 'tools', 'subagent-reports.js');
 const SAI_STATE = path.join(__dirname, '..', 'bin', 'sai-state.js');
 const { sessionFile } = require(SAI_STATE);
 
@@ -27,7 +27,7 @@ function transferDir() {
   return parsed(result).dir;
 }
 
-test('transfer.js: a noted call answers exactly as the same call without the note, and absence is tolerated', t => {
+test('subagent-reports.js: a noted call answers exactly as the same call without the note, and absence is tolerated', t => {
   const dir = transferDir();
   if (!dir) return t.skip('the Claude Code SAI temp root is not available here');
   try {
@@ -48,7 +48,7 @@ test('transfer.js: a noted call answers exactly as the same call without the not
   }
 });
 
-test('transfer.js: a malformed note is a usage error', t => {
+test('subagent-reports.js: a malformed note is a usage error', t => {
   const dir = transferDir();
   if (!dir) return t.skip('the Claude Code SAI temp root is not available here');
   try {

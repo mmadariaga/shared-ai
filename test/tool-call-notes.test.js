@@ -12,7 +12,7 @@ const SCANNED_ROOTS = ['sai/commands', 'sai/policies', 'skills', 'sai/orchestrat
 
 // The tool markers and the calls each one names, read from the tools' own USAGE declarations.
 const TOOLS = [
-  { marker: '<transfer-path>', name: 'transfer.js', calls: Object.keys(require(path.join(ROOT, 'sai/tools/transfer.js')).USAGE.subcommands) },
+  { marker: '<transfer-path>', name: 'subagent-reports.js', calls: Object.keys(require(path.join(ROOT, 'sai/tools/subagent-reports.js')).USAGE.subcommands) },
   { marker: '<sai-state-path>', name: 'sai-state.js', calls: Object.keys(require(path.join(ROOT, 'bin/sai-state.js')).USAGE.subcommands) },
 ];
 
@@ -66,7 +66,7 @@ function spelledInvocations(text) {
   return found;
 }
 
-test('every spelled transfer.js or sai-state call carries --note immediately after the subcommand or verb', () => {
+test('every spelled subagent-reports.js or sai-state call carries --note immediately after the subcommand or verb', () => {
   const problems = [];
   for (const root of SCANNED_ROOTS) {
     const directory = path.join(ROOT, root);

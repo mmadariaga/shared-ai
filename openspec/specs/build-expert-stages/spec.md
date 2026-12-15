@@ -138,7 +138,7 @@ Around every expert pass, every review-worker turn, and every correction round o
 
 ### Requirement: The kept build worker reports to the stages' report directory
 
-When the expert stage relays its first expert-change list, the coordinator SHALL open a report directory for the stages and the relay SHALL open with its `--report-dir` line, because segment 1 has already closed its own directories. When segment 1 created no build worker, or the kept one no longer answers, the coordinator SHALL create one with the ready handshake and a hand-over summary.
+When the expert stage relays its first expert-change list, the coordinator SHALL open a report directory for the stages and the relay SHALL open with its `--report-dir` line, because segment 1 has already closed its own directories. When segment 1 created no build worker, or the kept one no longer answers, the coordinator SHALL fetch the GREEN worker binding and create one whose creation message is the first relay with its `--report-dir` line and a hand-over summary, with no ready handshake.
 
 #### Scenario: Kept build worker answers after segment 1 closed
 

@@ -698,7 +698,7 @@ test('every role field a worker card shapes is in its command\'s table', () => {
 });
 
 test('a relative report file resolves against the report directory, with containment and hash checks unchanged', () => {
-  const transfer = require('../sai/tools/transfer.js');
+  const transfer = require('../sai/tools/subagent-reports.js');
   const { dir } = transfer.open('claude');
   try {
     const saved = transfer.put(dir, 'step-1-red-1.json', Buffer.from(JSON.stringify(base({ test_command: 't', notes: '' }))), { exclusive: true });
@@ -742,7 +742,7 @@ test('the plan RED report carries per-step plan_tests and modified_tests, typed 
 test('a report with a UTF-8 byte order mark validates from stdin, an input file, and a report file; errors name the source', () => {
   const fs = require('fs');
   const os = require('os');
-  const transfer = require('../sai/tools/transfer.js');
+  const transfer = require('../sai/tools/subagent-reports.js');
   const yaml = 'status: completed\nsummary: done\nchanged_files: []\n';
   const bom = `﻿${yaml}`;
   assert.equal(validator.validateText(bom, 'terminal', { command: 'commit' }).ok, true);

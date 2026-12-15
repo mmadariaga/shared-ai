@@ -604,30 +604,20 @@ const MARKED_AGENT_TEMPLATE = [
 
 const PROMPT_BINDING_TEMPLATE = [
   'Bind the {{phase}} worker for harness {{harness}}.',
-  'prompt: "{{dispatchPrompt}}"',
+  'prompt: "<first message>"',
 ].join('\n');
 
 function selfContainedEntries() {
-  return twelveEntries().map(item => item.phase === 'expert'
-    ? {
-      ...item,
-      selfContained: true,
-      dispatchPrompt: 'Return event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n```yaml\nevent: ready\nchanged_files: []\n```',
-    }
-    : item);
+  return twelveEntries().map(item => item.phase === 'expert' ? { ...item, selfContained: true } : item);
 }
 
-test('defineWorkerMatrix pairs selfContained with a dispatchPrompt in both directions', () => {
-  assert.throws(
-    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
-      ? { ...item, selfContained: true } : item)),
-    error => String(error && error.message || error).includes('self-contained and must declare a dispatchPrompt'),
-    'a self-contained entry without a dispatch prompt should be rejected');
-  assert.throws(
-    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
-      ? { ...item, dispatchPrompt: 'Ready.' } : item)),
-    error => String(error && error.message || error).includes('declares a dispatchPrompt without selfContained'),
-    'a dispatch prompt without selfContained should be rejected');
+test('defineWorkerMatrix rejects the retired dispatchPrompt and checks selfContained as a boolean', () => {
+  for (const extra of [{ dispatchPrompt: 'Ready.' }, { selfContained: true, dispatchPrompt: 'Return event: ready now.' }]) {
+    assert.throws(
+      () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert' ? { ...item, ...extra } : item)),
+      error => String(error && error.message || error).includes('declares retired dispatchPrompt'),
+      'a worker is created with the caller\'s first message, so no entry declares a ready-only prompt');
+  }
   for (const value of ['yes', 1, null]) {
     assert.throws(
       () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
@@ -635,15 +625,10 @@ test('defineWorkerMatrix pairs selfContained with a dispatchPrompt in both direc
       error => String(error && error.message || error).includes('selfContained must be a boolean'),
       `a non-boolean selfContained value (${JSON.stringify(value)}) should be rejected`);
   }
-  assert.throws(
-    () => defineWorkerMatrix(twelveEntries().map(item => item.phase === 'expert'
-      ? { ...item, selfContained: true, dispatchPrompt: '  ' } : item)),
-    error => String(error && error.message || error).includes('dispatchPrompt must be a non-empty string'),
-    'a blank dispatch prompt should be rejected');
-  assert.ok(defineOrNull(selfContainedEntries()), 'a self-contained entry with its dispatch prompt should validate');
+  assert.ok(defineOrNull(selfContainedEntries()), 'a self-contained entry validates without a dispatch prompt');
 });
 
-test('materializeWorkerMatrix inlines a self-contained contract and renders its ready-only prompt', () => {
+test('materializeWorkerMatrix inlines a self-contained contract and renders no ready-only prompt', () => {
   const contractBody = '# Adversarial expert agent worker\n\nSelf-contained contract.';
   const matrix = defineOrNull(selfContainedEntries());
   assert.ok(matrix, 'the self-contained matrix should validate');
@@ -656,6 +641,8 @@ test('materializeWorkerMatrix inlines a self-contained contract and renders its 
   assert.throws(() => materializeWorkerMatrix(matrix, templates),
     error => String(error && error.message || error).includes('Missing Worker Matrix contract body for self-contained worker sai-expert-worker'),
     'a self-contained entry without its contract body should be rejected');
+  assert.throws(() => materializeWorkerMatrix(matrix, { ...templates, claudeStandaloneBinding: 'prompt: "{{dispatchPrompt}}"' }, { 'sai-expert-worker': contractBody }),
+    /Missing Worker Matrix template parameter: dispatchPrompt/, 'the retired dispatchPrompt token no longer renders');
   const projections = materializeWorkerMatrix(matrix, templates, {
     'sai-expert-worker': contractBody,
   });
@@ -665,22 +652,16 @@ test('materializeWorkerMatrix inlines a self-contained contract and renders its 
     assert.equal(agent.text,
       `---\nname: sai-expert-worker\n---\n\n${contractBody}\n\n<!-- User customizations below this line -->`,
       `${harness} should inline the contract between the frontmatter and the customization marker`);
-    const binding = projections.find(item =>
-      item.kind === 'binding' && item.harness === harness && item.phase === 'expert');
-    assert.ok(binding.text.includes('prompt: "Return event: ready now; await task disclosure in the same-worker continuation.\\n\\nReturn exactly:\\n```yaml\\nevent: ready\\nchanged_files: []\\n```"'),
-      `${harness} should render the entry's ready-only dispatch prompt`);
-    assert.equal(binding.text.includes('Worker contract: Fetch'), false,
-      `${harness} should skip the canonical fetch prompt for the self-contained entry`);
   }
   const design = projections.find(item =>
     item.kind === 'agent' && item.harness === 'opencode' && item.phase === 'design');
   assert.equal(design.text,
     '---\nname: sai-2-design-worker\n---\n\nFetch `@sai/commands/design/worker.md` and follow it exactly.\n\n<!-- User customizations below this line -->',
     'every other entry should keep the canonical fetch body');
-  const designBinding = projections.find(item =>
-    item.kind === 'binding' && item.harness === 'opencode' && item.phase === 'design');
-  assert.ok(designBinding.text.includes('prompt: "Worker contract: Fetch `@sai/commands/design/worker.md` and follow it exactly.\\n\\nReturn event: ready now; await task disclosure in the same-worker continuation.\\n\\nReturn exactly:\\n```yaml\\nevent: ready\\nchanged_files: []\\n```"'),
-    'every other entry should keep the canonical create prompt byte for byte');
+  for (const binding of projections.filter(item => item.kind === 'binding')) {
+    assert.ok(binding.text.includes('prompt: "<first message>"'), `${binding.harness} ${binding.phase} creates its worker with the caller's first message`);
+    assert.doesNotMatch(binding.text, /event: ready/, `${binding.harness} ${binding.phase} renders no ready handshake`);
+  }
 });
 
 test('defineWorkerMatrix rejects unknown role worker identities naming the role', () => {
