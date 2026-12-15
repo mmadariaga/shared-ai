@@ -10,7 +10,7 @@ const registry = require('../sai/install-manifest.json').capabilities;
 // Every shell command the instructions of each read-only profile prescribe, as `{root}`-relative tool paths.
 const T = tool => `sai/tools/${tool}`;
 const S = skill => `skills/${skill}`;
-const OPEN = { node: T('transfer.js'), args: 'open --harness {harness}' };
+const OPEN = { node: T('subagent-reports.js'), args: 'open --harness {harness}' };
 const INPUT = '--input-file /tmp/sai/sai-transfer-abc123/input.json';
 const FETCH = { node: S('fetch/fetch.js'), args: '--harness {harness} sai/policies/tool-resolution.md' };
 const PLAIN = [
@@ -108,7 +108,7 @@ test('scoped write grants native writes inside the SAI temp root only, on both h
   assert.ok(opencode.toolRequirements.some(entry => entry.capability === 'write'));
 });
 
-test('the research profile (the explorer) writes only inside the SAI temp root and may save a report with transfer.js put', () => {
+test('the research profile (the explorer) writes only inside the SAI temp root and may save a report with subagent-reports.js put', () => {
   assert.equal(registry.profiles.research.write, 'temp');
   const claude = translate(registry, 'research', 'claude');
   const tools = claude.tools.split(', ');
@@ -120,8 +120,8 @@ test('the research profile (the explorer) writes only inside the SAI temp root a
   assert.equal(edits.length, 1);
   assert.notEqual(edits[0].resource, '*', 'the opencode write grant is scoped');
   assert.ok(edits[0].resource.endsWith('/sai/*'));
-  assert.deepEqual(registry.profiles.research.shell.filter(rule => /transfer\.js/.test(rule)), ['node {sai}/tools/transfer.js put *', 'node {sai}/tools/transfer.js live *'], 'the explorer may only put and run the liveness guard');
-  assert.ok(allowed.some(entry => /transfer\.js\b.*put/.test(entry)), 'the put rule reaches the Claude Code projection');
+  assert.deepEqual(registry.profiles.research.shell.filter(rule => /subagent-reports\.js/.test(rule)), ['node {sai}/tools/subagent-reports.js put *', 'node {sai}/tools/subagent-reports.js live *'], 'the explorer may only put and run the liveness guard');
+  assert.ok(allowed.some(entry => /subagent-reports\.js\b.*put/.test(entry)), 'the put rule reaches the Claude Code projection');
 });
 
 test('full write stays unscoped and an unknown write value fails closed', () => {

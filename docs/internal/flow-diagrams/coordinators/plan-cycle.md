@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 38.7k; with every on-demand file: 52.4k. |
+| Size | Always loaded: 40.1k; with every on-demand file: 53.8k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -44,12 +44,10 @@ directory. An unavailable research directory is reported at close.
 ```mermaid
 flowchart TD
     subgraph W["cycle.md (10.7k) › § The worker"]
-        CR["Create the segment's worker once<br/>(binding named by the segment card)"]
-        CR --> RDY{"event: ready?"}
-        RDY -->|no| OBS[["🔗 § Obstacles (section 3)"]]
-        RDY -->|yes| PTR["¶ Pointers<br/>step machine per stage-machine-steps"]
-        PTR --> MSG["¶ Reports<br/>first message opens with --report-dir;<br/>each message names {segment}-{k}.yaml"]
-        MSG --> RCV>"receive per worker-report-receiver<br/>(¶ Undelivered reports: the watch's writable paths)"]
+        CR["Create the segment's worker once, through its binding's<br/>§ Coordinator cycle (binding named by the segment card)"]
+        CR --> PTR["¶ Pointers<br/>step machine per stage-machine-steps"]
+        PTR --> MSG["¶ Reports<br/>creation message opens with --report-dir and carries the first pointer;<br/>each message names {segment}-{k}.yaml"]
+        MSG --> RCV>"receive per worker-report-receiver<br/>(¶ Writable paths of the watch: one watch until the dispose)"]
         RCV --> ST{"report status"}
         ST -->|"completed + step_ids"| EM[("emit --add step_ids=…")] --> PTR
         ST -->|needs_input| Q{"¶ Questions<br/>who answers?"}
@@ -58,7 +56,7 @@ flowchart TD
         Q -->|"no source, changes artifacts"| FM["Force majeure escalation"]
         ASM & CON --> MSG
         ST -->|"last step reported"| CHK
-        ST -->|"failed / cancelled"| OBS
+        ST -->|"failed / cancelled"| OBS[["🔗 § Obstacles (section 3)"]]
     end
     CHK>"§ Mechanical checks: verify current producer proof"]
     CHK -->|fail| FIX["Fix message with the failing lines<br/>(an attempt of obstacle 'checks')"] --> CHK
@@ -107,16 +105,16 @@ Its `segment-start` clears stale completion and the expert checkpoint in
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 38.7k; with every on-demand file: 52.4k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 40.1k; with every on-demand file: 53.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 3 conditional, 0 skills, 0 unresolved, 52.4k chars
+graph: 1 entries, 7 nodes, 3 conditional, 0 skills, 0 unresolved, 53.9k chars
 sai/commands/plan/cycle.md  (10.7k)
   sai/policies/obstacle-escalation.md  (6.4k)
-  sai/policies/worker-report-receiver.md  (18.9k)
-    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/worker-report-receiver.md  (20.2k)
+    sai/policies/tool-call-notes.md  (2.8k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
   ? sai/commands/plan/validation.md  (4.2k)
@@ -127,8 +125,8 @@ flowchart LR
     N0["commands/plan/cycle.md (10.7k)<br/>segment cycle"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N2["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N2["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N3["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N4["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

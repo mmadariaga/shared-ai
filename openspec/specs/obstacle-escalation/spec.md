@@ -31,7 +31,7 @@ TBD - created by archiving change goal-driven-commit. Update Purpose after archi
 
 ### Requirement: Obstacles spend a budget of three attempts
 
-Under the policy, each obstacle SHALL have an identifier and a budget of 3 attempts, where an attempt is one response with an approach different from the previous one: a corrected instruction, a different correction of the work or a different way to run the failing tool, or a new worker that gets the ready handshake and a hand-over summary written by the card, never the old worker's history. A card that keeps run state SHALL record each attempt there before making it; a card without run state SHALL keep the count in the conversation. When the budget is gone the card SHALL escalate at once, without advancing to another task first.
+Under the policy, each obstacle SHALL have an identifier and a budget of 3 attempts, where an attempt is one response with an approach different from the previous one: a corrected instruction, a different correction of the work or a different way to run the failing tool, or a new worker created with its first message like any new worker, that message carrying a hand-over summary written by the card, never the old worker's history. A card that keeps run state SHALL record each attempt there before making it; a card without run state SHALL keep the count in the conversation. When the budget is gone the card SHALL escalate at once, without advancing to another task first.
 
 #### Scenario: Repeating an approach is not an attempt
 

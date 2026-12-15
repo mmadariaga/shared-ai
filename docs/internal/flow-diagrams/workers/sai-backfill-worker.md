@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 80.0k; with every on-demand file: 125.3k. |
+| Size | Always loaded: 79.8k; with every on-demand file: 127.2k. |
 | Card | `sai/commands/backfill/worker.md` → `sai/commands/backfill/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -17,12 +17,12 @@ the repository only on an explicit execute order.
 
 ## Flow
 
-**Prompts:** Always loaded: 45.4k; with every on-demand file: 45.4k.
+**Prompts:** Always loaded: 45.1k; with every on-demand file: 45.1k.
 
 ```mermaid
 flowchart TD
-    R["ready"] --> ENV
-    subgraph BW["backfill/worker.md (14.9k)"]
+    R["Creation message: --report-dir (+ --transfer-dir) + envelope"] --> ENV
+    subgraph BW["backfill/worker.md (14.6k)"]
         ENV{"§ Invocation Envelope<br/>first line?"}
         ENV -->|"--direct-build-prepare"| DBP["Verify document hash<br/>direct_build_mode: prepare"]
         ENV -->|"ordinary"| ORD["🔗 /sai-backfill route"]
@@ -35,8 +35,8 @@ flowchart TD
         PH --> P6["§ Phase 6: Draft Composition<br/>6a .openspec.yaml · 6b proposal.md · 6c capability specs"]
     end
     P6 --> DT
-    subgraph BW2["backfill/worker.md (14.9k)"]
-        DT["§ Draft transfer<br/>scenario-preservation → transfer.js put → draft_references"]
+    subgraph BW2["backfill/worker.md (14.6k)"]
+        DT["§ Draft transfer<br/>scenario-preservation → subagent-reports.js put → draft_references"]
         DT --> C1["completed report (no draft content)"]
         C1 -.->|"--direct-build-execute order"| EX["§ Direct Build (unattended) execution continuation<br/>validate order → write exactly the drafts"]
     end
@@ -53,20 +53,20 @@ outside the execute order, git reads only.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 80.0k; with every on-demand file: 125.3k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 79.8k; with every on-demand file: 127.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 125.3k chars
-sai/commands/backfill/worker.md  (14.9k)
+graph: 1 entries, 18 nodes, 8 conditional, 2 skills, 0 unresolved, 127.3k chars
+sai/commands/backfill/worker.md  (14.6k)
   sai/policies/worker-report-transport.md  (12.0k)
-    sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-call-notes.md  (2.8k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.2k)
+    ? sai/policies/worker-report-author.md  (3.2k)
+    ? sai/policies/worker-report-receiver.md  (20.2k)
+    ? sai/policies/worker-report-budget.md  (5.4k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
   [skill] budget
@@ -83,10 +83,10 @@ sai/commands/backfill/worker.md  (14.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/backfill/worker.md (14.9k)"]
+    N0["commands/backfill/worker.md (14.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N2["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N2["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N8["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N9["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
         N10["🔗 budget skill"]
@@ -100,9 +100,9 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N3["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N4["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N5["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N7["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N5["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N6["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N7["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
         N13["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N14["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]

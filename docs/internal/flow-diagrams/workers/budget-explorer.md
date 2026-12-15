@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 40.8k; with every on-demand file: 80.0k. |
+| Size | Always loaded: 41.4k; with every on-demand file: 82.7k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -28,7 +28,7 @@ flowchart TD
 ```
 
 `/sai-explore` creates its explorers like any other dispatcher: the goal and
-the output contract travel in the creation message, with no ready handshake.
+the output contract travel in the creation message, with no handshake.
 
 ## Agent side
 
@@ -44,7 +44,7 @@ flowchart TD
         L1 & L2 & L3 --> DL["§ Ladder level discard logging<br/>ladder_discards"]
         DL --> SC["§ Filesystem research scope<br/>out_of_root_requests"]
         SC --> OC["§ Output contract"]
-        OC --> SR["§ Saved report<br/>transfer.js put → {path, sha256}"]
+        OC --> SR["§ Saved report<br/>subagent-reports.js put → {path, sha256}"]
     end
 ```
 
@@ -66,7 +66,7 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 40.8k; with every on-demand file: 80.0k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 41.4k; with every on-demand file: 82.7k.
 
 Raw `fetch.js` output:
 
@@ -74,14 +74,14 @@ Raw `fetch.js` output:
 agents/budget-explorer.md  (0.5k)
   [skill] fetch
   sai/policies/explore-agent.md  (8.6k)
-    sai/policies/worker-lifecycle.md  (17.0k)
+    sai/policies/worker-lifecycle.md  (17.5k)
     sai/policies/worker-report-transport.md  (12.0k)
-      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-call-notes.md  (2.8k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.2k)
+      ? sai/policies/worker-report-author.md  (3.2k)
+      ? sai/policies/worker-report-receiver.md  (20.2k)
+      ? sai/policies/worker-report-budget.md  (5.4k)
     ? sai/policies/tool-results.md  (3.0k)
 ```
 
@@ -91,16 +91,16 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/explore-agent.md (8.6k)<br/>explorer contract"]
-        N3["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
+        N3["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
         N4["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N8["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N9["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N10["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
         N11["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1

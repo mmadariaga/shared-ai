@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 35.6k; with every on-demand file: 53.0k. |
+| Size | Always loaded: 36.2k; with every on-demand file: 53.6k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -21,8 +21,8 @@ spec segment; each message serves one step pointer.
 
 ```mermaid
 flowchart TD
-    subgraph WC["plan/worker-common.md (5.6k) › § Lifetime / § Messages"]
-        R["First dispatch: return event: ready"] --> M["Task: --report-dir · Active step pointer · brief"]
+    subgraph WC["plan/worker-common.md (5.5k) › § Lifetime / § Messages"]
+        M["Creation message: --report-dir · Active step pointer · brief<br/>later messages: continuations"]
     end
     M --> IN
     subgraph SW["spec/worker.md (7.8k)"]
@@ -62,18 +62,18 @@ plus `research_files` on `completed`.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 35.6k; with every on-demand file: 53.0k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 36.2k; with every on-demand file: 53.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 53.0k chars
+graph: 1 entries, 13 nodes, 4 conditional, 2 skills, 0 unresolved, 53.7k chars
 sai/commands/spec/worker.md  (7.8k)
-  sai/commands/plan/worker-common.md  (5.6k)
+  sai/commands/plan/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/worker-report-author.md  (2.6k)
-      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/worker-report-author.md  (3.2k)
+      sai/policies/tool-call-notes.md  (2.8k)
     ? sai/commands/plan/validation.md  (4.2k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
   sai/commands/spec/steps/common.md  (6.2k)
@@ -89,11 +89,11 @@ sai/commands/spec/worker.md  (7.8k)
 flowchart LR
     N0["commands/spec/worker.md (7.8k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (5.6k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (5.5k)<br/>plan worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N4["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N7["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
         N8["commands/spec/steps/common.md (6.2k)<br/>spec step rules"]
         N9["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]

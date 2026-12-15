@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 9.7k; with every on-demand file: 9.7k. |
+| Size | Always loaded: 9.8k; with every on-demand file: 9.8k. |
 | Card | `sai/commands/expert/worker.md` (its whole standing contract) |
 | Brief | `sai/commands/expert/brief.md` (what the coordinator sends) |
 | Policy (coordinator side) | `sai/policies/expert.md` |
@@ -18,12 +18,12 @@ procedure.
 
 ## Flow
 
-**Prompts:** Always loaded: 16.3k; with every on-demand file: 16.3k.
+**Prompts:** Always loaded: 16.5k; with every on-demand file: 16.5k.
 
 ```mermaid
 flowchart TD
-    R["§ Ready handshake<br/>event: ready, no warming"] --> TM
-    subgraph W["worker.md (9.7k) › § Task message"]
+    R["§ Lifetime<br/>first task in the creation message, no warming"] --> TM
+    subgraph W["worker.md (9.8k) › § Task message"]
         TM["--report-dir + brief:<br/>Mode · Product · Approved scope · Allowed write paths ·<br/>Transfer path · … · Procedure"]
         TM --> MISS{"Field missing?"}
         MISS -->|yes| NI["needs_input naming the field"]
@@ -35,7 +35,7 @@ flowchart TD
         MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
     end
     DOC & MUT & ASM --> FND
-    subgraph W2["worker.md (9.7k)"]
+    subgraph W2["worker.md (9.8k)"]
         FND["§ Findings<br/>H/M/L + ¶ Scope observations (no severity)"]
         FND --> REP["§ Report<br/>findings, corrected_documents"]
     end
@@ -56,17 +56,17 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/expert/worker.md`, installed as `sai/commands/expert/worker.md`. Always loaded: 9.7k; with every on-demand file: 9.7k.
+Root: `sai/commands/expert/worker.md`, installed as `sai/commands/expert/worker.md`. Always loaded: 9.8k; with every on-demand file: 9.8k.
 
 Raw `fetch.js` output:
 
 ```text
-sai/commands/expert/worker.md  (9.7k)
+sai/commands/expert/worker.md  (9.8k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/expert/worker.md (9.7k)"]
+    N0["commands/expert/worker.md (9.8k)"]
 ```
 
 ## Links

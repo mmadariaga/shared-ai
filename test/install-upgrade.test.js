@@ -502,3 +502,39 @@ test('doctor inventory: a retired copy warns without change, an extra file is un
     assert.ok(error && `${error.name || ''}${error.path || ''}`.includes('coordinator.md'));
   });
 });
+
+for (const harness of ['claude', 'opencode']) {
+  test(`${harness}: the renamed report tool retires the installed transfer.js copy`, t => {
+    const base = tempDir(t, 'sai-retire-transfer-tool-');
+    const all = { ...roots(base), root: path.join(base, 'root'), config: path.join(base, 'config') };
+    const installed = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot: all })
+      .map(entry => path.relative(base, entry.destinationPath).split(path.sep).join('/'));
+    assert.ok(installed.includes('sai/tools/subagent-reports.js'), 'the renamed tool is installed');
+    assert.ok(!installed.includes('sai/tools/transfer.js'), 'the old name is no longer installed');
+    const retirement = expandRetirementManifest(manifest, { harness, repoRoot, destinationRoot: roots(base) })
+      .find(item => item.id === 'retired-transfer-tool');
+    assert.ok(retirement, 'the old copy is declared retired');
+    assert.equal(path.relative(base, retirement.destinationPath).split(path.sep).join('/'), 'sai/tools/transfer.js');
+    // The last shipped copy is recognized as managed and removed; an edited copy is kept.
+    const { execFileSync } = require('node:child_process');
+    let shipped = null;
+    try {
+      shipped = execFileSync('git', ['log', '-1', '--format=%H', '--', 'sai/tools/transfer.js'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+    } catch { /* no git history: the declaration checks above still hold */ }
+    if (!shipped) return;
+    // Before the rename commit the last commit still holds the file; after it, its parent does.
+    let bytes;
+    try {
+      bytes = execFileSync('git', ['show', `${shipped}:sai/tools/transfer.js`], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      bytes = execFileSync('git', ['show', `${shipped}^:sai/tools/transfer.js`], { cwd: repoRoot });
+    }
+    write(retirement.destinationPath, bytes);
+    const managed = flow.cleanupRetiredProjections(harness, roots(base), { notices: [] });
+    assert.equal(managed.find(item => item.id === 'retired-transfer-tool').action, 'deleted');
+    assert.equal(fs.existsSync(retirement.destinationPath), false);
+    write(retirement.destinationPath, 'edited by the user');
+    const kept = flow.cleanupRetiredProjections(harness, roots(base), { notices: [] });
+    assert.equal(kept.find(item => item.id === 'retired-transfer-tool').action, 'skipped');
+  });
+}

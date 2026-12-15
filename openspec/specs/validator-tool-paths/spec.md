@@ -14,5 +14,5 @@ The system SHALL resolve `worker-report-validator.js` per the shared tool-resolu
 - **THEN** it validates the payload without skipping validation, through the resolved validator copy or, for a `step_machine` progress payload, through the progress emit's own validator load
 
 #### Scenario: Full Direct Build invokes file mode
-- **WHEN** a full Direct Build worker, or a `/sai-3-implement` RED or GREEN worker, returns its private report reference after ready
+- **WHEN** a full Direct Build worker, or a `/sai-3-implement` RED or GREEN worker, returns its private report reference
 - **THEN** the coordinator invokes the resolved validator with the authorized directory, file, and hash arguments rather than submitting report text on stdin

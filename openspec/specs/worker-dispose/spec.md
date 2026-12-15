@@ -7,7 +7,7 @@ TBD - created by archiving change subagent-cache-warming-core. Update Purpose af
 
 ### Requirement: Dispose is a dispatcher action
 
-Dispose SHALL be the unconditional action of a dispatcher that ends a worker or helper it created, on the handle it captured at dispatch, without a model turn, whatever the warming setting and whatever the agent's latest `warming` diagnostic. `sai/policies/worker-lifecycle.md` SHALL be the single source of the dispose points, the stop call, and the dispose outcomes; `sai/policies/cache-warming.md` SHALL point to it and its `warming` diagnostic SHALL gate no stop: the stop call SHALL always run, and the diagnostic SHALL decide only whether the opencode `dispose` message follows a `none` listing. The stop call SHALL be, on Claude Code, `TaskStop(task_id: <captured agent ID>)`; on opencode, `node <tool-path> --session <sessionID> --cwd <project-root>` of `sai/tools/dispose-shells.js`, resolved per `sai/policies/tool-resolution.md`, with the captured `sessionID`, which removes every running shell of that session. A Claude-routed worker of an opencode coordinator SHALL instead be stopped with `claude-dispatch.js stop --session <sessionID>`, its route's own stop call, which kills the running turn's process tree and answers `stopped`, or `none` when no turn runs; that stop SHALL run in the same same-turn batch as the point's other stops, beside its `retire-handle` record, and `none` SHALL count as disposed with no `dispose` message and no `dispose-shells.js` call. `removed` SHALL be a complete dispose with no notice. Because a warming worker can sit between a wait's exit and its re-arm, `none` SHALL end nothing for it: on opencode the dispatcher SHALL keep, with each worker's handle, the `warming:` line of that worker's last real message, and when the tool reports `none` it SHALL send the message `dispose` only when that line was `warming: true`; a worker that never sent the line (for example one that only answered the ready handshake) or whose last line was `warming: false` SHALL receive no message, and that dispose SHALL be complete with no notice. When the tool reports `failed` or `unavailable`, the dispatcher SHALL print a one-line notice and send the message `dispose`. The stop call SHALL include no `session.interrupt`, neither harness SHALL send the `dispose` message before the stop call, and Claude Code SHALL never send it. One dispose SHALL also end the cache-warm wait the agent armed, with no second stop action. A dispose that finds the agent already finished or no longer existing SHALL count as success: it SHALL NOT be an obstacle, SHALL spend no attempt, and SHALL NOT be retried. Handles, and the last `warming:` line kept with each, SHALL live in conversation state only, never in the `sai-state` store; a handle lost to a context compaction SHALL be skipped, and the run outcome SHALL NOT change. Any other dispose failure (a permission refusal, a failed `TaskStop`, the `dispose` fallback itself) SHALL print one notice naming the worker role and the error, and the run SHALL continue to its close and keep its outcome. Claude Code and opencode SHALL dispose at the same points and differ only in the stop call.
+Dispose SHALL be the unconditional action of a dispatcher that ends a worker or helper it created, on the handle it captured from the creation call, held from launch and never taken from worker text, without a model turn, whatever the warming setting and whatever the agent's latest `warming` diagnostic. `sai/policies/worker-lifecycle.md` SHALL be the single source of the dispose points, the stop call, and the dispose outcomes; `sai/policies/cache-warming.md` SHALL point to it and its `warming` diagnostic SHALL gate no stop: the stop call SHALL always run, and the diagnostic SHALL decide only whether the opencode `dispose` message follows a `none` listing. The stop call SHALL be, on Claude Code, `TaskStop(task_id: <captured agent ID>)`; on opencode, `node <tool-path> --session <sessionID> --cwd <project-root>` of `sai/tools/dispose-shells.js`, resolved per `sai/policies/tool-resolution.md`, with the captured `sessionID`, which removes every running shell of that session. A Claude-routed worker of an opencode coordinator SHALL instead be stopped with `claude-dispatch.js stop --session <sessionID>`, its route's own stop call, which kills the running turn's process tree and answers `stopped`, or `none` when no turn runs; that stop SHALL run in the same same-turn batch as the point's other stops, beside its `retire-handle` record, and `none` SHALL count as disposed with no `dispose` message and no `dispose-shells.js` call. `removed` SHALL be a complete dispose with no notice. Because a warming worker can sit between a wait's exit and its re-arm, `none` SHALL end nothing for it: on opencode the dispatcher SHALL keep, with each worker's handle, the `warming:` line of that worker's last real message, and when the tool reports `none` it SHALL send the message `dispose` only when that line was `warming: true`; a worker that has not sent the line yet or whose last line was `warming: false` SHALL receive no message, and that dispose SHALL be complete with no notice. When the tool reports `failed` or `unavailable`, the dispatcher SHALL print a one-line notice and send the message `dispose`. The stop call SHALL include no `session.interrupt`, neither harness SHALL send the `dispose` message before the stop call, and Claude Code SHALL never send it. One dispose SHALL also end the cache-warm wait the agent armed, with no second stop action. A dispose that finds the agent already finished or no longer existing SHALL count as success: it SHALL NOT be an obstacle, SHALL spend no attempt, and SHALL NOT be retried. Handles, and the last `warming:` line kept with each, SHALL live in conversation state, and in the run state where the caller records them (the implement segment records each worker's `handle`); a handle the run state still holds after a context compaction SHALL be disposed as the caller's card says on resume, a handle that neither the conversation nor the run state holds SHALL be skipped, and the run outcome SHALL NOT change. Any other dispose failure (a permission refusal, a failed `TaskStop`, the `dispose` fallback itself) SHALL print one notice naming the worker role and the error, and the run SHALL continue to its close and keep its outcome. Claude Code and opencode SHALL dispose at the same points and differ only in the stop call.
 
 #### Scenario: Claude Code dispose
 - **WHEN** a Claude Code coordinator disposes a worker, whatever its latest `warming` diagnostic
@@ -34,8 +34,12 @@ Dispose SHALL be the unconditional action of a dispatcher that ends a worker or 
 - **THEN** the coordinator prints one notice naming the worker role and the error and the run continues to its close with its outcome unchanged
 
 #### Scenario: Lost handle is skipped
-- **WHEN** a context compaction lost the handle of a worker before its dispose point
+- **WHEN** a context compaction lost the handle of a worker before its dispose point and no run state records it
 - **THEN** the coordinator disposes the workers whose handles it still holds and the run outcome does not change
+
+#### Scenario: Recorded handle is disposed on resume
+- **WHEN** an implement run resumes after a context compaction and its run state still records a role's last `handle`
+- **THEN** the coordinator disposes that handle (its stop call and `retire-handle` in one same-turn batch) before it creates the `resume` worker of that role
 
 #### Scenario: opencode dispose removes the worker's shells
 - **WHEN** an opencode coordinator disposes a worker and `dispose-shells.js` reports `removed`, or reports `none` for a worker whose last real message did not carry `warming: true`
@@ -45,7 +49,7 @@ Dispose SHALL be the unconditional action of a dispatcher that ends a worker or 
 - **WHEN** an opencode coordinator disposes a worker whose last real message carried `warming: true` and `dispose-shells.js` reports `none`
 - **THEN** the coordinator sends the message `dispose` with no notice, and the worker replies with the stop literal `cache warming stopped`, answers each later wake with the stop literal, and arms nothing
 
-#### Scenario: Worker that only answered the ready handshake
+#### Scenario: Worker that has not sent a warming line yet
 - **WHEN** an opencode coordinator disposes a worker that never sent a `warming:` line and `dispose-shells.js` reports `none`
 - **THEN** the coordinator sends no `dispose` message and the dispose is complete
 
@@ -160,7 +164,7 @@ It SHALL validate every argument before any removal and SHALL exit 2 with a usag
 - **THEN** the tool closes that chain once and lists it once in `closed`
 
 #### Scenario: Shell that is not a warm wait
-- **WHEN** a removed shell runs another command, such as `transfer.js watch`, or its listing entry has no `command`
+- **WHEN** a removed shell runs another command, such as `subagent-reports.js watch`, or its listing entry has no `command`
 - **THEN** the tool removes it as before and closes no chain
 
 #### Scenario: Warm shell that survives the removal
@@ -177,7 +181,7 @@ It SHALL validate every argument before any removal and SHALL exit 2 with a usag
 
 ### Requirement: Same-turn batch at dispose and close points
 
-`sai/policies/worker-lifecycle.md` SHALL be the single source of the same-turn batch: independent tool calls issued together in one model response. At each dispose point a coordinator SHALL issue every stop and every `transfer.js retire-handle` call of that point in one same-turn batch, and at each close point every directory close and removal of that point (`transfer.js close`, `temp-root.js remove`) in one same-turn batch, on Claude Code and opencode alike. On Claude Code the batch SHALL hold one `TaskStop` call per worker; on opencode it SHALL hold one `dispose-shells.js` call with one `--session` per worker to dispose. The batch SHALL also hold one `retire-handle` call per disposed worker that holds a report directory, independent of its stop call. Directory closes and removals SHALL stay one call per directory. A batch SHALL NOT hold a call that needs the result of another call of the same batch. A `TaskStop` answered with `No task found` SHALL count as a result, and that worker SHALL count as disposed. When a call of a batch returns cancelled or without a result, the coordinator SHALL re-issue that call alone in the next turn; the point SHALL be complete only when every stop and close of it has a result, and a cancellation SHALL NOT be an obstacle attempt. On opencode the `dispose` message fallback SHALL stay per worker and SHALL read that worker's own entry of the envelope. The close sentences of `sai/commands/explore/direct-build-coordinator.md`, `sai/commands/implement/coordinator.md`, and `sai/commands/merge/coordinator.md` SHALL issue their stops, closes, and removals in one same-turn batch and point to `worker-lifecycle.md` for the rule. The Plan run's stop calls SHALL issue in one same-turn batch at each dispose point of `sai/commands/plan/cycle.md`, and its directory closes and removals SHALL be owned by `sai-state plan-close` instead of the coordinator.
+`sai/policies/worker-lifecycle.md` SHALL be the single source of the same-turn batch: independent tool calls issued together in one model response. At each dispose point a coordinator SHALL issue every stop, every `subagent-reports.js retire-handle` call, and the stop of every report watch that ends with that point (the watch of a report directory ends at the dispose of its last live worker, `sai/policies/worker-report-receiver.md` § Undelivered reports, **Watch lifetime**) in one same-turn batch, and at each close point every directory close and removal of that point (`subagent-reports.js close`, `temp-root.js remove`) in one same-turn batch, on Claude Code and opencode alike. On Claude Code the batch SHALL hold one `TaskStop` call per worker; on opencode it SHALL hold one `dispose-shells.js` call with one `--session` per worker to dispose. The batch SHALL also hold one `retire-handle` call per disposed worker that holds a report directory, independent of its stop call. Directory closes and removals SHALL stay one call per directory. A batch SHALL NOT hold a call that needs the result of another call of the same batch. A `TaskStop` answered with `No task found` SHALL count as a result, and that worker SHALL count as disposed. When a call of a batch returns cancelled or without a result, the coordinator SHALL re-issue that call alone in the next turn; the point SHALL be complete only when every stop and close of it has a result, and a cancellation SHALL NOT be an obstacle attempt. On opencode the `dispose` message fallback SHALL stay per worker and SHALL read that worker's own entry of the envelope. The close sentences of `sai/commands/explore/direct-build-coordinator.md`, `sai/commands/implement/coordinator.md`, and `sai/commands/merge/coordinator.md` SHALL issue their stops, closes, and removals in one same-turn batch and point to `worker-lifecycle.md` for the rule. The Plan run's stop calls SHALL issue in one same-turn batch at each dispose point of `sai/commands/plan/cycle.md`, and its directory closes and removals SHALL be owned by `sai-state plan-close` instead of the coordinator.
 
 #### Scenario: Claude Code disposes several workers at one point
 - **WHEN** a Claude Code coordinator reaches a dispose point with the RED worker, the GREEN worker, and the live explorer still alive
@@ -187,9 +191,13 @@ It SHALL validate every argument before any removal and SHALL exit 2 with a usag
 - **WHEN** an opencode coordinator reaches a dispose point with two workers still alive
 - **THEN** it runs one `dispose-shells.js` call with both captured `sessionID` values and reads each worker's status from its own envelope entry
 
+#### Scenario: Watch stop joins the dispose batch
+- **WHEN** a coordinator disposes the last live worker of a report directory
+- **THEN** the stop of that directory's report watch is issued in the same model response as the worker's stop call and `retire-handle`, before the directory is closed
+
 #### Scenario: Directory closes in one batch
 - **WHEN** a completed run reaches its close point with a report directory and a run directory to remove
-- **THEN** the coordinator issues `transfer.js close` and `temp-root.js remove` as parallel calls in one model response, one call per directory
+- **THEN** the coordinator issues `subagent-reports.js close` and `temp-root.js remove` as parallel calls in one model response, one call per directory
 
 #### Scenario: Cancelled call in a batch
 - **WHEN** one call of a same-turn batch returns cancelled or without a result
@@ -205,18 +213,18 @@ It SHALL validate every argument before any removal and SHALL exit 2 with a usag
 
 #### Scenario: Retire calls share the dispose batch
 - **WHEN** a coordinator reaches a dispose point with two workers that each hold a report directory
-- **THEN** it issues both stop calls and both `transfer.js retire-handle` calls in one model response
+- **THEN** it issues both stop calls and both `subagent-reports.js retire-handle` calls in one model response
 
 ### Requirement: Coordinators retire the handle of a replaced or disposed worker
 
-`sai/policies/worker-lifecycle.md` SHALL require that every replacement and every dispose of a worker that holds a report directory also records that worker's handle as retired, with `node <tool-path> retire-handle --dir <report-dir> --handle <handle>` of `sai/tools/transfer.js`, resolved per `sai/policies/tool-resolution.md`. The handle SHALL be the one the coordinator captured when it created the worker: the agent ID on Claude Code, the `sessionID` on opencode. The call SHALL run in the same same-turn batch as the worker's stop call and before the report directory is closed. A coordinator that fetches `worker-lifecycle.md` SHALL inherit the call from that policy without restating it. When the harness exposes no readable handle to the worker's shell, the record SHALL have no effect on `put`, and the run SHALL be unchanged.
+`sai/policies/worker-lifecycle.md` SHALL require that every replacement and every dispose of a worker that holds a report directory also records that worker's handle as retired, with `node <tool-path> retire-handle --dir <report-dir> --handle <handle>` of `sai/tools/subagent-reports.js`, resolved per `sai/policies/tool-resolution.md`. The handle SHALL be the one the coordinator captured when it created the worker: the agent ID on Claude Code, the `sessionID` on opencode. The call SHALL run in the same same-turn batch as the worker's stop call and before the report directory is closed. A coordinator that fetches `worker-lifecycle.md` SHALL inherit the call from that policy without restating it. When the harness exposes no readable handle to the worker's shell, the record SHALL have no effect on `put`, and the run SHALL be unchanged.
 
 #### Scenario: Replaced worker is retired before the directory closes
 - **WHEN** a coordinator replaces a worker that holds a report directory
-- **THEN** it runs `transfer.js retire-handle` with that worker's captured handle in the batch of the stop call, before the report directory is closed
+- **THEN** it runs `subagent-reports.js retire-handle` with that worker's captured handle in the batch of the stop call, before the report directory is closed
 
 #### Scenario: Revived worker cannot save a report
-- **WHEN** a worker whose handle was retired is revived by its harness and runs `transfer.js put` in its report directory with a readable session
+- **WHEN** a worker whose handle was retired is revived by its harness and runs `subagent-reports.js put` in its report directory with a readable session
 - **THEN** the put is refused and writes nothing
 
 #### Scenario: Unreadable handle keeps the run unchanged
@@ -225,19 +233,23 @@ It SHALL validate every argument before any removal and SHALL exit 2 with a usag
 
 ### Requirement: Worker liveness guard before writing
 
-`sai/policies/worker-lifecycle.md` § Worker side SHALL require that a worker that holds a report directory (the `--report-dir` line of its task) runs `node <tool-path> live --dir <report-dir>` of `sai/tools/transfer.js` before the first file write that follows a shell command, and before it saves a report. On `retired` or `gone` the worker SHALL write no file, save no report, arm no cache-warm wait, and end with one stop line, the stop literal of `sai/policies/cache-warming.md`. On `live` the worker SHALL go on. A worker without a report directory, and a `live` call that cannot run, SHALL change nothing: the guard SHALL NOT stop a run on its own failure. Read-only commands before that first check SHALL stay allowed. The guard SHALL rest on the report directory and the retired-handle record, never on HEAD movement, so a coordinator that commits while other workers keep working stops no healthy worker.
+`sai/policies/worker-lifecycle.md` § Worker side SHALL require that a worker that holds a report directory (the `--report-dir` line of its task) runs `node <tool-path> live --dir <report-dir>` of `sai/tools/subagent-reports.js` before the first file write that follows a shell command. A report save SHALL need no separate check: `subagent-reports.js put` SHALL refuse it with the same machine-readable `state: retired` or `state: gone`, checked before any validation, and the worker SHALL then end the same way. On `retired` or `gone` the worker SHALL write no file, save no report, arm no cache-warm wait, and end with one stop line, the stop literal of `sai/policies/cache-warming.md`. On `live` the worker SHALL go on. A worker without a report directory, and a `live` call that cannot run, SHALL change nothing: the guard SHALL NOT stop a run on its own failure. Read-only commands before that first check SHALL stay allowed. The guard SHALL rest on the report directory and the retired-handle record, never on HEAD movement, so a coordinator that commits while other workers keep working stops no healthy worker.
 
 #### Scenario: Retired worker stops before writing
-- **WHEN** a revived worker returns from a shell command, is about to write a file, and `transfer.js live` reports `retired`
+- **WHEN** a revived worker returns from a shell command, is about to write a file, and `subagent-reports.js live` reports `retired`
 - **THEN** it writes no file, saves no report, arms no wait, and ends with the stop literal
 
 #### Scenario: Closed run stops the worker
-- **WHEN** a worker is about to save a report and `transfer.js live` reports `gone` because the report directory was closed
-- **THEN** it saves no report, arms no wait, and ends with the stop literal
+- **WHEN** a worker saves a report and `subagent-reports.js put` answers `state: gone` because the report directory was closed
+- **THEN** nothing is written, and the worker writes nothing more, arms no wait, and ends with the stop literal
+
+#### Scenario: No live call before a report save
+- **WHEN** a worker is about to save a report
+- **THEN** it runs `put` with no `live` call first, and a `state: retired` answer ends it as the guard does
 
 #### Scenario: Live worker continues
-- **WHEN** `transfer.js live` reports `live`
-- **THEN** the worker writes its file or saves its report as before
+- **WHEN** `subagent-reports.js live` reports `live`
+- **THEN** the worker writes its file as before
 
 #### Scenario: Guard failure does not stop the run
 - **WHEN** the `live` call cannot run, or the worker holds no report directory

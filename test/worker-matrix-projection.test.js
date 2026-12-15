@@ -249,16 +249,11 @@ test('worker bindings land at identical neutral destinations and preserve the ha
         `opencode should install ${relative}`);
       const claudeText = fs.readFileSync(path.join(claudeBase, relative), 'utf8');
       const opencodeText = fs.readFileSync(path.join(opencodeBase, relative), 'utf8');
-      assert.equal(
-        (claudeText.match(new RegExp(`${canonicalWorkerFetch(phase).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g')) || []).length,
-        1,
-        `claude ${phase} binding should carry exactly one canonical worker Fetch`
-      );
-      assert.equal(
-        (opencodeText.match(new RegExp(`${canonicalWorkerFetch(phase).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g')) || []).length,
-        1,
-        `opencode ${phase} binding should carry exactly one canonical worker Fetch`
-      );
+      // The worker's own agent file carries its contract Fetch; the binding creates it with the caller's first message.
+      for (const [text, harness] of [[claudeText, 'claude'], [opencodeText, 'opencode']]) {
+        assert.equal(text.includes(canonicalWorkerFetch(phase)), false, `${harness} ${phase} binding sends no contract prompt`);
+        assert.match(text, /prompt: "<first message>"/, `${harness} ${phase} binding creates its worker with its first message`);
+      }
       assert.match(claudeText, /Agent\s*\(/,
         `claude ${phase} binding should preserve the Agent dispatch primitive`);
       assert.match(opencodeText, /subagent\s*\(/,
@@ -270,19 +265,18 @@ test('worker bindings land at identical neutral destinations and preserve the ha
         const matching = fs.readdirSync(bindingsDir)
           .filter(name => name.endsWith('-worker.md'))
           .filter(name => fs.readFileSync(path.join(bindingsDir, name), 'utf8')
-            .includes(`Fetch \`@${contract}\` and follow it exactly.`));
+            .includes(harness === 'claude' ? `subagent_type: "${workerName}"` : `agent: "${workerName}"`));
         assert.equal(matching.length, 1,
           `${harness} should install exactly one implement binding for ${workerName}`);
         assert.match(fs.readFileSync(path.join(bindingsDir, matching[0]), 'utf8'),
           harness === 'claude' ? /Agent\s*\(/ : /subagent\s*\(/,
           `${harness} ${workerName} binding should preserve its harness dispatch primitive`);
       }
-      const redFile = fs.readdirSync(bindingsDir)
+      const bindingOf = worker => fs.readdirSync(bindingsDir)
         .find(name => fs.readFileSync(path.join(bindingsDir, name), 'utf8')
-          .includes('Fetch `@sai/commands/implement/red-worker.md` and follow it exactly.'));
-      const greenFile = fs.readdirSync(bindingsDir)
-        .find(name => fs.readFileSync(path.join(bindingsDir, name), 'utf8')
-          .includes('Fetch `@sai/commands/implement/green-worker.md` and follow it exactly.'));
+          .includes(harness === 'claude' ? `subagent_type: "${worker}"` : `agent: "${worker}"`));
+      const redFile = bindingOf('sai-3-red-worker');
+      const greenFile = bindingOf('sai-3-green-worker');
       assert.ok(redFile && greenFile, `${harness} should install both RED and GREEN bindings`);
       assert.notEqual(redFile, greenFile,
         `${harness} RED and GREEN bindings must not share a destination file`);

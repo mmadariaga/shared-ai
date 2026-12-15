@@ -21,12 +21,12 @@ The spec-proposal worker SHALL execute only the step file named by the coordinat
 
 ### Requirement: spec-intake runs before any pointer
 
-The `spec-intake` step SHALL have no step file of its own: it runs from the worker card plus `common.md` before the worker follows any pointer, and the first delivered pointer targets `research`. That pointer SHALL arrive as the first line of the task-disclosure continuation, before `arguments_value`. The worker SHALL run no OpenSpec prerequisite check. The worker SHALL report `spec-intake` and `research` together in its first progress event.
+The `spec-intake` step SHALL have no step file of its own: it runs from the worker card plus `common.md` before the worker follows any pointer, and the first delivered pointer targets `research`. That pointer SHALL arrive in the creation message, as the first line after its envelope lines, before `arguments_value`. The worker SHALL run no OpenSpec prerequisite check. The worker SHALL report `spec-intake` and `research` together in its first progress event.
 
 #### Scenario: first delivered pointer targets research
 
-- **WHEN** the spec worker receives its task-disclosure continuation after `event: ready`
-- **THEN** that continuation's first line is the first pointer line of the run, naming the `research` step, and once intake and research complete, the worker's first progress event carries `spec-intake` and `research`
+- **WHEN** the spec worker receives its creation message
+- **THEN** that message's first line after the envelope lines is the first pointer line of the run, naming the `research` step, and once intake and research complete, the worker's first progress event carries `spec-intake` and `research`
 
 ### Requirement: The design worker executes only the coordinator-named active step
 

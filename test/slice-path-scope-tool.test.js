@@ -453,7 +453,7 @@ test('Direct Build takes the initial snapshot before the implementer dispatch an
   );
   const step1 = pipeline.split('\n').find((line) => line.includes('1. **Implement**'));
   assert.match(step1, /Fetch `@sai\/policies\/slice-path-scope\.md` and take its initial snapshot as `slice_snapshot`/);
-  assert.ok(step1.indexOf('slice-path-scope.md') < step1.indexOf('continue the implementer'));
+  assert.ok(step1.indexOf('slice-path-scope.md') < step1.indexOf('create the implementer'), 'the implementer is created after the snapshot');
   // The coverage check (7b) runs before the archive execution order (Step 8).
   assert.ok(pipeline.indexOf('§ Commit coverage') < pipeline.indexOf('8. **Archive execution**'));
 });

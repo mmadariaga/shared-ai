@@ -1,50 +1,41 @@
 # worker-dispatch-prompt-template Specification
 
 ## Purpose
-TBD: Define the encoded literal contract-aware dispatch template for routed worker bindings.
+Define the create call of routed worker bindings, which carries the caller's first message, and their answer-only continuations.
 
 ## Requirements
 
-### Requirement: Routed worker bindings use an encoded literal contract-aware dispatch template
+### Requirement: Routed worker bindings create the worker with the caller's first message
 
-Each of the seven Claude Code and seven opencode worker bindings SHALL use a literal, worker-specific ready-only initial dispatch prompt template encoded as one double-quoted string on the dispatch line. After substituting the binding canonical worker contract filename, the prompt string SHALL contain literal backslash-n escape sequences and SHALL decode to the worker contract section followed by the ready-only sentence asking for event ready now with task disclosure in the same-worker continuation. The template SHALL contain no InvocationEnvelope slot, no arguments_value, and no task content at open, and SHALL NOT define, serialize, concatenate, or reinterpret a wrapper-echo field.
+Each Claude Code and opencode worker binding SHALL create its worker with one create call whose `prompt` argument names only the placeholder `<first message>`: the binding carries no worker-specific dispatch prompt, no ready-only text, and no task content of its own. The coordinator SHALL replace the placeholder with its first message to that worker: the `--report-dir` line, the `--harness` line on a cross-routed worker, any extra envelope line its card names (such as backfill's `--transfer-dir` or Direct Build's `--direct-build`, `--document-file`, `--document-hash`, and `Scratch folder:` lines), then the step pointer or the brief, so the worker starts its task in its first turn and returns no `event: ready`. The installer SHALL validate every binding's create prompt against that one placeholder (`FIRST_MESSAGE` of `bin/worker-matrix.js`). The binding SHALL NOT define, serialize, concatenate, or reinterpret a wrapper-echo field; phase-specific parsing of the envelope remains owned by the coordinator and the worker contract.
 
-    Worker contract: Fetch @sai/orchestration/workers/<worker-contract>.md and follow it exactly.\n\nReturn event: ready now; await task disclosure in the same-worker continuation.
+#### Scenario: Every current binding carries the first-message placeholder
 
-`<worker-contract>` SHALL be the matching canonical contract filename. The template SHALL not define, serialize, concatenate, or reinterpret a wrapper-echo field; phase-specific parsing remains owned by the coordinator and worker contract.
+- **WHEN** the active binding files are inspected
+- **THEN** each initial `Agent` or `subagent` create call SHALL carry `prompt: "<first message>"` and no other prompt text
+- **AND** the Claude binding SHALL retain background `Agent` dispatch semantics, while the opencode binding SHALL query the route of `sai/policies/claude-dispatch.md` before every creation, use background `subagent` dispatch semantics (`background: true`) when it answers `opencode`, and use that policy's `start` with the same first message when it answers `claude`
 
-#### Scenario: Every current binding carries the matching template
+#### Scenario: The first message carries the task
 
-- **WHEN** the fourteen active binding files are inspected
-- **THEN** each initial `Agent` or `subagent` dispatch SHALL contain the ready-only literal template for its own worker contract with no envelope slot
-- **AND** the Claude binding SHALL retain background `Agent` dispatch semantics, while the opencode binding SHALL query the route of `sai/policies/claude-dispatch.md` before every creation, use background `subagent` dispatch semantics (`background: true`) when it answers `opencode`, and use that policy's `start` with the same ready prompt when it answers `claude`
+- **WHEN** a coordinator creates a routed worker
+- **THEN** the creation message SHALL open with the `--report-dir` line, followed by the `--harness` line when the worker is cross-routed and any extra envelope line of the card, then the step pointer or the brief
+- **AND** the worker SHALL start its task in that turn, with no ready-only turn before it, and phase-specific worker resolution SHALL continue to own interpretation of `arguments_value`
 
-#### Scenario: The existing invocation envelope passes through unchanged
+#### Scenario: Continuation prompts are not initial dispatches
 
-- **WHEN** a coordinator performs the initial dispatch
-- **THEN** the binding SHALL send only the ready-only prompt with no task content and SHALL place no `arguments_value` bytes at open
-- **AND** phase-specific worker resolution SHALL receive `arguments_value` only in the post-ready continuation and SHALL continue to own interpretation of the envelope
+- **WHEN** a binding's calls are parsed
+- **THEN** only the create call without a `sessionID` SHALL be validated as the initial dispatch
+- **AND** continuation calls carrying the captured handle SHALL not be mistaken for it
 
-#### Scenario: The encoded template remains parseable on one dispatch line
+#### Scenario: Binding prompt drift is installer-validated
 
-- **WHEN** a binding's initial dispatch is parsed
-- **THEN** the prompt SHALL be captured from the same double-quoted dispatch argument, its literal backslash-n sequences SHALL be decoded for comparison, and no physical newline SHALL be required inside the call
-- **AND** continuation prompts SHALL not be mistaken for the initial ready-only template
-
-#### Scenario: Claude template drift is installer-validated
-
-- **WHEN** Claude worker projections are installed or validated
-- **THEN** an installer-owned Claude binding check SHALL validate all seven Claude initial dispatch prompts against the same decoded worker-specific ready-only template used by the opencode census
-- **AND** a mismatch SHALL fail before the Claude projection writes or activates the affected binding
-
-#### Scenario: A binding template names the wrong contract
-
-- **WHEN** a binding's initial dispatch names a contract belonging to another worker or omits the contract-loading section
-- **THEN** validation SHALL fail with the binding path and expected worker-specific contract
+- **WHEN** Claude or opencode worker projections are installed or validated
+- **THEN** an installer-owned binding check SHALL validate every initial create prompt against the `<first message>` placeholder
+- **AND** a mismatch SHALL fail before the projection writes or activates the affected binding
 
 ### Requirement: Binding continuations remain answer-only and harness-native
 
-Replacing the initial dispatch placeholder SHALL NOT change continuation behavior. Claude bindings SHALL continue the captured worker through `SendMessage` at the time `sai/policies/worker-lifecycle.md` § Continuation timing sets: as soon as the worker's handback arrives, waiting for the worker's `task-notification` with `status: completed`, matched by task ID and whatever its summary, only to resend a rejected continuation once; opencode bindings SHALL continue the captured worker through `subagent(agent: ..., sessionID: ..., background: true)` with the agent used at creation and the captured `sessionID` on the opencode route, and through `claude-dispatch.js continue` on the Claude route, only after the earlier turn has ended, and both SHALL forward only the selected answer or the exact fixed notice acknowledgement where their existing contract requires it, followed by the warming line of `sai/policies/cache-warming.md` when the worker's resolved timings are not `off`. The Claude binding template SHALL fetch `sai/policies/opencode-dispatch.md`: a worker whose route query answered `opencode` SHALL be created, continued, and disposed as that policy says, with the same ready prompt and the same messages, each continuation being a new `opencode run` turn on the captured `sessionID` instead of `SendMessage` and carrying no warming line. The opencode binding template SHALL fetch `sai/policies/claude-dispatch.md`: a worker whose route query answered `claude` SHALL be created, continued, and disposed as that policy says, each continuation being a new `continue` turn on the captured `sessionID` that starts only after the dispatch shell of the earlier turn completed, and it SHALL carry no warming line.
+The first-message create call SHALL NOT change continuation behavior. Claude bindings SHALL continue the captured worker through `SendMessage` at the time `sai/policies/worker-lifecycle.md` § Continuation timing sets: as soon as the worker's handback arrives, waiting for the worker's `task-notification` with `status: completed`, matched by task ID and whatever its summary, only to resend a rejected continuation once; opencode bindings SHALL continue the captured worker through `subagent(agent: ..., sessionID: ..., background: true)` with the agent used at creation and the captured `sessionID` on the opencode route, and through `claude-dispatch.js continue` on the Claude route, only after the earlier turn has ended, and both SHALL forward only the selected answer or the exact fixed notice acknowledgement where their existing contract requires it, followed by the warming line of `sai/policies/cache-warming.md` when the worker's resolved timings are not `off`. The Claude binding template SHALL fetch `sai/policies/opencode-dispatch.md`: a worker whose route query answered `opencode` SHALL be created, continued, and disposed as that policy says, with the same messages, each continuation being a new `opencode run` turn on the captured `sessionID` instead of `SendMessage` and carrying no warming line. The opencode binding template SHALL fetch `sai/policies/claude-dispatch.md`: a worker whose route query answered `claude` SHALL be created, continued, and disposed as that policy says, each continuation being a new `continue` turn on the captured `sessionID` that starts only after the dispatch shell of the earlier turn completed, and it SHALL carry no warming line.
 
 #### Scenario: Feedback continues the same worker
 
@@ -76,17 +67,3 @@ Replacing the initial dispatch placeholder SHALL NOT change continuation behavio
 
 - **WHEN** a Claude Code coordinator holds a worker's handback and the `completed` notification of that turn has not arrived
 - **THEN** the binding sends the next `SendMessage` at once
-
-### Requirement: Initial dispatch prompt embeds literal ready example
-Each routed worker binding initial dispatch prompt SHALL embed the literal two-line ready example naming event ready and empty changed_files after the ready-only sentence, encoded with escaped newline sequences in the single double-quoted dispatch string so decoding yields the multi-line example.
-
-#### Scenario: Binding carries literal example
-- **WHEN** a binding initial dispatch prompt is inspected after decoding
-- **THEN** the prompt SHALL contain the ready-only sentence plus the two-line ready example with no task content
-
-### Requirement: Dispatch prompt preserves single-line escaped encoding
-Each modified dispatch prompt SHALL remain a single double-quoted line using escaped newline sequences with no physical newline inside the call, and installer exact-match validation SHALL enforce the full string including the example.
-
-#### Scenario: Encoded prompt validates exactly
-- **WHEN** installer validation compares a rendered dispatch prompt
-- **THEN** exact equality SHALL require the ready-only sentence plus the literal example block

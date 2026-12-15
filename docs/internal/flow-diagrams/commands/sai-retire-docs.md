@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 27.9k; with every on-demand file: 97.1k. |
+| Size | Always loaded: 27.9k; with every on-demand file: 99.3k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,12 +71,12 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 97.1k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 99.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 97.2k chars
+graph: 1 entries, 15 nodes, 10 conditional, 4 skills, 0 unresolved, 99.4k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (15.2k)
@@ -87,15 +87,15 @@ commands/sai-retire-docs.md  (0.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     ? sai/policies/verified-precondition-handback.md  (1.8k)
-    ? sai/policies/tool-resolution.md  (7.7k)
-      ? sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/policies/tool-resolution.md  (7.8k)
+      ? sai/policies/tool-call-notes.md  (2.8k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-subagent
-    ? sai/policies/worker-report-budget.md  (5.2k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
+    ? sai/policies/worker-report-budget.md  (5.4k)
+    ? sai/policies/worker-report-receiver.md  (20.2k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-lifecycle.md  (17.0k)
+    ? sai/policies/worker-lifecycle.md  (17.5k)
 ```
 
 ```mermaid
@@ -113,15 +113,15 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N10["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N10["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N11["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["🔗 budget-subagent skill"]
-        N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N15["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N14["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
+        N15["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N18["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
+        N18["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
     end
     N0 --> N1
     N0 --> N2

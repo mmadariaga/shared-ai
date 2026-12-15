@@ -17,7 +17,7 @@ The system SHALL provide the routed worker `sai-expert-worker`, with its contrac
 
 ### Requirement: Expert capability profile without delegation
 
-The `worker-expert` capability profile SHALL grant the expert agent read, edit, write, and shell access for read-only verification and `transfer.js`, and SHALL grant no subagent dispatch.
+The `worker-expert` capability profile SHALL grant the expert agent read, edit, write, and shell access for read-only verification and `subagent-reports.js`, and SHALL grant no subagent dispatch.
 
 #### Scenario: Expert write scope
 
@@ -80,12 +80,17 @@ When the product is, or contains, text an agent will read, the expert agent SHAL
 
 ### Requirement: Closing report of the checkpoint
 
-Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, invalid, or failed, after which the run SHALL continue as after a `no` answer; a pass with no findings SHALL be reported as `Expert agent: no findings.` with no findings list, no contrast, no reconciliation question, no summary line, and no commit.
+Outside `/sai-build`, the run SHALL report the checkpoint with one line per kept or discarded correction with its reason, one line per finding reported without a correction, the scope observations when any were reported, and one line when the worker report was missing, failed, or still invalid after its single return, after which the run SHALL continue as after a `no` answer. The first invalid expert report SHALL go back once to the same expert with the validator's errors, asking only for the report of the work already done, and SHALL spend one attempt where the caller has an obstacle budget; a second consecutive invalid report, or a missing or failed report, SHALL take the caller's own outcome, which by default is this closing line; a pass with no findings SHALL be reported as `Expert agent: no findings.` with no findings list, no contrast, no reconciliation question, no summary line, and no commit.
 
 #### Scenario: Expert report missing or failed
 
-- **WHEN** the expert agent's report is missing, invalid, or failed
+- **WHEN** the expert agent's report is missing, failed, or invalid a second consecutive time
 - **THEN** the run SHALL print one line naming that outcome and continue as after a `no` answer.
+
+#### Scenario: A first invalid expert report goes back once
+
+- **WHEN** the expert agent's first report does not validate
+- **THEN** the coordinator returns the validator's errors to the same expert once, asking only for the report of the work already done, and repeats no work
 
 ### Requirement: Findings stay out of the repository
 

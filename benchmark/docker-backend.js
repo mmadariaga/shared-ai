@@ -19,7 +19,7 @@ const SUITE_TIMEOUT_MS = 10 * 60 * 1000;
 const SETUP_TIMEOUT_MS = 10 * 60 * 1000;
 const COMMAND_TIMEOUT_MS = 2 * 60 * 1000;
 const SUITE_RESULT_LINE = /^SUITE_RESULT\s+(\{.*\})\s*$/;
-const TRANSFER_TOOL = '/opt/shared-ai/sai/tools/transfer.js';
+const TRANSFER_TOOL = '/opt/shared-ai/sai/tools/subagent-reports.js';
 const DOCUMENT_STAGING_FILE = '/tmp/benchmark-document.md';
 // Where each harness keeps its data for the container's unprivileged user.
 const HARNESS_DATA = Object.freeze({
@@ -130,7 +130,7 @@ class DockerBackend {
 
   /**
    * Put the brief document through the transport users run: the harness temporary root, a transfer
-   * directory that `transfer.js open` returns, and `transfer.js put`. The agent is never launched
+   * directory that `subagent-reports.js open` returns, and `subagent-reports.js put`. The agent is never launched
    * with a document placed any other way. Returns the path `put` printed.
    */
   async storeDocument(name, harness, brief) {

@@ -7,7 +7,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { isolatedProject } = require('./helpers/isolated-project');
 const manifest = require('../sai/install-manifest.json');
-const transfer = require('../sai/tools/transfer.js');
+const transfer = require('../sai/tools/subagent-reports.js');
 const usage = require('../bin/sai-state.js').USAGE;
 
 const repo = path.resolve(__dirname, '..');
@@ -58,7 +58,7 @@ function fixture(t, harness = 'claude') {
       if (process.env.SETTINGS_LOG) fs.appendFileSync(process.env.SETTINGS_LOG, 'read\\n');
       return read(...args);
     };
-    const transfer = require(${JSON.stringify(path.join(sai, 'tools/transfer.js'))});
+    const transfer = require(${JSON.stringify(path.join(sai, 'tools/subagent-reports.js'))});
     const open = transfer.open;
     transfer.open = (...args) => {
       if (process.env.FAIL_REPORT) throw new Error('injected report failure');

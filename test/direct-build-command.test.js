@@ -100,7 +100,7 @@ test('the command holds a coordinator profile that delegates to the Direct Build
 test('verify-file accepts a stored document with its hash and rejects a mismatched hash', () => {
   const tool = name => path.join(repoRoot, 'sai', 'tools', name);
   const run = (name, args) => spawnSync(process.execPath, [tool(name), ...args], { encoding: 'utf8' });
-  const opened = JSON.parse(run('transfer.js', ['open', '--harness', 'claude']).stdout);
+  const opened = JSON.parse(run('subagent-reports.js', ['open', '--harness', 'claude']).stdout);
   try {
     const file = path.join(opened.dir, 'document.md');
     const document = read('test/fixtures/benchmark-corpus/briefs/greeting/document.md');
@@ -111,7 +111,7 @@ test('verify-file accepts a stored document with its hash and rejects a mismatch
     const mismatch = run('change-document.js', ['verify-file', '--document-file', file, '--document-hash', '0'.repeat(64)]);
     assert.notEqual(mismatch.status, 0);
   } finally {
-    run('transfer.js', ['close', '--dir', opened.dir]);
+    run('subagent-reports.js', ['close', '--dir', opened.dir]);
   }
 });
 

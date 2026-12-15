@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const TOOL = path.join(__dirname, '..', 'sai', 'tools', 'transfer.js');
+const TOOL = path.join(__dirname, '..', 'sai', 'tools', 'subagent-reports.js');
 const transfer = require(TOOL);
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const POSIX = process.platform !== 'win32';
@@ -382,10 +382,11 @@ test('every worker card that spells the report put command saves with --exclusiv
   for (const file of ['sai/policies/worker-report-author.md', 'sai/commands/implement/worker-common.md',
     'sai/commands/plan/worker-common.md', 'sai/commands/review/worker.md', 'sai/commands/audit/worker-common.md',
     'sai/commands/commit/worker.md', 'sai/commands/merge/worker.md']) {
-    assert.match(read(file), /node <transfer-path> put --note "[^"]*" --dir <report-dir> --path <[^>]+>(\.yaml|\.json)? --exclusive --input-file/, file);
+    assert.match(read(file), /node <transfer-path> put --note "[^"]*" --dir <report-dir> --path <[^>]+>(\.yaml|\.json)? --exclusive --command (<command>|<[a-z|]+>|[a-z-]+) --input-file/, file);
   }
   for (const file of ['sai/commands/archive/worker.md', 'sai/commands/backfill/worker.md', 'sai/commands/merge/steps/common.md']) {
-    assert.match(read(file), /transfer\.js put --exclusive/, file);
+    assert.match(read(file), /subagent-reports\.js put --exclusive/, file);
+    if (file !== 'sai/commands/merge/steps/common.md') assert.match(read(file), /put --exclusive --command (archive|backfill)/, file);
   }
   // Block export and backfill drafts keep the replacing default.
   assert.doesNotMatch(read('sai/commands/backfill/worker.md'), /put --dir <transfer-dir>[^`]*--exclusive/);
@@ -593,6 +594,67 @@ test('E8 live reports live, retired, or gone for the caller\'s own harness sessi
   assert.equal(gone.status, 0);
   assert.equal(gone.json.state, 'gone');
   assert.equal(cli(['live']).status, 2);
+});
+
+test('put --command validates before writing: an invalid terminal draft writes nothing, a valid one is saved byte-identical', () => {
+  const dir = transfer.open('claude').dir;
+  const input = path.join(dir, '..', `put-command-${process.pid}.json`);
+  const good = `${JSON.stringify({ status: 'completed', summary: 'Committed.', changed_files: [] }, null, 2)}\n`;
+  try {
+    fs.writeFileSync(input, '{"status":"completed","summary":"Committed."}');
+    const refused = cli(['put', '--dir', dir, '--path', 'completed-1.json', '--exclusive', '--command', 'commit', '--input-file', input]);
+    assert.equal(refused.status, 1);
+    assert.deepEqual([refused.json.ok, refused.json.check, refused.json.outcome, refused.json.kind], [false, 'failed', 'report-invalid', 'terminal']);
+    assert.ok(refused.json.errors.some(error => /changed_files/.test(error)), JSON.stringify(refused.json.errors));
+    assert.deepEqual(fs.readdirSync(dir).filter(name => !name.startsWith('.')), [], 'nothing was written, not even a draft');
+
+    fs.writeFileSync(input, good);
+    const saved = cli(['put', '--dir', dir, '--path', 'completed-1.json', '--exclusive', '--command', 'commit', '--input-file', input]);
+    assert.equal(saved.status, 0, JSON.stringify(saved.json));
+    assert.equal(fs.readFileSync(path.join(dir, 'completed-1.json'), 'utf8'), good, 'the same name is free again after a refusal');
+    assert.equal(saved.json.sha256, sha(good));
+
+    assert.equal(cli(['put', '--dir', dir, '--path', 'x.json', '--command', 'no-such-command', '--input-file', input]).status, 2);
+    fs.writeFileSync(input, '{"anything": true}');
+    assert.equal(cli(['put', '--dir', dir, '--path', 'helper.json', '--input-file', input]).status, 0, 'without --command a budget report is written as given');
+  } finally {
+    fs.rmSync(input, { force: true });
+    transfer.close(dir);
+  }
+});
+
+test('put routes a progress- name to the progress schema, with or without --command', () => {
+  const dir = transfer.open('claude').dir;
+  try {
+    assert.throws(() => transfer.put(dir, 'progress-1.json', Buffer.from('{"status":"completed"}'), { exclusive: true, command: 'implement' }),
+      error => error instanceof transfer.ReportInvalidError && error.kind === 'progress');
+    assert.throws(() => transfer.put(dir, 'progress-1.json', Buffer.from('{}'), { exclusive: true }), transfer.ReportInvalidError);
+    assert.equal(fs.existsSync(path.join(dir, 'progress-1.json')), false);
+  } finally {
+    transfer.close(dir);
+  }
+});
+
+test('put answers retired or gone before it validates, so a worker whose run is over gets no errors to fix', () => {
+  const dir = transfer.open('claude').dir;
+  const input = path.join(dir, '..', `put-live-${process.pid}.json`);
+  try {
+    fs.writeFileSync(input, '{"not":"a report"}');
+    cli(['retire-handle', '--dir', dir, '--handle', 'ses_old_worker']);
+    const retired = cli(['put', '--dir', dir, '--path', 'completed-1.json', '--command', 'implement', '--input-file', input, '--harness', 'opencode'], { env: { OPENCODE_SESSION_ID: 'ses_old_worker' } });
+    assert.equal(retired.status, 1);
+    assert.equal(retired.json.state, 'retired');
+    assert.equal(retired.json.errors, undefined);
+    transfer.close(dir);
+    const gone = cli(['put', '--dir', dir, '--path', 'completed-1.json', '--command', 'implement', '--input-file', input, '--harness', 'opencode'], { env: { OPENCODE_SESSION_ID: 'ses_new_worker' } });
+    assert.equal(gone.status, 1);
+    assert.equal(gone.json.state, 'gone');
+    assert.equal(gone.json.errors, undefined);
+    assert.equal(fs.existsSync(dir), false, 'put never recreates a closed directory');
+  } finally {
+    fs.rmSync(input, { force: true });
+    transfer.close(dir);
+  }
 });
 
 // ─── silent workers and relative report references ───────────────────────────

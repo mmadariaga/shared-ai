@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 45.1k; with every on-demand file: 83.1k. |
+| Size | Always loaded: 45.2k; with every on-demand file: 85.3k. |
 | Card | `sai/commands/commit/worker.md` → `sai/commands/commit/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/commit-worker.md` |
 | Dispatched by | [`/sai-commit`](../commands/sai-commit.md) (Start step 3) |
@@ -18,11 +18,11 @@ repository file, and never commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
+**Prompts:** Always loaded: 18.2k; with every on-demand file: 18.2k.
 
 ```mermaid
 flowchart TD
-    R["§ Lifetime<br/>first dispatch: event: ready"] --> T["Task: strip --report-dir, arguments_value"]
+    R["§ Lifetime<br/>creation message carries the task"] --> T["Task: strip --report-dir, arguments_value"]
     T --> S1
     subgraph IN["commit/instructions.md (5.1k) › § Workflow"]
         S1>"§ Step 1: Collect Staged State<br/>commit.js collect --json [--amend]"]
@@ -36,8 +36,8 @@ flowchart TD
         S6 -->|no| DECL["completed: message ready to copy, nothing committed"]
     end
     STOP & DONE & DECL --> PUT
-    subgraph WK["commit/worker.md (3.0k)"]
-        PUT>"§ Result<br/>transfer.js put --exclusive → {path, sha256} + warming"]
+    subgraph WK["commit/worker.md (2.9k)"]
+        PUT>"§ Result<br/>subagent-reports.js put --exclusive --command commit<br/>(validates first) → {path, sha256} + warming"]
     end
 ```
 
@@ -45,7 +45,7 @@ Every question ends the stretch: the coordinator forwards the answer in the next
 message to the same worker. Steps 1–5 of `instructions.md` are stable so that
 other commands can reuse them; the [`/sai-archive`](../commands/sai-archive.md)
 commit gate cites Step 1's sensitive-file heuristic. **§ Git:** read-only git,
-`commit.js collect`, and `transfer.js put` only; no `git add`, `git commit`,
+`commit.js collect`, and `subagent-reports.js put` only; no `git add`, `git commit`,
 `commit.js apply`, or subagent.
 
 > **Links:** [`/sai-commit`](../commands/sai-commit.md) ·
@@ -53,22 +53,22 @@ commit gate cites Step 1's sensitive-file heuristic. **§ Git:** read-only git,
 
 ## Load tree
 
-Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 45.1k; with every on-demand file: 83.1k.
+Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 45.2k; with every on-demand file: 85.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 6 conditional, 0 skills, 0 unresolved, 83.2k chars
-sai/commands/commit/worker.md  (3.0k)
+graph: 1 entries, 13 nodes, 6 conditional, 0 skills, 0 unresolved, 85.4k chars
+sai/commands/commit/worker.md  (2.9k)
   sai/policies/public-chat.md  (4.4k)
-  sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-call-notes.md  (2.8k)
   sai/policies/worker-report-transport.md  (12.0k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.2k)
+    ? sai/policies/worker-report-author.md  (3.2k)
+    ? sai/policies/worker-report-receiver.md  (20.2k)
+    ? sai/policies/worker-report-budget.md  (5.4k)
   sai/commands/commit/instructions.md  (5.1k)
     sai/policies/commit-rules.md  (10.2k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -76,11 +76,11 @@ sai/commands/commit/worker.md  (3.0k)
 
 ```mermaid
 flowchart LR
-    N0["commands/commit/worker.md (3.0k)"]
+    N0["commands/commit/worker.md (2.9k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N3["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N4["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N10["commands/commit/instructions.md (5.1k)<br/>commit message steps"]
         N11["policies/commit-rules.md (10.2k)<br/>commit message rules"]
@@ -88,9 +88,9 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N5["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N7["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N8["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N9["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N7["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N8["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N9["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
         N12["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1

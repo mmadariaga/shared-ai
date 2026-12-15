@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 25.9k; with every on-demand file: 62.1k. |
+| Size | Always loaded: 25.9k; with every on-demand file: 64.2k. |
 | Card | `sai/commands/review/worker.md` → `sai/commands/review/steps/common.md` |
 | Step files | `review/steps/establish-diff-scope.md`, `resolve-review-analysis.md`, `close-review-outcome.md` (pointers from the review step machine; review mode only) |
 | Binding | `sai/orchestration/workers/bindings/review-worker.md` |
@@ -23,11 +23,10 @@ patches defects in the expert's diff and writes no `review.md`. It may dispatch
 
 ```mermaid
 flowchart TD
-    C["Creation: ready prompt only"] --> R["event: ready"]
-    R --> M["Task message<br/>--report-dir · brief"]
+    M["Creation message<br/>--report-dir · brief"]
     M --> MODE{"brief says mode: patch?"}
     MODE -->|yes| P1
-    subgraph PM["review/worker.md (6.0k) › § Build patch mode"]
+    subgraph PM["review/worker.md (5.9k) › § Build patch mode"]
         P1["1. Read git diff &lt;build_head&gt; -- &lt;paths&gt; + untracked"]
         P1 --> P2["2. Patch defects the diff introduces<br/>smallest change, inside the brief's paths"]
         P2 --> P3["3. Commit nothing"]
@@ -35,7 +34,7 @@ flowchart TD
         P4 -.->|"counters continuation, ≤ 3 rounds"| CN["counters: one argument per retirement<br/>no file changed"]
     end
     MODE -->|no| S0
-    subgraph RV["review/worker.md (6.0k) › § Step message"]
+    subgraph RV["review/worker.md (5.9k) › § Step message"]
         S0["1. review-intake (steps/common.md (2.4k))"] --> S1["Active step: establish-diff-scope"]
         S1 -->|"empty diff"| NC["completed, outcome: no-changes"]
         S1 --> PR1["progress report"]
@@ -77,43 +76,43 @@ recommended_audits: string
 
 ## Load tree
 
-Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 25.9k; with every on-demand file: 62.1k.
+Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 25.9k; with every on-demand file: 64.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 5 conditional, 2 skills, 0 unresolved, 62.0k chars
-sai/commands/review/worker.md  (6.0k)
+graph: 1 entries, 10 nodes, 5 conditional, 2 skills, 0 unresolved, 64.3k chars
+sai/commands/review/worker.md  (5.9k)
   sai/commands/review/steps/common.md  (2.4k)
     [skill] budget-ro
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
   sai/policies/worker-report-transport.md  (12.0k)
-    sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-call-notes.md  (2.8k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.2k)
+    ? sai/policies/worker-report-author.md  (3.2k)
+    ? sai/policies/worker-report-receiver.md  (20.2k)
+    ? sai/policies/worker-report-budget.md  (5.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/review/worker.md (6.0k)"]
+    N0["commands/review/worker.md (5.9k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/review/steps/common.md (2.4k)<br/>review rules"]
         N2["🔗 budget-ro skill"]
         N3["policies/remember.md (2.8k)<br/>standing session rules"]
         N4["🔗 token-efficient-languages skill"]
         N5["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N8["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N9["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N10["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N11["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N9["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N10["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N11["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N1 --> N2

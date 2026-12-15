@@ -788,7 +788,7 @@ function declaredMatches(command, declared) {
  * coordinator verifies, and every selected tool check must be represented.
  */
 function evaluateReport(spec, { plan, results, io }) {
-  const transfer = require('./transfer');
+  const transfer = require('./subagent-reports');
   const reportRoot = transfer.checkTransferDir(spec.dir, { io });
   const verified = transfer.verify(reportRoot, { path: transfer.resolveReferencePath(reportRoot, spec.path), sha256: spec.sha256 }, { io });
   let text;

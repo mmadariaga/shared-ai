@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 53.0k; with every on-demand file: 103.2k. |
+| Size | Always loaded: 53.2k; with every on-demand file: 103.9k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -39,7 +39,7 @@ flowchart TD
     F --> BH
     subgraph BODY["sai/commands/explore/body.md (4.5k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the route starts"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.5k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.7k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.5k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.8k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
         HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
@@ -294,7 +294,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 30.9k; with every on-demand file: 45.1k.
+**Prompts:** Always loaded: 30.9k; with every on-demand file: 45.2k.
 
 ```mermaid
 flowchart TD
@@ -326,7 +326,7 @@ flowchart TD
         RC --> RST["<b>§ Route start</b><br/>§ Terminal close without the chain retirement"]
         RST --> DB[("explore-slice@1 intent=direct-build")]
         DB --> SEL[["🔗 steps/pipeline-direct-build.md (2.5k) (0k) (section 7)"]]
-        PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · transfer.js close · retire chain"]
+        PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · subagent-reports.js close · retire chain"]
         MN --> TC
     end
     subgraph XCF["steps/expert-checkpoint.md (7.1k) (0k)"]
@@ -401,7 +401,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 54.3k; with every on-demand file: 54.3k.
+**Prompts:** Always loaded: 54.4k; with every on-demand file: 54.4k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -426,7 +426,7 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (2.5k)"]
-        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.4k)"]]
+        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.5k)"]]
         CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
         SME --> CARD
         CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]
@@ -448,12 +448,12 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.0k; with every on-demand file: 103.2k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.2k; with every on-demand file: 103.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.3k chars
+graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.9k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.5k)
@@ -469,17 +469,17 @@ commands/sai-explore.md  (0.7k)
         ? sai/commands/explore/steps/poc-entry.md  (1.8k)
         ? sai/commands/explore/steps/artifact-review-language-gate.md  (5.0k)
       sai/policies/stage-machine.md  (5.9k)
-        sai/policies/tool-call-notes.md  (2.7k)
+        sai/policies/tool-call-notes.md  (2.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
-    sai/policies/tool-resolution.md  (7.7k)
+    sai/policies/tool-resolution.md  (7.8k)
     sai/policies/chat-language.md  (3.0k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-executor
     ? sai/policies/investigation-batch.md  (2.7k)
-    ? sai/policies/worker-lifecycle.md  (17.0k)
+    ? sai/policies/worker-lifecycle.md  (17.5k)
     ? sai/commands/explore/steps/issue-url-import.md  (2.4k)
 ```
 
@@ -494,11 +494,11 @@ flowchart LR
         N5["commands/explore/instructions.md (8.5k)<br/>explore contract, step loading"]
         N6["commands/explore/steps/common.md (10.8k)<br/>stage rules"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N15["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N16["policies/remember.md (2.8k)<br/>standing session rules"]
         N17["🔗 token-efficient-languages skill"]
         N18["policies/question-context.md (2.0k)<br/>question shape"]
-        N19["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
+        N19["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N20["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
@@ -513,7 +513,7 @@ flowchart LR
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N23["🔗 budget-executor skill"]
         N24["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N25["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
+        N25["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
         N26["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1

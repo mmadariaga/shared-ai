@@ -132,7 +132,7 @@ Each `claude -p` turn SHALL run with the caller's environment minus `OPENCODE_SE
 
 ### Requirement: The opencode worker binding queries the route before every creation
 
-The opencode routed-worker binding template SHALL run the route query of `sai/policies/claude-dispatch.md` § Route before every creation of a worker, a replacement included, without reading the agent file first to decide whether the route applies. When the query answers `opencode`, it SHALL create the worker with the native `subagent` call; when it answers `claude`, it SHALL create the worker through that policy's § Create and keep the returned `sessionID` as the handle. Continue and the stop call SHALL follow the route the worker was created with. A `failed` ready turn on the `claude` route SHALL fall back to the native `subagent` creation with one notice that names the worker and the error.
+The opencode routed-worker binding template SHALL run the route query of `sai/policies/claude-dispatch.md` § Route before every creation of a worker, a replacement included, without reading the agent file first to decide whether the route applies. When the query answers `opencode`, it SHALL create the worker with the native `subagent` call; when it answers `claude`, it SHALL create the worker through that policy's § Create, with the same first message, and keep the UUID chosen before `start` as the handle, held from launch. Continue and the stop call SHALL follow the route the worker was created with. A first turn on the `claude` route that is `failed` with `exit_code: null` (it never reached Claude Code) SHALL fall back to the native `subagent` creation with the same message and one notice that names the worker and the error; any other failed first turn SHALL be an ordinary failed turn of the step.
 
 #### Scenario: Route opencode creates natively
 
@@ -142,11 +142,11 @@ The opencode routed-worker binding template SHALL run the route query of `sai/po
 #### Scenario: Route claude starts a Claude Code session
 
 - **WHEN** the route query answers `claude`
-- **THEN** the ready prompt is written to the run's message directory, `start` runs in the background, and its `sessionID` is the worker's handle
+- **THEN** the first message (its `--report-dir` line, the `--harness opencode` line, and the task) is written to the run's message directory, `start` runs in the background with the UUID chosen before it, and that UUID is the worker's handle from launch
 
-#### Scenario: Failed ready turn falls back to native creation
+#### Scenario: First turn that never reached Claude Code falls back to native creation
 
-- **WHEN** a `start` turn is `failed`
+- **WHEN** a `start` turn is `failed` with `exit_code: null`
 - **THEN** one notice names the worker and the error and the worker is created through the native `subagent` call
 
 #### Scenario: Continuations follow the recorded route
@@ -156,16 +156,16 @@ The opencode routed-worker binding template SHALL run the route query of `sai/po
 
 ### Requirement: Reports and questions of a Claude-routed worker
 
-A task message to a Claude-routed worker that carries `--report-dir` SHALL carry `--harness opencode` as its second line, right after it, so the worker's tools resolve the opencode SAI temp root that holds the coordinator's report directory; a message without `--report-dir` SHALL carry no such line, and the dispatch tool SHALL add nothing to any message. The worker SHALL report through the existing file-plus-hash transport: it saves each report with `transfer.js put` in that report directory and returns only its `{path, sha256}` reference. A worker question SHALL reach the coordinator only as a `needs_input` report: no turn opens an interactive prompt, and a tool call outside the agent file's pre-approved set is denied and returns as a visible denial in the turn.
+A task message to a Claude-routed worker that carries `--report-dir` SHALL carry `--harness opencode` as its second line, right after it, so the worker's tools resolve the opencode SAI temp root that holds the coordinator's report directory; a message without `--report-dir` SHALL carry no such line, and the dispatch tool SHALL add nothing to any message. The worker SHALL report through the existing file-plus-hash transport: it saves each report with `subagent-reports.js put` in that report directory and returns only its `{path, sha256}` reference. A worker question SHALL reach the coordinator only as a `needs_input` report: no turn opens an interactive prompt, and a tool call outside the agent file's pre-approved set is denied and returns as a visible denial in the turn.
 
 #### Scenario: Harness line follows the report directory
 
 - **WHEN** a coordinator discloses a task with `--report-dir` to a Claude-routed worker
 - **THEN** the second line of the message is `--harness opencode`
 
-#### Scenario: Ready prompt carries no harness line
+#### Scenario: Message without a report directory carries no harness line
 
-- **WHEN** a coordinator sends the ready prompt to a Claude-routed worker
+- **WHEN** a coordinator sends a Claude-routed worker a message that carries no `--report-dir` line
 - **THEN** the message carries no `--harness` line
 
 #### Scenario: No inline results

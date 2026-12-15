@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 25.8k; with every on-demand file: 30.0k. |
+| Size | Always loaded: 26.4k; with every on-demand file: 30.6k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design,tasks}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -22,7 +22,7 @@ closes; otherwise it stays for the expert contrast and related technical feedbac
 
 ```mermaid
 flowchart TD
-    R["ready"] --> IN
+    R["Creation message: --report-dir · Active step pointer · brief"] --> IN
     subgraph DW["design/worker.md (5.9k)"]
         IN["§ Intake (design-intake)<br/>¶ Approve the specs → .openspec.yaml"]
     end
@@ -53,18 +53,18 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 25.8k; with every on-demand file: 30.0k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 26.4k; with every on-demand file: 30.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 30.0k chars
+graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 30.7k chars
 sai/commands/design/worker.md  (5.9k)
-  sai/commands/plan/worker-common.md  (5.6k)
+  sai/commands/plan/worker-common.md  (5.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/worker-report-author.md  (2.6k)
-      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/worker-report-author.md  (3.2k)
+      sai/policies/tool-call-notes.md  (2.8k)
     ? sai/commands/plan/validation.md  (4.2k)
   sai/commands/design/steps/common.md  (3.8k)
     sai/policies/glossary-format.md  (2.4k)
@@ -75,11 +75,11 @@ sai/commands/design/worker.md  (5.9k)
 flowchart LR
     N0["commands/design/worker.md (5.9k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (5.6k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (5.5k)<br/>plan worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N4["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N7["commands/design/steps/common.md (3.8k)<br/>design step rules"]
         N8["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
         N9["🔗 budget skill"]

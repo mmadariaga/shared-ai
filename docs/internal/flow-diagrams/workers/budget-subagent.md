@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (single task) |
-| Size | Always loaded: 34.4k; with every on-demand file: 70.6k. |
+| Size | Always loaded: 35.0k; with every on-demand file: 73.3k. |
 | Agent file | `agents/{harness}/budget-subagent.md` → `sai/policies/budget-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-subagent/SKILL.md`, loaded through [budget](../skills/budget.md) |
 
@@ -15,7 +15,7 @@ caller. One-shot: disposed after its result.
 
 ## Flow
 
-**Prompts:** Always loaded: 6.2k; with every on-demand file: 6.2k.
+**Prompts:** Always loaded: 6.3k; with every on-demand file: 6.3k.
 
 ```mermaid
 flowchart TD
@@ -40,22 +40,22 @@ flowchart TD
 
 ## Load tree
 
-Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 34.4k; with every on-demand file: 70.6k.
+Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 35.0k; with every on-demand file: 73.3k.
 
 Raw `fetch.js` output:
 
 ```text
 agents/budget-subagent.md  (0.5k)
   [skill] fetch
-  sai/policies/worker-lifecycle.md  (17.0k)
+  sai/policies/worker-lifecycle.md  (17.5k)
   sai/policies/budget-agent.md  (2.2k)
     sai/policies/worker-report-transport.md  (12.0k)
-      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-call-notes.md  (2.8k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.2k)
+      ? sai/policies/worker-report-author.md  (3.2k)
+      ? sai/policies/worker-report-receiver.md  (20.2k)
+      ? sai/policies/worker-report-budget.md  (5.4k)
 ```
 
 ```mermaid
@@ -63,17 +63,17 @@ flowchart LR
     N0["agents/budget-subagent.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
+        N2["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
         N3["policies/budget-agent.md (2.2k)<br/>single-task contract"]
         N4["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N8["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N9["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N10["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N0 --> N2

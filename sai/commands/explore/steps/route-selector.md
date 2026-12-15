@@ -182,7 +182,7 @@ After `route-choice` is accepted and before the first dispatch, run § Terminal 
 
 ## Terminal close
 
-Dispose every live explorer as `@sai/policies/worker-lifecycle.md` says, close the helper report directory with `transfer.js close` once no live helper uses it, and retire the main-session chain as `@sai/policies/cache-warming.md` § Retire at terminal output says.
+Dispose every live explorer as `@sai/policies/worker-lifecycle.md` says, close the helper report directory with `subagent-reports.js close` once no live helper uses it, and retire the main-session chain as `@sai/policies/cache-warming.md` § Retire at terminal output says.
 
 ## Output
 

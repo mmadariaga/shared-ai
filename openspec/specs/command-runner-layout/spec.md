@@ -7,7 +7,7 @@ TBD
 ## Requirements
 
 ### Requirement: Routed command cards
-Each routed `/sai-*` invocation SHALL have a self-contained source folder at `sai/commands/{name}/` containing its `coordinator.md` and `worker.md` surfaces, plus its retained `invocation.md` source when the routed phase uses a separate invocation card. The routed card SHALL identify the policies or instructions it fetches, and a new routed invocation SHALL be addable by adding its card without copying a shared protocol. A worker contract SHALL state its own ready return and terminal result shapes and SHALL NOT fetch `sai/orchestration/worker-core.md`. Routed cards SHALL NOT require a `body.md` surface.
+Each routed `/sai-*` invocation SHALL have a self-contained source folder at `sai/commands/{name}/` containing its `coordinator.md` and `worker.md` surfaces, plus its retained `invocation.md` source when the routed phase uses a separate invocation card. The routed card SHALL identify the policies or instructions it fetches, and a new routed invocation SHALL be addable by adding its card without copying a shared protocol. A worker contract SHALL state its own terminal result shapes, with no ready return, and SHALL NOT fetch `sai/orchestration/worker-core.md`. Routed cards SHALL NOT require a `body.md` surface.
 
 #### Scenario: Maintainer locates one invocation
 - **WHEN** a maintainer selects a routed command name

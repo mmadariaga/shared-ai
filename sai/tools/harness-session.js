@@ -3,7 +3,7 @@
 /**
  * harness-session — the one reader of a subagent's own harness session.
  *
- * `skills/sai-cache-warmer/wait.js` (subagent `begin`) and `transfer.js` (`put`, `live`) tell a revived worker from a live
+ * `skills/sai-cache-warmer/wait.js` (subagent `begin`) and `subagent-reports.js` (`put`, `live`) tell a revived worker from a live
  * one by the handle its coordinator captured when it created the worker: the `sessionID` on opencode
  * (`OPENCODE_SESSION_ID`), the agent ID on Claude Code (`CLAUDE_CODE_AGENT_ID`). Both variables are read from the
  * environment of the shell the agent runs in. A harness that does not expose its own handle there leaves the session
