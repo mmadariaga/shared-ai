@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 21.8k; with every on-demand file: 71.6k. |
+| Size | Always loaded: 22.4k; with every on-demand file: 73.7k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
 | Step machine | `red-steps@1` |
@@ -21,7 +21,7 @@ reviewer's view of the plan.
 
 ```mermaid
 flowchart TD
-    R["ready"] --> T["Task: every tasks.md step that lists **Scenarios**"]
+    T["Creation message: every tasks.md step that lists **Scenarios**"]
     T --> AF
     subgraph RW["design/red-worker.md (4.6k)"]
         AF["§ Allowed files<br/>new tests + fixtures · stubs at Target State paths ·<br/>existing tests only for changed signatures / MODIFIED-REMOVED scenarios"]
@@ -50,25 +50,25 @@ modified_tests: [{path, reason}]
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.8k; with every on-demand file: 71.6k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 22.4k; with every on-demand file: 73.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 6 conditional, 1 skills, 0 unresolved, 71.5k chars
+graph: 1 entries, 13 nodes, 6 conditional, 1 skills, 0 unresolved, 73.8k chars
 sai/commands/design/red-worker.md  (4.6k)
-  sai/commands/implement/worker-common.md  (5.9k)
+  sai/commands/implement/worker-common.md  (5.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
-    sai/policies/worker-report-author.md  (2.6k)
-      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/worker-report-author.md  (3.2k)
+      sai/policies/tool-call-notes.md  (2.8k)
     ? sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.2k)
+      ? sai/policies/worker-report-receiver.md  (20.2k)
+      ? sai/policies/worker-report-budget.md  (5.4k)
   ? sai/commands/plan/validation.md  (4.2k)
 ```
 
@@ -76,20 +76,20 @@ sai/commands/design/red-worker.md  (4.6k)
 flowchart LR
     N0["commands/design/red-worker.md (4.6k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (5.9k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (5.8k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
-        N6["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N7["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N12["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N11["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N12["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
         N13["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
     end
     N0 --> N1

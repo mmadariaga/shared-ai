@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const TOOL = path.join(__dirname, '..', 'sai', 'tools', 'transfer.js');
+const TOOL = path.join(__dirname, '..', 'sai', 'tools', 'subagent-reports.js');
 const transfer = require(TOOL);
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 
@@ -45,7 +45,7 @@ test('receive validates a terminal report, records it, and names the watch comma
     assert.equal(answer.outcome, 'accepted');
     assert.equal(answer.validation.outcome, 'accepted');
     assert.equal(answer.validation.payload.summary, 'Step done.');
-    assert.match(answer.watch, new RegExp(`^node ".*transfer\\.js" watch --dir "${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" --input-file <paths-file> --cwd <project-root>$`));
+    assert.match(answer.watch, new RegExp(`^node ".*subagent-reports\\.js" watch --dir "${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" --input-file <paths-file> --cwd <project-root>$`));
     assert.deepEqual(ledgerLines(dir).map(line => JSON.parse(line)), [{ path: saved.path, sha256: saved.sha256 }], 'the report is in the ledger when the call returns');
     assert.equal(transfer.accept(dir, saved, { check: true }).already, true);
   });
@@ -117,7 +117,10 @@ test('E3 a progress report is recorded without validation and left to sai-state 
     const answer = transfer.receive(dir, saved, { kind: 'progress' });
     assert.deepEqual([answer.ok, answer.recorded, answer.outcome, answer.validation], [true, true, 'recorded', null]);
     assert.equal(transfer.receive(dir, saved, { kind: 'progress' }).already, true);
-    const garbage = transfer.put(dir, 'progress-2.yaml', Buffer.from('not: a progress report\n'), { exclusive: true });
+    // put refuses an invalid progress draft, so the garbage is written behind its back to prove receive still records it.
+    assert.throws(() => transfer.put(dir, 'progress-2.yaml', Buffer.from('not: a progress report\n'), { exclusive: true }), transfer.ReportInvalidError);
+    fs.writeFileSync(path.join(dir, 'progress-2.yaml'), 'not: a progress report\n');
+    const garbage = { path: path.join(dir, 'progress-2.yaml'), sha256: sha('not: a progress report\n') };
     assert.equal(transfer.receive(dir, garbage, { kind: 'progress' }).outcome, 'recorded', 'the machine emit validates it, not receive');
     const wrong = transfer.receive(dir, { path: saved.path, sha256: sha('x') }, { kind: 'progress' });
     assert.deepEqual([wrong.ok, wrong.outcome], [false, 'delivery-failed']);

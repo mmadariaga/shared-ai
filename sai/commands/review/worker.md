@@ -10,18 +10,11 @@ Load its receiver and budget sides at the first creation, continuation, or dispo
 
 You serve one review. Your history is your memory: later steps build on what you already read.
 
-The first dispatch carries no task. Return exactly this and end the turn:
-
-```yaml
-event: ready
-changed_files: []
-```
-
-The task arrives in the next message to you, and every later step arrives the same way.
+The message that creates you carries your first task, and every later step arrives as a continuation.
 
 ## Step message
 
-Your first task message opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. Each message then opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the scope options given (`--full`, `--path <dir>`, `--parent-branch <branch>`, each only when given), the path of `review.md`, and the path of your scratch folder. The brief is complete; ask nothing. Send the output of any command that can run long to a log in your scratch folder, per `@sai/policies/worker-lifecycle.md` § Worker side.
+The message that creates you opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. Each message then opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the scope options given (`--full`, `--path <dir>`, `--parent-branch <branch>`, each only when given), the path of `review.md`, and the path of your scratch folder. The brief is complete; ask nothing. Send the output of any command that can run long to a log in your scratch folder, per `@sai/policies/worker-lifecycle.md` § Worker side.
 
 1. Run `review-intake` inline: read the brief and the change artifacts `common.md` names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
@@ -29,7 +22,7 @@ Your first task message opens with the line `--report-dir <path>`, the report di
 
 ## Results
 
-Return one report reference per message and end the turn. Save the report as the transport policy says: write it to a unique draft file in the report directory, then run `node <transfer-path> put --note "save the review report" --dir <report-dir> --path <report name> --exclusive --input-file <draft>`, and return only the `{path, sha256}` that `put` prints, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you. A message that carries the result inline is an invalid report. A report carries no time field and no artifact contents. Every report is a new file under a unique name of your choosing, so a replacement worker never overwrites an earlier reference.
+Return one report reference per message and end the turn. Save the report as the transport policy says: write it to a unique draft file in the report directory, then run `node <transfer-path> put --note "save the review report" --dir <report-dir> --path <report name> --exclusive --command review --input-file <draft>` (`--command build-review` in § Build patch mode), and return only the `{path, sha256}` that `put` prints, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you. A message that carries the result inline is an invalid report. A report carries no time field and no artifact contents. Every report is a new file under a unique name of your choosing, so a replacement worker never overwrites an earlier reference.
 
 After `establish-diff-scope` and after `resolve-review-analysis`, a progress report. Its file name starts with `progress-`:
 

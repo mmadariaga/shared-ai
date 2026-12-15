@@ -170,3 +170,17 @@ The fix RED (`sai-3-red-worker`) SHALL be created only when a review or audit fi
 
 - **WHEN** an open fixable finding's fix touches only `proposal.md`, `specs/`, `design.md`, or `tasks.md`
 - **THEN** the coordinator applies the fix in the finding's step with no GREEN dispatch, commits it with the finding's fixed mark, and creates no GREEN and no fix RED for it
+
+### Requirement: Implement records each worker handle at creation and disposes recorded handles on resume
+
+The implement coordinator SHALL emit `record` with `ref=worker`, the role, the handle, and the reason right after it creates a RED or GREEN worker, because the creation call returns the handle, with no ready handshake between creation and record. After a context compaction or a `recovered` opening, before it creates a worker with reason `resume`, it SHALL dispose the role's last recorded `handle` from the run view in one same-turn batch: the stop call of `sai/policies/worker-lifecycle.md` § Stop call and `retire-handle` on the report directory taken from `run.report_dirs`. A `No task found` or `none` answer, or an already-ended worker, SHALL count as disposed and spend no attempt; any other failure SHALL print one notice and the run SHALL go on. A watch started before the compaction is conversation state and SHALL NOT be stopped, and an opencode-routed worker whose `Bash` task id was lost SHALL have its handle retired only.
+
+#### Scenario: A resumed run disposes the old worker before creating its replacement
+
+- **WHEN** the coordinator resumes after a compaction and the run view records a GREEN `handle`
+- **THEN** it issues the stop call and `retire-handle` for that handle in one same-turn batch before it creates the GREEN worker with reason `resume`
+
+#### Scenario: An already-ended recorded worker spends no attempt
+
+- **WHEN** the stop call for a recorded handle answers `No task found` or `none`
+- **THEN** the worker counts as disposed, no obstacle attempt is spent, and the `resume` worker is created

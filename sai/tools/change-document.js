@@ -888,7 +888,7 @@ function documentShape(text) {
 /** Verify before returning the file content; never rebuild a document from chat. */
 function verifyDocumentFile(filename, hash) {
   if (typeof filename !== 'string' || !path.isAbsolute(filename)) throw new Error('--document-file must be an absolute transfer-file path');
-  const transfer = require('./transfer');
+  const transfer = require('./subagent-reports');
   transfer.checkTransferDir(path.dirname(filename));
   const stat = fs.lstatSync(filename);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Document file must be a regular file');
@@ -2326,7 +2326,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     if (opts.command === 'set-origin') {
       if (!opts.origin) throw Object.assign(new Error('set-origin requires --origin'), { usage: true });
       const result = applyImportedOrigin(readDocument(single()), opts.origin, { replace: opts.replaceOrigin === true });
-      const transfer = require('./transfer');
+      const transfer = require('./subagent-reports');
       const { dir } = transfer.open(opts.harness);
       const reference = transfer.put(dir, 'document.md', Buffer.from(result.text, 'utf8'));
       emit({ ok: true, action: result.action, origin: result.origin, hash: hashDocument(result.text), document_file: reference.path, transfer_dir: dir });
@@ -2335,7 +2335,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     if (opts.command === 'attach-origin') {
       if (!opts['input-file']) throw Object.assign(new Error('attach-origin requires --input-file'), { usage: true });
       const result = prepareAttachOrigin(inputReader.readInputFile(opts['input-file']));
-      const transfer = require('./transfer');
+      const transfer = require('./subagent-reports');
       const { dir } = transfer.open(opts.harness);
       const documents = result.documents.map((document) => {
         const reference = transfer.put(dir, `${document.name}.md`, Buffer.from(document.text, 'utf8'));

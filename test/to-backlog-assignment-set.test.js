@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const backlog = require('../sai/tools/to-backlog');
 const doc = require('../sai/tools/change-document');
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 const { readRequest, normalizeRequestText } = require('../sai/tools/yaml-subset');
 const { document } = require('./helpers/change-document-fixture');
 

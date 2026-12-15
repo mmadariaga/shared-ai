@@ -299,9 +299,9 @@ alike. `change-document.js --help` gives each verb's form; resolve the tool per
 `@sai/policies/tool-resolution.md`.
 
 - **Preparing.** Write each document as UTF-8 to its own file in the directory
-  `transfer.js open` returns, exactly as it will be displayed, with the
+  `subagent-reports.js open` returns, exactly as it will be displayed, with the
   harness-native file-write tool (`Write` on Claude Code, `write` on opencode);
-  `transfer.js put` reads stdin and is not used. The directory is outside the
+  `subagent-reports.js put` reads stdin and is not used. The directory is outside the
   repository, so a `/sai-explore` session writes no repository file.
 - **Registering and exporting.** Fetch? `@sai/policies/stage-machine-documents.md`
   before a registration, an amendment, or an export, and follow its § Verbs and

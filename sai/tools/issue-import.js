@@ -10,7 +10,7 @@ const fromBacklog = require('./from-backlog');
 const changeDocument = require('./change-document');
 const { checkIssue } = require('./issue-precheck');
 const usageKit = require('./usage');
-const transfer = require('./transfer');
+const transfer = require('./subagent-reports');
 const { PLAN_INVALID_INPUT } = require('./invocation');
 
 const CLOSED_STATES = ['CLOSED', 'Closed', 'Done', 'Removed'];

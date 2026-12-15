@@ -28,7 +28,7 @@ rejected by the fetch scope.
 - `sai/tools/<name>` for a tool of `sai/tools/` (substitute the concrete file
   name for `<name>`, for example `change-picker.js`, `commit.js`,
   `check-delta-headers.js`, `worker-report-validator.js`, `to-pr.js`,
-  `file-manifest.js`, `transfer.js`, `temp-root.js`, `change-telemetry.js`,
+  `file-manifest.js`, `subagent-reports.js`, `temp-root.js`, `change-telemetry.js`,
   `dispose-shells.js`).
 - `sai/bin/sai-state.js` for the state CLI.
 - `skills/sai-cache-warmer/wait.js` for the cache-warm wait tool.
@@ -55,7 +55,7 @@ Run the tool as follows, the same way on both harnesses:
 
 In a spelled call, `<tool-path>` stands for that run form of the tool the
 instruction names. Two tools have their own marker: `<transfer-path>` is the
-run form of `sai/tools/transfer.js` and `<sai-state-path>` that of
+run form of `sai/tools/subagent-reports.js` and `<sai-state-path>` that of
 `sai/bin/sai-state.js`.
 
 A root line marked `!` for a subpath resolved nothing for it: the message on
@@ -70,7 +70,7 @@ a message, a block, an issue description) takes it with `--input-file <path>`,
 never from a stdin pipe, heredoc, here-string, or command argument: those forms
 fail on at least one harness for JSON (Claude Code rejects a heredoc whose body
 has a brace beside a quote; opencode rejects the `echo` pipe and corrupts heredoc
-JSON). Open one private directory with `transfer.js` as
+JSON). Open one private directory with `subagent-reports.js` as
 `node <transfer-path> open --note "open the transfer directory" --harness <claude|opencode>`,
 write the input as UTF-8 to a unique file in the returned `dir` with the
 harness-native file-write tool (`Write` on Claude Code, `write` on opencode),
@@ -108,7 +108,7 @@ If the fetch tool resolves no copy, say so — name the paths its error block li
 skips validation: resolve `worker-report-validator.js` on every turn that runs
 a separate `validate` call and stop the same way when unresolvable, never
 interpreting a worker report by reading it (`@sai/policies/worker-report-transport.md`); a progress
-emit, and `transfer.js receive`, load the validator itself and, when it is missing, exit 2 naming the
+emit, and `subagent-reports.js receive`, load the validator itself and, when it is missing, exit 2 naming the
 tried paths. A missing `sai-state.js` is a store failure: a card that declares
 its own store fallback (the goal-driven coordinators carry on from their static
 step order or `run-state.md`, because their store never gates the run) follows

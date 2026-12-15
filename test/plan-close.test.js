@@ -345,7 +345,7 @@ test('closePlan follows the exact matrix and removes nothing when the close is c
   assert.equal(preDispatch(run, { checks: { spent: 1, limit: 3 } }), false);
 
   const tempRoot = { resolveTempRoot: () => root, removeInside: () => true };
-  const transfer = require('../sai/tools/transfer.js');
+  const transfer = require('../sai/tools/subagent-reports.js');
   const calls = [];
   let failure = null;
   try {

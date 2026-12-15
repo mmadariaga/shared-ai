@@ -243,7 +243,7 @@ test('E9 I7 a quoted Windows path with spaces and backslashes is split into argu
 
 test('E2 a shell that is not a wait.js warm command, has no command, or has an undecodable token closes no chain', () => {
   const { run } = server([
-    withCommand('sh_a', 'ses_1', 'node /x/transfer.js watch --dir /tmp/d'),
+    withCommand('sh_a', 'ses_1', 'node /x/subagent-reports.js watch --dir /tmp/d'),
     shell('sh_b', 'ses_1'),
     withCommand('sh_c', 'ses_1', 'node /x/wait.js warm --state !!not-a-token'),
     withCommand('sh_d', 'ses_1', `node /x/wait.js arm --chain ${CHAIN_A}`),

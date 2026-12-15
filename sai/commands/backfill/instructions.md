@@ -13,7 +13,7 @@ Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool resul
 > answer, the coordinator forwards the selected value or free text through the
 > binding continuation; and where Phase 6 says **create** or **write**, the
 > worker composes the draft content, writes each draft as a transfer file
-> with `transfer.js put`, and returns references to those files, never the
+> with `subagent-reports.js put`, and returns references to those files, never the
 > content (`backfill/worker.md` § Draft transfer). On the
 > ordinary route, schema validation against
 > `openspec/schemas/sai-workflow/schema.yaml` and every final write into
@@ -73,7 +73,7 @@ The diff source MUST be selected before any question is asked, before any spec i
 
 ### Change document intake
 
-Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to a file in a private `transfer.js open` directory with the harness-native file-write tool (resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document) and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
+Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to a file in a private `subagent-reports.js open` directory with the harness-native file-write tool (resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document) and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
 
 The tool reads the document by its headings, which are always English (`Problem`, `Goal`, `Scope`, `Non-goals`, `Capabilities`, `Edge cases`, `Implementation notes`, `Out-of-scope implementation notes`, `Decisions`, `Alternatives considered`, `Trade-offs accepted`, `Research leads`, `Additional notes`, `Change`). A paste from a rendered view with lost heading markers or a missing title line is not a document and falls through to the generic flow.
 
@@ -238,7 +238,7 @@ Do NOT compose any draft for a write until the name is confirmed (or fast-track-
 
 ## Phase 6: Draft Composition
 
-Only after Phases 1–5 complete with no abort and a confirmed change name, compose the following drafts in order and hand them over as transfer-file references inside your terminal payload (`backfill/worker.md` § Draft transfer): write each draft with `transfer.js put` and return no draft content in any message. The draft set contains only `.openspec.yaml`, `proposal.md`, and capability specs under the selected change directory. Never compose `design.md`, `tasks.md`, or `implementation.md` — they are prohibited outputs everywhere in this flow.
+Only after Phases 1–5 complete with no abort and a confirmed change name, compose the following drafts in order and hand them over as transfer-file references inside your terminal payload (`backfill/worker.md` § Draft transfer): write each draft with `subagent-reports.js put` and return no draft content in any message. The draft set contains only `.openspec.yaml`, `proposal.md`, and capability specs under the selected change directory. Never compose `design.md`, `tasks.md`, or `implementation.md` — they are prohibited outputs everywhere in this flow.
 
 ### 6a. Draft `.openspec.yaml`
 

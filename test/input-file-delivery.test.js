@@ -133,13 +133,13 @@ test('E1 sai-state emit takes the event from an input file and reports a missing
 test('E1 transfer put saves the input file bytes exactly and keeps stdin; merge takes --input-file', () => {
   const root = scratch();
   try {
-    const { open, close } = require('../sai/tools/transfer');
+    const { open, close } = require('../sai/tools/subagent-reports');
     const { dir } = open('claude');
     try {
       const bytes = Buffer.from(`${PAYLOAD}é\n`, 'utf8');
       const source = path.join(dir, 'report.draft.json');
       fs.writeFileSync(source, bytes);
-      const transfer = tool('sai', 'tools', 'transfer.js');
+      const transfer = tool('sai', 'tools', 'subagent-reports.js');
       const viaFile = JSON.parse(run(transfer, ['put', '--dir', dir, '--path', 'a.json', '--input-file', source]).stdout);
       assert.equal(viaFile.ok, true);
       assert.deepEqual(fs.readFileSync(viaFile.path), bytes);

@@ -10,7 +10,7 @@ Name each obstacle with an identifier and give it a budget of 3 attempts. An att
 
 - a corrected instruction, which includes asking the same worker again when its result is unreadable, it is silent, or it drifted;
 - a different correction of the work or a different way to run the failing tool, such as a mechanical repair of a defect that is only mechanical (a repair never adds, removes, or rewrites content);
-- a new worker, created when asking the same worker again did not help. It replaces the old one, gets the ready handshake like any new worker, and receives a hand-over summary the card writes itself. Never forward the old worker's history.
+- a new worker, created when asking the same worker again did not help. It replaces the old one, is created with its first message like any new worker, and that message carries a hand-over summary the card writes itself. Never forward the old worker's history.
 
 A card that keeps run state records each attempt there before it makes it (emitting `attempt` to its run machine), and the state reports what is spent and rejects an attempt as `exhaustion` when the budget is gone. A card without run state keeps the count in the conversation. When the budget is gone, escalate at once. Do not advance to another task first, because a skipped step can break the order the card depends on.
 

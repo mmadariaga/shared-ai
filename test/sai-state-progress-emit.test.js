@@ -254,7 +254,7 @@ test('progress emit: the installed layout sai/{bin,sai-state,tools} resolves the
     fs.mkdirSync(path.join(sai, 'tools'), { recursive: true });
     fs.copyFileSync(SAI_STATE_TOOL, path.join(sai, 'bin', 'sai-state.js'));
     copyTree(path.join(REPO_ROOT, 'sai-state'), path.join(sai, 'sai-state'));
-    for (const file of ['worker-report-validator.js', 'yaml-subset.js', 'received-at.js', 'input-reader.js', 'temp-root.js', 'transfer.js', 'usage.js']) {
+    for (const file of ['worker-report-validator.js', 'yaml-subset.js', 'received-at.js', 'input-reader.js', 'temp-root.js', 'subagent-reports.js', 'usage.js']) {
       fs.copyFileSync(path.join(REPO_ROOT, 'sai', 'tools', file), path.join(sai, 'tools', file));
     }
     const tool = path.join(sai, 'bin', 'sai-state.js');
@@ -357,13 +357,16 @@ test('every sai-state verb writes received_at as the first stdout key and no tim
 
 // ─── Reference mode: the emit verifies and validates the worker's report itself ───
 
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 
 function referenceFixture(t, content, name = 'progress-1.json') {
   const { dir } = transfer.open('claude');
   t.after(() => transfer.close(dir));
   const bytes = Buffer.from(typeof content === 'string' ? content : JSON.stringify(content));
-  return { dir, reference: transfer.put(dir, name, bytes, { exclusive: true }) };
+  // Written directly, not through put: put refuses an invalid progress draft, and these cases prove emit validates too.
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, bytes, { mode: 0o600 });
+  return { dir, reference: { path: file, sha256: require('node:crypto').createHash('sha256').update(bytes).digest('hex') } };
 }
 
 function referenceEmit(id, machineId, dir, reference, extra = []) {

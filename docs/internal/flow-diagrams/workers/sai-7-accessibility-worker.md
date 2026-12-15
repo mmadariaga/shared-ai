@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 32.5k; with every on-demand file: 68.7k. |
+| Size | Always loaded: 32.6k; with every on-demand file: 70.9k. |
 | Card | `sai/commands/accessibility/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/accessibility/steps/common.md` |
 | Step files | `sai/commands/accessibility/steps/*.md` (pointers from `accessibility-steps@1`) |
 | Report template | `sai/commands/accessibility/accessibility-report.template.md` |
@@ -23,8 +23,7 @@ A missing tool or scanner is recorded as unavailable, never an obstacle.
 
 ```mermaid
 flowchart TD
-    C["Creation: ready prompt only"] --> R["event: ready"]
-    R --> M["Step message<br/>--report-dir (first only) · Active step: … — follow &lt;path&gt; · brief"]
+    M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow &lt;path&gt; · brief"]
     M --> S0
     subgraph STEPS["accessibility/worker.md (2.1k) › § Steps (next.follow order)"]
         S0["resolve-accessibility-scope<br/>no file: scope filtered to UI files, runtime mode, dev-server URL"]
@@ -66,23 +65,23 @@ counts: {critical, high, medium, low, informational}   # all zero for Not Applic
 
 ## Load tree
 
-Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 32.5k; with every on-demand file: 68.7k.
+Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 32.6k; with every on-demand file: 70.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 68.6k chars
+graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 70.9k chars
 sai/commands/accessibility/worker.md  (2.1k)
   sai/commands/audit/worker-common.md  (5.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/worker-report-transport.md  (12.0k)
-      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-call-notes.md  (2.8k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.2k)
+      ? sai/policies/worker-report-author.md  (3.2k)
+      ? sai/policies/worker-report-receiver.md  (20.2k)
+      ? sai/policies/worker-report-budget.md  (5.4k)
   sai/commands/accessibility/steps/common.md  (6.0k)
     [skill] budget-ro
     sai/commands/accessibility/options.md  (1.0k)
@@ -96,7 +95,7 @@ flowchart LR
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
         N4["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N11["commands/accessibility/steps/common.md (6.0k)<br/>accessibility step rules"]
         N12["🔗 budget-ro skill"]
         N13["commands/accessibility/options.md (1.0k)<br/>accessibility options"]
@@ -104,9 +103,9 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N8["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N9["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N10["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N1 --> N2

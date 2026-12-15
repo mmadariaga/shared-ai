@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 95.6k; with every on-demand file: 140.3k. |
+| Size | Always loaded: 95.7k; with every on-demand file: 143.1k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
@@ -21,7 +21,7 @@ never stages, unstages, pushes, or bypasses hooks, and needs no OpenSpec.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 10.5k; with every on-demand file: 10.5k.
+**Prompts:** Always loaded: 9.3k; with every on-demand file: 9.3k.
 
 ```mermaid
 flowchart TD
@@ -29,18 +29,17 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name commit, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["commit/coordinator.md (9.9k)"]
+    subgraph ST["commit/coordinator.md (8.7k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1["§ Start › 1. Keep arguments_value byte for byte<br/>(read only whether --allow-attribution was typed)"]
-        S1 --> S2>"2. transfer.js open → report directory"]
+        S1 --> S2>"2. subagent-reports.js open → report directory"]
         S2 -->|"cannot open"| E1["Print the error, end (staged changes untouched)"]
-        S2 --> S3["🔗 3. Create the worker<br/>sai-commit-worker (commit-worker binding), ready prompt only"]
-        S3 --> S4>"4. Open the guard window<br/>no-commit-guard snapshot → guard_base"]
+        S2 --> S3>"3. Open the guard window<br/>no-commit-guard snapshot → guard_base"]
+        S3 --> S4["🔗 4. Create the worker<br/>sai-commit-worker (commit-worker binding, § Coordinator cycle)<br/>creation message: --report-dir, then arguments_value · watch launched"]
     end
-    S4 --> T["Task message: --report-dir, then arguments_value"]
-    T --> RUN[["🔗 § The run (section 2)"]]
+    S4 --> RUN[["🔗 § The run (section 2)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class S3,T subagent
+    class S4 subagent
 ```
 
 > **Links:** [fetch](../skills/fetch.md) ·
@@ -49,11 +48,11 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 9.9k; with every on-demand file: 9.9k.
+**Prompts:** Always loaded: 8.7k; with every on-demand file: 8.7k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["commit/coordinator.md (9.9k) › § The run"]
+    subgraph TR["commit/coordinator.md (8.7k) › § The run"]
         RC>"receive --kind terminal --command commit"]
         RC --> ST{"Report status"}
         ST -->|needs_input| G1>"¶ Guard: verify the window"]
@@ -69,7 +68,7 @@ flowchart TD
         AP -->|"sensitive-file block"| SQ(["Confirm detected_sensitive_files"])
         SQ -->|yes| AP2>"apply once more with that list"]
         AP -->|"validation violations"| VV["Print them with the summary, no commit"]
-        RC -.-> UD["¶ Undelivered reports<br/>watch: report directory, [] input file"]
+        RC -.-> UD["¶ Writable paths of the watch<br/>[] input file; one watch kept until the dispose"]
     end
     OK & AP2 --> CL[["🔗 § Close (section 3)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -87,7 +86,7 @@ window.
 ## 3. Obstacles and close
 
 Obstacles follow `obstacle-escalation.md`, 3 attempts each, kept in the
-conversation: `worker` (no ready, an invalid or missing report, silence, drift)
+conversation: `worker` (an invalid or missing report, silence, drift)
 and `commit-tool` (`commit.js` failing outside the planned stops). A first
 invalid report goes back to the same worker; a second consecutive one replaces
 it with a hand-over (original `arguments_value`, answers so far, symptom). The
@@ -103,35 +102,35 @@ The worker is disposed at its last use, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.6k; with every on-demand file: 140.3k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 95.7k; with every on-demand file: 143.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 140.2k chars
+graph: 1 entries, 21 nodes, 7 conditional, 3 skills, 0 unresolved, 143.1k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
-  sai/commands/commit/coordinator.md  (9.9k)
+  sai/commands/commit/coordinator.md  (8.7k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
-    sai/policies/tool-resolution.md  (7.7k)
-      sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-resolution.md  (7.8k)
+      sai/policies/tool-call-notes.md  (2.8k)
     sai/policies/worker-report-transport.md  (12.0k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-author.md  (2.6k)
-      ? sai/policies/worker-report-receiver.md  (18.9k)
-      ? sai/policies/worker-report-budget.md  (5.2k)
+      ? sai/policies/worker-report-author.md  (3.2k)
+      ? sai/policies/worker-report-receiver.md  (20.2k)
+      ? sai/policies/worker-report-budget.md  (5.4k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/command-execution.md  (5.1k)
-    sai/policies/no-commit-guard.md  (11.2k)
+    sai/policies/no-commit-guard.md  (11.0k)
     sai/policies/commit-rules.md  (10.2k)
     sai/policies/chat-language.md  (3.0k)
-    sai/orchestration/workers/bindings/commit-worker.md  (2.6k)
-      sai/policies/worker-lifecycle.md  (17.0k)
-      ? sai/policies/opencode-dispatch.md  (6.7k)
+    sai/orchestration/workers/bindings/commit-worker.md  (3.4k)
+      sai/policies/worker-lifecycle.md  (17.5k)
+      ? sai/policies/opencode-dispatch.md  (7.3k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
@@ -140,29 +139,29 @@ flowchart LR
     N0["commands/sai-commit.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/commit/coordinator.md (9.9k)<br/>commit card"]
+        N2["commands/commit/coordinator.md (8.7k)<br/>commit card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
-        N7["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N8["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N9["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N16["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N17["policies/no-commit-guard.md (11.2k)<br/>HEAD-immobility guard"]
+        N17["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N18["policies/commit-rules.md (10.2k)<br/>commit message rules"]
         N19["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
-        N20["🔗 orchestration/workers/bindings/commit-worker.md (2.6k)<br/>binding: creates sai-commit-worker"]
-        N21["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
+        N20["🔗 orchestration/workers/bindings/commit-worker.md (3.4k)<br/>binding: creates sai-commit-worker"]
+        N21["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N12["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N13["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N14["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
-        N22["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N12["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N13["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N14["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
+        N22["policies/opencode-dispatch.md (7.3k)<br/>opencode-routed agents"]
         N23["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1

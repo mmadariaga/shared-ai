@@ -60,7 +60,7 @@ The tool-preference ladder SHALL govern only research-tool choice and SHALL NOT 
 
 ### Requirement: Ladder precedence over caller tool prescriptions
 
-A caller's tool name, procedure, or method SHALL NOT override the research ladder. The task SHALL continue under the ladder; skipped prescribed tools SHALL retain a caller prescribed diagnostic. Shell SHALL remain restricted to git grep and codegraph explore operations, the fetch tool of the fetch skill run in the form its `SKILL.md` gives, the background wait that `sai/policies/cache-warming.md` defines, run only after a warming line of the task message, and the `transfer.js put` call that saves the explorer's report in the directory of the task's `--report-dir` line. A task without that line SHALL get no research. Requests for other shell purposes SHALL be refused and logged without execution. Caller-prescription and refusal entries SHALL carry their `caller prescribed <tool>` and `shell operation refused: <description>` reasons and remain internal.
+A caller's tool name, procedure, or method SHALL NOT override the research ladder. The task SHALL continue under the ladder; skipped prescribed tools SHALL retain a caller prescribed diagnostic. Shell SHALL remain restricted to git grep and codegraph explore operations, the fetch tool of the fetch skill run in the form its `SKILL.md` gives, the background wait that `sai/policies/cache-warming.md` defines, run only after a warming line of the task message, and the `subagent-reports.js put` call that saves the explorer's report in the directory of the task's `--report-dir` line. A task without that line SHALL get no research. Requests for other shell purposes SHALL be refused and logged without execution. Caller-prescription and refusal entries SHALL carry their `caller prescribed <tool>` and `shell operation refused: <description>` reasons and remain internal.
 
 #### Scenario: Caller prescribes a tool before the ladder would reach it
 - **WHEN** the caller prescribes Glob but a CodeGraph structural lookup succeeds first
@@ -71,7 +71,7 @@ A caller's tool name, procedure, or method SHALL NOT override the research ladde
 - **THEN** the task continues under ladder choices with the prescription recorded internally
 
 #### Scenario: Shell operation other than git grep or codegraph is refused
-- **WHEN** the explorer is asked to run another shell operation that is neither the fetch tool of the fetch skill, nor the cache-warming background wait, nor the `transfer.js put` that saves its report
+- **WHEN** the explorer is asked to run another shell operation that is neither the fetch tool of the fetch skill, nor the cache-warming background wait, nor the `subagent-reports.js put` that saves its report
 - **THEN** it refuses execution and records `shell operation refused: <description>` in `ladder_discards`
 
 #### Scenario: Warming wait is permitted
@@ -84,7 +84,7 @@ A caller's tool name, procedure, or method SHALL NOT override the research ladde
 
 #### Scenario: Report save is permitted only with a report directory
 - **WHEN** the explorer's task opens with `--report-dir <dir>` and it saves its report
-- **THEN** it runs `transfer.js put` without a refusal entry, and a task without that line gets no research
+- **THEN** it runs `subagent-reports.js put` without a refusal entry, and a task without that line gets no research
 
 ### Requirement: Explorer runs one allowed shell command per call
 

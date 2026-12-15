@@ -223,7 +223,7 @@ test('I6: check-set rewrites the file of a document whose closed dependency it r
 });
 
 test('E5: a file without a title line, with an empty title, or with two documents fails verify-file naming the reason', () => {
-  const transfer = require('../sai/tools/transfer');
+  const transfer = require('../sai/tools/subagent-reports');
   const opened = transfer.open('claude');
   try {
     const verify = (name, text, hash) => {
@@ -737,7 +737,7 @@ test('check-set --help: the example invocations run, and the example output has 
 
 /** A repository fixture beside a transfer directory that holds a verified document citing `notes`. */
 function watchPathsFixture(notes) {
-  const transfer = require('../sai/tools/transfer');
+  const transfer = require('../sai/tools/subagent-reports');
   const root = scratchDir();
   fs.mkdirSync(path.join(root, 'sai', 'tools'), { recursive: true });
   fs.mkdirSync(path.join(root, 'docs'));
@@ -760,7 +760,7 @@ function runWatchPaths(fixture, overrides = {}) {
 
 test('watch-paths lists the directory of each cited path, the root and nearest-parent rules, and the scratch folder', () => {
   const fixture = watchPathsFixture([
-    '- I1: Extend `sai/tools/transfer.js:41-57` and add `sai/tools/new/feature.js`.',
+    '- I1: Extend `sai/tools/subagent-reports.js:41-57` and add `sai/tools/new/feature.js`.',
     '- I2: Update `AGENTS.md`, `Makefile`, `docs`, `docs/guide.md:3:7`, and `brand/new/thing.js`.',
     '- I3: Not paths: `--cwd`, `https://example.com/a.js`, `../outside.js`, `/etc/passwd`, `<path>`, `/sai-build`, `two words.js`, `renderBanner`.',
     '```',
@@ -781,7 +781,7 @@ test('watch-paths lists the directory of each cited path, the root and nearest-p
 });
 
 test('watch-paths fails like verify-file on a hash mismatch and writes nothing', () => {
-  const fixture = watchPathsFixture('- I1: Extend `sai/tools/transfer.js`.');
+  const fixture = watchPathsFixture('- I1: Extend `sai/tools/subagent-reports.js`.');
   try {
     const result = runWatchPaths(fixture, { '--document-hash': '0'.repeat(64) });
     assert.equal(result.status, 1);
@@ -796,7 +796,7 @@ test('watch-paths fails like verify-file on a hash mismatch and writes nothing',
 });
 
 test('watch-paths --help: the example invocation runs with real paths in place of its placeholders', () => {
-  const fixture = watchPathsFixture('- I1: Extend `sai/tools/transfer.js:41-57` and `AGENTS.md`.');
+  const fixture = watchPathsFixture('- I1: Extend `sai/tools/subagent-reports.js:41-57` and `AGENTS.md`.');
   try {
     const [example] = doc.USAGE.subcommands['watch-paths'].examples;
     const help = spawnSync(process.execPath, [toolPath, 'watch-paths', '--help'], { encoding: 'utf8' });

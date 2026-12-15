@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { makeTempDir, removeInside } = require('../sai/tools/temp-root');
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 const { collect, validate, order, checkStructure, PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, STRUCTURE_REASON } = require('../sai/tools/validate-backfill-drafts');
 const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
 const tool = path.resolve(__dirname, '../sai/tools/validate-backfill-drafts.js');

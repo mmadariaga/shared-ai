@@ -618,22 +618,30 @@ function validateFile(dir, reference, kind, options = {}) {
   const { command, ...transferOptions } = options;
   let verified;
   try {
-    const transfer = require('./transfer');
+    const transfer = require('./subagent-reports');
     // A report file written relative to the report directory resolves against it; containment and hash checks follow unchanged.
     verified = transfer.verify(dir, { ...reference, path: transfer.resolveReferencePath(dir, reference.path) }, transferOptions);
   } catch (error) {
     return { ok: false, action: 'validate', kind, outcome: 'delivery-failed', errors: [error.message] };
   }
+  return validateBytes(verified.bytes, kind, { command, source: 'the report file' });
+}
+
+/**
+ * Validate the bytes of a report as `validateFile` does after its hash check: UTF-8 without control characters, then
+ * the closed schema of `kind`. `subagent-reports.js put --command` runs the same check before it writes a draft.
+ */
+function validateBytes(bytes, kind, { command, source = 'the report file' } = {}) {
   let text;
   try {
-    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(verified.bytes);
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text)) {
       throw new Error('Report contains unsupported control characters');
     }
   } catch (error) {
     return { ok: false, action: 'validate', kind, outcome: 'report-invalid', errors: [error.message] };
   }
-  const verdict = validateText(text, kind, { command, source: 'the report file' });
+  const verdict = validateText(text, kind, { command, source });
   return { ...verdict, outcome: verdict.ok ? 'accepted' : 'report-invalid',
     ...(verdict.ok ? { payload: parsePayloadText(text).payload } : {}) };
 }
@@ -839,6 +847,7 @@ module.exports = {
   commandValidate,
   validateText,
   validateFile,
+  validateBytes,
   parsePayloadText,
   validatePayload,
   validateTerminal,

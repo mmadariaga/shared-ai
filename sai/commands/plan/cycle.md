@@ -18,15 +18,15 @@ Emit an event as flags, `emit <id> plan-run@1 --set kind=<event> [--set <field>=
 
 ## The worker
 
-When the segment needs a worker, create it once with the binding the segment card names. A worker that returns no ready is an obstacle.
+When the segment needs a worker, create it once with the binding the segment card names and run it through that binding's cycle.
 
 **Warm and dispose.** Spec closes at its segment boundary. On successful Design close, dispose plan RED if created, and Design too under `no`, after final proof. Otherwise retain Design through expert feedback and any related verification corrections, then dispose it.
 
-**Pointers.** Drive the segment's step machine per `stage-machine-steps.md`, but after each accepted report whose `step_ids` is not empty emit its ids from the accepted payload with `emit <id> <machine> --add step_ids=<id>` (one `--add` per id) instead of the progress emit, because `transfer.js receive` already validated the report.
+**Pointers.** Drive the segment's step machine per `stage-machine-steps.md`, but after each accepted report whose `step_ids` is not empty emit its ids from the accepted payload with `emit <id> <machine> --add step_ids=<id>` (one `--add` per id) instead of the progress emit, because `subagent-reports.js receive` already validated the report.
 
-**Reports.** Receive every report per `worker-report-receiver.md`, with `--command spec` or `design` (`implement` for the plan RED), and emit `record` (`report`) for each accepted one. The first task message to a worker, a replacement included, opens with the line `--report-dir <report directory>`; every later message to that worker leaves it out. Each message names an unused `{segment}-{k}.yaml`, including on recovery. `completed` closes the message's work, `failed` and `cancelled` are obstacles, and `needs_input` is a question.
+**Reports.** Receive every report per `worker-report-receiver.md`, with `--command spec` or `design` (`implement` for the plan RED), and emit `record` (`report`) for each accepted one. The creation message of a worker, a replacement included, opens with the line `--report-dir <report directory>`; every later message to that worker leaves it out. Each message names an unused `{segment}-{k}.yaml`, including on recovery. `completed` closes the message's work, `failed` and `cancelled` are obstacles, and `needs_input` is a question.
 
-**Undelivered reports.** The worker writes the segment's artifacts, so the watch's writable paths are `openspec/changes/{name}/` and, in the spec segment, `GLOSSARY.md`, plus its scratch folder `scratch-{segment}` in the run directory (only a path: name it in the brief, and the worker creates it) and, in the spec segment of a run that holds a research directory, that directory, so a write of one of its explorers counts as activity of the worker. Write them once as the JSON array of the watch's `--input-file` in the run directory, and reuse that file for every relaunch of the watch and for a replacement worker.
+**Writable paths of the watch.** The worker writes the segment's artifacts, so the watch's writable paths are `openspec/changes/{name}/` and, in the spec segment, `GLOSSARY.md`, plus its scratch folder `scratch-{segment}` in the run directory (only a path: name it in the brief, and the worker creates it) and, in the spec segment of a run that holds a research directory, that directory, so a write of one of its explorers counts as activity of the worker. Write them once as the JSON array of the watch's `--input-file` in the run directory, and reuse that file for every relaunch of the watch and for a replacement worker.
 
 **Questions.** A report with `status: needs_input` carries a question the worker could not settle. You answer it, because the run has no human in the loop:
 
@@ -68,7 +68,7 @@ Force majeure here, besides what the policy names: an unanswerable question that
 
 ## Resuming
 
-- **A context compaction inside this invocation** continues pending work. Emit `status`, read the referenced files, and reconcile them with the artifacts and `git log`. Continue the first pending Start, segment, or plan-stage step without replaying accepted work or side effects. If the worker handle is lost, use the ready handshake and hand-over of a replacement without spending an attempt. Reuse the last available report directory; if gone, use `transfer.js open --plan-run-dir <run directory>` for the active harness and record the new `report-dir`, without reopening the run.
+- **A context compaction inside this invocation** continues pending work. Emit `status`, read the referenced files, and reconcile them with the artifacts and `git log`. Continue the first pending Start, segment, or plan-stage step without replaying accepted work or side effects. If the worker handle is lost, create a replacement with its hand-over without spending an attempt. Reuse the last available report directory; if gone, use `subagent-reports.js open --plan-run-dir <run directory>` for the active harness and record the new `report-dir`, without reopening the run.
 - **Pending escalation.** When the recovered or compacted run is `escalated`, ask the pending question from `escalation.md` before continuing. Use Obstacles for the answer and carry it into the pending work.
 
 ## Closing a segment

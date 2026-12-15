@@ -110,7 +110,7 @@ test('an import that opened its own directory records provenance and release rem
 
 test('a caller-provided --dir is never owned and release refuses it, leaving the document in place', async t => {
   const { io, cwd } = harness();
-  const provided = require('../sai/tools/transfer').open('claude').dir;
+  const provided = require('../sai/tools/subagent-reports').open('claude').dir;
   t.after(() => fs.rmSync(provided, { recursive: true, force: true }));
   const { code, result } = await runMain(['plan', '--reference', ISSUE, '--dir', provided, '--harness', 'claude', '--cwd', cwd], { run: io.run });
   assert.equal(code, 0);

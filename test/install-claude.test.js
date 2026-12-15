@@ -47,8 +47,9 @@ const CLAUDE_GENERIC_AGENTS = {
   'budget-subagent': 'budget',
 };
 
-function expectedWorkerPrompt(phase) {
-  return `Worker contract: Fetch \`@sai/commands/${phase}/worker.md\` and follow it exactly.\n\nReturn event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n\`\`\`yaml\nevent: ready\nchanged_files: []\n\`\`\``;
+// A routed worker is created with the caller's first message: the binding names that placeholder, never a ready-only prompt.
+function expectedWorkerPrompt() {
+  return '<first message>';
 }
 
 function extractDispatchCalls(source, keyword) {
@@ -194,15 +195,12 @@ test('Step 2 initial Claude Agent dispatches deliver matching contracts and pres
       assert.equal(initial.length, 1, `${workerName} should have one initial Agent dispatch`);
        const prompt = decodePrompt(initial[0]);
        assert.equal(prompt, expectedWorkerPrompt(phase),
-         `specs/worker-dispatch-prompt-template/spec.md: ${workerName} should receive its matching worker contract`);
+         `${workerName} is created with the caller's first message`);
        assert.doesNotMatch(prompt, /\bwrapper_echo_value\s*:/,
          `${workerName} manifest-rendered worker prompt must not construct the wrapper echo field`);
        assert.doesNotMatch(prompt, /InvocationEnvelope|arguments_value/,
-         `${workerName} initial prompt carries no task under strict zero`);
-       assert.match(prompt, /Return event: ready now; await task disclosure in the same-worker continuation\./,
-         `${workerName} initial prompt is ready-only with no task content`);
-       assert.match(prompt, /event: ready\nchanged_files: \[\]/,
-          `${workerName} initial prompt carries the literal ready example`);
+         `${workerName} binding hard-codes no task envelope`);
+       assert.doesNotMatch(prompt, /event: ready/, `${workerName} is created with no ready handshake`);
        for (const continuation of continuations) {
          assert.doesNotMatch(continuation, /\bprompt\s*[:=]/,
           `${workerName} continuation dispatch should remain unchanged`);

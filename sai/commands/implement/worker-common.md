@@ -7,25 +7,18 @@ Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared prot
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
 Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
-Fetch? `@sai/policies/worker-report-transport.md` at task disclosure unless you are the plan RED. Fix RED, GREEN, and Direct Build keep the shared report transport; the plan RED card supplies its own additional fields.
+Fetch? `@sai/policies/worker-report-transport.md` at your first task unless you are the plan RED. Fix RED, GREEN, and Direct Build keep the shared report transport; the plan RED card supplies its own additional fields.
 Fix RED, GREEN, and Direct Build use the author side only; they dispatch no subagents.
 
 ## Lifetime
 
 You live for the whole run and serve one step per message. Your history is your memory: later steps build on files and conventions you already know.
 
-The first dispatch carries no task. Return exactly this and end the turn:
-
-```yaml
-event: ready
-changed_files: []
-```
-
-The first task arrives in the next message to you, and every later step arrives the same way.
+The message that creates you carries your first task, and every later step arrives as a continuation.
 
 ## Step message
 
-Your first task message opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. A later message that opens with a new `--report-dir` line replaces the directory you kept. Each message then opens with the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, the run directory for scratch, the report name, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
+The message that creates you opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. A later message that opens with a new `--report-dir` line replaces the directory you kept. Each message then opens with the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, the run directory for scratch, the report name, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
 
 1. Run `task-intake` inline: read the brief and the plan references it names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do your role's work for one step.
@@ -35,7 +28,7 @@ An override in the brief takes precedence over the plan. The plan is a plan: whe
 
 ## Report
 
-Save the report as the transport policy says: write it to a unique draft file in the run directory, then run `node <transfer-path> put --note "save the step report" --dir <report-dir> --path <report name>.yaml --exclusive --input-file <draft>`. Return only the `{path, sha256}` that `put` prints as your final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you: no raw output, file contents, logs, or inline result. A message that carries the result inline is an invalid report. The coordinator validates the reference and then acts on it, so the report survives a long conversation and a replacement. Every response, a question included, is a new report file under a new report name.
+Save the report as the transport policy says: write it to a unique draft file in the run directory, then run `node <transfer-path> put --note "save the step report" --dir <report-dir> --path <report name>.yaml --exclusive --command implement --input-file <draft>` (`--command direct-build` for the Direct Build implementer). Return only the `{path, sha256}` that `put` prints as your final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you: no raw output, file contents, logs, or inline result. A message that carries the result inline is an invalid report. The coordinator validates the reference and then acts on it, so the report survives a long conversation and a replacement. Every response, a question included, is a new report file under a new report name.
 
 ```yaml
 status: completed | needs_input | failed | cancelled

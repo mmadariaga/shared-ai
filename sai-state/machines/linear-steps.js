@@ -65,7 +65,7 @@ function createLinearStepMachine({ machineId, steps, stageFiles, summary }) {
   // The first filed step is the first step whose follow is a file. Every
   // current machine's first step is fileless, so this is the second step. The
   // `reset` verb returns it so the coordinator can deliver that pointer with
-  // the task disclosure; the worker runs the fileless first step inline.
+  // the creation message; the worker runs the fileless first step inline.
   function firstFiled() {
     for (const step of STEPS) {
       const file = STAGE_FILES_MAP[step];

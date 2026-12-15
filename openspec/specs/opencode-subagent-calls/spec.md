@@ -6,15 +6,15 @@ TBD - created by archiving change opencode-v2-subagent-only. Update Purpose afte
 ## Requirements
 
 ### Requirement: opencode instructions create subagents with the v2 subagent tool in background mode
-Every installable opencode instruction that creates a subagent SHALL use the opencode v2 `subagent` tool as `subagent(agent: <agent>, description: <role label>, prompt: <prompt>, background: true)`, and SHALL NOT name the opencode v1 `task` tool or `task_id`, except that a worker whose opencode agent file carries `harness: claude` is created through `claude-dispatch.js start` as `sai/policies/claude-dispatch.md` says, with the same ready prompt and without the native `subagent` call. The `description` SHALL be a short fixed role label: `{{phase}} worker` in the opencode worker binding template, and the agent name (`budget-explorer`, `budget-executor`, `budget-subagent`) in the opencode budget skills. The dispatcher SHALL capture the `sessionID` the call returns as the subagent's handle.
+Every installable opencode instruction that creates a subagent SHALL use the opencode v2 `subagent` tool as `subagent(agent: <agent>, description: <role label>, prompt: <prompt>, background: true)`, and SHALL NOT name the opencode v1 `task` tool or `task_id`, except that a worker whose opencode agent file carries `harness: claude` is created through `claude-dispatch.js start` as `sai/policies/claude-dispatch.md` says, with the same first message and without the native `subagent` call. The `description` SHALL be a short fixed role label: `{{phase}} worker` in the opencode worker binding template, and the agent name (`budget-explorer`, `budget-executor`, `budget-subagent`) in the opencode budget skills. The dispatcher SHALL capture the `sessionID` the call returns as the subagent's handle.
 
 #### Scenario: Binding template creates the worker in the background
 - **WHEN** the opencode standalone worker binding template is rendered for a worker
-- **THEN** its `opencode` route create call is `subagent(agent: "<worker name>", description: "<phase> worker", prompt: <ready prompt>, background: true)` and the returned `sessionID` is the worker's handle for the run
+- **THEN** its `opencode` route create call is `subagent(agent: "<worker name>", description: "<phase> worker", prompt: "<first message>", background: true)`, the coordinator's first message carrying the task, and the returned `sessionID` is the worker's handle for the run
 
 #### Scenario: Claude-routed worker is created through its route
 - **WHEN** the opencode standalone worker binding queries the route of a worker and it answers `claude`
-- **THEN** the ready prompt is written to the message directory and `claude-dispatch.js start` runs, and its `sessionID` is the worker's handle
+- **THEN** the first message is written to the message directory and `claude-dispatch.js start` runs with the UUID chosen before it, which is the worker's handle from launch
 
 #### Scenario: Budget skill names the v2 dispatch
 - **WHEN** an opencode `budget-explorer`, `budget-executor`, or `budget-subagent` skill is read by a dispatcher

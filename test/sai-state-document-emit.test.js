@@ -17,7 +17,7 @@ const { spawnSync } = require('child_process');
 const { sessionFile } = require('../bin/sai-state.js');
 const { RECEIVED_AT_PATTERN } = require('../sai/tools/worker-report-validator.js');
 const { hashDocument, verifyDocumentFile, checkDocument } = require('../sai/tools/change-document.js');
-const transfer = require('../sai/tools/transfer.js');
+const transfer = require('../sai/tools/subagent-reports.js');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const SAI_STATE_TOOL = path.join(REPO_ROOT, 'bin', 'sai-state.js');

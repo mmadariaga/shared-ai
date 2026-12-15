@@ -7,11 +7,11 @@ TBD
 
 ### Requirement: Claude Code and opencode bindings route the accessibility worker
 
-The Claude Code and opencode accessibility-worker bindings SHALL render from the standalone worker template and carry only the create and continue calls for `sai-7-accessibility-worker`: Claude Code creates it with `Agent` and continues it with `SendMessage` to the captured agent ID, and opencode creates it with a background `subagent` call (`background: true`) and continues it with `subagent` carrying the same `agent` and the captured `sessionID`. The creation dispatch SHALL carry only the ready prompt. The shared audit coordinator that fetches the binding SHALL own the lifecycle, including replacement under its obstacle budget, and a replacement SHALL receive only the coordinator's hand-over note and no prior worker history or artifact contents.
+The Claude Code and opencode accessibility-worker bindings SHALL render from the standalone worker template and carry only the create and continue calls and the generic coordinator cycle (fetch `sai/policies/worker-report-receiver.md`, take the guard snapshot first when a guard window runs, create the worker with its first task and launch its report watch with that message, `receive` every response, recover invalid and undelivered reports, dispose per `sai/policies/worker-lifecycle.md`) for `sai-7-accessibility-worker`: Claude Code creates it with `Agent` and continues it with `SendMessage` to the captured agent ID, and opencode creates it with a background `subagent` call (`background: true`) and continues it with `subagent` carrying the same `agent` and the captured `sessionID`. The creation message SHALL carry the worker's first task: the `--report-dir` line, then the step pointer and the task, with no ready-only turn before it. The shared audit coordinator that fetches the binding SHALL add only its own data to that cycle and SHALL own the lifecycle, including replacement under its obstacle budget, and a replacement SHALL receive only the coordinator's hand-over note and no prior worker history or artifact contents.
 
 #### Scenario: Routed worker is dispatched
 - **WHEN** the audit coordinator starts an accessibility run on Claude Code or opencode
-- **THEN** its matching binding creates the accessibility worker with the ready prompt alone
+- **THEN** its matching binding creates the accessibility worker with its first task in the creation message
 - **AND** the binding does not substitute a different phase worker or inline technical workflow
 
 #### Scenario: Same-worker continuation succeeds
@@ -20,7 +20,7 @@ The Claude Code and opencode accessibility-worker bindings SHALL render from the
 - **AND** no replacement worker is created
 
 #### Scenario: Continuation fails
-- **WHEN** the worker returns no ready, stays silent, or drifts
+- **WHEN** the worker returns no readable or valid report, stays silent, or drifts
 - **THEN** the coordinator may create a replacement with the same binding call, within its attempt budget
 - **AND** the replacement receives no prior history or artifact contents
 

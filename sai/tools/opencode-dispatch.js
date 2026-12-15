@@ -22,6 +22,11 @@
  * runs and lists an agent of the same name; every other case routes to `claude`, and a missing binary or agent adds a
  * `notice` that names the agent and the cause. Exit 0.
  *
+ * `start` also publishes the handle while its turn still runs: as soon as it reads the first `sessionID` of the stream, it
+ * writes it, with a final newline, to `<input-file>.session` beside the message file (written whole under a temporary name
+ * and renamed into place), so the coordinator holds the handle from launch. A failed write is skipped: the final object
+ * still carries the `sessionID`.
+ *
  * `start` and `continue` run one turn and print `{ status, sessionID, text, tokens, cost, exit_code, error }`, with
  * `status` `ok`, `failed`, or `busy`. `sessionID` is the one of the first output event (the handle for later turns), `text` the
  * text of the turn's last message, and `tokens` the sum of its steps. A turn is `failed` on a non-zero exit, an `error`
@@ -69,7 +74,10 @@ const USAGE = {
     },
     start: {
       usage: [`${OD} start --agent <name> --input-file <path> [--cwd <project-root>]`],
-      notes: ['Runs one `opencode run --format json` turn that creates the session of the agent; the message is the input file.'],
+      notes: [
+        'Runs one `opencode run --format json` turn that creates the session of the agent; the message is the input file.',
+        'As soon as the first streamed event names the sessionID, it is written to `<input-file>.session` (one line), while the turn still runs; the final JSON object is unchanged.',
+      ],
       examples: [`${OD} start --agent budget-explorer --input-file message.txt --cwd /path/to/project`],
       content: [{ invocation: `${OD} start --agent budget-explorer --input-file message.txt --cwd /path/to/project`, text: 'Find every call of the release helper and return the file paths.\n' }],
       flags: { '--agent': { once: true }, '--input-file': { once: true }, '--cwd': { once: true } },
@@ -229,8 +237,47 @@ function readEvents(stdout) {
   return result;
 }
 
+/**
+ * Call `onSessionID` once with the first `sessionID` of the JSON lines streamed so far: `push` takes each stdout chunk and
+ * keeps an incomplete last line until its end arrives.
+ */
+function sessionWatcher(onSessionID) {
+  let pending = '';
+  let found = onSessionID === undefined || onSessionID === null;
+  return {
+    push(chunk) {
+      if (found) return;
+      const lines = (pending + chunk.toString('utf8')).split(/\r?\n/);
+      pending = lines.pop();
+      for (const line of lines) {
+        let event;
+        try { event = JSON.parse(line); } catch { continue; }
+        if (event !== null && typeof event === 'object' && typeof event.sessionID === 'string' && event.sessionID) {
+          found = true;
+          onSessionID(event.sessionID);
+          return;
+        }
+      }
+    },
+  };
+}
+
+/** Write the early handle of `start` beside its message file, whole: a temporary name, then one rename. */
+function writeSessionFile(inputFile, sessionID, io = fs) {
+  const target = `${inputFile}.session`;
+  const temporary = `${target}.tmp-${process.pid}`;
+  try {
+    io.writeFileSync(temporary, `${sessionID}\n`, { mode: 0o600 });
+    io.renameSync(temporary, target);
+    return target;
+  } catch {
+    try { io.rmSync(temporary, { force: true }); } catch { /* nothing left to clean */ }
+    return null;
+  }
+}
+
 /** One `opencode run` process, never through a shell and never with a stdin to wait on: `{ status, stdout, error }`. */
-function defaultRun(args, cwd) {
+function defaultRun(args, cwd, { onSessionID } = {}) {
   return new Promise(resolve => {
     const launched = resolveOpencode();
     if (launched.command === null) {
@@ -255,7 +302,8 @@ function defaultRun(args, cwd) {
       resolve({ status: code, stdout: Buffer.concat(chunks).toString('utf8'), error: failure });
     };
     for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.once(signal, () => { child.kill('SIGTERM'); process.exit(1); });
-    child.stdout.on('data', chunk => chunks.push(chunk));
+    const watcher = sessionWatcher(onSessionID);
+    child.stdout.on('data', chunk => { chunks.push(chunk); watcher.push(chunk); });
     child.stderr.resume();
     child.on('error', error => { failure = error.message; finish(null); });
     child.on('close', finish);
@@ -266,12 +314,12 @@ function defaultRun(args, cwd) {
  * Run one turn: `start` creates the session of `agent`, `continue` sends `message` to `session` (and to `agent` when it is
  * given). `{ status, sessionID, text, tokens, cost, exit_code, error }`.
  */
-async function turn({ agent, session, message, cwd }, run = defaultRun, { platform = process.platform } = {}) {
+async function turn({ agent, session, message, cwd, onSessionID }, run = defaultRun, { platform = process.platform } = {}) {
   const oversize = messageTooLarge(message, platform);
   if (oversize !== null) {
     return { status: 'failed', sessionID: session ?? null, text: '', tokens: emptyTokens(), cost: 0, exit_code: null, error: oversize };
   }
-  const outcome = await run(runArguments({ agent, session }, message), cwd);
+  const outcome = await run(runArguments({ agent, session }, message), cwd, { onSessionID });
   const events = readEvents(outcome.stdout ?? '');
   const sessionID = events.sessionID ?? session ?? null;
   let error = events.error;
@@ -353,7 +401,8 @@ async function main(argv) {
     process.stdout.write(`${JSON.stringify(route(options))}\n`);
     return 0;
   }
-  const result = await guardedTurn({ agent: options.agent, session: options.session, message, cwd: options.cwd });
+  const onSessionID = options.command === 'start' ? sessionID => writeSessionFile(options.inputFile, sessionID) : undefined;
+  const result = await guardedTurn({ agent: options.agent, session: options.session, message, cwd: options.cwd, onSessionID });
   process.stdout.write(`${JSON.stringify(result)}\n`);
   return result.status === 'ok' ? 0 : result.status === 'busy' ? BUSY_EXIT : 1;
 }
@@ -362,4 +411,4 @@ if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code; });
 }
 
-module.exports = { defaultRun, messageTooLarge, MAX_MESSAGE_BYTES, MAX_MESSAGE_CHARS_WIN32, route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, acquireTurnLock, busyResult, BUSY_EXIT, readEvents, runArguments, harnessOf, parseArguments, UsageError, USAGE };
+module.exports = { defaultRun, sessionWatcher, writeSessionFile, messageTooLarge, MAX_MESSAGE_BYTES, MAX_MESSAGE_CHARS_WIN32, route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, acquireTurnLock, busyResult, BUSY_EXIT, readEvents, runArguments, harnessOf, parseArguments, UsageError, USAGE };

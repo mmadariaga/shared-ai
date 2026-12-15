@@ -241,7 +241,7 @@ test('both harness projections install every import surface and grant only the r
     const profile = translate(manifest.capabilities, 'from-backlog-command', harness).profile;
     assert.ok(profile.read && profile.question);
     assert.equal(profile.write, 'temp', 'writes only inside the SAI temp root');
-    assert.deepEqual(profile.shell, ['node {sai}/tools/from-backlog.js *', 'node {sai}/tools/transfer.js open *']);
+    assert.deepEqual(profile.shell, ['node {sai}/tools/from-backlog.js *', 'node {sai}/tools/subagent-reports.js open *']);
   }
 });
 

@@ -4,17 +4,17 @@
     "universal": { "shell": ["node {skills}/fetch/fetch.js *", "opencode debug paths"] },
     "profiles": {
       "boot": { "read": true, "skills": ["*"] },
-      "research": { "extends": "boot", "search": true, "write": "temp", "codegraph": true, "webfetch": true, "websearch": true, "shell": ["git grep *", "codegraph explore *", "node {skills}/sai-cache-warmer/wait.js *", "node {sai}/tools/transfer.js put *", "node {sai}/tools/transfer.js live *"] },
+      "research": { "extends": "boot", "search": true, "write": "temp", "codegraph": true, "webfetch": true, "websearch": true, "shell": ["git grep *", "codegraph explore *", "node {skills}/sai-cache-warmer/wait.js *", "node {sai}/tools/subagent-reports.js put *", "node {sai}/tools/subagent-reports.js live *"] },
       "executor": { "extends": "boot", "write": "temp", "shell": ["*"] },
       "task": { "extends": "boot", "search": true, "write": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["*"] },
-      "worker-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*", "node {sai}/tools/transfer.js put *"], "message": true },
+      "worker-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*", "node {sai}/tools/subagent-reports.js put *"], "message": true },
       "worker-execution": { "extends": "worker-write" },
       "worker-read": { "extends": "boot", "search": true, "write": "temp", "shell": ["*"], "message": true },
       "worker-research": { "extends": "worker-write", "delegate": ["explorer"] },
       "worker-design": { "extends": "worker-write", "codegraph": false, "delegate": ["explorer", "budget"] },
       "worker-backfill": { "extends": "worker-write", "delegate": ["explorer"] },
       "worker-expert": { "extends": "worker-write" },
-      "coordinator": { "extends": "boot", "search": true, "write": "temp", "question": true, "message": true, "shell": ["node {sai}/tools/worker-report-validator.js *", "node {sai}/tools/transfer.js open *", "node {sai}/tools/transfer.js accept *", "node {sai}/tools/transfer.js receive *", "node {sai}/tools/transfer.js status *", "node {sai}/tools/transfer.js watch *", "node {sai}/tools/opencode-dispatch.js *", "node {sai}/tools/claude-dispatch.js *", "node {sai}/tools/no-commit-guard.js *", "node {sai}/bin/sai-state.js *", "git reset *", "node {skills}/sai-cache-warmer/wait.js *"] },
+      "coordinator": { "extends": "boot", "search": true, "write": "temp", "question": true, "message": true, "shell": ["node {sai}/tools/worker-report-validator.js *", "node {sai}/tools/subagent-reports.js open *", "node {sai}/tools/subagent-reports.js accept *", "node {sai}/tools/subagent-reports.js receive *", "node {sai}/tools/subagent-reports.js status *", "node {sai}/tools/subagent-reports.js watch *", "node {sai}/tools/opencode-dispatch.js *", "node {sai}/tools/claude-dispatch.js *", "node {sai}/tools/no-commit-guard.js *", "node {sai}/bin/sai-state.js *", "git reset *", "node {skills}/sai-cache-warmer/wait.js *"] },
       "audit-command": { "extends": "coordinator", "write": true, "shell": ["*"], "skills": ["safe-operations", "fetch"] },
       "security-command": { "extends": "audit-command", "delegate": ["sai-5-security-worker"] },
       "performance-command": { "extends": "audit-command", "delegate": ["sai-6-performance-worker"] },
@@ -28,22 +28,22 @@
       "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker", "sai-expert-worker"] },
       "mutation-coordinator": { "extends": "coordinator", "write": true, "shell": ["*"] },
       "commit-command": { "extends": "mutation-coordinator", "write": "temp", "skills": ["safe-operations", "fetch"], "delegate": ["sai-commit-worker"] },
-      "archive-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-archive-worker", "sai-backfill-worker"] },
-      "backfill-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-backfill-worker"] },
+      "archive-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *"], "delegate": ["sai-archive-worker", "sai-backfill-worker"] },
+      "backfill-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *"], "delegate": ["sai-backfill-worker"] },
       "merge-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "delegate": ["sai-merge-worker"] },
-      "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
+      "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
       "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
       "utility-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*"], "question": true, "stopTask": true, "delegate": ["budget"] },
       "status-command": { "extends": "boot", "search": true, "question": true, "shell": ["openspec *", "node {sai}/tools/status.js *", "node {sai}/tools/change-picker.js *", "node {sai}/tools/project-settings.js *"] },
       "worktree-command": { "extends": "boot", "search": true, "question": true, "shell": ["*"] },
       "retrospective-command": { "extends": "boot", "search": true, "question": true, "shell": ["node {sai}/tools/retrospective.js *", "node {sai}/tools/project-settings.js *"] },
       "to-backlog-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["to-backlog", "safe-operations", "fetch"], "shell": ["*"] },
-      "from-backlog-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["from-backlog", "fetch"], "shell": ["node {sai}/tools/from-backlog.js *", "node {sai}/tools/transfer.js open *"] },
-      "from-next-backlog-item-command": { "extends": "from-backlog-command", "skills": ["from-next-backlog-item", "from-backlog", "fetch"], "shell": ["node {sai}/tools/from-next-backlog-item.js select", "node {sai}/tools/from-next-backlog-item.js select *", "node {sai}/tools/from-backlog.js *", "node {sai}/tools/transfer.js open *"] },
+      "from-backlog-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["from-backlog", "fetch"], "shell": ["node {sai}/tools/from-backlog.js *", "node {sai}/tools/subagent-reports.js open *"] },
+      "from-next-backlog-item-command": { "extends": "from-backlog-command", "skills": ["from-next-backlog-item", "from-backlog", "fetch"], "shell": ["node {sai}/tools/from-next-backlog-item.js select", "node {sai}/tools/from-next-backlog-item.js select *", "node {sai}/tools/from-backlog.js *", "node {sai}/tools/subagent-reports.js open *"] },
       "to-pr-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["to-pr", "safe-operations", "fetch"], "shell": ["*"] },
       "new-change-branch-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["new-change-branch", "safe-operations", "fetch"], "shell": ["*"] },
       "context-cache-benchmark-command": { "extends": "boot", "question": true, "message": true, "skills": ["sai-context-cache-ttl-benchmark", "fetch"], "delegate": ["general"], "shell": ["node {skills}/sai-context-cache-ttl-benchmark/cache_ttl.js *", "node {skills}/sai-context-cache-ttl-benchmark/warming_override.js *"] },
-      "cache-warmer-command": { "extends": "boot", "write": "temp", "question": true, "skills": ["sai-cache-warmer", "fetch"], "shell": ["node {skills}/sai-cache-warmer/wait.js *", "node {sai}/tools/transfer.js open *"] }
+      "cache-warmer-command": { "extends": "boot", "write": "temp", "question": true, "skills": ["sai-cache-warmer", "fetch"], "shell": ["node {skills}/sai-cache-warmer/wait.js *", "node {sai}/tools/subagent-reports.js open *"] }
     },
     "assignments": {
       "agents": {
@@ -361,7 +361,6 @@
         "bindingStem": "expert",
         "tier": "expert",
         "selfContained": true,
-        "dispatchPrompt": "Return event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n```yaml\nevent: ready\nchanged_files: []\n```",
         "claudeAgent": {
           "agentName": "sai-expert-worker",
           "description": "Expert worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Takes ownership of finishing the product from the draft written by the other workers, correcting the defects it finds.",
@@ -4244,6 +4243,7 @@
     { "id": "retired-prereqs-tool", "destination": { "class": "sai", "path": "tools/prereqs.js" }, "harnesses": ["claude", "opencode"], "managedHashes": ["362a9c280e6e3fef293808e34a63ef46c1f35983fc4b5660e114b3bc8de25ebe", "6ed5372398903026536c475da9943bf664d5396fa20d0883ff27bd270f797217", "7874d37b42b2cdbfec248be347bcbfa069f4ac1f9545249d1e932e5f9e2b36f9", "ae5f76f53841cd53f4f4e8955e3406bd25b5739a93b56cc0335c6e7c4142408f", "d1385567863970d0cbe4be5432f700ca99695b7921e59c94e7001367da74a80c", "df3ccbc40e71e33485b9346d5e175cfe5a485b73ca3086f2e11b3fdcbd52c2ce"] },
     { "id": "retired-explore-explorer-dispatch-step", "destination": { "class": "sai", "path": "commands/explore/steps/explorer-dispatch.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["4caa8d19f4926bc41638d49893ee435f5ffb5dd7956431899003f852b19dfea5", "69455a361ffe972f1e0e85091f6c06620b09d2e3828b241ca499f9c567742602"] },
     { "id": "retired-stage-machine-explore-policy", "destination": { "class": "sai", "path": "policies/stage-machine-explore.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["35677446e6e964b9304c9bd48e0b27edfa47f2da893ad5ad220cf79fcff0a951", "bdee70cda1b0b4393e0bbf104c380adc6321c4ebb34368b0073f073b1b3c10e2", "f2acba23e082af522e519b28625d7f0721bdac1de8f67714de15541dbd11eb85"] },
-    { "id": "retired-stage-machine-direct-build-policy", "destination": { "class": "sai", "path": "policies/stage-machine-direct-build.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["793ccb63d6dc5b3074a8774f81fc00494dc139a2287af6ba70c0c15180621a8b", "acaf8baddcae8fd5aeca9d760a53240e668161e78957acf528385d52ee004800"] }
+    { "id": "retired-stage-machine-direct-build-policy", "destination": { "class": "sai", "path": "policies/stage-machine-direct-build.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["793ccb63d6dc5b3074a8774f81fc00494dc139a2287af6ba70c0c15180621a8b", "acaf8baddcae8fd5aeca9d760a53240e668161e78957acf528385d52ee004800"] },
+    { "id": "retired-transfer-tool", "destination": { "class": "sai", "path": "tools/transfer.js" }, "harnesses": ["claude", "opencode"], "managedHashes": ["0a06beb2ef1cf0c615a23b08b63e0af3d9e5da638f3bfeab26c6fa0c5d76c4e3", "0e6e5a91ff1b82b7a6263db2845a470a2d5073f63c45e52c1052723d5e52c273", "17e7c11fed1e7c2737f56775570c7618ad44dd7d597aa58321e866f8e2f0decf", "1eaa1c0db15fbf218bb1d1f2835dee133bee20d5a582496137a20aa22eef6053", "2784a6768afd9d17e06452dfeb6799978fd007a446bdf2b6a14444fc7d2caa10", "2818b380aee124836cca4514b9e606002963e5a4f3b8d4a9ab4c6b05bdef8962", "2a6b6a57d915d6f2f4981526a72a258b2de90226c18ae62de07ddb651eae8895", "2d6e23bbbbd60a9612e7a4590a6f2fa3c5f579268bd461b521df122165ea6612", "35c2c967c0b813617baee5a8887ad97b0e9628d963269be97fe48f7b601d44e3", "471a424c7bfda95536aa70488608e4f1d7c8d13dd9c837d5b7821733dd3ffd0a", "51676d6b7406ef4746b50f58685757ae73048a21dc6dab2ca904d01e28f6004c", "6d088430e575bf565cafe36d60ff52a34cb73db025a03cc896596be555e7193a", "77dca345d367a204712d6069d916e7b635ca1a39f6dddbd67b9d5d3af572e53c", "80c0deae9f82bb0f6b352cfc6247f7ca4175915a635d273b08572a51638c4a58", "c20ec55eee6fa2f46470a7946036d5429c63828dad208db6cc16cb44b094eae2", "dedc156ee4ccdcb2a6afabda11e43ea9d1c0edd679753ec4c92b3bc85d368b57", "f56b4ef7e18b8dfe1dd20a0e8da7c06fd7c576cc0fe6b20f6679270bde05742b", "f7822171f7cd8f60040d5c90b3ef21735eb894cf56c6070c9cf90875bdac77d6"] }
   ]
 }
