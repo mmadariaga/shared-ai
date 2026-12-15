@@ -7,15 +7,13 @@ TBD - created by archiving change tasks-as-scaffold. Update Purpose after archiv
 
 ### Requirement: tasks-artifact-format
 
-The active task-generation step SHALL remain the sole authority for the narrative task scaffold, the progress checkbox, Routing line, the per-kind step fields, and the mandatory trailing section. `tasks.md` SHALL be a planning document whose only checkbox markers are one `- [ ] Step N:` progress line per step, which `/sai-3-implement` checks off as each step is committed. `tasks.md` SHALL record only what the code of the plan RED does not express.
+The active task-generation step SHALL remain the sole authority for the narrative task scaffold, the progress checkbox, the per-kind step fields, and the mandatory trailing section. `tasks.md` SHALL be a planning document whose only checkbox markers are one `- [ ] Step N:` progress line per step, which `/sai-3-implement` checks off as each step is committed. `tasks.md` SHALL record only what the code of the plan RED does not express.
 
 The file SHALL contain one numbered section per implementation step, of one of two kinds. A step with tests changes behavior that a test can pin and SHALL be structured as:
 
     ## Step N: <title>
 
     - [ ] Step N: <title>
-
-    **Routing**: category=<category> · context=<context> · difficulty=<difficulty>
 
     **Scenarios**:
     - <title of a spec scenario the step covers>
@@ -29,8 +27,6 @@ A step without tests changes files that no test can usefully pin (documentation,
 
     - [ ] Step N: <title>
 
-    **Routing**: category=<category> · context=<context> · difficulty=<difficulty>
-
     **Files Affected**:
     - A <path of a file this step creates>
     - M <path of a file this step modifies>
@@ -41,7 +37,7 @@ A step without tests changes files that no test can usefully pin (documentation,
 
     **Closure criterion**: <one checkable sentence that states when the step is done>
 
-A step that changes tested code and also untested files SHALL be split, so the untested files go to a step without tests. The fields after `**Routing**` SHALL be a closed set per kind: `**Scenarios**`, then the written-back `**Tests**` and `**Test Command**`, for a step with tests; `**Files Affected**`, `**What Changes**`, and `**Closure criterion**` for a step without tests. No step SHALL carry `**What Will Be Done**`, `**Testing Strategy**`, or `**Existing Tests Broken**`, and no other field SHALL be invented by the design agent.
+A step that changes tested code and also untested files SHALL be split, so the untested files go to a step without tests. The fields after the progress checkbox line SHALL be a closed set per kind: `**Scenarios**`, then the written-back `**Tests**` and `**Test Command**`, for a step with tests; `**Files Affected**`, `**What Changes**`, and `**Closure criterion**` for a step without tests. No step SHALL carry `**What Will Be Done**`, `**Testing Strategy**`, or `**Existing Tests Broken**`, and no other field SHALL be invented by the design agent. `**Verified**` SHALL be the one field `/sai-3-implement` writes: the coordinator adds it directly after a `**Closure criterion**` when it closes the step, holding the observed result of that criterion or `not checked — <reason>`, and the design agent SHALL NOT write it.
 
 The progress checkbox line SHALL sit directly beneath its `## Step N:` heading, SHALL be written unchecked as `- [ ] Step N: <title>`, and SHALL never be written as `- [x]` at generation. No other checkbox line SHALL appear in the file.
 
@@ -53,9 +49,9 @@ The `R` token SHALL cover both a pure relocation and a relocation that rewrites 
 
 For ordinary exact entries, the token SHALL be determined by the repository state immediately before that step commit, not by the step title or prose verb: a path that does not exist at that baseline and is created by the step is `A`; a path that exists at that baseline and is changed in place is `M`; a path that exists at that baseline and is removed is `D`; a path that exists at that baseline and is moved or renamed is `R`. A file created by an earlier step of the same change therefore carries `M` in a later step that changes it.
 
-Any consumer of an ordinary entry SHALL allow the Markdown `- ` presentation prefix and strip it, when present, before stripping the leading change-type token and interpreting the path, and for an `R` entry SHALL read the two paths on either side of the separator; which of the two paths a consumer then acts on is defined by that consumer own requirement. No Routing value is derived from these paths. Consumers of bounded generated entries SHALL retain the separate directory, family, and count semantics rather than treat the wildcard declaration as one exact file.
+Any consumer of an ordinary entry SHALL allow the Markdown `- ` presentation prefix and strip it, when present, before stripping the leading change-type token and interpreting the path, and for an `R` entry SHALL read the two paths on either side of the separator; which of the two paths a consumer then acts on is defined by that consumer own requirement. No routing value is derived from these paths. Consumers of bounded generated entries SHALL retain the separate directory, family, and count semantics rather than treat the wildcard declaration as one exact file.
 
-The `**Routing**` line SHALL be the first sub-field under the progress checkbox, immediately preceding `**Scenarios**` or `**Files Affected**`. The line uses key=value tagged pairs (not positional tokens); the three keys `category`, `context`, `difficulty` are mandatory and in that order. The three values are drawn from the enumerations defined in the `tasks-routing-metadata` capability spec, and each value is defined by its goal in the design instructions. No `routing.md`, routing table, or routing JSON sidecar is emitted; the formatted line is the only routing artifact. An optional trailing parenthetical `(... )` is allowed for human audit and MUST be ignored by any parser of the line.
+A new `tasks.md` SHALL carry no `**Routing**` line on any step: the plan records no routing metadata, and no command reads one. A plan written before this rule that still carries a `**Routing**` line SHALL remain valid input, and its line SHALL be ignored rather than rejected or rewritten.
 
 The bullet presentation SHALL apply to new generation, not require rewriting existing artifacts. Legacy unbulleted entries SHALL remain valid input. Empty-list markers and all existing token, path, generated-family, and note semantics SHALL be preserved.
 
@@ -63,7 +59,7 @@ After all implementation steps, the file SHALL end with one mandatory section, `
 
 #### Scenario: tasks.md generated with one progress checkbox per step
 - **WHEN** `sai-2-design` generates `tasks.md` for a change
-- **THEN** each `## Step N:` section carries one `- [ ] Step N:` line directly beneath its heading, followed by the Routing line and the fields of its kind; no `- [x]` marker is present and no other checkbox line appears in the file
+- **THEN** each `## Step N:` section carries one `- [ ] Step N:` line directly beneath its heading, followed by the fields of its kind; no `- [x]` marker is present and no other checkbox line appears in the file
 
 #### Scenario: tasks.md generated without checkboxes
 - **WHEN** `sai-2-design` generates `tasks.md` for a change
@@ -115,7 +111,7 @@ After all implementation steps, the file SHALL end with one mandatory section, `
 
 #### Scenario: archived tasks.md files exempt from change-type entries
 - **WHEN** a reader inspects a `tasks.md` archived before this change
-- **THEN** the absence of change-type tokens on its Files Affected entries is not a violation
+- **THEN** the absence of change-type tokens on its Files Affected entries is not a violation and the file is not rewritten
 
 #### Scenario: task-format-is-step-owned
 - **WHEN** `tasks.md` is generated
@@ -127,25 +123,33 @@ After all implementation steps, the file SHALL end with one mandatory section, `
 
 #### Scenario: a step with tests carries only its scenarios before the write-back
 - **WHEN** `sai-2-design-worker` writes a step whose behavior a test can pin
-- **THEN** the step carries its checkbox, its `**Routing**` line, and `**Scenarios**`, and no `**Files Affected**`, `**What Changes**`, `**Tests**`, or `**Test Command**`
+- **THEN** the step carries its checkbox and `**Scenarios**`, and no `**Routing**` line, `**Files Affected**`, `**What Changes**`, `**Tests**`, or `**Test Command**`
 
 #### Scenario: a step mixing tested code and documentation is split
 - **WHEN** a planned change touches tested code and also a documentation file
 - **THEN** the documentation file goes to a separate step without tests that lists it under `**Files Affected**`
 
+#### Scenario: a closed step carries the build-written Verified field
+- **WHEN** `/sai-3-implement` closes a step that carries a `**Closure criterion**`
+- **THEN** `tasks.md` holds `**Verified**` directly after that `**Closure criterion**`, with the observed result or `not checked — <reason>`, and the design agent did not write the field
+
+#### Scenario: a plan that still carries a Routing line remains valid
+- **WHEN** a reader inspects a `tasks.md` written before this rule that still carries a `**Routing**` line on its steps
+- **THEN** the line is ignored, the plan is valid input to `/sai-3-implement`, and no reader rewrites the file to remove it
+
 ### Requirement: schema-tasks-instruction-updated
 
-The `tasks` artifact entry in `openspec/schemas/sai-workflow/schema.yaml` SHALL have its `instruction` field delegate to the `## Generate tasks.md` section of `sai/commands/design/steps/tasks.md`, which SHALL describe the two step kinds, the mandatory trailing `## Implementation Context` section, the `**Routing**` keyword line, and the change-type-declaring `**Files Affected**` format of a step without tests. The schema instruction SHALL NOT restate that format, and SHALL NOT contain the sentence "IMPORTANT: The apply phase parses checkbox format."
+The `tasks` artifact entry in `openspec/schemas/sai-workflow/schema.yaml` SHALL have its `instruction` field delegate to the `## Generate tasks.md` section of `sai/commands/design/steps/tasks.md`, which SHALL describe the two step kinds, the mandatory trailing `## Implementation Context` section, and the change-type-declaring `**Files Affected**` format of a step without tests. The schema instruction SHALL NOT restate that format, and SHALL NOT contain the sentence "IMPORTANT: The apply phase parses checkbox format."
 
-The template at `openspec/schemas/sai-workflow/templates/tasks.md` SHALL show one step of each kind. Both SHALL show the `**Routing**` line immediately after the progress checkbox, using the key=value format with the placeholders `category=<!-- frontend-ui|frontend-code|backend|data|infra|docs|other -->`, `context=<!-- small|medium|large -->` and `difficulty=<!-- low|medium|high -->`. The step with tests SHALL show `**Scenarios**` and say that the write-back adds `**Tests**` and `**Test Command**`. The step without tests SHALL show `**Files Affected**` as one Markdown bullet line per change, each line carrying `- ` followed by a change-type token placeholder from the closed vocabulary (`A`/`M`/`D`/`R`) followed by a path placeholder, then `**What Changes**` and `**Closure criterion**`. The template SHALL end with `## Implementation Context` and SHALL carry no `## Required Documentation`, `**What Will Be Done**`, or `**Existing Tests Broken**`.
+The template at `openspec/schemas/sai-workflow/templates/tasks.md` SHALL show one step of each kind. Neither step SHALL carry a `**Routing**` line. The step with tests SHALL show `**Scenarios**` and say that the write-back adds `**Tests**` and `**Test Command**`. The step without tests SHALL show `**Files Affected**` as one Markdown bullet line per change, each line carrying `- ` followed by a change-type token placeholder from the closed vocabulary (`A`/`M`/`D`/`R`) followed by a path placeholder, then `**What Changes**` and `**Closure criterion**`. The template SHALL end with `## Implementation Context` and SHALL carry no `## Required Documentation`, `**What Will Be Done**`, or `**Existing Tests Broken**`.
 
 #### Scenario: schema instruction matches narrative format with trailing sections, Routing line, and change-type Files Affected
 - **WHEN** `openspec instructions tasks --change <name>` is run
-- **THEN** the returned `instruction` field directs the agent to the `## Generate tasks.md` section of `sai/commands/design/steps/tasks.md`, which describes both step kinds, the `**Routing**` line, the change-type `**Files Affected**` format, and the trailing `## Implementation Context` section; the schema instruction itself contains no reference to the apply phase parsing `- [ ]` markers
+- **THEN** the returned `instruction` field directs the agent to the `## Generate tasks.md` section of `sai/commands/design/steps/tasks.md`, which describes both step kinds, the change-type `**Files Affected**` format, and the trailing `## Implementation Context` section, and which writes no `**Routing**` line; the schema instruction itself contains no reference to the apply phase parsing `- [ ]` markers
 
 #### Scenario: tasks template shows the Routing line in key=value form and change-type Files Affected entries
 - **WHEN** `openspec/schemas/sai-workflow/templates/tasks.md` is read
-- **THEN** it shows a step with tests (Routing, Scenarios) and a step without tests (Routing, Files Affected with `- <A|M|D|R> <path>` bullets, What Changes, Closure criterion), each Routing line in key=value form with `category`, `context`, `difficulty` in that order, followed by `## Implementation Context`
+- **THEN** it shows a step with tests (Scenarios) and a step without tests (Files Affected with `- <A|M|D|R> <path>` bullets, What Changes, Closure criterion), neither carrying a Routing line, each with a write-time-authority pointer to `sai/commands/design/steps/tasks.md`, followed by `## Implementation Context`
 
 ### Requirement: tasks-design-instruction-updated
 
@@ -155,15 +159,15 @@ The instruction SHALL also permit the bounded generated exception `- A <director
 
 The instruction SHALL NOT describe Files Affected as a comma-separated list. It SHALL direct the design agent to derive ordinary tokens from the file's existence, not from the Step's title or prose verb. An existing file SHALL be M even when prose says "add". R SHALL cover pure relocations and relocations with rewrites, with content changes described by What Changes rather than the token.
 
-The Routing line subsection SHALL define each Routing value by its goal and SHALL NOT match Files Affected paths, the change-type token, or either R path against pattern tables to derive a Routing value.
+The instruction SHALL NOT write a `**Routing**` line on any step and SHALL NOT define Routing values: the plan carries no routing metadata. It SHALL NOT match Files Affected paths, the change-type token, or either R path against pattern tables to derive one.
 
 #### Scenario: design instruction emits the change-type format
 - **WHEN** `sai-2-design` loads `sai/commands/design/steps/tasks.md` to generate tasks
 - **THEN** the instruction describes, for a step without tests, one Markdown bullet entry per line prefixed with `- ` and the closed A/M/D/R vocabulary and does not describe Files Affected as a comma-separated list
 
 #### Scenario: Routing is not derived from Files Affected paths
-- **WHEN** `sai-2-design` assigns a Step's Routing values
-- **THEN** it judges them by goal and does not match the Step's Files Affected paths against any pattern table
+- **WHEN** `sai-2-design` generates a step
+- **THEN** it assigns no Routing values, and it matches no Files Affected path against any pattern table
 
 #### Scenario: design instruction derives tokens from file existence
 - **WHEN** `sai-2-design` emits ordinary Files Affected entries
@@ -175,11 +179,11 @@ The Routing line subsection SHALL define each Routing value by its goal and SHAL
 
 #### Scenario: routing derivation ignores the change-type token
 - **WHEN** a design step declares Files Affected entries with change-type tokens
-- **THEN** the Routing line values are not derived from the change-type token and are not affected by it
+- **THEN** no Routing value is derived from the change-type token, because the step carries none
 
 #### Scenario: task-routing-uses-destination-path
 - **WHEN** a design step renames a file and includes a `- R <source> -> <destination>` entry
-- **THEN** the Routing line values are not derived from the destination path
+- **THEN** no Routing value is derived from the destination path, because the step carries none
 
 ### Requirement: tasks-glossary-term-updated
 
@@ -208,24 +212,6 @@ A `## Language` entry for **File Change Type** is not duplicated: a pre-existing
 #### Scenario: File Change Type linked to Routing Layer and Routing Discipline in Relationships
 - **WHEN** `GLOSSARY.md` is read after this change
 - **THEN** `## Relationships` relates **File Change Type** to the `**Files Affected**` entries of a step without tests and their `R` source and destination paths, with no routing-derivation link
-
-### Requirement: Each step SHALL include a Routing line
-
-Every `## Step N:` section in a new `tasks.md` SHALL include a line of the form `**Routing**: category=<category> · context=<context> · difficulty=<difficulty>` immediately after the step's progress checkbox and before `**Scenarios**` (a step with tests) or `**Files Affected**` (a step without tests). The three key=value pairs are drawn from the enumerations in the `tasks-routing-metadata` capability spec. The line is mandatory for all `tasks.md` files emitted by `/sai-2-design`; archived `tasks.md` files are exempt.
-
-#### Scenario: New step carries a Routing line in key=value form
-- **WHEN** `sai-2-design` generates a `tasks.md` step
-- **THEN** the section's first sub-field is a `**Routing**` line with exactly the keys `category`, `context`, `difficulty` in that order, separated by middle dots (U+00B7), each value from its `tasks-routing-metadata` enumeration
-
-#### Scenario: Archived tasks.md files are exempt
-
-- **WHEN** a reader inspects a `tasks.md` archived before the `**Routing**` line existed
-- **THEN** the absence of a `**Routing**` line is not a violation, and only `tasks.md` files emitted by `/sai-2-design` are checked for the line
-
-#### Scenario: Routing line position is invariant
-
-- **WHEN** a reader scans a step section top-to-bottom
-- **THEN** the order of sub-fields is Routing, Scenarios, Tests, Test Command for a step with tests, or Routing, Files Affected, What Changes, Closure criterion for a step without tests, and no other ordering is acceptable
 
 ### Requirement: Files Affected permits bounded generated families
 

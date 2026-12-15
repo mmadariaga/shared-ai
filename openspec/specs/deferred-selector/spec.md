@@ -7,16 +7,16 @@ TBD - created by archiving change explore-deferred-route-todo. Update Purpose af
 
 ### Requirement: Deferred route choice served by idle via next follow
 
-After a successful inventory emit, the machine SHALL enter `waiting` and, when no slice is active, return `next.follow: sai/commands/explore/steps/route-selector.md`. After the complete block set and ordered inventory are recorded and every block is displayed, the route selector SHALL start its optional backlog-then-branch actions. It SHALL present its native implementation route picker only after both actions finish or are explicitly skipped. Presentation SHALL not select or start a route. Only a valid picker answer in a later turn SHALL emit `intent: route-choice` and expose route processing. Fast-track SHALL never auto-select the route or skip either optional question.
+After a successful inventory emit, the machine SHALL enter `waiting` and, when no slice is active, return `next.follow: sai/commands/explore/steps/route-selector.md`. After the complete change-document set and ordered inventory are recorded and every document is displayed, the route selector SHALL start its shared batch, carrying the backlog question, the conditional assignment question, and the route question. It SHALL present the route question inside that shared batch. Presentation SHALL not select or start a route. Only a valid picker answer in a later turn SHALL emit `intent: route-choice` and expose route processing. Fast-track SHALL never auto-select the route or skip a batch question.
 
 #### Scenario: Idle with pending presents choice before dispatch
 
-- **WHEN** crystallization concludes with same-turn block emission, at least one pending slice, and no active route running
-- **THEN** the machine records the inventory and returns the selector pointer, which starts optional backlog and branch actions after block display, presents the native picker only after their completion or explicit skip, and requires a later valid picker answer before route dispatch
+- **WHEN** crystallization concludes with same-turn document emission, at least one pending slice, and no active route running
+- **THEN** the machine records the inventory and returns the selector pointer, which starts the shared batch after document display, presents the route question in it, and requires a later valid picker answer before route dispatch
 
 ### Requirement: Deferred choice presentation with fixed titles and identities
 
-The deferred choice SHALL be presented as one native single-select picker with exactly three fixed English labels: `Plan - Unattended`, `Direct Build - Unattended`, and `Manual`. Their stable machine-readable identities SHALL remain `plan-unattended`, `direct-build-unattended`, and `manual`. Claude Code SHALL use `AskUserQuestion` and opencode SHALL use the `question` tool. Only the exact returned fixed label SHALL map to an identity. A typed route name outside the picker, cancelled picker, absent response, `Other` or free-text answer, or response that maps to zero or multiple labels SHALL be ambiguous and SHALL not be treated as Manual.
+The deferred choice SHALL be presented as one native single-select picker with exactly three fixed labels: `Direct build`, `Plan`, and `Parar`. Their stable machine-readable identities SHALL be `direct-build`, `plan`, and `stop`. Claude Code SHALL use `AskUserQuestion` and opencode SHALL use the `question` tool. Only the exact returned fixed label SHALL map to an identity. A typed route name outside the picker, cancelled picker, absent response, `Other` or free-text answer, or response that maps to zero or multiple labels SHALL be ambiguous and SHALL not select a route.
 
 #### Scenario: Choice presents three fixed routes via picker
 

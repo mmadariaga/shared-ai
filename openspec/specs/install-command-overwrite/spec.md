@@ -8,10 +8,10 @@ Ensure the installer's file-copy behavior is a silent, uniform, declarative sync
 
 ### Requirement: install script overwrites command wrappers on reinstall
 
-Claude Code and opencode wrapper projections SHALL use customizable-copy instead of plain whole-file copy. Reinstallation SHALL refresh managed instructions and non-tunable frontmatter, preserving destination tuning and the exact suffix after the standalone marker. Legacy unmarked definitions SHALL retain only tuning and receive the current marker. Opencode commands SHALL use model#variant notation. Ordinary command refresh SHALL emit no per-file Overwriting, Creating, or Skipping copy logs. This change SHALL apply only to supported Claude Code and opencode projections and SHALL NOT reintroduce retired Copilot installation.
+Claude Code wrapper projections SHALL exist only in project roots and SHALL use customizable-copy instead of plain whole-file copy. Reinstallation on Claude Code SHALL refresh the managed wrappers of each project's `.claude/commands/` and SHALL create the missing ones, and SHALL NOT write any wrapper to the user-global root. Reinstallation SHALL refresh managed instructions and non-tunable frontmatter, preserving destination tuning and the exact suffix after the standalone marker. Legacy unmarked definitions SHALL retain only tuning and receive the current marker. Opencode commands SHALL use model#variant notation. Ordinary command refresh SHALL emit no per-file Overwriting, Creating, or Skipping copy logs. This change SHALL apply only to supported Claude Code and opencode projections and SHALL NOT reintroduce retired Copilot installation.
 
 #### Scenario: Claude Code command wrapper reinstall
-- **WHEN** installClaude() encounters an existing managed wrapper
+- **WHEN** installClaude() encounters an existing managed project wrapper through refreshProjectOverrides('claude', …)
 - **THEN** managed content is refreshed while destination model, effort, and suffix survive without ordinary per-file copy logs
 
 #### Scenario: OpenCode command wrapper reinstall
@@ -70,4 +70,3 @@ The `copy(src, dest)` helper exported by `install-flow.js` SHALL overwrite an ex
 #### Scenario: Opencode install overwrites every file type silently
 - **WHEN** `installOpencode()` runs and a wrapper, command, instruction, or skill file already exists at its destination
 - **THEN** every such file is overwritten with the repo version and no per-file log line is emitted
-

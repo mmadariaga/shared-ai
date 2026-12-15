@@ -269,18 +269,18 @@ Handed-off corrections update only their authoritative source artifacts. The loo
 
 ### Requirement: review-in-progress-state-wiring
 
-While the loop processes a change, the navigation SHALL set and resolve the slice's active review-item in-progress state exactly per the `explore-idea-list` capability's `idea-list-review-in-progress-state` requirement: the active review item renders `in_progress` from loop-processing start, persists across review transactions and per-change picker re-shows until it is marked completed, and is resolved to render `pending` by `Skip`, `Exit review loop`, or loop close. Setting, advancing, or resolving the state SHALL be render-only: it SHALL NOT mark or clear any item, and the evidence-based marking hooks of `explore-review-evidence-marking` SHALL apply unchanged.
+While the loop processes a change, the navigation SHALL NOT set or resolve a review-item in-progress render state, because the `explore-idea-list` capability and its rendered surface are retired. The loop SHALL retain its tracked changes and the evidence-based marking hooks of `explore-review-evidence-marking` unchanged.
 
 #### Scenario: active review item renders in progress at loop start
 
 - **WHEN** the loop begins processing a change
-- **THEN** the slice's active review item renders `in_progress` per `idea-list-review-in-progress-state`
-- **AND** it keeps rendering `in_progress` through every later picker re-show until it is marked completed
+- **THEN** no review item renders `in_progress` because no idea list exists
+- **AND** the loop continues processing the change
 
 #### Scenario: Skip and Exit review loop resolve the state to pending
 
 - **WHEN** the user selects `Skip` for the change or `Exit review loop`, or the loop closes
-- **THEN** the change's in-progress item is resolved to render `pending`
+- **THEN** no in-progress render state exists to resolve
 - **AND** no item is marked or cleared by that resolution
 
 ### Requirement: loop-read-only

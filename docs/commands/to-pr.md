@@ -64,7 +64,7 @@ The description carries an **Inherent Risk** block: four independent ratings
 `high`, with a one-line justification citing `path:line`. They measure how risky the
 change is by its nature, as a signal for the human reviewer; they change no review
 depth and start no audit, and fixing findings or hardening code lowers no level. The
-skill publishes the block that a [`/sai-3-implement`](sai-3-implement.md) fix round stored
+skill publishes the block that a fix round of the implement segment stored
 in the change's `review.md` as it is, without computing anything, while its merge-base and
 code fingerprint still match the pull request's base and the committed code. In every other
 case (no block, a malformed block, a level below the deterministic floor, later commits, a

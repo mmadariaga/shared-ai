@@ -355,30 +355,6 @@ test('claude collect: /sai-build finds its review worker and the findings review
   } finally { f.close(); }
 });
 
-test('claude collect: a Plan - Unattended route is found through its workers in the explore session', () => {
-  const f = claudeScratch();
-  try {
-    const root = f.root('cs-explore');
-    f.command(root, 'cs-explore', 1, 'sai-explore', 'crystallized idea');
-    f.request(root, 'cs-explore', 2, { usage: SPLIT_USAGE(1, 1, 0) });
-    f.request(root, 'cs-explore', 9, { usage: SPLIT_USAGE(3, 1, 0), tools: [use('Agent', {}, { id: 'toolu_spec' })] });
-    f.request(root, 'cs-explore', 20, { usage: SPLIT_USAGE(4, 1, 0) });
-    f.request(root, 'cs-explore', 30, { pending: true, tools: [use('Bash')] });
-    f.meta('cs-explore', 'aspec', { agentType: 'sai-1-spec-proposal-worker', toolUseId: 'toolu_spec', spawnDepth: 1 });
-    f.request(f.agent('cs-explore', 'aspec'), 'cs-explore', 10, { tools: [use('Write', { file_path: `${f.project}/openspec/changes/demo/proposal.md` })] });
-    const result = collect(claudeOptions(f, { command: 'sai-explore-plan' }), { env: f.env });
-    assert.equal(result.outcome, 'written');
-    const text = telemetryOf(f);
-    assert.match(text, /## Execution 1 — sai-explore \(Plan - Unattended\) — completed/);
-    assert.match(text, /<!-- telemetry-execution cs-explore:aspec -->/);
-    // The request before the first worker is outside the window; the closing turn is left out.
-    assert.equal(metricCells(text, 'Coordinator', 'sai-explore').requests, '1');
-    assert.match(section(text, 'Spec'), /sai-1-spec-proposal-worker/);
-    // A direct /sai-plan command is not an in-session route.
-    assert.match(collect(claudeOptions(f, { command: 'sai-plan' }), { env: f.env }).reason, /No Claude Code execution of \/sai-plan/);
-  } finally { f.close(); }
-});
-
 test('claude collect: a Direct Build slice starts after the previous slice and skips the proof of concept worker', () => {
   const f = claudeScratch();
   try {
@@ -758,63 +734,22 @@ sqliteTest('plan: a segment that ends after its first round reports the same cou
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
-// An explore session hosting an in-session route: the route workers write the change.
+// An explore session hosting an in-session Direct Build route: the route workers write the change.
 function routeFixture() {
   const f = scratch();
   f.session('ses_explore', null, 'build', 0);
   f.invoke('ses_explore', 1, 'explore', 'crystallized idea');
   f.request('ses_explore', 2, { tokens: { input: 1, output: 1, reasoning: 0, cache: { read: 0, write: 0 } }, cost: 0.1 });
-  f.session('ses_spec', 'ses_explore', 'sai-1-spec-proposal-worker', 10);
-  f.request('ses_spec', 11, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/demo/proposal.md` })] });
-  f.session('ses_design', 'ses_explore', 'sai-2-design-worker', 20);
-  f.request('ses_design', 21, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/demo/design.md` })] });
+  f.session('ses_spec', 'ses_explore', 'sai-direct-build-worker', 10);
+  f.request('ses_spec', 11, { content: [tool('edit', 'completed', { path: `${f.project}/openspec/changes/demo/proposal.md` })] });
+  f.session('ses_design', 'ses_explore', 'sai-backfill-worker', 20);
+  f.request('ses_design', 21, { content: [tool('shell', 'completed', { command: 'node transfer.js materialize --destination openspec/changes/demo/design.md' })] });
+  f.request('ses_explore', 20, { content: [tool('bash', 'completed', { command: `node "/x/change-telemetry.js" collect --harness opencode --command sai-explore-direct-build --change demo --cwd /p --status completed` })] });
   f.request('ses_explore', 30, { cost: 0.5 });
   return f;
 }
 
-const routeOptions = (fixture, extra = {}) => ({ harness: 'opencode', command: 'sai-explore-plan', change: 'demo', cwd: fixture.project, status: 'completed', ...extra });
-
-sqliteTest('plan route: the explore session is found through its first writing worker, which starts the window', () => {
-  const f = routeFixture();
-  try {
-    f.request('ses_explore', 32, { done: false });
-    f.db.close();
-    assert.equal(collect(routeOptions(f), { env: f.env }).outcome, 'written');
-    const text = telemetryOf(f);
-    assert.match(text, /## Execution 1 — sai-explore \(Plan - Unattended\) — completed/);
-    const coordinator = rowOf(section(text, 'Coordinator'), 'sai-explore').split(' | ').map(cell => cell.trim());
-    // The request before the first worker is outside the window; the closing turn is left out.
-    assert.equal(coordinator[3], '1');
-    assert.match(section(text, 'Spec'), /sai-1-spec-proposal-worker/);
-    assert.match(section(text, 'Design'), /sai-2-design-worker/);
-  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
-});
-
-sqliteTest('plan route: a change written only from a direct plan session is not an in-session route', () => {
-  const f = planFixture();
-  try {
-    f.db.close();
-    const result = collect(routeOptions(f), { env: f.env });
-    assert.equal(result.outcome, 'skipped');
-    assert.match(result.reason, /No opencode execution of sai-explore \(Plan - Unattended\) on demo/);
-  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
-});
-
-sqliteTest('plan route: design alone starts the window when the spec segment was already done (E3)', () => {
-  const f = scratch();
-  try {
-    f.session('ses_explore', null, 'build', 0);
-    f.invoke('ses_explore', 1, 'explore', 'idea');
-    f.session('ses_design', 'ses_explore', 'sai-2-design-worker', 10);
-    f.request('ses_design', 11, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/demo/design.md` })] });
-    f.request('ses_explore', 20, { done: false });
-    f.db.close();
-    assert.equal(collect(routeOptions(f), { env: f.env }).outcome, 'written');
-    const text = telemetryOf(f);
-    assert.match(section(text, 'Spec'), /Not run\./);
-    assert.match(section(text, 'Design'), /sai-2-design-worker/);
-  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
-});
+const routeOptions = (fixture, extra = {}) => ({ harness: 'opencode', command: 'sai-explore-direct-build', change: 'demo', cwd: fixture.project, status: 'completed', ...extra });
 
 // A completed Direct Build slice: the change is already archived, its workers write
 // through transfer files and git in shell calls, and a previous slice ran in the
@@ -943,25 +878,6 @@ sqliteTest('direct build route: implement findings come from the fix-loop round 
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
-sqliteTest('plan route: the latest explore session that wrote the change wins', () => {
-  const f = scratch();
-  try {
-    f.session('ses_old', null, 'build', 0);
-    f.invoke('ses_old', 1, 'explore', 'old');
-    f.session('ses_old_spec', 'ses_old', 'sai-1-spec-proposal-worker', 10);
-    f.request('ses_old_spec', 11, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/demo/proposal.md` })] });
-    f.request('ses_old', 20, { done: false });
-    f.session('ses_new', null, 'build', 100);
-    f.invoke('ses_new', 101, 'explore', 'new');
-    f.session('ses_new_spec', 'ses_new', 'sai-1-spec-proposal-worker', 110);
-    f.request('ses_new_spec', 111, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/demo/proposal.md` })] });
-    f.request('ses_new', 120, { done: false });
-    f.db.close();
-    assert.equal(collect(routeOptions(f), { env: f.env }).outcome, 'written');
-    assert.match(telemetryOf(f), /Session: ses_new/);
-  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
-});
-
 const REVIEW_FIRST = '## Findings\n#### H1 — one\n#### M1 — two\n#### Q1 — ask\n\nSummary: Critical=0 High=1 Medium=1 Low=0 Questions=1\n';
 
 function buildFixture({ fix = true, firstWrite = true } = {}) {
@@ -1058,7 +974,7 @@ test('the CLI prints one JSON line and exits 0 for a skipped collection', () => 
 // Exploration: the origin sessions listed in the change's .openspec.yaml.
 const writeOrigin = (fixture, sessions, change = 'demo') => fs.writeFileSync(path.join(fixture.project, 'openspec', 'changes', change, '.openspec.yaml'), `schema: sai-workflow\nexplore_origin: [${sessions.join(', ')}]\n`);
 const exploration = text => text.slice(text.indexOf('## Exploration'), text.indexOf('## Execution 1'));
-const collectCall = change => tool('bash', 'completed', { command: `node "/x/change-telemetry.js" collect --harness opencode --command sai-explore-plan --change ${change} --cwd /p --status completed` });
+const collectCall = change => tool('bash', 'completed', { command: `node "/x/change-telemetry.js" collect --harness opencode --command sai-explore-direct-build --change ${change} --cwd /p --status completed` });
 const requestsOfRow = (text, agent) => rowOf(text, agent).split(' | ').map(cell => cell.trim())[3];
 
 // An earlier explore session that crystallized several slices and built one of them in-session.
@@ -1073,18 +989,19 @@ function originFixture() {
   f.user('ses_poc', 4, '--direct-build --no-specs');
   f.request('ses_poc', 5, {});
   f.request('ses_origin', 6, {});
-  // A sibling slice ran its plan route in this session.
+  // A sibling slice ran its Direct Build route in this session.
   fs.mkdirSync(path.join(f.project, 'openspec', 'changes', 'sibling'), { recursive: true });
-  f.session('ses_sibling_spec', 'ses_origin', 'sai-1-spec-proposal-worker', 10);
-  f.request('ses_sibling_spec', 11, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/sibling/proposal.md` })] });
+  f.session('ses_sibling_spec', 'ses_origin', 'sai-backfill-worker', 10);
+  f.request('ses_sibling_spec', 11, { content: [tool('shell', 'completed', { command: 'node transfer.js materialize --destination openspec/changes/sibling/proposal.md' })] });
   f.request('ses_origin', 12, {});
   f.request('ses_origin', 20, { content: [collectCall('sibling')] });
   f.request('ses_origin', 30, {});
   // The slice under measure was planned later, in another session.
   f.session('ses_later', null, 'build', 100);
   f.invoke('ses_later', 101, 'explore', 'later');
-  f.session('ses_later_spec', 'ses_later', 'sai-1-spec-proposal-worker', 110);
-  f.request('ses_later_spec', 111, { content: [tool('write', 'completed', { filePath: `${f.project}/openspec/changes/demo/proposal.md` })] });
+  f.session('ses_later_spec', 'ses_later', 'sai-direct-build-worker', 110);
+  f.request('ses_later_spec', 111, { content: [tool('edit', 'completed', { path: `${f.project}/openspec/changes/demo/proposal.md` })] });
+  f.request('ses_later', 112, { content: [tool('bash', 'completed', { command: `node "/x/change-telemetry.js" collect --harness opencode --command sai-explore-direct-build --change demo --cwd /p --status completed` })] });
   f.request('ses_later', 120, { done: false });
   return f;
 }
@@ -1106,10 +1023,10 @@ sqliteTest('exploration: an origin session records its explore windows minus the
     const others = block.slice(block.indexOf('#### Other agents'));
     assert.match(others, /\| budget-explorer \|/);
     assert.match(others, /\| sai-direct-build-worker \|/);
-    assert.ok(!others.includes('sai-1-spec-proposal-worker'));
+    assert.ok(!others.includes('sai-backfill-worker'));
     assert.match(block, /### Origin session ses_gone\n\nExploration: unavailable \(session ses_gone is not in opencode\.db\)\./);
     // The route execution is still recorded.
-    assert.match(text, /## Execution 1 — sai-explore \(Plan - Unattended\) — completed/);
+    assert.match(text, /## Execution 1 — sai-explore \(Direct Build - Unattended\) — completed/);
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 

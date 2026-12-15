@@ -28,6 +28,8 @@
 //   onClose      (current) called when the run closes
 //   onStart      (fresh, sig, ctx) called when a run starts, with the fresh state it opens; returns
 //                a rejection reason to refuse the start, or nothing to accept it
+//   keepOnStart  state field names a fresh start copies from the finished run instead of resetting:
+//                the state of a composing command that outlives one run of its segment
 //   publication  true when the run carries a publication answer: the `publication` state field
 //                ('' until answered), the `publication` event, and the field in the `run` view.
 //                `publicationAnswers` names the values the machine accepts (yes | no by default),
@@ -37,6 +39,9 @@
 //                state field ('' until answered), an event of the field's name, and a field of the
 //                `run` view, exactly like `publication` above. An explicit later value replaces the
 //                recorded one.
+//   anyStageChoices names of `choices` fields that a composing command owns: the machine takes them
+//                in every stage, an idle session before its first `start` and a stopped run included,
+//                because the composing command records them outside the segment's own run.
 
 const ATTEMPT_BUDGET = 3;
 const STAGES = Object.freeze(['idle', 'running', 'escalated', 'completed', 'stopped']);
@@ -79,7 +84,7 @@ function workerHandleRecord(ctx, current, sig) {
   return ctx.outcome(current);
 }
 
-function createRunMachine({ machineId, hint, refs, extraState, handleEvent, handleRecord, onClose, onStart, publication, publicationAnswers, choices }) {
+function createRunMachine({ machineId, hint, refs, extraState, handleEvent, handleRecord, onClose, onStart, publication, publicationAnswers, choices, keepOnStart, anyStageChoices }) {
   const declared = Object.assign({}, choices && typeof choices === 'object' && !Array.isArray(choices) ? choices : {});
   const answers = publication === true
     ? Object.freeze(Array.isArray(publicationAnswers) && publicationAnswers.length > 0
@@ -93,6 +98,8 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
   const extra = Object.freeze(Object.assign({}, extraState, Object.fromEntries(Object.keys(choiceFields).map((field) => [field, '']))));
   const refFields = Object.freeze(Object.assign({}, refs));
   const fieldNames = Object.keys(extra).concat(Object.keys(refFields).map((kind) => refFields[kind]));
+  const stageless = Object.freeze((Array.isArray(anyStageChoices) ? anyStageChoices : []).filter((name) => Object.prototype.hasOwnProperty.call(choiceFields, name)));
+  const kept = Object.freeze((Array.isArray(keepOnStart) ? keepOnStart : []).filter((name) => fieldNames.indexOf(name) !== -1));
 
   const initialState = Object.freeze(Object.assign({
     stage: 'idle',
@@ -177,11 +184,12 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
 
     // A declared closed-choice field: its event name is the field name. A
     // completed run still takes one, so a composing command (such as /sai-build,
-    // whose expert review checkpoint runs after its implement segment closed)
-    // can record a decision it makes after the segment's close.
+    // whose expert checkpoint runs after its implement segment closed)
+    // can record a decision it makes after the segment's close. A field named in
+    // `anyStageChoices` is taken in every stage.
     if (Object.prototype.hasOwnProperty.call(choiceFields, sig.kind)) {
       const values = choiceFields[sig.kind];
-      if (!running && current.stage !== 'completed') return reject('run is not running');
+      if (!running && current.stage !== 'completed' && stageless.indexOf(sig.kind) === -1) return reject('run is not running');
       if (values.indexOf(sig.value) === -1) return reject(sig.kind + ' must be ' + values.join(' or '));
       current[sig.kind] = sig.value;
       return outcome(current);
@@ -199,6 +207,7 @@ function createRunMachine({ machineId, hint, refs, extraState, handleEvent, hand
         // A running or escalated run is interrupted work and resumes instead.
         if (current.stage === 'running' || current.stage === 'escalated') return reject('ALREADY_RUNNING');
         const fresh = cloneState(initialState);
+        for (const name of kept) fresh[name] = Array.isArray(current[name]) ? current[name].slice() : current[name];
         fresh.stage = 'running';
         fresh.dir = dir;
         const refusal = onStart ? onStart(fresh, sig, { usableId, usablePath }) : null;

@@ -7,11 +7,11 @@ The `/sai-plan` command turns a crystallized Ready to Propose block into the ful
 
 ### Requirement: /sai-plan chains the spec and design segments in one session
 
-`/sai-plan` SHALL follow `sai/commands/spec/coordinator.md` and then `sai/commands/design/coordinator.md` as segments in one session, in the shape `/sai-build` uses for implement and review, without loading `composition.md` or `command-runner.md`. It SHALL accept a pasted Ready to Propose block, a `--block-file <path> --block-hash <sha256>` reference, or the name of a change, plus the optional `--publish [yes|no|draft]`, which answers its publication question (a bare `--publish` is `yes`, and `draft` is normalized to `yes` because the plan's request is always a draft), and the optional `--build-publish <yes|no|draft>`, which is the build hint override. No wrapper SHALL be entered again and no approval SHALL be asked between segments or after the publication answer; the artifacts on disk SHALL be the only interface between the segments. Invoking `/sai-plan` SHALL approve the specs. The Claude Code wrapper `commands/claude/sai-plan.md` and the opencode wrapper `commands/opencode/sai-plan.md` SHALL load the harness `fetch` skill and `sai/commands/plan/coordinator.md` directly, with no boot adapter and no `command-bootstrap.md`.
+`/sai-plan` SHALL follow `sai/commands/spec/coordinator.md` and then `sai/commands/design/coordinator.md` as segments in one session, in the shape `/sai-build` uses for implement and review, without loading `composition.md` or `command-runner.md`. It SHALL accept a pasted change document, a `--document-file <path> --document-hash <sha256>` reference, or the name of a change, plus the optional `--publish [yes|no|draft]`, which answers its publication question (a bare `--publish` is `yes`, and `draft` is normalized to `yes` because the plan's request is always a draft). No wrapper SHALL be entered again and no approval SHALL be asked between segments or after the publication answer; the artifacts on disk SHALL be the only interface between the segments. Invoking `/sai-plan` SHALL approve the specs. The Claude Code wrapper `commands/claude/sai-plan.md` and the opencode wrapper `commands/opencode/sai-plan.md` SHALL load the harness `fetch` skill and `sai/commands/plan/coordinator.md` directly, with no boot adapter and no `command-bootstrap.md`.
 
 #### Scenario: a block runs both segments
 
-- **WHEN** `/sai-plan` receives a dispatchable block for a change with no `proposal.md` and no specs
+- **WHEN** `/sai-plan` receives a dispatchable change document for a change with no `proposal.md` and no specs
 - **THEN** the spec segment runs first and the design segment starts only after the spec segment completed
 
 #### Scenario: both harness wrappers load the coordinator directly
@@ -52,6 +52,7 @@ When the spec segment fails, is stopped, or ends on an escalation the user did n
 When both segments completed, or the spec segment counted as done and the design segment completed, `/sai-plan` SHALL replace each segment's closing line with its own, say which artifacts were created, and close the planning report with exactly this form, replacing `{build_publish}` with the resolved build publication flag: ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name} {build_publish}` in a new chat when ready.`` This literal SHALL close the planning report, not the command interaction. A run with a `yes` publication answer (a `draft` value normalized to `yes`) SHALL publish before this literal, and the run SHALL close after it. The command SHALL stop before implementation.
 
 #### Scenario: a completed plan prints the plan closing line
+
 - **WHEN** both segments of a `/sai-plan` run complete
 - **THEN** the planning report closes with the `Plan done in openspec/changes/{name}/.` line naming `/sai-build {name}` with its publication flag, any publication of a `yes` answer has already run, the planning run closes, and no implementation is dispatched.
 
@@ -66,7 +67,7 @@ When both segments completed, or the spec segment counted as done and the design
 
 ### Requirement: /sai-plan resolves its publication answer at the start of the run
 
-`/sai-plan` SHALL resolve a publication answer once, after its input checks pass (block file and hash verification, change resolution, and, when the spec segment runs, its block validation) and before its first worker is created; when the spec segment counts as done, it SHALL resolve the answer right after opening the run. It SHALL take the first value found in this order and ask nothing after it: the `--publish [yes|no|draft]` argument, where a bare `--publish` is `yes` and `draft` is normalized to `yes`; the answer recorded in the `publication` field of the `plan-run@1` run view, which holds `yes` or `no`; the `pr.publishAfterRun` project setting when it returns `yes` or `no`, and last one question. It SHALL record the answer in `plan-run@1`. A `--publish` value that differs from the recorded answer SHALL replace it, and the closing report SHALL say so. The question SHALL be asked through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options, SHALL name the change, the current branch, and its remote, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`); a cancelled question SHALL count as `no`. On a detached HEAD the coordinator SHALL ask nothing, record no answer, and say in the closing report that nothing is published because HEAD is detached. The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request.
+`/sai-plan` SHALL resolve a publication answer once, after its input checks pass (block file and hash verification, change resolution, and, when the spec segment runs, its block validation) and before its first worker is created; when the spec segment counts as done, it SHALL resolve the answer right after the start-up questions of its Start step 5, which SHALL ask nothing for a run that did not take the URL path. It SHALL take the first value found in this order and ask nothing after it: the `--publish [yes|no|draft]` argument, where a bare `--publish` is `yes` and `draft` is normalized to `yes`; the answer recorded in the `publication` field of the `plan-run@1` run view, which holds `yes` or `no`; the `pr.publishAfterRun` project setting when it returns `yes` or `no`, and last one question. It SHALL record the answer in `plan-run@1`. A `--publish` value that differs from the recorded answer SHALL replace it, and the closing report SHALL say so. The question SHALL be asked through Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options, SHALL name the change, the current branch, and its remote, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`); a cancelled question SHALL count as `no`. On a detached HEAD the coordinator SHALL ask nothing, record no answer, and say in the closing report that nothing is published because HEAD is detached. The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request.
 
 #### Scenario: Run ending at its input checks asks nothing
 
@@ -97,6 +98,11 @@ When both segments completed, or the spec segment counted as done and the design
 
 - **WHEN** the answer would come from the question and HEAD is detached
 - **THEN** no question is asked, no answer is recorded, and the closing report says that nothing is published because HEAD is detached
+
+#### Scenario: Start-up questions come before the publication question
+
+- **WHEN** `/sai-plan <url>` imports the issue and the publication answer must be asked
+- **THEN** the branch and assignment questions of Start step 5 are asked first, and the publication question names the branch that the branch answer produced
 
 ### Requirement: /sai-plan accepts a --publish argument
 

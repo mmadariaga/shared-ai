@@ -1,5 +1,7 @@
 # Inherent Risk
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 The single source of the inherent-risk computation: four independent ratings of
 how risky a change is by its nature, published as a ratings block for the human
 reviewer. Fetch `@sai/policies/tool-resolution.md` to locate `risk-signals.js`.
@@ -77,7 +79,7 @@ Merge-base: `<merge_base>` | Code fingerprint: `<fingerprint>`
 
 ## Stored block
 
-A fix round, a `/sai-3-implement` run that marks at least one report finding fixed,
+A fix round, an implement fix segment that marks at least one report finding fixed,
 stores the block in the change's `review.md`: after the report's title lines (the title
 and its `**Reviewed:**` line), before the first triage section, replacing any previous
 block entirely. The parent branch of its computation is the one the `**Reviewed:**` line

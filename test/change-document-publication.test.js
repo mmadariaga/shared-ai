@@ -117,7 +117,7 @@ test('readIssue reports the Change lines of a re-imported change document and th
   assert.equal(filled.ready_to_propose_form, true);
   assert.deepEqual(filled.backlog_origin, { value: CHILD(5), source: 'imported', warning: null });
   const kept = doc.readIssue(document('greeting-banner', { origin: CHILD(4) }), { origin: CHILD(5) });
-  assert.equal(kept.backlog_origin.value, CHILD(4));
+  assert.equal(kept.backlog_origin.value, CHILD(5));
   assert.match(kept.backlog_origin.warning, new RegExp(CHILD(4).replace(/[/.]/g, '\\$&')));
   assert.equal(doc.readIssue(published).backlog_origin.value, null);
   const html = doc.readIssue('<h2>Problem</h2><p>x</p><h2>Change</h2><p>Change name: html-change</p>', { origin: CHILD(5) });
@@ -144,6 +144,35 @@ test('E10: set-origin writes a copy of a stored document with the imported URL, 
   assert.match(kept.origin.warning, /existing value is kept/);
   assert.equal(doc.checkDocument(fs.readFileSync(kept.document_file, 'utf8')).change.backlog_origin, CHILD(4));
   assert.equal(cli(['set-origin', '--document-file', own, '--harness', 'claude']).status, 2);
+});
+
+test('E8: set-origin --replace-origin replaces a different existing origin, validated and hashed', t => {
+  const { put } = withDirectory(t);
+  const text = document('greeting-banner', { origin: CHILD(4) });
+  const own = put('own.md', text);
+  const run = cli(['set-origin', '--document-file', own, '--origin', CHILD(5), '--replace-origin', '--harness', 'claude']);
+  assert.equal(run.status, 0, run.stderr);
+  const replaced = JSON.parse(run.stdout);
+  t.after(() => transfer.close(replaced.transfer_dir));
+  assert.equal(replaced.action, 'replaced');
+  assert.deepEqual(replaced.origin, { value: CHILD(5), source: 'imported', warning: null });
+  const written = fs.readFileSync(replaced.document_file, 'utf8');
+  assert.equal(replaced.hash, doc.hashDocument(written));
+  assert.equal(doc.checkDocument(written).change.backlog_origin, CHILD(5));
+  assert.equal(written, text.replace(CHILD(4), CHILD(5)), 'only the origin value changes');
+
+  const same = JSON.parse(cli(['set-origin', '--document-file', replaced.document_file, '--origin', CHILD(5), '--replace-origin', '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(same.transfer_dir));
+  assert.equal(same.action, 'unchanged');
+
+  const missing = put('missing.md', document('greeting-banner', { explore: EXPLORE }));
+  const inserted = JSON.parse(cli(['set-origin', '--document-file', missing, '--origin', CHILD(5), '--replace-origin', '--harness', 'claude']).stdout);
+  t.after(() => transfer.close(inserted.transfer_dir));
+  assert.equal(inserted.action, 'inserted');
+
+  const invalid = cli(['set-origin', '--document-file', own, '--origin', 'not a url', '--replace-origin', '--harness', 'claude']);
+  assert.equal(invalid.status, 2);
+  assert.match(invalid.stderr, /canonical/);
 });
 
 test('a completed single publication transports one document origin without a parent correspondence', t => {
@@ -192,7 +221,7 @@ test('the origin transport covers a single publication and the route selector tr
   assert.match(policy, /attach-origin/);
   const selector = read('sai/commands/explore/steps/route-selector.md');
   assert.match(selector, /a completed single publication of exactly one stored change document transports its `issue\.url` into that document/);
-  assert.match(selector, /complete the single-document origin transport above before step 2/);
+  assert.match(selector, /complete the mode of that publication before resolving the branch name/);
   const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Slice branch chain'));
   assert.match(close, /first completes the single-document origin transport/);
 });

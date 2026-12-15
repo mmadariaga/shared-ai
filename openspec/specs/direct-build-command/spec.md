@@ -16,7 +16,7 @@ SAI SHALL ship a `/sai-direct-build` command on Claude Code and opencode whose w
 
 ### Requirement: Block reference arguments
 
-The command SHALL drop every `--fast-track` and `--supervised` token silently, with no banner. It SHALL take `--expert-review [no|auto|ask]` out, in the separate or the attached `--expert-review=<value>` form, where a bare flag is `auto` and the argument wins over the `expertReview.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert-review`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert-review takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, any other option, or a retired `--block-file` or `--block-hash` line), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing.
+The command SHALL drop every `--fast-track` and `--supervised` token silently, with no banner. It SHALL take `--expert [no|auto|ask]` out, in the separate or the attached `--expert=<value>` form, where a bare flag is `auto` and the argument wins over the `expert.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, any other option, or a retired `--block-file` or `--block-hash` line), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing.
 
 #### Scenario: Pasted block instead of a reference
 
@@ -34,7 +34,7 @@ Before any dispatch or write, the command SHALL verify the document file against
 
 ### Requirement: Explore Direct Build card as the run
 
-After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch of the card, the backfill preparation and any replacement worker included, and the command SHALL neither export a document nor close or remove the document file. The card's `sai-state` store, route entries, slice machine, idea list, intent events, and Resume SHALL NOT apply; a new invocation starts from the beginning, and the active change is the document's change name. The command SHALL skip the backlog implementation start and perform no remote operation, keeping the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
+After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch of the card, the backfill preparation and any replacement worker included, and the command SHALL neither export a document nor close or remove the document file. The card's `sai-state` store, route steps, slice machine, intent events, and Resume SHALL NOT apply; a new invocation starts from the beginning, and the active change is the document's change name. The command SHALL skip the backlog implementation start and perform no remote operation, keeping the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
 
 #### Scenario: Explore route unchanged
 
@@ -43,12 +43,12 @@ After verification the command SHALL follow `sai/commands/explore/direct-build-c
 
 ### Requirement: Single local commit authorization
 
-Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize exactly one local commit, the archived change. The command SHALL record no change telemetry, make no second commit, and never push.
+Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize exactly one final local commit, which carries the archived change and the squashed temporary commits of the run. The command SHALL record no change telemetry, SHALL make no commit beyond its temporary commits and that one final commit, and SHALL never push.
 
 #### Scenario: No telemetry commit
 
-- **WHEN** a `/sai-direct-build` run archives its change and commits it
-- **THEN** no change telemetry is recorded, no second commit is made, and the report says that no telemetry was recorded
+- **WHEN** a `/sai-direct-build` run archives its change and makes its final commit
+- **THEN** no change telemetry is recorded, no commit beyond the temporary commits and the final commit is made, and the report says that no telemetry was recorded
 
 ### Requirement: Closing literal only on completion
 
@@ -66,12 +66,12 @@ The command SHALL dispose every worker and helper still alive before its closing
 
 ### Requirement: Direct Build command capability profile
 
-`sai/install-manifest.json` SHALL assign `sai-direct-build` the `direct-build-command` capability profile: a mutation coordinator with temp-only native writes, task stop, the `safe-operations` and `fetch` skills, shell access including `transfer.js`, and delegation limited to the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-adversarial-expert-review-worker`, translated for both Claude Code and opencode.
+`sai/install-manifest.json` SHALL assign `sai-direct-build` the `direct-build-command` capability profile: a mutation coordinator with temp-only native writes, task stop, the `safe-operations` and `fetch` skills, shell access including `transfer.js`, and delegation limited to the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`, translated for both Claude Code and opencode.
 
 #### Scenario: Delegation limited to the Direct Build workers
 
 - **WHEN** the `direct-build-command` profile is resolved
-- **THEN** its delegates are exactly the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-adversarial-expert-review-worker`
+- **THEN** its delegates are exactly the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`
 
 ### Requirement: Model customization for the command
 
@@ -96,33 +96,33 @@ After the archive worker's clean `completed` result and before its closing repor
 - **WHEN** the amendment of the archive commit's message fails
 - **THEN** the report names the affected commit and `Direct build done.` does not print
 
-### Requirement: Expert review answer resolved at Start
+### Requirement: Expert agent answer resolved at Start
 
-`/sai-direct-build` SHALL resolve its expert review answer once at Start, after the document hash and `Change name:` checks and before any write or worker dispatch, from the `--expert-review` value it kept, then the `expertReview.build` setting, then the Start question. It SHALL keep the answer in the conversation because the command has no store, and Step 6c SHALL read only that held answer and SHALL never read the setting again.
+`/sai-direct-build` SHALL resolve its expert agent answer once at Start, after the document hash and `Change name:` checks and before any write or worker dispatch, from the `--expert` value it kept, then the `expert.build` setting, then the Start question. It SHALL keep the answer in the conversation because the command has no store, and Step 6c SHALL read only that held answer and SHALL never read the setting again.
 
 #### Scenario: Answer resolved before the first write
 
-- **WHEN** the invocation carries no `--expert-review` and `expertReview.build` is absent, invalid, or unreadable
+- **WHEN** the invocation carries no `--expert` and `expert.build` is absent, invalid, or unreadable
 - **THEN** the command asks the Start question after the document hash and `Change name:` checks and before any write or worker dispatch, and keeps the answer in the conversation.
 
 #### Scenario: Argument answers without a question
 
-- **WHEN** the invocation carries `--expert-review no`
-- **THEN** no Start question is asked, the held answer is `no`, and Step 6c records `expert_review_checkpoint: skipped`.
+- **WHEN** the invocation carries `--expert no`
+- **THEN** no Start question is asked, the held answer is `no`, and Step 6c records `expert_checkpoint: skipped`.
 
 #### Scenario: A setting edited mid-run never changes the answer
 
 - **WHEN** the setting is edited after Start resolved the answer
 - **THEN** Step 6c uses the answer held from Start and the run is unchanged.
 
-### Requirement: Undeliverable expert review question stops the command
+### Requirement: Undeliverable expert agent question stops the command
 
-An absent, invalid, or unreadable `expertReview.build` SHALL reach the Start question and SHALL never resolve to `no`, and a dismissed question SHALL be `no`. Without the harness question tool (`AskUserQuestion` on Claude Code, `question` on opencode) in the live tool catalog, the command SHALL print `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.` and end the run, writing nothing and dispatching nothing.
+An absent, invalid, or unreadable `expert.build` SHALL reach the Start question and SHALL never resolve to `no`, and a dismissed question SHALL be `no`. Without the harness question tool (`AskUserQuestion` on Claude Code, `question` on opencode) in the live tool catalog, the command SHALL print `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.` and end the run, writing nothing and dispatching nothing.
 
 #### Scenario: Unpresentable question stops before any write
 
 - **WHEN** the live tool catalog holds no harness question tool and neither the argument nor the setting answers
-- **THEN** the command prints `Cannot start /sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview.build.`, writes nothing, and dispatches nothing.
+- **THEN** the command prints `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`, writes nothing, and dispatches nothing.
 
 #### Scenario: Dismissed question is no
 

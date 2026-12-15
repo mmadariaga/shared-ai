@@ -84,40 +84,47 @@ test('the CLI prints value, source and warnings', () => {
   assert.equal(run('get', 'backlog.type', '--json').status, 2);
 });
 
-test('E7: explore language ids accept any language name and normalize English and none', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":" Español ","overviewLanguage":"NONE"}}' });
+test('E7: explore language ids accept any language name and normalize English', () => {
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":" Español ","chatPublicLanguage":" español "}}' });
   assert.deepEqual(settings.get('explore.readyToProposeLanguage', { cwd }), { value: 'Español', source: 'setting', warnings: [] });
-  assert.deepEqual(settings.get('explore.overviewLanguage', { cwd }), { value: 'None', source: 'setting', warnings: [] });
-  const english = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"eNGLISH","overviewLanguage":"english"}}' });
+  assert.deepEqual(settings.get('explore.chatPublicLanguage', { cwd }), { value: 'español', source: 'setting', warnings: [] });
+  const english = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"eNGLISH","chatPublicLanguage":"english"}}' });
   assert.equal(settings.get('explore.readyToProposeLanguage', { cwd: english }).value, 'English');
-  assert.equal(settings.get('explore.overviewLanguage', { cwd: english }).value, 'English');
+  assert.equal(settings.get('explore.chatPublicLanguage', { cwd: english }).value, 'English');
 });
 
 test('E7: none is invalid for the Ready to Propose language and an empty or non-string value is invalid for both', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"none","overviewLanguage":""}}' });
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"none","chatPublicLanguage":""}}' });
   const ready = settings.get('explore.readyToProposeLanguage', { cwd });
   assert.equal(ready.value, null);
   assert.match(ready.warnings.join('\n'), /explore\.readyToProposeLanguage.*not none/);
-  const overview = settings.get('explore.overviewLanguage', { cwd });
-  assert.equal(overview.value, null);
-  assert.match(overview.warnings.join('\n'), /explore\.overviewLanguage.*nonempty string/);
+  const chat = settings.get('explore.chatPublicLanguage', { cwd });
+  assert.equal(chat.value, null);
+  assert.match(chat.warnings.join('\n'), /explore\.chatPublicLanguage.*nonempty string/);
   const number = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":3}}' });
   assert.match(settings.get('explore.readyToProposeLanguage', { cwd: number }).warnings.join('\n'), /nonempty string/);
 });
 
 test('E1: ask matches case-insensitively and counts as an absent setting', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"ASK","overviewLanguage":" Ask "},"backlog":{"provider":"Ask"}}' });
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"ASK","chatPublicLanguage":" Ask "},"backlog":{"provider":"Ask"}}' });
   assert.deepEqual(settings.get('explore.readyToProposeLanguage', { cwd }), { value: null, source: 'absent', warnings: [] });
-  assert.deepEqual(settings.get('explore.overviewLanguage', { cwd }), { value: null, source: 'absent', warnings: [] });
+  assert.deepEqual(settings.get('explore.chatPublicLanguage', { cwd }), { value: null, source: 'absent', warnings: [] });
   assert.deepEqual(settings.readBacklog({ cwd, providerIds }), { config: {}, source: 'absent', warnings: [] });
 });
 
 test('the CLI gets both explore ids with canonical values and rejects an unknown explore id', () => {
-  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"english","overviewLanguage":"none"}}' });
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"readyToProposeLanguage":"english","chatPublicLanguage":"english"}}' });
   const run = (...args) => spawnSync(process.execPath, [path.join(root, 'sai/tools/project-settings.js'), ...args], { encoding: 'utf8' });
   assert.deepEqual(JSON.parse(run('get', 'explore.readyToProposeLanguage', '--json', '--cwd', cwd).stdout), { value: 'English', source: 'setting', warnings: [] });
-  assert.deepEqual(JSON.parse(run('get', 'explore.overviewLanguage', '--json', '--cwd', cwd).stdout), { value: 'None', source: 'setting', warnings: [] });
+  assert.deepEqual(JSON.parse(run('get', 'explore.chatPublicLanguage', '--json', '--cwd', cwd).stdout), { value: 'English', source: 'setting', warnings: [] });
   assert.equal(run('get', 'explore.itemThree', '--json', '--cwd', cwd).status, 2);
+});
+
+test('E3: a retired explore.overviewLanguage key is ignored with the unknown-setting warning and the file keeps loading', () => {
+  const cwd = project({ '.sai/settings.jsonc': '{"explore":{"overviewLanguage":"Español","chatPublicLanguage":"Euskara"}}' });
+  const result = settings.readSettings({ cwd, providerIds });
+  assert.deepEqual(result.values, { 'explore.chatPublicLanguage': 'Euskara' });
+  assert.ok(result.warnings.includes('Unknown setting id explore.overviewLanguage in .sai/settings.jsonc is ignored.'), result.warnings.join('\n'));
 });
 
 test('to-backlog resolves an unknown host through the configured provider', async () => {
@@ -332,15 +339,15 @@ const LOCAL = '.sai/settings.local.jsonc';
 
 test('I3 and E4: the local file overrides the base file key by key, with each key origin', () => {
   const cwd = project({
-    '.sai/settings.jsonc': '{"backlog":{"provider":"gitlab","project":"p"},"explore":{"overviewLanguage":"English"}}',
+    '.sai/settings.jsonc': '{"backlog":{"provider":"gitlab","project":"p"},"explore":{"readyToProposeLanguage":"English"}}',
     [LOCAL]: '// mine\n{"backlog":{"provider":"github",},"explore":{"chatPublicLanguage":" español "}}',
   });
   const result = settings.readSettings({ cwd, providerIds });
   assert.deepEqual(result.values, {
-    'backlog.provider': 'github', 'backlog.project': 'p', 'explore.overviewLanguage': 'English', 'explore.chatPublicLanguage': 'español',
+    'backlog.provider': 'github', 'backlog.project': 'p', 'explore.readyToProposeLanguage': 'English', 'explore.chatPublicLanguage': 'español',
   });
   assert.deepEqual(result.origins, {
-    'backlog.provider': 'local', 'backlog.project': 'base', 'explore.overviewLanguage': 'base', 'explore.chatPublicLanguage': 'local',
+    'backlog.provider': 'local', 'backlog.project': 'base', 'explore.readyToProposeLanguage': 'base', 'explore.chatPublicLanguage': 'local',
   });
   assert.equal(result.baseValues['backlog.provider'], 'gitlab');
   assert.equal(result.localValues['backlog.provider'], 'github');
@@ -428,15 +435,15 @@ test('E5: a linked worktree reads the local file beside the base file it uses', 
 });
 
 test('I1: the catalogue labels the screen keys, carries no unread section metadata, and the chat language key accepts any language but none', () => {
-  for (const id of ['explore.readyToProposeLanguage', 'explore.overviewLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider']) {
+  for (const id of ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider']) {
     assert.equal(typeof settings.CATALOGUE[id].label, 'string', id);
     assert.equal(settings.CATALOGUE[id].section, undefined, id);
   }
   for (const id of ['backlog.repository', 'pr.project', 'backlog.organization']) assert.equal(settings.CATALOGUE[id].label, undefined, id);
   assert.equal(settings.CATALOGUE['explore.chatPublicLanguage'].label, 'Chat language');
   assert.deepEqual(
-    ['explore.readyToProposeLanguage', 'explore.overviewLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider'].map(id => settings.CATALOGUE[id].label),
-    ['Ready to Propose language', 'Change overview language', 'Chat language', 'Provider', 'Provider'],
+    ['explore.readyToProposeLanguage', 'explore.chatPublicLanguage', 'backlog.provider', 'pr.provider'].map(id => settings.CATALOGUE[id].label),
+    ['Ready to Propose language', 'Chat language', 'Provider', 'Provider'],
   );
   const cwd = project({ '.sai/settings.jsonc': '{"explore":{"chatPublicLanguage":"english"}}' });
   assert.equal(settings.get('explore.chatPublicLanguage', { cwd }).value, 'English');
@@ -444,16 +451,44 @@ test('I1: the catalogue labels the screen keys, carries no unread section metada
   assert.deepEqual([settings.get('explore.chatPublicLanguage', { cwd: bad }).value, settings.get('explore.chatPublicLanguage', { cwd: bad }).warnings.length], [null, 1]);
 });
 
-test('I7: the explore load reads explore.chatPublicLanguage after spawn and its resets, and leaves the shared policies alone', () => {
+test('I7: the explore load reads explore.chatPublicLanguage after spawn and its resets, and points to the shared chat-language rule', () => {
   const body = fs.readFileSync(path.join(root, 'sai/commands/explore/body.md'), 'utf8');
   const spawn = body.indexOf('Run `node <sai-state-path> spawn');
   const reset = body.indexOf('reset --note "reset the slice machine" <id> explore-slice@1');
   const chat = body.indexOf('get explore.chatPublicLanguage --json');
   assert.ok(spawn > 0 && reset > spawn && chat > reset, 'the chat language read follows the spawn and its resets');
-  assert.match(body, /let's talk in <value>/);
+  assert.match(body, /public-chat\.md` § Chat language/);
   assert.match(body, /only the user's explicit request for another language replaces it/);
+});
+
+test('I7: the shared public-chat policy owns the chat-language rule and names the setting', () => {
   const policy = fs.readFileSync(path.join(root, 'sai/policies/public-chat.md'), 'utf8');
-  assert.equal(policy.includes('chatPublicLanguage'), false);
+  assert.match(policy, /^## Chat language$/m);
+  assert.match(policy, /explore\.chatPublicLanguage/);
+  assert.match(policy, /Chat language: <value>/);
+  assert.match(policy, /Write the user-facing question, message, and summary fields in this language\./, 'workers that do not load the policy still get the rule');
+  assert.match(policy, /subagent whose task message carries a `Chat language:` line/, 'the Plan route subagent inherits instead of reading again');
+  assert.match(policy, /The user's language is then the resolved chat language\./);
+});
+
+test('I8: the thirteen unnumbered commands read the chat language and the numbered cards do not', () => {
+  const unnumbered = [
+    'sai/commands/explore/body.md', 'sai/commands/plan/coordinator.md', 'sai/commands/build/coordinator.md',
+    'sai/commands/deep-review/coordinator.md', 'sai/commands/direct-build/coordinator.md', 'sai/commands/merge/coordinator.md',
+    'sai/commands/commit/coordinator.md', 'sai/commands/archive/coordinator.md', 'sai/commands/backfill/coordinator.md',
+    'sai/commands/status/body.md', 'sai/commands/retrospective/body.md', 'sai/commands/retire-docs/body.md',
+    'sai/commands/worktree/body.md',
+  ];
+  const numbered = [
+    'sai/commands/spec/coordinator.md', 'sai/commands/design/coordinator.md', 'sai/commands/implement/coordinator.md',
+    'sai/commands/review/coordinator.md', 'sai/commands/audit/coordinator.md',
+  ];
+  for (const card of unnumbered) {
+    assert.match(fs.readFileSync(path.join(root, card), 'utf8'), /get explore\.chatPublicLanguage/, card);
+  }
+  for (const card of numbered) {
+    assert.equal(fs.readFileSync(path.join(root, card), 'utf8').includes('chatPublicLanguage'), false, card);
+  }
 });
 
 // The `warming` setting and its resolver (E1, E2, E15, I3, I4).
@@ -646,7 +681,7 @@ test('E11 E13: publication.autoApprove is a boolean that reads as false until se
     assert.match(invalid.warnings.join('\n'), /Setting publication\.autoApprove in \.sai\/settings\.jsonc must be true or false; it reads as false/, value);
     assert.equal(flag(file(`{ "publication": { "autoApprove": ${value} } }`)), false, value);
   }
-  assert.deepEqual({ ...settings.CATALOGUE['publication.autoApprove'], validate: undefined, fallback: undefined }, { validate: undefined, fallback: undefined, label: 'Auto-approve publication', absent: 'off' });
+  assert.deepEqual({ ...settings.CATALOGUE['publication.autoApprove'], validate: undefined, fallback: undefined }, { validate: undefined, fallback: undefined, label: 'Publish without human review of the PR message', absent: 'off' });
 });
 
 test('I4 E3: pr.publishAfterRun reads yes or no, leaves ask, an absent key and an invalid value as the question, and is no destination field', () => {
@@ -660,12 +695,31 @@ test('I4 E3: pr.publishAfterRun reads yes or no, leaves ask, an absent key and a
     assert.equal(result.value, null, value);
     assert.deepEqual(result.warnings, ['Setting pr.publishAfterRun in .sai/settings.jsonc must be yes, no, or ask; its question stays normal.'], value);
   }
-  // The key is not a destination field: `/to-pr` still reads only its own keys, and the screen keeps it hand-edited.
+  // The key is not a destination field: `/to-pr` still reads only its own keys, and the Backlog and PR screen lists it as a row.
   assert.deepEqual(settings.readPr({ cwd: file('"yes"'), providerIds: ['github'] }).config, { provider: 'github' });
-  assert.equal(settings.CATALOGUE['pr.publishAfterRun'].label, undefined);
+  assert.equal(settings.CATALOGUE['pr.publishAfterRun'].label, 'Auto-publish PR/MR');
   const local = project({ '.sai/settings.jsonc': '{ "pr": { "publishAfterRun": "yes" } }', '.sai/settings.local.jsonc': '{ "pr": { "publishAfterRun": "no" } }' });
   assert.equal(settings.get('pr.publishAfterRun', { cwd: local }).value, 'no');
   const row = fs.readFileSync(path.join(__dirname, '../docs/project-settings.md'), 'utf8').split('\n').find(line => line.startsWith('| `pr.publishAfterRun`'));
+  assert.match(row, /`ask`, `yes`, or `no`/);
+});
+
+test('archive.pushAfterRun reads yes or no, leaves ask, an absent key and an invalid value as the question, and is no destination field', () => {
+  const file = value => project({ '.sai/settings.jsonc': `{ "archive": { "pushAfterRun": ${value} }, "pr": { "provider": "github" } }` });
+  const get = value => settings.get('archive.pushAfterRun', { cwd: file(value) });
+  assert.deepEqual(settings.get('archive.pushAfterRun', { cwd: project() }), { value: null, source: 'absent', warnings: [] });
+  assert.deepEqual([get('"yes"').value, get('"no"').value, get('"YES"').value, get('" No "').value], ['yes', 'no', 'yes', 'no']);
+  assert.deepEqual(get('"ask"'), { value: null, source: 'absent', warnings: [] });
+  for (const value of ['"maybe"', 'true', '1', '""']) {
+    const result = get(value);
+    assert.equal(result.value, null, value);
+    assert.deepEqual(result.warnings, ['Setting archive.pushAfterRun in .sai/settings.jsonc must be yes, no, or ask; its question stays normal.'], value);
+  }
+  assert.equal(settings.CATALOGUE['archive.pushAfterRun'].label, 'Push after archiving');
+  const local = project({ '.sai/settings.jsonc': '{ "archive": { "pushAfterRun": "yes" } }', '.sai/settings.local.jsonc': '{ "archive": { "pushAfterRun": "no" } }' });
+  assert.equal(settings.get('archive.pushAfterRun', { cwd: local }).value, 'no');
+  assert.deepEqual(settings.readPr({ cwd: file('"yes"'), providerIds: ['github'] }).config, { provider: 'github' });
+  const row = fs.readFileSync(path.join(__dirname, '../docs/project-settings.md'), 'utf8').split('\n').find(line => line.startsWith('| `archive.pushAfterRun`'));
   assert.match(row, /`ask`, `yes`, or `no`/);
 });
 
@@ -688,21 +742,21 @@ test('pr.language: a language name, normalized like the explore languages, none 
   assert.equal(settings.CATALOGUE['pr.language'].label, 'PR/MR language');
 });
 
-test('E1/E9: the expert review keys store ask as a real value, normalize it, and drop an invalid value with a warning', () => {
-  assert.deepEqual(settings.get('expertReview.explore', { cwd: project() }), { value: null, source: 'absent', warnings: [] });
-  const stored = project({ '.sai/settings.jsonc': '{"expertReview":{"explore":" ASK ","plan":"Auto","build":"no"}}' });
-  assert.deepEqual(settings.get('expertReview.explore', { cwd: stored }), { value: 'ask', source: 'setting', warnings: [] });
-  assert.deepEqual(settings.get('expertReview.plan', { cwd: stored }), { value: 'auto', source: 'setting', warnings: [] });
-  assert.deepEqual(settings.get('expertReview.build', { cwd: stored }), { value: 'no', source: 'setting', warnings: [] });
+test('E1/E9: the expert agent keys store ask as a real value, normalize it, and drop an invalid value with a warning', () => {
+  assert.deepEqual(settings.get('expert.explore', { cwd: project() }), { value: null, source: 'absent', warnings: [] });
+  const stored = project({ '.sai/settings.jsonc': '{"expert":{"explore":" ASK ","plan":"Auto","build":"no"}}' });
+  assert.deepEqual(settings.get('expert.explore', { cwd: stored }), { value: 'ask', source: 'setting', warnings: [] });
+  assert.deepEqual(settings.get('expert.plan', { cwd: stored }), { value: 'auto', source: 'setting', warnings: [] });
+  assert.deepEqual(settings.get('expert.build', { cwd: stored }), { value: 'no', source: 'setting', warnings: [] });
   const localAsk = project({
-    '.sai/settings.jsonc': '{"expertReview":{"explore":"auto"}}',
-    '.sai/settings.local.jsonc': '{"expertReview":{"explore":"ask"}}',
+    '.sai/settings.jsonc': '{"expert":{"explore":"auto"}}',
+    '.sai/settings.local.jsonc': '{"expert":{"explore":"ask"}}',
   });
-  assert.deepEqual(settings.get('expertReview.explore', { cwd: localAsk }), { value: 'ask', source: 'setting', warnings: [] });
-  const invalid = settings.get('expertReview.explore', { cwd: project({ '.sai/settings.jsonc': '{"expertReview":{"explore":"sometimes"}}' }) });
+  assert.deepEqual(settings.get('expert.explore', { cwd: localAsk }), { value: 'ask', source: 'setting', warnings: [] });
+  const invalid = settings.get('expert.explore', { cwd: project({ '.sai/settings.jsonc': '{"expert":{"explore":"sometimes"}}' }) });
   assert.equal(invalid.value, null);
   assert.deepEqual(invalid.warnings,
-    ['Setting expertReview.explore in .sai/settings.jsonc must be no, auto, or ask; the command behaves as if the key were absent.']);
-  assert.deepEqual(settings.get('expertReview.plan', { cwd: project({ '.sai/settings.jsonc': '{"expertReview":{"plan":3}}' }) }).warnings,
-    ['Setting expertReview.plan in .sai/settings.jsonc must be no, auto, or ask; the command behaves as if the key were absent.']);
+    ['Setting expert.explore in .sai/settings.jsonc must be no, auto, or ask; the command behaves as if the key were absent.']);
+  assert.deepEqual(settings.get('expert.plan', { cwd: project({ '.sai/settings.jsonc': '{"expert":{"plan":3}}' }) }).warnings,
+    ['Setting expert.plan in .sai/settings.jsonc must be no, auto, or ask; the command behaves as if the key were absent.']);
 });

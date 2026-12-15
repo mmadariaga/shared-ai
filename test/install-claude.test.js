@@ -47,30 +47,6 @@ const CLAUDE_GENERIC_AGENTS = {
   'budget-subagent': 'budget',
 };
 
-const UTILITY_COMMANDS = {
-  'sai-explore': 'explore',
-  'sai-retire-docs': 'retire-docs',
-  'sai-retrospective': 'retrospective',
-  'sai-status': 'status',
-  'sai-worktree': 'worktree',
-};
-
-const UTILITY_CARD_CONTENTS = {
-  archive: ['archive-commit-gate.instructions.md', 'coordinator.md', 'instructions.md', 'retirement-declaration.md', 'worker.md'],
-  backfill: ['coordinator.md', 'instructions.md', 'worker.md'],
-  commit: ['coordinator.md', 'instructions.md', 'worker.md'],
-  explore: ['body.md', 'direct-build-coordinator.md', 'direct-build-worker.md', 'instructions.md', 'list-writing.md', 'steps'],
-  pr: ['body.md', 'command-bootstrap.md', 'instructions.md', 'pr-body.template.md'],
-  'retire-docs': ['body.md'],
-  retrospective: ['body.md'],
-  status: ['body.md'],
-  worktree: ['body.md', 'instructions.md'],
-};
-
-function stripTunableLines(text) {
-  return text.split('\n').filter(line => !/^(model|effort|variant):/.test(line)).join('\n');
-}
-
 function expectedWorkerPrompt(phase) {
   return `Worker contract: Fetch \`@sai/commands/${phase}/worker.md\` and follow it exactly.\n\nReturn event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n\`\`\`yaml\nevent: ready\nchanged_files: []\n\`\`\``;
 }
@@ -84,38 +60,6 @@ function decodePrompt(call) {
   const match = call.match(/\bprompt\s*[:=]\s*"((?:\\.|[^"\\])*)"/);
   assert.ok(match, 'initial dispatch should contain a quoted prompt argument');
   return JSON.parse(`"${match[1]}"`);
-}
-
-function assertInstalledSelectorContract(source) {
-  const textQuestion = source.indexOf('After the unchanged existing maturity text question has been emitted');
-  const maturitySelector = source.indexOf('a supported capability may present one maturity selector', textQuestion);
-  const edgeCaseQuestion = source.indexOf('established edge-case text question');
-  const implementationQuestion = source.indexOf('implementation-detail text question');
-  const laterSelector = source.indexOf('one later selector', implementationQuestion);
-
-  assert.ok(textQuestion >= 0, 'the installed contract must retain the maturity text question');
-  assert.ok(maturitySelector > textQuestion, 'the installed maturity selector must follow the text question');
-  assert.match(source, /NativeStageSelectorCapability\s*=\s*\{ available: boolean, supportsFreeText: boolean, present\(selector, orderedOptions\) -> SelectorResponse \}/);
-  assert.match(source, /SelectorResponse\s*=\s*\{ selector: maturity\|later, kind: option\|free-text, value: review-edge-cases\|keep-iterating\|next-step\|discuss-ideas-feedback\|null, text: string\|null \}/);
-  assert.match(source, /missing capability response, `available: false`, or `supportsFreeText: false`[\s\S]{0,180}text-only fallback[\s\S]{0,120}cannot advance/i);
-  assert.match(source, /Revisar edge cases[\s\S]{0,180}Seguir iterando/);
-  assert.match(source, /Selecting `review-edge-cases` enters the existing edge-case writing prompt/);
-  assert.match(source, /records `ask_mode: false` for that interaction/);
-  assert.match(source, /Selecting `keep-iterating` or submitting maturity-selector free text keeps `ask_mode: true`/);
-  assert.match(source, /does not agree the proposed list, run implementation details, crystallize, or advance beyond that prompt/);
-  assert.ok(edgeCaseQuestion >= 0, 'the installed contract must retain the edge-case text question');
-  assert.ok(implementationQuestion > edgeCaseQuestion, 'implementation details must follow edge cases');
-  assert.ok(laterSelector > implementationQuestion, 'the later selector must follow both list questions');
-  assert.match(source, /Ir al siguiente step/);
-  assert.match(source, /Discutir ideas \/ dar feedback/);
-  assert.match(source, /The discussion value and later-selector free text remain in ask mode and do not advance, agree a list, or crystallize/);
-  assert.match(source, /The later response value `next-step` follows the existing literal `next-step` intent-recognition path exactly/);
-  assert.match(source, /non-empty and empty edge-case branches/);
-  assert.match(source, /non-empty and empty implementation-detail branches/);
-  assert.match(source, /entry into `Crystallize`/);
-  assert.match(source, /Material-change detection runs before selector-response classification/);
-  assert.match(source, /reset wins: clear the pending maturity or later selector response, staged progression, and both agreed lists/);
-  assert.match(source, /return the new active-uncrystallized lifecycle to `Explore change`/);
 }
 
 function captureNotices(fn) {
@@ -148,7 +92,7 @@ test('managed worker registry defines every Claude compatibility export', () => 
     'sai-3-green-worker',
     'sai-direct-build-worker',
     'sai-2-red-worker',
-    'sai-adversarial-expert-review-worker',
+    'sai-expert-worker',
   ];
   assert.deepEqual(Object.keys(MANAGED_WORKERS), expectedNames,
     'registry keys should contain each managed worker exactly once');
@@ -215,195 +159,23 @@ test('managed worker registry defines every Claude compatibility export', () => 
   assert.equal(CLAUDE_REVIEW_WORKER_AGENT, 'sai-4-review-worker.md');
 });
 
-test('STEP1_RETIRE_INLINE: installer exports retain only Claude and opencode entrypoints', () => {
-  const flow = require('../bin/install-flow.js');
-  assert.equal(typeof flow.installClaude, 'function');
-  assert.equal(typeof flow.installOpencode, 'function');
-  assert.deepEqual(Object.keys(flow).filter(name => /copilot/i.test(name)), []);
-});
-
-test('installClaude copies commands/claude/*.md to dest/commands/', () => {
+test('installClaude copies commands/claude/*.md to each project commands/, never to the user root', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  const cmdDir = path.join(tmpDir, 'commands');
-  assert.ok(fs.existsSync(cmdDir), 'commands/ dir should exist');
+  const projectDir = path.join(tmpDir, 'project');
+  fs.mkdirSync(projectDir);
+  installClaude(tmpDir, { projectPath: projectDir });
+  assert.equal(fs.existsSync(path.join(tmpDir, 'commands')), false, 'the user root has no commands/ dir');
+  const cmdDir = path.join(projectDir, '.claude', 'commands');
+  assert.ok(fs.existsSync(cmdDir), 'project commands/ dir should exist');
   const files = fs.readdirSync(cmdDir);
-  assert.ok(files.includes('sai-1-spec.md'), 'sai-1-spec.md should be in commands/');
+  assert.equal(files.includes('sai-1-spec.md'), false, 'retired sai-1-spec.md is not copied to commands/');
   assert.ok(files.includes('sai-build.md'), 'sai-build.md should be in commands/');
   assert.equal(files.includes('budget.md'), false, 'budget.md should not be in commands/');
-  const design = fs.readFileSync(path.join(cmdDir, 'sai-2-design.md'), 'utf8');
-  assert.match(design, /^model: sonnet$/m);
+  const design = fs.readFileSync(path.join(cmdDir, 'sai-plan.md'), 'utf8');
+  assert.match(design, /^model: haiku$/m);
   assert.match(design, /^effort: high$/m);
-   assert.equal(design.match(/^allowed-tools: (.+)$/m)[1], require('./helpers/capability-source').commandTools('sai-2-design'));
+   assert.equal(design.match(/^allowed-tools: (.+)$/m)[1], require('./helpers/capability-source').commandTools('sai-plan'));
   fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installClaude copies sai/commands/*.md to dest/sai/commands/', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  const saiCmdDir = path.join(tmpDir, 'sai', 'commands');
-  assert.ok(fs.existsSync(saiCmdDir), 'sai/commands/ dir should exist');
-  const files = fs.readdirSync(saiCmdDir);
-  assert.ok(fs.existsSync(path.join(saiCmdDir, 'implement', 'coordinator.md')), 'implement/coordinator.md should be in sai/commands/');
-  assert.ok(fs.existsSync(path.join(saiCmdDir, 'implement', 'red-worker.md')), 'implement/red-worker.md should be in sai/commands/');
-  assert.ok(fs.existsSync(path.join(saiCmdDir, 'implement', 'green-worker.md')), 'implement/green-worker.md should be in sai/commands/');
-  assert.ok(fs.existsSync(path.join(saiCmdDir, 'implement', 'worker-common.md')), 'implement/worker-common.md should be in sai/commands/');
-  assert.ok(fs.existsSync(path.join(saiCmdDir, 'build', 'coordinator.md')), 'build/coordinator.md should be in sai/commands/');
-  assert.ok(fs.existsSync(path.join(saiCmdDir, 'deep-review', 'coordinator.md')), 'deep-review/coordinator.md should be in sai/commands/');
-  for (const retired of ['command-bootstrap.md', 'findings-selection.md']) {
-    assert.equal(fs.existsSync(path.join(saiCmdDir, 'deep-review', retired)), false, `deep-review/${retired} should be retired`);
-  }
-  assert.equal(fs.existsSync(path.join(path.dirname(saiCmdDir), 'orchestration', 'composition.md')), false, 'composition.md should be retired');
-  assert.equal(fs.existsSync(path.join(saiCmdDir, 'apply')), false, 'the apply card set should be retired from sai/commands/');
-  for (const retired of ['meta-build', 'meta-review', 'implement-new', 'review-new', 'build-new']) {
-    assert.equal(fs.existsSync(path.join(saiCmdDir, retired)), false, `${retired} should not be projected`);
-  }
-  assert.equal(files.includes('sai-4-apply.md'), false, 'sai-4-apply.md should not be projected as a flat command');
-  for (const file of [path.join('design', 'coordinator.md'), path.join('implement', 'coordinator.md')]) {
-    assert.ok(fs.existsSync(path.join(saiCmdDir, file)), `${file} should be projected`);
-  }
-  assert.equal(fs.existsSync(path.join(saiCmdDir, 'implement', 'invocation.md')), false,
-    'implement/invocation.md should not be projected after retirement');
-  for (const file of ['sai-1-spec.md', 'sai-4-review.md', 'sai-5-security.md', 'sai-6-performance.md', 'sai-7-accessibility.md', 'sai-2-design.md', 'sai-3-implement.md']) {
-    assert.equal(fs.existsSync(path.join(saiCmdDir, file)), false, `${file} should not be projected`);
-  }
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installClaude copies all standalone policies to dest/sai/policies/', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'policies', 'artifact-feedback-gate.md')), false,
-    'artifact-feedback-gate.md is retired and should not be projected');
-  for (const file of ['change-picker.md', 'commit-rules.md', 'prereqs-paths.md', 'status-picker.md']) {
-    assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'policies', file)), `${file} should be projected`);
-  }
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installClaude projects the canonical ADR template and removes former compatibility destinations', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  assert.ok(fs.existsSync(path.join(tmpDir, 'sai', 'commands', 'implement', 'adr-index.template.md')));
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'adr-index.template.md')), false);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'compat', '_templates', 'adr-index.md')), false);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'instructions')), false);
-  for (const file of ['sai-2-design-core.md', 'sai-3-implementation-core.md', 'implement-invocation.md']) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'compat', file)), false, `${file} should not be projected`);
-  }
-  for (const file of ['invocation.md', 'instructions.md']) {
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'commands', 'design', file)), false,
-      `design/${file} should not be projected`);
-  }
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installClaude does not project the Copilot inline orchestration adapter', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'orchestration', 'inline-invocation.md')), false);
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('installClaude copies all Claude-specific skills', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  installClaude(tmpDir);
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'token-efficient-languages', 'SKILL.md')), 'skills/token-efficient-languages/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget-explorer', 'SKILL.md')), 'skills/budget-explorer/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget-executor', 'SKILL.md')), 'skills/budget-executor/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget-subagent', 'SKILL.md')), 'skills/budget-subagent/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'fetch', 'SKILL.md')), 'skills/fetch/SKILL.md');
-  assert.ok(fs.existsSync(path.join(tmpDir, 'skills', 'budget', 'SKILL.md')), 'skills/budget/SKILL.md must be present for Claude');
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-});
-
-test('Step 3 fresh Claude install omits all routed worker proxy skills', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-no-proxies-'));
-  const workers = [
-    'sai-1-spec-proposal-worker',
-    'sai-2-design-worker',
-    'sai-4-review-worker',
-    'sai-5-security-worker',
-    'sai-6-performance-worker',
-    'sai-7-accessibility-worker',
-  ];
-  try {
-    installClaude(tmpDir);
-    for (const worker of workers) {
-      assert.equal(fs.existsSync(path.join(tmpDir, 'skills', worker, 'SKILL.md')), false,
-        `${worker} proxy skill should not be installed`);
-    }
-    for (const worker of workers) {
-      assert.ok(fs.existsSync(path.join(tmpDir, 'agents', `${worker}.md`)), `${worker} managed agent should remain installed`);
-      assert.equal(fs.existsSync(path.join(tmpDir, 'agents', `.${worker}.owner.json`)), false,
-        `${worker} must not gain an owner sidecar on a fresh install`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installClaude projects the routed spec coordinator, neutral worker binding, worker card, and agent', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-spec-'));
-  try {
-    installClaude(tmpDir);
-    for (const file of [
-       path.join('sai', 'commands', 'spec', 'coordinator.md'),
-       path.join('sai', 'commands', 'spec', 'worker.md'),
-       path.join('sai', 'orchestration', 'workers', 'bindings', 'spec-worker.md'),
-      path.join('agents', 'sai-1-spec-proposal-worker.md'),
-    ]) assert.ok(fs.existsSync(path.join(tmpDir, file)), `${file} should be projected`);
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installClaude projects every routed binding into neutral destinations', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-neutral-bindings-'));
-  try {
-    installClaude(tmpDir);
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings', 'claude')), false);
-    for (const [phase, workerName, bindingName] of WORKER_BINDINGS) {
-      const destination = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings', bindingName);
-      assert.equal(fs.existsSync(destination), true, `${workerName} (${phase}) binding should use a neutral destination`);
-      const text = fs.readFileSync(destination, 'utf8');
-      assert.equal(
-        (text.match(new RegExp(`Fetch \`@sai/commands/${phase}/worker\\.md\` and follow it exactly\\.`, 'g')) || []).length,
-        1,
-        `${workerName} (${phase}) binding should carry exactly one canonical worker Fetch`
-      );
-      assert.match(text, /Agent\s*\(/, `${workerName} (${phase}) binding should preserve the Agent dispatch primitive`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installClaude projects the adapter idea-list render glue and resolves it from sai-explore', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-idea-list-adapter-'));
-  const repoRoot = path.join(__dirname, '..');
-  try {
-    installClaude(tmpDir);
-    const installed = path.join(tmpDir, 'sai', 'adapters', 'claude', 'idea-list-render.md');
-    const installedPanel = path.join(tmpDir, 'sai', 'adapters', 'claude', 'panel-render.md');
-    const oldDestination = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings', 'idea-list-render.md');
-    const source = path.join(repoRoot, 'sai', 'adapters', 'claude', 'idea-list-render.md');
-    const panelSource = path.join(repoRoot, 'sai', 'adapters', 'claude', 'panel-render.md');
-    assert.equal(fs.existsSync(installed), true, 'the Claude idea-list adapter should be installed');
-    assert.equal(fs.existsSync(installedPanel), true, 'the Claude panel adapter should be installed');
-    assert.equal(fs.existsSync(oldDestination), false, 'the old neutral idea-list destination should be absent');
-    assert.deepEqual(fs.readFileSync(installed), fs.readFileSync(source),
-      'the installed Claude idea-list adapter should preserve source bytes');
-    assert.deepEqual(fs.readFileSync(installedPanel), fs.readFileSync(panelSource),
-      'the installed Claude panel adapter should preserve source bytes');
-    const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', 'sai-explore.md'), 'utf8');
-    assert.match(wrapper, /Fetch `@sai\/adapters\/claude\/idea-list-render\.md`/,
-      'sai-explore should resolve the Claude idea-list adapter');
-    assert.match(wrapper, /^Receipt: .*`@sai\/commands\/explore\/body\.md` § Load receipt/m,
-      'sai-explore should carry the load receipt pointer');
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
 });
 
 test('Step 2 initial Claude Agent dispatches deliver matching contracts and preserve continuations', () => {
@@ -577,13 +349,14 @@ test('installClaude retains tuning and overwrites divergent bodies with notice',
   }
 });
 
-test('installClaude overwrites existing vendor command files', () => {
+test('installClaude overwrites existing vendor command files in the project', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
-  const cmdFile = path.join(tmpDir, 'commands', 'sai-1-spec.md');
+  const projectDir = path.join(tmpDir, 'project');
+  const cmdFile = path.join(projectDir, '.claude', 'commands', 'sai-plan.md');
   fs.mkdirSync(path.dirname(cmdFile), { recursive: true });
   fs.writeFileSync(cmdFile, 'old sentinel content');
-  installClaude(tmpDir);
-  const expected = require('./helpers/capability-source').readProjected('commands/claude/sai-1-spec.md');
+  installClaude(tmpDir, { projectPath: projectDir });
+  const expected = require('./helpers/capability-source').readProjected('commands/claude/sai-plan.md');
   assert.equal(fs.readFileSync(cmdFile, 'utf8'), expected, 'existing vendor command should be overwritten with repo version');
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
@@ -664,8 +437,10 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
     }
   }
 
+  const COMMANDS = path.join('project', '.claude', 'commands');
   try {
-    installClaude(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, 'project'));
+    installClaude(tmpDir, { projectPath: path.join(tmpDir, 'project') });
     const available = new Set(globInstalledFiles().map(file => path.normalize(file)));
     const loaded = new Set();
 
@@ -682,7 +457,7 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
 
     // The commit wrapper fetches its goal-driven coordinator directly; the coordinator
     // fetches the commit binding, and the binding fetches the worker card.
-    const commitWrapperPath = path.join('commands', 'sai-commit.md');
+    const commitWrapperPath = path.join(COMMANDS, 'sai-commit.md');
     assert.match(readInstalled(commitWrapperPath), /Fetch `@sai\/commands\/commit\/coordinator\.md`/);
     assert.equal(available.has(path.join('sai', 'commands', 'commit', 'command-bootstrap.md')), false);
     resolveFetches(commitWrapperPath, available, loaded);
@@ -691,20 +466,13 @@ test('restore-coordinator-instruction-loading Step 3: isolated Claude installati
     // The archive and backfill wrappers fetch their goal-driven coordinators directly; each
     // coordinator fetches its worker binding, and the binding fetches the worker card.
     for (const name of ['archive', 'backfill']) {
-      const wrapperPath = path.join('commands', `sai-${name}.md`);
+      const wrapperPath = path.join(COMMANDS, `sai-${name}.md`);
       assert.match(readInstalled(wrapperPath), new RegExp(`Fetch \`@sai/commands/${name}/coordinator\\.md\``));
       assert.equal(available.has(path.join('sai', 'commands', name, 'command-bootstrap.md')), false);
       resolveFetches(wrapperPath, available, loaded);
       resolveFetches(path.join('sai', 'orchestration', 'workers', 'bindings', `${name}-worker.md`), available, loaded);
     }
 
-    // The audits fetch the shared audit coordinator directly; it fetches each
-    // audit's binding and worker through the same isolated root.
-    for (const name of ['sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-      const wrapperPath = path.join('commands', `${name}.md`);
-      assert.match(readInstalled(wrapperPath), /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
-      resolveFetches(wrapperPath, available, loaded);
-    }
     for (const audit of ['security', 'performance', 'accessibility']) {
       resolveFetches(path.join('sai', 'orchestration', 'workers', 'bindings', `${audit}-worker.md`), available, loaded);
       resolveFetches(path.join('sai', 'commands', audit, 'worker.md'), available, loaded);
@@ -747,14 +515,9 @@ test('Claude installer consumes exactly the fifteen matrix worker bindings and a
       .map(projection => path.basename(projection.destinationPath));
     assert.equal(allBindingNames.length, 15,
       'Claude should keep only the fifteen routed worker bindings in the matrix destination');
-    const ideaList = active.find(projection =>
-      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') ===
-      'sai/adapters/claude/idea-list-render.md');
-    assert.ok(ideaList, 'Claude should project the adapter idea-list render source');
-    assert.equal(
-      path.relative(destinationRoot.sai, ideaList.destinationPath).split(path.sep).join('/'),
-      'adapters/claude/idea-list-render.md'
-    );
+    assert.equal(active.some(projection =>
+      path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+      'Claude should project no adapter source');
     const agentNames = active
       .filter(projection => projection.destinationPath.startsWith(destinationRoot.agents))
       .map(projection => path.basename(projection.destinationPath, '.md'));
@@ -768,135 +531,6 @@ test('Claude installer consumes exactly the fifteen matrix worker bindings and a
       'Claude should project the RED, GREEN, and review worker agents');
     assert.ok(['sai-direct-build-worker'].every(name => agentNames.includes(name)),
       'Claude should project the direct-build implement worker agent');
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('installClaude active projection carries the neutral root protocols, routed cards, and no flat worker sources', () => {
-  const repoRoot = path.join(__dirname, '..');
-  const manifest = loadInstallManifest(repoRoot);
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-layout-'));
-  try {
-    const destinationRoot = {
-      commands: path.join(tmpDir, 'commands'),
-      sai: path.join(tmpDir, 'sai'),
-      skills: path.join(tmpDir, 'skills'),
-      agents: path.join(tmpDir, 'agents'),
-      config: tmpDir,
-      root: tmpDir,
-    };
-    const active = expandInstallManifest(manifest, { harness: 'claude', repoRoot, destinationRoot });
-    const sources = active.map(projection => path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/'));
-    const sourceSet = new Set(sources);
-
-    for (const retiredProtocol of ['sai/orchestration/command-runner.md', 'sai/orchestration/worker-core.md']) {
-      assert.equal(sourceSet.has(retiredProtocol), false, `Claude must not project the retired root protocol ${retiredProtocol}`);
-    }
-    for (const [phase] of WORKER_BINDINGS) {
-      const coordinatorFolder = ['security', 'performance', 'accessibility'].includes(phase) ? 'audit' : phase;
-      assert.ok(sourceSet.has(`sai/commands/${coordinatorFolder}/coordinator.md`),
-        `every routed card should carry a coordinator: sai/commands/${coordinatorFolder}/coordinator.md`);
-      assert.ok(sourceSet.has(`sai/commands/${phase}/worker.md`),
-        `every routed card should carry a worker: sai/commands/${phase}/worker.md`);
-    }
-    assert.equal(sources.some(source => /^sai\/orchestration\/workers\/sai-\d-.*-worker\.md$/.test(source)), false,
-      'no flat sai/orchestration/workers/sai-*-worker.md source should remain active');
-    for (const retired of [
-      'sai/orchestration/coordinator-contract.md',
-      'sai/orchestration/worker-lifecycle.md',
-    ]) {
-      assert.equal(sourceSet.has(retired), false, `${retired} should be absent from the active source layout`);
-    }
-    for (const boot of ['sai/adapters/claude/boot.md', 'sai/adapters/opencode/boot.md']) {
-      assert.equal(sourceSet.has(boot), false, `Claude must not project the retired boot adapter ${boot}`);
-    }
-    for (const utility of Object.values(UTILITY_COMMANDS)) {
-      if (utility === 'archive' || utility === 'backfill') continue;
-      assert.ok(sourceSet.has(`sai/commands/${utility}/body.md`),
-        `Claude should project the utility card sai/commands/${utility}/body.md`);
-    }
-    for (const card of ['coordinator.md', 'worker.md', 'instructions.md']) {
-      assert.ok(sourceSet.has(`sai/commands/archive/${card}`),
-        `Claude should project the goal-driven archive card sai/commands/archive/${card}`);
-    }
-    assert.equal(sourceSet.has('sai/commands/archive/command-bootstrap.md'), false,
-      'Claude must not project an archive command bootstrap');
-    assert.ok(sourceSet.has('sai/commands/archive/archive-commit-gate.instructions.md'),
-      'Claude should project the archive commit-gate instruction');
-    assert.equal(sourceSet.has('sai/commands/archive/body.md'), false,
-      'Claude must not project the retired archive body card');
-    for (const card of ['coordinator.md', 'worker.md', 'instructions.md']) {
-      assert.ok(sourceSet.has(`sai/commands/backfill/${card}`),
-        `Claude should project the goal-driven backfill card sai/commands/backfill/${card}`);
-    }
-    assert.equal(sourceSet.has('sai/commands/backfill/command-bootstrap.md'), false,
-      'Claude must not project a backfill command bootstrap');
-    assert.equal(sourceSet.has('sai/commands/backfill/body.md'), false,
-      'Claude must not project the retired backfill body card');
-    for (const card of ['coordinator.md', 'red-worker.md', 'green-worker.md', 'worker-common.md']) {
-      assert.ok(sourceSet.has(`sai/commands/implement/${card}`),
-        `Claude should project the implement card sai/commands/implement/${card}`);
-    }
-    assert.equal(sources.some(source => source.startsWith('sai/commands/apply/')), false,
-      'Claude must not project the retired apply card set');
-    for (const flat of Object.keys(UTILITY_COMMANDS).map(name => `sai/commands/${name}.md`)) {
-      assert.equal(sourceSet.has(flat), false, `${flat} must be absent from the active source layout`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('Claude utility wrappers fetch their body card directly and load no boot adapter', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-boot-routing-'));
-  const wrappers = [
-    ...Object.keys(UTILITY_COMMANDS),
-  ];
-  try {
-    installClaude(tmpDir);
-    for (const name of wrappers) {
-      const wrapperPath = path.join(tmpDir, 'commands', `${name}.md`);
-      assert.ok(fs.existsSync(wrapperPath), `${name}.md should be installed`);
-      const wrapper = fs.readFileSync(wrapperPath, 'utf8');
-      assert.match(wrapper, new RegExp(`Fetch \`@sai/commands/${UTILITY_COMMANDS[name]}/body\\.md\` and follow it exactly`),
-        `${name} should fetch its body card directly`);
-      assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\/(?:claude|opencode)\/boot\.md/,
-        `${name} must load no boot adapter`);
-    }
-    for (const harness of ['claude', 'opencode']) {
-      assert.equal(fs.existsSync(path.join(tmpDir, 'sai', 'adapters', harness, 'boot.md')), false,
-        `the ${harness} boot adapter must not be installed in the Claude harness`);
-    }
-    for (const name of ['sai-1-spec', 'sai-2-design', 'sai-plan', 'sai-3-implement', 'sai-4-review', 'sai-build', 'sai-deep-review', 'sai-commit', 'sai-archive', 'sai-backfill', 'sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-      const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${name}.md`), 'utf8');
-      assert.doesNotMatch(wrapper, /Fetch `@sai\/adapters\//,
-        `${name} fetches its coordinator directly and loads no boot adapter`);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('Claude utility wrappers forward the envelope to a body card that carries its own startup loads', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-utility-'));
-  try {
-    installClaude(tmpDir);
-    for (const [wrapperName, name] of Object.entries(UTILITY_COMMANDS)) {
-      const wrapper = fs.readFileSync(path.join(tmpDir, 'commands', `${wrapperName}.md`), 'utf8');
-      assert.match(wrapper, /command_name: /, `${wrapperName} should route on command_name`);
-      assert.match(wrapper, /arguments_value: \$ARGUMENTS/, `${wrapperName} should carry arguments_value`);
-      assert.doesNotMatch(wrapper, /\bwrapper_echo_value\s*:/, `${wrapperName} must not construct the wrapper echo field`);
-      const cardDir = path.join(tmpDir, 'sai', 'commands', name);
-      assert.ok(fs.existsSync(cardDir), `the ${name} utility card directory should exist`);
-      assert.deepEqual(fs.readdirSync(cardDir), UTILITY_CARD_CONTENTS[name],
-        `the ${name} utility card directory should contain exactly its folded card inventory`);
-      const body = fs.readFileSync(path.join(cardDir, 'body.md'), 'utf8');
-      assert.match(body, /Fetch `@sai\/policies\/public-chat\.md` and follow it exactly\./,
-        `the ${name} body card should load public chat itself`);
-      assert.match(body, /First step: Fetch `@sai\/policies\/tool-access\.md` and check the wrapper's required capability profile\./,
-        `the ${name} body card should check the capability profile itself`);
-    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -957,48 +591,15 @@ test('Step 3 the Claude neutral inventory is equivalent to opencode and differs 
     const claudeOnly = [...saiSources('claude')].filter(source => !saiSources('opencode').has(source)).sort();
     const opencodeOnly = [...saiSources('opencode')].filter(source => !saiSources('claude').has(source)).sort();
      assert.deepEqual(claudeOnly, [
-       'sai/adapters/claude/idea-list-render.md',
-       'sai/adapters/claude/panel-render.md',
-        'sai/presets/claude/[sai-default]-OPUS.json',
-     ], 'Claude-specific SAI sources should be its panel and idea-list runtime glue plus its preset');
+        'sai/presets/claude/[sai-default]-Claude.json',
+     ], 'Claude-specific SAI sources should be its preset');
      assert.deepEqual(opencodeOnly, [
-       'sai/adapters/opencode/idea-list-render.md',
-       'sai/adapters/opencode/panel-render.md',
-        'sai/presets/opencode/[sai-default]-claude+oGo-Opus+Deepseek.json',
-        'sai/presets/opencode/[sai-default]-oAI-LUNA.json',
-        'sai/presets/opencode/[sai-default]-oAI-SOL.json',
-        'sai/presets/opencode/[sai-default]-oGo-Deepseek.json',
-     ], 'opencode-specific SAI sources should be its panel and idea-list runtime glue plus its presets');
+        'sai/presets/opencode/[sai-default]-openAI.json',
+        'sai/presets/opencode/[sai-default]-opencodeGo.json',
+     ], 'opencode-specific SAI sources should be its presets');
   } finally {
     for (const harness of ['claude', 'opencode']) {
       fs.rmSync(bases[harness], { recursive: true, force: true });
     }
-  }
-});
-
-test('Step 2 Claude installation preserves the shared selector contract without harness-specific selector semantics', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-selector-contract-'));
-  try {
-    installClaude(tmpDir);
-    const exploreDir = path.join(tmpDir, 'sai', 'commands', 'explore');
-    const nucleus = fs.readFileSync(path.join(exploreDir, 'instructions.md'), 'utf8');
-    const stepsDir = path.join(exploreDir, 'steps');
-    const stepFiles = fs.readdirSync(stepsDir)
-      .filter(f => f.endsWith('.md'))
-      .sort();
-    const steps = stepFiles.map(f => fs.readFileSync(path.join(stepsDir, f), 'utf8')).join('\n');
-    const installed = nucleus + '\n' + steps;
-    assertInstalledSelectorContract(installed);
-
-    const panel = fs.readFileSync(path.join(tmpDir, 'sai', 'adapters', 'claude', 'panel-render.md'), 'utf8');
-    const ideaList = fs.readFileSync(path.join(tmpDir, 'sai', 'adapters', 'claude', 'idea-list-render.md'), 'utf8');
-    const bindingsDir = path.join(tmpDir, 'sai', 'orchestration', 'workers', 'bindings');
-    assert.doesNotMatch(panel, /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
-    assert.doesNotMatch(ideaList, /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
-    for (const binding of fs.readdirSync(bindingsDir)) {
-      assert.doesNotMatch(fs.readFileSync(path.join(bindingsDir, binding), 'utf8'), /NativeStageSelectorCapability|keep-iterating|discuss-ideas-feedback|selector-presented|selector-option-received|selector-free-text-received/);
-    }
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

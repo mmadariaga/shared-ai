@@ -83,12 +83,21 @@ async function select(request, io = { run }) {
     return projectSettings.report(pending(error.reason || 'retrieval-failed', error.message), { warnings: report.warnings });
   }
 }
+/** The production request parse shared by the CLI and the help-example test. */
+function parseRequest(text) {
+  return JSON.parse(text);
+}
+
 const USAGE = {
   subcommands: {
     select: {
       usage: ['node sai/tools/from-next-backlog-item.js select --input-file <path>'],
-      notes: ['The selection JSON is the input file (stdin is also accepted); the JSON result is printed on stdout.'],
+      notes: ['The selection JSON is the input file (stdin is also accepted); the JSON result is printed on stdout. Send {"cancel": true} to stop without reading a provider.'],
       examples: ['node sai/tools/from-next-backlog-item.js select --input-file selection.json'],
+      content: [{
+        invocation: 'node sai/tools/from-next-backlog-item.js select --input-file selection.json',
+        text: JSON.stringify({ provider: 'github', owner: 'example-owner', owner_kind: 'organization', project: 42 }, null, 2),
+      }],
       flags: { '--input-file': { once: true } },
     },
   },
@@ -96,8 +105,8 @@ const USAGE = {
 
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples }
-      : { ...pending('usage', info.cause), usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { ...pending('usage', info.cause), usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   let argv = rawArgv;
@@ -108,10 +117,10 @@ async function main(rawArgv) {
     return 2;
   }
   let result;
-  try { result = await select(JSON.parse(readInput(inputFile))); }
+  try { result = await select(parseRequest(readInput(inputFile))); }
   catch (error) { result = pending('invalid-request', error.message); }
   process.stdout.write(JSON.stringify(result) + '\n');
   return ['selected', 'candidates', 'empty', 'cancelled'].includes(result.status) ? 0 : 1;
 }
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { select, main, USAGE };
+module.exports = { select, parseRequest, main, USAGE };

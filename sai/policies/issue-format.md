@@ -1,5 +1,7 @@
 # Backlog issue format
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Use this provider-neutral reference when drafting a title and description for
 `to-backlog` that has no stored change document to publish; `/sai-explore` reads
 the same format to recognize an issue and its Maturity. A backlog item records the current agreement boundary, not a
@@ -12,6 +14,8 @@ stored as one file that `sai/tools/change-document.js` parses, validates, hashes
 and verifies (§ Change document). One format records the agreement, so publishing
 it copies the document as it is and re-importing it loses no field. The
 `Ready to Propose` block and its tool are retired and never read.
+
+Fetch? `@sai/policies/stage-machine-documents.md` before the registration and export calls of § Change document (Transport).
 
 ## Agreement and update boundary
 
@@ -173,7 +177,7 @@ Before the document is written, check that every discussed-and-excluded topic wh
 detail goes beyond its non-goal has that detail here, and that every Scope or
 Non-goals line constrains the change. In a slice set each document carries only its
 own slice's notes. Omit when empty. Consumers read it as context: no requirement or
-scope derives from it, and `/sai-1-spec` and backfill copy it verbatim (no
+scope derives from it, and the spec segment and backfill copy it verbatim (no
 rewriting, summarizing, translating, or merging) into the `## Request Additional
 Notes` section of `proposal.md`.
 
@@ -216,16 +220,29 @@ stays directly after Maturity, ahead of this section.
   depends on itself and lists a dependency once. A slice set is validated as a whole
   before storage, display, amendment, or publication, and the tool returns a stable
   blocker-first order; a contradiction that needs an agreement change goes to the
-  user, and an agreed edge is never invented or deleted to pass validation.
+  user, and an agreed edge is never invented or deleted to pass validation. The one
+  exception: a dependency whose issue is closed is removed from `Depends on:` before
+  registration, and `None` is written when none remains; each removal is reported to
+  the user. A dependency whose issue is open or unreadable stays, with its reason.
 - `Specs:` — optional; `none — <reason>` declares that the change has no
   spec-level behavior (a pure refactor, tooling, or documentation change), with a
   reason after the dash. The crystallization agrees it with the user and no worker
-  decides it. Every phase then honors it: `/sai-1-spec` writes only `proposal.md`
-  and sets `skip_specs: true` in `.openspec.yaml`, `/sai-2-design` and
-  `/sai-3-implement` work from the proposal, `/sai-status` shows the specs as
+  decides it. Every phase then honors it: the spec segment writes only `proposal.md`
+  and sets `skip_specs: true` in `.openspec.yaml`, the design and
+  implement segments work from the proposal, `/sai-status` shows the specs as
   `skipped`, `/sai-archive` syncs no delta, and Direct Build backfills no spec. A
   document without the line keeps the rule that every phase requires at least one
   non-empty spec file, and files already under `specs/` win over the line.
+- `Creates:` — optional; the backticked references the change adds, comma-separated,
+  such as `` `src/banner.js`, `BannerView` ``. The crystallization records each
+  reference that the reference precheck reports missing and that the change creates,
+  as agreed with the user. `issue-precheck.js` skips every declared reference, so
+  `/sai-plan` imports the published issue: a declared path also covers its
+  `path:line` references, its `./` form, and its bare filename, and a declared
+  symbol covers its dotted members. A declared reference is skipped even after it
+  comes to exist, so the precheck reports no drift for it. An absent line declares
+  nothing; a line with an item that is not backticked fails the check
+  (`INVALID_CREATES`) and declares nothing.
 - `Explore origin:` — optional; `<harness> <sessionID>[, <harness> <sessionID>…]`
   with harness `opencode` (`ses_…`) or `claude` (a session UUID); an entry without
   a harness inherits the previous entry's, so the first entry always names its own.
@@ -243,8 +260,8 @@ stays directly after Maturity, ahead of this section.
   under `.openspec.yaml`'s `backlog_origin`, and the implementation coordinators
   verify the selected child and parent independently before assignment. A document
   cannot name the URL of its own publication, so a published change document that is
-  imported again takes the imported URL as `Backlog origin:` when it has none, and
-  keeps a different existing value with a warning
+  imported again takes the imported URL as `Backlog origin:`; a different value in
+  its text is quoted data, named in a warning only
   (`@sai/policies/issue-origin-preservation.md`).
 
 An unknown key, a repeated key, or a value of an invalid form makes the document
@@ -300,8 +317,14 @@ With Maturity at `Ready to propose`, an absent Edge cases or Implementation note
 section means the set was agreed empty. In a slice set each document also carries
 at least one `I#` in Implementation notes, and `check-set` verifies the set: unique
 change names, every out-of-scope `I#` in scope of one document, and dependencies
-that exist and form no cycle. The validator checks completeness, never
-contradictions inside the prose; the agreement and update boundary above handles
+that exist and form no cycle. Before that check, `check-set` reads the issue state
+of each dependency outside the set through the provider adapter (a name inside the
+set is never read), removes each `closed` one (closed as completed), and rewrites that
+document's file with the new `Depends on:` value. It returns each removal in `removed` and each
+kept dependency, `open`, `closed-undelivered` (closed as not planned or as a duplicate), or
+`unknown`, with its reason in `dependencies`. Report
+both to the user, and send and display the rewritten file. The validator checks
+completeness, never contradictions inside the prose; the agreement and update boundary above handles
 those.
 
 **Hygiene.** A document never asks for planning artifacts, a mutating git command,
@@ -341,7 +364,7 @@ changes nothing, and `compare --stored-file <path> --document-file <path>` repor
   or a `Ready to Propose` block, is rejected (`RETIRED_FORMAT`), never converted.
   Close the directory with `node <transfer-path> close --note "close the document directory" --dir <dir>` once the registration or
   amendment is recorded.
-- **Dispatching.** Plan - Unattended and Direct Build - Unattended dispatch a document
+- **Dispatching.** The Direct build route dispatches a document
   only from the `sai-state` store. Run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export
   --harness <claude|opencode>` and send the returned `document_file` and `hash`
   together as `--document-file <absolute path>` and `--document-hash <sha256>`
@@ -354,7 +377,7 @@ changes nothing, and `compare --stored-file <path> --document-file <path>` repor
   Export anew after every amendment and before every fresh dispatch or replacement,
   and carry the new file and its hash as one reference: a previous file is never
   paired with a new hash. Retain transfer directories while any continuation or
-  recovery may need them. The Manual route has no store and no hash.
+  recovery may need them. The Plan hand-off dispatches nothing and carries no hash.
 - **Publishing.** The title line of the document is the issue title and the rest is
   the description, with nothing rewritten: `split --document-file <path>` prints that
   pair, and `to-backlog` takes a document by its verified file reference. Each child

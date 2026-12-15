@@ -46,7 +46,7 @@ Each materialized worker agent SHALL preserve its harness-specific frontmatter i
 
 ### Requirement: Projection lifecycle integrity covers matrix replacement and retirements
 
-The manifest and expansion layer SHALL represent the parameterized templates as deterministic managed projections whose materialized bytes remain available to install, doctor, and uninstall. The change SHALL retire every removed per-phase binding and managed-agent source destination with a complete `managedHashes` record in the same manifest revision, including the former auto-fast implementer and hands projections, while preserving existing retirement records and excluding unrelated `idea-list-render` and support-agent projections from retirement. The retired `sai/commands/apply/body.md` utility-card destination SHALL be covered by the same retirement machinery.
+The manifest and expansion layer SHALL represent the parameterized templates as deterministic managed projections whose materialized bytes remain available to install, doctor, and uninstall. The change SHALL retire every removed per-phase binding and managed-agent source destination with a complete `managedHashes` record in the same manifest revision, including the former auto-fast implementer and hands projections, while preserving existing retirement records. The removed `idea-list-render` and `panel-render` adapters and their support-agent projections SHALL be retired through the same machinery. The retired `sai/commands/apply/body.md` utility-card destination SHALL be covered by the same retirement machinery.
 
 #### Scenario: Re-projection removes obsolete managed files safely
 

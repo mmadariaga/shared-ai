@@ -14,7 +14,7 @@
       "worker-design": { "extends": "worker-write", "codegraph": false, "delegate": ["explorer", "budget"] },
       "worker-backfill": { "extends": "worker-write", "delegate": ["explorer"] },
       "worker-expert": { "extends": "worker-write" },
-      "coordinator": { "extends": "boot", "search": true, "write": "temp", "question": true, "panel": true, "message": true, "shell": ["node {sai}/tools/worker-report-validator.js *", "node {sai}/tools/transfer.js open *", "node {sai}/tools/transfer.js accept *", "node {sai}/tools/transfer.js receive *", "node {sai}/tools/transfer.js status *", "node {sai}/tools/transfer.js watch *", "node {sai}/tools/opencode-dispatch.js *", "node {sai}/tools/claude-dispatch.js *", "node {sai}/tools/no-commit-guard.js *", "node {sai}/bin/sai-state.js *", "git reset *", "node {skills}/sai-cache-warmer/wait.js *"] },
+      "coordinator": { "extends": "boot", "search": true, "write": "temp", "question": true, "message": true, "shell": ["node {sai}/tools/worker-report-validator.js *", "node {sai}/tools/transfer.js open *", "node {sai}/tools/transfer.js accept *", "node {sai}/tools/transfer.js receive *", "node {sai}/tools/transfer.js status *", "node {sai}/tools/transfer.js watch *", "node {sai}/tools/opencode-dispatch.js *", "node {sai}/tools/claude-dispatch.js *", "node {sai}/tools/no-commit-guard.js *", "node {sai}/bin/sai-state.js *", "git reset *", "node {skills}/sai-cache-warmer/wait.js *"] },
       "audit-command": { "extends": "coordinator", "write": true, "shell": ["*"], "skills": ["safe-operations", "fetch"] },
       "security-command": { "extends": "audit-command", "delegate": ["sai-5-security-worker"] },
       "performance-command": { "extends": "audit-command", "delegate": ["sai-6-performance-worker"] },
@@ -22,21 +22,21 @@
       "implement-command": { "extends": "coordinator", "write": true, "shell": ["*"], "skills": ["safe-operations", "fetch"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker"] },
       "spec-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker"] },
       "design-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-2-design-worker", "sai-2-red-worker"] },
-      "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-adversarial-expert-review-worker"] },
+      "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations", "new-change-branch"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-expert-worker"] },
       "review-command": { "extends": "implement-command", "delegate": ["sai-4-review-worker"] },
-      "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-adversarial-expert-review-worker"] },
-      "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker"] },
+      "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-expert-worker"] },
+      "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker", "sai-expert-worker"] },
       "mutation-coordinator": { "extends": "coordinator", "write": true, "shell": ["*"] },
       "commit-command": { "extends": "mutation-coordinator", "write": "temp", "skills": ["safe-operations", "fetch"], "delegate": ["sai-commit-worker"] },
       "archive-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-archive-worker", "sai-backfill-worker"] },
       "backfill-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["sai-backfill-worker"] },
       "merge-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "delegate": ["sai-merge-worker"] },
-      "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-adversarial-expert-review-worker"] },
-      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-adversarial-expert-review-worker"] },
-      "utility-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*"], "question": true },
-      "status-command": { "extends": "boot", "search": true, "question": true, "shell": ["openspec *", "node {sai}/tools/status.js *", "node {sai}/tools/change-picker.js *"] },
+      "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/transfer.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
+      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
+      "utility-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*"], "question": true, "stopTask": true, "delegate": ["budget"] },
+      "status-command": { "extends": "boot", "search": true, "question": true, "shell": ["openspec *", "node {sai}/tools/status.js *", "node {sai}/tools/change-picker.js *", "node {sai}/tools/project-settings.js *"] },
       "worktree-command": { "extends": "boot", "search": true, "question": true, "shell": ["*"] },
-      "retrospective-command": { "extends": "boot", "search": true, "question": true, "shell": ["node {sai}/tools/retrospective.js *"] },
+      "retrospective-command": { "extends": "boot", "search": true, "question": true, "shell": ["node {sai}/tools/retrospective.js *", "node {sai}/tools/project-settings.js *"] },
       "to-backlog-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["to-backlog", "safe-operations", "fetch"], "shell": ["*"] },
       "from-backlog-command": { "extends": "boot", "search": true, "write": "temp", "question": true, "skills": ["from-backlog", "fetch"], "shell": ["node {sai}/tools/from-backlog.js *", "node {sai}/tools/transfer.js open *"] },
       "from-next-backlog-item-command": { "extends": "from-backlog-command", "skills": ["from-next-backlog-item", "from-backlog", "fetch"], "shell": ["node {sai}/tools/from-next-backlog-item.js select", "node {sai}/tools/from-next-backlog-item.js select *", "node {sai}/tools/from-backlog.js *", "node {sai}/tools/transfer.js open *"] },
@@ -59,14 +59,12 @@
         "sai-commit-worker": "worker-read", "sai-archive-worker": "worker-read",
         "sai-backfill-worker": "worker-backfill", "sai-merge-worker": "worker-write",
         "sai-direct-build-worker": "worker-write",
-        "sai-adversarial-expert-review-worker": "worker-expert",
+        "sai-expert-worker": "worker-expert",
         "sai-3-red-worker": "worker-execution", "sai-3-green-worker": "worker-execution",
         "sai-4-review-worker": "worker-research"
       },
       "commands": {
-        "sai-1-spec": "spec-command", "sai-2-design": "design-command", "sai-plan": "plan-command", "sai-3-implement": "implement-command",
-        "sai-4-review": "review-command", "sai-build": "build-command", "sai-deep-review": "deep-review-command",
-        "sai-5-security": "security-command", "sai-6-performance": "performance-command", "sai-7-accessibility": "accessibility-command",
+        "sai-plan": "plan-command", "sai-build": "build-command", "sai-deep-review": "deep-review-command",
         "sai-commit": "commit-command", "sai-archive": "archive-command",
         "sai-backfill": "backfill-command", "sai-merge": "merge-command", "sai-direct-build": "direct-build-command",
         "sai-explore": "explore-command", "sai-retire-docs": "utility-write",
@@ -121,12 +119,12 @@
         "bindingStem": "spec",
         "claudeAgent": {
           "agentName": "sai-1-spec-proposal-worker",
-          "description": "Spec-proposal worker for /sai-1-spec, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
-          "model": "sonnet",
+          "description": "Spec-proposal worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
+          "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Spec-proposal worker for /sai-1-spec, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
+          "description": "Spec-proposal worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -138,12 +136,12 @@
         "bindingStem": "design",
         "claudeAgent": {
           "agentName": "sai-2-design-worker",
-          "description": "Design worker for /sai-2-design, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
-          "model": "sonnet",
+          "description": "Design worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
+          "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Design worker for /sai-2-design, /sai-plan, and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
+          "description": "Design worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -155,12 +153,12 @@
         "bindingStem": "security",
         "claudeAgent": {
           "agentName": "sai-5-security-worker",
-          "description": "Security-audit worker for /sai-5-security and /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
-          "model": "opus",
-          "effort": "medium"
+          "description": "Security-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
+          "model": "haiku",
+          "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Security-audit worker for /sai-5-security and /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
+          "description": "Security-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes security.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -172,12 +170,12 @@
         "bindingStem": "performance",
         "claudeAgent": {
           "agentName": "sai-6-performance-worker",
-          "description": "Performance-audit worker for /sai-6-performance and /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
-          "model": "opus",
-          "effort": "medium"
+          "description": "Performance-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
+          "model": "haiku",
+          "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Performance-audit worker for /sai-6-performance and /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
+          "description": "Performance-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes performance.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -189,12 +187,12 @@
         "bindingStem": "accessibility",
         "claudeAgent": {
           "agentName": "sai-7-accessibility-worker",
-          "description": "Accessibility-audit worker for /sai-7-accessibility and /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
-          "model": "opus",
-          "effort": "medium"
+          "description": "Accessibility-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
+          "model": "haiku",
+          "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Accessibility-audit worker for /sai-7-accessibility and /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
+          "description": "Accessibility-audit worker for /sai-deep-review, dispatched only by their coordinators. Writes accessibility.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -241,8 +239,8 @@
         "claudeAgent": {
           "agentName": "sai-backfill-worker",
           "description": "Backfill worker for /sai-backfill, /sai-archive, and /sai-explore, dispatched only by their coordinators. Interviews and drafts proposal and spec content from a diff and, under Direct Build, writes the authorized drafts.",
-          "model": "opus",
-          "effort": "medium"
+          "model": "haiku",
+          "effort": "high"
         },
         "opencodeAgent": {
           "description": "Backfill worker for /sai-backfill, /sai-archive, and /sai-explore, dispatched only by their coordinators. Interviews and drafts proposal and spec content from a diff and, under Direct Build, writes the authorized drafts.",
@@ -258,8 +256,8 @@
         "claudeAgent": {
           "agentName": "sai-merge-worker",
           "description": "Merge worker for /sai-merge, dispatched only by its coordinator. Decides conflicts by commit intent, writes resolution content, proposes test corrections, and plans ADR/DDR renumbering.",
-          "model": "opus",
-          "effort": "medium"
+          "model": "haiku",
+          "effort": "high"
         },
         "opencodeAgent": {
           "description": "Merge worker for /sai-merge, dispatched only by its coordinator. Decides conflicts by commit intent, writes resolution content, proposes test corrections, and plans ADR/DDR renumbering.",
@@ -276,7 +274,7 @@
         "claudeAgent": {
           "agentName": "sai-direct-build-worker",
           "description": "Direct Build implementer for /sai-explore, dispatched only by its coordinator. Implements a change straight from its change document.",
-          "model": "sonnet",
+          "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
@@ -293,12 +291,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-3-red-worker",
-          "description": "RED worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
+          "description": "RED worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
           "model": "haiku",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "RED worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
+          "description": "RED worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's failing tests and interface stubs.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -311,12 +309,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-3-green-worker",
-          "description": "GREEN worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
+          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
           "model": "haiku",
-          "effort": "xhigh"
+          "effort": "high"
         },
         "opencodeAgent": {
-          "description": "GREEN worker for /sai-3-implement, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
+          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -328,13 +326,13 @@
         "bindingStem": "review",
         "claudeAgent": {
           "agentName": "sai-4-review-worker",
-          "description": "Review worker for /sai-4-review, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
-          "model": "opus",
-          "effort": "medium"
+          "description": "Review worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
+          "model": "haiku",
+          "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Review worker for /sai-4-review, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
-          "model": "opencode-go/gpt-5.6-luna",
+          "description": "Review worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Reviews the change's diff in a fresh worker and writes review.md without fixing anything.",
+          "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
       },
@@ -346,33 +344,33 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-2-red-worker",
-          "description": "Plan RED worker for /sai-2-design and /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
-          "model": "sonnet",
+          "description": "Plan RED worker for /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
+          "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Plan RED worker for /sai-2-design and /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
+          "description": "Plan RED worker for /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
       },
       {
-        "phase": "expert-review",
-        "workerName": "sai-adversarial-expert-review-worker",
-        "workerContract": "sai/commands/adversarial-expert-review/worker.md",
-        "bindingStem": "adversarial-expert-review",
+        "phase": "expert",
+        "workerName": "sai-expert-worker",
+        "workerContract": "sai/commands/expert/worker.md",
+        "bindingStem": "expert",
         "tier": "expert",
         "selfContained": true,
         "dispatchPrompt": "Return event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n```yaml\nevent: ready\nchanged_files: []\n```",
         "claudeAgent": {
-          "agentName": "sai-adversarial-expert-review-worker",
-          "description": "Adversarial expert review worker for /sai-explore, /sai-plan, and /sai-build, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
+          "agentName": "sai-expert-worker",
+          "description": "Expert worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Takes ownership of finishing the product from the draft written by the other workers, correcting the defects it finds.",
           "model": "opus",
-          "effort": "high"
+          "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "Adversarial expert review worker for /sai-explore, /sai-plan, and /sai-build, dispatched only by their coordinators. Reviews a product against its approved scope and corrects the defects it finds.",
-          "model": "opencode-go/gpt-5.6-luna",
+          "description": "Expert worker for /sai-explore, /sai-plan, /sai-build, and /sai-deep-review, dispatched only by their coordinators. Takes ownership of finishing the product from the draft written by the other workers, correcting the defects it finds.",
+          "model": "opencode-go/glm-5.3",
           "variant": "max"
         }
       }
@@ -389,6 +387,7 @@
       "harnesses": [
         "claude"
       ],
+      "scope": "project",
       "strategy": "customizable-copy",
       "recursive": true,
       "include": [
@@ -537,66 +536,6 @@
       "include": [
         "__moved__.md"
       ],
-      "ownership": "managed",
-      "drift": "content"
-    },
-    {
-      "id": "claude-idea-list-render-adapter",
-      "source": "sai/adapters/claude/idea-list-render.md",
-      "destination": {
-        "class": "sai",
-        "path": "adapters/claude/idea-list-render.md"
-      },
-      "harnesses": [
-        "claude"
-      ],
-      "strategy": "copy",
-      "recursive": false,
-      "ownership": "managed",
-      "drift": "content"
-    },
-    {
-      "id": "opencode-idea-list-render-adapter",
-      "source": "sai/adapters/opencode/idea-list-render.md",
-      "destination": {
-        "class": "sai",
-        "path": "adapters/opencode/idea-list-render.md"
-      },
-      "harnesses": [
-        "opencode"
-      ],
-      "strategy": "copy",
-      "recursive": false,
-      "ownership": "managed",
-      "drift": "content"
-    },
-    {
-      "id": "claude-panel-render-adapter",
-      "source": "sai/adapters/claude/panel-render.md",
-      "destination": {
-        "class": "sai",
-        "path": "adapters/claude/panel-render.md"
-      },
-      "harnesses": [
-        "claude"
-      ],
-      "strategy": "copy",
-      "recursive": false,
-      "ownership": "managed",
-      "drift": "content"
-    },
-    {
-      "id": "opencode-panel-render-adapter",
-      "source": "sai/adapters/opencode/panel-render.md",
-      "destination": {
-        "class": "sai",
-        "path": "adapters/opencode/panel-render.md"
-      },
-      "harnesses": [
-        "opencode"
-      ],
-      "strategy": "copy",
-      "recursive": false,
       "ownership": "managed",
       "drift": "content"
     },
@@ -1310,11 +1249,11 @@
       }
     },
     {
-      "id": "claude-sai-adversarial-expert-review-worker",
+      "id": "claude-sai-expert-worker",
       "source": "agents/claude/worker-template.md",
       "destination": {
         "class": "agents",
-        "path": "sai-adversarial-expert-review-worker.md"
+        "path": "sai-expert-worker.md"
       },
       "harnesses": [
         "claude"
@@ -1325,15 +1264,15 @@
       "drift": "content",
       "matrix": {
         "kind": "agent",
-        "phase": "expert-review"
+        "phase": "expert"
       }
     },
     {
-      "id": "opencode-sai-adversarial-expert-review-worker",
+      "id": "opencode-sai-expert-worker",
       "source": "agents/opencode/worker-template.md",
       "destination": {
         "class": "agents",
-        "path": "sai-adversarial-expert-review-worker.md"
+        "path": "sai-expert-worker.md"
       },
       "harnesses": [
         "opencode"
@@ -1344,7 +1283,7 @@
       "drift": "content",
       "matrix": {
         "kind": "agent",
-        "phase": "expert-review"
+        "phase": "expert"
       }
     },
     {
@@ -1462,11 +1401,40 @@
     }
   ],
   "retirements": [
-    { "id": "retired-opencode-generic-explore", "destination": { "class": "agents", "path": "explore.md" }, "harnesses": ["opencode"], "managedHashes": ["18c22eb912104ada74ebbfb647a27fc6575bfb04896f70aec96bbf6111230900", "446538e6e76711cc27224674e3a6dc584323281d87a34532e93f54e1ff7d7470", "47b9eb0e4e0920854fc563cc9ac91e6031979caec444a546262d93ddc509e7ab", "5c08800da10400a730c032941d1304cec433c22fbb1af1b92d9504d9d042ef44", "74468d66d026e9786139cd06a93724dd769ecd9b413e07bc76b2dd91f08b6289", "cff6ae5df40365be520f9c096689c9a8577ec1767af8f07f19626672e9b8b971", "d265386a2c64c1f89186caba06e659b2fc9c2be460f2646bf23a44e79d5d12c4", "efab8d8f9728e9b4b67d7e34b7f42f9e7310a056bc2e37d60e7850f807e794a8", "efbd0c0bd36a68e79e9138e9b123106cb8732c8c04333fc73243099d7229be8b"], "managedBodyHashes": ["20c2b6384e1711e86fc5a1e72d342873c1761364c7b036b51d77ce856387bd51", "5201d0f9af079af197f3ae52503c30f5c4c7c7092391dee2a94e09914c4ab9e9", "5218a98eb9c0cd3355a4551b3a0fb8f1bacdafe63a3ed4fc116f9a75ccb044c1", "74fa967c9a00981457c2ee964110501925194a00dfe3f444da745ee2dc8bd734", "8f7d4ff87c5878901304c4f2e42a4501894e32082e82329177fb9c6c45d9dcbc", "cd2c40ac5f5e93124f13d7d895843daaae4400ba49674082b5292e4ccd01e506", "f4c87b480d8cc56925756c1126f7eb121e0c9b68df5229cd380a2f1ede0cec72", "f6007a22c935d9e6c7934c8d0dda326ea3f9e1afcc0f205aab0c35471659920d"], "tunableKeys": ["model", "variant"] },
+    { "id": "retired-claude-plan-coordinator-agent", "destination": { "class": "agents", "path": "sai-plan-coordinator.md" }, "harnesses": ["claude"], "managedHashes": ["7a22dbbdfa5c91e398b202122ce6edb24bbc91f5b029fdda208483cb70316bdf"], "managedBodyHashes": ["6d2e828892e25b634808867852215a911394b97f375a36780ea2dc8c51e6f402"], "tunableKeys": ["model", "effort"] },
+    { "id": "retired-opencode-plan-coordinator-agent", "destination": { "class": "agents", "path": "sai-plan-coordinator.md" }, "harnesses": ["opencode"], "managedHashes": ["4bafd9ea3e8b7fb87d98a7556284b742369f68847ef0737cb8916b8fc38ddf55"], "managedBodyHashes": ["c7f20b4c4da09f1d7241382d5d74db61060ccf14c3a640f9a62ee2ebd4fe6fa1"], "tunableKeys": ["model", "variant"] },
+    { "id": "retired-claude-plan-coordinator-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/plan-coordinator-worker.md" }, "harnesses": ["claude"], "managedHashes": ["2b42a3497946100f4be5d828feb0be3d14ff6e9ce97b033f6494cac2a5ae889e"] },
+    { "id": "retired-opencode-plan-coordinator-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/plan-coordinator-worker.md" }, "harnesses": ["opencode"], "managedHashes": ["99dbff6eefd4d64ab6c80413de1ef969387ef1f0078208baac8f91a928d879f8"] },
+    { "id": "retired-explore-plan-unattended-step", "destination": { "class": "sai", "path": "commands/explore/steps/pipeline-plan-unattended.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["8f4623b895c17566d5108456f0e4f5be2ba68941b8ba250876b666f88a2d0ef3"] },
+    { "id": "retired-explore-handoff-warming-step", "destination": { "class": "sai", "path": "commands/explore/steps/handoff-warming.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["f34fbc3d6afaa925422edfd2dc5e047ed08df18847ceae7e89572adc1e74dd3b"] },
+    { "id": "retired-claude-adversarial-expert-review-worker", "destination": { "class": "agents", "path": "sai-adversarial-expert-review-worker.md" }, "harnesses": ["claude"], "customizationsTo": "sai-expert-worker.md", "managedHashes": ["cbcab380fccaa64e71a35ae4487ef8015f6b6d2c07b9b0c39b775d10e4c4c321"], "managedBodyHashes": ["89dd3d543f3e2fdec1a8ca1f0186abf4d447c071d56314c0359194d48af7f479"], "tunableKeys": ["model", "effort"] },
+    { "id": "retired-opencode-adversarial-expert-review-worker", "destination": { "class": "agents", "path": "sai-adversarial-expert-review-worker.md" }, "harnesses": ["opencode"], "customizationsTo": "sai-expert-worker.md", "managedHashes": ["8b870496bec08f4ef01ac7ff0e3b81ab616edbbb80d41f446cd356f12ff22dd3"], "managedBodyHashes": ["7fb5affdac8518b9d578366c425c50a187754a9a9ebfddaa34cfa54236384041"], "tunableKeys": ["model", "variant"] },
+    { "id": "retired-claude-adversarial-expert-review-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/adversarial-expert-review-worker.md" }, "harnesses": ["claude"], "managedHashes": ["e77ba69009e64c7cb052c0fb8e263644d3fb69776187e85ec240d84904e53300"] },
+    { "id": "retired-opencode-adversarial-expert-review-binding", "destination": { "class": "sai", "path": "orchestration/workers/bindings/adversarial-expert-review-worker.md" }, "harnesses": ["opencode"], "managedHashes": ["35d8e1b3188272198b0f5600fbe78d3b5f01affe419ded6f4503db1d0623729d"] },
+    { "id": "retired-adversarial-expert-review-policy", "destination": { "class": "sai", "path": "policies/adversarial-expert-review.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["8e7121a703722e72879411ff2d0f88b410c14ce667c7fddf7adb2aa0d1ba3c2b"] },
+    { "id": "retired-adversarial-expert-review-worker", "destination": { "class": "sai", "path": "commands/adversarial-expert-review/worker.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["ad2e0a153301766239f4ea4a6a70bb9e4527e5fdb57832fe790d62a6ae56e9d1"] },
+    { "id": "retired-adversarial-expert-review-brief", "destination": { "class": "sai", "path": "commands/adversarial-expert-review/brief.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["761330b76b7d67189bf8b5150c4286e7e89ac05cd479ec5ff490098cac88145f"] },
+    { "id": "retired-build-expert-review-checkpoint", "destination": { "class": "sai", "path": "commands/build/expert-review-checkpoint.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["04146424a736558f98e76af62683007a8d3c131352bad01915df48c5b23452f8"] },
+    { "id": "retired-direct-build-expert-review", "destination": { "class": "sai", "path": "commands/explore/direct-build-expert-review.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["8ece2ab1959c97af555ac0b338ebb2358dea0be6d9c7cde11cec39c52330432f"] },
+    { "id": "retired-opencode-generic-explore","destination": { "class": "agents", "path": "explore.md" }, "harnesses": ["opencode"], "managedHashes": ["18c22eb912104ada74ebbfb647a27fc6575bfb04896f70aec96bbf6111230900", "446538e6e76711cc27224674e3a6dc584323281d87a34532e93f54e1ff7d7470", "47b9eb0e4e0920854fc563cc9ac91e6031979caec444a546262d93ddc509e7ab", "5c08800da10400a730c032941d1304cec433c22fbb1af1b92d9504d9d042ef44", "74468d66d026e9786139cd06a93724dd769ecd9b413e07bc76b2dd91f08b6289", "cff6ae5df40365be520f9c096689c9a8577ec1767af8f07f19626672e9b8b971", "d265386a2c64c1f89186caba06e659b2fc9c2be460f2646bf23a44e79d5d12c4", "efab8d8f9728e9b4b67d7e34b7f42f9e7310a056bc2e37d60e7850f807e794a8", "efbd0c0bd36a68e79e9138e9b123106cb8732c8c04333fc73243099d7229be8b"], "managedBodyHashes": ["20c2b6384e1711e86fc5a1e72d342873c1761364c7b036b51d77ce856387bd51", "5201d0f9af079af197f3ae52503c30f5c4c7c7092391dee2a94e09914c4ab9e9", "5218a98eb9c0cd3355a4551b3a0fb8f1bacdafe63a3ed4fc116f9a75ccb044c1", "74fa967c9a00981457c2ee964110501925194a00dfe3f444da745ee2dc8bd734", "8f7d4ff87c5878901304c4f2e42a4501894e32082e82329177fb9c6c45d9dcbc", "cd2c40ac5f5e93124f13d7d895843daaae4400ba49674082b5292e4ccd01e506", "f4c87b480d8cc56925756c1126f7eb121e0c9b68df5229cd380a2f1ede0cec72", "f6007a22c935d9e6c7934c8d0dda326ea3f9e1afcc0f205aab0c35471659920d"], "tunableKeys": ["model", "variant"] },
     { "id": "retired-opencode-generic-executor", "destination": { "class": "agents", "path": "executor.md" }, "harnesses": ["opencode"], "managedHashes": ["2a329d08cc95f93102e70cd664d697ad8b2edabf1516ddb28dfc1f71df070c81", "522f6be7affdc88c5acbb4283d14bca71428473726d606c9d875d2ca91673c49", "53b9faa8b014928511d84ffc74dfab139750dc998ed69a579800cb10b12621f5", "5b7d280545a04ab17d43b33bc6f089c8dd20d68e45212be4588fedcaf5aaec4c", "79ccd41f217e7596b6ed4a73b7ffafaa5f284659c72a702dad1cbe627709f9e3", "93b6f8b851747870ebf74207b923c492698213c9ff80b41f3bef13413986ceb1"], "managedBodyHashes": ["61e7afd464bccef6585388042c392fb1802ef5443a2240d53693c15c6dc541c9", "6439983cb1cf5d4c2584056b455f56cb7a7933d9161cd6b5ff4bfa4b7d028775", "86961213e2e876cd2ef6637aa1d6a6076673767c96770520797600abb3ff0810", "a26e9a8a81448ea1fb35b1996964a903b1017a794431c41e02fef06a587cf931", "dad2657a6d07e44aa082e35712ec47385c0e9f5c247792282ffa8c0b5b728152"], "tunableKeys": ["model", "variant"] },
     { "id": "retired-opencode-generic-budget", "destination": { "class": "agents", "path": "budget.md" }, "harnesses": ["opencode"], "managedHashes": ["0d81189b45b313e091bc9150a8c4a9baff2d3dc04b8dce8a96e2db7e6823ef1d", "3c6e04d876449c50f30a71c6d262381909758ffac89300ef4d94aaa46f20b4ea", "4f6fc6fbe8846ec9624edcf191128db7bdcd9da4cee60154a7b6baad86d3149e", "799a1e9e6d0dc716365069af6bd0dbe01e79b457e476c3817d27effcaa833dcc", "b478174258b6844b0796740bb2ca5cfb732d68826ad9afad3789fefef8c83907", "d1d1dc939531794f37f6588a99a7147744e022aef8db9952fb8da595fe01e902"], "managedBodyHashes": ["1eef6150458f37dc6bef034ca2290454593574ce511034d05b2654755cd24bd4", "c3542681f465831c6fafceba6601a1b8f4a452dc13b512a292b96199defd1965", "cb4ac0595936e85ccf4e638d0a5e45c1752df933b37e9f31b22c0fee71d6ea11", "e5928a8e4696a6f17974bdcad74808d954f6c9f88f77bfd346912e1093ea6cbd", "f411e99ebc9a4e90e7e74ae13770810ac894f950a9497506998b46af84819472"], "tunableKeys": ["model", "variant"] },
     { "id": "retired-sai-pr-claude", "destination": { "class": "commands", "path": "sai-pr.md" }, "harnesses": ["claude"], "managedHashes": ["c0571888d02f3a4d5cb92c2c9328c37ac42453703db3592e871f049b495d0dfa", "895c177fa529659d34d0d94344775cc3779d7236ec6c3671012de4ec708f33d9"] },
     { "id": "retired-sai-pr-opencode", "destination": { "class": "commands", "path": "sai-pr.md" }, "harnesses": ["opencode"], "managedHashes": ["b5464e822849b6499d4054c4acaa62df4b6d699beda80f48c44ada59a6922c68", "757f4406f2db41f40744bd3dd0b4055441a90d90d5d2618497e93637bdd8c12b"] },
+    { "id": "retired-sai-1-spec-claude", "destination": { "class": "commands", "path": "sai-1-spec.md" }, "harnesses": ["claude"], "managedHashes": ["34c3a5fad948127175ccd83de474b32d5bb318edf34a5a3577f19d3f138fdc8a"] },
+    { "id": "retired-sai-2-design-claude", "destination": { "class": "commands", "path": "sai-2-design.md" }, "harnesses": ["claude"], "managedHashes": ["acbbeeea81f32f93ed0243b2aa8ae85fb09b097f0f3bb4cc94843179097a4290"] },
+    { "id": "retired-sai-3-implement-claude", "destination": { "class": "commands", "path": "sai-3-implement.md" }, "harnesses": ["claude"], "managedHashes": ["41b8ed1318fd5ae5e0781f68232f7466ff59eeb60da6274906d56834bb037f01"] },
+    { "id": "retired-sai-4-review-claude", "destination": { "class": "commands", "path": "sai-4-review.md" }, "harnesses": ["claude"], "managedHashes": ["8ad8250e072465abe70ba426d90d9f64336d120a047ce19e296d02b2cfaffe4b"] },
+    { "id": "retired-sai-5-security-claude", "destination": { "class": "commands", "path": "sai-5-security.md" }, "harnesses": ["claude"], "managedHashes": ["06a8bd416a2bad5968428a008c6eb3aeb5e97d4467074392fb764c2c353b3779"] },
+    { "id": "retired-sai-6-performance-claude", "destination": { "class": "commands", "path": "sai-6-performance.md" }, "harnesses": ["claude"], "managedHashes": ["9e0435e98fd62ee163d3316b78743bf9c54780a6eb381a837bc8f8c0a8ac515c"] },
+    { "id": "retired-sai-7-accessibility-claude", "destination": { "class": "commands", "path": "sai-7-accessibility.md" }, "harnesses": ["claude"], "managedHashes": ["1df8c07a45759f58adf0738b8a166c181b09dbdd7e745d2144db96c9c8b39134"] },
+    { "id": "retired-sai-1-spec-opencode", "destination": { "class": "commands", "path": "sai-1-spec.md" }, "harnesses": ["opencode"], "managedHashes": ["0ff1dde92af1d8118e55137d52db24b2671a9a7074c243253ac48083e152cd27"] },
+    { "id": "retired-sai-2-design-opencode", "destination": { "class": "commands", "path": "sai-2-design.md" }, "harnesses": ["opencode"], "managedHashes": ["780b90bab4a1d2c0f012a9436b232ad916bcb3068e9dbb79dacb8c0bebfd5c6b"] },
+    { "id": "retired-sai-3-implement-opencode", "destination": { "class": "commands", "path": "sai-3-implement.md" }, "harnesses": ["opencode"], "managedHashes": ["e385844021335db4bc1e9e5db5e367b81f904cbcfd0e57899f5e8861bca38258"] },
+    { "id": "retired-sai-4-review-opencode", "destination": { "class": "commands", "path": "sai-4-review.md" }, "harnesses": ["opencode"], "managedHashes": ["d374855cbeebd7778c5cd8de1c0bc137ee49e3cdeb7cb15ec399a5b7f5e9193f"] },
+    { "id": "retired-sai-5-security-opencode", "destination": { "class": "commands", "path": "sai-5-security.md" }, "harnesses": ["opencode"], "managedHashes": ["f95b7a2c2591ff5935e20aabbfed652fc8d13aa74597d6eda07058def4f88d59"] },
+    { "id": "retired-sai-6-performance-opencode", "destination": { "class": "commands", "path": "sai-6-performance.md" }, "harnesses": ["opencode"], "managedHashes": ["612098bcdf9dbcc3923f051b5debc2acb8cb284ad3bc8ff7b907dd5fa66918e6"] },
+    { "id": "retired-sai-7-accessibility-opencode", "destination": { "class": "commands", "path": "sai-7-accessibility.md" }, "harnesses": ["opencode"], "managedHashes": ["9cc7626f437c2c0b17a9a78969ae973c3767965af78d22dba98427bc62bf2cef"] },
     { "id": "retired-pr-body", "destination": { "class": "sai", "path": "commands/pr/body.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["634f3094b588e912e2ede4d7273afcb15f25f48437caddd3ccac56d701da32f4"] },
     { "id": "retired-pr-bootstrap", "destination": { "class": "sai", "path": "commands/pr/command-bootstrap.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["39709b33c1b6a487596eaea9d7ad8eab7d3f5b9625fe5eeda5a5ff9429d63f09"] },
     { "id": "retired-pr-instructions", "destination": { "class": "sai", "path": "commands/pr/instructions.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["64d7a151bd92028ca357b508a34683c098de12dd1ff661767f7289963e0da5bf"] },
@@ -4249,6 +4217,23 @@
     { "id": "retired-design-writes-red-tests-commands-design-change-overview-md", "destination": { "class": "sai", "path": "commands/design/change-overview.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["68822e1c8a264709a7ffd338f846f9f4de133986c33a7bf7d5300207a3d9bdfa", "6cf09f7209bb157dcf4ff20d0bd92e2c8dc1c51616ae23dffdfe1d7d8c785ac7", "71f8bff68776e478fdc90253868986939f94fc94c2d94dbc78cb1201e65e1ba7", "89a9a549971ce28d142d46b983a4c4ef9e011d6c7ada6fe131fa81dd14855811", "9ba7208e7999e79ce30da307ae68eb0a7c20ec4a854b63b6bbfa5d5a79cd3296", "a88fc97bb0acdb058ee780359df4e22ae0755dcce73bf3ee389653fe1b39a6de", "d965e41909594c38a84e455c7cfa4dcc0a5e91d0fcd8b3dfc5928a9f0e90e077", "e0ee109665fb2f2aac19464258cb00230bad25e1af2ba4791fb75a4d460efe1c"] },
     { "id": "retired-design-writes-red-tests-policies-step-contract-format-md", "destination": { "class": "sai", "path": "policies/step-contract-format.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["1c4a3dcbb67ece6ec49189c94410c4a5e16466a372d003ce626d8337c57417ca", "2ada3d7b4f9468aec574e0bd328437f985b7d0626bc65f2c4efb94a5ee56d124", "38383f40111cce3c43dd5fb3e8ebb3811393744af04ca27ffcb58dec4555ec5c", "4214d010eb695ff9bec3a61593f7226a4b98610df017fb57362617559569ea71", "447b55a8682f4fe0f04a86b4aeacd4f836785a2f82d40e7c4652796ea709f5c2", "54b733dbf4638c2edaaef0074cef7c76b29f419f7acc26e9413315012f2dafa5", "bc26214d8e4e67528bd9cfbfd156c426e8c4eed14bb20b15865b79a43b0c6d67"] },
     { "id": "retired-change-document-backlog-tools-ready-to-propose-js", "destination": { "class": "sai", "path": "tools/ready-to-propose.js" }, "harnesses": ["claude", "opencode"], "managedHashes": ["1720713fe2fcb88fc2d7c7e1882df6d211963da4123a633b698c94cdfe21d9bd", "328f533db0403deaf5c13975b1815262451aa12088a23918273208028facf3a4", "39c64beb19cd924b99fbea647d32202cc6a6ed5f308a91e4cce0e1289d12daca", "3b8ba32a9afa02364404b0defd82553fbe8d0ea69451b705b58e715cf8099764", "51db8716ba8d519c65f4c0dc0dd23ad61907acebbd2a38f5e21408bfe89591c6", "6155b1042154b7729173a16dafbefa26e8635874abcdf1964f17ba20de789110", "71114060825c1e632efddeced65913d923927e1ead3ff960c132275f053d19f7", "79ba27e4e53ea7e2d05cc368dfd933dbb71ee0b726fb6dbd124431fbdd19c709", "7c0d459490d33c624bd6ccfd1949c5e9d1b48ab673721fd285dd01c3a6ab2a6f", "8e79556eb89948467496836e16e4bca2e51dc9838884b7611e18a007c1412b5d", "971f72cd273dc38a234c15e2bf31d87ffc1f5ff2194ae716ae4f9985e65e9fb2", "b4bddf38b9f53d3548343855f92dc0f272014542a86f5c0eb7c844306ec52ac1", "b5be2db75b9ab3fad3d076c38bd892e72fe049dde806030eec831b7885e2e982", "da6aa55f2fda62066d3dda5608b75c683e409c1f2e2def4f8205d49bfdbfe6a5", "df5944b0e115f1bcf59cde45470615768eb3d211b5aca693f5d70040bb9d428f", "f24b65058dccd9380ed3096fe54c011547053eb7a0bbc96143d5e8072951c0ef", "fd17635317b8609b7220b92e95c7e1407836fb5e7b5ac35c0ee17010e0024774"] },
-    { "id": "retired-change-document-backlog-policies-ready-to-propose-format-md", "destination": { "class": "sai", "path": "policies/ready-to-propose-format.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["05b8ce31bb71328a0e1688c12e153d5a9307a0e9779400c66d8f602cde2fb0d0", "0bd68fc4c49907586de20bd3e21a27fe1c9a0fe70f6a7f0555b6285b0bd3966c", "1131c884a61617f28ce367a296f12d09c0183f8ceb56de705ef9d65e891fe501", "1a1df9dd7552dd22ddc34ca66c667e18788b7ab872cd2b443929410f2be53fec", "1b3e906bcccdb159b6ddee38dc2229aff51603c9467046f760f6de7e27cc234f", "22bce12da9525843badeab5e6d10e9cdc02792f8b64ed73a5d832efbc3e0d43b", "2bbb6d9043f92ba5b58c64a88e42b41ea416381dc8b5eee12fd4e86b67b0a8ea", "392905070c35db7dce6aebcc810fabfac4209aa11027f6490302db03a40d7005", "407684799251daef39ce1f674a9fdae7170b9a96b5ad3aef154e28d29b55da28", "4fcd7ec9838ba5a2ba362fe85f222d9da6b95c7513788a56c0349496a225c940", "6472222e63098eb9c4eaaea406a2328f3841d2970912b82b54567d44b937209a", "7034b1fd058918737cdaaf01d7bc05a9f1a1f0f52ab3c7cc81aa1226e3333d72", "7520553f90efab06485dd1113f217a8446c5a64ae1e695e0e6d3a8a17a14ddf5", "7c11c80f5e39f6b4d389ff8821212d2b1e92fb980f5f2608eecb21c0bcc452b5", "7ce2198626bff46663224c426dc7ee2e781743e8c88cf61cb5c966335bc782f6", "86bd0d0cc75d7f3adaa89c876cfd4832737fd2cec917dfe781de6e8c6a62a86f", "921749f7ed87d9ca0ef5d64aee426548bd7e63a86e19f755df2aa9d6e23bcf3c", "b3b03fd0c5112583d74f1eb703bb80a96986a9693e1be89403183f7cbc996b77", "c00e8927c3c18a99363c21ce635a8c6a3fa055a7ca35df498cfcc51f0e6ddf1c", "c086230f159913fdfb7b6891efc951b94826fcfb9688822b5cf29378ca82fbda", "d2eeb91a17fb5eb5bc8dc800b4a4681a54f8f35936d54a9d5152bafe2bee0336", "dea0fa7e1d2d3b96e5952ce097fd3b91d8765535dcafeaea54a344d800cb42f7", "f2e9819e921a0482c05007bdc2492ceaa31542e2d3f071b6c7f2b5d9c150f5e1", "fa2ec14480ed078bc79202d16b9dd5285585617aa8c15058572131332ab6bc4e", "ffd75e61b6e6e5d249a53124db3958865c3e7980c2843e39011911fe8aca12a1"] }
+    { "id": "retired-change-document-backlog-policies-ready-to-propose-format-md", "destination": { "class": "sai", "path": "policies/ready-to-propose-format.md" }, "harnesses": ["claude", "opencode"], "managedHashes": ["05b8ce31bb71328a0e1688c12e153d5a9307a0e9779400c66d8f602cde2fb0d0", "0bd68fc4c49907586de20bd3e21a27fe1c9a0fe70f6a7f0555b6285b0bd3966c", "1131c884a61617f28ce367a296f12d09c0183f8ceb56de705ef9d65e891fe501", "1a1df9dd7552dd22ddc34ca66c667e18788b7ab872cd2b443929410f2be53fec", "1b3e906bcccdb159b6ddee38dc2229aff51603c9467046f760f6de7e27cc234f", "22bce12da9525843badeab5e6d10e9cdc02792f8b64ed73a5d832efbc3e0d43b", "2bbb6d9043f92ba5b58c64a88e42b41ea416381dc8b5eee12fd4e86b67b0a8ea", "392905070c35db7dce6aebcc810fabfac4209aa11027f6490302db03a40d7005", "407684799251daef39ce1f674a9fdae7170b9a96b5ad3aef154e28d29b55da28", "4fcd7ec9838ba5a2ba362fe85f222d9da6b95c7513788a56c0349496a225c940", "6472222e63098eb9c4eaaea406a2328f3841d2970912b82b54567d44b937209a", "7034b1fd058918737cdaaf01d7bc05a9f1a1f0f52ab3c7cc81aa1226e3333d72", "7520553f90efab06485dd1113f217a8446c5a64ae1e695e0e6d3a8a17a14ddf5", "7c11c80f5e39f6b4d389ff8821212d2b1e92fb980f5f2608eecb21c0bcc452b5", "7ce2198626bff46663224c426dc7ee2e781743e8c88cf61cb5c966335bc782f6", "86bd0d0cc75d7f3adaa89c876cfd4832737fd2cec917dfe781de6e8c6a62a86f", "921749f7ed87d9ca0ef5d64aee426548bd7e63a86e19f755df2aa9d6e23bcf3c", "b3b03fd0c5112583d74f1eb703bb80a96986a9693e1be89403183f7cbc996b77", "c00e8927c3c18a99363c21ce635a8c6a3fa055a7ca35df498cfcc51f0e6ddf1c", "c086230f159913fdfb7b6891efc951b94826fcfb9688822b5cf29378ca82fbda", "d2eeb91a17fb5eb5bc8dc800b4a4681a54f8f35936d54a9d5152bafe2bee0336", "dea0fa7e1d2d3b96e5952ce097fd3b91d8765535dcafeaea54a344d800cb42f7", "f2e9819e921a0482c05007bdc2492ceaa31542e2d3f071b6c7f2b5d9c150f5e1", "fa2ec14480ed078bc79202d16b9dd5285585617aa8c15058572131332ab6bc4e", "ffd75e61b6e6e5d249a53124db3958865c3e7980c2843e39011911fe8aca12a1"] },
+    { "id": "retired-remove-task-panel-support-adapters-claude-panel-render-md", "destination": { "class": "sai", "path": "adapters/claude/panel-render.md" }, "harnesses": ["claude"], "managedHashes": ["0a32cecd41053f9afdd50ad5cafdd73a7154f4371ca42fa80d09b8d43afc90b7", "280bc86bfb6638027a6eec6dfbd11cab433029c4a89c34b0ce9abb0c0d6e1f37", "3449ed5aafc1f34f089cf0a481abf5eb9c57ccd24ddea1eb98fbd3c9774c3311", "3fca3a901fcc3c32f064e1fee7aca1a9941775a5a45f8bb1c35bfc17f3dda0ce", "689b43421fe52932f374b95d9263b0534811ca7b59daa73069a1ba15d89a2897", "81c84a6b3bbc3ef024d55623f1d194d0a8b0a2fbd6d05065cb533e849b14d0b2", "82cece15f01010fdc027298fb2843ac188859308cadef025ea0ed11412191bc1", "f245b11c912bd3b236aa2afc17f5df20049e1d18f4ccba9585f229098feb3f44", "f8b848f08d4a205d036eb808060cedbc42ca6a92c10062b658462b7ad3adee21"] },
+    { "id": "retired-remove-task-panel-support-adapters-claude-idea-list-render-md", "destination": { "class": "sai", "path": "adapters/claude/idea-list-render.md" }, "harnesses": ["claude"], "managedHashes": ["0c1d7023e6b84a341510a8af48b88ee749b401d2232f8a55cf5a582619bb1f1e", "238b0fd7ef14b3f155e4bee008be9883948ad9b17e8a9477e79f0d013e878f23", "295abf7fbcbc876f39f07745c1ea0ca65f23c8e45997e68fbf3d405845f17e97", "525cdd968a61c9baa0a9d0f6b02b4e7a2c8d4d2e8c75bbbe5c28a9d94da48035", "6d5fbd80262b52ba077cbde718ddd5c6ed3f3aebfb98141a0d6f7d11b3a51807", "99d5abb666037c2d20444eb9bbcf4a27fd0b9f4842be900833b925e040467315", "c0a39e4fdd973b6f13c773517520ae4bd59b45ab5e35d7744b5f3e28f446cc17"] },
+    { "id": "retired-remove-task-panel-support-adapters-opencode-panel-render-md", "destination": { "class": "sai", "path": "adapters/opencode/panel-render.md" }, "harnesses": ["opencode"], "managedHashes": ["0d23b718a2c9be3b0c5e4818d396b00f88cf1829e9b7f06c39707316586744c3", "288432f4638b3fd0ecd2ebd5fae4292a7c242d9ef4d4947490e3ebcc32f7b327", "3bad7475dc5135cb757595d9bb1dc64fa1137f9299ec777250f6b334341b45fd", "7ea63b60b791b081472e1ef5ddc4f127e4f32a17d0c3c44330d2e4949cc5c63e", "8a2f02915a8863644c051ab031bd779e416861fcbdd674a83265cf4a17b32c6c", "9b76041838df7f221fc0c95155542c687fcd5842694e3e7294491824119e397f", "9d9f1ab4d8fb791d8869179ef02c6828a36777f4c659e7e125b387f9ff8b046b", "f0427a67c49f694e3b569b9b2638b26ea270c7456ecfe09ab5b4d7a663c21602", "f92b089c7f2e6acf54bc6b31c319898fa1dfbf5d627ac7950bca5d00547c99be"] },
+    { "id": "retired-remove-task-panel-support-adapters-opencode-idea-list-render-md", "destination": { "class": "sai", "path": "adapters/opencode/idea-list-render.md" }, "harnesses": ["opencode"], "managedHashes": ["394b58979ba53f86ac9d322f6ce9196d3e9b4242ed1deb30c09a4e2405a734f8", "47620c08e8461508bf6684e5f96c849954004faeda1d3c79aa2c8b84695c2c91", "4bb06e681abac6dd7767aece3ee7e87dfc5b2fb43b7bd7ee1be61c51609043e9", "8aeec8031533bf708148260b17a352582b1d29fdb7417795cb537f583e6d8044", "af9f1b8915db80210f9595c1adf7568c695401ba059f03e408c99e6273856347", "bc4a4d33aec0874a9a31eca4909e85a2e0a1d8df7f4fb7620daee24a9b1a8fff", "c3fc0fc6768108cb1919c067727964260960bc13a54313395cae43e95a0f289f"] },
+    { "id": "retired-remove-task-panel-support-policies-todo-structure-md-claude", "destination": { "class": "sai", "path": "policies/todo-structure.md" }, "harnesses": ["claude"], "managedHashes": ["04c176cd6b87fd0e73a0e9d261d07bfc91f497fce17f4b417bec5f883a9cdcfa", "396f9947fc0f593d1634bdf40aa4472df4d72cb581a5919a860104ac903f686b", "3b53614b62d257f1290b1eccafcb7cbd0a98992199bf136b129d0f4a115d6d8a", "3ca34cf5494c51dff4f367f4ef133a5bad22c8c23ef338aaa6e3a5eb38be8290", "42c170f77342b6234fc077bbfd3b74662e5787d9853a5464ff26c17a2d82c5b6", "4771297e5478b43a06386e80593236716c8b236e895f70d2aaa134a81b9fa911", "4d13ad8389438e9f982dce701a30ad0aef1820f3076226bc7eb796106b52a337", "4e0d8853a05bcd0dcdd53b2caaa5e7b1f61ccaac02d66df9e7085773f5b181a2", "50805064f895ab2df1d2d0630b5ecfcae10ae45c9efae8a489488e74cb92fa0e", "5987234bf2e2d7f9cd895db57eb9903079d847bcd68314d4bb388e56c9b4918d", "59f794f807dd0776ed0f8e667d873f74c8d6ec864fb11a39c7eecf81c9c93176", "5e9062f0452ad836094ac2bc672cf0ba6a3fedaf4c10d44981d8aec6bd6b488e", "642d0d3d992afadd931232a2e0afff1536f23d5a423621f0ef5d81db3ab79871", "66a449891842805e41979b8fccf4629f1f93066b68ebb3a6669e0715f9e29ffb", "73d1ab8be7f50c60568723f0c60cddf88eb961867a0cd8ab5d68c9c995ee54f3", "772c503e9a9d852aeed89c07a75980a61ce35a111ee9a42976f2d5a46ea0304d", "82eb50009c162e857e5bd25a1f67ea0594b7808f98264cf715cf6ab8fbbbde2f", "8630c3f6bbcb7229e282151cc7072a8e7871903c13e882f1b3524a22cbac2bb5", "8a4a034957d8537ecbae5829f5cf8c68d18d10d1b75f5b18757a988c0e2b8bb5", "92f743b792c34672ecfe22a085adb7bd9b0f06ce550b777b2770468c4ebe1dbb", "96f1ec19cb9332058c3c6a6f81f7fa9da962d5b90b7c46d9fc4dd1974ed0dc38", "9b613ffecbc2da8a98aa516f166081a42f9d7e13fbeb54ee9bd6eebf0fe4db4b", "afea12721ad6e291d9e093e172c760f3568d41899f11e7dad79360fac642cd14", "b0199cef1b79fac085d2f3dbaaee3ccf804ffb2180cc25f2b10a9082472f7374", "d0d1cb47cfc6f8e7904184ebaf47b195da8940dcbe03ad1c2f9b710f221b5240", "df15e65ca13ed5597e81c3560bc0ac32d74aab93afe4bac74a0b7dee85dfb2fd", "e5e693a030e27f8e1536865f2fcaeb2f9f2a32b5b658160a5867a679107c08cd", "e85004286f531ff175fb70b9f7fb2a9423e770f6f6aa2c063ae001edc4416159", "ef3e84c610c5897b8bc8f04103106c54f7f4b7c4e7d44a858a4823a53483e7df", "f320bb0b664ee01801b53a5fbc463e33138c2001e38a8028c87b9cc29f412a20", "fc234f91620c04b3fb79827cac1024613eaf4e274e4629f889f920f1d39f4f19"] },
+    { "id": "retired-remove-task-panel-support-policies-todo-structure-md-opencode", "destination": { "class": "sai", "path": "policies/todo-structure.md" }, "harnesses": ["opencode"], "managedHashes": ["04c176cd6b87fd0e73a0e9d261d07bfc91f497fce17f4b417bec5f883a9cdcfa", "396f9947fc0f593d1634bdf40aa4472df4d72cb581a5919a860104ac903f686b", "3b53614b62d257f1290b1eccafcb7cbd0a98992199bf136b129d0f4a115d6d8a", "3ca34cf5494c51dff4f367f4ef133a5bad22c8c23ef338aaa6e3a5eb38be8290", "42c170f77342b6234fc077bbfd3b74662e5787d9853a5464ff26c17a2d82c5b6", "4771297e5478b43a06386e80593236716c8b236e895f70d2aaa134a81b9fa911", "4d13ad8389438e9f982dce701a30ad0aef1820f3076226bc7eb796106b52a337", "4e0d8853a05bcd0dcdd53b2caaa5e7b1f61ccaac02d66df9e7085773f5b181a2", "50805064f895ab2df1d2d0630b5ecfcae10ae45c9efae8a489488e74cb92fa0e", "5987234bf2e2d7f9cd895db57eb9903079d847bcd68314d4bb388e56c9b4918d", "59f794f807dd0776ed0f8e667d873f74c8d6ec864fb11a39c7eecf81c9c93176", "5e9062f0452ad836094ac2bc672cf0ba6a3fedaf4c10d44981d8aec6bd6b488e", "642d0d3d992afadd931232a2e0afff1536f23d5a423621f0ef5d81db3ab79871", "66a449891842805e41979b8fccf4629f1f93066b68ebb3a6669e0715f9e29ffb", "73d1ab8be7f50c60568723f0c60cddf88eb961867a0cd8ab5d68c9c995ee54f3", "772c503e9a9d852aeed89c07a75980a61ce35a111ee9a42976f2d5a46ea0304d", "82eb50009c162e857e5bd25a1f67ea0594b7808f98264cf715cf6ab8fbbbde2f", "8630c3f6bbcb7229e282151cc7072a8e7871903c13e882f1b3524a22cbac2bb5", "8a4a034957d8537ecbae5829f5cf8c68d18d10d1b75f5b18757a988c0e2b8bb5", "92f743b792c34672ecfe22a085adb7bd9b0f06ce550b777b2770468c4ebe1dbb", "96f1ec19cb9332058c3c6a6f81f7fa9da962d5b90b7c46d9fc4dd1974ed0dc38", "9b613ffecbc2da8a98aa516f166081a42f9d7e13fbeb54ee9bd6eebf0fe4db4b", "afea12721ad6e291d9e093e172c760f3568d41899f11e7dad79360fac642cd14", "b0199cef1b79fac085d2f3dbaaee3ccf804ffb2180cc25f2b10a9082472f7374", "d0d1cb47cfc6f8e7904184ebaf47b195da8940dcbe03ad1c2f9b710f221b5240", "df15e65ca13ed5597e81c3560bc0ac32d74aab93afe4bac74a0b7dee85dfb2fd", "e5e693a030e27f8e1536865f2fcaeb2f9f2a32b5b658160a5867a679107c08cd", "e85004286f531ff175fb70b9f7fb2a9423e770f6f6aa2c063ae001edc4416159", "ef3e84c610c5897b8bc8f04103106c54f7f4b7c4e7d44a858a4823a53483e7df", "f320bb0b664ee01801b53a5fbc463e33138c2001e38a8028c87b9cc29f412a20", "fc234f91620c04b3fb79827cac1024613eaf4e274e4629f889f920f1d39f4f19"] },
+    { "id": "retired-remove-task-panel-support-commands-explore-steps-idea-list-md-claude", "destination": { "class": "sai", "path": "commands/explore/steps/idea-list.md" }, "harnesses": ["claude"], "managedHashes": ["35ea46e9289d6d3c5b0ff29d4464e118a491a79ef4ff6a622a24ca6cabae2c4c", "3be53254b01d73c29b590d53ccfd5530d55048ed8088aab69d9a58a0fc04fb0c", "4431cd239d5fb4eba56c2c0d45389d1da2c4159e8b0fccf54184d5c800a11449", "53689bfea4de0b0647f996a9cfc226b4250cad95685e69f1befdd4597fbeff97", "58d94e6bf96c9f78ba6dd81dc3f3f506f3db5d5082ebf1a9466ac217870fd585", "7cb2dfc3427b8a5324c4d6b2f89966564731faffde768ed526a4fab50f186455", "b344057780de6cf99bccf3b29b721050e299445bbdf0c0200ed40f292b435ebe", "cef7cb1c4cac10251e70d84bf6dfbe3647ea637edcf96e355ccb0526eed6b60a", "f577f93580817d41ea3ed3e7b5731d9f712cca209093bdd71ccd4767b8dd11a2", "f9e391edd3b0e7c7edba95d9c2e1304bb9c2db9c2a65c4e331be2419385b98c8", "ff917d8b6daf34cdeb610071034ca64be78340a5607c6db876e52cb0e08b5ee7"] },
+    { "id": "retired-remove-task-panel-support-commands-explore-steps-idea-list-md-opencode", "destination": { "class": "sai", "path": "commands/explore/steps/idea-list.md" }, "harnesses": ["opencode"], "managedHashes": ["35ea46e9289d6d3c5b0ff29d4464e118a491a79ef4ff6a622a24ca6cabae2c4c", "3be53254b01d73c29b590d53ccfd5530d55048ed8088aab69d9a58a0fc04fb0c", "4431cd239d5fb4eba56c2c0d45389d1da2c4159e8b0fccf54184d5c800a11449", "53689bfea4de0b0647f996a9cfc226b4250cad95685e69f1befdd4597fbeff97", "58d94e6bf96c9f78ba6dd81dc3f3f506f3db5d5082ebf1a9466ac217870fd585", "7cb2dfc3427b8a5324c4d6b2f89966564731faffde768ed526a4fab50f186455", "b344057780de6cf99bccf3b29b721050e299445bbdf0c0200ed40f292b435ebe", "cef7cb1c4cac10251e70d84bf6dfbe3647ea637edcf96e355ccb0526eed6b60a", "f577f93580817d41ea3ed3e7b5731d9f712cca209093bdd71ccd4767b8dd11a2", "f9e391edd3b0e7c7edba95d9c2e1304bb9c2db9c2a65c4e331be2419385b98c8", "ff917d8b6daf34cdeb610071034ca64be78340a5607c6db876e52cb0e08b5ee7"] },
+    {
+      "id": "retired-research-tools-check",
+      "destination": {
+        "class": "sai",
+        "path": "tools/research-tools-check.js"
+      },
+      "harnesses": ["claude", "opencode"],
+      "managedHashes": ["e557e68e6b480ded4a0e22205e25ff2a6b075c416266849e938a5a5c89cbb957"]
+    }
   ]
 }

@@ -27,7 +27,7 @@ test('the wrappers fetch the harness skill and the direct-build coordinator, mir
     ], harness);
     assert.match(source, /command_name: direct-build\n {2}arguments_value: \$ARGUMENTS/);
   }
-  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "--document-file <path> --document-hash <sha256> \[--expert-review \[no\|auto\|ask\]\]"$/m);
+  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "--document-file <path> --document-hash <sha256> \[--expert \[no\|auto\|ask\]\]"$/m);
   assert.doesNotMatch(read('commands/opencode/sai-direct-build.md'), /^argument-hint:/m);
 });
 
@@ -43,8 +43,8 @@ test('the card verifies the stored document with verify-file and ends before any
 test('the card follows the explore Direct Build card as its run and keeps its single commit and its closing literal', () => {
   const card = read(CARD);
   assert.match(card, /Fetch `@sai\/commands\/explore\/direct-build-coordinator\.md` and follow it exactly/);
-  assert.match(card, /pre-authorizes exactly one local commit: the archived change/);
-  assert.match(card, /Record no change telemetry and make no second commit/);
+  assert.match(card, /pre-authorizes the local temporary commits of the run's stages and the one final commit that squashes them/);
+  assert.match(card, /Record no change telemetry; the card's Change telemetry paragraph does not run/);
   assert.match(card, /Skip `backlog-implementation-start\.md`/);
   assert.match(card, /not `\/sai-build`/);
   assert.equal(card.split(CLOSING).length - 1, 2, 'the literal is named in the goal and in the close');
@@ -53,18 +53,18 @@ test('the card follows the explore Direct Build card as its run and keeps its si
   assert.doesNotMatch(card, /command-bootstrap|boot adapter/);
 });
 
-test('the standalone card resolves the expert review answer at Start and asks only when nothing else answers', () => {
+test('the standalone card resolves the expert agent answer at Start and asks only when nothing else answers', () => {
   const card = read(CARD);
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
-  assert.match(start, /The argument wins over the `expertReview\.build` setting; Start step 5 resolves the answer/);
-  assert.match(start, /take the `--expert-review` value kept in step 1 when there is one, else read `expertReview\.build`/);
+  assert.match(start, /The argument wins over the `expert\.build` setting; Start step 5 resolves the answer/);
+  assert.match(start, /take the `--expert` value kept in step 1 when there is one, else read `expert\.build`/);
   assert.match(start, /check the live tool catalog for the harness question tool — `AskUserQuestion` on Claude Code, `question` on opencode/);
-  assert.match(start, /Fetch\? `@sai\/policies\/adversarial-expert-review\.md` to ask its § The Start question once/);
+  assert.match(start, /Fetch\? `@sai\/policies\/expert\.md` to ask its § The Start question once/);
   assert.match(start, /An absent, invalid, or unreadable setting reaches the question and never resolves to `no`; a dismissed question is `no`/);
   assert.match(start, /the question is asked once and is not retried/);
-  assert.match(start, /Cannot start \/sai-direct-build: no expert review answer; pass --expert-review no, auto or ask, or set expertReview\.build\./);
+  assert.match(start, /Cannot start \/sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert\.build\./);
   assert.match(start, /Keep the answer in the conversation, because this command has no store/);
-  assert.ok(start.indexOf('Read the change name') < start.indexOf('Resolve the expert review answer'),
+  assert.ok(start.indexOf('Read the change name') < start.indexOf('Resolve the expert agent answer'),
     'the answer is resolved after the document hash and Change name checks');
   assert.match(card, /Step 6c reads only that held answer and never the setting/);
   assert.match(card, /All three values count: `no` skips the checkpoint, `auto` runs it and decides, and `ask` runs it and asks its one reconciliation question/);
@@ -74,7 +74,7 @@ test('the standalone card resolves the expert review answer at Start and asks on
 test('the explore card keeps exporting the document from the store and its two-commit grant', () => {
   const explore = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(explore, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);
-  assert.match(explore, /pre-authorized exactly two local commits for this slice: the archived change and its change telemetry/);
+  assert.match(explore, /pre-authorized exactly one final local commit for this slice: the archived change and its change telemetry/);
 });
 
 test('the benchmark classifies the route by the same closing literal the card prints', () => {
@@ -86,7 +86,7 @@ test('the benchmark classifies the route by the same closing literal the card pr
 test('the command holds a coordinator profile that delegates to the Direct Build workers only', () => {
   assert.equal(manifest.capabilities.assignments.commands['sai-direct-build'], 'direct-build-command');
   const resolved = resolveProfile(manifest.capabilities, 'direct-build-command');
-  assert.deepEqual(resolved.delegate, ['executor', 'explorer', 'sai-direct-build-worker', 'sai-backfill-worker', 'sai-archive-worker', 'sai-adversarial-expert-review-worker']);
+  assert.deepEqual(resolved.delegate, ['executor', 'explorer', 'sai-direct-build-worker', 'sai-backfill-worker', 'sai-archive-worker', 'sai-expert-worker']);
   assert.equal(resolved.stopTask, true);
   assert.equal(resolved.write, 'temp');
   for (const harness of ['claude', 'opencode']) {

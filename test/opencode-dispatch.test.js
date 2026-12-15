@@ -334,21 +334,21 @@ test('the dispatch policy is the single source and the five dispatch sites point
   assert.match(policy, /TaskStop\(task_id/);
   assert.match(policy, /`--harness claude` as its second line/);
   assert.match(policy, /the tool adds nothing to any message/);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Resolve `sai\/policies\/opencode-dispatch\.md` with the fetch tool in path mode and read only its § Route\./);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Fetch\? `@sai\/policies\/opencode-dispatch\.md`/);
   for (const site of [
-    'sai/orchestration/workers/bindings/claude/standalone-worker-template.md',
     'skills/claude/budget-explorer/SKILL.md',
     'skills/claude/budget-executor/SKILL.md',
     'skills/claude/budget-subagent/SKILL.md',
   ]) {
-    assert.match(read(site), /Fetch `@sai\/policies\/opencode-dispatch\.md`/, site);
+    assert.match(read(site), /Fetch\? `@sai\/policies\/opencode-dispatch\.md`/, site);
   }
   assert.match(read('sai/policies/worker-lifecycle.md'), /opencode-routed agent \(`@sai\/policies\/opencode-dispatch\.md`\)[^.]*`TaskStop`/);
   assert.match(read('sai/policies/cache-warming.md'), /opencode-routed agent \(`@sai\/policies\/opencode-dispatch\.md`\) receives no switch/);
 });
 
 test('I8 the --harness envelope line is defined by the report transport and carried only with --report-dir', () => {
-  const transport = read('sai/policies/worker-report-transport.md');
-  const boundary = transport.slice(transport.indexOf('## Author boundary'), transport.indexOf('## Direct Build role fields'));
+  const boundary = read('sai/policies/worker-report-author.md');
   assert.match(boundary, /second line, `--harness <claude\|opencode>`/);
   assert.match(boundary, /strip that line the same way, retain it/);
   assert.match(boundary, /`temp-root\.js` or `transfer\.js` call/);

@@ -10,8 +10,6 @@ metadata:
   version: "1.0"
 ---
 
-Fetch `@sai/policies/budget-agent.md`
-
 ## OpenCode Binding
 
 - **Agent keyword**: `budget-subagent` (lowercase)
@@ -24,9 +22,9 @@ Give one task per spawn: what to do, the files or area it covers, and, when you 
 
 ## Report delivery
 
-Every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `transfer.js open`; the agent saves its report there and replies with its `{path, sha256}` reference only, and there is no text reply. The line goes at the top of the `subagent` prompt, before the task. Creating the directory, accepting the reference before reading the report, recovering an undelivered report, and closing the directory follow `@sai/policies/worker-report-transport.md` § Budget agents, dispatcher side.
+Every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `transfer.js open`; the agent saves its report there and replies with its `{path, sha256}` reference only, and there is no text reply. The line goes at the top of the `subagent` prompt, before the task. Creating the directory, accepting the reference before reading the report, recovering an undelivered report, and closing the directory follow `@sai/policies/worker-report-budget.md` § Dispatcher side.
 
-Fetch `@sai/policies/worker-report-transport.md`
+Before dispatching, continuing, or disposing this agent, resolve `sai/policies/worker-report-budget.md` with the fetch tool in path mode and read only § Dispatcher side.
 
 ## Dispatch mode
 
@@ -34,8 +32,7 @@ Dispatch in the background only from a main agent, routed SAI coordinator, or ro
 
 ## Warming and dispose
 
-Fetch `@sai/policies/cache-warming.md`
-Fetch `@sai/policies/worker-lifecycle.md`
+Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` and Fetch? `@sai/policies/worker-lifecycle.md`, each when the policy is not already in context.
 
 A one-shot task message carries no warming switch, because the coordinator disposes the helper after its result, as `@sai/policies/worker-lifecycle.md` says, whatever its `warming` diagnostic. When the card you follow continues the subagent with further messages, end each message with the warming switch of `@sai/policies/cache-warming.md` only when you dispose the subagent (a coordinator or the `/sai-explore` main session), per § The switch of that policy.
 

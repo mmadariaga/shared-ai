@@ -1,5 +1,5 @@
 ---
-description: Find ADRs, DDRs, and the specs that retire with them that may be obsolete, back each with evidence, and archive the ones you confirm. No OpenSpec prerequisite.
+description: Find obsolete ADRs, DDRs, specs, and the instruction passages that still apply them; back each with evidence and archive only the candidates you confirm. No OpenSpec prerequisite.
 model: opencode-go/deepseek-v4.1-flash#max
 ---
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.

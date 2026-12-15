@@ -78,7 +78,6 @@
       ],
       "sai-explore.md": [
         "Fetch `@skills/fetch/SKILL.md`",
-        "Fetch `@sai/adapters/claude/idea-list-render.md` and use it.",
         "Fetch `@sai/commands/explore/body.md` and follow it exactly, forwarding the InvocationEnvelope block below."
       ],
       "sai-retire-docs.md": [
@@ -161,7 +160,6 @@
       ],
       "sai-explore.md": [
         "Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.",
-        "Fetch `@sai/adapters/opencode/idea-list-render.md` and use it.",
         "Fetch `@sai/commands/explore/body.md` and follow it exactly, forwarding the InvocationEnvelope block below."
       ],
       "sai-retire-docs.md": [

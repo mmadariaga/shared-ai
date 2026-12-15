@@ -1,8 +1,8 @@
 ---
 description: Merge, rebase, or squash-rebase a branch — asks only at start (branch, method, autostash) and on escalation, resolves all conflicts by commit intent, repairs ADR/DDR collisions, verifies the integrated files with the tests related to them, and finalizes locally. Accepts [<branch>] [--rebase|--squash].
 argument-hint: "[<branch>] [optional: --rebase | --squash]"
-model: opus
-effort: medium
+model: haiku
+effort: high
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`

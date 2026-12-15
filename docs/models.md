@@ -4,8 +4,8 @@ Run project `setup`, choose **Model customization**, and then **Customize models
 to change individual models, or **Load preset** to start from a subscription-specific
 mix. Both Claude Code
 and opencode support project-local overrides. See
-[model selection and presets](../README.md#post-install) for the quick guide.
-Language, backlog, pull request, expert review, telemetry, and cache warming settings, which are not
+[model selection and presets](../README.md#models) for the quick guide.
+Language, backlog, pull request, expert agent, telemetry, and cache warming settings, which are not
 models, have their own entries in the same menu; see [project settings](project-settings.md).
 
 OpenCode model and variant discovery works without opening its interface first.
@@ -27,12 +27,19 @@ delegated tasks.
 - **DIFFICULTY:** reasoning demand, from `↑` to `↑↑↑`.
 - **SETTING:** provider/model and reasoning variant.
 
-Choose design models for planning quality and the implement coordinator for
-orchestration, test arbitration, and evidence-based corrections to the plan.
-GREEN needs to follow the resulting contracts. These roles do not imply a strict
-capability ranking: Claude Code's defaults use Sonnet/high for design and
-Opus/medium for the implement coordinator. Validate a model mix on your project
-rather than treating model families and effort levels as one ordered scale.
+Choose the `/sai-plan` and design-worker models for planning quality and the
+`/sai-build` coordinator for orchestration, test arbitration, and evidence-based
+corrections to the plan. GREEN needs to follow the resulting contracts. These
+roles do not imply a strict capability ranking: Claude Code's defaults use
+Haiku/high for `/sai-plan`, `/sai-build`, and the design worker, and Opus/medium
+for the expert worker, `/sai-retire-docs`, and `/sai-retrospective`. Validate a
+model mix on your project rather than treating model families and effort levels
+as one ordered scale.
+
+The [cost strategy](../README.md#cheap-draft-expert-agent) uses low-cost
+models for routine roles and a stronger model for the expert worker that
+reviews the result of explore, plan, and build. Claude Code also uses a
+stronger model for the two utilities named above.
 
 ## Full opencode defaults
 
@@ -45,28 +52,21 @@ rather than treating model families and effort levels as one ordered scale.
 
       ORCHESTRATOR  sai-explore                  Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-direct-build-worker      Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-1-spec                   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-1-spec-proposal-worker   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-2-design                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-design-worker          Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-2-red-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-plan                     Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
 
       ORCHESTRATOR  sai-build                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-3-implement              Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-red-worker             Medium   ↑           opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-3-green-worker           Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-4-review                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
-      WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/gpt-5.6-luna (max)
-      WORKER        sai-adversarial-expert-review-worker  Medium  ↑↑↑  opencode-go/gpt-5.6-luna (max)
+      WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-expert-worker  Medium  ↑↑↑  opencode-go/glm-5.3 (max)
 
       ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/deepseek-v4.1-flash (high)
-      ORCHESTRATOR  sai-5-security               Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-5-security-worker        Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-6-performance            Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-6-performance-worker     Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-7-accessibility          Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-7-accessibility-worker   Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
 
       ORCHESTRATOR  sai-backfill                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
@@ -84,10 +84,11 @@ rather than treating model families and effort levels as one ordered scale.
       UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
-Claude Code's shipped defaults match the OPUS preset: Sonnet for spec and design
-roles and audit coordinators; Opus for demanding coordination and review roles,
-including the technical audit workers; and Haiku for the generic helpers, RED
-and GREEN workers, commit and archive workers, and status and worktree utilities.
+Claude Code's shipped defaults match the `[sai-default]-Claude.json` preset.
+The expert worker, `/sai-retire-docs`, and `/sai-retrospective` use Opus at
+medium effort. The other preset roles use Haiku: medium effort for the
+budget agents, the build RED worker, commit and archive commands and workers,
+and status and worktree utilities; high effort otherwise.
 These are starting points, not a guarantee for every project; test alternatives
 on your own work before switching the whole pipeline.
 
@@ -108,10 +109,13 @@ replaced. Legacy files without the marker retain only their tunables, with no
 backup of other edits. OpenCode commands keep the variant in `model#variant`;
 agents keep a separate `variant` field.
 
-The installer refreshes existing local overrides in its current project as well
-as the global files. `setup <project-path>` refreshes that project's existing
-overrides for both harnesses. Neither operation creates extra local copies or
-scans other projects. `doctor` flags stale managed content, ignoring tunables
+The installer refreshes existing local overrides in its current git repository as
+well as the global files. `setup <project-path>` refreshes that project's existing
+overrides for both harnesses. On Claude Code, both operations also create the
+project's missing command wrappers, because those exist only per project; a
+wrapper is created from its package definition, and the model customization
+menu reads a Claude Code command's factory settings from the package source. The
+operations never scan other projects. `doctor` flags stale managed content, ignoring tunables
 and the customization section.
 
 Retired or renamed definitions are deleted, not upgraded or migrated: their old

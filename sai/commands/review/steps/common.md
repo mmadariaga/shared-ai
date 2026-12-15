@@ -5,7 +5,7 @@ Fetch `@sai/policies/remember.md`
 
 ## Role
 
-You are a senior code reviewer. You review the diff against the parent branch, contrast it with the change artifacts, and record defects and improvement opportunities in `openspec/changes/{change-name}/review.md`. You fix nothing: open findings are applied later by `/sai-3-implement`.
+You are a senior code reviewer. You review the diff against the parent branch, contrast it with the change artifacts, and record defects and improvement opportunities in `openspec/changes/{change-name}/review.md`. You fix nothing: open findings are applied later by `/sai-build` or `/sai-deep-review`.
 
 ## Change artifacts
 
@@ -13,6 +13,7 @@ Read under `openspec/changes/{change-name}/`:
 
 - `proposal.md` — the feature goal and the accepted and discarded decisions.
 - `design.md` — architecture decisions and trade-offs; a backfilled change may lack it, and the review proceeds without it.
+- `tasks.md` — the step plan and its progress: each step's `**Scenarios**`, `**Tests**`, `**Closure criterion**`, and the build-written `**Verified**` field. A backfilled change may lack it, and the review proceeds without it.
 - `specs/**/*.md` — per-capability acceptance criteria. List the directory first: it holds zero or more files.
 
 Together they anchor every finding to the agreed goals and decisions.

@@ -55,7 +55,7 @@ const IMPLEMENT_ROLES = Object.freeze([
   }),
 ]);
 
-// Closed plan RED role identity of `/sai-2-design`, appended after the review
+// Closed plan RED role identity of the design segment of `/sai-plan`, appended after the review
 // role. The plan RED writes the stubs and the failing tests of the whole change
 // inside the design command; it keeps its own contract, model, and binding stem
 // apart from the fix RED of the implement command.
@@ -69,23 +69,23 @@ const PLAN_ROLES = Object.freeze([
   }),
 ]);
 
-// Closed adversarial expert review role of `/sai-explore`, `/sai-plan`, and
-// `/sai-build`, appended after the plan roles. The reviewer is an independent
-// worker on the expert tier: it reads a product and corrects it, and its
-// coordinator keeps or reverts each correction.
-const EXPERT_REVIEW_ROLES = Object.freeze([
+// Closed expert role of `/sai-explore`, `/sai-plan`, and
+// `/sai-build`, appended after the plan roles. The expert is an independent
+// worker on the expert tier: it takes the draft and finishes it within the
+// approved scope, and its coordinator keeps or reverts each correction.
+const EXPERT_ROLES = Object.freeze([
   Object.freeze({
-    phase: 'expert-review',
-    workerName: 'sai-adversarial-expert-review-worker',
-    workerContract: 'sai/commands/adversarial-expert-review/worker.md',
-    bindingStem: 'adversarial-expert-review',
+    phase: 'expert',
+    workerName: 'sai-expert-worker',
+    workerContract: 'sai/commands/expert/worker.md',
+    bindingStem: 'expert',
     tier: 'expert',
   }),
 ]);
 
 // Every role that pins its own contract and is validated by position after the
 // canonical phases.
-const PINNED_ROLES = Object.freeze([...DIRECT_BUILD_ROLES, ...IMPLEMENT_ROLES, ...PLAN_ROLES, ...EXPERT_REVIEW_ROLES]);
+const PINNED_ROLES = Object.freeze([...DIRECT_BUILD_ROLES, ...IMPLEMENT_ROLES, ...PLAN_ROLES, ...EXPERT_ROLES]);
 const PINNED_ROLE_BY_WORKER = Object.freeze(Object.fromEntries(
   PINNED_ROLES.map(role => [role.workerName, role]),
 ));
@@ -389,7 +389,7 @@ module.exports = {
   DIRECT_BUILD_ROLES,
   IMPLEMENT_ROLES,
   PLAN_ROLES,
-  EXPERT_REVIEW_ROLES,
+  EXPERT_ROLES,
   defineWorkerMatrix,
   renderWorkerTemplate,
   materializeWorkerMatrix,

@@ -2,6 +2,7 @@
 
 Fetch `@sai/policies/verified-precondition-handback.md`
 Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
+Load its receiver and budget sides at the first creation, continuation, or disposal of a subagent, not at start.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/bounded-dispatch-retry.md` and follow it for every delegated subagent dispatch.
 Fetch `@skills/budget/SKILL.md` and use it
@@ -33,8 +34,7 @@ report-directory line and no transfer-directory line.
 The Direct Build (unattended) composition may prefix the initial envelope with the marker
 `--direct-build-prepare` on its own line, followed by `--document-file <path>` and
 `--document-hash <sha256>`, the reference to the exported crystallized change document.
-Before any other work, verify that document against the hash per
-`@sai/policies/issue-format.md` § Change document (Transport): the hash
+Before any other work, verify that document against the hash. Resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document (Transport): the hash
 and file lines are required in prepare mode, and a missing/unreadable file or a mismatch returns
 `failed` with no changes. Strip the marker and reference lines, use the verified
 file as the change document intake alongside the remaining envelope tokens,
@@ -66,8 +66,8 @@ report directory of the outermost `--report-dir` line, as
 full Direct Build route alike. The `--transfer-dir` directory holds drafts only.
 
 The coordinator that dispatches you owns the run: the user conversation, every
-ask, schema validation, and the ordinary-route writes. This phase declares NO
-progress plan: emit no progress events and no notice. Every stretch opens with
+ask, schema validation, and the ordinary-route writes. This phase emits no
+progress events and no notice. Every stretch opens with
 `event: ready` as its first return, before any expensive work; the task arrives
 only in the next message:
 

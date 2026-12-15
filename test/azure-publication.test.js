@@ -715,7 +715,7 @@ test('E1 I1 I2 I4: origin references select one registry reference without comma
 test('I2 I10: references are branch-specific, approval limitations precede approval and both harnesses install the same tools', () => {
   const skill = fs.readFileSync('skills/universal/to-pr/SKILL.md', 'utf8');
   assert.ok(skill.indexOf('proposal.concurrency_warning') < skill.indexOf('Then ask:'));
-  assert.match(fs.readFileSync('skills/universal/to-backlog/SKILL.md', 'utf8'), /disable-model-invocation: true/);
+  assert.doesNotMatch(fs.readFileSync('skills/universal/to-backlog/SKILL.md', 'utf8'), /disable-model-invocation: true/);
   assert.doesNotMatch(skill, /disable-model-invocation: true/);
   assert.match(skill, /or when a SAI coordinator holds a recorded yes answer to its publication question/);
   const { expandInstallManifest, loadInstallManifest } = require('../bin/install-manifest');

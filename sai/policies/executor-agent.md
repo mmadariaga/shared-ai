@@ -30,6 +30,6 @@ One report per task message, with one entry per requested command, in the task's
 
 For test and build runs, add the pass/fail tallies and, for each failure, the test or target name, the error message, and `file:line`.
 
-Save the report as `@sai/policies/worker-report-transport.md` § Budget agents says: the final message is its `{path, sha256}` and the line `warming: false`, because the executor never arms (`@sai/policies/cache-warming.md` § Warming diagnostic).
+Save the report as `@sai/policies/worker-report-budget.md` § Agent side says: the final message is its `{path, sha256}` and the line `warming: false`, because the executor never arms (`@sai/policies/cache-warming.md` § Warming diagnostic).
 
 Keep the report low-output. Put in it verbatim the output the task asked for and the relevant error or compiler messages. Summarize everything else: full file contents and unfiltered log streams stay out of the report.

@@ -22,6 +22,7 @@ try {
 const CLAUDE_TUNABLE_KEYS = Object.freeze(['model', 'effort', 'harness']);
 const OPENCODE_TUNABLE_KEYS = Object.freeze(['model', 'variant', 'harness']);
 const { splitCustomizations, preserveCustomizations } = require('./managed-customizations');
+const { recognizedRetirement } = require('./retirement-identity');
 const { resolveGlobalRoot, parseOpencodeConfigLine } = require('../skills/universal/fetch/harness-root');
 const { CODEGRAPH_MIN_VERSION, OPENSPEC_MIN_VERSION, readVersion, compareVersions } = require('./cli-versions');
 
@@ -246,7 +247,7 @@ const MANAGED_WORKER_ORDER = Object.freeze([
   'sai-3-green-worker',
   'sai-direct-build-worker',
   'sai-2-red-worker',
-  'sai-adversarial-expert-review-worker',
+  'sai-expert-worker',
 ]);
 
 function matrixRenderings(harness) {
@@ -1050,14 +1051,52 @@ function terminalWidth(output) {
     : DEFAULT_TERMINAL_WIDTH;
 }
 
+// The style switch shared with the project settings screens: styling is on only when the output
+// stream is a TTY and NO_COLOR is unset or empty. The terminal decides how it renders the attribute.
+function styleEnabled(output) {
+  return Boolean(output && output.isTTY) && !process.env.NO_COLOR;
+}
+
 // Physical rows one logical line occupies once the terminal wraps it. The
 // frame is redrawn by moving the cursor up a row count, so a wrapped line that
 // counted as 1 would drift the whole frame by one row per keypress.
 function rowsFor(line, width) {
+  if (line === null) return 0;
   return line.split('\n').reduce((total, part) => {
     const visible = part.replace(ANSI_SEQUENCE, '').length;
     return total + Math.max(1, Math.ceil(visible / width));
   }, 0);
+}
+
+// A help line sits one indent step below the label column of its row (seven columns: the cursor column,
+// a space, the two-column marker, a space, and a two-column step). A line wider than the terminal wraps
+// at word boundaries, and each continuation row starts at the same column. A single word wider than the
+// room left is cut at that width. At widths of seven columns or less the indent leaves no room, so the
+// line is omitted and reserves no row.
+const HELP_LINE_INDENT = '       ';
+function wrapHelpLine(text, width, styled = false) {
+  if (width <= HELP_LINE_INDENT.length) return null;
+  const available = width - HELP_LINE_INDENT.length;
+  const rows = [];
+  let current = '';
+  const words = String(text).split(/\s+/).filter(Boolean)
+    .flatMap(word => word.match(new RegExp(`.{1,${available}}`, 'g')));
+  for (const word of words) {
+    if (current === '') {
+      current = word;
+    } else if (current.length + 1 + word.length <= available) {
+      current += ` ${word}`;
+    } else {
+      rows.push(current);
+      current = word;
+    }
+  }
+  rows.push(current);
+  // Each row opens and closes its own italic style, so a continuation row and
+  // the next row or the footer never inherit it.
+  return rows
+    .map(row => (styled ? `${HELP_LINE_INDENT}\x1b[3m${row}\x1b[23m` : `${HELP_LINE_INDENT}${row}`))
+    .join('\n');
 }
 
 // An option can itself be taller than the window. Keep its arrow and leading
@@ -1183,6 +1222,7 @@ async function runNavigator({
   header,
   toggleAll = false,
   groupHeaders = [],
+  helpLines = [],
   initial,
 }) {
   if (!input.isTTY) {
@@ -1192,7 +1232,9 @@ async function runNavigator({
   // A group header is an option whose own text is shown as a non-selectable row: the cursor skips it
   // like a blank separator, and it never joins a selection.
   const isGroupHeader = option => groupHeaders.includes(option);
-  const isFixedRow = option => isChecklistSeparator(option) || isGroupHeader(option);
+  // A help line is non-selectable and uses its own indent below the setting label.
+  const isHelpLine = option => helpLines.includes(option);
+  const isFixedRow = option => isChecklistSeparator(option) || isGroupHeader(option) || isHelpLine(option);
 
   return new Promise((resolve) => {
     const selected = options.map(option => !isFixedRow(option) && defaultSelected.includes(option));
@@ -1216,6 +1258,7 @@ async function runNavigator({
         const label = Array.isArray(displayOptions) && displayOptions[i] !== undefined
           ? displayOptions[i]
           : option;
+        if (isHelpLine(option)) return wrapHelpLine(label, width, styleEnabled(output));
         if (isGroupHeader(option)) return `  ${label}`;
         if (isFixedRow(option)) {
           return '';
@@ -1242,6 +1285,10 @@ async function runNavigator({
       while (viewStart < cursor && rowCount(optionLines.slice(viewStart, cursor + 1)) > available) {
         viewStart += 1;
       }
+      // Scrolling can leave a help option at the top after its setting has moved offscreen.
+      while (viewStart > 0 && viewStart < cursor && isHelpLine(options[viewStart])) {
+        viewStart += 1;
+      }
       const visible = [];
       let used = 0;
       for (let i = viewStart; i < optionLines.length; i += 1) {
@@ -1262,7 +1309,8 @@ async function runNavigator({
       // Reserve the cursor's final blank row: a newline at the bottom of the
       // terminal would otherwise scroll the first row out of reach.
       const budget = Math.max(1, height - 1);
-      const lines = frameLines(width, budget);
+      // A help line omitted at a width too narrow to indent it carries no row.
+      const lines = frameLines(width, budget).filter(line => line !== null);
       let frame = '';
       if (resized) {
         // Resize can reflow or discard old rows. Their old relative coordinates
@@ -1383,12 +1431,13 @@ function promptChecklist(items, defaultSelected, input, footer, navigatorOptions
 }
 
 // `navigatorOptions.groupHeaders` lists options that render as non-selectable group header rows;
+// `navigatorOptions.helpLines` lists non-selectable options rendered at the help-line indent;
 // `navigatorOptions.displayOptions` gives each option's visible text, index-aligned with `options`;
 // `navigatorOptions.initial` names the option the cursor starts on.
 async function promptSelect(question, options, input, footer = DEFAULT_SINGLE_SELECT_LEGEND, distinguishClosedInput = false, navigatorOptions = undefined) {
   const outcome = await runNavigator({
     mode: 'single', question, options, defaultSelected: [], input, footer,
-    groupHeaders: navigatorOptions?.groupHeaders, displayOptions: navigatorOptions?.displayOptions,
+    groupHeaders: navigatorOptions?.groupHeaders, helpLines: navigatorOptions?.helpLines, displayOptions: navigatorOptions?.displayOptions,
     header: navigatorOptions?.header, initial: navigatorOptions?.initial,
   });
   if (outcome.status === 'back') return BACK;
@@ -1473,39 +1522,120 @@ function globalInstallRoot(harness) {
   return harness === 'claude' ? CLAUDE_BASE : resolveOpencodeBase();
 }
 
-function expandForInstall(harness, roots, repoRoot = REPOSITORY_ROOT, installRoot = roots.base) {
+function expandForInstall(harness, roots, repoRoot = REPOSITORY_ROOT, installRoot = roots.base, projectScope = false) {
   const manifest = loadInstallManifest(repoRoot);
   return expandInstallManifest(manifest, {
     harness,
     repoRoot,
     destinationRoot: destinationRoots(harness, roots),
     installRoot,
+    projectScope,
   });
 }
 
 function projectOverrideProjections(harness, projectPath, repoRoot = REPOSITORY_ROOT, installRoot = globalInstallRoot(harness)) {
   const base = path.resolve(projectPath, harness === 'claude' ? '.claude' : '.opencode');
-  return expandForInstall(harness, { base }, repoRoot, installRoot)
+  return expandForInstall(harness, { base }, repoRoot, installRoot, true)
     .filter(projection => ['customizable-copy', 'tunable-seed'].includes(projection.strategy));
 }
 
+// The projections that exist only in a project (`scope: "project"`), expanded for the given root.
+function projectOnlyProjections(harness, base, repoRoot = REPOSITORY_ROOT) {
+  return expandForInstall(harness, { base }, repoRoot, base, true).filter(projection => projection.scope === 'project');
+}
+
+function sameRealPath(left, right) {
+  const real = (target) => {
+    try { return fs.realpathSync(target); } catch { return path.resolve(target); }
+  };
+  return real(left) === real(right);
+}
+
+// The top-level directory of the git work tree that contains `directory`, or null outside any repository.
+function gitTopLevel(directory) {
+  const result = childProcess.spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  if (result.error || result.status !== 0) return null;
+  const top = result.stdout.trim();
+  return top === '' ? null : top;
+}
+
+// A project-only command is removed from the user-global root: it would shadow the project wrappers.
+// Claude Code commands are installed per project only; a directory or linked path is left in place with a notice.
+function retireProjectOnlyUserRootFiles(targetPath, notices) {
+  for (const projection of projectOnlyProjections('claude', targetPath)) {
+    let stat;
+    try { stat = fs.lstatSync(projection.destinationPath); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      continue;
+    }
+    if (!stat.isFile() && !stat.isSymbolicLink()) {
+      emitInstallerNotice(notices, `Skipped retired user-root command: ${projection.destinationPath} is a directory; no recursive deletion was performed.`);
+      continue;
+    }
+    fs.unlinkSync(projection.destinationPath);
+    emitInstallerNotice(notices, `Retired user-root command ${projection.destinationPath}: Claude Code commands are installed per project; run setup <dir> to install them in a project.`);
+  }
+}
+
+// Every ancestor of `destination` below `base` must be a real directory, and the destination itself a regular file
+// when it exists; anything else is reported and left unchanged. Missing ancestors are created on write.
+function projectWriteIsSafe(base, destination, notices) {
+  const relativeDirectories = path.relative(base, path.dirname(destination)).split(path.sep).filter(Boolean);
+  let current = base;
+  for (const part of relativeDirectories) {
+    current = path.join(current, part);
+    let stat;
+    try { stat = fs.lstatSync(current); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return true;
+    }
+    if (!stat.isDirectory()) {
+      emitInstallerNotice(notices, `Skipped project-local definition: ${current} is a symbolic link or other non-regular path.`);
+      return false;
+    }
+  }
+  let stat;
+  try { stat = fs.lstatSync(destination); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return true;
+  }
+  if (!stat.isFile()) {
+    emitInstallerNotice(notices, `Skipped project-local definition: ${destination} is a symbolic link or other non-regular path.`);
+    return false;
+  }
+  return true;
+}
+
 // Updating the global installation cannot refresh the local definitions that
-// shadow it. Refresh only existing, manifest-owned files in the named project.
+// shadow it. Refresh the existing, manifest-owned files in the named project.
+// Project-only projections (Claude Code commands) are also created when missing.
 function refreshProjectOverrides(harness, projectPath, { notices, installRoot } = {}) {
+  // A project that does not exist is not created by a refresh.
+  if (!fs.existsSync(projectPath)) return;
   const base = path.resolve(projectPath, harness === 'claude' ? '.claude' : '.opencode');
+  const userRoot = installRoot || globalInstallRoot(harness);
+  // A project whose `.claude` is the user-global root would write user-root wrappers again, so nothing is written there.
+  if (harness === 'claude' && sameRealPath(base, userRoot)) {
+    emitInstallerNotice(notices, `Skipped project-local Claude Code commands: ${base} is the Claude Code user root, so no project wrapper is written there.`);
+    return;
+  }
   let baseStat;
   try { baseStat = fs.lstatSync(base); } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    return;
+    if (harness !== 'claude') return;
   }
   // Retirement cleanup trusts its root, so a linked project root is skipped
   // before any retired or current definition is touched.
-  if (!baseStat.isDirectory()) {
+  if (baseStat && !baseStat.isDirectory()) {
     emitInstallerNotice(notices, `Skipped project-local definitions: ${base} is a symbolic link or other non-regular path.`);
     return;
   }
-  cleanupRetiredProjections(harness, { base }, { notices });
+  const retired = baseStat ? cleanupRetiredProjections(harness, { base }, { notices }) : [];
   for (const projection of projectOverrideProjections(harness, projectPath, REPOSITORY_ROOT, installRoot)) {
+    if (projection.scope === 'project') {
+      if (projectWriteIsSafe(base, projection.destinationPath, notices)) installProjection(projection, base, notices);
+      continue;
+    }
     let safe = true;
     for (const candidate of [path.dirname(projection.destinationPath), projection.destinationPath]) {
       let stat;
@@ -1524,6 +1654,7 @@ function refreshProjectOverrides(harness, projectPath, { notices, installRoot } 
     if (projection.strategy === 'tunable-seed') tunableSeedInstaller(projection);
     else installProjection(projection, base, notices);
   }
+  carryRetiredCustomizations(retired, { notices });
 }
 
 function assertProjectionInputsUseOneStringEnvelope(projections, harness) {
@@ -1543,39 +1674,147 @@ function cleanupRetiredProjections(harness, roots, { notices } = {}) {
     repoRoot: REPOSITORY_ROOT,
     destinationRoot: destinationRoots(harness, roots),
   });
-  const results = [];
   const base = path.resolve(roots.base);
-  for (const retirement of retirements) {
+  return retirements.map(retirement => {
     const destination = path.resolve(retirement.destinationPath);
-    // The harness root may itself be a link (for example into a dotfiles
-    // checkout); only links below it can lead outside the installation.
     const parents = [];
     for (let directory = path.dirname(destination); directory !== base; directory = path.dirname(directory)) {
       if (path.dirname(directory) === directory) throw new Error(`Retired path ${destination} is outside ${base}`);
       parents.unshift(directory);
     }
-    let action;
-    for (const [index, candidate] of [...parents, destination].entries()) {
-      let stat;
-      try { stat = fs.lstatSync(candidate); } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
-        action = 'not-found';
-        break;
-      }
-      const isFile = index === parents.length;
-      if (isFile ? !stat.isFile() && !stat.isSymbolicLink() : !stat.isDirectory()) {
-        action = 'skipped';
-        emitInstallerNotice(notices, `Skipped retired path: ${candidate} is a non-regular file or linked directory; no recursive or external deletion was performed.`);
-        break;
-      }
-    }
-    if (!action) {
-      fs.unlinkSync(destination);
-      action = 'deleted';
-    }
-    results.push({ ...retirement, action });
+    // The global root may itself be linked. Check it explicitly so a broken
+    // root link is not mistaken for an absent ordinary directory.
+    return retireOneProjection(retirement, destination, [base, ...parents], notices);
+  });
+}
+
+function skipRetiredPath(notices, candidate, reason) {
+  emitInstallerNotice(notices, `Skipped retired path: ${candidate} ${reason}.`);
+}
+
+function unlinkRetiredPath(destination, notices) {
+  try {
+    fs.unlinkSync(destination);
+    return 'deleted';
+  } catch (error) {
+    if (error.code === 'ENOENT') return 'not-found';
+    skipRetiredPath(notices, destination, `cannot be removed (${error.code || error.message})`);
+    return 'skipped';
   }
-  return results;
+}
+
+// Each intermediate directory may be a link (the reported layout links the
+// harness subdirectories to a sibling tree): follow it and require a directory.
+// The destination entry itself is inspected without following it.
+function retireOneProjection(retirement, destination, parents, notices) {
+  for (const candidate of parents) {
+    let stat;
+    try { stat = fs.lstatSync(candidate); } catch (error) {
+      if (error.code === 'ENOENT') return { ...retirement, action: 'not-found' };
+      skipRetiredPath(notices, candidate, `is an unusable ancestor (${error.code || error.message})`);
+      return { ...retirement, action: 'skipped' };
+    }
+    if (stat.isSymbolicLink()) {
+      try {
+        stat = fs.statSync(candidate);
+        // A directory can be stat-able even when its entries cannot be reached.
+        if (stat.isDirectory()) fs.accessSync(candidate, fs.constants.X_OK);
+      } catch (error) {
+        skipRetiredPath(notices, candidate, `is an unusable linked directory (${error.code || error.message})`);
+        return { ...retirement, action: 'skipped' };
+      }
+    }
+    if (!stat.isDirectory()) {
+      skipRetiredPath(notices, candidate, 'is not a directory');
+      return { ...retirement, action: 'skipped' };
+    }
+  }
+  let stat;
+  try { stat = fs.lstatSync(destination); } catch (error) {
+    if (error.code === 'ENOENT') return { ...retirement, action: 'not-found' };
+    skipRetiredPath(notices, destination, `is an unusable destination (${error.code || error.message})`);
+    return { ...retirement, action: 'skipped' };
+  }
+  if (stat.isSymbolicLink()) {
+    // A destination link is removed as a link: its target is never read or changed.
+    return { ...retirement, action: unlinkRetiredPath(destination, notices) };
+  }
+  if (!stat.isFile()) {
+    skipRetiredPath(notices, destination, 'is not a regular file or symbolic link');
+    return { ...retirement, action: 'skipped' };
+  }
+  let bytes;
+  try { bytes = fs.readFileSync(destination); } catch (error) {
+    skipRetiredPath(notices, destination, `cannot be read (${error.code || error.message}) and the file is preserved`);
+    return { ...retirement, action: 'skipped' };
+  }
+  // The content gate decides every regular-file deletion, including a file
+  // reached through a linked ancestor outside the installation.
+  if (!recognizedRetirement(bytes, retirement)) {
+    skipRetiredPath(notices, destination, 'does not match a managed version and the file is preserved');
+    return { ...retirement, action: 'skipped' };
+  }
+  // A retirement that names its replacement keeps the customizations below
+  // the marker line: the file stays until carryRetiredCustomizations has
+  // copied them into the replacement, then that function deletes it.
+  const customizations = retirement.customizationsTo ? splitCustomizations(bytes.toString('utf8')).suffix : '';
+  if (customizations.trim() !== '') return { ...retirement, action: 'pending-carry', customizations, retiredBytes: bytes };
+  return { ...retirement, action: unlinkRetiredPath(destination, notices) };
+}
+
+// Copies the customizations of each recognized retired file still pending its
+// carry into the replacement the install has just written, then deletes the
+// retired file. A failed carry reports why and leaves the retired file in place.
+// Runs after the projections of the same install.
+function carryRetiredCustomizations(results, { notices } = {}) {
+  for (const result of results) {
+    if (result.action !== 'pending-carry') continue;
+    const target = path.join(path.dirname(result.destinationPath), result.customizationsTo);
+    const skipCarry = reason => {
+      emitInstallerNotice(notices, `Customizations of retired ${result.destinationPath} were not carried: ${reason}; the retired file is preserved.`);
+      result.action = 'skipped';
+    };
+    // Projection writes run between recognition and carry. Verify that we
+    // are still carrying from, and will unlink, the same recognized content.
+    try {
+      if (!fs.lstatSync(result.destinationPath).isFile() || !fs.readFileSync(result.destinationPath).equals(result.retiredBytes)) {
+        skipCarry('the retired destination changed since recognition');
+        continue;
+      }
+    } catch (error) {
+      skipCarry(`the retired destination cannot be verified (${error.code || error.message})`);
+      continue;
+    }
+    let current;
+    try {
+      // Like agent projection, carry must not write through a successor link.
+      if (!fs.lstatSync(target).isFile()) {
+        skipCarry(`successor ${target} is not a regular file`);
+        continue;
+      }
+      current = splitCustomizations(fs.readFileSync(target, 'utf8'));
+    } catch (error) {
+      skipCarry(error.code === 'ENOENT'
+        ? `successor ${target} is missing`
+        : `successor ${target} cannot be read (${error.code || error.message})`);
+      continue;
+    }
+    if (!current.hasMarker) {
+      skipCarry(`${target} has no customization marker`);
+      continue;
+    }
+    // A previous attempt may already have copied the suffix but failed to unlink.
+    if (!current.suffix.endsWith(result.customizations)) {
+      const suffix = current.suffix.trim() === ''
+        ? result.customizations
+        : `${current.suffix.endsWith('\n') ? current.suffix : `${current.suffix}\n`}${result.customizations}`;
+      try { fs.writeFileSync(target, current.managed + suffix); } catch (error) {
+        skipCarry(`successor ${target} cannot be written (${error.code || error.message})`);
+        continue;
+      }
+    }
+    result.action = unlinkRetiredPath(result.destinationPath, notices);
+  }
 }
 
 function listMdFiles(dir) {
@@ -1604,6 +1843,142 @@ function listMdFilesRecursive(dir) {
   return files;
 }
 
+const DISTRIBUTED_PRESET_PREFIX = '[sai-default]-';
+const DISTRIBUTED_PRESET_SUFFIX = '.json';
+
+function presetLibraryPath(targetPath) {
+  return path.join(targetPath, 'sai', 'presets');
+}
+
+// The expanded manifest projections place every distributed preset inside the
+// harness preset library, so the current destinations come from the projections
+// themselves and a new distributed preset joins the cleanup with no extra list.
+function distributedPresetDestinations(projections, targetPath) {
+  const library = presetLibraryPath(targetPath);
+  return projections
+    .map(projection => path.resolve(projection.destinationPath))
+    .filter(destination => {
+      const relative = path.relative(library, destination);
+      return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`)
+        && !path.isAbsolute(relative);
+    });
+}
+
+// A link at `sai`, at the library, or at any component of a current preset
+// destination below the harness root may point elsewhere for the same harness,
+// such as a library shared by two Claude Code roots. It must resolve, and its
+// real path must lie outside the other harness's root, so neither the
+// projection nor the cleanup can reach another harness library through it.
+// `foreignRoot` is called only when a link is found, so an install without
+// links never resolves the other harness's root.
+function assertPresetPathsAreReal(targetPath, destinations, foreignRoot) {
+  const root = path.resolve(targetPath);
+  const candidates = new Set([
+    path.join(root, 'sai'),
+    presetLibraryPath(root),
+  ]);
+  for (const destination of destinations) {
+    const components = [];
+    for (let current = destination; current !== root && path.dirname(current) !== current; current = path.dirname(current)) {
+      components.push(current);
+    }
+    for (const component of components.reverse()) candidates.add(component);
+  }
+  let foreign;
+  for (const candidate of candidates) {
+    let stat;
+    try {
+      stat = fs.lstatSync(candidate);
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw new Error(`Cannot inspect preset path ${candidate}: ${error.code || error.message}`);
+    }
+    if (!stat.isSymbolicLink()) continue;
+    let real;
+    try {
+      real = fs.realpathSync(candidate);
+    } catch (error) {
+      throw new Error(`Cannot install presets: ${candidate} is a symbolic link that does not resolve (${error.code || error.message}).`);
+    }
+    if (foreign === undefined) foreign = realOrResolved(foreignRoot());
+    if (isSameOrInside(real, foreign)) {
+      throw new Error(`Cannot install presets: ${candidate} is a symbolic link into the other harness root ${foreign}.`);
+    }
+  }
+}
+
+function realOrResolved(target) {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return path.resolve(target);
+  }
+}
+
+function isSameOrInside(candidate, parent) {
+  const relative = path.relative(parent, candidate);
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
+// A regular JSON file with the reserved prefix is a distributed default that
+// this install did not project, so it is stale. Nested files are covered;
+// directories, symbolic links, personal presets, and non-JSON files stay.
+function removeStaleDistributedPresets(targetPath, destinations) {
+  const library = presetLibraryPath(targetPath);
+  const visit = (directory, projectedPaths) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      throw new Error(`Cannot inspect preset directory ${directory}: ${error.code || error.message}`);
+    }
+    const names = new Set(entries.map(entry => entry.name));
+    const current = new Set();
+    const projectedChildren = new Map();
+    for (const [component, ...rest] of projectedPaths) {
+      let actual = component;
+      if (!names.has(actual)) {
+        // A copy to an existing case-insensitive alias refreshes the entry
+        // without changing the spelling reported by readdir.
+        const projectedPath = path.join(directory, component);
+        const aliases = entries.filter(entry => entry.name.toLowerCase() === component.toLowerCase());
+        try {
+          fs.lstatSync(projectedPath);
+        } catch (error) {
+          throw new Error(`Cannot inspect preset path ${projectedPath}: ${error.code || error.message}`);
+        }
+        if (aliases.length !== 1) throw new Error(`Cannot identify projected preset path ${projectedPath}`);
+        actual = aliases[0].name;
+      }
+      if (rest.length === 0) current.add(actual);
+      else {
+        if (!projectedChildren.has(actual)) projectedChildren.set(actual, []);
+        projectedChildren.get(actual).push(rest);
+      }
+    }
+    let removed = 0;
+    for (const entry of entries) {
+      const full = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        removed += visit(full, projectedChildren.get(entry.name) || []);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      if (!entry.name.startsWith(DISTRIBUTED_PRESET_PREFIX) || !entry.name.endsWith(DISTRIBUTED_PRESET_SUFFIX)) continue;
+      if (current.has(entry.name)) continue;
+      try {
+        fs.unlinkSync(full);
+      } catch (error) {
+        throw new Error(`Cannot remove stale preset ${full}: ${error.code || error.message}`);
+      }
+      removed += 1;
+    }
+    return removed;
+  };
+  return visit(library, destinations.map(destination => path.relative(library, destination).split(path.sep)));
+}
+
 function assertHarnessCommandsUseOneStringEnvelope(harness) {
   const commandsDir = path.join(REPOSITORY_ROOT, 'commands', harness);
   for (const commandPath of listMdFilesRecursive(commandsDir)) {
@@ -1630,20 +2005,26 @@ function assertInstalledMarkdownSourcesUseOneStringEnvelope() {
   }
 }
 
-function installClaude(destBase, { projectPath, notices } = {}) {
+function installClaude(destBase, { projectPath, notices, opencodeBase } = {}) {
   assertHarnessCommandsUseOneStringEnvelope('claude');
   validateClaudeWorkerBindings();
   assertInstalledMarkdownSourcesUseOneStringEnvelope();
   const targetPath = destBase || CLAUDE_BASE;
+  const projections = expandForInstall('claude', { base: targetPath });
+  const presetDestinations = distributedPresetDestinations(projections, targetPath);
+  assertPresetPathsAreReal(targetPath, presetDestinations, () => opencodeBase || resolveOpencodeBase());
   require('./audit-name-migration').prepare(targetPath);
-  cleanupRetiredProjections('claude', { base: targetPath }, { notices });
-  for (const projection of expandForInstall('claude', { base: targetPath })) installProjection(projection, targetPath);
+  const retired = cleanupRetiredProjections('claude', { base: targetPath }, { notices });
+  for (const projection of projections) installProjection(projection, targetPath);
+  carryRetiredCustomizations(retired, { notices });
+  retireProjectOnlyUserRootFiles(targetPath, notices);
   if (projectPath) refreshProjectOverrides('claude', projectPath, { notices, installRoot: targetPath });
 
   writeVersionMarker(targetPath);
+  return removeStaleDistributedPresets(targetPath, presetDestinations);
 }
 
-function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, projectPath } = {}) {
+function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, projectPath, claudeBase } = {}) {
   assertHarnessCommandsUseOneStringEnvelope('opencode');
   validateOpencodeWorkerBindings();
   assertInstalledMarkdownSourcesUseOneStringEnvelope();
@@ -1653,12 +2034,16 @@ function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, p
   const targetPath = destBase || (Object.keys(resolveOptions).length > 0 ? resolveOpencodeBase(resolveOptions) : resolveOpencodeBase());
   const projections = expandForInstall('opencode', { base: targetPath });
   assertProjectionInputsUseOneStringEnvelope(projections, 'Opencode');
+  const presetDestinations = distributedPresetDestinations(projections, targetPath);
+  assertPresetPathsAreReal(targetPath, presetDestinations, () => claudeBase || CLAUDE_BASE);
   require('./audit-name-migration').prepare(targetPath);
-  cleanupRetiredProjections('opencode', { base: targetPath }, { notices });
+  const retired = cleanupRetiredProjections('opencode', { base: targetPath }, { notices });
   for (const projection of projections) installProjection(projection, targetPath, notices);
+  carryRetiredCustomizations(retired, { notices });
   if (projectPath) refreshProjectOverrides('opencode', projectPath, { notices, installRoot: targetPath });
 
   writeVersionMarker(targetPath);
+  return removeStaleDistributedPresets(targetPath, presetDestinations);
 }
 
 function printOpencodeConfigMessage(base, opencodeBaseForPattern, notices) {
@@ -2007,8 +2392,15 @@ async function main() {
   const notices = [];
 
   if (choices.includes('Claude Code')) {
-    installClaude(undefined, { projectPath: process.cwd(), notices });
-    console.log(`Claude commands installed to: ${path.join(CLAUDE_BASE, 'commands')}`);
+    const claudeProjectRoot = gitTopLevel(process.cwd());
+    const claudeRemoved = installClaude(undefined, { projectPath: claudeProjectRoot || undefined, notices, opencodeBase: resolvedOpencodeBase });
+    if (claudeRemoved > 0) console.log(`Removed ${claudeRemoved} stale distributed preset(s) from the Claude Code preset library.`);
+    console.log(claudeProjectRoot
+      ? `Claude commands installed to: ${path.join(claudeProjectRoot, '.claude', 'commands')} (per project: run setup <dir> in each other project that needs them)`
+      : 'Claude commands are installed per project: run setup <dir> in each project that needs them.');
+    if (!claudeProjectRoot) {
+      emitInstallerNotice(notices, 'This directory is outside a git repository, so no project wrapper was installed: run setup <dir> in each project that needs shared-ai commands.');
+    }
     console.log(`Claude SAI commands/instructions installed to: ${path.join(CLAUDE_BASE, 'sai')}`);
     console.log(`Claude skills installed to: ${path.join(CLAUDE_BASE, 'skills')}`);
   }
@@ -2016,7 +2408,8 @@ async function main() {
   if (choices.includes('Opencode')) {
     if (choices.includes('Claude Code')) console.log();
     await offerOpencodeInstall({ notices });
-    installOpencode(resolvedOpencodeBase, { notices, projectPath: process.cwd() });
+    const opencodeRemoved = installOpencode(resolvedOpencodeBase, { notices, projectPath: process.cwd() });
+    if (opencodeRemoved > 0) console.log(`Removed ${opencodeRemoved} stale distributed preset(s) from the OpenCode preset library.`);
     console.log(`Opencode commands installed to: ${path.join(resolvedOpencodeBase, 'commands')}`);
     console.log(`Opencode SAI commands/instructions installed to: ${path.join(resolvedOpencodeBase, 'sai')}`);
     console.log(`Opencode skills installed to: ${path.join(resolvedOpencodeBase, 'skills')}`);
@@ -2062,12 +2455,15 @@ module.exports = {
   installOpencode,
   refreshProjectOverrides,
   projectOverrideProjections,
+  projectOnlyProjections,
+  gitTopLevel,
   copyOpencodeConfig,
   main,
   promptChecklist,
   promptSelect,
   runNavigator,
   prepareLineInput,
+  styleEnabled,
   BACK,
   INPUT_CLOSED,
   CHECKLIST_SEPARATOR,
@@ -2128,6 +2524,7 @@ module.exports = {
   CLAUDE_SPEC_WORKER_AGENT,
   CLAUDE_REVIEW_WORKER_AGENT,
   cleanupRetiredProjections,
+  carryRetiredCustomizations,
   installProjection,
   sha256Buffer,
   CLAUDE_TUNABLE_KEYS,

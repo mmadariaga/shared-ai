@@ -6,7 +6,7 @@ Run a read-only health check of your shared-ai install across Claude Code and op
 npx --allow-git=all github:mmadariaga/shared-ai doctor
 ```
 
-It reports, per installed harness (Claude Code, opencode): missing expected files, unexpected files, dangling `Fetch @` references, managed worker/agent files that are missing or no longer match the shipped definition, leftover retired files, and version skew against `main` (or a file-diff against the bundled source when there is no `.version` marker). Opencode also checks that `experimental.subagent_depth` is at least 2 (a top-level `subagent_depth` is not read by opencode v2 and never satisfies the check) and runs `opencode --version`: an installed version below 2.2.0 is an error that names the installed and the minimum version, and an absent `opencode` binary or an unparseable version output is a warning that the version is unverified. The version check runs only when the opencode harness is checked; opencode minimum 2.2.0, tested 2.2.5. A harness whose user-global directory is absent is reported as not installed, not as a pile of missing files.
+It reports, per installed harness (Claude Code, opencode): missing expected files, unexpected files, dangling `Fetch @` references, managed worker/agent files that are missing or no longer match the shipped definition, leftover retired files, and version skew against `main` (or a file-diff against the bundled source when there is no `.version` marker). Opencode also checks that `experimental.subagent_depth` is at least 2 (a top-level `subagent_depth` is not read by opencode v2 and never satisfies the check, and a project `opencode.json` that lowers it is reported) and runs `opencode --version`: an installed version below 2.2.0 is an error that names the installed and the minimum version, and an absent `opencode` binary or an unparseable version output is a warning that the version is unverified. The version check runs only when the opencode harness is checked; opencode minimum 2.2.0, tested 2.2.5. A harness whose user-global directory is absent is reported as not installed, not as a pile of missing files.
 
 Doctor also reads `openspec --version` and `codegraph --version` of the binaries the `PATH` resolves and compares them with the minimum versions SAI supports (OpenSpec 1.13.1, CodeGraph 1.6.4). A version below the minimum, or one whose output holds no `X.Y.Z`, is a warning, never an error, and doctor only reports it: it offers and runs no upgrade. An absent `codegraph` is not reported, because CodeGraph is optional; an absent `openspec` keeps its own error in the project health section.
 
@@ -22,6 +22,12 @@ Model/reasoning settings and text after
 `<!-- User customizations below this line -->` are user-owned and do not count as
 drift. A stale managed body is an error; reinstall from that project or run
 `setup <project-path>` to refresh its local copies.
+
+On Claude Code the commands are project-only. `doctor` reports as an error any
+SAI command still in the user-global root, because it shadows the project
+wrappers, and warns about a missing project wrapper when the project has run
+`setup` (an `openspec/` directory exists); re-run the installer to retire the
+user-global copy, and `setup <project-path>` to create the wrapper.
 
 Retirement warnings recommend running the installer: every declared obsolete
 file is deleted regardless of its historical hash or custom text, with no
@@ -48,8 +54,8 @@ uninstaller intentionally do not clean them up.
 
 ## Interrupted implementation runs
 
-These are recovery notes for `/sai-3-implement`, not additional `doctor` checks.
-Invoke `/sai-3-implement <change-name>` again to resume an interrupted run on the
+These are recovery notes for the implement segment, not additional `doctor` checks.
+Invoke `/sai-build <change-name>` again to resume an interrupted run on the
 same machine. Run one build per change at a time. When saved state is unavailable,
 the command reconstructs progress from local commits and checked tasks; the
 unfinished step restarts.

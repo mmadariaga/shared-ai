@@ -7,7 +7,7 @@ TBD - created by archiving change project-settings-backlog. Update Purpose after
 
 ### Requirement: Read-only project settings reader
 
-`sai/tools/project-settings.js` SHALL be a CommonJS module and CLI that uses only Node built-ins and reads `.sai/settings.jsonc` from the project root that the settings root location resolves, together with the optional `.sai/settings.local.jsonc` that overrides it key by key; these two files SHALL be its only settings sources. It SHALL be the single source of the setting id catalogue, its validation, its canonical forms, and its presentation fields, and it SHALL NOT write any file. The catalogue SHALL contain exactly `warming`, `experimental.changeTelemetry`, `backlog.provider`, `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.provider`, `pr.repository`, `pr.organization`, `pr.project`, `explore.readyToProposeLanguage`, `explore.overviewLanguage`, `explore.chatPublicLanguage`, `expertReview.explore`, `expertReview.plan`, and `expertReview.build`, where a setting id is the dotted key path inside the file's top-level object, except `warming`, whose whole object value is one setting. A catalogue entry MAY declare a normalization that maps a valid value to the value the reader returns. The reader SHALL NOT read `.to-backlog.json`. A `readPr` function SHALL return the `pr.*` values as a to-pr `config` object, separate from the `backlog.*` values that `readBacklog` returns.
+`sai/tools/project-settings.js` SHALL be a CommonJS module and CLI that uses only Node built-ins and reads `.sai/settings.jsonc` from the project root that the settings root location resolves, together with the optional `.sai/settings.local.jsonc` that overrides it key by key; these two files SHALL be its only settings sources. It SHALL be the single source of the setting id catalogue, its validation, its canonical forms, and its presentation fields, and it SHALL NOT write any file. The catalogue SHALL contain exactly `warming`, `experimental.changeTelemetry`, `backlog.provider`, `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.provider`, `pr.repository`, `pr.organization`, `pr.project`, `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, `expert.explore`, `expert.plan`, `expert.build`, and `expert.deepReview`, where a setting id is the dotted key path inside the file's top-level object, except `warming`, whose whole object value is one setting. A catalogue entry MAY declare a normalization that maps a valid value to the value the reader returns. The reader SHALL NOT read `.to-backlog.json`. A `readPr` function SHALL return the `pr.*` values as a to-pr `config` object, separate from the `backlog.*` values that `readBacklog` returns.
 
 #### Scenario: Missing settings file
 - **WHEN** neither `.sai/settings.jsonc` nor `.sai/settings.local.jsonc` exists in the project root
@@ -22,8 +22,8 @@ TBD - created by archiving change project-settings-backlog. Update Purpose after
 - **THEN** the reader returns `backlog.provider` with the value `gitlab` and `source: setting`.
 
 #### Scenario: Nested explore key resolves to a dotted id
-- **WHEN** the file contains `{"explore": {"overviewLanguage": "Español"}}`
-- **THEN** the reader returns `explore.overviewLanguage` with the value `Español` and `source: setting`.
+- **WHEN** the file contains `{"explore": {"chatPublicLanguage": "Español"}}`
+- **THEN** the reader returns `explore.chatPublicLanguage` with the value `Español` and `source: setting`.
 
 #### Scenario: Code-host keys are read separately from backlog keys
 - **WHEN** the file sets `backlog.provider` to `github` and `pr.provider`, `pr.repository`, `pr.organization`, and `pr.project` to `gitlab`, `g/r`, `o`, and `p`
@@ -66,7 +66,7 @@ The reader SHALL skip a key whose value is a string that equals `ask` case-insen
 - **THEN** the reader returns no value for `backlog.provider` and no warning for it.
 
 #### Scenario: Ask matches case-insensitively
-- **WHEN** `explore.readyToProposeLanguage` is `"ASK"`, `explore.overviewLanguage` is `" Ask "`, and `backlog.provider` is `"Ask"`
+- **WHEN** `explore.readyToProposeLanguage` is `"ASK"`, `explore.chatPublicLanguage` is `" Ask "`, and `backlog.provider` is `"Ask"`
 - **THEN** the reader returns no value and no warning for each of the three ids, with `source: absent`.
 
 #### Scenario: Invalid warming value does not affect other keys
@@ -90,8 +90,8 @@ The CLI `get <id> [--json] [--cwd <root>] [--providers <id,id>] [--pr-providers 
 - **THEN** the CLI prints `value: null` and `source: absent`.
 
 #### Scenario: Reading the explore language ids
-- **WHEN** `get explore.readyToProposeLanguage --json --cwd <root>` and `get explore.overviewLanguage --json --cwd <root>` run in a project that sets them to `english` and `none`
-- **THEN** the CLI prints `English` and `None` with `source: setting` and no warnings.
+- **WHEN** `get explore.readyToProposeLanguage --json --cwd <root>` and `get explore.chatPublicLanguage --json --cwd <root>` run in a project that sets them to `english` and `Euskara`
+- **THEN** the CLI prints `English` and `Euskara` with `source: setting` and no warnings.
 
 #### Scenario: Unknown explore id
 - **WHEN** `get explore.itemThree --json --cwd <root>` runs
@@ -115,11 +115,11 @@ The `to-backlog` resolve operation and the `from-next-backlog-item` selection SH
 
 ### Requirement: Explore language setting values
 
-The catalogue SHALL include `explore.readyToProposeLanguage`, `explore.overviewLanguage`, and `explore.chatPublicLanguage`. All three SHALL accept any non-empty string as a language name, SHALL trim it, and SHALL NOT check it against a list of languages. The values `English` and `none` SHALL match case-insensitively and SHALL be returned as `English` and `None`. In `explore.overviewLanguage`, `none` SHALL resolve to `None`. In `explore.readyToProposeLanguage` and `explore.chatPublicLanguage`, `none` SHALL be an invalid value that is dropped with a warning naming the id. An empty or non-string value SHALL be dropped with a warning for any of the three ids.
+The catalogue SHALL include `explore.readyToProposeLanguage` and `explore.chatPublicLanguage`. Both SHALL accept any non-empty string as a language name, SHALL trim it, and SHALL NOT check it against a list of languages. The value `English` SHALL match case-insensitively and SHALL be returned as `English`. In both ids, `none` SHALL be an invalid value that is dropped with a warning naming the id. An empty or non-string value SHALL be dropped with a warning for either id.
 
 #### Scenario: Language names and keywords normalize
-- **WHEN** the settings file sets `explore.readyToProposeLanguage` to `" Español "` and `explore.overviewLanguage` to `"NONE"`
-- **THEN** the reader returns `Español` and `None` with `source: setting` and no warnings
+- **WHEN** the settings file sets `explore.readyToProposeLanguage` to `" Español "` and `explore.chatPublicLanguage` to `" Euskara "`
+- **THEN** the reader returns `Español` and `Euskara` with `source: setting` and no warnings
 
 #### Scenario: English matches case-insensitively
 - **WHEN** both explore ids are set to a case variant of `english`
@@ -130,7 +130,7 @@ The catalogue SHALL include `explore.readyToProposeLanguage`, `explore.overviewL
 - **THEN** the reader returns `value: null` and a warning that the setting must name a language
 
 #### Scenario: Empty overview language is invalid
-- **WHEN** `explore.overviewLanguage` is `""`
+- **WHEN** `explore.chatPublicLanguage` is `""`
 - **THEN** the reader returns `value: null` and a warning that the value must be a nonempty string
 
 #### Scenario: Chat language accepts any language but none
@@ -162,8 +162,8 @@ Every settings reader (`to-backlog.js`, `from-backlog.js`, `from-next-backlog-it
 The reader SHALL read an optional `.sai/settings.local.jsonc` from the same `.sai/` directory that supplies `.sai/settings.jsonc` under the settings root location, and from `.sai/` at the resolved project root when no base file exists. It SHALL parse the local file with the same JSONC parsing and validate it with the same catalogue, and SHALL merge it over the base file key by key: a known id that the local file holds SHALL replace the base value, even when the local value equals the base value, is `ask` (except in a key whose catalogue entry declares `askIsValue`, where `ask` is a value), or is invalid, and every other key SHALL keep the base value. `readSettings` SHALL return the merged `values`, an `origins` map giving `base` or `local` for every merged key, and the separate `baseValues` and `localValues`, and the `get` CLI SHALL return the merged value. An unknown id or an invalid value in the local file SHALL produce a warning naming `.sai/settings.local.jsonc`. A local file that cannot be read or parsed SHALL contribute no value and SHALL produce one warning naming `.sai/settings.local.jsonc` that says the local overrides are ignored and the base values apply. Without a local file the result SHALL equal the base file alone.
 
 #### Scenario: Local key overrides the base key
-- **WHEN** the base file sets `backlog.provider` to `github` and `explore.overviewLanguage` to `English`, and the local file sets `backlog.provider` to `gitlab`
-- **THEN** the reader returns `backlog.provider` as `gitlab` with origin `local` and `explore.overviewLanguage` as `English` with origin `base`
+- **WHEN** the base file sets `backlog.provider` to `github` and `explore.readyToProposeLanguage` to `English`, and the local file sets `backlog.provider` to `gitlab`
+- **THEN** the reader returns `backlog.provider` as `gitlab` with origin `local` and `explore.readyToProposeLanguage` as `English` with origin `base`
 
 #### Scenario: Equal local value is still an override
 - **WHEN** the local file sets a key to the same value as the base file
@@ -195,12 +195,12 @@ The reader SHALL read an optional `.sai/settings.local.jsonc` from the same `.sa
 
 ### Requirement: Catalogue presentation fields
 
-Every catalogue key that the post-setup menu shows as a value row SHALL declare a `label`: `explore.readyToProposeLanguage` as `Ready to Propose language`, `explore.overviewLanguage` as `Change overview language`, `explore.chatPublicLanguage` as `Chat language`, `backlog.provider` and `pr.provider` as `Provider`, `pr.language` as `PR/MR language`, `publication.autoApprove` as `Auto-approve publication`, `expertReview.explore` as `Explore`, `expertReview.plan` as `Plan`, `expertReview.build` as `Build`, and `experimental.changeTelemetry` as `Telemetry`. The grouping of these rows into submenus is fixed by `bin/project-settings-screen.js`, so no catalogue entry SHALL declare a `section`. A catalogue entry MAY declare an `absent` text that is shown for the key when it has no value; `explore.chatPublicLanguage` SHALL declare `follow my language`, `pr.language` SHALL declare `English`, `experimental.changeTelemetry` and `publication.autoApprove` SHALL declare `off`, and `expertReview.explore`, `expertReview.plan`, and `expertReview.build` SHALL declare `Ask me before running (default)`. The `warming` entry, which the menu does not show as a value row, SHALL declare the label `Cache warming` and the absent text `off` for the cache warming section of the setup flow. Every other key the menu does not show SHALL declare no label.
+Every catalogue key that the post-setup menu shows as a value row SHALL declare a `label`: `explore.readyToProposeLanguage` as `Ready to Propose language`, `explore.chatPublicLanguage` as `Chat language`, `backlog.provider` and `pr.provider` as `Provider`, `pr.language` as `PR/MR language`, `publication.autoApprove` as `Publish without human review of the PR message`, `pr.publishAfterRun` as `Auto-publish PR/MR`, `archive.pushAfterRun` as `Push after archiving`, `expert.explore` as `Explore`, `expert.plan` as `Plan`, `expert.build` as `Build`, `expert.deepReview` as `Deep review`, and `experimental.changeTelemetry` as `Telemetry`. The grouping of these rows into submenus is fixed by `bin/project-settings-screen.js`, so no catalogue entry SHALL declare a `section`. A catalogue entry MAY declare an `absent` text that is shown for the key when it has no value; `explore.chatPublicLanguage` SHALL declare `follow my language`, `pr.language` SHALL declare `English`, `experimental.changeTelemetry` and `publication.autoApprove` SHALL declare `off`, and `expert.explore`, `expert.plan`, `expert.build`, and `expert.deepReview` SHALL declare `Ask me before running (default)`. The `warming` entry, which the menu does not show as a value row, SHALL declare the label `Cache warming` and the absent text `off` for the cache warming section of the setup flow. Every other key the menu does not show SHALL declare no label.
 
 #### Scenario: Screen keys carry labels and no sections
 
 - **WHEN** the catalogue is read
-- **THEN** each of the menu keys above has its label and no `section`, `experimental.changeTelemetry` has the label `Telemetry`, `explore.chatPublicLanguage` has the absent text `follow my language`, `pr.language` has the label `PR/MR language` and the absent text `English`, `publication.autoApprove` has the label `Auto-approve publication` and the absent text `off`, the three `expertReview.*` keys have the labels `Explore`, `Plan`, and `Build` with the absent text `Ask me before running (default)`, and `experimental.changeTelemetry` has the absent text `off`
+- **THEN** each of the menu keys above has its label and no `section`, `experimental.changeTelemetry` has the label `Telemetry`, `explore.chatPublicLanguage` has the absent text `follow my language`, `pr.language` has the label `PR/MR language` and the absent text `English`, `publication.autoApprove` has the label `Publish without human review of the PR message` and the absent text `off`, `pr.publishAfterRun` has the label `Auto-publish PR/MR`, `archive.pushAfterRun` has the label `Push after archiving`, the four `expert.*` keys have the labels `Explore`, `Plan`, `Build`, and `Deep review` with the absent text `Ask me before running (default)`, and `experimental.changeTelemetry` has the absent text `off`
 
 #### Scenario: Warming carries presentation fields for its section
 
@@ -209,7 +209,7 @@ Every catalogue key that the post-setup menu shows as a value row SHALL declare 
 
 ### Requirement: Plan publication answer setting
 
-The catalogue SHALL hold `pr.publishAfterRun`, the answer to the start-of-run publication question of `/sai-plan` and `/sai-build`, the round-3 publication question that `/sai-explore` asks once per crystallized set, and the recommendation of the standalone `/sai-plan` build hint. The reader SHALL accept `yes` or `no` compared case-insensitively after trimming and SHALL return the value in lower case; `draft` SHALL NOT be a value of this key. `ask` SHALL keep the normal question like any other key, and an absent key SHALL mean `ask`. Any other value SHALL be dropped with a warning that it must be yes, no, or ask. A `yes` or a `no` SHALL count from either settings file, the local file winning key by key. For the build hint, `no` SHALL give `--publish no`, and `yes`, `ask`, an absent key, and an invalid value SHALL give the bare `--publish` as a recommendation; the `/sai-explore` Plan route SHALL always hand `--build-publish` over and SHALL NOT read this key for the hint. The key SHALL NOT be a `/to-pr` destination field, so `readPr` SHALL NOT return it, and the project settings screen SHALL NOT list it.
+The catalogue SHALL hold `pr.publishAfterRun`, the answer to the start-of-run publication question of `/sai-plan` and `/sai-build`, the round-3 publication question that `/sai-explore` asks once per crystallized set, and the recommendation of the standalone `/sai-plan` build hint. The reader SHALL accept `yes` or `no` compared case-insensitively after trimming and SHALL return the value in lower case; `draft` SHALL NOT be a value of this key. `ask` SHALL keep the normal question like any other key, and an absent key SHALL mean `ask`. Any other value SHALL be dropped with a warning that it must be yes, no, or ask. A `yes` or a `no` SHALL count from either settings file, the local file winning key by key. For the build hint, `no` SHALL give `--publish no`, and `yes`, `ask`, an absent key, and an invalid value SHALL give the bare `--publish` as a recommendation; the `/sai-explore` Plan route SHALL always hand `--build-publish` over and SHALL NOT read this key for the hint. The key SHALL NOT be a `/to-pr` destination field, so `readPr` SHALL NOT return it. The project settings screen SHALL list it as a three-value row of the `Backlog and PR settings` submenu, and the key SHALL NOT affect the `/sai-archive` push, which `archive.pushAfterRun` settles.
 
 #### Scenario: Yes is normalized
 
@@ -295,25 +295,34 @@ A granting value of a publication consent key (`publication.autoApprove: true` o
 - **WHEN** both settings files set `publication.autoApprove` to `true` and `get` reads `publication.autoApprove`, `pr.publishAfterRun`, and `pr.language`
 - **THEN** none of the results carries a warning naming consent, and the module exports neither `CONSENT_IDS` nor `readAutoApprove`
 
-### Requirement: Expert review mode settings
+### Requirement: Expert agent mode settings
 
-The catalogue SHALL hold `expertReview.explore`, `expertReview.plan`, and `expertReview.build`. Each SHALL accept `no`, `auto`, or `ask` compared case-insensitively after trimming, SHALL return the value in lower case, and SHALL declare `askIsValue`, making `ask` a stored value rather than the absence marker. An absent key SHALL preserve the command's current behavior. An invalid or non-string value SHALL be dropped with a warning naming the key that it must be `no`, `auto`, or `ask` and that the command behaves as if the key were absent.
+The catalogue SHALL hold `expert.explore`, `expert.plan`, `expert.build`, and `expert.deepReview`. Each SHALL accept `no`, `auto`, or `ask` compared case-insensitively after trimming, SHALL return the value in lower case, and SHALL declare `askIsValue`, making `ask` a stored value rather than the absence marker. An absent key SHALL preserve the command's current behavior. An invalid or non-string value SHALL be dropped with a warning naming the key that it must be `no`, `auto`, or `ask` and that the command behaves as if the key were absent.
 
 #### Scenario: Stored modes normalize
 
-- **WHEN** the settings file sets `expertReview.explore` to `" ASK "`, `expertReview.plan` to `"Auto"`, and `expertReview.build` to `no`
+- **WHEN** the settings file sets `expert.explore` to `" ASK "`, `expert.plan` to `"Auto"`, and `expert.build` to `no`
 - **THEN** `get` returns `ask`, `auto`, and `no` respectively, with `source: setting` and no warnings.
 
 #### Scenario: Invalid mode warns
 
-- **WHEN** the settings file sets `expertReview.plan` to `"sometimes"`
-- **THEN** the reader returns no value for it and the warning `Setting expertReview.plan in .sai/settings.jsonc must be no, auto, or ask; the command behaves as if the key were absent.`
+- **WHEN** the settings file sets `expert.plan` to `"sometimes"`
+- **THEN** the reader returns no value for it and the warning `Setting expert.plan in .sai/settings.jsonc must be no, auto, or ask; the command behaves as if the key were absent.`
 
-### Requirement: Expert review ask is a value in either settings file
+### Requirement: Expert agent ask is a value in either settings file
 
-For the three `expertReview.*` keys, the reader SHALL NOT treat a string `ask` as the absence marker: an `ask` in `.sai/settings.jsonc` SHALL be returned as `ask`, and an `ask` in `.sai/settings.local.jsonc` SHALL override the base value with `ask` rather than leaving the base value in force.
+For the four `expert.*` keys, the reader SHALL NOT treat a string `ask` as the absence marker: an `ask` in `.sai/settings.jsonc` SHALL be returned as `ask`, and an `ask` in `.sai/settings.local.jsonc` SHALL override the base value with `ask` rather than leaving the base value in force.
 
 #### Scenario: Local ask overrides a base mode
 
-- **WHEN** `.sai/settings.jsonc` sets `expertReview.explore` to `auto` and `.sai/settings.local.jsonc` sets it to `ask`
-- **THEN** `get expertReview.explore` returns `ask` with origin `local` and no warnings.
+- **WHEN** `.sai/settings.jsonc` sets `expert.explore` to `auto` and `.sai/settings.local.jsonc` sets it to `ask`
+- **THEN** `get expert.explore` returns `ask` with origin `local` and no warnings.
+
+### Requirement: Archive push answer setting
+
+The `archive.pushAfterRun` key in `.sai/settings.jsonc` (and `.sai/settings.local.jsonc`, key by key) SHALL accept exactly `ask`, `yes`, or `no`, compared case-insensitively after trimming. An absent key SHALL mean `ask`. `ask`, an absent key, and an invalid value SHALL keep the `/sai-archive` push question, and an invalid value SHALL print the reader's warning `Setting archive.pushAfterRun in .sai/settings.jsonc must be yes, no, or ask; its question stays normal.` The key SHALL NOT be a destination field of `/to-pr`, and `readPr` SHALL NOT return it. The key SHALL be separate from `pr.publishAfterRun`.
+
+#### Scenario: Valid values are read and an absent key means ask
+
+- **WHEN** the reader reads `archive.pushAfterRun` with no key, with `"yes"`, with `"NO"`, or with `"maybe"`
+- **THEN** the absent key and `ask` yield no value, `"yes"` yields `yes`, `"NO"` yields `no`, and `"maybe"` yields no value with the warning above

@@ -8,8 +8,8 @@ const { spawnSync } = require('node:child_process');
 
 const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/ci.yml'), 'utf8');
 
-test('CI checks main, v0.12.0-beta and v0.13.0-beta pull requests and main pushes without documentation filters or write access', () => {
-  assert.match(workflow, /pull_request:\s+branches: \[main, v0\.12\.0-beta, v0\.13\.0-beta\]/);
+test('CI checks main and v0.14.0-beta pull requests and main pushes without documentation filters or write access', () => {
+  assert.match(workflow, /pull_request:\s+branches: \[main, v0\.14\.0-beta\]/);
   assert.match(workflow, /push:\s+branches: \[main\]/);
   assert.doesNotMatch(workflow, /paths(?:-ignore)?:|pull_request_target|secrets\.|cache:|upload-artifact/);
   assert.match(workflow, /permissions:\s+contents: read/);
@@ -22,7 +22,7 @@ test('CI keeps both Node 22 platforms, interpreter preflight, tests, and package
   assert.equal((workflow.match(/node-version: '22'/g) || []).length, 2);
   assert.match(workflow, /bash --noprofile --norc -c 'exit 0'/);
   assert.match(workflow, /pwsh -NoProfile -NonInteractive -Command .*PSVersion\.Major -lt 7/);
-  assert.match(workflow, /- run: npm ci\s+- run: npm test/);
+  assert.match(workflow, /- run: npm ci\s+(?:#.*\s+)*- run: npm test -- --test-concurrency="\$\(node -p 'Math\.max\(2, require\("os"\)\.availableParallelism\(\) - 1\)'\)"\n/);
   assert.match(workflow, /npm pack --dry-run --json \| node \.github\/scripts\/verify-package\.cjs/);
 });
 

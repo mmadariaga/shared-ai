@@ -1,5 +1,7 @@
 # MODIFIED Scenario Preservation
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Applies to Claude Code and opencode with the same shared checker. Published
 specifications are read-only inputs. A MODIFIED requirement keeps every existing
 scenario name in that same requirement; order and scenario text may change and

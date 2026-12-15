@@ -11,11 +11,93 @@ const OPERATIONS = ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 
 
 const TB = 'node sai/tools/to-backlog.js';
 
+// One table of the input fields the adapters read. Each operation's help is rendered from it, so the help cannot drift from the operations.
+const FIELD = {
+  explicit: 'object with the optional strings `provider`, `repository`, `project`, and `organization`, the destination the caller names',
+  reference: 'URL or reference of one work item or issue',
+  provider: 'registered provider id, such as `github`',
+  repository: 'resolved destination from `resolve`: GitHub uses `owner/repo`, GitLab uses a project URL, and Azure DevOps uses a project URL',
+  title: 'one-line title, given with `description`',
+  description: 'Markdown body, given with `title`',
+  document: '`{document_file, document_hash}` of a verified change document; replaces `title` and `description`',
+  documents: 'list of `{document_file, document_hash}` change documents of one slice set',
+  baseline: 'baseline returned by the read or query step of the same item',
+  origin: 'URL of the originating issue or work item of a set',
+  origin_baseline: 'baseline that `read-update` returned for the originating issue',
+  change_name: 'lowercase hyphenated change name that identifies the slice set',
+  receipt: 'new absolute path of the receipt file in an existing directory; the same path serves continuation and recovery',
+  confirmation: 'confirmation token of the query step, passed exactly; a continuation passes its continuation token',
+  issueUrl: 'URL of the created issue, to choose among recovery candidates',
+  automatic_retry: '`true` claims the single automatic retry the receipt allows; read by every provider in `continue-set` and `continue-set-update`, and by GitHub only in `recover`',
+  identified: 'array of issue URLs, one per item index, chosen during recovery of a set',
+  fallback: '`written`: accept the written parent-child and dependency fallback when native relations fail',
+  project: 'GitHub Project URL or `none`, or the Azure DevOps project; read by GitHub and Azure DevOps only, rejected by GitLab',
+  type: 'Azure DevOps only: the work-item type, which its query needs',
+  team: 'Azure DevOps only: the team, needed when `iteration` is `current`',
+  iteration: 'Azure DevOps only: native iteration path, or `current`',
+  parent: 'Azure DevOps only: parent work-item number or URL',
+  assignToMe: 'Azure DevOps only: boolean; `true` assigns the authenticated user',
+  description_format: 'Azure DevOps only: `html` keeps an HTML description body',
+  approved: 'Azure DevOps only: `true` approves a pending planning continuation',
+  choice: 'assignment only: `assign`, `replace`, or `keep`',
+  expected_assignees: 'assignment verification only: the assignee IDs the caller expects',
+  expected_parent: 'assignment verification only: the parent URL of the approved proposal, or `null` for a standalone issue; an absent value never verifies',
+};
+
+const PUBLISH_CONTENT = ['title', 'description'];
+const CONTENT_NOTE = 'Content: either `title` and `description`, or `document`, never both.';
+const PLANNING = ['type', 'team', 'iteration', 'parent', 'assignToMe'];
+const GITHUB_BASELINE = { title: 'Add initial export support', description: 'Describe the current behavior.' };
+const DOCUMENT_EXAMPLE = {
+  document_file: '/absolute/document.md',
+  document_hash: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+};
+const INPUT = {
+  resolve: { required: [], optional: ['explicit'], example: { explicit: { repository: 'https://github.com/owner/repo' } } },
+  'resolve-origin': { required: ['reference'], optional: ['provider'], example: { reference: 'https://github.com/owner/repo/issues/7' } },
+  query: { required: ['provider', 'repository'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING, 'description_format'], note: CONTENT_NOTE, example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
+  publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: CONTENT_NOTE, example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
+  recover: { required: ['provider', 'receipt'], optional: ['issueUrl', 'automatic_retry', 'confirmation', 'approved'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  'read-update': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
+  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, title: 'Add export', description: 'Describe the outcome.' } },
+  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
+  'recover-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
+  'recover-set': { required: ['provider', 'receipt'], optional: ['identified', 'fallback'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  'continue-set': { required: ['provider', 'receipt', 'confirmation'], optional: ['fallback', 'automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
+  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'update-set': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents', 'receipt', 'confirmation'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set-update' } },
+  'recover-set-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  'continue-set-update': { required: ['provider', 'receipt', 'confirmation'], optional: ['automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
+  'lookup-slice': { required: ['provider', 'repository', 'change_name'], optional: ['project', 'type'], example: { provider: 'github', repository: 'owner/repo', change_name: 'add-export' } },
+  'inspect-assignment': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
+  'propose-assignment': { required: ['provider', 'reference'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign' } },
+  assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
+  'verify-assignment': { required: ['provider', 'reference', 'expected_parent'], optional: ['choice', 'expected_assignees', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', expected_parent: null, choice: 'keep', expected_assignees: ['octocat'], confirmation: 'token-from-propose-assignment' } },
+};
+
+// The help lines of one operation: each input field with its requirement and the providers that read it.
+// The example request is the entry's content example, rendered by the shared usage module.
+function inputNotes(operation) {
+  const spec = INPUT[operation];
+  const lines = ['Input fields of the request:'];
+  for (const name of spec.required) lines.push(`  required ${name}: ${FIELD[name]}`);
+  for (const name of spec.optional) lines.push(`  optional ${name}: ${FIELD[name]}`);
+  if (!spec.required.length && !spec.optional.length) lines.push('  none');
+  if (spec.note) lines.push(spec.note);
+  return lines;
+}
+
 const USAGE = {
   subcommands: Object.fromEntries(OPERATIONS.map(operation => [operation, {
     usage: [`${TB} ${operation} <registry.json> --input-file <path>`],
-    notes: [`The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`],
+    notes: [`The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`, ...inputNotes(operation)],
     examples: [`${TB} ${operation} providers/registry.json --input-file request.yaml`],
+    content: [{
+      invocation: `${TB} ${operation} providers/registry.json --input-file request.yaml`,
+      text: JSON.stringify(INPUT[operation].example, null, 2),
+    }],
     flags: { '--input-file': { once: true } },
     positionals: { min: 1, max: 1, names: ['registry.json'] },
   }])),
@@ -81,9 +163,14 @@ function resolveDocuments(request, documents = require('./change-document')) {
   return resolved;
 }
 
+// `provider-not-registered` when the registry lacks the provider; `capability-missing` when it lacks the operation.
+function unsupportedReason(entry) {
+  return entry ? 'capability-missing' : 'provider-not-registered';
+}
+
 async function dispatch(operation, request, registry, io) {
   const entry = registry.providers.find(item => item.id === request.provider);
-  if (!entry?.capabilities.includes(operation)) return { status: 'unsupported', provider: request.provider };
+  if (!entry?.capabilities.includes(operation)) return { status: 'unsupported', provider: request.provider, reason: unsupportedReason(entry) };
   const adapter = loadAdapter(entry);
   if (typeof adapter[operation] !== 'function') throw new Error(`Registered provider ${entry.id} does not implement ${operation}`);
   return await adapter[operation](request, io);
@@ -98,7 +185,7 @@ async function resolve({ explicit = {}, config = {}, remotes = [] }, registry, i
   }
   if (explicit.provider) {
     const entry = registry.providers.find(item => item.id === explicit.provider);
-    if (!entry?.capabilities.includes('publish')) return { status: 'unsupported', provider: explicit.provider };
+    if (!entry?.capabilities.includes('publish')) return { status: 'unsupported', provider: explicit.provider, reason: unsupportedReason(entry) };
   }
   const selected = { ...config, ...explicit };
   const detectAddress = value => detect(value, registry, io.loadAdapter || loadAdapter);
@@ -109,7 +196,7 @@ async function resolve({ explicit = {}, config = {}, remotes = [] }, registry, i
   if (!provider && fromAddress.length === 1) provider = fromAddress[0].provider;
   const delegated = registry.providers.find(entry => entry.id === provider && entry.resolution === 'provider');
   if (delegated) {
-    if (!delegated.capabilities.includes('publish')) return { status: 'unsupported', provider };
+    if (!delegated.capabilities.includes('publish')) return { status: 'unsupported', provider, reason: 'capability-missing' };
     validateInstructions(delegated);
     const result = await (io.loadAdapter || loadAdapter)(delegated).resolve({ explicit, config, remotes }, io);
     return { ...result, provider, instructions: delegated.instructions, adapter: delegated.adapter };
@@ -128,12 +215,15 @@ async function resolve({ explicit = {}, config = {}, remotes = [] }, registry, i
     provider = providers[0];
   }
   const entry = registry.providers.find(item => item.id === provider);
-  if (!entry || !entry.capabilities.includes('publish')) return { status: 'unsupported', provider };
+  if (!entry || !entry.capabilities.includes('publish')) return { status: 'unsupported', provider, reason: unsupportedReason(entry) };
   validateInstructions(entry);
   if (entry.resolution === 'provider') {
     const result = await (io.loadAdapter || loadAdapter)(entry).resolve({ explicit, config, remotes }, io);
     return { ...result, provider, instructions: entry.instructions, adapter: entry.adapter };
   }
+  // On GitHub `none` asks for no Project per request; the configured destination never means that.
+  // Provider-resolved destinations (GitLab, Azure DevOps) keep their own `project` handling.
+  if (provider === 'github' && config.project === 'none') throw new Error('backlog.project does not accept none; request no Project with project: none');
   if (!repository) {
     const repos = candidates.filter(item => item.provider === provider);
     if (repos.length !== 1) return { status: 'needs_input', reason: 'repository-ambiguous', provider, candidates: repos };
@@ -155,8 +245,8 @@ function progress({ step, index, number, ms }) {
 
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples }
-      : { status: 'failure_before_publication', message: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, notes: info.notes, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+      : { status: 'failure_before_publication', message: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   // Settings warnings stay visible when resolution fails after the read.

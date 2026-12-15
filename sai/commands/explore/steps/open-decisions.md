@@ -8,7 +8,7 @@ This step asks every open decision (defined in `crystallization-protocol.md`, **
 
 **Questions.** Ask each open decision once, one decision per question. Present it through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode), with the content rules of `@sai/policies/question-context.md`. The text before the picker quotes the open decision as the exploration left it and names where it sits: its `E<n>` or `I<n>` identifier, or the conversation. The options are that decision's own concrete answers, followed by `Leave it open` as the last option.
 
-**Outcomes.** Each open decision ends in exactly one of two outcomes, held in the conversation only: `explore-idea@1` receives no event for this step and the panel gains no entry.
+**Outcomes.** Each open decision ends in exactly one of two outcomes, held in the conversation only: `explore-idea@1` receives no event for this step.
 
 - **Answered**: the user chose one of the decision's answers, or stated one clearly in free text. The answer becomes a decision of the document: write it with its rationale to `Decisions`, and rewrite the `Edge cases` or `Implementation notes` item that held the open decision so that the item states the decided behavior. The item keeps its identifier and position, and both agreed lists stay agreed with no second review.
 - **Left open**: the user chose `Leave it open` for that decision. Write it to the document's `## Additional notes` section in the `Undecided:` form that `sai/policies/issue-format.md` owns (§ Additional notes).

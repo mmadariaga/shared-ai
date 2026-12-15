@@ -35,27 +35,26 @@ Each utility `/sai-*` command that is not routed through a coordinator and worke
 
 ### Requirement: Harness names remain at the adapter seam
 
-When newly introduced root protocol files and command-card sources under the new `sai/` layout are audited, harness-specific source naming SHALL be confined to the harness-qualified adapter seam `sai/adapters/{harness}/` and established harness-specific worker or managed-agent runtime glue. Command cards and root protocol files SHALL remain harness-neutral. The idea-list render adapters SHALL be treated as adapter-seam glue rather than as routed worker binding templates.
+When newly introduced root protocol files and command-card sources under the new `sai/` layout are audited, harness-specific source naming SHALL be confined to established harness-specific worker or managed-agent runtime glue. Command cards and root protocol files SHALL remain harness-neutral. No `sai/adapters/{harness}/` source SHALL exist: the panel and idea-list render adapters are removed.
 
 #### Scenario: non-worker adapter naming is permitted at the seam
 
-- **WHEN** the newly introduced harness-specific source paths are audited
-- **THEN** `sai/adapters/claude/idea-list-render.md` and `sai/adapters/opencode/idea-list-render.md` are accepted as adapter-seam paths
+- **WHEN** the harness-specific source paths are audited
+- **THEN** no `sai/adapters/claude/` or `sai/adapters/opencode/` path exists
 - **AND** no harness-specific name is introduced into command cards or root protocols
 
 #### Scenario: routed worker and agent carve-outs remain valid
 
 - **WHEN** existing harness-specific worker or managed-agent runtime glue is audited
 - **THEN** the established `sai/orchestration/workers/bindings/{claude,opencode}/` and `agents/{claude,opencode}/` paths remain permitted
-- **AND** the idea-list render adapter is not required to remain in the worker-binding carve-out
 
 ### Requirement: Deterministic two-harness projection
 
-The manifest SHALL describe command-card and adapter sources for both supported harnesses. Expansion, installation, doctor, and uninstall SHALL consume that inventory with collision checks and harness isolation. Commands SHALL use customizable-copy and managed agents tunable-seed, preserving current tuning and exact user suffixes during managed refresh. Doctor SHALL ignore tuning and suffixes for managed identity; guarded uninstall SHALL retain custom suffixes and other body changes. Exact retired-path installation cleanup SHALL be independent of historical hashes and SHALL NOT migrate old settings; doctor and guarded uninstall SHALL retain historical recognition.
+The manifest SHALL describe command-card and adapter sources for both supported harnesses. Expansion, installation, doctor, and uninstall SHALL consume that inventory with collision checks and harness isolation. Commands SHALL use customizable-copy and managed agents tunable-seed, preserving current tuning and exact user suffixes during managed refresh. Doctor SHALL ignore tuning and suffixes for managed identity; guarded uninstall SHALL retain custom suffixes and other body changes. Exact retired-path installation cleanup SHALL delete a regular file only when its content matches a managed variant and SHALL unlink a destination file symlink without touching its target; an unrecognized regular copy SHALL be preserved. Doctor and guarded uninstall SHALL retain historical recognition.
 
 #### Scenario: relocation is reflected by every inventory consumer
 - **WHEN** install, doctor, or uninstall evaluates the relocated idea-list render binding
-- **THEN** all derive active and retired paths from the manifest; installation deletes exact retired files without hash gating while doctor and guarded uninstall retain their respective protections
+- **THEN** all derive active and retired paths from the manifest; installation deletes recognized retired files and preserves unrecognized ones, while doctor and guarded uninstall retain their respective protections
 
 #### Scenario: Fresh installation projects the new layout
 - **WHEN** a supported harness is installed from the manifest

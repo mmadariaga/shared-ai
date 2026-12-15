@@ -174,32 +174,32 @@ When the backlog answer is `publish-stop`, `sai-explore` SHALL close the invocat
 
 ### Requirement: Round 3 asks the branch base before the publication question
 
-While a branch is pending, round 3 SHALL carry the branch base question as a conditional question immediately before the publication question, in the order route, Direct Build continuation, base, publication, whatever route the round returns. A branch SHALL be pending when the round 1 branch answer was `Yes`, `shared`, or `per-slice`, its name is resolved, its bases are prepared, and the set has neither created nor given up its branch. Under `No`, `none`, and `publish-stop` the base question SHALL be left out. Before round 3 opens, Explore SHALL resolve the branch name after the backlog publication, so that it can take the created issue's identifier and any name question runs before round 3, and SHALL prepare the suggested bases through the installed `new-change-branch` skill's caller preparation, whose remote fetch is the only change of that preparation. Before the picker Explore SHALL name the branch that will be created and say that nothing is created until the route is answered. The base question SHALL show the first page of the prepared bases in the skill's order (with more than four bases, three bases plus `More`; with four or fewer, every base without `More`) and the free-text entry, and Explore SHALL never choose a base automatically. A `More` answer SHALL re-present the base question alone with the next page inside the same round, before the publication question, while the round's other answers stand. The base question SHALL be asked only in the first round 3 of the set: a later `per-slice` slice SHALL take the previous slice's branch as its base and a later `shared` slice SHALL run on the shared branch, with no base question. A round 3 re-presented after an invalid route answer SHALL ask it again.
+While a branch is pending, the Direct Build batch SHALL carry the branch base question as a conditional question immediately before the publication question, after the branch and expert questions and after the branch name is resolved and its bases are prepared. A branch SHALL be pending when the branch answer was `Yes`, `shared`, or `per-slice`, its name is resolved, its bases are prepared, and the set has neither created nor given up its branch. Under `No`, `none`, and `publish-stop` the base question SHALL be left out. Before the Direct Build batch opens, Explore SHALL resolve the branch name after the backlog publication, so that it can take the created issue's identifier and any name question runs before the batch, and SHALL prepare the suggested bases through the installed `new-change-branch` skill's caller preparation, whose remote fetch is the only change of that preparation. Before the picker Explore SHALL name the branch that will be created and say that nothing is created until the batch is answered. The base question SHALL show the first page of the prepared bases in the skill's order (with more than four bases, three bases plus `More`; with four or fewer, every base without `More`) and the free-text entry, and Explore SHALL never choose a base automatically. A `More` answer SHALL re-present the base question alone with the next page inside the same batch, before the publication question, while the batch's other answers stand. The base question SHALL be asked only in the first Direct Build batch of the set: a later `per-slice` slice SHALL take the previous slice's branch as its base and a later `shared` slice SHALL run on the shared branch, with no base question. A Direct Build batch re-presented after an invalid answer SHALL ask it again.
 
 #### Scenario: Base question sits immediately before the publication question
 
-- **WHEN** round 3 is presented with a pending branch and every conditional question applies
-- **THEN** the questions appear in the order route, Direct Build continuation, base, publication
+- **WHEN** the Direct Build batch is presented with a pending branch and every conditional question applies
+- **THEN** the questions appear in the order branch, expert, publication, base, continuation, with the base immediately before the publication question
 
 #### Scenario: Skipped backlog still asks the base in round 3
 
-- **WHEN** the backlog answer is `skip-continue` and the round 1 branch answer is Yes
-- **THEN** round 2 is not presented, the branch name is resolved without an issue identifier before round 3, and round 3 carries the base question
+- **WHEN** the backlog answer is `skip-continue` and the branch answer is Yes
+- **THEN** the branch name is resolved without an issue identifier before the Direct Build batch, and the batch carries the base question
 
 #### Scenario: More pages the base inside the round
 
 - **WHEN** the user answers `More` to the base question
-- **THEN** Explore re-presents the base question alone with the next page of prepared bases before the publication question, inside the same round
+- **THEN** Explore re-presents the base question alone with the next page of prepared bases before the publication question, inside the same batch
 
 #### Scenario: Later slices ask no base
 
-- **WHEN** a later slice of a `per-slice` or `shared` set reaches round 3
-- **THEN** round 3 carries no base question and the slice runs on the previous slice's branch or the shared branch
+- **WHEN** a later slice of a `per-slice` or `shared` set reaches its Direct Build batch
+- **THEN** the batch carries no base question and the slice runs on the previous slice's branch or the shared branch
 
 #### Scenario: No branch decision leaves the base out
 
-- **WHEN** the round 1 branch answer is `No` or `none`
-- **THEN** round 3 carries no base question and no branch is created
+- **WHEN** the branch answer is `No` or `none`
+- **THEN** the Direct Build batch carries no base question and no branch is created
 
 ### Requirement: Pending branches are created at one creation point
 
@@ -232,41 +232,41 @@ The single, `shared`, and first `per-slice` branch SHALL be created at one creat
 
 ### Requirement: Post-crystallization close asks three conditional question rounds
 
-After the complete Ready to Propose block set is visible and a pending slice exists, `sai-explore` SHALL normally ask its post-crystallization questions in three conditional rounds, each presented under `sai/policies/question-rounds.md`. Round 1 SHALL ask, in this order, the backlog question, the conditional branch question, and the conditional assignment question, and SHALL ask only the questions whose context leaves them open. Round 2 SHALL ask only the publication approval. Round 3 SHALL ask the route question and, conditionally, the Direct Build continuation question, the branch base question, and the publication question, in that order; the branch base question SHALL join round 3 only while a branch is pending, and the publication question SHALL join round 3 only in the first round 3 of the set when neither an answer recorded in `explore-slice@1` nor the `pr.publishAfterRun` setting resolves it. A round with no applicable question SHALL be skipped. A `publish-stop` backlog answer SHALL end the invocation after its publication, before round 3. The three rounds SHALL describe the normal flow, not a limit: clarification, corrections, a publication `edit`, `More` for bases, an ambiguous branch name, assignee conflicts, and failures MAY add interactions outside them. Every question SHALL stay explicit when `--fast-track` is passed, on Claude Code and opencode, because `/sai-explore` strips the token silently.
+After the complete change-document set is visible and a pending slice exists, `sai-explore` SHALL ask its post-crystallization configuration questions in at most two native batches, each presented under `sai/policies/question-rounds.md`. The shared batch SHALL ask, in this order, the backlog question, the conditional assignment question, and the route question, and SHALL ask only the questions whose context leaves them open. The Direct Build batch SHALL run only when the route answer is `Direct build`, after the branch name is resolved and its bases are prepared, and SHALL ask the branch question, the expert checkpoint question, the conditional publication question, the conditional base question, and the conditional continuation question in that order. The publication approval, the leave selector, and the route-only retry after `Stay` SHALL remain separate interactions, not configuration batches. A `publish-stop` backlog answer SHALL end the invocation after its publication, before the route question takes effect. The two batches SHALL describe the normal flow, not a limit: clarification, corrections, a publication `edit`, `More` for bases, an ambiguous branch name, assignee conflicts, and failures MAY add interactions outside them. Every question SHALL stay explicit when `--fast-track` is passed, on Claude Code and opencode, because `/sai-explore` strips the token silently.
 
-`Sai-explore` SHALL keep the published state in conversation after a completed set publication and its origin transport, for the current invocation: the ordered change names of the set, the publication correspondence, and per document the re-exported `document_file` and `hash` from step 4 of `sai/policies/backlog-origin-transport.md`. The published state SHALL outlive the crystallized set it describes: a new crystallization SHALL NOT reset it, only the next completed set publication SHALL replace it, and a compaction that loses it SHALL make the backlog question ask again rather than assume the comparison. Before round 1 resolves, when the context settled the backlog or the assignment decision, Explore SHALL print one line in the user's language naming every decision it settled and stating each recorded no-op answer; an explicit request to publish or to change the assignment, made before the route answer, SHALL discard that recorded answer and present its question.
+`Sai-explore` SHALL keep the published state in conversation after a completed set publication and its origin transport, for the current invocation: the ordered change names of the set, the publication correspondence, and per document the re-exported `document_file` and `hash` from step 4 of `sai/policies/backlog-origin-transport.md`. The published state SHALL outlive the crystallized set it describes: a new crystallization SHALL NOT reset it, only the next completed set publication SHALL replace it, and a compaction that loses it SHALL make the backlog question ask again rather than assume the comparison. Before the shared batch resolves, when the context settled the backlog or the assignment decision, Explore SHALL print one line in the user's language naming every decision it settled and stating each recorded no-op answer; an explicit request to publish or to change the assignment, made before the route answer, SHALL discard that recorded answer and present its question.
 
 #### Scenario: Single change with backlog and branch accepted
 
-- **WHEN** a single crystallized change is displayed and the user answers `publish-continue` to the backlog question and Yes to the branch question in round 1
-- **THEN** round 2 asks only the publication approval, and round 3 asks the route and the branch base before the publication question only after the round 2 actions finish
+- **WHEN** a single crystallized change is displayed and the user answers `publish-continue` to the backlog question and selects `Direct build`
+- **THEN** the Direct Build batch asks the branch, expert, publication, and base questions, and the backlog publication approval runs as its own interaction
 
 #### Scenario: No optional action accepted
 
-- **WHEN** the user answers `skip-continue` to the backlog question and No to the branch question in round 1
-- **THEN** Explore leaves out the publication approval and base questions, skips round 2, and presents round 3
+- **WHEN** the user answers `skip-continue` to the backlog question and No to the branch question in the Direct Build batch
+- **THEN** Explore leaves out the publication approval and base questions and presents no third configuration batch
 
 #### Scenario: Round 3 carries only the route and its conditional questions
 
-- **WHEN** round 3 is presented
-- **THEN** it asks only the route question and the conditional Direct Build continuation, branch base, and publication questions, in that order
+- **WHEN** the shared batch is presented
+- **THEN** it asks the backlog question, the conditional assignment question, and the route question, and no branch, base, publication, or continuation question joins it
 
 #### Scenario: Round 3 carries the publication question in the first round of the set
 
-- **WHEN** the first round 3 of a set is presented and neither a recorded answer nor `pr.publishAfterRun` resolves the publication answer
-- **THEN** round 3 asks the publication question beside the route question as a conditional question
+- **WHEN** the first Direct Build batch of a set is presented and neither a recorded answer nor `pr.publishAfterRun` resolves the publication answer
+- **THEN** the publication question joins that batch as a conditional question
 
 #### Scenario: Publish and stop skips round 3
 
-- **WHEN** the user answers `publish-stop` to the backlog question in round 1
-- **THEN** round 2 asks only the publication approval, and Explore presents no round 3 question
+- **WHEN** the user answers `publish-stop` to the backlog question
+- **THEN** Explore publishes and closes, and no route question, Direct Build batch, or route work follows
 
 #### Scenario: Settled decisions notice names the recorded no-op answers
 
-- **WHEN** the context settled the backlog decision as skip or the assignment decision as keep before round 1 resolves
+- **WHEN** the context settled the backlog decision as skip or the assignment decision as keep before the shared batch resolves
 - **THEN** Explore prints one line in the user's language naming each settled decision and its recorded no-op answer
 
 #### Scenario: Published state outlives its crystallization until the next publication
 
 - **WHEN** a set publication and its origin transport complete
-- **THEN** Explore keeps the set's ordered change names, the publication correspondence, and each document's re-exported `document_file` and `hash`, a later crystallization in the same invocation compares its round 1 against that state, only the next completed set publication replaces it, and a compaction that loses it asks the backlog question again
+- **THEN** Explore keeps the set's ordered change names, the publication correspondence, and each document's re-exported `document_file` and `hash`, a later crystallization in the same invocation compares its backlog question against that state, only the next completed set publication replaces it, and a compaction that loses it asks the backlog question again

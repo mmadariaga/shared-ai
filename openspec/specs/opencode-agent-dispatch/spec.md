@@ -55,7 +55,7 @@ TBD - created by archiving change opencode-worker-dispatch. Update Purpose after
 
 #### Scenario: Dispatch sites point to the policy
 
-- **WHEN** the Claude Code standalone worker binding template, the Claude Code `budget-explorer`, `budget-executor`, and `budget-subagent` skills, and the Claude Code creation step of § Explorer two-phase startup in `sai/commands/explore/body.md` are read
+- **WHEN** the Claude Code standalone worker binding template, the Claude Code `budget-explorer`, `budget-executor`, and `budget-subagent` skills, and the Claude Code creation step of § Explorer two-phase startup in `sai/commands/explore/steps/explorer-dispatch.md` are read
 - **THEN** each points to `sai/policies/opencode-dispatch.md` and states its route query as an unconditional step before the agent is created, never conditional on the agent file
 
 #### Scenario: opencode as main harness is unchanged

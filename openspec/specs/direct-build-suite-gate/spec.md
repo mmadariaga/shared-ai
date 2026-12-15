@@ -7,7 +7,7 @@ TBD - created by archiving change direct-build-suite-gate. Update Purpose after 
 
 ### Requirement: Direct Build runs a mandatory suite gate before backfill
 
-The full `direct-build-unattended` route SHALL run Step 2b, the suite gate, after the Step 2 functional fix loop converges or exhausts its cap and before Step 3 backfill preparation. The gate SHALL run the indicated and related tests under `sai/policies/test-execution.md`: on the first run and on every gate round, its test set SHALL be the test files the implementer created or modified plus the tests that `test-select.js select` reports for the diff since `base_sha` (untracked, unstaged, and deleted paths included, the dirty git state excluded), computed again at every round. The full suite SHALL run only when the selection cannot be trusted, and the routine full-suite run belongs to CI. When the test set holds no test, no test SHALL run, the gate SHALL be green, and `Verification` SHALL say that no test is related to the changes. The gate's completion criterion SHALL be binary: green, which continues directly to Step 3 backfill preparation, or stop. The gate SHALL be a substep of `Build/Implement`, SHALL NOT add a panel entry, and SHALL NOT renumber the steps after Step 2b. The coordinator SHALL record the dirty git state when it dispatches the implementer, in the run directory and as the `baseline` record of `direct-build-run@1`.
+The full `direct-build-unattended` route SHALL run Step 2b, the suite gate, after the Step 2 functional fix loop converges or exhausts its cap and before Step 3 backfill preparation. The gate SHALL run the indicated and related tests under `sai/policies/test-execution.md`: on the first run and on every gate round, its test set SHALL be the test files the implementer created or modified plus the tests that `test-select.js select` reports for the diff since `base_sha` (untracked, unstaged, and deleted paths included, the dirty git state excluded), computed again at every round. The gate SHALL never run the full suite: an untrusted selection SHALL run the degraded set, and the one full suite runs on the final tree in Step 6d, whose result `Verification` states. When the test set holds no test, no test SHALL run, the gate SHALL be green, and `Verification` SHALL say that no test is related to the changes. The gate's completion criterion SHALL be binary: green, which continues directly to Step 3 backfill preparation, or stop. The gate SHALL be a substep of `Build/Implement`, SHALL NOT add a panel entry, and SHALL NOT renumber the steps after Step 2b. The coordinator SHALL record the dirty git state when it dispatches the implementer, in the run directory and as the `baseline` record of `direct-build-run@1`.
 
 #### Scenario: Green suite continues to backfill
 
@@ -24,32 +24,18 @@ The full `direct-build-unattended` route SHALL run Step 2b, the suite gate, afte
 - **WHEN** the implementer touched no test file and `select` reports no test for the diff since `base_sha`
 - **THEN** no test runs, the gate is green, and `Verification` says that no test is related to the changes
 
-### Requirement: An executor runs the full test suite
-
-The coordinator SHALL resolve the test command once with `test-select.js command` and SHALL run each gate run through an executor subagent dispatched with the loaded budget executor binding and opening with its `ready` handshake, handing it the exact command line built from the resolved command, its scoping idiom, and the gate's test set (the full suite once, with the reason kept, when the selection answers `full`), never a generic goal. The executor SHALL return exactly the command line, whether it ran, the exit code, and the identifiers of the failing tests. The executor SHALL NOT move HEAD and SHALL NOT touch the working tree beyond running the tests. Each run SHALL append one line to `selection.md` in the run directory.
-
-#### Scenario: Executor reports the observed suite result
-
-- **WHEN** the suite gate dispatches its executor
-- **THEN** the executor returns the command line, whether it ran, the exit code, and the failing test identifiers, leaving HEAD and the working tree unchanged
-
-#### Scenario: An untrusted selection runs the full suite once
-
-- **WHEN** `select` answers `full` for a gate run
-- **THEN** the executor runs the full suite once and the gate records the reason in `selection.md`
-
 ### Requirement: A missing suite skips the gate with a pinned notice
 
-When the executor finds no test suite in the project, explore SHALL print exactly `> Suite gate: skipped — no test suite found` and SHALL continue to Step 3.
+When the run finds no test suite in the project, explore SHALL print exactly `> Suite gate: skipped — no test suite found` and SHALL continue to Step 3.
 
 #### Scenario: No suite found
 
-- **WHEN** the executor reports that the project has no test suite
+- **WHEN** the run reports that the project has no test suite
 - **THEN** explore prints `> Suite gate: skipped — no test suite found`, continues to Step 3, and `Verification` states that no test suite was found
 
 ### Requirement: First red run classifies failures at base_sha
 
-Every failing test SHALL be classified lazily under `sai/policies/test-execution.md` before any gate round: it SHALL first be rerun once at the current state through a second executor dispatch, where a pass makes it flaky (reported in `Verification`, never sent to the implementer, never blocking); a test that still fails SHALL then run at `base_sha` through `test-select.js swap --base <base_sha> --paths-file <paths file>` and `restore`, with the swap record kept as the `swap` record of `direct-build-run@1` and the verdict of `restore` read before anything else happens. A test that also fails at `base_sha` SHALL be a pre-existing failure that is reported in `Verification`, never sent to the implementer, and never blocking. A test that passes at `base_sha`, does not exist there, or cannot run there SHALL be a new failure, and so SHALL every failure when `swap` answers `refused` or a tool error. A `restore` that answers `failed` SHALL be an obstacle of `step-2b` that the run never leaves unresolved: nothing is staged, committed, or continued while the working tree holds files of `base_sha`. When every failing test is flaky or pre-existing, no gate round SHALL run and the route SHALL continue to Step 3. The temporary detached `git worktree` at `base_sha` SHALL NOT be used.
+Every failing test SHALL be classified lazily under `sai/policies/test-execution.md` before any gate round: it SHALL first be rerun once at the current state, where a pass makes it flaky (reported in `Verification`, never sent to the implementer, never blocking); a test that still fails SHALL then run at `base_sha` through `test-select.js swap --base <base_sha> --paths-file <paths file>` and `restore`, with the swap record kept as the `swap` record of `direct-build-run@1` and the verdict of `restore` read before anything else happens. A test that also fails at `base_sha` SHALL be a pre-existing failure that is reported in `Verification`, never sent to the implementer, and never blocking. A test that passes at `base_sha`, does not exist there, or cannot run there SHALL be a new failure, and so SHALL every failure when `swap` answers `refused` or a tool error. A `restore` that answers `failed` SHALL be an obstacle of `step-2b` that the run never leaves unresolved: nothing is staged, committed, or continued while the working tree holds files of `base_sha`. When every failing test is flaky or pre-existing, no gate round SHALL run and the route SHALL continue to Step 3. The temporary detached `git worktree` at `base_sha` SHALL NOT be used.
 
 #### Scenario: Every red test is pre-existing
 
@@ -78,7 +64,7 @@ Every failing test SHALL be classified lazily under `sai/policies/test-execution
 
 ### Requirement: Gate rounds correct new failures through the same implementer
 
-One gate round SHALL be one continuation of the same implementer worker carrying the new failures as an ordered finding list, the fix-loop continuation type, followed by one rerun of the gate's test set, computed again, through a fresh executor dispatch. The `gate_rounds` counter SHALL allow at most three completed gate rounds per slice attempt, SHALL reset on a new attempt, and SHALL be independent of `fix_rounds`; exhausting either counter SHALL NOT consume the other. A test that failed in no earlier run of the gate but passed in one with the change SHALL be a new failure directly, with no `base_sha` check. A gate round SHALL NOT reopen the Step 2 adversarial review. Every test file the implementer touches in a gate round SHALL be recorded for `Verification` and SHALL join the gate's indicated tests.
+One gate round SHALL be one continuation of the same implementer worker carrying the new failures as an ordered finding list, the fix-loop continuation type, followed by one rerun of the gate's test set, computed again. The `gate_rounds` counter SHALL allow at most three completed gate rounds per slice attempt, SHALL reset on a new attempt, and SHALL be independent of `fix_rounds`; exhausting either counter SHALL NOT consume the other. A test that failed in no earlier run of the gate but passed in one with the change SHALL be a new failure directly, with no `base_sha` check. A gate round SHALL NOT reopen the Step 2 expert agent pass. Every test file the implementer touches in a gate round SHALL be recorded for `Verification` and SHALL join the gate's indicated tests.
 
 #### Scenario: A correction breaks a previously green test
 
@@ -87,8 +73,8 @@ One gate round SHALL be one continuation of the same implementer worker carrying
 
 #### Scenario: Gate and fix-loop budgets are independent
 
-- **WHEN** the adversarial review exhausted `fix_rounds` or a gate round runs
-- **THEN** `gate_rounds` and `fix_rounds` are counted separately, and the gate round does not reopen the adversarial review
+- **WHEN** the expert agent pass exhausted `fix_rounds` or a gate round runs
+- **THEN** `gate_rounds` and `fix_rounds` are counted separately, and the gate round does not reopen the expert agent pass
 
 ### Requirement: Unresolved new failures or an unrunnable suite stop the route
 
@@ -117,3 +103,22 @@ The Direct Build `--no-specs` POC profile SHALL run only Steps 1 and 2 and SHALL
 
 - **WHEN** the POC lane dispatches Direct Build with `--no-specs`
 - **THEN** the implementer and functional fix loop run and the suite gate does not
+
+### Requirement: The suite gate obtains the observed test results
+
+The coordinator SHALL resolve the test command once with `test-select.js command` and SHALL run each gate run with the exact command lines built from each group's `command`, its `scoping_idiom`, and the group's `tests`, run from the group's directory (a line for a group other than the root SHALL start with `cd <dir> && `; when the selection answers `full`, the run SHALL execute the degraded set of E4 with the reason kept instead of the full suite), never a generic goal. A group whose `scoping_idiom` is `null` SHALL run no test in the gate: it compiles and reports, and its `command` runs once with the reason `no scoping idiom` only in the final verification. A group SHALL never yield an unrunnable line. The gate SHALL NOT bypass a runner cache. The run SHALL return the exact command lines, whether each ran, and the results defined by `sai/policies/test-execution.md` § Run: exit codes, summary lines or explicit statements that they are missing, and failing test identifiers. The run SHALL NOT move HEAD and SHALL NOT touch the working tree beyond running the tests. Each run SHALL append one line to `selection.md` in the run directory.
+
+#### Scenario: The gate reports the observed suite result
+
+- **WHEN** the suite gate runs its test command lines
+- **THEN** it returns the exact command lines, whether each ran, exit codes, summary lines or explicit statements that they are missing, and failing test identifiers, leaving HEAD and the working tree unchanged
+
+#### Scenario: An untrusted selection runs the full suite once
+
+- **WHEN** `select` answers `full` for a gate run
+- **THEN** the run executes the degraded set of E4, never the full suite, and the gate records the reason in `selection.md`
+
+#### Scenario: A group outside the root starts in its directory
+
+- **WHEN** the gate's selection holds a test in a workspace package whose `dir` is not `.`
+- **THEN** the line for that group carries the `cd <dir> && ` prefix, and the gate adds no cache-bypass option to it

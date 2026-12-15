@@ -12,6 +12,8 @@ const flow = require('./install-flow');
 const uninstall = require('./uninstall-flow');
 const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
 const { loadInstallManifest, expandInstallManifest } = require('./install-manifest');
+const { recognizedRetirement } = require('./retirement-identity');
+const { splitCustomizations } = require('./managed-customizations');
 const { resolveOpencode, SHIM_UNRESOLVED } = require('../sai/tools/opencode-launcher');
 const {
   CODEGRAPH_MIN_VERSION,
@@ -65,16 +67,36 @@ function resolveFetchRefs(section, wrapperPath, kind, { projectRoot, globalBase,
   return records;
 }
 
-function fetchResolutionRecords(harness, expectedEntries, { projectRoot }) {
+// The installed project-local wrappers of a Claude Code project: its commands live only in projects, so the checks
+// that read the user-global entries also read these. A wrapper that is missing is reported by the wrapper check.
+function projectWrapperEntries(harness, wrapperRoot) {
+  if (harness.kind !== 'claude' || wrapperRoot === null) return [];
+  // Rendered against the user-global root, as the installer and setup render them: the generated permission rules
+  // name that root, so a project-root rendering would differ from the installed bytes.
+  return flow.projectOverrideProjections('claude', wrapperRoot, undefined, harness.base)
+    .filter(projection => projection.scope === 'project' && fs.existsSync(projection.destinationPath))
+    .map(projection => ({
+      src: projection.sourcePath,
+      dest: projection.destinationPath,
+      sourceText: projection.sourceText,
+      tunableKeys: flow.CLAUDE_TUNABLE_KEYS,
+      strategy: projection.strategy,
+      ruleId: projection.id,
+    }));
+}
+
+// `projectWrappers` lists the project-local command files of a harness whose commands live only in projects.
+function fetchResolutionRecords(harness, expectedEntries, { projectRoot, projectWrappers = [] }) {
   const section = `[${harness.id}]`;
   const globalBase = harness.base;
   const skillsBase = harness.base;
   const wrappers = expectedEntries
     .filter(e => e.src !== e.dest && e.dest.endsWith('.md') && !e.src.includes(`${path.sep}sai${path.sep}`) && !e.src.includes(`${path.sep}skills${path.sep}`) && !e.src.includes(`${path.sep}agents${path.sep}`))
-    .filter(e => fs.existsSync(e.dest));
+    .filter(e => fs.existsSync(e.dest))
+    .map(e => e.dest);
   const records = [];
-  for (const w of wrappers) {
-    records.push(...resolveFetchRefs(section, w.dest, harness.kind, { projectRoot, globalBase, skillsBase }));
+  for (const dest of [...wrappers, ...projectWrappers.filter(file => fs.existsSync(file))]) {
+    records.push(...resolveFetchRefs(section, dest, harness.kind, { projectRoot, globalBase, skillsBase }));
   }
   return records;
 }
@@ -167,21 +189,79 @@ function detectHarnesses({ claudeBase, opencodeBase }) {
 }
 
 function retiredFileRecords(section, entries) {
-  return entries
-    .filter(entry => entry.assetType === 'retired-managed-file' && fs.existsSync(entry.dest))
-    .map(entry => {
-      const recognized = require('./retirement-identity').recognizedRetirement(fs.readFileSync(entry.dest), entry);
-      return {
-        section,
-        name: 'retired-file',
-        severity: 'warn',
-        message: `${recognized ? 'recognized' : 'unrecognized'} retired loader: ${shorten(entry.dest)}`,
-        path: shorten(entry.dest),
-        rule: entry.ruleId,
-        recognized,
-        recommendation: 'Re-run the installer to delete this declared retired file; old settings and custom text are not migrated',
-      };
+  const customizationsTo = new Map(loadInstallManifest(REPO_ROOT_DEFAULT).retirements
+    .map(retirement => [retirement.id, retirement.customizationsTo]));
+  const records = [];
+  for (const entry of entries) {
+    if (entry.assetType !== 'retired-managed-file') continue;
+    const file = shorten(entry.dest);
+    const record = (message, recommendation, recognized = false) => ({
+      section, name: 'retired-file', severity: 'warn', message: `${message}: ${file}`,
+      path: file, rule: entry.ruleId, recognized, recommendation,
     });
+    let bytes;
+    try {
+      const stat = fs.lstatSync(entry.dest);
+      if (stat.isSymbolicLink()) {
+        records.push(record('retired symbolic link', 'Re-run the installer to unlink this entry without changing its target'));
+        continue;
+      }
+      if (!stat.isFile()) {
+        records.push(record('non-regular retired destination', 'The installer skips this entry; review it manually'));
+        continue;
+      }
+      bytes = fs.readFileSync(entry.dest);
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        records.push(record(`unreadable retired destination (${error.code || error.message})`, 'The installer skips an unreadable entry; review this path manually'));
+      }
+      continue;
+    }
+    const successor = customizationsTo.get(entry.ruleId);
+    const recognized = recognizedRetirement(bytes, { ...entry, customizationsTo: successor });
+    const needsCarry = recognized && successor && splitCustomizations(bytes.toString('utf8')).suffix.trim() !== '';
+    records.push(record(
+      `${recognized ? 'recognized' : 'unrecognized'} retired loader`,
+      needsCarry
+        ? `Review the successor ${successor} before retrying installation; the installer preserves this file until it can carry the customization text`
+        : recognized
+          ? 'Re-run the installer to delete this declared retired file; old settings and custom text are not migrated'
+          : 'The installer preserves this retired file because it matches no managed version; review it and remove it manually when it is obsolete',
+      recognized,
+    ));
+  }
+  return records;
+}
+
+function projectRetiredFileRecords(harness, projectRoot) {
+  if (!projectRoot) return [];
+  const base = path.resolve(projectRoot, harness.kind === 'claude' ? '.claude' : '.opencode');
+  try {
+    if (!fs.lstatSync(base).isDirectory() || fs.realpathSync(base) === fs.realpathSync(harness.base)) return [];
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  const destinationRoot = Object.fromEntries(['commands', 'sai', 'skills', 'agents'].map(name => [name, path.join(base, name)]));
+  const entries = uninstall.enumerateRetiredFiles(loadInstallManifest(REPO_ROOT_DEFAULT), {
+    harness: harness.kind, repoRoot: REPO_ROOT_DEFAULT, destinationRoot: { ...destinationRoot, config: base, root: base }, editorBase: base,
+  });
+  return retiredFileRecords(`[${harness.id}]`, entries);
+}
+
+// Claude Code commands live only in project roots: a copy left in the user-global root shadows every project wrapper.
+function projectOnlyLeftoverRecords(harness) {
+  const section = `[${harness.id}]`;
+  const leftovers = uninstall.enumerateClaudeProjectOnlyLeftovers(harness.base)
+    .map(entry => entry.dest)
+    .filter(dest => fs.existsSync(dest));
+  if (leftovers.length === 0) return [];
+  return [{
+    section, name: 'user-root commands', severity: 'error',
+    message: `${leftovers.length} Claude Code command(s) left in the user-global root shadow the project wrappers: ${leftovers.map(shorten).join(', ')}`,
+    path: leftovers.map(shorten).join(', '),
+    recommendation: 'Re-run the installer to retire these user-root commands; setup <dir> creates the project wrappers',
+  }];
 }
 
 function inventoryHarness(harness, roots) {
@@ -189,6 +269,9 @@ function inventoryHarness(harness, roots) {
   const expectedEntries = roots.entries;
   const projectRoot = roots.projectRoot;
   const records = [];
+  const projectOnlyLeftovers = harness.kind === 'claude'
+    ? uninstall.enumerateClaudeProjectOnlyLeftovers(harness.base).map(entry => entry.dest)
+    : [];
   const expected = expectedEntries.filter(e => e.src !== e.dest && e.assetType !== 'retired-managed-file');
   const expectedDests = new Set(expectedEntries.map(e => e.dest));
 
@@ -212,7 +295,7 @@ function inventoryHarness(harness, roots) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) visit(full);
-      else if (entry.isFile() && !expectedDests.has(full)) unexpected.push(shorten(full));
+      else if (entry.isFile() && !expectedDests.has(full) && !projectOnlyLeftovers.includes(full)) unexpected.push(shorten(full));
     }
   }
   for (const root of rootsSet) visit(root);
@@ -348,6 +431,8 @@ function managedBytesMatch(projection, destinationPath) {
   return flow.managedDefinitionBytes(source, keys).equals(flow.managedDefinitionBytes(destination, keys));
 }
 
+// `projectRoot` is the project whose local definitions are checked: the git work tree of the current directory for
+// Claude Code (null outside a repository, which has no project wrappers), the current directory for opencode.
 function customizableDefinitionRecords(harness, projectRoot, repoRoot) {
   const section = `[${harness.id}]`;
   const records = [];
@@ -357,10 +442,21 @@ function customizableDefinitionRecords(harness, projectRoot, repoRoot) {
   Object.assign(destinationRoot, { config: harness.base, root: harness.base });
   const global = expandInstallManifest(manifest, { harness: harness.kind, repoRoot, destinationRoot })
     .filter(projection => projection.strategy === 'customizable-copy');
-  const local = flow.projectOverrideProjections(harness.kind, projectRoot, repoRoot, harness.base);
+  const local = projectRoot === null ? [] : flow.projectOverrideProjections(harness.kind, projectRoot, repoRoot, harness.base);
+  // A project that never ran setup (no openspec/ directory) has no project wrappers to report as missing.
+  const setUpProject = projectRoot !== null && fs.existsSync(path.join(projectRoot, 'openspec'));
   for (const [scope, projections] of [['global', global], ['project-local', local]]) {
     for (const projection of projections) {
-      if (!fs.existsSync(projection.destinationPath)) continue;
+      if (!fs.existsSync(projection.destinationPath)) {
+        if (projection.scope === 'project' && setUpProject) {
+          records.push({
+            section, name: `project-local ${path.basename(projection.destinationPath)}`, severity: 'warn',
+            message: `project-local ${path.basename(projection.destinationPath)}: missing`,
+            recommendation: 'Run setup <dir> for this project to create its command wrappers',
+          });
+        }
+        continue;
+      }
       const name = `${scope} ${path.basename(projection.destinationPath)}`;
       const compatible = managedBytesMatch(projection, projection.destinationPath);
       records.push({
@@ -479,11 +575,56 @@ function isPlainObjectValue(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// The nesting the routed workers need: the command session, its segment or
+// implementation workers, and the budget agents those workers dispatch.
+const DEPTH_FLOOR = 2;
+
 function isValidDepthValue(value) {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 2;
+  return typeof value === 'number' && Number.isFinite(value) && value >= DEPTH_FLOOR;
 }
 
-function opencodeConfigDepthRecords(opencodeBase) {
+function opencodeConfigDepthRecords(opencodeBase, projectRoot) {
+  return [...globalDepthRecords(opencodeBase), ...projectDepthRecords(projectRoot)];
+}
+
+// A project `opencode.json` merges over the user-global one, so a depth below the
+// floor there lowers the setting even when the global file is valid.
+function projectDepthRecords(projectRoot) {
+  const section = '[Opencode]';
+  const name = 'project opencode config depth';
+  if (!projectRoot) return [];
+  const target = path.join(projectRoot, 'opencode.json');
+  if (!fs.existsSync(target)) return [];
+  const short = shorten(target);
+  let jsoncParser = null;
+  try {
+    jsoncParser = require('jsonc-parser');
+  } catch {
+    return [{ section, name, severity: 'warn', message: `skipping depth check for ${short}: jsonc-parser unavailable` }];
+  }
+  let text;
+  try {
+    text = fs.readFileSync(target, 'utf8');
+  } catch {
+    return [{ section, name, severity: 'warn', message: `could not read ${short}`, recommendation: 'Verify the project opencode config file is readable' }];
+  }
+  const errors = [];
+  const root = jsoncParser.parse(text, errors, { allowTrailingComma: true });
+  if (errors.length > 0 || !isPlainObjectValue(root)) {
+    return [{ section, name, severity: 'warn', message: `could not parse ${short} as JSONC object, skipping depth content validation`, recommendation: 'Verify the project opencode config file parses as a JSON object' }];
+  }
+  if (!isPlainObjectValue(root.experimental) || !Object.hasOwn(root.experimental, 'subagent_depth')) return [];
+  if (isValidDepthValue(root.experimental.subagent_depth)) return [];
+  return [{
+    section,
+    name,
+    severity: 'error',
+    message: `project ${short} lowers experimental.subagent_depth: expected a number >= ${DEPTH_FLOOR}`,
+    recommendation: `Set experimental.subagent_depth to ${DEPTH_FLOOR} or higher in ${short}, or remove it there`,
+  }];
+}
+
+function globalDepthRecords(opencodeBase) {
   const section = '[Opencode]';
   const name = 'opencode config depth';
   const hasJson = fs.existsSync(path.join(opencodeBase, 'opencode.json'));
@@ -516,13 +657,13 @@ function opencodeConfigDepthRecords(opencodeBase) {
   // opencode v2 reads the depth from the `experimental` key alone: a top-level
   // `subagent_depth` is never consulted, so it can neither satisfy nor fail the check.
   if (root.experimental !== undefined && !isPlainObjectValue(root.experimental)) {
-    return [{ section, name, severity: 'error', message: `invalid experimental in ${short}: expected an object with subagent_depth >= 2`, recommendation: 'Set experimental.subagent_depth to 2 or higher' }];
+    return [{ section, name, severity: 'error', message: `invalid experimental in ${short}: expected an object with subagent_depth >= ${DEPTH_FLOOR}`, recommendation: `Set experimental.subagent_depth to ${DEPTH_FLOOR} or higher` }];
   }
   if (root.experimental === undefined || !Object.hasOwn(root.experimental, 'subagent_depth')) {
-    return [{ section, name, severity: 'error', message: `missing experimental.subagent_depth in ${short}: expected a number >= 2 (a top-level subagent_depth is not read by opencode v2)`, recommendation: 'Re-run the installer to backfill experimental.subagent_depth at 2' }];
+    return [{ section, name, severity: 'error', message: `missing experimental.subagent_depth in ${short}: expected a number >= ${DEPTH_FLOOR} (a top-level subagent_depth is not read by opencode v2)`, recommendation: `Re-run the installer to backfill experimental.subagent_depth at ${DEPTH_FLOOR}` }];
   }
   if (!isValidDepthValue(root.experimental.subagent_depth)) {
-    return [{ section, name, severity: 'error', message: `invalid experimental.subagent_depth in ${short}: expected a number >= 2`, recommendation: 'Set experimental.subagent_depth to 2 or higher' }];
+    return [{ section, name, severity: 'error', message: `invalid experimental.subagent_depth in ${short}: expected a number >= ${DEPTH_FLOOR}`, recommendation: `Set experimental.subagent_depth to ${DEPTH_FLOOR} or higher` }];
   }
   return [{ section, name, severity: 'ok', message: `experimental.subagent_depth valid in ${short}` }];
 }
@@ -653,12 +794,17 @@ async function main(options = {}) {
     }
     const entries = h.entries();
     const sectionRecords = inventoryHarness(h, { entries, projectRoot });
-    sectionRecords.push(...fetchResolutionRecords(h, entries, { projectRoot }));
+    // Claude Code project wrappers belong to the git work tree that contains the project, not to a subdirectory of it.
+    const wrapperRoot = h.kind === 'claude' ? flow.gitTopLevel(projectRoot) : projectRoot;
+    sectionRecords.push(...projectRetiredFileRecords(h, wrapperRoot || projectRoot));
+    const projectWrappers = projectWrapperEntries(h, wrapperRoot);
+    sectionRecords.push(...fetchResolutionRecords(h, entries, { projectRoot, projectWrappers: projectWrappers.map(entry => entry.dest) }));
     sectionRecords.push(...managedAssetRecords(h, repoRoot));
-    sectionRecords.push(...customizableDefinitionRecords(h, projectRoot, repoRoot));
-    sectionRecords.push(...versionSkewRecords(h, entries, latest));
+    sectionRecords.push(...customizableDefinitionRecords(h, wrapperRoot, repoRoot));
+    if (h.kind === 'claude') sectionRecords.push(...projectOnlyLeftoverRecords(h));
+    sectionRecords.push(...versionSkewRecords(h, [...entries, ...projectWrapperEntries(h, wrapperRoot)], latest));
     if (h.kind === 'opencode') {
-      sectionRecords.push(...opencodeConfigDepthRecords(h.base));
+      sectionRecords.push(...opencodeConfigDepthRecords(h.base, projectRoot));
       sectionRecords.push(...opencodeVersionRecords(execOpencode));
     }
     records.push(...sectionRecords);
@@ -681,4 +827,4 @@ async function main(options = {}) {
   return code;
 }
 
-module.exports = { main, checkProjectHealth, aggregateExit, groupSections, renderHuman, shorten, detectHarnesses, retiredFileRecords, inventoryHarness, parseFetchRefs, resolveFetchRefs, fetchResolutionRecords, checkSkillStaleness, readGeneratedBy, readMarker, diffAgainstBundled, versionSkewRecords, managedClaudeWorkerRecords, managedOpencodeAgentRecords, managedAssetRecords, defaultFetchLatestVersion, opencodeConfigDepthRecords, opencodeVersionRecords, defaultExecOpencode, cliVersionRecords, defaultExecCodegraph };
+module.exports = { main, projectOnlyLeftoverRecords, checkProjectHealth, aggregateExit, groupSections, renderHuman, shorten, detectHarnesses, retiredFileRecords, inventoryHarness, parseFetchRefs, resolveFetchRefs, fetchResolutionRecords, checkSkillStaleness, readGeneratedBy, readMarker, diffAgainstBundled, versionSkewRecords, managedClaudeWorkerRecords, managedOpencodeAgentRecords, managedAssetRecords, defaultFetchLatestVersion, opencodeConfigDepthRecords, projectDepthRecords, opencodeVersionRecords, defaultExecOpencode, cliVersionRecords, defaultExecCodegraph };

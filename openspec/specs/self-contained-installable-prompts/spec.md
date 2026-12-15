@@ -11,8 +11,8 @@ An installable file is any file under `sai/`, `skills/`, `agents/`, `commands/`,
 
 #### Scenario: A design step names its own lists instead of a spec
 
-- **WHEN** a worker reads the routing derivation in `sai/commands/design/steps/tasks.md`
-- **THEN** the layer and discipline derivations point at the pattern lists written in that same file and name no shared-ai capability or spec path
+- **WHEN** a worker reads the `**Files Affected**` change-type vocabulary in `sai/commands/design/steps/tasks.md`
+- **THEN** the `A`, `M`, `D`, and `R` vocabulary is defined in that same file and names no shared-ai capability or spec path
 
 #### Scenario: A comment in installed code names no capability
 

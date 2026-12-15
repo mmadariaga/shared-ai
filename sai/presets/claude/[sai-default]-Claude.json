@@ -1,0 +1,126 @@
+{
+  "agent:budget-executor": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "agent:budget-explorer": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "agent:budget-subagent": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "command:sai-explore": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-direct-build-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-1-spec-proposal-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-plan": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-2-design-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-2-red-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-expert-worker": {
+    "model": "opus",
+    "effort": "medium"
+  },
+  "command:sai-build": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-direct-build": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-3-red-worker": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "worker:sai-3-green-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-deep-review": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-4-review-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-5-security-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-6-performance-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-7-accessibility-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-backfill": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-backfill-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-archive": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "worker:sai-archive-worker": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "command:sai-merge": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "worker:sai-merge-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-commit": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "worker:sai-commit-worker": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "utility:sai-retire-docs": {
+    "model": "opus",
+    "effort": "medium"
+  },
+  "utility:sai-retrospective": {
+    "model": "opus",
+    "effort": "medium"
+  },
+  "utility:sai-status": {
+    "model": "haiku",
+    "effort": "medium"
+  },
+  "utility:sai-worktree": {
+    "model": "haiku",
+    "effort": "medium"
+  }
+}

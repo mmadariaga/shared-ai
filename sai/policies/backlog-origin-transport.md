@@ -8,8 +8,12 @@ This is provenance transport only: publication confirmation remains owned by
 `to-backlog`; no implementation or assignment runs. The protocol is identical in
 Claude Code and opencode.
 
-Fetch `@sai/policies/stage-machine.md` and use its stored-document and amendment protocol.
+Fetch `@sai/policies/stage-machine.md` and use it for the store.
+Fetch `@sai/policies/stage-machine-documents.md` and use its stored-document and amendment protocol.
 Fetch `@sai/policies/tool-resolution.md` to locate `change-document.js`.
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/block-hygiene-judgment.md` for amendment validation.
 
 ## Single publication
@@ -93,9 +97,9 @@ dispatch uses only fresh amended stored-file/hash references under
 backfill instructions § 6a and the no-specs compose persist it the same way, and
 fresh standalone implementation reads that key and verifies
 the actual child independently. Parent context never replaces child origin.
-Manual handoff also uses the amended stored document, not the earlier displayed
-pre-publication text; display the selected amended document for copying when that
-route is chosen. This adds no planning or implementation dispatch. The `Closes`
+The Plan hand-off also reads the amended stored document, not the earlier displayed
+pre-publication text, for the first slice's own URL or intro placeholder. This adds no
+planning or implementation dispatch. The `Closes`
 line of the pull request and of the archive commit still comes from
 `backlog_origin` in the active or archived `.openspec.yaml`; `to-pr` and
 `archive-plan` do not change, and an issue on another host or repository produces

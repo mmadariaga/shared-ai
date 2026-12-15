@@ -105,11 +105,11 @@ function fact(cwd, action, dependencies, collect) {
   return { version: 1, action, outcome: 'success', dependencies, state: after, data };
 }
 
-function valid(cwd, receipt) {
+function valid(cwd, receipt, readState = state) {
   if (receipt?.version !== 1 || !Array.isArray(receipt.dependencies) || !receipt.state) {
     return { outcome: 'failure', changed_dependencies: ['receipt'] };
   }
-  const current = state(cwd, receipt.dependencies);
+  const current = readState(cwd, receipt.dependencies);
   const changed = [...new Set([...Object.keys(current), ...Object.keys(receipt.state)])]
     .filter(key => JSON.stringify(current[key]) !== JSON.stringify(receipt.state[key]));
   return { outcome: changed.length ? 'failure' : 'success', changed_dependencies: changed };
@@ -589,28 +589,37 @@ function conflicts(cwd, cacheDir = null) {
   });
 }
 
-function correction(cwd, authorized) {
+function correctionPaths(authorized) {
   if (!Array.isArray(authorized) || !authorized.length) throw new Error('complete authorized correction region inventory required');
   const names = authorized.map(item => item.path);
   if (new Set(names).size !== names.length) throw new Error('duplicate correction path');
+  return names;
+}
+
+function correctionFile(item, readBefore) {
+  if (!['specs', 'adr-ddr', 'code'].includes(item.category) || !Array.isArray(item.regions) || !item.regions.length) throw new Error('invalid correction file');
+  const before = readBefore(item.path);
+  if (hash(before) !== item.before_hash) throw new Error(`correction preimage changed: ${item.path}`);
+  let end = 0;
+  const ids = new Set();
+  for (const region of item.regions) {
+    if (!Number.isInteger(region.start) || !Number.isInteger(region.end) || region.start < end
+        || region.end < region.start || region.end > before.length || typeof region.conflict_id !== 'string'
+        || !region.conflict_id.startsWith(`${item.category}:${item.path}#`) || ids.has(region.conflict_id)) throw new Error('invalid correction region');
+    end = region.end; ids.add(region.conflict_id);
+  }
+  return { path: item.path, category: item.category, type: 'file', before: before.toString('base64'), regions: item.regions, stages: [] };
+}
+
+function correction(cwd, authorized) {
+  const names = correctionPaths(authorized);
   return fact(cwd, 'conflicts', ['head', 'index', 'operations', 'tree', ...names.map(name => `path:${name}`)], () => {
     const inventory = [...new Set(split0(git(cwd, ['ls-files', '-c', '-o', '--exclude-standard', '-z'])))].sort(compare);
     return { correction: true, unrelated: Object.fromEntries(inventory.filter(name => !names.includes(name)).map(name => [name, fileState(cwd, name)])),
-      files: authorized.map(item => {
-        if (fileState(cwd, item.path).type !== 'file' || !['specs', 'adr-ddr', 'code'].includes(item.category)
-            || !Array.isArray(item.regions) || !item.regions.length) throw new Error('invalid correction file');
-        const before = fs.readFileSync(localPath(cwd, item.path));
-        if (hash(before) !== item.before_hash) throw new Error(`correction preimage changed: ${item.path}`);
-        let end = 0;
-        const ids = new Set();
-        for (const region of item.regions) {
-          if (!Number.isInteger(region.start) || !Number.isInteger(region.end) || region.start < end
-              || region.end < region.start || region.end > before.length || typeof region.conflict_id !== 'string'
-              || !region.conflict_id.startsWith(`${item.category}:${item.path}#`) || ids.has(region.conflict_id)) throw new Error('invalid correction region');
-          end = region.end; ids.add(region.conflict_id);
-        }
-        return { path: item.path, category: item.category, type: 'file', before: before.toString('base64'), regions: item.regions, stages: [] };
-      }) };
+      files: authorized.map(item => correctionFile(item, name => {
+        if (fileState(cwd, name).type !== 'file') throw new Error('invalid correction file');
+        return fs.readFileSync(localPath(cwd, name));
+      })) };
   });
 }
 
@@ -802,16 +811,10 @@ function regionText(cwd, snapshot) {
   };
 }
 
-// Tool-owned resolution write. All-or-nothing: a rejection writes nothing. The
-// ledger beside the snapshot record holds every text placed so far, so each
-// call rebuilds the file from the protected pre-write content.
-function write(cwd, snapshot, recordFile, input) {
+function planRegionWrites(cwd, snapshot, input, ledger) {
   const writes = Array.isArray(input) ? input : [input];
   if (!writes.length) throw new Error('at least one {conflict_id, text|segments} required');
   const errors = [];
-  if (snapshotStale(cwd, snapshot)) errors.push('conflict snapshot HEAD/index/operation is stale');
-  const ledgerFile = `${recordFile}.writes.json`;
-  const ledger = fs.existsSync(ledgerFile) ? JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) : {};
   const texts = { ...ledger };
   const touched = new Map();
   const compose = regionText(cwd, snapshot);
@@ -825,6 +828,19 @@ function write(cwd, snapshot, recordFile, input) {
     else if (textProfile(Buffer.from(file.before, 'base64')).encoding === 'undetermined') errors.push(`encoding undetermined; whole-side choice only: ${file.path}`);
     else { texts[id] = entry.text; touched.set(file.path, [...(touched.get(file.path) || []), id]); }
   }
+  return { errors, texts, touched };
+}
+
+// Tool-owned resolution write. All-or-nothing: a rejection writes nothing. The
+// ledger beside the snapshot record holds every text placed so far, so each
+// call rebuilds the file from the protected pre-write content.
+function write(cwd, snapshot, recordFile, input) {
+  if (Array.isArray(input) && !input.length) throw new Error('at least one {conflict_id, text|segments} required');
+  const stale = snapshotStale(cwd, snapshot);
+  const ledgerFile = `${recordFile}.writes.json`;
+  const ledger = fs.existsSync(ledgerFile) ? JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) : {};
+  const { errors, texts, touched } = planRegionWrites(cwd, snapshot, input, ledger);
+  if (stale) errors.unshift('conflict snapshot HEAD/index/operation is stale');
   const outputs = [];
   for (const [name, ids] of touched) {
     const file = snapshot.data.files.find(entry => entry.path === name);
@@ -974,9 +990,14 @@ function checkResolution(cwd, snapshot, source, confirmed, phase = 'authored', p
   return { outcome: errors.length ? 'failure' : 'success', source_hash: sourceHash, errors, checked_files: [...seen] };
 }
 
-function collision(cwd, captured) {
+function provenanceForCollision(captured) {
   const provenanceData = captured?.data;
   if (captured?.action !== 'provenance' || !Array.isArray(provenanceData?.source_introduced_records)) throw new Error('captured provenance required');
+  return provenanceData;
+}
+
+function collision(cwd, captured) {
+  const provenanceData = provenanceForCollision(captured);
   const receipt = fact(cwd, 'collision', ['head', 'index', 'operations', 'tree'], () => {
     if (operations(cwd)['rebase-merge'] || operations(cwd)['rebase-apply']) return { applicability: 'not-applicable', reason: 'rebase-in-progress; defer until finished' };
     if (split0(git(cwd, ['diff', '--name-only', '--diff-filter=U', '-z'])).length) throw new Error('collision pass requires the final resolved integration state');
@@ -1073,11 +1094,16 @@ function duplicateBlocks(finalLines, sides, name, beforeHash) {
 
 // The final tree is the index. Only a file that differs from both sides can hold a block the
 // integration introduced: a file equal to one side has the duplicates of that side.
-function duplicates(cwd, captured) {
+function provenanceForDuplicates(captured) {
   const given = captured?.data;
   if (captured?.action !== 'provenance' || !/^[0-9a-f]{40,64}$/.test(given?.target_sha ?? '') || !/^[0-9a-f]{40,64}$/.test(given?.source_sha ?? '')) {
     throw new Error('captured provenance required');
   }
+  return given;
+}
+
+function duplicates(cwd, captured) {
+  const given = provenanceForDuplicates(captured);
   return fact(cwd, 'duplicates', ['head', 'index', 'operations'], () => {
     if (split0(git(cwd, ['ls-files', '--unmerged', '-z'])).length) throw new Error('duplicates requires the final resolved integration state');
     const changed = sha => new Set(split0(git(cwd, ['diff', '--cached', '--name-only', '--diff-filter=ACMRT', '-z', sha])));
@@ -1123,32 +1149,57 @@ function startFailure(cwd, run, line, shell) {
   return run.status === 9009 || run.status === 1 && !resolvable(cwd, line) ? 'command not found on PATH' : null;
 }
 
-// `explicit` is the exact command line the coordinator built from the shared resolver (`test-select.js command`) and
-// the selection (`test-select.js select`): this tool never discovers a test command itself.
+// `explicit` is one exact command line, or several, each built by the coordinator from the shared resolver
+// (`test-select.js command`) and the selection (`test-select.js select`): this tool never discovers a test command
+// itself. Every line runs, in order, and the verification fails when any line fails.
 function verify(cwd, explicit) {
-  if (!explicit) throw new Error('verify requires --command <test-command-line>');
+  const commands = Array.isArray(explicit) ? explicit : [explicit];
+  if (commands.length === 0 || commands.some((line) => !line)) throw new Error('verify requires --command <test-command-line>');
   const dependencies = ['head', 'index', 'operations', 'tree'];
-  const before = state(cwd, dependencies);
   const unavailable = (reason, current, data) => ({ version: 1, action: 'verify', outcome: 'not-applicable', dependencies,
     state: current, data: { verification_result: 'unavailable', unavailable_reason: reason, command: null, exit_code: null, test_ms: 0, ...data } });
-  const chosen = explicit;
-  const start = performance.now();
   const options = { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, NODE_TEST_CONTEXT: undefined } };
-  // The command is a shell line the coordinator built from the resolver and the selection, never from script content.
-  const line = explicit;
-  const run = spawnSync(line, { ...options, shell: true, windowsHide: true });
-  const elapsed = performance.now() - start;
-  const after = state(cwd, dependencies);
-  const evidence = { command: chosen, exit_code: run.status, signal: run.signal,
-    error: run.error?.message || null, test_ms: elapsed, stdout: run.stdout || '', stderr: run.stderr || '' };
-  const notStarted = startFailure(cwd, run, line, true);
-  if (notStarted) return unavailable('not-runnable', after, { ...evidence, detail: notStarted });
-  const changed = JSON.stringify(before) !== JSON.stringify(after);
-  const passed = run.status === 0 && !run.error && !changed;
+  const runs = [];
+  let changed = false;
+  let notStarted = null;
+  let elapsed = 0;
+  let after = null;
+  for (const line of commands) {
+    const before = state(cwd, dependencies);
+    const start = performance.now();
+    // The command is a shell line the coordinator built from the resolver and the selection, never from script content.
+    const run = spawnSync(line, { ...options, shell: true, windowsHide: true });
+    const testMs = performance.now() - start;
+    elapsed += testMs;
+    after = state(cwd, dependencies);
+    const lineChanged = JSON.stringify(before) !== JSON.stringify(after);
+    changed = changed || lineChanged;
+    const evidence = { command: line, exit_code: run.status, signal: run.signal,
+      error: run.error?.message || null, test_ms: testMs, stdout: run.stdout || '', stderr: run.stderr || '' };
+    runs.push({ ...evidence, state_changed_during_run: lineChanged, failing: run.status === 0 && !run.error ? [] : failingTests(evidence) });
+    notStarted = notStarted || startFailure(cwd, run, line, true);
+  }
+  const single = commands.length === 1 ? runs[0] : null;
+  const failing = [...new Set(runs.flatMap((run) => run.failing))].sort(compare);
+  const exitCode = single ? single.exit_code : runs.find((run) => run.exit_code !== 0)?.exit_code ?? 0;
+  const data = {
+    command: single ? single.command : null,
+    ...(single ? {} : { commands: [...commands] }),
+    exit_code: exitCode,
+    test_ms: elapsed,
+    state_changed_during_run: changed,
+    failing,
+    ...(single
+      ? { signal: single.signal, error: single.error, stdout: single.stdout, stderr: single.stderr }
+      : { stdout: runs.map((run) => run.stdout).join(''), stderr: runs.map((run) => run.stderr).join(''),
+        runs: runs.map(({ command: line, exit_code: code, signal, error, test_ms, state_changed_during_run, failing: names, stdout, stderr }) =>
+          ({ command: line, exit_code: code, signal, error, test_ms, state_changed_during_run, failing: names, stdout, stderr })) }),
+  };
+  if (notStarted) return unavailable('not-runnable', after, { ...data, detail: notStarted });
+  const passed = runs.every((run) => run.exit_code === 0 && !run.error) && !changed;
   return { version: 1, action: 'verify', outcome: passed ? 'success' : 'failure', dependencies,
-    state: after, data: { verification_result: passed ? 'passed' : 'failed', ...evidence, state_changed_during_run: changed,
-      failing: passed ? [] : failingTests(evidence) } };
+    state: after, data: { verification_result: passed ? 'passed' : 'failed', ...data } };
 }
 
 // Failing tests named in a suite's output, for the formats the common runners
@@ -1281,6 +1332,15 @@ const USAGE = {
       usage: [`${MG} correction --record <external-new-file> --input-file <path> --cwd <root>`],
       notes: ['The authorized region inventory of the correction is the JSON in the input file (stdin is also accepted).'],
       examples: [`${MG} correction --record /path/to/run-dir/correction-snapshot.json --input-file correction-regions.json --cwd /path/to/project`],
+      content: [{
+        invocation: `${MG} correction --record /path/to/run-dir/correction-snapshot.json --input-file correction-regions.json --cwd /path/to/project`,
+        text: JSON.stringify([{
+          path: 'src/banner.js',
+          category: 'code',
+          before_hash: hash('const banner = false;\n'),
+          regions: [{ start: 0, end: 10, conflict_id: 'code:src/banner.js#1' }],
+        }], null, 2),
+      }],
       flags: { ...COMMON, '--record': true, '--input-file': true },
       required: ['--record'],
     },
@@ -1295,13 +1355,17 @@ const USAGE = {
       required: ['--record', '--record-hash'],
     },
     write: {
-      usage: [`${MG} write --record <snapshot-file> --record-hash <sha256> [--input <payload-file>] --cwd <root>`],
+      usage: [`${MG} write --record <snapshot-file> --record-hash <sha256> [--input-file <payload-file>] --cwd <root>`],
       notes: [
         'The payload is {"conflict_id", "text"} or {"conflict_id", "segments"} (each segment {"side": "ours"|"theirs"|"base"} or {"text"}), or an array of them,',
-        'from the UTF-8 JSON file of --input or from stdin, never both. It splices the resolved text keeping the encoding, BOM, and line endings of the file;',
+        'from the UTF-8 JSON file of --input-file (--input is its alias) or from stdin, never both. It splices the resolved text keeping the encoding, BOM, and line endings of the file;',
         'a rejection writes nothing.',
       ],
-      examples: [`${MG} write --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --input /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`],
+      examples: [`${MG} write --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --input-file /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`],
+      content: [{
+        invocation: `${MG} write --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --input-file /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`,
+        text: JSON.stringify({ conflict_id: 'code:src/banner.js#1', text: 'const banner = true;\n' }, null, 2),
+      }],
       flags: { ...COMMON, ...RECORD_IN, '--input': true, '--input-file': true },
       required: ['--record', '--record-hash'],
     },
@@ -1309,6 +1373,13 @@ const USAGE = {
       usage: [`${MG} valid --input-file <path> --cwd <root> [--record <external-new-file>]`],
       notes: ['Checks the validity of a receipt (JSON in the input file; stdin is also accepted).'],
       examples: [`${MG} valid --input-file receipt.json --cwd /path/to/project`],
+      content: [{
+        invocation: `${MG} valid --input-file receipt.json --cwd /path/to/project`,
+        text: JSON.stringify({
+          version: 1, action: 'preflight', outcome: 'success', dependencies: ['head', 'index'],
+          state: { repository: '/path/to/project', head: '0123456789abcdef0123456789abcdef01234567', index: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' },
+        }, null, 2),
+      }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
     },
     resolution: {
@@ -1319,12 +1390,13 @@ const USAGE = {
       required: ['--record', '--record-hash', '--source', '--confirmed'],
     },
     verify: {
-      usage: [`${MG} verify --command <test-command-line> --cwd <root> [--record <external-new-file>]`],
+      usage: [`${MG} verify --command <test-command-line> [--command <test-command-line> ...] --cwd <root> [--record <external-new-file>]`],
       notes: [
-        'Runs once the exact command line the coordinator built from `test-select.js command` and `select`; this tool never discovers a suite.',
-        'Failing tests are named in `failing` when the output allows it.',
+        'Runs every exact command line the coordinator built from `test-select.js command` and `select`, one per workspace package group; this tool never discovers a suite.',
+        'The verification fails when any line fails; failing tests are named in `failing` when the output allows it.',
       ],
-      examples: [`${MG} verify --command "npm test" --cwd /path/to/project`],
+      examples: [`${MG} verify --command "npm test" --cwd /path/to/project`,
+        `${MG} verify --command "npm test -- src/a.test.js" --command "npm test -- src/b.test.js" --cwd /path/to/project`],
       flags: { ...COMMON, '--command': true, '--record': true },
       required: ['--command'],
       messages: { required: { '--command': 'verify requires --command' } },
@@ -1333,6 +1405,10 @@ const USAGE = {
       usage: [`${MG} collision --input-file <path> --cwd <root> [--record <external-new-file>]`],
       notes: [STDIN_NOTE],
       examples: [`${MG} collision --input-file collision-request.json --cwd /path/to/project`],
+      content: [{
+        invocation: `${MG} collision --input-file collision-request.json --cwd /path/to/project`,
+        text: JSON.stringify({ version: 1, action: 'provenance', dependencies: [], state: {}, data: { source_introduced_records: ['docs/adr/0001-banner.md'] } }, null, 2),
+      }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
     },
     duplicates: {
@@ -1342,6 +1418,10 @@ const USAGE = {
         '(the index) holds twice in one file while each side holds them at most once there, with the path:line and byte range of every occurrence.',
       ],
       examples: [`${MG} duplicates --input-file provenance.json --cwd /path/to/project --record /path/to/run-dir/duplicates-receipt.json`],
+      content: [{
+        invocation: `${MG} duplicates --input-file provenance.json --cwd /path/to/project --record /path/to/run-dir/duplicates-receipt.json`,
+        text: JSON.stringify({ version: 1, action: 'provenance', dependencies: [], state: {}, data: { target_sha: '0123456789abcdef0123456789abcdef01234567', source_sha: '89abcdef0123456789abcdef0123456789abcdef' } }, null, 2),
+      }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
     },
     status: {
@@ -1354,8 +1434,13 @@ const USAGE = {
 };
 
 // A usage error keeps the `outcome` and `error` keys of every failed answer and adds the usage block.
-const usageObject = info => (info.help ? { usage: info.usage, examples: info.examples }
-  : { outcome: 'failure', error: info.cause, usage: info.usage, examples: info.examples });
+const usageObject = info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
+  : { outcome: 'failure', error: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) });
+
+/** The production structured-input parse: the CLI and the help-example test share it. */
+function parseInputBytes(bytes) {
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+}
 
 function main(argv) {
   const guarded = usageKit.handle(USAGE, argv, { json: usageObject });
@@ -1369,7 +1454,10 @@ function main(argv) {
     if (arg.startsWith('--')) {
       const name = arg.slice(2);
       if (!flags.includes(name) || !argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(`invalid flag: ${arg}`);
-      opts[name] = argv[++i];
+      const value = argv[++i];
+      // `verify` takes one command line per workspace package group: a repeated --command keeps them in order.
+      if (name === 'command' && Object.hasOwn(opts, 'command')) opts.command = [].concat(opts.command, value);
+      else opts[name] = value;
     } else if (action) throw new Error(`unexpected argument: ${arg}`);
     else action = arg;
   }
@@ -1381,21 +1469,24 @@ function main(argv) {
   };
   if (opts['input-file'] !== undefined) {
     if (opts.input !== undefined) throw new Error('--input-file and --input are one option: give only --input-file');
-    // The structured input is a UTF-8 JSON file (BOM tolerated), read through the shared input reader.
-    const { readInputBytes } = require('./input-reader');
-    const bytes = readInputBytes(opts['input-file']);
-    stdin = () => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF ? 3 : 0)));
   }
-  if (opts.input !== undefined) {
-    if (action !== 'write') throw new Error('--input applies to write only');
-    // Never read standard input here: a harness shell can hand over a pipe that stays open and silent.
-    // Only a redirected, non-empty file is a payload that was supplied; a pipe, socket, device, or terminal is ignored.
+  if (action === 'write' && (opts.input !== undefined || opts['input-file'] !== undefined)) {
+    // Both spellings reject a competing redirected regular file without reading stdin.
     let supplied = false;
     try { const stat = fs.fstatSync(0); supplied = stat.isFile() && stat.size > 0; } catch { /* no standard input */ }
     if (supplied) throw new Error('write takes its payload from --input or standard input, not both');
+  }
+  if (opts['input-file'] !== undefined) {
+    // The structured input is a UTF-8 JSON file (BOM tolerated), read through the shared input reader.
+    const { readInputBytes } = require('./input-reader');
+    const bytes = readInputBytes(opts['input-file']);
+    stdin = () => parseInputBytes(bytes.subarray(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF ? 3 : 0));
+  }
+  if (opts.input !== undefined) {
+    if (action !== 'write') throw new Error('--input applies to write only');
     // The payload file is UTF-8, with or without a BOM; an invalid byte is an error, never a replacement character.
     const payload = fs.readFileSync(opts.input);
-    stdin = () => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(payload));
+    stdin = () => parseInputBytes(payload);
   }
   const cwd = fs.realpathSync.native(opts.cwd);
   const result = collect(action, cwd, opts, stdin);
@@ -1407,4 +1498,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (error) { process.stdout.write(JSON.stringify({ outcome: 'failure', error: error.message }) + '\n'); process.exitCode = 2; }
 }
-module.exports = { preflight, provenance, simulate, repeatedFiles, conflicts, correction, bundle, write, valid, regions, checkResolution, verify, failingTests, collision, duplicates, status, state, main, USAGE };
+module.exports = { preflight, provenance, simulate, repeatedFiles, conflicts, correction, correctionPaths, correctionFile, bundle, write, planRegionWrites, valid, regions, checkResolution, verify, failingTests, collision, provenanceForCollision, duplicates, provenanceForDuplicates, status, state, parseInputBytes, main, USAGE };

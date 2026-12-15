@@ -89,7 +89,8 @@ const COMMAND_OUTCOMES = Object.freeze({
   backfill: [],
   merge: [],
   'direct-build': [],
-  'adversarial-expert-review': [],
+  'expert': [],
+  'build-review': [],
 });
 
 /** Keys every terminal report may carry, whatever its command. */
@@ -108,7 +109,7 @@ const oneOf = (...values) => ({ kind: 'enum', values });
 const PLAN_TESTS = { kind: 'plan-tests' };
 const FINDINGS = { kind: 'findings' };
 
-/** The closed severity set and finding keys of the adversarial expert review report. */
+/** The closed severity set and finding keys of the expert report. */
 const FINDING_SEVERITIES = Object.freeze(['High', 'Medium', 'Low']);
 const FINDING_REQUIRED_KEYS = Object.freeze(['identifier', 'severity', 'location', 'issue', 'correction']);
 const FINDING_KEYS = Object.freeze([...FINDING_REQUIRED_KEYS, 'paths']);
@@ -184,11 +185,18 @@ const COMMAND_FIELDS = Object.freeze({
     resolved_change_name: { type: STRING },
     ...FAILURE_FIELDS,
   },
-  'adversarial-expert-review': {
+  'expert': {
     // The closed artifact review finding list of the reviewed product, and the
     // corrected change documents of document mode, each with its hash and name.
     findings: { type: FINDINGS, required: ['completed'] },
     corrected_documents: { type: records('path', 'sha256', 'change_name'), only: ['completed'] },
+  },
+  'build-review': {
+    // The review worker of the /sai-build review stage, in patch mode: each patch
+    // is one change it made without a commit, with its justification, and a
+    // continuation answers the expert's retirements with counter-arguments.
+    patches: { type: records('identifier', 'paths', 'justification'), only: ['completed'] },
+    counters: { type: records('identifier', 'argument'), only: ['completed'] },
   },
 });
 
@@ -571,6 +579,34 @@ function validateFile(dir, reference, kind, options = {}) {
     ...(verdict.ok ? { payload: parsePayloadText(text).payload } : {}) };
 }
 
+const VALIDATE = 'node sai/tools/worker-report-validator.js validate';
+const TERMINAL_EXAMPLE_FIELDS = {
+  spec: { step_ids: ['spec-intake'], warnings: [], notes: 'None.', research_files: [] },
+  design: { step_ids: ['design-intake'], warnings: [], notes: 'None.' },
+  implement: { test_command: 'node --test test/banner.test.js', notes: 'None.' },
+  review: { review_path: 'review.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 }, recommended_audits: 'None.' },
+  security: { report_path: 'security.md', counts: { critical: 0, high: 0, medium: 0, low: 0 } },
+  performance: { report_path: 'performance.md', counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } },
+  accessibility: { report_path: 'accessibility.md', counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } },
+  commit: {},
+  archive: { resolved_change_name: 'greeting-banner' },
+  backfill: { resolved_change_name: 'greeting-banner' },
+  merge: { applicability: 'not-applicable' },
+  'direct-build': { resolved_change_name: 'greeting-banner' },
+  expert: { findings: [] },
+  'build-review': { patches: [] },
+};
+const VALIDATE_CONTENT = [
+  ...Object.entries(TERMINAL_EXAMPLE_FIELDS).map(([command, fields]) => ({
+    invocation: `${VALIDATE} --kind terminal --command ${command} --json --input-file report.json`,
+    text: JSON.stringify({ status: 'completed', summary: 'The greeting banner task is complete.', changed_files: [], ...fields }, null, 2),
+  })),
+  {
+    invocation: `${VALIDATE} --kind progress --json --input-file progress.yaml`,
+    text: 'event: progress\nstep_ids:\n  - step-1\nchanged_files:\n  - src/banner.js\n',
+  },
+];
+
 const USAGE = {
   subcommands: {
     validate: {
@@ -588,8 +624,9 @@ const USAGE = {
       ],
       examples: [
         'node sai/tools/worker-report-validator.js validate --kind terminal --command implement --json --report-dir /path/to/report-dir --report-file red-step-1.json --report-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-        'node sai/tools/worker-report-validator.js validate --kind progress --json --input-file progress.yaml',
+        ...VALIDATE_CONTENT.map(item => item.invocation),
       ],
+      content: VALIDATE_CONTENT,
       flags: {
         '--kind': VALID_KINDS,
         '--command': Object.keys(COMMAND_OUTCOMES),

@@ -19,7 +19,7 @@ const nonEmptyString = value => (typeof value === 'string' && value.trim() ? nul
 
 const isKeyword = (value, keyword) => value.trim().toLowerCase() === keyword;
 // Language values are free strings; the two literals reach the gates in canonical form.
-const languageName = value => (isKeyword(value, 'english') ? 'English' : isKeyword(value, 'none') ? 'None' : value.trim());
+const languageName = value => (isKeyword(value, 'english') ? 'English' : value.trim());
 
 // The `warming` setting: how long an agent keeps its prompt cache warm between continuations.
 // `defaults` holds one entry per role; `rules` hold entries keyed by provider, an optional model, and a role.
@@ -95,15 +95,19 @@ function validateWarming(value) {
   return null;
 }
 
-// The `expertReview.*` keys: the adversarial expert review mode of the command that owns
+// The `expert.*` keys: the expert agent mode of the command that owns
 // each key. `no`, `auto`, and `ask` are all real values, so a key with `askIsValue` keeps
 // `ask` as its value instead of reading it as the absence marker.
-const EXPERT_REVIEW_COMMANDS = ['explore', 'plan', 'build'];
-const EXPERT_REVIEW_MODES = ['no', 'auto', 'ask'];
-const expertReviewMode = value => (typeof value === 'string' && EXPERT_REVIEW_MODES.includes(value.trim().toLowerCase())
+const EXPERT_COMMANDS = ['explore', 'plan', 'build', 'deepReview'];
+const EXPERT_MODES = ['no', 'auto', 'ask'];
+const expertMode = value => (typeof value === 'string' && EXPERT_MODES.includes(value.trim().toLowerCase())
   ? null
   : 'must be no, auto, or ask');
-const expertReviewLabel = command => command.charAt(0).toUpperCase() + command.slice(1);
+// Splits a camel-case key into words: `deepReview` reads as `Deep review`.
+const expertLabel = command => {
+  const words = command.replace(/([A-Z])/g, ' $1').toLowerCase().trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 // The model family of an Anthropic runtime id: `claude-opus-5-5` belongs to `opus`. It is derived by pattern, so a new
 // model version needs no change here; an id of another shape, or another provider, has no family.
@@ -155,11 +159,19 @@ const CATALOGUE = {
     ...(field === 'provider' ? { label: 'Provider' } : {}),
   }])),
   // The answer to the publication question of `/sai-plan` and `/sai-build`; `ask` and an absent key leave the question normal. It is
-  // not a destination field of `/to-pr`, so `readPr` never returns it. The screen does not list it: it stays hand-edited.
+  // not a destination field of `/to-pr`, so `readPr` never returns it. The Backlog and PR settings menu lists it as a three-value row.
   // A `yes` from either file is the answer; the local file wins key by key.
   'pr.publishAfterRun': {
     validate: value => (typeof value === 'string' && ['yes', 'no'].some(answer => isKeyword(value, answer)) ? null : 'must be yes, no, or ask'),
     normalize: value => value.trim().toLowerCase(),
+    label: 'Auto-publish PR/MR',
+  },
+  // The push answer of `/sai-archive` after its archive commit; `ask` and an absent key keep the push question. `--push` on the
+  // command line wins over it. The Backlog and PR settings menu lists it as a three-value row.
+  'archive.pushAfterRun': {
+    validate: value => (typeof value === 'string' && ['yes', 'no'].some(answer => isKeyword(value, answer)) ? null : 'must be yes, no, or ask'),
+    normalize: value => value.trim().toLowerCase(),
+    label: 'Push after archiving',
   },
   // The language of the PR/MR title subject and the SAI-drafted description. Like `pr.publishAfterRun`, it is not a destination
   // field of `/to-pr`, so `readPr` never returns it; `to-pr.js collect` reads it. `none` has no meaning for a request language.
@@ -176,18 +188,18 @@ const CATALOGUE = {
   // An absent key reads as false, and a non-boolean value is dropped with a warning that names the key.
   'publication.autoApprove': {
     validate: value => (typeof value === 'boolean' ? null : 'must be true or false'),
-    label: 'Auto-approve publication',
+    label: 'Publish without human review of the PR message',
     absent: 'off',
     fallback: 'it reads as false and every publication approval is asked',
   },
-  // The adversarial expert review mode of `/sai-explore`, `/sai-plan`, and `/sai-build`.
+  // The expert agent mode of `/sai-explore`, `/sai-plan`, and `/sai-build`.
   // A real `ask` value (`askIsValue`) makes a configured ask mode distinguishable from an
   // unset key; an absent key keeps the command's current behavior (E1, E2).
-  ...Object.fromEntries(EXPERT_REVIEW_COMMANDS.map(command => [`expertReview.${command}`, {
-    validate: expertReviewMode,
+  ...Object.fromEntries(EXPERT_COMMANDS.map(command => [`expert.${command}`, {
+    validate: expertMode,
     normalize: value => value.trim().toLowerCase(),
     askIsValue: true,
-    label: expertReviewLabel(command),
+    label: expertLabel(command),
     absent: 'Ask me before running (default)',
     fallback: 'the command behaves as if the key were absent',
   }])),
@@ -202,7 +214,6 @@ const CATALOGUE = {
     normalize: languageName,
     label: 'Ready to Propose language',
   },
-  'explore.overviewLanguage': { validate: nonEmptyString, normalize: languageName, label: 'Change overview language' },
   'explore.chatPublicLanguage': {
     validate: value => nonEmptyString(value) || (isKeyword(value, 'none') ? 'must name a language, not none' : null),
     normalize: languageName,

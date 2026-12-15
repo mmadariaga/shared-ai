@@ -106,21 +106,21 @@ The merge tool SHALL decode JSON on standard input as UTF-8 with or without a by
 
 ### Requirement: Write payload from a file
 
-The `write` action SHALL accept `--input <payload-file>` as the alternative to standard input and SHALL decode that file as UTF-8 with or without a byte-order mark, rejecting an invalid UTF-8 byte as an error rather than replacing it. `--input` SHALL apply to `write` only. When `--input` is given, the tool MUST NOT read standard input, and it SHALL treat standard input as a competing payload only when it is a non-empty regular file, which is a usage error; a pipe, socket, device, or terminal on standard input SHALL be ignored. Payloads on standard input SHALL keep working when `--input` is absent.
+The `write` action SHALL accept `--input-file <payload-file>` as the alternative to standard input and SHALL decode that file as UTF-8 with or without a byte-order mark, rejecting an invalid UTF-8 byte as an error rather than replacing it. `--input` SHALL remain accepted as its alias for `write` only. When either flag is given to `write`, the tool MUST NOT read standard input, and it SHALL treat standard input as a competing payload only when it is a non-empty regular file, which is a usage error; a pipe, socket, device, or terminal on standard input SHALL be ignored. Payloads on standard input SHALL keep working when no payload flag is given.
 
 #### Scenario: Payload file with non-ASCII text is placed byte for byte
 
-- **WHEN** the worker writes a UTF-8 payload file holding U+2014 characters and calls `write --input <file>`
+- **WHEN** the worker writes a UTF-8 payload file holding U+2014 characters and calls `write --input-file <file>`
 - **THEN** the region holds the U+2014 characters unchanged
 
 #### Scenario: Open silent pipe does not block the call
 
-- **WHEN** `write --input <file>` runs with standard input attached to a pipe that stays open and sends nothing
+- **WHEN** `write --input-file <file>` runs with standard input attached to a pipe that stays open and sends nothing
 - **THEN** the call completes from the payload file without reading standard input
 
 #### Scenario: Payload on both channels is a usage error
 
-- **WHEN** `write --input <file>` runs with a non-empty regular file redirected to standard input
+- **WHEN** `write --input-file <file>` runs with a non-empty regular file redirected to standard input
 - **THEN** the call fails as a usage error and no file is written
 
 ### Requirement: Resolution rejection names the first difference

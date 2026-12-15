@@ -99,7 +99,7 @@ The step SHALL run once per idea, before the slicing assessment. When the slicin
 
 ### Requirement: The reconfirmation adds no stage, event, or panel entry
 
-The outcomes of the step SHALL be held in the conversation only. The `explore-idea@1` stage machine SHALL receive no event for this step, SHALL gain no stage, and the panel SHALL gain no entry.
+The outcomes of the step SHALL be held in the conversation only. The `explore-idea@1` stage machine SHALL receive no event for this step, SHALL gain no stage, and no panel entry SHALL be created.
 
 #### Scenario: Stage machine is unchanged
 

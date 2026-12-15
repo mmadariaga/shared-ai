@@ -2,16 +2,12 @@
 
 - [ ] Step 1: <!-- Title -->
 
-**Routing**: category=<!-- frontend-ui|frontend-code|backend|data|infra|docs|other --> · context=<!-- small|medium|large --> · difficulty=<!-- low|medium|high -->
-
 **Scenarios**:
 <!-- Step with tests. Markdown bullets: - <spec scenario title>, one entry per line, plus one short title per edge behavior the step must prove. After the plan RED, a deterministic write-back adds **Tests** (- <test path> :: <test name>, with " [regression guard]" for a test that passes before and after) and **Test Command** right below; never write them by hand. -->
 
 ## Step 2: <!-- Title -->
 
 - [ ] Step 2: <!-- Title -->
-
-**Routing**: category=<!-- frontend-ui|frontend-code|backend|data|infra|docs|other --> · context=<!-- small|medium|large --> · difficulty=<!-- low|medium|high -->
 
 **Files Affected**:
 <!-- Step without tests (documentation, prompts, configuration, glue code). Markdown bullets: - <A|M|D|R> <path>, one entry per line; R uses <source> -> <destination>. Preserve None when empty. -->

@@ -18,7 +18,7 @@ const { verify } = require('./transfer');
 const { makeTempDir, harnessFromInstalledPath } = require('./temp-root');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
-function collect(input, cwd) {
+function collect(input, cwd, verifyReference = verify) {
   const { change_name: name, transfer_dir: dir, draft_references: refs } = input;
   if (typeof name !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name) || !Array.isArray(refs)) throw new Error('Expected change_name, transfer_dir, and complete draft_references');
   const prefix = `openspec/changes/${name}/`;
@@ -28,7 +28,7 @@ function collect(input, cwd) {
     const relative = ref.destination.slice(prefix.length);
     if (!['.openspec.yaml', 'proposal.md'].includes(relative) && !/^specs\/[A-Za-z0-9][A-Za-z0-9_-]*\/spec\.md$/.test(relative)) throw new Error('Invalid draft destination');
     if (files.has(ref.destination)) throw new Error('Duplicate draft destination');
-    const { bytes } = verify(dir, ref);
+    const { bytes } = verifyReference(dir, ref);
     files.set(ref.destination, bytes);
   }
   if (!files.has(`${prefix}.openspec.yaml`) || !files.has(`${prefix}proposal.md`)) throw new Error('Incomplete draft set');
@@ -99,6 +99,11 @@ function validate(input, { cwd = process.cwd(), harness = harnessFromInstalledPa
 const NAME_FORM = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const HEX = /^[a-f0-9]{64}$/;
 const referenceKey = ref => JSON.stringify([ref.destination, ref.path, ref.sha256]);
+// Compare containment as paths, so a reference written with the other separator still belongs to its transfer directory.
+const insideDirectory = (dir, target) => {
+  const relative = path.relative(dir, target);
+  return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+};
 
 // The execute order of the worker route, or the draft section of the archive order of the no-specs route.
 // The order names exactly the references the worker (or the compose tool) last prepared, in the accepted set's order.
@@ -123,7 +128,7 @@ function order(input, target = 'backfill') {
   }
   if (!seen.has(`${prefix}.openspec.yaml`) || !seen.has(`${prefix}proposal.md`)) throw new Error('Incomplete draft set');
   if (accepted.map(referenceKey).sort().join() !== latest.map(referenceKey).sort().join()) throw new Error('The accepted references do not match the latest prepared set; no order is produced');
-  if (target === 'archive' && (typeof dir !== 'string' || !path.isAbsolute(dir) || accepted.some(ref => !ref.path.startsWith(`${dir}${path.sep}`)))) throw new Error('Expected the absolute transfer directory holding every reference');
+  if (target === 'archive' && (typeof dir !== 'string' || !path.isAbsolute(dir) || accepted.some(ref => !insideDirectory(dir, ref.path)))) throw new Error('Expected the absolute transfer directory holding every reference');
   const drafts = ['drafts:', ...accepted.flatMap(ref => [`- path: ${ref.path}`, `  sha256: ${ref.sha256}`, `  destination: ${ref.destination}`])];
   const lines = target === 'archive'
     ? [`transfer_dir: ${dir}`, `fingerprint: ${fingerprint}`, ...drafts]
@@ -133,18 +138,49 @@ function order(input, target = 'backfill') {
 
 const VB = 'node sai/tools/validate-backfill-drafts.js';
 
+const DRAFT_SHA = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const DRAFT_NAME = 'greeting-banner';
+const TRANSFER_EXAMPLE_DIR = '/path/to/transfer-dir';
+const referenceExample = (relative, sha256) => ({
+  path: `${TRANSFER_EXAMPLE_DIR}/${relative}`, sha256, destination: `openspec/changes/${DRAFT_NAME}/${relative}`,
+});
+const DRAFT_REFERENCES = [referenceExample('proposal.md', DRAFT_SHA), referenceExample('.openspec.yaml', DRAFT_SHA)];
+const SPEC_REFERENCES = [...DRAFT_REFERENCES, referenceExample('specs/greeting/spec.md', DRAFT_SHA)];
+const DRAFT_SET_EXAMPLE = JSON.stringify({
+  change_name: DRAFT_NAME,
+  transfer_dir: TRANSFER_EXAMPLE_DIR,
+  draft_references: SPEC_REFERENCES,
+}, null, 2);
+const ORDER_EXAMPLE = JSON.stringify({
+  change_name: DRAFT_NAME,
+  fingerprint: DRAFT_SHA,
+  draft_references: SPEC_REFERENCES,
+  prepared_references: SPEC_REFERENCES,
+}, null, 2);
+const ARCHIVE_ORDER_EXAMPLE = JSON.stringify({
+  change_name: DRAFT_NAME,
+  fingerprint: DRAFT_SHA,
+  transfer_dir: TRANSFER_EXAMPLE_DIR,
+  draft_references: DRAFT_REFERENCES,
+}, null, 2);
+const BACKFILL_ORDER = `${VB} order --target backfill --input-file order-input.json`;
+const ARCHIVE_ORDER = `${VB} order --target archive --input-file archive-order-input.json`;
+const REFERENCE_NOTE = 'Use the actual draft references and SHA-256 values from the prepared draft set.';
+
 const USAGE = {
   subcommands: {
     validate: {
       usage: [`${VB} validate --input-file <path> [--harness <claude|opencode>] [--cwd <root>]`],
-      notes: ['The input file holds {change_name, transfer_dir, draft_references}; stdout is the JSON evidence. Exit codes: 0 = ok; 1 = validation failed; 2 = usage error.'],
+      notes: ['The input file holds {change_name, transfer_dir, draft_references}; stdout is the JSON evidence. Exit codes: 0 = ok; 1 = validation failed; 2 = usage error.', REFERENCE_NOTE],
       examples: [`${VB} validate --input-file draft-set.json --harness claude --cwd /path/to/project`],
+      content: [{ invocation: `${VB} validate --input-file draft-set.json --harness claude --cwd /path/to/project`, text: DRAFT_SET_EXAMPLE }],
       flags: { '--input-file': true, '--harness': ['claude', 'opencode'], '--cwd': true },
     },
     check: {
       usage: [`${VB} check --fingerprint <sha256> --input-file <path> [--cwd <root>]`],
-      notes: ['Checks that the inputs still match the fingerprint of a successful validation.'],
-      examples: [`${VB} check --fingerprint 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --input-file draft-set.json --cwd /path/to/project`],
+      notes: ['Pass the fingerprint returned by successful validation of this exact draft set.', REFERENCE_NOTE],
+      examples: [`${VB} check --fingerprint ${DRAFT_SHA} --input-file draft-set.json --cwd /path/to/project`],
+      content: [{ invocation: `${VB} check --fingerprint ${DRAFT_SHA} --input-file draft-set.json --cwd /path/to/project`, text: DRAFT_SET_EXAMPLE }],
       flags: { '--input-file': true, '--cwd': true, '--fingerprint': { pattern: /^[a-f0-9]{64}$/, expect: '64 hex characters' } },
       required: ['--fingerprint'],
     },
@@ -154,15 +190,24 @@ const USAGE = {
         'Input {change_name, fingerprint, draft_references, prepared_references (required for backfill), transfer_dir (archive)}. Prints the closed text of the backfill',
         'worker\'s `--direct-build-execute` order, or, for `archive`, the draft section of the archive worker\'s order.',
       ],
-      examples: [`${VB} order --target backfill --input-file order-input.json`],
+      examples: [BACKFILL_ORDER, ARCHIVE_ORDER],
+      content: [
+        { invocation: BACKFILL_ORDER, text: ORDER_EXAMPLE },
+        { invocation: ARCHIVE_ORDER, text: ARCHIVE_ORDER_EXAMPLE },
+      ],
       flags: { '--input-file': true, '--target': ['backfill', 'archive'] },
     },
   },
 };
 
+/** The production structured-input parse: the CLI and the help-example test share it. */
+function parseInputText(text) {
+  return JSON.parse(text);
+}
+
 function main(argv) {
   const { subcommand: command, options } = usageKit.parse(USAGE, argv);
-  const input = JSON.parse(readInput(options['input-file']));
+  const input = parseInputText(readInput(options['input-file']));
   if (command === 'validate') return validate(input, options);
   if (command === 'order') return { ok: true, order: order(input, options.target) };
   if (command === 'check' && /^[a-f0-9]{64}$/.test(options.fingerprint || '')) {
@@ -174,7 +219,7 @@ function main(argv) {
 // A usage error exits 2; a failed validation (a domain failure) exits 1.
 function cli(argv) {
   const guarded = usageKit.handle(USAGE, argv, {
-    json: info => (info.help ? { usage: info.usage, examples: info.examples } : { ok: false, error: info.cause, usage: info.usage, examples: info.examples }),
+    json: info => (info.help ? { usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) } : { ok: false, error: info.cause, usage: info.usage, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }),
   });
   if (guarded !== null) return guarded;
   let result;
@@ -183,4 +228,4 @@ function cli(argv) {
   return result.ok ? 0 : 1;
 }
 if (require.main === module) process.exitCode = cli(process.argv.slice(2));
-module.exports = { collect, validate, order, main, USAGE };
+module.exports = { collect, validate, order, parseInputText, main, USAGE };

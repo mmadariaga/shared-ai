@@ -193,6 +193,24 @@ test('the issue format of a composed document keeps its parse after the precheck
   }
 });
 
+test('a reference the Creates line declares is not checked, and an undeclared one still is', () => {
+  const cwd = makeRepository();
+  try {
+    const text = [
+      '# Creates', '', '## Scope',
+      '- `src/banner.js`, `./src/banner.js`, `src/banner.js:3`, `banner.js`, `BannerView`, and `BannerView.render` are new.',
+      '- `src/other.js` and `OtherView.render` are not declared.',
+      '', '## Change', '', '- Change name: banner', '- Creates: `src/banner.js`, `BannerView`', '',
+    ].join('\n');
+    assert.deepEqual(precheck.checkIssue(text, { cwd }).missing.map((entry) => entry.ref), ['src/other.js', 'OtherView.render']);
+    // A malformed Creates line declares nothing, and its own references are never listed twice.
+    const malformed = text.replace('- Creates: `src/banner.js`, `BannerView`', '- Creates: `src/banner.js`, BannerView');
+    assert.ok(precheck.checkIssue(malformed, { cwd }).missing.every((entry) => entry.section !== 'Change'));
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test('a path outside the project is reported missing and never read, even when it exists', () => {
   const cwd = makeRepository();
   try {
@@ -261,6 +279,59 @@ test('the CLI reads --flag=value and flags placed before the sub-command, as its
     assert.equal(run(['check', `--input-file=${issueFile}`]).status, 2);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a dotted Class.Method is found through a declaration of Class in the same file from that line on', () => {
+  const cwd = makeRepository();
+  try {
+    fs.writeFileSync(path.join(cwd, 'src', 'store.js'), ['const unrelated = 1;', 'class Store {', '  save() {}', '}', ''].join('\n'));
+    fs.writeFileSync(path.join(cwd, 'docs', 'notes.md'), 'Store is mentioned here, and delete appears too.\n');
+    git(cwd, ['add', '-A']);
+    const text = ['# Methods', '', '## Problem', '`Store.save` exists, `Store.delete` does not, `Gone.save` has no declaration.', ''].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.equal(result.checked, 3);
+    assert.deepEqual(result.missing.map((entry) => entry.ref), ['Store.delete', 'Gone.save']);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a dotted name whose method precedes its class declaration is missing, and a non-declaration mention does not count', () => {
+  const cwd = makeRepository();
+  try {
+    fs.writeFileSync(path.join(cwd, 'src', 'order.js'), ['function place() {}', 'class Order {', '}', ''].join('\n'));
+    fs.writeFileSync(path.join(cwd, 'src', 'mention.js'), '// Order is referred to here\nfunction place() {}\n');
+    git(cwd, ['add', '-A']);
+    const text = ['# Declarations', '', '## Problem', '`Order.place` and `Mention.place`.', ''].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result.missing.map((entry) => entry.ref), ['Order.place', 'Mention.place']);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a bare filename that git cannot list is counted as unchecked, never as missing', () => {
+  const cwd = temporaryDirectory('issue-precheck-bare-');
+  try {
+    const text = ['# Bare name', '', '## Problem', '`widget.js` and `widget.js:3`.', ''].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result, { checked: 0, unchecked: 2, missing: [] });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a dotted Class.Method declared in a file with a non-ASCII name is found', () => {
+  const cwd = makeRepository();
+  try {
+    fs.writeFileSync(path.join(cwd, 'src', 'café.js'), ['class Ledger {', '  settle() {}', '}', ''].join('\n'));
+    git(cwd, ['add', '-A']);
+    const text = ['# Unicode path', '', '## Problem', '`Ledger.settle` exists.', ''].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result.missing, []);
+  } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
   }
 });

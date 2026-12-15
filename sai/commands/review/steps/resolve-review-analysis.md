@@ -1,8 +1,8 @@
 # Review Step — Resolve Review Analysis
 
-Active step: resolve-review-analysis. The step is done when the three surface outcomes (security, performance, accessibility) and the findings list are settled, with the eleven passes applied to every changed file; then save a progress report with `step_ids: [resolve-review-analysis]` and return its reference, as `worker.md` § Results says.
+Active step: resolve-review-analysis. The step is done when the three surface outcomes (security, performance, accessibility) and the findings list are settled, with the eleven passes applied to every file of the scope; then save a progress report with `step_ids: [resolve-review-analysis]` and return its reference, as `worker.md` § Results says.
 
-Apply each pass to the full diff. A pass with nothing to report stays silent: it leaves nothing in the report. Delegate codebase-context lookups (how a modified function is called elsewhere, whether a pattern matches existing code) to **`budget-explorer`** subagents in parallel, each with the output contract `file:line` + one-line note, ≤200 words, no raw code blocks. In delegated review mode, inspect the file groups the scope step recorded, as that step directs. All dispatches of the review share a cap of eight.
+Apply each pass to the scope that `establish-diff-scope` resolved: the full diff for a diff scope, or the whole tree or directory for `--full` or `--path` (E7). The review, the triage, and the audits of the run share that one scope. A scope with no diff that does not fit in one pass is reviewed in parts until the whole scope is covered (E10): review the parts one after another, delegating within the shared cap of eight while it lasts and reviewing the remaining parts yourself; a part that stays unreviewed is named in `review.md` with its reason. For a scope with no diff, read "the diff" in the passes below as the files of the scope. A pass with nothing to report stays silent: it leaves nothing in the report. Delegate codebase-context lookups (how a modified function is called elsewhere, whether a pattern matches existing code) to **`budget-explorer`** subagents in parallel, each with the output contract `file:line` + one-line note, ≤200 words, no raw code blocks. In delegated review mode, inspect the file groups the scope step recorded, as that step directs. All dispatches of the review share a cap of eight.
 
 Audit recommendations come only from passes 3 to 5: each flags *surface touched: yes/no* and, on yes, recommends its audit. A **blatant defect** — a defect in the pass's domain obvious from the diff alone, such as a literal hardcoded password (security), a `SELECT *` inside a per-row loop (performance), or an `<img>` without `alt` (accessibility) — is also raised as an individual finding, Critical for security and High or Critical for performance and accessibility, with a note that the dedicated audit covers the rest.
 
@@ -17,7 +17,7 @@ Audit recommendations come only from passes 3 to 5: each flags *surface touched:
    - new or upgraded dependencies
    - logging that may capture sensitive data
 
-   On yes, recommend `/sai-5-security`.
+   On yes, recommend the security audit of `/sai-deep-review`.
 4. **Performance triage** — Flag *surface touched: yes/no* when the diff touches:
    - new or modified DB queries or ORM access (N+1 risk, missing indexes)
    - new HTTP endpoints, controllers, or hot-path handlers
@@ -27,13 +27,13 @@ Audit recommendations come only from passes 3 to 5: each flags *surface touched:
    - loops or data transformations over user-controlled or unbounded inputs
    - caching layers added, removed, or invalidated
 
-   On yes, recommend `/sai-6-performance`.
+   On yes, recommend the performance audit of `/sai-deep-review`.
 5. **Accessibility triage** — Flag *surface touched: yes/no* when the diff touches:
    - `.tsx`/`.jsx`/`.astro`/`.html`/`.vue`/`.svelte`/`.css` files
    - component-bearing markdown
    - interactive widgets, forms, navigation, media, dynamic SPA behavior, visual-design tokens, route announcements
 
-   On yes, recommend `/sai-7-accessibility`.
+   On yes, recommend the accessibility audit of `/sai-deep-review`.
 6. **Maintainability** — SOLID violations, unjustified coupling, duplication, unclear naming, dead code, leaked abstractions, missing or misleading comments where the WHY is non-obvious. On a tension between two of these practices, in a finding you report or dismiss: Fetch? `@sai/policies/code-quality-priority-stack.md` and resolve it there; a reported finding names the result as `<winner> over <loser>`, each side `rule N <name>` or `project alignment`.
 7. **Testing** — Are new code paths covered? Do tests assert real behavior or just call the code? Are integration boundaries (DB, HTTP, queues) exercised where the project's convention requires it?
 8. **Consistency with Codebase** — Does the change follow the architectural patterns, naming, error handling, and logging conventions discoverable in the repo, and the entries of the root `SAI_LEARNINGS.md` when it exists (Fetch? `@sai/policies/sai-learnings-format.md` and apply its § Consumption)? When the file does not exist, check against the code only.

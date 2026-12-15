@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const childProcess = require('child_process');
 const { loadInstallManifest } = require('./install-manifest.js');
 const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
-const { createSettingsEditor, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_REVIEW_IDS, TELEMETRY_ID } = require('./project-settings-screen.js');
+const { createSettingsEditor, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_IDS, TELEMETRY_ID } = require('./project-settings-screen.js');
 const { runWarmingSetup, HARNESS_OPTIONS } = require('./warming-setup.js');
 const opencodeDispatch = require('../sai/tools/opencode-dispatch.js');
 const claudeDispatch = require('../sai/tools/claude-dispatch.js');
@@ -28,7 +28,7 @@ const MAIN_MENU_TITLE = 'Post-setup customization:';
 const MODEL_CUSTOMIZATION_ENTRY = 'Model customization';
 const LANGUAGE_SETTINGS_ENTRY = 'Language settings';
 const BACKLOG_PR_SETTINGS_ENTRY = 'Backlog and PR settings';
-const EXPERT_REVIEW_SETTINGS_ENTRY = 'Expert review';
+const EXPERT_AGENT_SETTINGS_ENTRY = 'Expert agent';
 const CACHE_WARMING_ENTRY = 'Cache warming';
 const EXIT_ENTRY = 'Exit';
 // The submenu of `Model customization`; each action keeps its own harness flow.
@@ -41,7 +41,7 @@ const MODEL_ACTION_MODES = Object.freeze({
 });
 
 function mainMenuOptions(telemetryRow) {
-  return [MODEL_CUSTOMIZATION_ENTRY, LANGUAGE_SETTINGS_ENTRY, BACKLOG_PR_SETTINGS_ENTRY, EXPERT_REVIEW_SETTINGS_ENTRY, telemetryRow, CACHE_WARMING_ENTRY, EXIT_ENTRY];
+  return [MODEL_CUSTOMIZATION_ENTRY, LANGUAGE_SETTINGS_ENTRY, BACKLOG_PR_SETTINGS_ENTRY, EXPERT_AGENT_SETTINGS_ENTRY, telemetryRow, CACHE_WARMING_ENTRY, EXIT_ENTRY];
 }
 const CANCELLED = Symbol('CANCELLED');
 const OPENCODE_QUERY_TIMEOUT_MS = 30_000;
@@ -79,22 +79,15 @@ const TARGET_PROFILE = Object.freeze({
   'worker:sai-3-red-worker':             { context: 'Medium',  difficulty: '↑' },
   'worker:sai-3-green-worker':           { context: 'Medium',  difficulty: '↑↑' },
   'worker:sai-4-review-worker':          { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-adversarial-expert-review-worker': { context: 'Medium', difficulty: '↑↑↑' },
+  'worker:sai-expert-worker': { context: 'Medium', difficulty: '↑↑↑' },
   'agent:budget-explorer':               { context: 'Medium',  difficulty: '↑' },
   'agent:budget-executor':               { context: 'Small',   difficulty: '↑' },
   'agent:budget-subagent':               { context: 'Medium',  difficulty: '↑' },
-  'command:sai-1-spec':                  { context: 'Medium',  difficulty: '↑↑' },
-  'command:sai-2-design':                { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-plan':                    { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-3-implement':             { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-5-security':              { context: 'Medium',  difficulty: '↑' },
-  'command:sai-6-performance':           { context: 'Medium',  difficulty: '↑' },
-  'command:sai-7-accessibility':         { context: 'Medium',  difficulty: '↑' },
   'command:sai-archive':                 { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-backfill':                { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-build':                   { context: 'Large',   difficulty: '↑↑↑' },
   'command:sai-direct-build':            { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-4-review':                { context: 'Medium',  difficulty: '↑↑' },
   'command:sai-explore':                 { context: 'Large',   difficulty: '↑↑↑' },
   'command:sai-merge':                   { context: 'Large',   difficulty: '↑↑↑' },
   'command:sai-deep-review':             { context: 'Large',   difficulty: '↑↑' },
@@ -108,7 +101,8 @@ const UNKNOWN_PROFILE_VALUE = 'Unknown';
 const DEFAULT_PACKAGE_ROOT = path.join(__dirname, '..');
 // The Claude Code global roots follow the shared resolver (`CLAUDE_CONFIG_DIR`, else `~/.claude`).
 const DEFAULT_CLAUDE_GLOBAL_AGENT_ROOT = path.join(resolveGlobalRoot('claude'), 'agents');
-const DEFAULT_CLAUDE_GLOBAL_COMMAND_ROOT = path.join(resolveGlobalRoot('claude'), 'commands');
+// Claude Code commands have no user-global copy: their source and factory settings are the package source.
+const DEFAULT_CLAUDE_COMMAND_SOURCE_ROOT = path.join(DEFAULT_PACKAGE_ROOT, 'commands', 'claude');
 
 function resolveOpencodeBaseForCustomization() {
   try {
@@ -180,13 +174,9 @@ function displayFamily(family) {
 
 const COMMAND_WORKER_ORDER = Object.freeze({
   'sai-explore': Object.freeze(['sai-direct-build-worker']),
-  'sai-1-spec': Object.freeze(['sai-1-spec-proposal-worker']),
-  'sai-2-design': Object.freeze(['sai-2-design-worker', 'sai-2-red-worker']),
-  'sai-3-implement': Object.freeze(['sai-3-red-worker', 'sai-3-green-worker']),
-  'sai-4-review': Object.freeze(['sai-4-review-worker']),
-  'sai-5-security': Object.freeze(['sai-5-security-worker']),
-  'sai-6-performance': Object.freeze(['sai-6-performance-worker']),
-  'sai-7-accessibility': Object.freeze(['sai-7-accessibility-worker']),
+  'sai-plan': Object.freeze(['sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-2-red-worker']),
+  'sai-build': Object.freeze(['sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker']),
+  'sai-deep-review': Object.freeze(['sai-5-security-worker', 'sai-6-performance-worker', 'sai-7-accessibility-worker']),
   'sai-archive': Object.freeze(['sai-archive-worker']),
   'sai-backfill': Object.freeze(['sai-backfill-worker']),
   'sai-merge': Object.freeze(['sai-merge-worker']),
@@ -197,9 +187,9 @@ const COMMAND_WORKER_ORDER = Object.freeze({
 // views keep today's alphabetical order. Phase 4 keeps `backfill` before
 // `archive` as the explicit alphabetical exception.
 const ALL_PHASE_ORDER = Object.freeze([
-  Object.freeze(['sai-explore', 'sai-plan', 'sai-1-spec', 'sai-2-design']),
-  Object.freeze(['sai-build', 'sai-direct-build', 'sai-3-implement', 'sai-4-review']),
-  Object.freeze(['sai-deep-review', 'sai-5-security', 'sai-6-performance', 'sai-7-accessibility']),
+  Object.freeze(['sai-explore', 'sai-plan']),
+  Object.freeze(['sai-build', 'sai-direct-build']),
+  Object.freeze(['sai-deep-review']),
   Object.freeze(['sai-backfill', 'sai-archive', 'sai-merge', 'sai-commit']),
 ]);
 
@@ -541,6 +531,16 @@ function materializeLocalOverride({
     if (destinationExists) {
       currentText = fs.readFileSync(destination, 'utf8');
     } else {
+      // A Claude Code command has no installed copy to start from: its source carries unrendered placeholders, so
+      // the project wrapper must exist (created by `setup <dir>`) before a setting can be written to it.
+      if (harness === 'claude' && familyDirectory === 'commands') {
+        return {
+          status: 'skipped',
+          agent: agentName,
+          reason: 'missing-project-wrapper',
+          diagnostic: `Skipped ${agentName}: its project wrapper is missing; run setup for this project first.`,
+        };
+      }
       const sourceRoot = family === 'command' || family === 'utility' ? globalCommandRoot : globalAgentRoot;
       const source = path.join(sourceRoot, `${agentName}.md`);
       if (!fs.existsSync(source)) {
@@ -1358,7 +1358,7 @@ function createClaudeAdapter({
   projectPath = process.cwd(),
   packageRoot = DEFAULT_PACKAGE_ROOT,
   globalAgentRoot = DEFAULT_CLAUDE_GLOBAL_AGENT_ROOT,
-  globalCommandRoot = DEFAULT_CLAUDE_GLOBAL_COMMAND_ROOT,
+  globalCommandRoot = DEFAULT_CLAUDE_COMMAND_SOURCE_ROOT,
   loadManifest: loadManifestOverride = loadInstallManifest,
   promptChoice = promptSelect,
   settingsCatalog = CLAUDE_SETTINGS_CATALOG,
@@ -1652,7 +1652,7 @@ async function runPostSetupMenuInternal({
   packageRoot = DEFAULT_PACKAGE_ROOT,
   claudeGlobalAgentRoot = DEFAULT_CLAUDE_GLOBAL_AGENT_ROOT,
   opencodeGlobalAgentRoot,
-  claudeGlobalCommandRoot = DEFAULT_CLAUDE_GLOBAL_COMMAND_ROOT,
+  claudeGlobalCommandRoot = DEFAULT_CLAUDE_COMMAND_SOURCE_ROOT,
   opencodeGlobalCommandRoot,
   claudePresetDir,
   opencodePresetDir,
@@ -1716,7 +1716,7 @@ async function runPostSetupMenuInternal({
           screen = 'model-menu';
           continue;
         }
-        const section = { [LANGUAGE_SETTINGS_ENTRY]: LANGUAGE_IDS, [BACKLOG_PR_SETTINGS_ENTRY]: BACKLOG_PR_IDS, [EXPERT_REVIEW_SETTINGS_ENTRY]: EXPERT_REVIEW_IDS }[action];
+        const section = { [LANGUAGE_SETTINGS_ENTRY]: LANGUAGE_IDS, [BACKLOG_PR_SETTINGS_ENTRY]: BACKLOG_PR_IDS, [EXPERT_AGENT_SETTINGS_ENTRY]: EXPERT_IDS }[action];
         if (section) {
           const outcome = await settingsEditor.runSection({ title: `${action}:`, ids: section });
           if (outcome.status === 'interrupted') return skippedOutcome('cancelled');

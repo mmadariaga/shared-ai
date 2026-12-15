@@ -5,15 +5,6 @@ TBD - created by archiving change fix-explore-preload-contradiction. Update Purp
 
 ## Requirements
 
-### Requirement: Single owner for the explore spec-worker binding load
-
-The explore flow SHALL load the spec-worker binding exactly once, at the Plan - Unattended dispatch point in `sai/commands/explore/steps/pipeline-plan-unattended.md`; neither harness explore wrapper nor the shared explore bootstrap SHALL preload it.
-
-#### Scenario: The Plan route owns the binding load
-
-- **WHEN** the explore command starts on either harness
-- **THEN** no worker binding is loaded until a Plan - Unattended selection reaches `pipeline-plan-unattended.md`, which fetches the spec-worker binding once
-
 ### Requirement: Step-file scope for the explore boot preload statement
 
 The explore instructions SHALL state that every step file other than `steps/common.md` loads only when a returned `next.follow` names it, and SHALL direct readers to the pipeline step files for worker-binding loads.

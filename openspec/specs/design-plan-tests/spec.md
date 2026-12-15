@@ -21,7 +21,7 @@ Defines how `/sai-2-design` turns the approved specs into a reduced `design.md` 
 
 ### Requirement: The coordinator accepts a plan test only when it is red by assertion
 
-After each plan RED report, the design coordinator SHALL run the plan tests through the budget executor with the `test_command` that the report's `plan_tests` gives for each step, from the project root, and SHALL check, for every test the report lists, that the test exists at the listed path under the listed name, that the name contains the literal title of a scenario the step lists, and that it fails by assertion on the behavior under test. A pass SHALL be accepted only for a test the report flags `regression_guard`, or when the coordinator decides from the specs and the code that it is a regression guard, records that as an assumption, and passes it to the write-back with `--guard`; only the write-back writes the `[regression guard]` mark. A test that fails to compile, fails for an import, syntax, or fixture error, passes without being flagged, or is skipped, disabled, or marked expected-to-fail SHALL go back to the plan RED as a corrected instruction counted as an attempt of the obstacle `plan-tests`.
+After each plan RED report, the design coordinator SHALL run the plan tests with the `test_command` that the report's `plan_tests` gives for each step, from the project root, and SHALL check, for every test the report lists, that the test exists at the listed path under the listed name, that the name contains the literal title of a scenario the step lists, and that it fails by assertion on the behavior under test. A pass SHALL be accepted only for a test the report flags `regression_guard`, or when the coordinator decides from the specs and the code that it is a regression guard, records that as an assumption, and passes it to the write-back with `--guard`; only the write-back writes the `[regression guard]` mark. A test that fails to compile, fails for an import, syntax, or fixture error, passes without being flagged, or is skipped, disabled, or marked expected-to-fail SHALL go back to the plan RED as a corrected instruction counted as an attempt of the obstacle `plan-tests`.
 
 #### Scenario: A plan test fails for an import error
 
@@ -35,12 +35,12 @@ After each plan RED report, the design coordinator SHALL run the plan tests thro
 
 #### Scenario: A plan test is skipped
 
-- **WHEN** the executor reports a plan test as skipped or expected-to-fail
+- **WHEN** a plan test is reported as skipped or expected-to-fail
 - **THEN** the coordinator rejects it, because the plan tests are committed failing
 
 ### Requirement: An unwritable plan test becomes a closure criterion
 
-When the plan RED reports `needs_input` because a test for a scenario that `tasks.md` lists cannot be written as a meaningful assertion, and the specs and the code agree with it, the design coordinator SHALL answer `closure` and SHALL have `sai-2-design-worker` turn that step into a step without tests: its `**Scenarios**`, `**Tests**`, and `**Test Command**` are replaced with `**Files Affected**` (the paths its GREEN work will write, each with its `A`/`M`/`D`/`R` token), `**What Changes**`, and a `**Closure criterion**`, keeping its title, checkbox, and `**Routing**` line, and the manifest is folded again. The coordinator SHALL record the change as an assumption with its source in the closing report.
+When the plan RED reports `needs_input` because a test for a scenario that `tasks.md` lists cannot be written as a meaningful assertion, and the specs and the code agree with it, the design coordinator SHALL answer `closure` and SHALL have `sai-2-design-worker` turn that step into a step without tests: its `**Scenarios**`, `**Tests**`, and `**Test Command**` are replaced with `**Files Affected**` (the paths its GREEN work will write, each with its `A`/`M`/`D`/`R` token), `**What Changes**`, and a `**Closure criterion**`, keeping its title and checkbox, and the manifest is folded again. The coordinator SHALL record the change as an assumption with its source in the closing report.
 
 #### Scenario: A named test has no observable behavior
 
@@ -67,12 +67,12 @@ Running `/sai-2-design` again on a change that already has `design.md` SHALL upd
 
 ### Requirement: The design command rejects unknown options
 
-`/sai-2-design` SHALL accept and ignore `--fast-track` and `--supervised`. Any other token that starts with `--`, `--overview-lang` included, SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
+`/sai-2-design` SHALL accept and ignore `--fast-track` and `--supervised`. Any other token that starts with `--` SHALL print `Cannot start /sai-2-design: unknown option {token}.` and end the run before anything is written.
 
 #### Scenario: The retired overview option is passed
 
-- **WHEN** `/sai-2-design` is invoked with `--overview-lang Spanish`
-- **THEN** it prints `Cannot start /sai-2-design: unknown option --overview-lang.` and writes nothing
+- **WHEN** `/sai-2-design` is invoked with `--unknown-flag Spanish`
+- **THEN** it prints `Cannot start /sai-2-design: unknown option --unknown-flag.` and writes nothing
 
 ### Requirement: design.md is reduced to the sections that have a consumer
 
@@ -90,7 +90,7 @@ Running `/sai-2-design` again on a change that already has `design.md` SHALL upd
 
 ### Requirement: Each tasks.md step names its plan tests or its closure criterion
 
-Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step with tests or a step without tests. A step with tests SHALL carry, in order, the progress checkbox, `**Routing**`, and `**Scenarios**` (one bullet per spec scenario title it covers, plus one short title per edge behavior it must prove), and, after the write-back, `**Tests**` (each entry `- <repository-relative test path> :: <test name>`, with ` [regression guard]` appended to a test whose behavior already works) and `**Test Command**` (the command that runs only the step's tests). A step without tests SHALL carry, in order, the progress checkbox, `**Routing**`, `**Files Affected**` (with change-type tokens), `**What Changes**`, and `**Closure criterion**` (one checkable sentence), and no test field. No step SHALL carry `**What Will Be Done**` or `**Existing Tests Broken**`, and `tasks.md` SHALL carry no `## Required Documentation` section.
+Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step with tests or a step without tests. A step with tests SHALL carry, in order, the progress checkbox and `**Scenarios**` (one bullet per spec scenario title it covers, plus one short title per edge behavior it must prove), and, after the write-back, `**Tests**` (each entry `- <repository-relative test path> :: <test name>`, with ` [regression guard]` appended to a test whose behavior already works) and `**Test Command**` (the command that runs only the step's tests). A step without tests SHALL carry, in order, the progress checkbox, `**Files Affected**` (with change-type tokens), `**What Changes**`, and `**Closure criterion**` (one checkable sentence), and no test field. No step SHALL carry `**Routing**`, `**What Will Be Done**`, or `**Existing Tests Broken**`, and `tasks.md` SHALL carry no `## Required Documentation` section. A step without tests MAY later carry the build-written `**Verified**` field directly after its `**Closure criterion**`; `/sai-2-design` SHALL NOT write that field.
 
 #### Scenario: A testable step
 
@@ -101,6 +101,11 @@ Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step wit
 
 - **WHEN** a step changes only documentation or prompts
 - **THEN** it carries `**Files Affected**`, `**What Changes**`, and a `**Closure criterion**`, and no `**Scenarios**` or `**Tests**`
+
+#### Scenario: The build-written Verified field follows the closure criterion
+
+- **WHEN** `/sai-3-implement` closes a step without tests
+- **THEN** `**Verified**` follows that step's `**Closure criterion**` with the observed result or `not checked — <reason>`, and the design worker did not write the field
 
 ### Requirement: The coordinator accepts modified existing tests only within the bound
 
@@ -118,7 +123,7 @@ After each plan RED report, the design coordinator SHALL read its `modified_test
 
 ### Requirement: The design segment checks scenario coverage after the plan RED
 
-After the plan tests are accepted, the design coordinator SHALL run `scenario-coverage.js change {name} --cwd <project-root>` through the budget executor. `clean` and `n/a` (a change with `skip_specs: true`) SHALL pass. `missing` and `ambiguous` SHALL go back to the plan RED as a corrected instruction that names each scenario title, counted as an attempt of the obstacle `plan-tests`. A tool error SHALL be an obstacle of its own (`scenario-coverage`), never a finding. The check SHALL run again before each review round and before the segment closes.
+After the plan tests are accepted, the design coordinator SHALL run `scenario-coverage.js change {name} --cwd <project-root>`. `clean` and `n/a` (a change with `skip_specs: true`) SHALL pass. `missing` and `ambiguous` SHALL go back to the plan RED as a corrected instruction that names each scenario title, counted as an attempt of the obstacle `plan-tests`. A tool error SHALL be an obstacle of its own (`scenario-coverage`), never a finding. The check SHALL run again before each review round and before the segment closes.
 
 #### Scenario: A scenario without a test
 

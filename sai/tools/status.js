@@ -258,29 +258,29 @@ function resolveNext(statuses, specsApproved, taskProgress, auditStatus) {
   if (!statuses.specs.skipped) {
     // specs absent
     if (!statuses.specs.present) {
-      return '/sai-1-spec';
+      return '/sai-plan';
     }
 
     // specs present, not approved
     if (!specsApproved) {
-      return '/sai-2-design';
+      return '/sai-plan';
     }
   }
 
   // approved, design or tasks absent
   if (!statuses.design.present || !statuses.tasks.present) {
-    return '/sai-2-design';
+    return '/sai-plan';
   }
 
   // design + tasks present - the implement command works until every task is checked
   if (taskProgress) {
     const [checked, total] = taskProgress.split('/').map(Number);
     if (checked < total) {
-      return '/sai-3-implement';
+      return '/sai-build';
     }
   } else {
     // tasks.md has no checkboxes - nothing is verifiably done yet
-    return '/sai-3-implement';
+    return '/sai-build';
   }
 
   // audits missing (not satisfied)
@@ -292,14 +292,7 @@ function resolveNext(statuses, specsApproved, taskProgress, auditStatus) {
   }
 
   if (missingAudits.length > 0) {
-    // Map to appropriate command: review -> /sai-4-review, etc.
-    const auditMap = {
-      review: '/sai-4-review',
-      security: '/sai-5-security',
-      performance: '/sai-6-performance',
-      accessibility: '/sai-7-accessibility',
-    };
-    return auditMap[missingAudits[0]];
+    return '/sai-deep-review';
   }
 
   // all audits present and satisfied (including N/A) - ready for PR/archive

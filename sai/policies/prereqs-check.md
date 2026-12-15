@@ -1,6 +1,6 @@
 # Prerequisite check
 
-`sai/tools/prereqs.js` makes the four OpenSpec checks. Run it, read its verdict, and print the matching literal verbatim. The tool's verdict is final: do not run the checks yourself, second-guess a verdict, or repair one.
+`sai/tools/prereqs.js` makes the three OpenSpec checks. Run it, read its verdict, and print the matching literal verbatim. The tool's verdict is final: do not run the checks yourself, second-guess a verdict, or repair one.
 
 ## Locate the tool
 
@@ -8,10 +8,11 @@ Resolve `sai/tools/prereqs.js` with the fetch tool in path mode, per `@sai/polic
 
 ## Run it
 
-Pass the project root the command was invoked from and the harness you are running on:
+Pass the project root the command was invoked from:
 
-- Claude Code: `node <tool-path> check --json --cwd <project-root> --require-openspec-skills claude`
-- opencode: `node <tool-path> check --json --cwd <project-root> --require-openspec-skills opencode`
+- `node <tool-path> check --json --cwd <project-root>`
+
+The retired `--require-openspec-skills` flag is accepted and ignored, so an older cached card that still passes it runs the same check.
 
 ## Verdict
 
@@ -24,4 +25,3 @@ Pass the project root the command was invoked from and the harness you are runni
 1. `cli` (`reason: openspec-cli-missing`): "openspec CLI not found. Install it first: https://github.com/Fission-AI/OpenSpec — To verify by hand, run: `openspec --version`"
 2. `dir` (`reason: openspec-dir-missing`): "OpenSpec not initialized in this project. Run: openspec init"
 3. `schema` (`reason: schema-not-declared`): "openspec/config.yaml does not declare `schema: sai-workflow`. The sai commands require this schema. Add `schema: sai-workflow` to the top of openspec/config.yaml."
-4. `skills` (`reason: openspec-skill-missing`): "OpenSpec skills missing at <skills-root>: <missing_skills>. Run: openspec init to install them for this harness." Fill `<missing_skills>` with the payload's `missing_skills` joined by commas, and `<skills-root>` with the `root` of the `skills` entry in the payload's `checks` array.

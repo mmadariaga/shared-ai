@@ -12,13 +12,13 @@ Both harnesses SHALL reject an unknown option with the same validation outcome b
 
 #### Scenario: Missing values fail in both harnesses
 
-- **WHEN** either harness receives `--overview-lang` without a value or immediately followed by another option
+- **WHEN** either harness receives `--unknown-flag` without a value or immediately followed by another option
 - **THEN** it reports the same unknown-option outcome and performs no dispatch
 
 #### Scenario: Flag order remains equivalent in both harnesses
 
-- **WHEN** either harness receives a fast-track token beside a retired option, in either order
-- **THEN** it keeps fast-track behavior equivalent and rejects the retired option with the same literal before any dispatch
+- **WHEN** either harness receives a fast-track token beside an unknown option, in either order
+- **THEN** it keeps fast-track behavior equivalent and rejects the unknown option with the same literal before any dispatch
 
 #### Scenario: Documentation surfaces are covered by parity checks
 
@@ -27,9 +27,9 @@ Both harnesses SHALL reject an unknown option with the same validation outcome b
 
 ### Requirement: Supported harnesses share selector titles and order
 
-The shared crystallization-close selector contract MUST keep the selector titles and their order identical across Claude Code and opencode while using each harness's native option picker.
+The shared crystallization-close selector contract MUST keep the selector labels and their order identical across Claude Code and opencode while using each harness's native option picker.
 
 #### Scenario: Both supported harnesses present the renamed selector
 
 - **WHEN** either supported harness presents the crystallization-close selector
-- **THEN** it presents `Plan - Unattended`, `Direct Build - Unattended`, and `Manual` in the same order.
+- **THEN** it presents `Direct build`, `Plan`, and `Parar` in the same order.

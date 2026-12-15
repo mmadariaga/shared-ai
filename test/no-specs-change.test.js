@@ -75,23 +75,23 @@ function statuses(overrides = {}) {
   return map;
 }
 
-test('E3: a skipped specs artifact shows `skipped` and never asks for /sai-1-spec or approval', () => {
+test('E3: a skipped specs artifact shows `skipped` and never asks for /sai-plan or approval', () => {
   const noDesign = derivePanelCells(statuses({ proposal: 'done', specs: 'skipped' }), { approval_specs_approved_at: null }, {}, '');
   assert.equal(noDesign.specsCell, 'skipped');
-  assert.equal(noDesign.next, '/sai-2-design');
+  assert.equal(noDesign.next, '/sai-plan');
 
   const designed = derivePanelCells(statuses({ proposal: 'done', specs: 'skipped', design: 'done', tasks: 'done' }), null, {}, '0/3');
   assert.equal(designed.specsCell, 'skipped');
-  assert.equal(designed.next, '/sai-3-implement');
+  assert.equal(designed.next, '/sai-build');
 });
 
 test('E8: absent or unapproved specs keep the existing hints and cells', () => {
   const absent = derivePanelCells(statuses({ proposal: 'done' }), null, {}, '');
   assert.equal(absent.specsCell, '·');
-  assert.equal(absent.next, '/sai-1-spec');
+  assert.equal(absent.next, '/sai-plan');
   const unapproved = derivePanelCells(statuses({ proposal: 'done', specs: 'done' }), null, {}, '');
   assert.equal(unapproved.specsCell, '○');
-  assert.equal(unapproved.next, '/sai-2-design');
+  assert.equal(unapproved.next, '/sai-plan');
 });
 
 test('the bulk table shows a skipped specs cell for CLI output that names artifacts by id', async () => {
@@ -102,7 +102,7 @@ test('the bulk table shows a skipped specs cell for CLI output that names artifa
     const result = await renderBulk(cwd, async () => ({ data: { artifacts } }), async () => ['demo']);
     assert.equal(result.rows[0].specsCell, 'skipped');
     assert.equal(result.rows[0].cells.proposal, '●');
-    assert.equal(result.rows[0].next, '/sai-2-design');
+    assert.equal(result.rows[0].next, '/sai-plan');
     assert.match(result.table, /\| demo \| ● \| skipped \|/);
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });

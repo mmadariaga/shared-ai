@@ -85,12 +85,12 @@ function tempConfigDir(config) {
   return dir;
 }
 
-test('the depth check requires experimental.subagent_depth even when a top-level subagent_depth is present', () => {
+test('the depth check requires experimental.subagent_depth at 2 or higher even when a top-level subagent_depth is present', () => {
   const cases = [
-    [{ subagent_depth: 2 }, 'top-level only'],
-    [{ subagent_depth: 2, experimental: {} }, 'empty experimental'],
-    [{ subagent_depth: 2, experimental: { subagent_depth: 1 } }, 'experimental below 2'],
-    [{ subagent_depth: 2, experimental: 'nope' }, 'experimental not an object'],
+    [{ subagent_depth: 3 }, 'top-level only'],
+    [{ subagent_depth: 3, experimental: {} }, 'empty experimental'],
+    [{ subagent_depth: 3, experimental: { subagent_depth: 1 } }, 'experimental below 2'],
+    [{ subagent_depth: 3, experimental: 'nope' }, 'experimental not an object'],
     [{}, 'neither key'],
   ];
   for (const [config, label] of cases) {
@@ -108,8 +108,8 @@ test('the depth check requires experimental.subagent_depth even when a top-level
 test('the depth check passes on experimental.subagent_depth >= 2 and ignores an invalid top-level key', () => {
   for (const config of [
     { experimental: { subagent_depth: 2 } },
-    { experimental: { subagent_depth: 3 }, subagent_depth: 0 },
-    { experimental: { subagent_depth: 2 }, subagent_depth: 'x' },
+    { experimental: { subagent_depth: 4 }, subagent_depth: 0 },
+    { experimental: { subagent_depth: 3 }, subagent_depth: 'x' },
   ]) {
     const dir = tempConfigDir(config);
     try {
@@ -118,6 +118,28 @@ test('the depth check passes on experimental.subagent_depth >= 2 and ignores an 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  }
+});
+
+test('a project opencode.json that lowers the depth is reported', () => {
+  const globalBase = tempConfigDir({ experimental: { subagent_depth: 2 } });
+  const lower = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-doctor-project-depth-'));
+  const keeps = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-doctor-project-depth-'));
+  try {
+    fs.writeFileSync(path.join(lower, 'opencode.json'), JSON.stringify({ experimental: { subagent_depth: 1 } }));
+    fs.writeFileSync(path.join(keeps, 'opencode.json'), JSON.stringify({ experimental: { subagent_depth: 2 } }));
+    const records = opencodeConfigDepthRecords(globalBase, lower);
+    assert.equal(records[0].severity, 'ok', 'the user-global file still passes on its own');
+    assert.equal(records[1].severity, 'error', 'the lowering project file is an error');
+    assert.match(records[1].message, /project/);
+    assert.deepEqual(opencodeConfigDepthRecords(globalBase, keeps).map(record => record.severity), ['ok'],
+      'a project file at the floor adds no record');
+    assert.deepEqual(opencodeConfigDepthRecords(globalBase, path.join(keeps, 'absent')).map(record => record.severity), ['ok'],
+      'a project without the file adds no record');
+  } finally {
+    fs.rmSync(globalBase, { recursive: true, force: true });
+    fs.rmSync(lower, { recursive: true, force: true });
+    fs.rmSync(keeps, { recursive: true, force: true });
   }
 });
 

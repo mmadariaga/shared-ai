@@ -39,7 +39,7 @@ Explore ready SHALL open no guard window and SHALL retain the handle or task ID 
 - **THEN** the caller sends its goal and output contract as a continuation on the retained handle without a new ready
 
 ### Requirement: Unchanged research rules and scope boundary
-The ladder, output contract, and per-segment 40-call ceiling SHALL hold across both phases with no triviality bypass, explore SHALL declare no progress_plan with idea-list panel handling unchanged, supervised crystallization-close spec and design dispatches SHALL keep their routed two-phase with no double wrap, and the canonical worker-core contract SHALL remain unchanged with scope limited to sai-explore only.
+The ladder, output contract, and per-segment 40-call ceiling SHALL hold across both phases with no triviality bypass, explore SHALL declare no progress_plan and render no panel, supervised crystallization-close spec and design dispatches SHALL keep their routed two-phase with no double wrap, and the canonical worker-core contract SHALL remain unchanged with scope limited to sai-explore only.
 #### Scenario: Ladder and ceiling hold across phases
 - **WHEN** an explorer runs ready and task phases
 - **THEN** ladder choice and the 40-call ceiling apply in each phase unchanged

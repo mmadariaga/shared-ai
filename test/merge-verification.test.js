@@ -93,6 +93,23 @@ test('I5: verify runs the exact command line it is given, names the failing test
   assert.deepEqual([passed.payload.data.verification_result, passed.payload.data.failing], ['passed', []]);
 });
 
+test('E7 I5: verify takes one --command per group, runs every line, and fails when any line fails', t => {
+  const fixture = scripted(t, [passing, failing('second group')]);
+  const run = cli(fixture.cwd, ['verify', '--command', fixture.command, '--command', fixture.command]);
+  assert.equal(run.status, 1);
+  assert.equal(run.payload.data.verification_result, 'failed');
+  assert.deepEqual(run.payload.data.failing, ['second group']);
+  assert.deepEqual(run.payload.data.commands, [fixture.command, fixture.command]);
+  assert.equal(run.payload.data.command, null);
+  assert.equal(run.payload.data.exit_code, 1);
+  assert.equal(fixture.runs(), 2, 'every line runs once');
+  fixture.setPlan([passing, passing]);
+  const passed = cli(fixture.cwd, ['verify', '--command', fixture.command, '--command', fixture.command]);
+  assert.equal(passed.status, 0);
+  assert.deepEqual([passed.payload.data.verification_result, passed.payload.data.failing], ['passed', []]);
+  assert.equal(fixture.runs(), 2, 'the second verify ran both lines again');
+});
+
 test('I1 I5: without --command the tool reports a usage error, and the retired suite and baseline entry points are gone', t => {
   const fixture = scripted(t);
   fs.writeFileSync(path.join(fixture.cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node -e "process.exit(0)"' } }));

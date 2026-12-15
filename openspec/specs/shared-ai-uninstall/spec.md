@@ -33,10 +33,11 @@ The `uninstall` subcommand SHALL recognize exactly two flags — `--dry-run` and
 - **THEN** the flow prints an error naming the unrecognized flag, deletes nothing, and exits non-zero
 
 ### Requirement: symmetric deletion-set enumeration
-The uninstall deletion set SHALL be derived by symmetric enumeration from the same source-to-destination logic that produces the Claude Code and opencode install copy lists, computed against the same global harness roots the installer uses, as resolved by the shared resolver `skills/universal/fetch/harness-root.js` when no explicit base is passed (`CLAUDE_CONFIG_DIR`, else `~/.claude`, on Claude Code; the reported opencode config directory, else `XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`, on opencode). It SHALL contain exactly the destinations those two install functions write and SHALL not enumerate or resolve a Copilot installation surface. It SHALL NOT enumerate a root other than the resolved one.
+The uninstall deletion set SHALL be derived by symmetric enumeration from the same source-to-destination logic that produces the Claude Code and opencode install copy lists, computed against the same global harness roots the installer uses, as resolved by the shared resolver `skills/universal/fetch/harness-root.js` when no explicit base is passed (`CLAUDE_CONFIG_DIR`, else `~/.claude`, on Claude Code; the reported opencode config directory, else `XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`, on opencode). It SHALL contain the destinations those two install functions write, and on Claude Code it SHALL also contain every `claude-commands` file left in the resolved user-global root by an earlier install, because those files are retired by the installer. It SHALL NOT enumerate or resolve a Copilot installation surface. It SHALL NOT enumerate a root other than the resolved one. The project wrappers of the current git work tree are not part of the deletion set: `uninstall` SHALL list each of them as kept and SHALL NOT delete it.
+
 #### Scenario: deletion set mirrors surviving install destinations
 - **WHEN** the uninstall flow computes its deletion set for a given editor target
-- **THEN** it contains the exact Claude Code and opencode destinations produced by their install functions
+- **THEN** it contains the exact opencode destinations and the Claude Code destinations the install functions write, plus the user-global `claude-commands` leftovers
 - **AND** no Copilot destination is enumerated
 
 #### Scenario: Copilot enumeration is absent
@@ -47,6 +48,10 @@ The uninstall deletion set SHALL be derived by symmetric enumeration from the sa
 #### Scenario: uninstall enumerates only the resolved Claude Code root
 - **WHEN** `CLAUDE_CONFIG_DIR` is set and uninstall runs with no explicit base
 - **THEN** every Claude Code destination in the deletion set lies under the directory `CLAUDE_CONFIG_DIR` names, and none under `~/.claude`
+
+#### Scenario: project wrappers are listed and kept
+- **WHEN** uninstall runs in a git work tree that holds `.claude/commands/sai-plan.md`
+- **THEN** the output lists that project wrapper as kept, and the file is not deleted
 
 ### Requirement: Copilot retirement is not a cleanup-only uninstall path
 

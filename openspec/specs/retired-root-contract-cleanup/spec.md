@@ -17,8 +17,8 @@ The install manifest SHALL register the former `command-runner.md` and `worker-c
 
 ### Requirement: Modified retired copies are preserved
 
-Installation and project refresh SHALL delete an exact declared retired former root regular file or file symlink even when it matches no historical hash. Doctor SHALL report without mutation and recommend installer removal without migration. Guarded uninstall SHALL continue preserving unrecognized customized copies. Installation SHALL skip directories and paths through linked directories.
+Installation and project refresh SHALL delete an exact declared retired former root regular file only when its content matches a managed variant of the record, and SHALL unlink an exact retired file symlink without touching its target. An unrecognized regular retired copy SHALL be preserved with a notice. Doctor SHALL report without mutation and recommend manual review for an unrecognized copy. Guarded uninstall SHALL continue preserving unrecognized customized copies. Installation SHALL traverse linked directories below the harness root and skip a destination that is a directory or other non-regular, non-link entry.
 
 #### Scenario: Retired copy has local modifications
 - **WHEN** a former root destination is modified or unrecognized
-- **THEN** installation deletes the exact retired file, doctor reports it without deletion, and guarded uninstall preserves unrecognized content
+- **THEN** installation preserves the exact retired file with a notice, doctor reports it without deletion and recommends manual review, and guarded uninstall preserves unrecognized content

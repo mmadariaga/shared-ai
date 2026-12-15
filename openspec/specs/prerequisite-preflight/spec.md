@@ -50,7 +50,7 @@ On `win32` the `openspec --version` probe SHALL run through a shell, because an 
 - **THEN** the probe executes through a shell and the check passes, rather than failing with a spawn `ENOENT`
 
 ### Requirement: Policy and delegation prompt run the tool instead of the checks
-`sai/commands/explore/body.md` SHALL run one direct invocation of `sai/tools/prereqs.js` `check` inline in the main session with no subagent and no deferral condition, using the copy the fetch tool returns in path mode for the subpath `sai/tools/prereqs.js`, as `sai/policies/prereqs-check.md` states, and the byte-identical literal `node <tool-path> check --json --cwd <project-root> --require-openspec-skills <harness>`. It SHALL report what the tool returned without re-deriving, second-guessing, or repairing a check and without self-correcting a non-zero failure. Exit 0 SHALL be relayed as `verdict: pass`, exit 1 as `verdict: halt` with the tool's `failed_check` and the matching verbatim literal, and exit 2, unlocatable tool, or unparseable payload SHALL be reported as an incomplete check with no literal, never as `verdict: pass` and never as a halt with an invented literal.
+`sai/commands/explore/body.md` SHALL run one direct invocation of `sai/tools/prereqs.js` `check` inline in the main session with no subagent and no deferral condition, using the copy the fetch tool returns in path mode for the subpath `sai/tools/prereqs.js`, as `sai/policies/prereqs-check.md` states, and the byte-identical literal `node <tool-path> check --json --cwd <project-root>`. The retired `--require-openspec-skills` flag SHALL be accepted and ignored when a card still passes it. It SHALL report what the tool returned without re-deriving, second-guessing, or repairing a check and without self-correcting a non-zero failure. Exit 0 SHALL be relayed as `verdict: pass`, exit 1 as `verdict: halt` with the tool's `failed_check` and the matching verbatim literal, and exit 2, unlocatable tool, or unparseable payload SHALL be reported as an incomplete check with no literal, never as `verdict: pass` and never as a halt with an invented literal.
 
 #### Scenario: inline tool run replaces delegated run
 - **WHEN** the explore prerequisite preflight executes after the change
@@ -63,3 +63,12 @@ On `win32` the `openspec --version` probe SHALL run through a shell, because an 
 #### Scenario: the policy names the tool rather than the mechanics
 - **WHEN** sai/policies/prereqs-check.md is read
 - **THEN** it directs the reader to run the byte-identical inline tool invocation and print the mapped literal, and instructs them not to run the checks themselves, not to second-guess a verdict, and not to repair one
+
+### Requirement: The retired harness flag is accepted and ignored
+
+The `check` sub-command SHALL accept `--require-openspec-skills` in the `--require-openspec-skills <value>` and `--require-openspec-skills=<value>` forms and SHALL ignore it: a check run without the flag SHALL NOT be a usage error, and no value SHALL select, add, or alter a check.
+
+#### Scenario: An older card that passes the retired flag does not halt
+
+- **WHEN** `check` runs with `--require-openspec-skills` and a value of `claude`, `opencode`, `vscode`, or no value at all
+- **THEN** the three checks run unchanged and the tool reports the same verdict and exit code as a run without the flag

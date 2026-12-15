@@ -42,7 +42,7 @@ explore → spec(1) → design(2) → implement(3) → review(4) → audits(5-7)
   and routed worker bindings, rendered per harness from the manifest.
 - Compositions: `/sai-plan` = spec → design, `/sai-build` = implement → review →
   fix, `/sai-deep-review` = review → audits → assessment → fix. The audits run
-  outside the shared orchestration, in the shape of `/sai-4-review`.
+  outside the shared orchestration, in the shape of the review segment of `/sai-deep-review`.
 
 ## Repository structure
 
@@ -62,7 +62,7 @@ explore → spec(1) → design(2) → implement(3) → review(4) → audits(5-7)
 Do not read all of it. Open the page your task needs:
 
 ```
-README.md                        user-facing: install, workflow, cost strategy
+README.md                        user-facing presentation and usage guide only (see below)
 docs/
 ├── sequential-pipeline.md       phases 1-7: inputs, outputs, options
 ├── on-demand-commands.md        commit, archive, merge, backfill, pr, branches
@@ -76,6 +76,8 @@ docs/
 ├── backlog.md                   backlog concepts; backlog-commands.md for usage
 ├── benchmark.md                 outcome benchmark (repository-only)
 ├── measurements/                committed cost and token baselines
+├── internal/flow-diagrams/      flow map, entry README.md — read first to learn how a command,
+│                                coordinator, worker, or skill loads, dispatches, and reports
 ├── adr/0000-INDEX.md            ADR index — read before an architecture change
 └── ddr/0000-INDEX.md            DDR index — read before a domain change
 ```
@@ -92,12 +94,13 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **No AI attribution.** No AI credits in commits, PRs, issues, or comments unless
   the user explicitly asks in the conversation.
 - **English artifacts.** Code, reports, commit messages, and PR bodies are written
-  in English unless the user asks otherwise; chat follows the user's language.
+  in English unless the user asks otherwise; chat follows the project chat language (`explore.chatPublicLanguage`) when it is set, otherwise the user's language; the rule covers the unnumbered `sai-*` commands and the segments they follow (`sai/policies/public-chat.md` § Chat language).
 - **Gated publication.** Commands make local commits. A push, a PR/MR, or an
   issue happens only after an explicit answer: `/sai-archive` asks before its
-  push; `/sai-plan` and `/sai-build` publish through their publication gates;
-  `/sai-explore` sets publication for its Direct Build route; `/to-pr` and
-  `/to-backlog` publish only after their own confirmation. Destructive or
+  push unless `archive.pushAfterRun` or `--push` answers it; `/sai-plan` and
+  `/sai-build` publish through their publication gates; `/sai-explore` sets
+  publication for its Direct Build route; `/to-pr` and `/to-backlog` publish only
+  after their own confirmation, which `publication.autoApprove` gives in advance. Destructive or
   shared-system actions follow `skills/universal/safe-operations/SKILL.md`.
 - **Generated files.** Never edit an installed command or agent file; edit the
   source under `commands/`, `agents/`, or `sai/`, or the manifest.
@@ -115,7 +118,20 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **Command:** add `sai/commands/{name}/`, both wrappers, the manifest matrix
   entry for any worker, a `docs/commands/` page, and the README row.
 - **Model default:** edit the wrapper frontmatter and the manifest
-  `worker-matrix`; no other file pins models.
+  `worker-matrix`, then the pinned Claude Code table in
+  `test/claude-default-preset-alignment.test.js`; no other file pins models.
+- **README audience:** `README.md` is a presentation and usage guide for users.
+  Keep internals (worker names, step files, rounds, retirement and path-resolution
+  rules, test-selection mechanics) in the `docs/` page it links, not in the README.
+- **User-visible prompt change:** when a prompt change alters what the user
+  sees or answers (a question, an option, an output, a stop, a setting), update
+  the README or the `docs/` page it links in the same change.
+- **Prompt flow change:** when a prompt change alters a flow (a step, a branch,
+  a section title, a dispatch, a load), update the affected pages under
+  `docs/internal/flow-diagrams/` in the same change, following its `README.md`.
+  Any change to an instruction file then runs
+  `node test/helpers/flow-diagrams.js --write`, which refreshes the generated
+  Load trees and sizes; `test/flow-diagrams.test.js` fails until it runs.
 
 ## Installation
 

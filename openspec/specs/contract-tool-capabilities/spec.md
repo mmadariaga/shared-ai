@@ -327,3 +327,17 @@ A capability profile's `write` value SHALL be `true`, `false`, or the scoped val
 #### Scenario: Full write stays unscoped
 - **WHEN** a profile with `write: true` is translated for opencode
 - **THEN** it keeps an `edit` allow rule for `*`
+
+### Requirement: Delegating Claude Code agents carry restricted Agent targets
+
+When a Claude Code capability profile grants delegation, its translated `tools` line SHALL name each target in `Agent(<target>)` form and SHALL NOT name bare `Agent`, while a command's `allowed-tools` SHALL keep the bare tool name. Every agent profile SHALL delegate only to the targets its canonical profile lists, and the removed `plan-coordinator` profile SHALL grant nothing.
+
+#### Scenario: a delegating agent receives restricted targets
+
+- **WHEN** a delegating agent profile is translated for Claude Code
+- **THEN** its tools line names `Agent(<target>)` for every granted delegation target and no bare `Agent` entry
+
+#### Scenario: a command keeps the bare tool name
+
+- **WHEN** a command profile that delegates is translated for Claude Code
+- **THEN** its `allowed-tools` pre-approvals carry the bare tool name and its agent tools carry the restricted form

@@ -433,24 +433,29 @@ function collectState(cwd, amend = false) {
   return result;
 }
 
+// The production message payload check: apply and the help-example test share it.
+function validateMessage(message, { allowAttribution = false } = {}) {
+  if (!message || !message.trim()) {
+    throw new ToolError('no message provided');
+  }
+  const violations = checkCommitRules(message, { allowAttribution });
+  if (violations.length > 0) {
+    throw new ValidationFailure(violations);
+  }
+  return message;
+}
+
 /**
  * Validate commit message and execute the commit.
  * Message is read from the input file, or from stdin when none is given.
  * With --amend, uses git commit --amend instead of git commit.
  */
 function applyCommit(cwd, acknowledgeSecretsArg, amend = false, allowAttribution = false, inputFile = null) {
-  // Read the message from the input file, or from stdin
+  // Read the message from the input file, or from stdin when no file is given
   const message = inputFile ? readInput(inputFile) : fs.readFileSync(0, 'utf8');
 
-  if (!message || !message.trim()) {
-    throw new ToolError('no message provided');
-  }
-
   // Validate message format
-  const violations = checkCommitRules(message, { allowAttribution });
-  if (violations.length > 0) {
-    throw new ValidationFailure(violations);
-  }
+  validateMessage(message, { allowAttribution });
 
   // Check for sensitive files
   const sensitiveFiles = detectSensitiveFiles(cwd);
@@ -502,23 +507,32 @@ const COMMIT_FLAGS = {
   '--acknowledge-secrets': true,
   '--input-file': true,
 };
+const COLLECT_COMPAT_EXAMPLE = 'node sai/tools/commit.js collect --json --input-file message.txt';
+const APPLY_EXAMPLE = 'node sai/tools/commit.js apply --input-file message.txt --cwd /path/to/repo';
 
 const USAGE = {
   subcommands: {
     collect: {
       usage: ['node sai/tools/commit.js collect [--amend] [--json] [--cwd <dir>]'],
+      notes: ['For compatibility, collect accepts --input-file but ignores the file. Use apply to read a commit message.'],
       examples: [
         'node sai/tools/commit.js collect --json',
         'node sai/tools/commit.js collect --amend --json',
+        COLLECT_COMPAT_EXAMPLE,
       ],
+      content: [{ invocation: COLLECT_COMPAT_EXAMPLE, text: 'Ignored by collect.\n' }],
       flags: COMMIT_FLAGS,
     },
     apply: {
       usage: ['node sai/tools/commit.js apply [--input-file <path>] [--amend] [--allow-attribution] [--acknowledge-secrets <list>] [--json] [--cwd <dir>]'],
       examples: [
-        'node sai/tools/commit.js apply --input-file message.txt --cwd /path/to/repo',
+        APPLY_EXAMPLE,
         'node sai/tools/commit.js apply --amend --input-file message.txt --cwd /path/to/repo',
       ],
+      content: [{
+        invocation: APPLY_EXAMPLE,
+        text: 'feat(ui): add a greeting banner\n\nHighlight the greeting in the page header.\n',
+      }],
       flags: COMMIT_FLAGS,
     },
   },
@@ -668,4 +682,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { main, USAGE };
+module.exports = { main, parseArgs, validateMessage, USAGE };

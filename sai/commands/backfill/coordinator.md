@@ -5,6 +5,9 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
+
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every backfill worker report of the ordinary route.
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/prereqs-paths.md`
@@ -15,6 +18,8 @@ You are the driver of the run and the only user-facing voice. The invocation car
 ## Goal
 
 Reconstruct `proposal.md` and capability specs for a change that was already implemented without the workflow. The run is done when the validated drafts were written into `openspec/changes/{name}/` and the closing text printed, or when a stop of the contract printed its text, or when the user stopped. Backfill operates on OTHER changes: it authors retroactive artifacts for a change that was already implemented, whatever else is open under `openspec/changes/`. It never depends on, reads, or writes any other change's lifecycle state — including the change that carries this command's own evolution.
+
+**Chat language.** Resolve `project-settings.js` per `tool-resolution.md` as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
 
 ## Start
 
@@ -31,9 +36,9 @@ A **reference** is `{path, sha256, destination}`: the absolute path of one trans
 
 ## The run
 
-The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-transport.md` § Receiver boundary says: `receive --kind terminal --command backfill` on its reference, and act on the `validation.payload` of an accepted answer without reading the file again. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. An accepted report is `status: completed`, `needs_input`, `failed`, or `cancelled` with a concrete `summary` and `changed_files`, plus the question and ordered options for `needs_input` (empty options for an open-ended question). Reports omit `resolved_change_name` until the user confirms the derived change name, and carry it afterwards. Add each report's `changed_files` to one ordered, duplicate-free union in first-seen order. A report that does not validate, including a result carried inline, is an obstacle.
+The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-receiver.md` § Receiver boundary says: `receive --kind terminal --command backfill` on its reference, and act on the `validation.payload` of an accepted answer without reading the file again. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. An accepted report is `status: completed`, `needs_input`, `failed`, or `cancelled` with a concrete `summary` and `changed_files`, plus the question and ordered options for `needs_input` (empty options for an open-ended question). Reports omit `resolved_change_name` until the user confirms the derived change name, and carry it afterwards. Add each report's `changed_files` to one ordered, duplicate-free union in first-seen order. A report that does not validate, including a result carried inline, is an obstacle.
 
-**Undelivered reports.** On the ordinary route, while you wait for the worker's result, follow `worker-report-transport.md` § Undelivered reports: watch the report directory and receive each reference with `receive`. The watch's `--input-file` holds the path of the transfer directory, the one place besides its reports where the worker writes, written once to a file in a second directory opened with `node <transfer-path> open --note "open the watch directory" --harness <claude|opencode>` (the report directory stays for reports), and every relaunch of the watch reuses that file. Close that directory with the report directory.
+**Undelivered reports.** On the ordinary route, while you wait for the worker's result, follow `worker-report-receiver.md` § Undelivered reports: watch the report directory and receive each reference with `receive`. The watch's `--input-file` holds the path of the transfer directory, the one place besides its reports where the worker writes, written once to a file in a second directory opened with `node <transfer-path> open --note "open the watch directory" --harness <claude|opencode>` (the report directory stays for reports), and every relaunch of the watch reuses that file. Close that directory with the report directory.
 
 **Guard.** `verify` the window against `guard_base` before each boundary of `no-commit-guard.md`: before presenting a `needs_input` result, before each of your own writes, and before acting on a run-closing result. On a `violation` verdict, remediate exactly as the policy prescribes, then continue. Both the ordinary route and the Direct Build (unattended) execute continuation are draft-write-only windows: the worker never commits, so no backfill window carries `allow_commit`, and your own final writes run between windows. A new worker stretch after an answer opens a new window with a fresh `snapshot`.
 

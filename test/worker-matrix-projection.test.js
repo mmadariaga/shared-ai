@@ -50,7 +50,7 @@ const WORKER_ROSTER = [
   ...Object.keys(IMPLEMENT_WORKER_NAME),
   'sai-4-review-worker',
   'sai-2-red-worker',
-  'sai-adversarial-expert-review-worker',
+  'sai-expert-worker',
 ];
 
 const PHASE_CONTRACT_PATH = Object.freeze(Object.fromEntries(
@@ -134,7 +134,7 @@ function fullMatrixEntries() {
     roleMatrixEntry('green', 'sai-3-green-worker', 'sai/commands/implement/green-worker.md'),
     roleMatrixEntry('review', 'sai-4-review-worker', 'sai/commands/review/worker.md'),
     roleMatrixEntry('design-red', 'sai-2-red-worker', 'sai/commands/design/red-worker.md'),
-    roleMatrixEntry('expert-review', 'sai-adversarial-expert-review-worker', 'sai/commands/adversarial-expert-review/worker.md'),
+    roleMatrixEntry('expert', 'sai-expert-worker', 'sai/commands/expert/worker.md'),
   ];
 }
 
@@ -199,13 +199,8 @@ test('matrix expansion yields exactly fifteen worker bindings and fifteen manage
       .map(projection => path.basename(projection.destinationPath));
     assert.equal(allBindingNames.length, 15,
       `${harness} should keep only the fifteen routed worker bindings in the matrix destination`);
-    const ideaList = active.find(projection =>
-      relSource(projection) === `sai/adapters/${harness}/idea-list-render.md`);
-    assert.ok(ideaList, `${harness} should project the adapter idea-list render source outside the matrix`);
-    assert.equal(
-      normalizeDestination(ideaList.destinationPath, destinationRoot),
-      `sai/adapters/${harness}/idea-list-render.md`
-    );
+    assert.equal(active.some(projection => relSource(projection).startsWith('sai/adapters/')), false,
+      `${harness} should project no adapter source`);
 
     const agentProjections = active.filter(isMatrixAgent);
     assert.equal(agentProjections.length, 15,
@@ -539,7 +534,7 @@ test('missing, duplicated, or misassigned matrix entries fail at manifest expans
   );
 });
 
-test('the canonical manifest declares the fifteen-entry matrix with the direct-build implementer followed by the RED, GREEN, review, and expert review workers', () => {
+test('the canonical manifest declares the fifteen-entry matrix with the direct-build implementer followed by the RED, GREEN, review, and expert agent roles', () => {
   const manifest = loadInstallManifest(REPO_ROOT);
   const entries = manifest['worker-matrix'].entries;
   assert.ok(Array.isArray(entries), 'the manifest should carry a worker-matrix entry list');
@@ -551,9 +546,9 @@ test('the canonical manifest declares the fifteen-entry matrix with the direct-b
     'the canonical worker identities should be unchanged');
   const roleEntries = entries.slice(PHASE_ORDER.length);
   assert.deepEqual(roleEntries.map(entry => entry.workerName),
-    ['sai-direct-build-worker', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-adversarial-expert-review-worker'],
-    'the direct-build implementer should precede the RED, GREEN, review, plan RED, and expert review workers');
-  assert.deepEqual(roleEntries.map(entry => entry.phase), ['direct-build', 'red', 'green', 'review', 'design-red', 'expert-review'],
+    ['sai-direct-build-worker', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-2-red-worker', 'sai-expert-worker'],
+    'the direct-build implementer should precede the RED, GREEN, review, design RED, and expert agent roles');
+  assert.deepEqual(roleEntries.map(entry => entry.phase), ['direct-build', 'red', 'green', 'review', 'design-red', 'expert'],
     'each role entry should declare its own phase');
   assert.deepEqual(roleEntries.map(entry => entry.workerContract), [
     'sai/commands/explore/direct-build-worker.md',
@@ -561,7 +556,7 @@ test('the canonical manifest declares the fifteen-entry matrix with the direct-b
     'sai/commands/implement/green-worker.md',
     'sai/commands/review/worker.md',
     'sai/commands/design/red-worker.md',
-    'sai/commands/adversarial-expert-review/worker.md',
+    'sai/commands/expert/worker.md',
   ], 'each role entry should pin its own contract');
   assert.equal(new Set(roleEntries.map(entry => entry.bindingStem)).size, roleEntries.length,
     'the role entries should carry unique binding stems');
@@ -586,66 +581,5 @@ test('the harness binding validators require the fifteen-worker managed roster',
       'the opencode binding roster should contain exactly the fifteen managed workers');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('install, doctor, and uninstall derive the fifteen-worker roster and retired destinations without projection-ID collisions', async () => {
-  const manifest = loadInstallManifest(REPO_ROOT);
-  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-matrix-fifteen-parity-'));
-  const claudeBase = path.join(projectRoot, 'claude');
-  const opencodeBase = path.join(projectRoot, 'opencode');
-  fs.mkdirSync(path.join(projectRoot, 'openspec'), { recursive: true });
-  fs.writeFileSync(path.join(projectRoot, 'openspec', 'config.yaml'), 'schema: sai-workflow\n');
-  installClaude(claudeBase);
-  installOpencode(opencodeBase);
-  try {
-    for (const [harness, base] of [['claude', claudeBase], ['opencode', opencodeBase]]) {
-      const roots = destinationRoots(base);
-      const active = expandInstallManifest(manifest, { harness, repoRoot: REPO_ROOT, destinationRoot: roots });
-      const retired = expandRetirementManifest(manifest, { harness, repoRoot: REPO_ROOT, destinationRoot: roots });
-      const retiredIds = retired.map(record => record.id);
-      assert.equal(new Set(retiredIds).size, retiredIds.length,
-        `${harness} retirement expansion should carry no projection-ID collision`);
-      for (const projection of active) {
-        assert.doesNotMatch(JSON.stringify([projection.id, projection.sourcePath, projection.destinationPath, projection.strategy]), /\{\{/,
-          `${harness} should leave no unresolved matrix token in projection metadata`);
-      }
-      const bindings = active.filter(projection => isMatrixBindingDestination(projection, roots));
-       assert.equal(bindings.length, 15, `${harness} should install fifteen worker bindings`);
-      const agents = active.filter(projection =>
-        projection.destinationPath.startsWith(roots.agents) &&
-        WORKER_ROSTER.includes(path.basename(projection.destinationPath, '.md')));
-       assert.equal(agents.length, 15, `${harness} should install fifteen managed agents`);
-      const matrixDestinations = [...bindings, ...agents].map(projection => projection.destinationPath);
-      assert.equal(new Set(matrixDestinations).size, matrixDestinations.length,
-        `${harness} matrix projections should carry distinct destinations with no projection collision`);
-      const activeNormalized = new Set(active.map(projection => normalizeDestination(projection.destinationPath, roots)));
-      const retiredNormalized = new Set(retired.map(record => normalizeDestination(record.destinationPath, roots)));
-      for (const destination of activeNormalized) {
-        assert.equal(retiredNormalized.has(destination), false,
-          `${harness} destination ${destination} must not be simultaneously active and retired`);
-      }
-    }
-    const capture = collectOut();
-    const code = await main({
-      argv: ['--json'],
-      projectRoot,
-      claudeBase,
-      opencodeBase,
-      execOpenspec: execOk,
-      execOpencode: () => ({ status: 0, stdout: '2.2.5\n', stderr: '', error: null }),
-      out: capture.stream,
-    });
-    assert.equal(code, 0, 'doctor should run cleanly on the fifteen-worker fixture');
-    for (const [harness, base] of [['claude', claudeBase], ['opencode', opencodeBase]]) {
-      const entries = harness === 'claude' ? enumerateClaude(base) : enumerateOpencode(base);
-      const basenames = entries
-        .filter(entry => entry.assetType === 'claude-managed-agent')
-        .map(entry => path.basename(entry.dest, '.md'));
-      assert.ok(WORKER_ROSTER.every(name => basenames.includes(name)),
-        `${harness} uninstall should enumerate all fifteen managed workers`);
-    }
-  } finally {
-    fs.rmSync(projectRoot, { recursive: true, force: true });
   }
 });

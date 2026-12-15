@@ -2,6 +2,8 @@
 
 Fetch `@sai/policies/tool-resolution.md` and resolve `merge.js` once for this invocation. Use that same installed copy for every call. Both Claude Code and opencode install it through the existing `sai-tools` projection.
 
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 ## Evidence, not authority
 
 `sai/tools/merge.js` computes repository facts. The coordinator still owns every decision, the review, and every git mutation; the worker still reconstructs intent. Each fact receipt carries `version`, `action`, `outcome`, `dependencies`, `state`, and `data`. `success` is a collected fact, `failure` is a failed check, and `not-applicable` is an explicit skipped operation, never a passing test. A collection or usage error exits 2, a failed assertion exits 1. Stop on a missing, malformed, or incomplete receipt rather than infer a result.

@@ -7,7 +7,7 @@ Publish approved work to a GitHub repository issue and Project with verified des
 
 ### Requirement: Read-only GitHub destination inspection
 
-For creation, the adapter SHALL check gh availability and github.com authentication, inspect repository visibility and issue support, and reject inaccessible, archived, or issue-disabled repositories. An explicit Project URL SHALL identify an open writable user or organization Project independently of repository ownership. Without an explicit Project, creation inspection SHALL exhaust linked Project pages, exclude closed or non-writable Projects, select exactly one valid candidate, and request clarification for zero or multiple candidates. Failed or incomplete queries SHALL remain errors rather than empty discovery results. Origin-issue updates SHALL use editable-origin inspection instead of creation destination or Project discovery.
+For creation, the adapter SHALL check gh availability and github.com authentication, inspect repository visibility and issue support, and reject inaccessible, archived, or issue-disabled repositories. An explicit Project URL SHALL identify an open writable user or organization Project independently of repository ownership, and an explicit Project URL that is missing, closed, or not writable SHALL be an error that never falls back to no Project. Without an explicit Project, creation inspection SHALL exhaust linked Project pages and exclude closed or non-writable Projects: it SHALL select exactly one valid candidate, SHALL return a proposal without a Project (`project: null`) when zero valid candidates exist, and SHALL request clarification with a "no Project" choice next to the candidates when several exist. A request that explicitly asks for no Project (`project: none`) SHALL skip Project discovery and yield a proposal without a Project, whatever Projects the repository has. The confirmation token SHALL bind the presence or absence of a Project. Failed or incomplete queries SHALL remain errors rather than empty discovery results. Origin-issue updates SHALL use editable-origin inspection instead of creation destination or Project discovery.
 
 #### Scenario: Unique linked Project
 
@@ -24,9 +24,29 @@ For creation, the adapter SHALL check gh availability and github.com authenticat
 - **WHEN** linked Project discovery for creation fails or pagination is incomplete
 - **THEN** the adapter reports the query error instead of claiming that no Projects exist.
 
+#### Scenario: Zero valid candidates yield a proposal without a Project
+
+- **WHEN** complete creation discovery finds no open writable Project and no explicit Project was supplied
+- **THEN** inspection returns a proposal with `project: null` and a confirmation token that binds the absence of a Project.
+
+#### Scenario: Several candidates offer a no Project choice
+
+- **WHEN** complete creation discovery finds more than one open writable Project and no explicit Project was supplied
+- **THEN** inspection returns the candidates for clarification with a "no Project" choice rather than selecting one.
+
+#### Scenario: Explicit no Project request
+
+- **WHEN** the request carries `project: none`, whatever Projects the repository has
+- **THEN** inspection skips Project discovery and returns a proposal with `project: null`.
+
+#### Scenario: Missing explicit Project is an error
+
+- **WHEN** the request carries an explicit Project URL that is missing, closed, or not writable
+- **THEN** inspection reports an error and returns no proposal without a Project.
+
 ### Requirement: Faithful confirmed issue publication
 
-Ordinary creation publication SHALL re-query the proposal and reject a missing or mismatched confirmation token before attempting issue creation. The creation token SHALL bind content, repository, Project, and visibility. The adapter SHALL invoke gh with separate arguments, no shell interpretation, and structured JSON input; it SHALL preserve the approved title and description exactly, create one repository issue, and then add it to the verified Project. Explicitly crystallized sliced-set creation SHALL instead publish the approved whole-objective parent and one child per agreed slice through the separate set-publication operations, with exact confirmation binding the parent, slices, destination and relationship recipe. An explicitly crystallized sliced set with an originating issue SHALL publish through the same set operations with that origin as the parent: it SHALL create and link only the agreed children, take its destination from the origin's repository, keep the origin's own Project membership, and rewrite the origin's description last without creating a replacement parent. Set publication SHALL preserve agreed source content and append only reviewed relationship references and structured correspondence. Creation SHALL NOT automatically add labels, assignees, priority, estimates, sprints, create Projects, install tools, or change authentication. Separately authorized implementation-start assignment SHALL remain a distinct operation rather than a creation or title-and-description update side effect. Origin-issue updates without a crystallized slice set SHALL use the separate restricted update operation instead of creation or insertion and SHALL NOT create replacement parents or additional children.
+Ordinary creation publication SHALL re-query the proposal and reject a missing or mismatched confirmation token before attempting issue creation. The creation token SHALL bind content, repository, Project, and visibility. The adapter SHALL invoke gh with separate arguments, no shell interpretation, and structured JSON input; it SHALL preserve the approved title and description exactly, create one repository issue, and then add it to the verified Project when the proposal names one. A proposal without a Project SHALL create and verify the issue only, with no Project step. Explicitly crystallized sliced-set creation SHALL instead publish the approved whole-objective parent and one child per agreed slice through the separate set-publication operations, with exact confirmation binding the parent, slices, destination and relationship recipe. An explicitly crystallized sliced set with an originating issue SHALL publish through the same set operations with that origin as the parent: it SHALL create and link only the agreed children, take its destination from the origin's repository, keep the origin's own Project membership, and rewrite the origin's description last without creating a replacement parent. Set publication SHALL preserve agreed source content and append only reviewed relationship references and structured correspondence. Creation SHALL NOT automatically add labels, assignees, priority, estimates, sprints, create Projects, install tools, or change authentication. Separately authorized implementation-start assignment SHALL remain a distinct operation rather than a creation or title-and-description update side effect. Origin-issue updates without a crystallized slice set SHALL use the separate restricted update operation instead of creation or insertion and SHALL NOT create replacement parents or additional children.
 
 #### Scenario: Content or visibility changes before publication
 
@@ -52,6 +72,11 @@ Ordinary creation publication SHALL re-query the proposal and reject a missing o
 
 - **WHEN** an approved GitHub request carries an agreed crystallized slice set and an originating issue
 - **THEN** the set operations create one sub-issue of the origin per slice and rewrite the origin's description last, without creating a replacement parent.
+
+#### Scenario: Creation without a Project
+
+- **WHEN** an approved GitHub creation proposal carries `project: null`
+- **THEN** publication creates the issue, verifies it, makes no Project call, and reports complete with a final report that states the issue has no Project, also when auto-approval publishes without asking.
 
 ### Requirement: Private bounded publication receipts
 

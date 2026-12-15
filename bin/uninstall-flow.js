@@ -71,13 +71,16 @@ function enumerateRetiredFiles(manifest, { harness, repoRoot, destinationRoot, e
   }));
 }
 
-function manifestEntries(harness, destinationRoot, editorBase) {
+// `projectOnly` lists only the project-scoped projections that the user-global root still holds (Claude Code
+// commands installed before the per-project layout); those are removable, and no retired file is listed.
+function manifestEntries(harness, destinationRoot, editorBase, { projectOnly = false } = {}) {
   const manifest = loadInstallManifest(REPOSITORY_ROOT);
   const projections = expandInstallManifest(manifest, {
     harness,
     repoRoot: REPOSITORY_ROOT,
     destinationRoot,
-  });
+    projectScope: projectOnly,
+  }).filter(projection => !projectOnly || projection.scope === 'project');
   const entries = [];
   for (const projection of projections) {
     if (projection.strategy === 'merge-jsonc') {
@@ -107,6 +110,7 @@ function manifestEntries(harness, destinationRoot, editorBase) {
       entries.push(entry);
     }
   }
+  if (projectOnly) return entries;
   entries.push(...enumerateRetiredFiles(manifest, {
     harness,
     repoRoot: REPOSITORY_ROOT,
@@ -122,6 +126,11 @@ function enumerateClaude(destBase) {
   return entries;
 }
 
+function enumerateClaudeProjectOnlyLeftovers(destBase) {
+  const targetPath = destBase || resolveGlobalRoot('claude');
+  return manifestEntries('claude', { commands: path.join(targetPath, 'commands'), sai: path.join(targetPath, 'sai'), skills: path.join(targetPath, 'skills'), agents: path.join(targetPath, 'agents'), config: targetPath, root: targetPath }, targetPath, { projectOnly: true });
+}
+
 function enumerateOpencode(destBase) {
   const targetPath = destBase || resolveGlobalRoot('opencode');
   return manifestEntries('opencode', { commands: path.join(targetPath, 'commands'), sai: path.join(targetPath, 'sai'), skills: path.join(targetPath, 'skills'), agents: path.join(targetPath, 'agents'), config: targetPath, root: targetPath }, targetPath);
@@ -131,6 +140,7 @@ function buildDeletionSet(overrides = {}) {
   const { claudeBase, opencodeBase } = overrides;
   return [
     ...enumerateClaude(claudeBase),
+    ...enumerateClaudeProjectOnlyLeftovers(claudeBase),
     ...enumerateOpencode(opencodeBase),
   ].filter(entry => entry.assetType !== 'opencode-config');
 }
@@ -179,6 +189,15 @@ function computePlanEntry(entry) {
 
 function computePlan(deletionSet) {
   return deletionSet.map(computePlanEntry);
+}
+
+// The project-scoped wrappers of the project the uninstaller runs in. They are listed and never deleted.
+function keptProjectWrappers(cwd) {
+  const projectRoot = flow.gitTopLevel(cwd);
+  if (!projectRoot) return [];
+  return flow.projectOnlyProjections('claude', path.join(projectRoot, '.claude'))
+    .filter(projection => fs.existsSync(projection.destinationPath))
+    .map(projection => projection.destinationPath);
 }
 
 function printPlan(plan, opts = {}) {
@@ -297,6 +316,9 @@ async function main({ argv = process.argv.slice(2), confirm = promptYesNoReadlin
   const overrides = { claudeBase, opencodeBase };
   const plan = computePlan(buildDeletionSet(overrides));
   printPlan(plan);
+  for (const wrapper of keptProjectWrappers(process.cwd())) {
+    console.log(`Kept project wrapper (not deleted): ${wrapper}`);
+  }
 
   if (opts.dryRun) {
     return 0;
@@ -318,6 +340,8 @@ async function main({ argv = process.argv.slice(2), confirm = promptYesNoReadlin
 module.exports = {
   buildDeletionSet,
   enumerateClaude,
+  enumerateClaudeProjectOnlyLeftovers,
+  keptProjectWrappers,
   enumerateOpencode,
   enumerateRetiredFiles,
   sha256File,

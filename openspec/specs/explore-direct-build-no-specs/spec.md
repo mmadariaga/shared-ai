@@ -91,7 +91,7 @@ At Step 3 the Direct Build coordinator SHALL run `backfill-no-specs.js compose` 
 
 ### Requirement: No-specs drafts are validated without a correction round
 
-On the no-specs route the coordinator SHALL run `transfer.js verify` on both references, the read-only schema review of the draft content, and `validate-backfill-drafts.js validate`, and SHALL run no scenario-preservation check, no review round, and no correction request. A draft set that fails any of these checks SHALL be an obstacle of `step-4` that escalates under the obstacle-escalation policy and writes nothing to the repository. The validation reason `openspec-cli-unavailable` SHALL stay force majeure that escalates at once. When the drafts are accepted, the coordinator SHALL retain the accepted fingerprint and references in the run state, and the `Backfill` route item SHALL converge once the Step 6c expert review checkpoint is handled.
+On the no-specs route the coordinator SHALL run `transfer.js verify` on both references, the read-only schema review of the draft content, and `validate-backfill-drafts.js validate`, and SHALL run no scenario-preservation check, no review round, and no correction request. A draft set that fails any of these checks SHALL be an obstacle of `step-4` that escalates under the obstacle-escalation policy and writes nothing to the repository. The validation reason `openspec-cli-unavailable` SHALL stay force majeure that escalates at once. When the drafts are accepted, the coordinator SHALL retain the accepted fingerprint and references in the run state, and the `Backfill` route item SHALL converge once the Step 6c expert checkpoint is handled.
 
 #### Scenario: Accepted no-specs drafts converge Backfill
 

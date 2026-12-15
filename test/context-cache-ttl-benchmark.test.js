@@ -227,7 +227,7 @@ test('both harnesses install all auxiliary resources, context-preserving wrapper
   for (const harness of ['claude', 'opencode']) {
     const base = path.join(os.tmpdir(), 'cache-benchmark-projection', harness);
     const destinationRoot = Object.fromEntries(['agents', 'commands', 'config', 'sai', 'skills', 'root'].map(k => [k, path.join(base, k)]));
-    const projections = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot });
+    const projections = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, projectScope: true });
     for (const resource of ['SKILL.md', 'measurement.md', 'cache_ttl.js', 'engine.js', 'adapters.js']) assert.ok(projections.some(p => p.destinationPath === path.join(base, 'skills/sai-context-cache-ttl-benchmark', resource)), `${harness}/${resource}`);
     const command = projections.find(p => p.destinationPath === path.join(base, 'commands/sai-context-cache-ttl-benchmark.md'));
     const text = command.sourceText ?? fs.readFileSync(command.sourcePath, 'utf8');
@@ -314,7 +314,7 @@ test('E18 restore deletes a file that the benchmark created', t => {
 });
 
 test('E19 a record left by an interrupted run is found and restored before the next permission question', t => {
-  const original = '{ "explore": { "overviewLanguage": "none" } }\n';
+  const original = '{ "explore": { "chatPublicLanguage": "English" } }\n';
   const f = warmingFixture(t, { local: original });
   warmingOverride.apply(f.args);
   // The run is interrupted here: nothing restores the file. A later run starts with `status`.
@@ -325,7 +325,7 @@ test('E19 a record left by an interrupted run is found and restored before the n
 });
 
 test('I13 a local file that changed after the override stays in place with a warning', t => {
-  const original = '{ "explore": { "overviewLanguage": "none" } }\n';
+  const original = '{ "explore": { "chatPublicLanguage": "English" } }\n';
   const f = warmingFixture(t, { local: original });
   warmingOverride.apply(f.args);
   const edited = `${fs.readFileSync(f.localFile, 'utf8')}// edited by the user\n`;

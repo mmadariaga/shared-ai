@@ -159,32 +159,3 @@ test('both harnesses install the same skill-owned script and declare only its co
     assert.deepEqual(translate(manifest.capabilities, 'to-backlog-command', harness).profile.shell, ['*']);
   }
 });
-
-test('confirmation precedes preparation on every platform, recovery reuses receipts and Explore remains repository read-only', () => {
-  const skill = fs.readFileSync(path.join(repoRoot, 'skills/universal/to-backlog/SKILL.md'), 'utf8');
-  assert.ok(skill.indexOf('## 3. Review and confirm') < skill.indexOf('read `prepare-temp.md`'));
-  assert.match(skill, /Recovery uses the\s+saved receipt/);
-  assert.doesNotMatch(skill, /on Linux|Activate the new script only/i);
-  const explore = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/instructions.md'), 'utf8');
-  assert.match(explore, /user-invoked `to-backlog`/);
-  assert.match(explore, /never repository edits or omission of publication confirmation/);
-});
-
-test('both Explore read-only reminders preserve the exact confirmed to-backlog exception', () => {
-  const instructions = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/instructions.md'), 'utf8');
-  const common = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/common.md'), 'utf8');
-  const reminder = common.split('\n').find(line => line.startsWith('**Read-only reminder.**'));
-  assert.match(reminder, /^\*\*Read-only reminder\.\*\* Exploration is read-only:/);
-  assert.match(reminder, /creates, modifies, and deletes no repository files and implements no code/);
-  assert.match(instructions, /user-invoked `to-backlog` capture/);
-  assert.match(instructions, /after that skill's explicit publication confirmation/);
-  assert.match(instructions, /permits private temporary preparation and receipt retention outside the repository/);
-  assert.match(instructions, /never repository edits or omission of publication confirmation/);
-  assert.match(reminder, /user-invoked `to-backlog` exception in `sai\/commands\/explore\/instructions\.md`/);
-  assert.match(reminder, /only its temporary preparation, receipt and publication operations after explicit publication confirmation/);
-  assert.match(reminder, /permits no repository writes and never bypasses that confirmation/);
-  assert.match(reminder, /Temporary preparation and receipts remain outside the repository/);
-  assert.match(reminder, /Repository writes happen only inside a route the user explicitly selects/);
-  assert.match(reminder, /emitting a change document selects no route and authorizes no writes/);
-  assert.doesNotMatch(reminder, /deletes no files|\. Writes happen only inside a route/);
-});

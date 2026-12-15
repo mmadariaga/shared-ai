@@ -1,3 +1,5 @@
+Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+
 > **Routed ownership.** This instruction is the technical procedure of the
 > `sai-backfill-worker` (`sai/commands/backfill/worker.md` fetches and follows
 > it). The ordinary route is read-only inspection, interviewing,
@@ -71,7 +73,7 @@ The diff source MUST be selected before any question is asked, before any spec i
 
 ### Change document intake
 
-Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to a file in a private `transfer.js open` directory with the harness-native file-write tool (`@sai/policies/issue-format.md` § Change document, Transport) and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
+Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to a file in a private `transfer.js open` directory with the harness-native file-write tool (resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document) and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
 
 The tool reads the document by its headings, which are always English (`Problem`, `Goal`, `Scope`, `Non-goals`, `Capabilities`, `Edge cases`, `Implementation notes`, `Out-of-scope implementation notes`, `Decisions`, `Alternatives considered`, `Trade-offs accepted`, `Research leads`, `Additional notes`, `Change`). A paste from a rendered view with lost heading markers or a missing title line is not a document and falls through to the generic flow.
 
@@ -90,7 +92,7 @@ When no change document was detected, after the valid diff has been selected, lo
 1. `Provide intent (Recommended)`
 2. `Continue without intent`
 
-Use this canonical English prompt exactly, rendered in the user's language under `remember.md` and falling back to English when no language is available:
+Use this canonical English prompt exactly, rendered in the chat language of `public-chat.md` § Chat language and falling back to English when no language is available:
 
 `Do you have a statement of intent to share below? You can also type it directly in the free-text box.`
 

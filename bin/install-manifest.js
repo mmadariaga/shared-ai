@@ -147,23 +147,32 @@ function validateRule(rule, ids) {
       throw new Error(`Projection ${rule.id} matrix must declare { kind, phase }`);
     }
   }
+  // A project-scoped projection is written only into a project's own harness root (`setup <dir>` and the installer
+  // inside a repository); the user-global root never receives it. Only Claude Code uses it.
+  if (rule.scope !== undefined) {
+    if (rule.scope !== 'project' || rule.harnesses.some(harness => harness !== 'claude')) {
+      throw new Error(`Projection ${rule.id} scope must be "project" and name only the claude harness`);
+    }
+  }
 }
 
-const DIRECT_BUILD_CONTRACT_BY_WORKER = Object.freeze({
+// Roles that pin a contract outside their phase directory: the direct-build
+// implementer and the implement, review, plan, and expert agent workers.
+const PINNED_CONTRACT_BY_WORKER = Object.freeze({
   'sai-direct-build-worker': 'sai/commands/explore/direct-build-worker.md',
   'sai-3-red-worker': 'sai/commands/implement/red-worker.md',
   'sai-3-green-worker': 'sai/commands/implement/green-worker.md',
   'sai-4-review-worker': 'sai/commands/review/worker.md',
   'sai-2-red-worker': 'sai/commands/design/red-worker.md',
-  'sai-adversarial-expert-review-worker': 'sai/commands/adversarial-expert-review/worker.md',
+  'sai-expert-worker': 'sai/commands/expert/worker.md',
 });
 
 function assertWorkerIdentity(entry, harness) {
   const prefix = `${harness} worker matrix: `;
-  if (Object.prototype.hasOwnProperty.call(DIRECT_BUILD_CONTRACT_BY_WORKER, entry.workerName)) {
-    const expectedContract = DIRECT_BUILD_CONTRACT_BY_WORKER[entry.workerName];
+  if (Object.prototype.hasOwnProperty.call(PINNED_CONTRACT_BY_WORKER, entry.workerName)) {
+    const expectedContract = PINNED_CONTRACT_BY_WORKER[entry.workerName];
     if (entry.workerContract !== expectedContract) {
-      throw new Error(`${prefix}direct-build worker ${entry.workerName} has mismatched worker contract ${entry.workerContract}`);
+      throw new Error(`${prefix}pinned worker ${entry.workerName} has mismatched worker contract ${entry.workerContract}`);
     }
     return;
   }
@@ -327,6 +336,10 @@ function validateRetirements(manifest, projectionIds) {
           || retirement.tunableKeys.some(key => !['model', 'effort', 'variant'].includes(key)))) {
       throw new Error(`Retirement ${retirement.id} has invalid tunable body identity`);
     }
+    if (retirement.customizationsTo !== undefined
+        && (typeof retirement.customizationsTo !== 'string' || !/^[^/\\]+\.md$/.test(retirement.customizationsTo))) {
+      throw new Error(`Retirement ${retirement.id} customizationsTo must name a sibling .md file`);
+    }
   }
 }
 
@@ -370,6 +383,7 @@ function expandRule(rule, { harness, repoRoot, destinationRoot }) {
     drift: rule.drift,
     overrides: rule.overrides,
     recursive: Boolean(rule.recursive),
+    ...(rule.scope ? { scope: rule.scope } : {}),
   }));
 }
 
@@ -485,7 +499,8 @@ function expandWorkerMatrix(matrix, { harness, repoRoot, destinationRoot, capabi
 
 // `installRoot` is the absolute directory whose global candidates the generated shell permission rules also name.
 // It defaults to the root being installed into; project-local refreshes pass the global root explicitly.
-function expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot = destinationRoot && destinationRoot.root }) {
+// `projectScope` includes the project-scoped projections (`scope: "project"`); only a project's own root asks for them.
+function expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot = destinationRoot && destinationRoot.root, projectScope = false }) {
   if (manifest.capabilities) require('./capabilities').validateRegistry(manifest.capabilities);
   validateMatrixEntriesForInstall(manifest, harness);
   validateManifest(manifest);
@@ -503,6 +518,7 @@ function expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, i
   };
   for (const rule of manifest.projections.filter(candidate => candidate.harnesses.includes(harness))) {
     if (rule.matrix) continue;
+    if (rule.scope === 'project' && !projectScope) continue;
     for (const projection of expandRule(rule, { harness, repoRoot, destinationRoot })) {
       addProjection(manifest.capabilities ? require('./capabilities').projectFile(projection, manifest.capabilities, repoRoot, installRoot) : projection);
     }
@@ -538,6 +554,7 @@ function expandRetirementManifest(manifest, { harness, repoRoot, destinationRoot
           managedBodyHashes: [...retirement.managedBodyHashes],
           tunableKeys: [...retirement.tunableKeys],
         } : {}),
+        ...(retirement.customizationsTo ? { customizationsTo: retirement.customizationsTo } : {}),
       };
     })
     .sort((left, right) => normalizeRelative(left.destinationPath).localeCompare(normalizeRelative(right.destinationPath)) || left.id.localeCompare(right.id));

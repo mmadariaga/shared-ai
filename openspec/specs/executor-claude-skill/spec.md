@@ -50,12 +50,12 @@ The skill file frontmatter MUST include:
 
 ### Requirement: Canonical executor behavior consumed through Fetch
 
-The skill SHALL consume the canonical executor behavior through exactly one `Fetch @sai/policies/executor-agent.md` directive and SHALL NOT duplicate its rules, including the structured failure report and the raw-output boundary. It SHALL retain `## Subagent binding`, `## Model resolution`, `## Dispatch mode`, `## Spawn prompt`, and `## Execution contract` as skill-local sections. `## Spawn prompt` tells the caller to give the exact commands in order and the output it needs back, or a goal the executor turns into the narrowest command.
+The Claude Code executor skill SHALL leave the canonical executor behavior policy to the `budget-executor` agent file, which SHALL be its only loader. It SHALL NOT carry a `Fetch @sai/policies/executor-agent.md` directive and SHALL NOT duplicate the policy's rules, including the structured failure report and the raw-output boundary. It SHALL retain `## Subagent binding`, `## Model resolution`, `## Dispatch mode`, `## Spawn prompt`, and `## Execution contract` as skill-local sections. `## Spawn prompt` tells the caller to give the exact commands in order and the output it needs back, or a goal the executor turns into the narrowest command.
 
 #### Scenario: Section structure
 
 - **WHEN** an agent reads `skills/claude/budget-executor/SKILL.md`
-- **THEN** it finds exactly one `Fetch @sai/policies/executor-agent.md` directive and the five skill-local sections
+- **THEN** it finds no `Fetch @sai/policies/executor-agent.md` directive and the five skill-local sections
 
 ### Requirement: Dispatcher recovers a report without a final result
 

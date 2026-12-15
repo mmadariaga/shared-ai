@@ -24,7 +24,9 @@ its budget subagent target. Audits and Backfill receive
 their explorer target. RED/GREEN and the direct implementation/fix roles gain
 no delegation. Archive's validated Direct Build mutations use shell, not native
 file-edit tools. Backfill's draft-write exception receives both native creation
-and modification access through the single abstract `write` capability.
+and modification access through the single abstract `write` capability. Worker
+profiles that delegate receive only the `Agent(<target>)` form of their named
+targets on Claude Code.
 
 Commands have independent assignments and compiled requirements. Claude Code
 receives projected `allowed-tools` pre-approvals. Opencode keeps the active
@@ -52,7 +54,7 @@ Claude Code 2.1.285 and opencode 2.2.5 (minimum supported opencode: 2.2.0).
   against those utilities. Contracts still constrain their use. Do not claim
   stronger isolation than the native runtime supplies.
 - Neither a permission declaration nor an API permission result proves a tool
-  exists. Compare the live catalog separately. Panel absence stays adapter-owned.
+  exists. Compare the live catalog separately.
 
 `test/capability-profiles.test.js` covers assignments, translation, exclusions,
 auxiliary grants, notices, source protection, and unchanged model seeds.

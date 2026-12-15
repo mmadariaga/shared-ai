@@ -244,11 +244,18 @@ test('restore refuses a path outside the repository or a directory entry, and th
   }
 });
 
-test('restore brings back a file whose folder the worker deleted, and a symbolic link as a link', () => {
+test('restore brings back a file whose folder the worker deleted, and a symbolic link as a link', (t) => {
   const root = makeRepo();
   try {
     write(root, 'deep/dir/kept.txt', 'original\n');
-    fs.symlinkSync('deep/dir/kept.txt', path.join(root, 'link'));
+    try {
+      fs.symlinkSync('deep/dir/kept.txt', path.join(root, 'link'));
+    } catch (error) {
+      // A file symbolic link needs a privilege an ordinary Windows account lacks.
+      if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
+      t.skip('file symbolic links need a privilege on Windows');
+      return;
+    }
     const before = snapshot(root);
     fs.rmSync(path.join(root, 'deep'), { recursive: true, force: true });
     fs.rmSync(path.join(root, 'link'));

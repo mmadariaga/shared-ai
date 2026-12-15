@@ -67,7 +67,7 @@ const GOTO_REASONS = Object.freeze(['user-request', 'correction']);
 
 // Targets that belong to `explore-slice@1`: a route start or a route step lies
 // past the route selector, which no forward move crosses.
-const PAST_CEILING_TARGETS = Object.freeze(['direct-build', 'plan', 'build-implement', 'backfill', 'archive', 'sai-1', 'sai-2', 'implement', 'pending', 'waiting']);
+const PAST_CEILING_TARGETS = Object.freeze(['direct-build', 'build-implement', 'backfill', 'archive', 'pending', 'waiting']);
 
 // The exploration's own life, apart from its stage: `active` is the exploration
 // the explore contract governs, `paused` keeps every stage, section, list, and
@@ -138,7 +138,7 @@ function cloneState(state) {
   const edgeCaseList = Array.isArray(src.edgeCaseList) ? src.edgeCaseList.slice() : null;
   const implementationDetailsList = Array.isArray(src.implementationDetailsList) ? src.implementationDetailsList.slice() : null;
   // True once the conditional POC stage has been entered for this idea, so the
-  // painted stage TODO keeps its fifth entry after the lane closes.
+  // stage order keeps that stage after the lane closes.
   const pocLane = src.pocLane === true;
   const sections = cloneSections(src.sections);
   const moves = cloneMoves(src.moves);

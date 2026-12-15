@@ -6,17 +6,17 @@ Define the language-selection gate used when `sai-explore` crystallizes a handof
 
 ### Requirement: Localize selector question and descriptions while retaining English titles
 
-The crystallization language gate SHALL render the native route-picker context, question, and option descriptions in the user's language. The fixed route names MUST remain exactly `Plan - Unattended`, `Direct Build - Unattended`, and `Manual`. The literals `review-loop`, `/sai-1-spec`, and `/sai-2-design` SHALL remain verbatim English. The separate Direct Build continuation question remains a native picker with localized surrounding text and stable `yes` and `no` values. A typed route name outside the native picker SHALL not select a route.
+The crystallization language gate SHALL render the native route-picker context, question, and option descriptions in the user's language. The fixed route labels MUST remain exactly `Direct build`, `Plan`, and `Parar`. The literals `review-loop` and `/sai-plan` SHALL remain verbatim English. The separate Direct Build continuation question remains a native picker with localized surrounding text and stable `yes` and `no` values. A typed route name outside the native picker SHALL not select a route.
 
 #### Scenario: Localized selector presentation preserves stable literals
 
 - **WHEN** the native route picker is rendered for a user-selected language
-- **THEN** the context, question, and descriptions use that language while the fixed route names, route identities, and command literals remain unchanged
+- **THEN** the context, question, and descriptions use that language while the fixed route labels, route identities, and command literals remain unchanged
 
 #### Scenario: Preserved-English list carries exactly three literals
 
 - **WHEN** the preserved-English literal list is read
-- **THEN** it SHALL name exactly `review-loop`, `/sai-1-spec`, and `/sai-2-design`, and SHALL not name a name-suffixed form
+- **THEN** it SHALL name `review-loop` and `/sai-plan` as the surviving command literals, and SHALL not name a localized route label
 
 ### Requirement: Scope limited to sai-explore crystallization
 
@@ -153,7 +153,7 @@ When crystallization is sliced into multiple `Ready to Propose` blocks, the gate
 
 ### Requirement: Localize selector controls
 
-The native route picker context, question, and option descriptions SHALL follow the crystallization language selection, while `review-loop`, `/sai-1-spec`, and `/sai-2-design` MUST remain English. The fixed route labels SHALL remain English. The separate Direct Build continuation picker remains native and localized under its own question contract.
+The native route picker context, question, and option descriptions SHALL follow the crystallization language selection, while `review-loop` and `/sai-plan` MUST remain English. The fixed route labels SHALL remain English. The separate Direct Build continuation picker remains native and localized under its own question contract.
 
 #### Scenario: non-English crystallization reaches selector presentation
 

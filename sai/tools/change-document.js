@@ -40,7 +40,7 @@
  *   node sai/tools/change-document.js sections [--origin <issue-url>] [--input-file <path>]  (issue description on stdin without a file)
  *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>" ...] [--specs <value>] [--declared-clean]
  *   node sai/tools/change-document.js split --document-file <path> [--document-hash <sha256>]
- *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--harness <claude|opencode>]
+ *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]
  *   node sai/tools/change-document.js attach-origin [--harness <claude|opencode>] --input-file <path>
  *
  * Publication: the title line of a document is the issue title and the rest is the
@@ -128,13 +128,22 @@ const MATURITY_VALUES = ['Idea', 'Scope agreed', 'Edge cases agreed', 'Ready to 
 const READY_MATURITY = 'Ready to propose';
 
 /** The keys of the `## Change` section, in their documented order. */
-const CHANGE_KEYS = ['Change name', 'Depends on', 'Backlog origin', 'Explore origin', 'Specs'];
+const CHANGE_KEYS = ['Change name', 'Depends on', 'Backlog origin', 'Explore origin', 'Specs', 'Creates'];
 
 /** The `Change` keys an amendment may change without changing the agreement. */
 const AMEND_METADATA_KEYS = ['Backlog origin', 'Explore origin'];
 
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SPECS_NONE = /^none\s*—(.*)$/;
+const CREATES_ITEM = /^`([^`\n,]+)`$/;
+
+/** The references a `Creates:` value declares: comma-separated backticked references, or null when the form is wrong. */
+function parseCreates(value) {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const items = value.split(',').map((part) => CREATES_ITEM.exec(part.trim()));
+  if (items.some((item) => !item || item[1].trim() === '')) return null;
+  return [...new Set(items.map((item) => item[1].trim()))];
+}
 const NOT_AGREED = /^not agreed yet\.?$/i;
 const NONE = /^(?:none|n\/a)\.?$/i;
 const NOT_AGREED_OR_NONE = /^(?:not agreed yet|none|n\/a)\.?$/i;
@@ -414,7 +423,7 @@ function resolveJudgment(flagged, verdicts) {
 
 /** The `## Change` section: its `Key: value` lines, the violations of their forms, and the parsed change. */
 function readChangeSection(section, violations) {
-  const change = { name: null, depends_on: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false };
+  const change = { name: null, depends_on: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false, creates: [] };
   if (!section) {
     violations.push(violation(1, 'MISSING_CHANGE_SECTION', 'the document has no "## Change" section'));
     violations.push(violation(1, 'MISSING_CHANGE_NAME', 'the "## Change" section must carry a "Change name:" line'));
@@ -473,6 +482,13 @@ function readChangeSection(section, violations) {
       change.specs_reason = declaration[1].trim();
       change.skip_specs = true;
     }
+  }
+
+  const creates = seen.get('Creates');
+  if (creates) {
+    const declared = parseCreates(creates.value);
+    if (declared) change.creates = declared;
+    else violations.push(violation(creates.line, 'INVALID_CREATES', 'Creates reads comma-separated backticked references, such as `src/new-file.js`, `NewClass`'));
   }
 
   const backlog = seen.get('Backlog origin');
@@ -630,13 +646,35 @@ function checkDocument(text, { verdicts = [], sliced = false } = {}) {
 }
 
 /**
+ * The text of a document with the closed dependencies removed from its
+ * `Depends on:` line; `None` when no dependency remains.
+ */
+function removeClosedDependencies(text, closed) {
+  const remaining = checkDocument(text).change.depends_on.filter((name) => !closed.includes(name));
+  return setChangeLine(text, 'Depends on', remaining.length ? remaining.join(', ') : 'None');
+}
+
+/**
  * Check a slice set: each document structurally (as a member of a set when
  * there is more than one), unique change names, every out-of-scope `I#` in scope
  * of one document, and the dependencies (present, acyclic, stable order).
+ *
+ * `states` maps a dependency name outside the set to `{state, reason}` as read by
+ * `readDependencyStates`. A dependency whose state is `closed` is removed from its
+ * document's `Depends on:` before the checks; the rewritten texts come back in
+ * `texts`, and each removal in `removed`. Any other out-of-set dependency stays,
+ * with its state and reason in `dependencies`, and fails `MISSING_DEPENDENCY`.
  */
-function checkSet(texts) {
+function checkSet(texts, states = new Map()) {
   const sliced = texts.length > 1;
-  const checks = texts.map((text) => checkDocument(text, { sliced }));
+  const declared = new Set(texts.map((text) => checkDocument(text, { sliced }).name).filter((name) => name !== null));
+  const removed = [];
+  const rewritten = texts.map((text, index) => {
+    const closed = checkDocument(text, { sliced }).change.depends_on.filter((name) => !declared.has(name) && states.get(name)?.state === 'closed');
+    for (const name of closed) removed.push({ document: index + 1, name });
+    return closed.length ? removeClosedDependencies(text, closed) : text;
+  });
+  const checks = rewritten.map((text) => checkDocument(text, { sliced }));
   const violations = [];
   if (texts.length === 0) violations.push(violation(1, 'NO_DOCUMENT', 'the set holds no document'));
 
@@ -657,9 +695,14 @@ function checkSet(texts) {
   }
 
   const byName = new Map(checks.filter((check) => check.name).map((check) => [check.name, check]));
+  const dependencies = [];
   for (const check of checks) {
     for (const dependency of check.change.depends_on) {
-      if (!byName.has(dependency)) violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}`));
+      if (byName.has(dependency)) continue;
+      const known = states.get(dependency) || { state: 'unknown', reason: 'no state was read' };
+      dependencies.push({ document: check.name, name: dependency, state: known.state, reason: known.reason });
+      const detail = known.reason ? ` (${known.state}: ${known.reason})` : ` (${known.state})`;
+      violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}${detail}`));
     }
   }
   const order = [];
@@ -680,8 +723,55 @@ function checkSet(texts) {
     names,
     order,
     documents,
+    dependencies,
+    removed,
+    texts: rewritten,
     violations,
   };
+}
+
+/**
+ * The state of each out-of-set dependency of a document set, as `{state, reason}`
+ * by change name. A dependency names its issue through the `sai-backlog-slices@1`
+ * correspondence of its document's `Backlog origin:`, read through the provider
+ * adapter. No origin, no correspondence, no name in it, or an unreadable issue
+ * leaves the state `unknown`. A name inside the set is never read.
+ */
+async function readDependencyStates(texts, io) {
+  const github = require('./from-backlog-github');
+  const identity = require('./backlog-slice-identity');
+  const sliced = texts.length > 1;
+  const checks = texts.map((text) => checkDocument(text, { sliced }));
+  const declared = new Set(checks.map((check) => check.name).filter((name) => name !== null));
+  const states = new Map();
+  for (const check of checks) {
+    for (const dependency of check.change.depends_on) {
+      if (declared.has(dependency) || states.has(dependency)) continue;
+      const origin = check.change.backlog_origin;
+      if (!origin) {
+        states.set(dependency, { state: 'unknown', reason: 'the document has no Backlog origin' });
+        continue;
+      }
+      let issue = null;
+      try {
+        const correspondence = identity.decode((await github.readIssue({ url: origin }, io)).description, origin);
+        // A parent origin lists its slices itself; a slice origin lists its siblings in its upper correspondence.
+        for (const marker of [correspondence?.role === 'parent' ? correspondence : null, identity.upper(correspondence)]) {
+          if (issue || !marker) continue;
+          issue = identity.slicesOf(marker, origin).find((slice) => slice.change_name === dependency)?.issue ?? null;
+        }
+      } catch (error) {
+        states.set(dependency, { state: 'unknown', reason: error.message });
+        continue;
+      }
+      if (!issue) {
+        states.set(dependency, { state: 'unknown', reason: `no issue corresponds to ${dependency} in ${origin}` });
+        continue;
+      }
+      states.set(dependency, await github.issueState(issue, io));
+    }
+  }
+  return states;
 }
 
 /** The shape failure of a document file, or null: no title line, an empty title, or more than one document. */
@@ -840,9 +930,33 @@ function resolveImportedOrigin(documentOrigin, imported) {
   };
 }
 
-/** Add the imported URL to a stored document as `Backlog origin:`, keeping a different existing value. */
-function applyImportedOrigin(text, imported) {
+/**
+ * The origin `sections --origin` reports for an imported issue: the imported URL always, so the change keeps
+ * its own issue. A different `Backlog origin:` named in the imported text is quoted data, named in a warning only.
+ */
+function reportedImportedOrigin(documentOrigin, imported) {
+  if (!imported) return { value: documentOrigin || null, source: documentOrigin ? 'document' : null, warning: null };
+  if (!canonicalBacklogOrigin(imported)) throw Object.assign(new Error('--origin must be a canonical GitHub, GitLab or Azure DevOps issue URL'), { usage: true });
+  if (!documentOrigin || documentOrigin === imported) return { value: imported, source: 'imported', warning: null };
+  return {
+    value: imported,
+    source: 'imported',
+    warning: `The imported text names ${documentOrigin} as its Backlog origin; the origin stays the imported issue ${imported}.`,
+  };
+}
+
+/**
+ * Add a URL to a stored document as `Backlog origin:`. Without `replace`, a different existing value is kept.
+ * With `replace` (never-published documents only, the caller's confirmation), a different existing value is replaced.
+ */
+function applyImportedOrigin(text, imported, { replace = false } = {}) {
   const { change } = checkStructure(text);
+  if (replace) {
+    if (!canonicalBacklogOrigin(imported)) throw Object.assign(new Error('--origin must be a canonical GitHub, GitLab or Azure DevOps issue URL'), { usage: true });
+    const origin = { value: imported, source: 'imported', warning: null };
+    if (change.backlog_origin === imported) return { text, action: 'unchanged', origin };
+    return { text: setChangeLine(text, 'Backlog origin', imported), action: change.backlog_origin ? 'replaced' : 'inserted', origin };
+  }
   const origin = resolveImportedOrigin(change.backlog_origin, imported);
   if (origin.source !== 'imported' || change.backlog_origin === origin.value) return { text, action: origin.warning ? 'kept' : 'unchanged', origin };
   return { text: setChangeLine(text, 'Backlog origin', origin.value), action: 'inserted', origin };
@@ -1049,14 +1163,14 @@ function readChangeLines(lines) {
     backlog_origin: found['Backlog origin'] ? canonicalBacklogOrigin(found['Backlog origin']) : null,
     explore_origin: found['Explore origin'] || null,
     specs: found.Specs || null,
+    creates: parseCreates(found.Creates) || [],
   };
 }
 
 /**
  * Read an issue description (Markdown or HTML) of any Maturity: its Maturity value and its section reading.
  * A re-imported published change document also reports its `## Change` lines (`change`) and the
- * `Backlog origin` the change takes: the imported URL fills a missing one, a different existing one is kept
- * with a warning.
+ * `Backlog origin` the change takes: the imported URL, always; a different `Backlog origin:` in the text is named in a warning.
  */
 function readIssue(text, { origin = null } = {}) {
   const parsed = parseIssueSections(issueToMarkdown(text), { lenient: true });
@@ -1071,7 +1185,7 @@ function readIssue(text, { origin = null } = {}) {
     proposed_change_name: change.name || (isEmptySource(goalText) ? null : proposeChangeName(goalText)),
     declared_clean_note: DECLARED_CLEAN_NOTE,
     change,
-    backlog_origin: resolveImportedOrigin(change.backlog_origin, origin),
+    backlog_origin: reportedImportedOrigin(change.backlog_origin, origin),
   }, analyzeIssueSections(map));
 }
 
@@ -1112,6 +1226,18 @@ function withAdditionalNote(text, note) {
   return lines.join('\n');
 }
 
+/** The production request parse and payload check of attach-origin, shared by the CLI and the help-example test. */
+function parseAttachOriginInput(text) {
+  const request = JSON.parse(text);
+  if (!Array.isArray(request.document_files)) throw new Error('attach-origin needs document_files: [{document_file, hash}]');
+  return request;
+}
+
+function prepareAttachOrigin(text, readDocument = verifyDocumentFile) {
+  const request = parseAttachOriginInput(text);
+  return attachBacklogOrigins(request.document_files.map(({ document_file, hash }) => readDocument(document_file, hash)), request.correspondence);
+}
+
 /**
  * Compose the change document of a mature issue: the literal issue text with
  * the `## Change` lines the intake settled on. It reads no repository and no
@@ -1119,8 +1245,8 @@ function withAdditionalNote(text, note) {
  * order given; without `--backlog-origin` (an issue that was pasted or read
  * from a file, with no issue URL) the document carries no `Backlog origin:`
  * line; `--declared-clean` adds the intake's declared-clean note to
- * `## Additional notes`. A `Depends on:` line the issue already carries is
- * preserved, because no compose flag names it.
+ * `## Additional notes`. A `Depends on:` or `Creates:` line the issue already
+ * carries is preserved, because no compose flag names it.
  */
 function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = [], specs = null, changeName = null, declaredClean = false } = {}) {
   const usage = (message) => Object.assign(new Error(message), { usage: true });
@@ -1145,6 +1271,8 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   if (backlogOrigin) changeLines.push(`- Backlog origin: ${backlogOrigin}`);
   if (exploreOrigin) changeLines.push(`- Explore origin: ${exploreOrigin}`);
   if (specs !== null) changeLines.push(`- Specs: ${specs}`);
+  // The references the change creates are agreed content, preserved like `Depends on:` because no compose flag names them.
+  if (existing.creates.length > 0) changeLines.push(`- Creates: ${existing.creates.map((ref) => `\`${ref}\``).join(', ')}`);
   let output = withoutChangeSection(source);
   if (declaredClean) output = withAdditionalNote(output, DECLARED_CLEAN_NOTE);
   return `${output.replace(/\s+$/, '')}\n\n${changeLines.join('\n')}\n`;
@@ -1153,6 +1281,47 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
 const HARNESSES = ['claude', 'opencode'];
 const CD = 'node sai/tools/change-document.js';
 
+const ISSUE_EXAMPLE = [
+  '# Show the greeting in a banner',
+  '',
+  '## Problem',
+  '',
+  'The greeting has no visual emphasis.',
+  '',
+  '## Goal',
+  '',
+  'Show the greeting in a banner.',
+  '',
+  '## Scope',
+  '',
+  '- The page header.',
+  '',
+  '## Non-goals',
+  '',
+  '- No other page.',
+  '',
+  '## Open questions',
+  '',
+  'None.',
+  '',
+  '## Maturity',
+  '',
+  'Ready to propose',
+  '',
+].join('\n');
+const ATTACH_EXAMPLE = JSON.stringify({
+  document_files: [{
+    document_file: '/path/to/document.md',
+    hash: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  }],
+  correspondence: {
+    version: 1,
+    platform: 'github',
+    role: 'parent',
+    parent: 'https://github.com/owner/repo/issues/7',
+    slices: [{ change_name: 'add-export', issue: 'https://github.com/owner/repo/issues/8', depends_on: [] }],
+  },
+}, null, 2);
 const USAGE = {
   subcommands: {
     check: {
@@ -1163,10 +1332,10 @@ const USAGE = {
       required: ['--document-file'],
     },
     'check-set': {
-      usage: [`${CD} check-set --document-file <path> [--document-file <path> ...]`],
-      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies.'],
+      usage: [`${CD} check-set --document-file <path> [--document-file <path> ...] [--dependency-states-file <path>]`],
+      notes: ['Validates a slice set: each document, unique names, implementation items, dependencies. The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state": "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten, and reported in removed; every other one is listed in dependencies with its state and reason.'],
       examples: [`${CD} check-set --document-file slice-1.md --document-file slice-2.md`],
-      flags: { '--document-file': { repeat: true }, '--json': false },
+      flags: { '--document-file': { repeat: true }, '--dependency-states-file': true, '--json': false },
       required: ['--document-file'],
     },
     hash: {
@@ -1192,8 +1361,9 @@ const USAGE = {
     },
     sections: {
       usage: [`${CD} sections [--origin <issue-url>] [--input-file <path>]`],
-      notes: ['Reads the sections of an issue description (from the input file, or stdin) for the issue intake; --origin is the imported issue URL a missing Backlog origin takes.'],
+      notes: ['Reads the sections of an issue description (from the input file, or stdin) for the issue intake; --origin is the imported issue URL, which the reported backlog_origin always takes (a different Backlog origin named in the text is warned about, not taken).'],
       examples: [`${CD} sections --origin https://github.com/owner/repo/issues/12 --input-file issue.md`],
+      content: [{ invocation: `${CD} sections --origin https://github.com/owner/repo/issues/12 --input-file issue.md`, text: ISSUE_EXAMPLE }],
       flags: { '--origin': true, '--input-file': true, '--json': false },
     },
     compose: {
@@ -1203,6 +1373,7 @@ const USAGE = {
         `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`,
         `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65" --specs "none — documentation only" --declared-clean --output-file document.md`,
       ],
+      content: [{ invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`, text: ISSUE_EXAMPLE }],
       flags: { '--input-file': true, '--backlog-origin': true, '--output-file': true, '--change-name': true, '--explore-origin': true, '--specs': true, '--declared-clean': false, '--json': false },
       required: ['--input-file', '--output-file'],
     },
@@ -1214,16 +1385,23 @@ const USAGE = {
       required: ['--document-file'],
     },
     'set-origin': {
-      usage: [`${CD} set-origin --document-file <path> --origin <issue-url> [--harness <claude|opencode>]`],
-      notes: ['Writes a copy of a stored document whose Backlog origin is the given issue URL, from a completed single publication or an imported issue; a different existing value is kept and reported.'],
-      examples: [`${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --harness claude`],
-      flags: { '--document-file': true, '--origin': true, '--harness': HARNESSES, '--json': false },
+      usage: [`${CD} set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]`],
+      notes: [
+        'Writes a copy of a stored document whose Backlog origin is the given issue URL, from a completed single publication or an imported issue; a different existing value is kept and reported.',
+        '--replace-origin replaces a different existing Backlog origin with the given URL (action "replaced"). It applies only to a document that was never published; the caller confirms that from the store, the tool does not.',
+      ],
+      examples: [
+        `${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --harness claude`,
+        `${CD} set-origin --document-file document.md --origin https://github.com/owner/repo/issues/12 --replace-origin --harness claude`,
+      ],
+      flags: { '--document-file': true, '--origin': true, '--replace-origin': false, '--harness': HARNESSES, '--json': false },
       required: ['--document-file', '--origin'],
     },
     'attach-origin': {
       usage: [`${CD} attach-origin --input-file <path> [--harness <claude|opencode>]`],
-      notes: ['The input file holds the JSON {document_files: [{document_file, hash}], correspondence}. Each document of a published set takes its child issue URL as Backlog origin, and the amended documents go to a private directory.'],
+      notes: ['Use the verified document paths and hashes of the complete set and the parent/child correspondence returned by publication. Each document takes its child issue URL as Backlog origin, and the amended documents go to a private directory.'],
       examples: [`${CD} attach-origin --input-file attach.json --harness opencode`],
+      content: [{ invocation: `${CD} attach-origin --input-file attach.json --harness opencode`, text: ATTACH_EXAMPLE }],
       flags: { '--input-file': true, '--harness': HARNESSES, '--json': false },
       required: ['--input-file'],
     },
@@ -1234,7 +1412,7 @@ function usage() {
   return usageKit.render(USAGE);
 }
 
-const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness',
+const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
   '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file'];
 
 function parseArgs(argv) {
@@ -1249,6 +1427,8 @@ function parseArgs(argv) {
       opts.slice = true;
     } else if (arg === '--declared-clean') {
       opts.declaredClean = true;
+    } else if (arg === '--replace-origin') {
+      opts.replaceOrigin = true;
     } else if (VALUE_FLAGS.includes(arg)) {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) return { error: `${arg} requires a value` };
       const value = argv[++i];
@@ -1270,7 +1450,7 @@ function readDocument(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
+function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStates = new Map()) {
   const guarded = usageKit.handle(USAGE, argv);
   if (guarded !== null) return guarded;
   const parsed = parseArgs(argv);
@@ -1326,7 +1506,10 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
       return result.dispatchable ? 0 : 1;
     }
     if (opts.command === 'check-set') {
-      const result = checkSet(opts.documents.map(readDocument));
+      const states = opts['dependency-states-file'] ? new Map(Object.entries(JSON.parse(fs.readFileSync(opts['dependency-states-file'], 'utf8')))) : dependencyStates;
+      const result = checkSet(opts.documents.map(readDocument), states);
+      // A document whose closed dependency was removed is rewritten in place, so the file registered next carries the new Depends on.
+      for (const index of new Set(result.removed.map((entry) => entry.document - 1))) fs.writeFileSync(opts.documents[index], result.texts[index]);
       emit(result);
       return result.ok ? 0 : 1;
     }
@@ -1361,7 +1544,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
     }
     if (opts.command === 'set-origin') {
       if (!opts.origin) throw Object.assign(new Error('set-origin requires --origin'), { usage: true });
-      const result = applyImportedOrigin(readDocument(single()), opts.origin);
+      const result = applyImportedOrigin(readDocument(single()), opts.origin, { replace: opts.replaceOrigin === true });
       const transfer = require('./transfer');
       const { dir } = transfer.open(opts.harness);
       const reference = transfer.put(dir, 'document.md', Buffer.from(result.text, 'utf8'));
@@ -1370,9 +1553,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
     }
     if (opts.command === 'attach-origin') {
       if (!opts['input-file']) throw Object.assign(new Error('attach-origin requires --input-file'), { usage: true });
-      const request = JSON.parse(inputReader.readInputFile(opts['input-file']));
-      if (!Array.isArray(request.document_files)) throw new Error('attach-origin needs document_files: [{document_file, hash}]');
-      const result = attachBacklogOrigins(request.document_files.map((reference) => verifyDocumentFile(reference.document_file, reference.hash)), request.correspondence);
+      const result = prepareAttachOrigin(inputReader.readInputFile(opts['input-file']));
       const transfer = require('./transfer');
       const { dir } = transfer.open(opts.harness);
       const documents = result.documents.map((document) => {
@@ -1398,6 +1579,35 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8')) {
   return 2;
 }
 
+/**
+ * The command runner of the GitHub adapter: `gh` with its input on stdin, bounded by the backlog tools' process
+ * limit, so a hung `gh` ends with its process tree and its dependency reads `unknown` instead of stalling the check.
+ */
+function githubIo() {
+  const { runProcess } = require('./backlog-process');
+  return {
+    run: async (command, args, input) => {
+      const result = await runProcess(command, args, { step: 'read a dependency issue', input: input ?? '', encoding: 'utf8', shell: false, maxBuffer: 64 * 1024 * 1024 });
+      if (result.error || result.status !== 0) throw new Error(`${command}: ${result.error?.message || result.stderr || `exit ${result.status}`}`);
+      return result.stdout;
+    },
+  };
+}
+
+/**
+ * The command line: `check-set` without `--dependency-states-file` reads the state of
+ * each out-of-set dependency through the provider adapter before the synchronous check.
+ */
+async function cli(argv) {
+  const { opts } = parseArgs(argv);
+  if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0) {
+    let states = new Map();
+    try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo()); } catch { /* main reports the unreadable file */ }
+    return main(argv, undefined, states);
+  }
+  return main(argv);
+}
+
 module.exports = {
   SECTIONS,
   MANDATORY_SECTIONS,
@@ -1412,6 +1622,8 @@ module.exports = {
   listItems,
   checkDocument,
   checkSet,
+  readDependencyStates,
+  removeClosedDependencies,
   resolveJudgment,
   flagDocument,
   hashDocument,
@@ -1430,11 +1642,12 @@ module.exports = {
   issueToMarkdown,
   isHtmlDescription,
   composeChangeDocument,
+  prepareAttachOrigin,
   parseExploreOrigin,
   main,
   USAGE,
 };
 
 if (require.main === module) {
-  process.exitCode = main(process.argv.slice(2));
+  cli(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 }

@@ -39,14 +39,14 @@ test('the legacy cards, machines, tool, wrappers, pages, and plan template are g
     for (const wrapper of ['sai-4-apply', 'sai-5-review', 'sai-review', 'sai-build-new', 'sai-3-implement-new', 'sai-4-review-new']) {
       assert.equal(exists(`commands/${harness}/${wrapper}.md`), false, `${harness}/${wrapper}.md must be absent`);
     }
-    for (const wrapper of ['sai-build', 'sai-3-implement', 'sai-4-review', 'sai-deep-review']) {
+    for (const wrapper of ['sai-build', 'sai-deep-review']) {
       assert.ok(exists(`commands/${harness}/${wrapper}.md`), `${harness}/${wrapper}.md must exist`);
     }
   }
   for (const page of ['sai-4-apply', 'sai-5-review', 'sai-review', 'sai-build-new', 'sai-3-implement-new', 'sai-4-review-new']) {
     assert.equal(exists(`docs/commands/${page}.md`), false, `docs/commands/${page}.md must be absent`);
   }
-  for (const page of ['sai-build', 'sai-3-implement', 'sai-4-review', 'sai-deep-review']) {
+  for (const page of ['sai-build', 'sai-deep-review']) {
     assert.ok(exists(`docs/commands/${page}.md`), `docs/commands/${page}.md must exist`);
   }
 });
@@ -105,7 +105,7 @@ test('the manifest retires every removed or renamed wrapper and agent for both h
   assert.equal(active.has('commands/sai-build.md') || manifest['worker-matrix'].entries.length > 0, true);
   assert.deepEqual(manifest['worker-matrix'].entries.map(entry => entry.workerName).slice(-6),
     ['sai-direct-build-worker', 'sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker', 'sai-2-red-worker',
-      'sai-adversarial-expert-review-worker']);
+      'sai-expert-worker']);
 });
 
 test('the sai-workflow schema no longer carries implementation.md', () => {
@@ -127,8 +127,8 @@ test('sai-status routes by the checked tasks of tasks.md and never reads impleme
     .map(name => [name, { present: false }])));
   const yaml = { approval_specs_approved_at: '2024-01-01', overview_state: 'current' };
   const flags = { review: false, security: false, performance: false, accessibility: false };
-  assert.equal(derivePanelCells(statuses, yaml, flags, '1/3').next, '/sai-3-implement');
-  assert.equal(derivePanelCells(statuses, yaml, flags, '3/3').next, '/sai-4-review');
+  assert.equal(derivePanelCells(statuses, yaml, flags, '1/3').next, '/sai-build');
+  assert.equal(derivePanelCells(statuses, yaml, flags, '3/3').next, '/sai-deep-review');
   const status = read('sai/tools/status.js');
   assert.doesNotMatch(status, /implementation/);
 });
@@ -145,11 +145,11 @@ test('the deep review reviews, audits, assesses, and fixes through the implement
   const coordinator = read('sai/commands/deep-review/coordinator.md');
   assert.match(coordinator, /Fetch `@sai\/commands\/review\/coordinator\.md` and follow it exactly as the first segment/);
   assert.match(coordinator, /follow `sai\/commands\/implement\/coordinator\.md` exactly as the fix segment/i);
-  assert.match(coordinator, /Fetch `@sai\/commands\/audit\/coordinator\.md`/);
+  assert.match(coordinator, /Read `sai\/commands\/audit\/coordinator\.md` by section/);
   assert.match(coordinator, /Assessment pass/);
-  assert.match(coordinator, /even with `--full` or `--path`/);
+  assert.match(coordinator, /Only a diff scope yields that outcome \(E8\)/);
   assert.match(coordinator, /`no-changes`|found no changes against the parent branch/);
-  assert.match(coordinator, /Cannot start \/sai-3-implement for \{name\}: missing \{list of the absent items\}\./);
+  assert.match(coordinator, /Cannot start \/sai-build for \{name\}: missing \{list of the absent items\}\./);
   assert.match(coordinator, /` \(EXCLUDED: <reason>\)`/);
   assert.match(coordinator, /Never mark a Question/);
   assert.match(coordinator, /Composition reports/);
@@ -181,7 +181,7 @@ test('no surviving prose names a retired command and the numbered audits are con
     assert.doesNotMatch(read(file), /\/sai-5-review|\/sai-4-apply|\/sai-review\b/, `${file} names a retired command`);
   }
   for (const wrapper of ['sai-5-security', 'sai-6-performance', 'sai-7-accessibility']) {
-    assert.ok(exists(`commands/claude/${wrapper}.md`), `${wrapper} closes the numbering gap`);
+    assert.equal(exists(`commands/claude/${wrapper}.md`), false, `${wrapper} is retired with the numbered wrappers`);
   }
   assert.equal(exists('commands/claude/sai-6-security.md'), false);
 });
@@ -198,7 +198,7 @@ test('tasks.md is the progress tracker: design writes a checkbox per step and st
   assert.doesNotMatch(card, /Do NOT use checkbox markers|not a progress tracker/);
   assert.match(card, /`tasks\.md` is the progress tracker of the change/);
   assert.match(card, /exactly one unchecked checkbox line, `- \[ \] Step N: <title>`/);
-  assert.match(card, /## Step N: <title>\n\n    - \[ \] Step N: <title>\n\n    \*\*Routing\*\*/);
+  assert.match(card, /## Step N: <title>\n\n    - \[ \] Step N: <title>\n\n    \*\*Scenarios\*\*/);
   const template = read('openspec/schemas/sai-workflow/templates/tasks.md');
   assert.match(template, /^## Step 1: <!-- Title -->\n\n- \[ \] Step 1: <!-- Title -->\n/);
 
@@ -206,7 +206,7 @@ test('tasks.md is the progress tracker: design writes a checkbox per step and st
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sai-tasks-'));
   try {
     const file = path.join(dir, 'tasks.md');
-    const body = box => `## Step 1: First\n\n- [${box}] Step 1: First\n\n**Routing**: category=backend\n\n`
+    const body = box => `## Step 1: First\n\n- [${box}] Step 1: First\n\n`
       + `**Files Affected**:\n- A src/a.js\n\n## Step 2: Second\n\n- [${box}] Step 2: Second\n\n**Files Affected**:\n- A src/b.js\n`;
     fs.writeFileSync(file, body(' '));
     assert.equal(countTaskProgress(file), '0/2');
@@ -218,9 +218,9 @@ test('tasks.md is the progress tracker: design writes a checkbox per step and st
       .map(name => [name, { present: false }])));
     const yaml = { approval_specs_approved_at: '2024-01-01', overview_state: 'current' };
     const flags = { review: false, security: false, performance: false, accessibility: false };
-    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-4-review');
+    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-deep-review');
     fs.writeFileSync(file, body(' '));
-    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-3-implement');
+    assert.equal(derivePanelCells(statuses, yaml, flags, countTaskProgress(file)).next, '/sai-build');
     // the checkbox line never reaches the File Manifest fold
     const { extractEntries } = fileManifest;
     if (typeof extractEntries === 'function') {

@@ -8,7 +8,7 @@
  * - change base: the merge-base of HEAD with the parent branch, the
  *   `--parent-branch` value when given, else the first of the default branch of
  *   origin/HEAD (without its `origin/` prefix), `master`, and `main` that
- *   `git rev-parse --verify` accepts, the order `/sai-4-review` follows.
+ *   `git rev-parse --verify` accepts, the order the review segment follows.
  *
  * A failure is a `UsageError`: callers report it as a usage or I/O error and
  * never as a finding.

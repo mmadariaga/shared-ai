@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
 const { harnessRoot, SAI_DIR } = require('../sai/tools/temp-root');
-const FLAGS = ['read', 'search', 'write', 'webfetch', 'websearch', 'codegraph', 'question', 'panel', 'message', 'stopTask'];
+const FLAGS = ['read', 'search', 'write', 'webfetch', 'websearch', 'codegraph', 'question', 'message', 'stopTask'];
 const LISTS = ['shell', 'skills', 'delegate'];
 const TEMP_WRITE = 'temp';
 const AGENTS = {
@@ -149,8 +149,6 @@ function translate(registry, name, harness, installRoot) {
   // Stopping the session's own background task: Claude Code names the `TaskStop` tool. opencode ends a task by removing
   // its shell through the session API, which has no permission action, so the grant adds no opencode rule.
   if (profile.stopTask) tools.push('TaskStop');
-  // V2 has no built-in todo action; its panel adapter owns absence handling.
-  if (profile.panel) tools.push('TaskCreate', 'TaskUpdate', 'TaskGet', 'TaskList');
   if (profile.read || shell.length || tempWrite) {
     grant('external_directory', '*', 'ask');
     grant('external_directory', '~/.config/opencode/*');
@@ -175,15 +173,23 @@ function translate(registry, name, harness, installRoot) {
   // `Write` tool; a `Write(<path>)` entry is ignored and every write would ask. The tool granted stays `Write`.
   if (tempWrite) allowed.push(`Edit(${claudePathRule(`${saiTempRoot('claude').split(path.sep).join('/')}/**`)})`);
   allowed.push(...shellPatterns(shell, 'claude', harness === 'claude' ? installRoot : undefined).flatMap(pattern => ['Bash', 'PowerShell'].map(tool => pattern === '*' ? tool : `${tool}(${pattern.replace(/ \*$/, ':*')})`)));
-  const nativeTools = harness === 'claude' ? [...new Set(tools)]
+  const nativeTools = harness === 'claude' ? [...new Set(agentTools(tools, profile, harness))]
     : [...new Set(rules.filter(rule => rule.effect === 'allow' && rule.action !== 'external_directory').map(rule => rule.action))];
   const toolRequirements = [];
   if (profile.write) toolRequirements.push({ capability: 'write', anyOf: harness === 'claude' ? (tempWrite ? [['Write']] : [['Edit', 'Write']]) : [['patch'], ['edit', 'write']] });
   if (shell.length) toolRequirements.push({ capability: 'shell', anyOf: harness === 'claude' ? [['Bash'], ['PowerShell']] : [['shell']] });
   return { profile, toolRequirements,
-    ...(harness === 'claude' ? { nativeTools, tools: [...new Set(tools)].join(', '), allowedTools: [...new Set(allowed)].join(', ') }
+    ...(harness === 'claude' ? { nativeTools, tools: nativeTools.join(', '), allowedTools: [...new Set(allowed)].join(', ') }
       : { nativeActions: nativeTools, permissions: rules }),
   };
+}
+
+// A Claude Code agent restricts its delegations to the `Agent(<target>)` form its
+// capability grants name; a command's `allowed-tools` line keeps the bare tool name.
+function agentTools(tools, profile, harness) {
+  if (harness !== 'claude' || !profile.delegate?.length) return tools;
+  return tools.filter(tool => tool !== 'Agent')
+    .concat(profile.delegate.map(target => `Agent(${targetName(target, 'claude')})`));
 }
 
 // The SAI temp root opencode resolves on this platform (computed, never created).

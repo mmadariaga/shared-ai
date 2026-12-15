@@ -50,3 +50,64 @@ The utility SHALL remain read-only through analysis and SHALL propose archival o
 
 - **WHEN** every requirement of a related capability spec has a confirmed active canonical home elsewhere
 - **THEN** the utility SHALL propose moving it to `openspec/specs/_archived/<capability>/` behind its own confirmation
+
+### Requirement: Applied instruction-passage discovery
+
+Before an eligible decision-record candidate receives its archival confirmation, the utility SHALL derive distinctive terms from the record and search only the instruction roots `sai/commands/`, `sai/policies/`, and `skills/` for every contiguous instruction block that matches a derived term. Each finding SHALL carry its path, starting line, literal quote, and the terms that matched it, and a block matched by several terms SHALL appear once per file. The utility MUST keep code, documentation, generated wrappers under `commands/`, and `AGENTS.md` outside the search. A term present in more than the configured number of instruction files MUST be excluded as generic and reported, and a search left with no distinctive term MUST be skipped with a notice. A finding that names or links to the record SHALL be treated as an active reference under the existing stop, not as an uncited application. When no passage matches, the utility SHALL state the paraphrase limit and MUST NOT claim the decision is unused.
+
+#### Scenario: A matching instruction block is reported once
+
+- **WHEN** a derived term occurs in a contiguous sentence, list item, or paragraph of an instruction root
+- **THEN** the utility SHALL report that block once with its path, starting line, literal quote, and matching terms
+
+#### Scenario: Generic and unmatched terms are excluded and reported
+
+- **WHEN** a derived term occurs in more than the configured number of instruction files or in no instruction file
+- **THEN** the utility SHALL exclude the term from the search and report the exclusion and any skipped search
+
+#### Scenario: A citation keeps the existing stop
+
+- **WHEN** a matching block names or links to the record
+- **THEN** the utility SHALL report it as an active reference and keep the candidate in place
+
+### Requirement: Adversarial passage review
+
+When uncited findings exist and no active reference has stopped the candidate, the utility SHALL dispatch one read-only `budget-subagent` reviewer with the record file and the scan result. The reviewer SHALL check every quote against its source file, judge whether the passage applies the decision, and return one verdict per finding with the literal-quote result, the applies result, a one-line reason, and, when the matched block lacks its condition or exception, the complete literal block and its source range. The utility SHALL validate the report before showing any finding: every finding MUST have exactly one verdict, its source file MUST match the scan, and a revised block MUST be literal at the supplied range in the finding's file, contain the scanned occurrence, keep the whole condition or exception, and exclude headings. Findings that resolve to the same final occurrence SHALL be shown once; separate occurrences SHALL stay separate. A missing or invalid review SHALL show no passage, block that candidate's archival, and be reported.
+
+#### Scenario: Only reviewed passages are shown
+
+- **WHEN** the reviewer returns one literal verdict with an applies judgment for every finding
+- **THEN** the utility SHALL show and list in the passage report only the findings that pass both checks
+
+#### Scenario: An invalid review blocks the candidate
+
+- **WHEN** the report has a missing, duplicate, or unknown verdict, the source has changed since the scan, or a revised block is not literal at its range, does not contain its scanned occurrence, or includes a heading
+- **THEN** the utility SHALL treat the review as failed, show no passage, and leave the candidate unarchived
+
+### Requirement: Per-passage confirmed retirement
+
+For every surviving passage, the utility SHALL ask one closed-choice question that names the passage's `path:line`, its literal quote, the reviewer's reason, and what each choice means, with the choices remove the passage, keep the block, and dismiss it as not applicable. `keep the block` SHALL leave the bytes unchanged and block the candidate. `dismiss it as not applicable` SHALL not block archival. `remove the passage` SHALL delete only the confirmed byte range after verifying the expected file contents, the exact range, and the exact quoted bytes, and SHALL refuse without writing on any mismatch. After a successful removal the utility SHALL update the expected contents by that deletion alone and shift every later range in the file by the bytes removed; a pending range that intersects the removed bytes SHALL be refused rather than relocated by text. Headings and all surrounding bytes MUST stay unchanged, even when a section becomes empty. The candidate SHALL reach its archival confirmation only when every surviving passage was removed or dismissed.
+
+#### Scenario: A confirmed removal deletes only the quoted block
+
+- **WHEN** the user removes a passage and the file contents, range, and quoted bytes still match
+- **THEN** the utility SHALL delete exactly that block and leave headings and surrounding bytes unchanged
+
+#### Scenario: A changed file or quote is refused
+
+- **WHEN** the file contents or the quoted bytes differ from the reviewed state
+- **THEN** the utility SHALL refuse the removal without writing and report the passage as blocking
+
+#### Scenario: A kept passage blocks archival
+
+- **WHEN** the user keeps a surviving passage or its removal fails
+- **THEN** the utility SHALL leave the candidate in place and report the blocking passage
+
+### Requirement: Passage report per candidate
+
+For each candidate whose applied-passage check ran, the utility SHALL add one passage section to its report with the search notices, any review failure, and every surviving passage with its original `path:line`, literal quote, reviewer reason, and disposition, including a failed removal, ending with the candidate's final outcome, including when it stays in place.
+
+#### Scenario: The report names every passage outcome
+
+- **WHEN** a candidate's passage decisions are complete
+- **THEN** the utility SHALL report each surviving passage with its original path and line, quote, reviewer reason, disposition, and the candidate's final outcome

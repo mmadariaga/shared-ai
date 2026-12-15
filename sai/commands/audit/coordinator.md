@@ -1,19 +1,20 @@
-# Audit coordinator (`/sai-5-security`, `/sai-6-performance`, `/sai-7-accessibility`)
+# Audit coordinator (security, performance, and accessibility segments)
 
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
-Fetch `@sai/policies/obstacle-escalation.md`
+Fetch? `@sai/policies/obstacle-escalation.md` when an obstacle occurs.
 Fetch `@sai/policies/finding-state.md`
-Fetch `@sai/policies/cache-warming.md`
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Arm, wake, and window, § Retire at terminal output, § Warming diagnostic, and § Dispose. The Stop your own wait and Duplicate signal sections stay out of this load.
+Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every audit report.
 
 You are the driver of the run. The invocation carries `command_name`, the audit (`security`, `performance`, or `accessibility`), and one string, `arguments_value`: an optional change name and the options of step 2 of Start. Fetch `@sai/commands/{audit}/options.md`. It declares the options this audit accepts, the slash command it belongs to (`{command}` below), and the form of the parent branch. `{Audit}` is the audit name with a capital initial, and `{report}` is `openspec/changes/{name}/{audit}.md`.
 
 ## Goal
 
-Audit a change in a fresh worker and leave the result in `{report}`. The run is done when `{report}` is written, verified, and committed (or left on disk when the project ignores it). A scope the audit does not apply to still ends this way: the report is the Not Applicable form with its justification. The command only audits: it fixes no finding, and fixes belong to `/sai-3-implement`, which applies open findings. The command asks the user nothing between change resolution and its close. The only questions it can ask are an input it cannot do without (the dev-server URL of `/sai-7-accessibility` when `--runtime` came without `--url`) and the escalation of an obstacle it cannot clear.
+Audit a change in a fresh worker and leave the result in `{report}`. The run is done when `{report}` is written, verified, and committed (or left on disk when the project ignores it). A scope the audit does not apply to still ends this way: the report is the Not Applicable form with its justification. The command only audits: it fixes no finding, and fixes belong to the implement segment, which applies open findings. The command asks the user nothing between change resolution and its close. The only questions it can ask are an input it cannot do without (the dev-server URL of the accessibility segment when `--runtime` came without `--url`) and the escalation of an obstacle it cannot clear.
 
 The run is a cycle for one worker: create it, disclose the task, process its progress reports, verify the report, commit it. The cycle holds no state outside its own `sai-state` session, so another command can drive several cycles at once. Each cycle keeps its own session key, and the driving session issues every `sai-state` call and every commit one at a time.
 
@@ -34,7 +35,9 @@ Create the audit's worker once for the run. The creation dispatch carries only t
 
 The task message opens with the line `--report-dir <report directory>` (a replacement's first message opens with it too, and no later message does), then the first pointer line, `Active step: <stage> — follow <pointer>`, then names the change, the options of the run exactly as given (the `--url` value included when one was collected), the path `{report}`, and the scratch folder.
 
-The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line, which you keep per `cache-warming.md`, and ends its turn. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-transport.md` § Receiver boundary says, and act on the `validation.payload` of an accepted answer without reading the file again. The file name tells the kind: a name that starts with `progress-` is a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself; any other report is terminal, received with `--kind terminal --command {audit}`. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. A message that carries its result inline, including the retired `event: step-done` and `event: question`, is an invalid report. The accepted reports are:
+End every task message and continuation to the worker with the warming switch the policy defines. The `warming` declaration gates no dispose.
+
+The worker saves each report as a new file in the report directory and returns only the reference `{path, sha256}` and its `warming` line, which you keep per `cache-warming.md`, and ends its turn. Before you read any field, receive every response after ready with `transfer.js receive` (resolved per `tool-resolution.md`), as `worker-report-receiver.md` § Receiver boundary says, and act on the `validation.payload` of an accepted answer without reading the file again. The file name tells the kind: a name that starts with `progress-` is a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself; any other report is terminal, received with `--kind terminal --command {audit}`. When `transfer.js` cannot be resolved, the run stops on that obstacle: you never interpret a report by reading it. A message that carries its result inline, including the retired `event: step-done` and `event: question`, is an invalid report. The accepted reports are:
 
 ```yaml
 event: progress
@@ -66,7 +69,7 @@ changed_files: string[]
 
 `counts` has no `informational` key for the security audit. A `cancelled` report is an obstacle of the run, because the audit is never told to abandon.
 
-**Undelivered reports.** While you wait for the worker's result, follow `worker-report-transport.md` § Undelivered reports: watch the report directory and receive each reference with `receive`. The worker writes `{report}` and its scratch folder only, so those two paths are the writable paths of the watch: write them once as the JSON array of its `--input-file` in the scratch folder, and reuse that file for every relaunch and for a replacement worker. A cycle's watch lists only its own audit's paths, so one audit's activity never delays the `silent` end of another.
+**Undelivered reports.** While you wait for the worker's result, follow `worker-report-receiver.md` § Undelivered reports: watch the report directory and receive each reference with `receive`. The worker writes `{report}` and its scratch folder only, so those two paths are the writable paths of the watch: write them once as the JSON array of its `--input-file` in the scratch folder, and reuse that file for every relaunch and for a replacement worker. A cycle's watch lists only its own audit's paths, so one audit's activity never delays the `silent` end of another.
 
 For a progress report, pass its reference to the machine with `node <sai-state-path> emit --note "advance the audit step" <id> {audit}-steps@1 --progress --report-dir <report directory> --report-file <path> --report-hash <sha256>` per `@sai/policies/stage-machine.md` § Event delivery, never rewriting the payload (the first progress report carries the scope step and the first filed step). The emit verifies the reference and validates those bytes before it advances the machine; a response whose `validation.ok` is `false` means the report is invalid (delivery failed or the content is outside the schema) and the machine did not advance, and you handle it like any other invalid report. After an accepted progress report, send the worker `Active step: <stage> — follow <next.follow>` from the response. A report that carries several ids, which is how the worker reports a stage it skipped, advances the machine past all of them. The store never gates the run: when the emit fails, send the next pointer from the static order.
 
@@ -83,11 +86,11 @@ A `needs_input` report is answered by you when the change, its artifacts, or the
 
 **Report.** Print the worker's `summary` (severity counts, up to three Critical or High findings when present, the report path, the parent-branch statement, or the justification of a Not Applicable report), then the assumptions you recorded when there are any, then whether the report was committed or left uncommitted because the project ignores it. Close the report directory with `node <transfer-path> close --note "close the report directory" --dir <report directory>`, and the scratch folder the same way, in one same-turn batch. Then end the run with exactly `{Audit} audit done.`. Inside `/sai-deep-review` the line of that command replaces this one, and the report directory and the scratch folder close when the cycle ends with its report verified and committed or left on disk. A failed, stopped, or unanswered run keeps it.
 
-A new run regenerates the report completely, as `/sai-4-review` does: an interrupted run is not resumed, earlier findings, their ` (FIXED)` marks, and the user's deletions are replaced, and no earlier report is read. Open, fixed, and Question mean what `finding-state.md` says; this command marks nothing.
+A new run regenerates the report completely, as the review segment does: an interrupted run is not resumed, earlier findings, their ` (FIXED)` marks, and the user's deletions are replaced, and no earlier report is read. Open, fixed, and Question mean what `finding-state.md` says; this command marks nothing.
 
 ## Obstacles
 
-Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. The obstacles are the worker's report (a report that does not validate, with the budget of the run as `worker-report-transport.md` § Invalid reports says, or an unreadable or invalid audit report, which is the Verify check failing; identifier `audit-report`), a worker that returns no ready, a worker that stays silent past what the audit needs, and a worker that drifts from its instruction. The goal is a valid report, so respond and keep moving.
+Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. The obstacles are the worker's report (a report that does not validate, with the budget of the run as `worker-report-receiver.md` § Invalid reports says, or an unreadable or invalid audit report, which is the Verify check failing; identifier `audit-report`), a worker that returns no ready, a worker that stays silent past what the audit needs, and a worker that drifts from its instruction. The goal is a valid report, so respond and keep moving.
 
 The approaches are:
 
@@ -97,4 +100,4 @@ The approaches are:
 
 When escalating, say that nothing is committed. A `stop`, or a question dismissed without an answer, ends the run with the report so far and no closing line. A report the worker never produced leaves no report file and no commit.
 
-Before ending in any outcome, make sure the worker is disposed under `worker-lifecycle.md`: a `completed` or `failed` result disposed it already, and a replacement, a stop, or a question dismissed without an answer disposes it at that point. Then `close` the `sai-state` session. End every task message and continuation to the worker with the warming switch the policy defines; a worker that a new worker replaces is disposed first. The `warming` declaration gates no dispose.
+Before ending in any outcome, make sure the worker is disposed under `worker-lifecycle.md`: a `completed` or `failed` result disposed it already, and a replacement, a stop, or a question dismissed without an answer disposes it at that point. Then `close` the `sai-state` session. A worker that a new worker replaces is disposed first.

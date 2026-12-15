@@ -7,17 +7,17 @@ TBD - created by archiving change explore-slice-machine. Update Purpose after ar
 
 ### Requirement: Combined slice inventory and Direct Build TODO
 
-The store CLI tool SHALL host `explore-slice@1` as the post-crystallization machine. The machine SHALL keep slice inventory readiness (`inventoryReady`, `set`, `active`, `done`), inventory version, block-emission closure, parked steps, and Plan / Direct Build TODO in CLI-owned state. A successful `recordedList` event SHALL replace `set`, mark the new inventory ready, increment its version, and preserve a running route cursor. It SHALL keep in `done`, and keep the parked step of, only the slices the event names in `unchanged` (the names whose stored block hash equals the new one, computed by the CLI), clearing every other completion and discarding every other parked step; an event without `unchanged` keeps none. It SHALL keep the publication answer and the branch strategy when the set of change names is unchanged and clear both otherwise. When no slice is active, it SHALL return `next.follow: sai/commands/explore/steps/route-selector.md` so the selector can deliver its optional backlog and branch actions together with the native picker. The selector SHALL follow its optional-action completion gate before presenting that picker; action completion SHALL remain conversation state rather than a new machine field or pointer gate. `blockEmissionTurnClosed` SHALL remain true until the coordinator receives one valid picker answer and emits `route-choice`; Plan and Direct Build intents SHALL reject while that gate is true. Inventory, active, done, parked steps, mode, and the existing control fields SHALL not appear on the wire, except that the `run` view SHALL return the names of the pending slices, in inventory order, as `pending`.
+The store CLI tool SHALL host `explore-slice@1` as the post-crystallization machine. The machine SHALL keep slice inventory readiness (`inventoryReady`, `set`, `active`, `done`), inventory version, block-emission closure, parked steps, and the Direct Build TODO in CLI-owned state. A successful `recordedList` event SHALL replace `set`, mark the new inventory ready, increment its version, and preserve a running route cursor. It SHALL keep in `done`, and keep the parked step of, only the slices the event names in `unchanged` (the names whose stored block hash equals the new one, computed by the CLI), clearing every other completion and discarding every other parked step; an event without `unchanged` keeps none. It SHALL keep the publication answer and the branch strategy when the set of change names is unchanged and clear both otherwise. When no slice is active, it SHALL return `next.follow: sai/commands/explore/steps/route-selector.md` so the selector can deliver its shared batch. The selector SHALL present the route question inside that batch and shall not start a route from presentation. `blockEmissionTurnClosed` SHALL remain true until the coordinator receives one valid picker answer and emits `route-choice`; Direct Build intents SHALL reject while that gate is true. Inventory, active, done, parked steps, mode, and the existing control fields SHALL not appear on the wire, except that the `run` view SHALL return the names of the pending slices, in inventory order, as `pending`.
 
 #### Scenario: Recording inventory does not move the cursor
 
 - **WHEN** the caller invokes `emit` with `recordedList` while `explore-slice@1` is at `idle` with no active slice
-- **THEN** `set` is replaced with the supplied list, the machine enters `waiting`, and the response returns the selector pointer for optional actions and subsequent picker presentation while route intents remain rejected until picker answer activation
+- **THEN** `set` is replaced with the supplied list, the machine enters `waiting`, and the response returns the selector pointer for the shared batch while route intents remain rejected until picker answer activation
 
 #### Scenario: Re-crystallization discards parked steps
 
-- **WHEN** the caller emits `recordedList` while a slice whose block changed is parked on `sai-2`
-- **THEN** that parked step no longer remains, the new inventory starts in waiting with the selector pointer available when no route is active, optional actions follow the new set's completion gate, and a later valid picker answer applies only to the first pending slice
+- **WHEN** the caller emits `recordedList` while a slice whose block changed is parked at a Direct Build step
+- **THEN** that parked step no longer remains, the new inventory starts in waiting with the selector pointer available when no route is active, and a later valid picker answer applies only to the first pending slice
 
 #### Scenario: Unchanged slices keep completion and parked cursor
 
@@ -40,7 +40,7 @@ Selecting Direct Build SHALL require a complete inventory and a later `route-cho
 
 ### Requirement: Archive completion marks the slice done
 
-Completing Archive SHALL mark the active slice done, clear `active`, clear `mode`, and return `stage` to `waiting`. Direct Build SHALL never treat `next-slice` as that done signal.
+Completing Archive SHALL mark the active slice done, clear `active`, clear `mode`, and return `stage` to `waiting`. No token completes a slice; Archive completion is the only done signal.
 
 #### Scenario: Completing Archive clears active and records done
 
@@ -49,7 +49,7 @@ Completing Archive SHALL mark the active slice done, clear `active`, clear `mode
 
 ### Requirement: Fail, cancel, already-running, and next-slice do not mark done
 
-A `fail` or `cancel` intent SHALL park the active slice at its current Direct Build or Plan step, clear active and mode, return stage to `waiting`, and SHALL not mark the slice done. The parked first slice SHALL block later slices. A parked Plan slice SHALL resume only in its own mode after route-choice activation; selecting Direct Build for that Plan slice SHALL reject with `PARKED_IN_OTHER_MODE`. A parked Direct Build slice SHALL resume only through `resume-direct-build`; initial selection SHALL reject with `RESUMPTION_REQUIRED`. A second Direct Build or Plan while active is set, a route-choice activation while active is set, or resumption while active is set SHALL reject with `ALREADY_RUNNING`. A `next-slice` intent SHALL reject with `READINESS_IS_NOT_INTENT` except when Plan is at implement.
+A `fail` or `cancel` intent SHALL park the active slice at its current Direct Build step, clear active and mode, return stage to `waiting`, and SHALL not mark the slice done. The parked first slice SHALL block later slices. A parked Direct Build slice SHALL resume only through `resume-direct-build`; initial selection SHALL reject with `RESUMPTION_REQUIRED`. A second Direct Build while active is set, a route-choice activation while active is set, or resumption while active is set SHALL reject with `ALREADY_RUNNING`. A `next-slice` intent SHALL reject with `READINESS_IS_NOT_INTENT`, because the token is not part of the machine.
 
 #### Scenario: Already-running rejects a second Direct Build
 
@@ -58,8 +58,8 @@ A `fail` or `cancel` intent SHALL park the active slice at its current Direct Bu
 
 #### Scenario: Already-running rejects Plan while Direct Build is active
 
-- **WHEN** the caller emits `plan` while explore-slice already has active set in direct-build mode
-- **THEN** the response carries rejected `ALREADY_RUNNING`, mode stays direct-build, and done is unchanged
+- **WHEN** the route answer is `Plan` while explore-slice already has active set in direct-build mode
+- **THEN** Explore emits no Plan slice intent, dispatches nothing, and the active Direct Build keeps its mode, stage, and done set
 
 #### Scenario: Fail leaves the active step pending
 
@@ -68,13 +68,13 @@ A `fail` or `cancel` intent SHALL park the active slice at its current Direct Bu
 
 #### Scenario: A parked slice resumes at its parked step
 
-- **WHEN** a Plan slice parked on sai-2 is selected again with `plan` after route-choice activation
-- **THEN** active is that slice, stage is sai-2, and no parked step remains for it
+- **WHEN** a Direct Build slice parked at `sai-2` is no longer possible, so the caller emits `resume-direct-build` for a slice parked at its saved Direct Build step
+- **THEN** active is that slice, stage is the saved step, and no parked step remains for it
 
 #### Scenario: A parked slice rejects the other mode
 
-- **WHEN** a Plan slice parked on sai-2 is selected with `direct-build` after route-choice activation
-- **THEN** the response carries rejected `PARKED_IN_OTHER_MODE`, stage stays waiting, and the slice stays parked on sai-2
+- **WHEN** a Direct Build slice is parked and the caller emits `direct-build` as an initial selection after route-choice activation
+- **THEN** the response carries rejected `RESUMPTION_REQUIRED`, stage stays waiting, and the slice keeps its parked step
 
 #### Scenario: next-slice does not complete Direct Build Archive
 
@@ -84,17 +84,17 @@ A `fail` or `cancel` intent SHALL park the active slice at its current Direct Bu
 #### Scenario: Parked first slice blocks a later slice
 
 - **WHEN** a first slice is parked and an incompatible route start is emitted while it remains first pending
-- **THEN** the response carries `PARKED_IN_OTHER_MODE` for parked Plan or `RESUMPTION_REQUIRED` for parked Direct Build and no later pending slice starts
+- **THEN** the response carries `RESUMPTION_REQUIRED` and no later pending slice starts
 
 ### Requirement: Every slice close re-locks the route gate
 
-Completing a slice (Archive for Direct Build, `next-slice` for Plan) and parking a slice (`fail` or `cancel`) SHALL set `blockEmissionTurnClosed` back to true. For ordinary fresh selection or a parked Plan slice, Plan and Direct Build intents SHALL reject with `ROUTE_CHOICE_REQUIRED` until a fresh `route-choice`. When the first pending slice is parked as Direct Build, initial `route-choice`, `plan`, and `direct-build` intents SHALL instead reject with `RESUMPTION_REQUIRED`, preserving the parked state.
+Completing a slice (Archive for Direct Build) and parking a slice (`fail` or `cancel`) SHALL set `blockEmissionTurnClosed` back to true. For ordinary fresh selection, Direct Build intents SHALL reject with `ROUTE_CHOICE_REQUIRED` until a fresh `route-choice`. When the first pending slice is parked as Direct Build, initial `route-choice` and `direct-build` intents SHALL instead reject with `RESUMPTION_REQUIRED`, preserving the parked state.
 
 The machine SHALL keep an `autoContinueReady` flag that only a clean Direct Build finish sets. An `auto-continue` intent SHALL start the first pending slice as Direct Build only while that flag is set; otherwise it SHALL reject with `ROUTE_CHOICE_REQUIRED`, or `ALREADY_RUNNING` while a slice is active, or `NO_PENDING_SLICE` on an exhausted set. Starting any slice, parking, `route-choice`, and `recordedList` SHALL clear the flag.
 
 #### Scenario: A finished slice needs a fresh picker answer
 
-- **WHEN** a slice finishes or a Plan slice is parked and the caller emits `plan` or `direct-build` without a new `route-choice`
+- **WHEN** a slice finishes or is parked and the caller emits `direct-build` without a new `route-choice`
 - **THEN** the response carries rejected `ROUTE_CHOICE_REQUIRED` and no slice starts
 
 #### Scenario: Auto-continue follows only a clean Direct Build finish
@@ -104,17 +104,17 @@ The machine SHALL keep an `autoContinueReady` flag that only a clean Direct Buil
 
 #### Scenario: Auto-continue after Plan is refused
 
-- **WHEN** a Plan slice closes with `next-slice` and the caller emits `auto-continue`
-- **THEN** the response carries rejected `ROUTE_CHOICE_REQUIRED`
+- **WHEN** the route answer is `Plan` and the caller emits `auto-continue`
+- **THEN** the response carries rejected `ROUTE_CHOICE_REQUIRED`, because the Plan hand-off starts no slice and sets no flag
 
 #### Scenario: Initial selection cannot replace parked Direct Build
 
-- **WHEN** the first pending slice is parked as Direct Build and the caller emits `route-choice`, `direct-build`, or `plan`
+- **WHEN** the first pending slice is parked as Direct Build and the caller emits `route-choice` or `direct-build`
 - **THEN** the machine rejects with `RESUMPTION_REQUIRED` and leaves the parked stage and completed set unchanged
 
 ### Requirement: Anonymous active slice when inventory is empty
 
-Before a complete inventory exists, Direct Build or Plan SHALL reject with INVENTORY_NOT_READY. After an explicitly recorded empty inventory, the machine SHALL reject with NO_PENDING_SLICE. An exhausted set SHALL reject like the empty case. A non-empty pending set SHALL start with its first pending name, and an active run SHALL keep ALREADY_RUNNING precedence.
+Before a complete inventory exists, Direct Build SHALL reject with INVENTORY_NOT_READY. After an explicitly recorded empty inventory, the machine SHALL reject with NO_PENDING_SLICE. An exhausted set SHALL reject like the empty case. A non-empty pending set SHALL start with its first pending name, and an active run SHALL keep ALREADY_RUNNING precedence.
 
 #### Scenario: Empty inventory uses current as active
 
@@ -134,41 +134,6 @@ Every `/emit` and `/restore` targeting `explore-slice@1` SHALL name `machineId: 
 
 - **WHEN** the caller POSTs `/restore` with no `machineId`
 - **THEN** the response is `INVALID_EVENT` and does not restore the first persisted machine
-
-### Requirement: Plan cursor travels in stage
-
-Selecting Plan SHALL require later route-choice activation, then set active to the first pending inventory name, set mode to plan, and set stage to sai-1. Completing sai-1 then sai-2 SHALL emit intent complete and advance stage sai-1 to sai-2 to implement. Pipeline-plan-unattended SHALL be next.follow for all three Plan stages. The route returns to waiting after Plan closes.
-
-#### Scenario: Plan walks sai-1 then sai-2 then implement
-
-- **WHEN** the caller emits plan after route-choice activation and then two complete intents against explore-slice
-- **THEN** stage is sai-1, then sai-2, then implement, mode is plan, and next.follow remains the Plan pipeline path
-
-#### Scenario: Plan starts first pending without pick
-
-- **WHEN** the caller emits plan after route-choice activation with a legacy pick value against a non-empty pending set
-- **THEN** active is the first pending name regardless of that pick value
-
-### Requirement: Plan implement completes only on next-slice
-
-A `complete` intent while Plan is at `implement` SHALL reject with `READINESS_IS_NOT_INTENT` and SHALL not mark the slice done. A `next-slice` intent while Plan is at `implement` SHALL mark the active slice done, clear `active`, clear `mode`, and return `stage` to `waiting`. A `next-slice` intent while Plan is at `sai-1` or `sai-2` SHALL reject with `READINESS_IS_NOT_INTENT` and SHALL not move the cursor.
-
-#### Scenario: next-slice on implement marks the slice done
-
-- **WHEN** the caller emits `next-slice` while `explore-slice@1` is at `implement` with an active Plan slice
-- **THEN** stage is `waiting`, active is null, mode is null, and the former active name is in done
-
-#### Scenario: next-slice on sai-1 stays put
-
-- **WHEN** the caller emits `next-slice` while `explore-slice@1` is at `sai-1`
-- **THEN** the response carries rejected: READINESS_IS_NOT_INTENT and stage stays `sai-1`
-
-### Requirement: Next-slice close ownership lives in slice
-`sai/commands/explore/steps/slice.md` SHALL own the Plan and Manual next-slice close with bare-token and dominant-intent recognition, and Direct Build SHALL never use next-slice with Archive completion marking the slice done.
-
-#### Scenario: Slice close resolves in slice step
-- **WHEN** a Plan or Manual slice closes
-- **THEN** the slice ownership rules govern completion with no Direct Build next-slice
 
 ### Requirement: Slice inventory is derived from validated Ready to Propose blocks
 
@@ -220,7 +185,7 @@ With no active slice, `resume-direct-build` SHALL resume only when the first pen
 
 ### Requirement: Slice goto moves a slice back without passing the route selector
 
-`explore-slice@1` SHALL accept `goto` with a `target`, a required `reason` of `user-request` or `correction`, an optional `slice` (default: the active slice, else the first pending slice), and an optional `reopen`. The target `pending` SHALL discard the slice's parked cursor, release it when it is running, and close the route gate so the route selector is presented again, keeping the inventory, the other slices' state, the completed slices, and the publication answer. A step target SHALL rewind a running or parked slice to an earlier step of its own route. A Direct Build slice SHALL reach its first step, and a later step only when the Direct Build run state that `bin/sai-state.js` reads from `direct-build-run@1` and passes in the `goto` event holds that step's checkpoint for that slice; otherwise the machine SHALL answer `MISSING_PRECONDITIONS` with `missing: ["run-state"]` and `resume_at: "build-implement"`. A Direct Build step rewind SHALL answer `GOTO_ORDER_CONSUMED` when the stored run state of the slice records a consumed archive order or commit grant, and `GOTO_ORDER_UNCERTAIN` while it records an execute order in flight or with an uncertain effect. A Plan slice SHALL reach any earlier step. A route start, a later step, or a step target for a pending slice with no cursor SHALL answer `GOTO_PAST_CEILING`. A completed slice SHALL answer `SLICE_COMPLETED` unless `reopen` is true with reason `user-request` and target `pending`, in which case it SHALL leave `done` and return to pending. A missing or other reason SHALL answer `GOTO_REASON_INVALID`, and a goto before inventory `INVENTORY_NOT_READY`. A rejection SHALL change nothing and record nothing.
+`explore-slice@1` SHALL accept `goto` with a `target`, a required `reason` of `user-request` or `correction`, an optional `slice` (default: the active slice, else the first pending slice), and an optional `reopen`. The target `pending` SHALL discard the slice's parked cursor, release it when it is running, and close the route gate so the route selector is presented again, keeping the inventory, the other slices' state, the completed slices, and the publication answer. A step target SHALL rewind a running or parked slice to an earlier step of its own route. A Direct Build slice SHALL reach its first step, and a later step only when the Direct Build run state that `bin/sai-state.js` reads from `direct-build-run@1` and passes in the `goto` event holds that step's checkpoint for that slice; otherwise the machine SHALL answer `MISSING_PRECONDITIONS` with `missing: ["run-state"]` and `resume_at: "build-implement"`. A Direct Build step rewind SHALL answer `GOTO_ORDER_CONSUMED` when the stored run state of the slice records a consumed archive order or commit grant, and `GOTO_ORDER_UNCERTAIN` while it records an execute order in flight or with an uncertain effect. A route start, a later step, or a step target for a pending slice with no cursor SHALL answer `GOTO_PAST_CEILING`. A completed slice SHALL answer `SLICE_COMPLETED` unless `reopen` is true with reason `user-request` and target `pending`, in which case it SHALL leave `done` and return to pending. A missing or other reason SHALL answer `GOTO_REASON_INVALID`, and a goto before inventory `INVENTORY_NOT_READY`. A rejection SHALL change nothing and record nothing.
 
 #### Scenario: Parked Direct Build cursor moves to pending
 
@@ -259,7 +224,7 @@ With no active slice, `resume-direct-build` SHALL resume only when the first pen
 
 ### Requirement: Stale blocks lock the route intents
 
-When an accepted backward `goto` of `explore-idea@1` leaves `crystallize` after blocks were registered, the CLI SHALL list every stored change name in a `staleBlocks` list of the session file. While any name is listed, the route intents of `explore-slice@1` (`route-choice`, `direct-build`, `plan`, `auto-continue`, `resume-direct-build`) SHALL answer `rejected: "BLOCKS_STALE"` and change nothing. An accepted amendment SHALL remove only its own name, and a block emit (re-registration) SHALL empty the list.
+When an accepted backward `goto` of `explore-idea@1` leaves `crystallize` after blocks were registered, the CLI SHALL list every stored change name in a `staleBlocks` list of the session file. While any name is listed, the route intents of `explore-slice@1` (`route-choice`, `direct-build`, `auto-continue`, `resume-direct-build`) SHALL answer `rejected: "BLOCKS_STALE"` and change nothing. An accepted amendment SHALL remove only its own name, and a block emit (re-registration) SHALL empty the list.
 
 #### Scenario: Backward move after crystallization locks routes
 

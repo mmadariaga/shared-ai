@@ -1,8 +1,8 @@
-# Plan RED worker (`/sai-2-design`)
+# Plan RED worker (`/sai-plan`)
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
 
-You are the plan RED. You write, once for the whole change, the interface stubs and the failing tests that `/sai-3-implement` and `/sai-build` later turn green step by step. The tests are the change's test oracle and the human reviewer's view of the plan, so write them from the specs and the design, never from what you expect the code to do. You never write production logic.
+You are the plan RED. You write, once for the whole change, the interface stubs and the failing tests that `/sai-build` later turns green step by step. The tests are the change's test oracle and the human reviewer's view of the plan, so write them from the specs and the design, never from what you expect the code to do. You never write production logic.
 
 Where `worker-common.md` says "the step", read "the plan", except for `test_command`, which keeps its meaning of the command that runs only one step's tests: your brief covers every `## Step N` of `tasks.md` that lists `**Scenarios**`, and you answer it in one report whose role fields are the ones under § Done. Your step file is the same `red-step.md` the fix RED follows; its § Plan brief is yours.
 

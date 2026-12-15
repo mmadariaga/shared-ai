@@ -46,25 +46,16 @@ Each deferred explore step SHALL be fetched only after the complete sentence or 
 
 ### Requirement: Preserve startup and deferred byte figures
 
-The startup delivery SHALL total 31,410 bytes, consisting of the 6,891-byte nucleus `sai/commands/explore/instructions.md` and the 24,519-byte `steps/common.md`; the remaining 235,494 bytes of `sai/commands/explore/steps/` SHALL remain deferred.
+The startup delivery SHALL total 42,407 bytes, consisting of the 14,188-byte nucleus `sai/commands/explore/instructions.md` and the 28,219-byte `steps/common.md`; the remaining 217,277 bytes of `sai/commands/explore/steps/` SHALL remain deferred.
 
 #### Scenario: byte figures match the implemented split
 
 - **WHEN** the split instruction files are measured
-- **THEN** startup delivery measures 31,410 bytes and deferred delivery measures 235,494 bytes
-
-### Requirement: Update harness renderer references with harness-specific carriers
-
-The source instruction structure SHALL remain harness-neutral. The Claude Code and opencode idea-list renderers SHALL each reference the split instruction surfaces while preserving their respective harness-specific machine-readable panel carriers.
-
-#### Scenario: both renderers reference the split surfaces
-
-- **WHEN** the Claude Code and opencode idea-list renderers are inspected
-- **THEN** each renderer references the split surfaces and retains its own machine-readable carrier without asserting identical Phase A and Phase B ownership behavior
+- **THEN** startup delivery measures 42,407 bytes and deferred delivery measures 217,277 bytes
 
 ### Requirement: Boot keeps minimal guard with deferred exception detail
 
-The explore boot in `sai/commands/explore/instructions.md` SHALL keep only the minimal resident guard and pointer lines for B1-partial, B5, B6, B7, and B8, and SHALL defer full exception and pipeline detail to `steps/pipeline-plan-unattended.md`, `steps/pipeline-direct-build.md`, and the owning step files with no restatement in boot.
+The explore boot in `sai/commands/explore/instructions.md` SHALL keep only the minimal resident guard and pointer lines for B1-partial, B5, and B8, and SHALL defer full exception and pipeline detail to `steps/pipeline-plan-unattended.md`, `steps/pipeline-direct-build.md`, and the owning step files with no restatement in boot.
 
 #### Scenario: Boot loads without pipeline detail
 
@@ -96,7 +87,7 @@ The explore instruction SHALL state that the command MUST NOT create, modify, or
 - **THEN** Explore invokes the existing scoped `to-backlog` workflow without treating acceptance as its publication confirmation
 
 ### Requirement: Generalize boot preload to instruction pack plus stage machine with generic follow loading
-The explore boot SHALL preload only the explore instruction pack and sai/policies/stage-machine.md and SHALL load every other step file only when a returned next.follow names that exact file.
+The explore boot SHALL preload only the explore instruction pack and sai/policies/stage-machine.md and SHALL load every other step file only when a returned next.follow names that exact file, except a step file the card fetches through a marked conditional directive at its trigger point, as `sai/commands/explore/body.md` fetches `sai/commands/explore/steps/explorer-dispatch.md` before the first pre-crystallization budget-explorer dispatch.
 
 #### Scenario: deferred step loads only on follow pointer
 - **WHEN** an emit returns a next.follow naming a step file not in the boot pack
@@ -111,12 +102,12 @@ The explore instruction SHALL NOT fetch the review-loop step at boot and SHALL t
 
 ### Requirement: Deliver optional preparation and route selection together through next follow
 
-Both optional pre-route questions and the existing native implementation route picker SHALL reside in `sai/commands/explore/steps/route-selector.md` and SHALL be delivered together when the existing state-machine `next.follow` names that file. Explore SHALL NOT preload those questions or either optional workflow skill at startup. It SHALL load each skill only after Yes or a clear free-text request for its action. Loaded sibling instructions and orientation guidance SHALL defer to the authoritative shared crystallization close and selector completion gate rather than requiring an immediate same-turn route picker. Claude Code and opencode SHALL follow the same delivery and ordering contract.
+The backlog question, the conditional assignment question, and the existing native route picker SHALL reside in `sai/commands/explore/steps/route-selector.md` and SHALL be delivered together when the existing state-machine `next.follow` names that file. Explore SHALL NOT preload those questions or either optional workflow skill at startup. It SHALL load each skill only after an affirmative answer or a clear free-text request for its action. Loaded sibling instructions and orientation guidance SHALL defer to the authoritative shared crystallization close and selector completion gate rather than requiring an immediate same-turn route picker. Claude Code and opencode SHALL follow the same delivery and ordering contract.
 
 #### Scenario: Successful inventory recording delivers the complete sequence
 
 - **WHEN** a successful inventory emit with no active slice returns `next.follow: sai/commands/explore/steps/route-selector.md`
-- **THEN** the loaded file supplies the backlog question, branch question, and native route picker together in that order, with picker presentation waiting for optional action completion
+- **THEN** the loaded file supplies the backlog question, the assignment question, and the native route picker together in the shared batch, with picker presentation waiting for the batch's answers
 
 #### Scenario: Explore starts before crystallization
 

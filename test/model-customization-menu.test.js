@@ -43,11 +43,11 @@ const OPENCODE_AGENTS = [
   'sai-5-security-worker',
   'sai-6-performance-worker',
   'sai-7-accessibility-worker',
-  'sai-adversarial-expert-review-worker',
   'sai-archive-worker',
   'sai-backfill-worker',
   'sai-commit-worker',
   'sai-direct-build-worker',
+  'sai-expert-worker',
   'sai-merge-worker',
 ];
 
@@ -64,11 +64,11 @@ const CLAUDE_AGENTS = [
   'sai-5-security-worker',
   'sai-6-performance-worker',
   'sai-7-accessibility-worker',
-  'sai-adversarial-expert-review-worker',
   'sai-archive-worker',
   'sai-backfill-worker',
   'sai-commit-worker',
   'sai-direct-build-worker',
+  'sai-expert-worker',
   'sai-merge-worker',
 ];
 const OPENCODE_WORKERS = OPENCODE_AGENTS.filter(name => name.startsWith('sai-'));
@@ -82,19 +82,13 @@ const SKILL_LAUNCHER_COMMANDS = ['sai-cache-warmer', 'sai-context-cache-ttl-benc
 // Kept alphabetical so a bare-name checklist assertion is order-independent of
 // any flow-side sorting.
 const COMMANDS = [
-  'sai-1-spec',
-  'sai-2-design',
-  'sai-3-implement',
-  'sai-4-review',
-  'sai-5-security',
-  'sai-6-performance',
-  'sai-7-accessibility',
   'sai-archive',
   'sai-backfill',
   'sai-build',
   'sai-commit',
   'sai-deep-review',
   'sai-explore',
+  'sai-plan',
   'sai-retire-docs',
   'sai-status',
   'sai-worktree',
@@ -111,12 +105,12 @@ const SCRAMBLED_WORKERS = [
 
 const SCRAMBLED_COMMANDS = [
   'sai-status',
-  'sai-1-spec',
+  'sai-plan',
   'sai-backfill',
 ];
 
 const COMBINED_BOTH = [
-  'command:sai-1-spec',
+  'command:sai-plan',
   'worker:sai-1-spec-proposal-worker',
   'command:sai-backfill',
   'worker:budget',
@@ -125,7 +119,7 @@ const COMBINED_BOTH = [
 ];
 
 const COMBINED_BOTH_BARE = [
-  'sai-1-spec',
+  'sai-plan',
   'sai-1-spec-proposal-worker',
   'sai-backfill',
   'budget',
@@ -134,17 +128,10 @@ const COMBINED_BOTH_BARE = [
 ];
 
 // Step 4: command-family names mirrored from the current commands/{harness}
-// basenames. Both harnesses ship the same 18 names. These are current-state
+// basenames. Both harnesses ship the same 15 names. These are current-state
 // fixture assertions, not hardcoded enumerations â€” production derives the
 // names from the manifest's commands-class projections.
 const OPENCODE_COMMANDS = [
-  'sai-1-spec',
-  'sai-2-design',
-  'sai-3-implement',
-  'sai-4-review',
-  'sai-5-security',
-  'sai-6-performance',
-  'sai-7-accessibility',
   'sai-archive',
   'sai-backfill',
   'sai-build',
@@ -168,23 +155,17 @@ const OPENCODE_COMMANDS = [
 const COMBINED_BOTH_FULL = [
   'command:sai-explore',
   'worker:sai-direct-build-worker',
-  'command:sai-1-spec',
+  'command:sai-plan',
   'worker:sai-1-spec-proposal-worker',
-  'command:sai-2-design',
   'worker:sai-2-design-worker',
   'worker:sai-2-red-worker',
   'command:sai-build',
-  'command:sai-3-implement',
   'worker:sai-3-red-worker',
   'worker:sai-3-green-worker',
-  'command:sai-4-review',
   'worker:sai-4-review-worker',
   'command:sai-deep-review',
-  'command:sai-5-security',
   'worker:sai-5-security-worker',
-  'command:sai-6-performance',
   'worker:sai-6-performance-worker',
-  'command:sai-7-accessibility',
   'worker:sai-7-accessibility-worker',
   'command:sai-backfill',
   'worker:sai-backfill-worker',
@@ -195,7 +176,7 @@ const COMBINED_BOTH_FULL = [
   'worker:budget-executor',
   'worker:budget-explorer',
   'worker:budget-subagent',
-  'worker:sai-adversarial-expert-review-worker',
+  'worker:sai-expert-worker',
   'worker:sai-merge-worker',
   'utility:sai-retire-docs',
   'utility:sai-status',
@@ -882,14 +863,9 @@ test('checklist receives the full enumerated target list of the chosen harness a
     { scope: 'Orchestrators', items: MODEL_COMMANDS.map(name => `command:${name}`).sort() },
     {
       scope: 'All',
-      items: [
-        ...COMBINED_BOTH_FULL.slice(0, 7), '',
-        ...COMBINED_BOTH_FULL.slice(7, 13), '',
-        ...COMBINED_BOTH_FULL.slice(13, 20), '',
-        ...COMBINED_BOTH_FULL.slice(20, 31), '',
-        ...COMBINED_BOTH_FULL.slice(31),
-      ],
+      items: COMBINED_BOTH_FULL,
       defaults: COMBINED_BOTH_FULL,
+      separators: true,
     },
   ];
   for (const item of cases) {
@@ -910,8 +886,15 @@ test('checklist receives the full enumerated target list of the chosen harness a
       });
       assert.equal(checklistCalls.length, 1,
         `the checklist should be invoked exactly once for the ${item.scope} scope`);
-      assert.deepEqual(checklistCalls[0][0], item.items,
-        `the checklist items should be the full enumerated ${item.scope} target list`);
+      if (item.separators) {
+        assert.deepEqual(checklistCalls[0][0].filter(entry => entry !== ''), item.items,
+          `the checklist items should be the full enumerated ${item.scope} target list`);
+        assert.ok(checklistCalls[0][0].includes(''),
+          `the ${item.scope} checklist should keep its blank group separators`);
+      } else {
+        assert.deepEqual(checklistCalls[0][0], item.items,
+          `the checklist items should be the full enumerated ${item.scope} target list`);
+      }
       assert.deepEqual(checklistCalls[0][1], item.defaults ?? item.items,
         `every selectable target of the ${item.scope} scope should be pre-selected by default, ignoring blank separators`);
       assert.equal(result.status, 'skipped');
@@ -1121,7 +1104,7 @@ test('scope All presents phased orchestrator blocks with semantic worker pairs i
 test('the implement and review workers follow their commands in All and stay alphabetical in Workers for both harnesses', async () => {
   for (const [harness, factoryName] of [['OpenCode', 'createOpencodeAdapter'], ['Claude Code', 'createClaudeAdapter']]) {
     const workers = ['sai-5-security-worker', 'sai-4-review-worker', 'sai-3-green-worker', 'sai-3-red-worker'];
-    const commands = ['sai-5-security', 'sai-4-review', 'sai-3-implement'];
+    const commands = ['sai-deep-review', 'sai-build'];
     const ops = { select: [], create: [] };
     const restore = patchFactory(factoryName, () => makeFakeAdapter(workers, ops, { model: 'opencode-go/test-model' }, commands));
     try {
@@ -1135,15 +1118,14 @@ test('the implement and review workers follow their commands in All and stay alp
       });
       assert.equal(result.reason, 'cancelled');
       assert.deepEqual(checklistCalls[0][1], [
-        'command:sai-3-implement',
+        'command:sai-build',
         'worker:sai-3-red-worker',
         'worker:sai-3-green-worker',
-        'command:sai-4-review',
         'worker:sai-4-review-worker',
-        'command:sai-5-security',
+        'command:sai-deep-review',
         'worker:sai-5-security-worker',
       ],
-        `${harness}: All shows the RED and GREEN workers after sai-3-implement and the review worker after sai-4-review`);
+        `${harness}: All shows the RED, GREEN, and review workers after sai-build and the security worker after sai-deep-review`);
     } finally {
       restore();
     }
@@ -1175,7 +1157,7 @@ test('the implement and review workers follow their commands in All and stay alp
       const present = missing === 'sai-3-red-worker' ? 'sai-3-green-worker' : 'sai-3-red-worker';
       const ops = { select: [], create: [] };
       const restore = patchFactory(factoryName, () => makeFakeAdapter(
-        [present], ops, { model: 'opencode-go/test-model' }, ['sai-3-implement', 'sai-5-security']));
+        [present], ops, { model: 'opencode-go/test-model' }, ['sai-build', 'sai-deep-review']));
       try {
         const answers = ['Model customization', 'Customize models', harness, 'All', 'Exit'];
         const checklistCalls = [];
@@ -1185,7 +1167,7 @@ test('the implement and review workers follow their commands in All and stay alp
           promptChoice: async () => answers.shift() ?? '<model>',
           promptChecklist: recordChecklist(checklistCalls),
         });
-        assert.deepEqual(checklistCalls[0][1], ['command:sai-3-implement', `worker:${present}`, 'command:sai-5-security'],
+        assert.deepEqual(checklistCalls[0][1], ['command:sai-build', `worker:${present}`, 'command:sai-deep-review'],
           `${harness}: missing ${missing} shows only available workers without empty or duplicate rows`);
       } finally {
         restore();
@@ -2941,6 +2923,13 @@ function writeGlobalCommand(fixture, harness, command, contents) {
   fs.writeFileSync(path.join(root, `${command}.md`), contents);
 }
 
+// A Claude Code command is patched in its project wrapper, which `setup` creates; the user-global root holds none.
+function seedProjectWrapper(fixture, command, contents) {
+  const dir = path.join(fixture.projectPath, '.claude', 'commands');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${command}.md`), contents);
+}
+
 function claudeAgentSource(agent = PERSIST_CLAUDE_AGENT) {
   return [
     '---',
@@ -3779,13 +3768,13 @@ test('customization inventory is matrix-derived: exactly fifteen worker agents p
     'sai-5-security-worker',
     'sai-6-performance-worker',
     'sai-7-accessibility-worker',
-    'sai-adversarial-expert-review-worker',
     'sai-archive-worker',
     'sai-backfill-worker',
     'sai-commit-worker',
     'sai-direct-build-worker',
+    'sai-expert-worker',
     'sai-merge-worker',
-  ];
+    ];
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = {
       commands: path.join(REPO_ROOT, '.tmp', 'collapse-sai-worker-matrix', `customization-inventory-${harness}`, 'commands'),
@@ -3840,6 +3829,7 @@ test('claude command createLocalOverride persists the selected model and effort 
   const fixture = makePersistenceFixture();
   try {
     writeGlobalCommand(fixture, 'claude', PERSIST_CLAUDE_COMMAND, claudeCommandSource());
+    seedProjectWrapper(fixture, PERSIST_CLAUDE_COMMAND, claudeCommandSource());
     const adapter = createClaudeAdapter({
       repoRoot: fixture.packageRoot,
       projectPath: fixture.projectPath,
@@ -3906,6 +3896,7 @@ test('a command frontmatter lacking tunable keys gains the selected model and ef
     try {
       const command = harness === 'claude' ? PERSIST_CLAUDE_COMMAND : PERSIST_OPENCODE_COMMAND;
       writeGlobalCommand(fixture, harness, command, descriptionOnlyCommandSource(command));
+      if (harness === 'claude') seedProjectWrapper(fixture, command, descriptionOnlyCommandSource(command));
       const createAdapter = harness === 'claude' ? createClaudeAdapter : createOpencodeAdapter;
       const adapter = createAdapter({
         repoRoot: fixture.packageRoot,
@@ -4007,6 +3998,7 @@ test('a command declaring a model outside the settings catalog is retuned to the
       '',
     ].join('\n');
     writeGlobalCommand(fixture, 'claude', PERSIST_CLAUDE_COMMAND, source);
+    seedProjectWrapper(fixture, PERSIST_CLAUDE_COMMAND, source);
     const adapter = createClaudeAdapter({
       repoRoot: fixture.packageRoot,
       projectPath: fixture.projectPath,
@@ -4115,6 +4107,7 @@ test('command patch sources resolve through the injected global command roots an
       const command = harness === 'claude' ? PERSIST_CLAUDE_COMMAND : PERSIST_OPENCODE_COMMAND;
       const source = harness === 'claude' ? claudeCommandSource() : opencodeCommandSource();
       writeGlobalCommand(fixture, harness, command, source);
+      if (harness === 'claude') seedProjectWrapper(fixture, command, source);
       const globalCommandRoot = harness === 'claude' ? fixture.claudeGlobalCommandRoot : fixture.opencodeGlobalCommandRoot;
       const globalAgentRoot = harness === 'claude' ? fixture.claudeGlobalRoot : fixture.opencodeGlobalRoot;
       const commandRootBefore = snapshotTree(globalCommandRoot);
@@ -4171,8 +4164,11 @@ test('flow: command targets with no source or invalid frontmatter are reported i
     for (const command of [missing, invalid, valid]) {
       fs.writeFileSync(path.join(commandSourceDir, `${command}.md`), '');
     }
-    writeGlobalCommand(fixture, 'claude', valid, claudeCommandSource(valid));
-    writeGlobalCommand(fixture, 'claude', invalid, 'no frontmatter block here\njust a body\n');
+    // A Claude Code command is patched only where its project wrapper exists: setup creates it.
+    const projectCommands = path.join(fixture.projectPath, '.claude', 'commands');
+    fs.mkdirSync(projectCommands, { recursive: true });
+    fs.writeFileSync(path.join(projectCommands, `${valid}.md`), claudeCommandSource(valid));
+    fs.writeFileSync(path.join(projectCommands, `${invalid}.md`), 'no frontmatter block here\njust a body\n');
     const answers = ['Model customization', 'Customize models', 'Claude Code', 'Orchestrators'];
     const result = await runPostSetupMenu({
       projectPath: fixture.projectPath,
@@ -4193,8 +4189,8 @@ test('flow: command targets with no source or invalid frontmatter are reported i
     const commandsDir = path.join(fixture.projectPath, '.claude', 'commands');
     assert.equal(fs.existsSync(path.join(commandsDir, `${missing}.md`)), false,
       'the skipped command writes no destination');
-    assert.equal(fs.existsSync(path.join(commandsDir, `${invalid}.md`)), false,
-      'the invalid-frontmatter command writes no destination');
+    assert.equal(fs.readFileSync(path.join(commandsDir, `${invalid}.md`), 'utf8'), 'no frontmatter block here\njust a body\n',
+      'the invalid-frontmatter command is left unchanged');
     assert.equal(fs.existsSync(path.join(commandsDir, `${valid}.md`)), true,
       'the remaining valid command is still persisted after the skipped and failed targets');
     assert.match(
@@ -4813,6 +4809,6 @@ test('guided warming pairs are grouped per harness and list each installed (prov
 });
 
 test('the main menu lists the topics in order and the Model customization submenu keeps its four actions', () => {
-  assert.deepEqual(modelCustomization.mainMenuOptions('Telemetry: off'), ['Model customization', 'Language settings', 'Backlog and PR settings', 'Expert review', 'Telemetry: off', 'Cache warming', 'Exit']);
+  assert.deepEqual(modelCustomization.mainMenuOptions('Telemetry: off'), ['Model customization', 'Language settings', 'Backlog and PR settings', 'Expert agent', 'Telemetry: off', 'Cache warming', 'Exit']);
   assert.deepEqual([...modelCustomization.MODEL_MENU_OPTIONS], ['Customize models', 'Reset to default models', 'Save preset', 'Load preset']);
 });

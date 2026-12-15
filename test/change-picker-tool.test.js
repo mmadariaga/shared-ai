@@ -14,7 +14,7 @@ const TOOL = path.join(REPO_ROOT, 'sai', 'tools', 'change-picker.js');
 const CHANGE_POLICY = path.join(REPO_ROOT, 'sai', 'policies', 'change-picker.md');
 const STATUS_POLICY = path.join(REPO_ROOT, 'sai', 'policies', 'status-picker.md');
 
-const STOP_LITERAL = 'No active changes found. Run `/sai-1-spec` to create one.';
+const STOP_LITERAL = 'No active changes found. Run `/sai-explore` to create one.';
 const CONFIRM_QUESTION = "Use change '{name}'?";
 const SELECT_QUESTION = 'Which change? Enter a number (1-{N}).';
 const BULK_QUESTION = 'See all, or which change? Enter a number (1-{N+1}).';

@@ -3,6 +3,9 @@
   Fetch `@sai/policies/verified-precondition-handback.md`
   Fetch `@sai/policies/public-chat.md` and follow it exactly.
   First step: Fetch `@sai/policies/tool-access.md` and check the wrapper's required capability profile.
+
+  **Chat language.** Resolve `project-settings.js` per `@sai/policies/tool-resolution.md` § `sai/tools/*.js` copies as `<project-settings-path>`. Before the first explanatory message or worker dispatch, run `node <project-settings-path> get explore.chatPublicLanguage --json --cwd <project-root>` once, unless the session already holds a resolved chat language for this invocation (`public-chat.md` § Chat language applies).
+
   When a run stops on an error or an unexpected condition, Fetch? `@sai/policies/obstacle-escalation.md` and close the stop with its § Escalate to the user.
 
   ## Load instructions (in order)

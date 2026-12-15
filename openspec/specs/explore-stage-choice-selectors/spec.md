@@ -100,14 +100,14 @@ The later selector SHALL offer, in this order, a choice equivalent to `Ir al sig
 
 ### Requirement: Material idea changes reset selector progression and agreed lists
 
-When the explored idea materially changes into a new stable idea, `sai-explore` SHALL reset the selector and staged-progression state to `Explore change`, discard the previously agreed edge-case and implementation-detail lists, clear any pending selector response, and begin a new active-uncrystallized lifecycle. The reset SHALL re-render the stage state according to the existing stage-panel contract and SHALL not start an edge-case review, show a later selector, or advance the new idea without explicit user intent.
+When the explored idea materially changes into a new stable idea, `sai-explore` SHALL reset the selector and staged-progression state to `Explore change`, discard the previously agreed edge-case and implementation-detail lists, clear any pending selector response, and begin a new active-uncrystallized lifecycle. The reset SHALL record the new stage state in `explore-idea@1` and render no panel entry, and SHALL not start an edge-case review, show a later selector, or advance the new idea without explicit user intent.
 
 #### Scenario: material change clears prior selector state
 
 - **WHEN** the current idea materially changes into a new stable idea after a selector was shown or a list was agreed
 - **THEN** progression resets to `Explore change`
 - **AND** prior selector state and both agreed lists are discarded
-- **AND** the stage TODO shows only the new idea's progression state
+- **AND** the stage state in `explore-idea@1` holds only the new idea's progression
 
 #### Scenario: reset does not auto-run review
 

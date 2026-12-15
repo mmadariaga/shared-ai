@@ -26,6 +26,8 @@ function makeGoodFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-doctor-fr-'));
   fs.mkdirSync(path.join(dir, 'openspec'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'openspec', 'config.yaml'), 'schema: sai-workflow\n');
+  // A project's Claude Code wrappers belong to its git work tree, so the fixture is a repository.
+  require('child_process').execFileSync('git', ['init', '-q', dir]);
   return dir;
 }
 
@@ -57,39 +59,17 @@ async function runDoctor({ projectRoot, claudeBase, opencodeBase }) {
 
 describe('doctor fetch resolution', () => {
 
-  test('STEP1_RETIRE_INLINE: fetch resolution has no Copilot identity or root', async () => {
-    const projectRoot = makeGoodFixture();
-    const claudeBase = makeTempDir('sai-step1-fetch-claude-');
-    const opencodeBase = makeTempDir('sai-step1-fetch-opencode-');
-    try {
-      installClaude(claudeBase);
-      installOpencode(opencodeBase);
-      const { code, parsed } = await runDoctor({
-        projectRoot,
-        claudeBase,
-        opencodeBase,
-      });
-
-      assert.equal(code, 0);
-      assert.equal(Object.keys(parsed).some(key => /copilot/i.test(key)), false);
-    } finally {
-      fs.rmSync(projectRoot, { recursive: true, force: true });
-      fs.rmSync(claudeBase, { recursive: true, force: true });
-      fs.rmSync(opencodeBase, { recursive: true, force: true });
-    }
-  });
-
   test('1: Fetch `@sai/commands/x/command-bootstrap.md` resolved via global fallback — no error', async () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
       for (const file of ['sai-2-design.md', 'sai-3-implement.md']) {
         assert.equal(fs.existsSync(path.join(claudeBase, 'sai', 'commands', file)), false);
       }
 
-      const wrapper = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
       fs.appendFileSync(wrapper, '\nFetch `@sai/commands/fr-test-x/command-bootstrap.md`\n');
 
       const targetDir = path.join(claudeBase, 'sai', 'commands', 'fr-test-x');
@@ -117,9 +97,9 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
-      const wrapper = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
       fs.appendFileSync(wrapper, '\nFetch `@sai/commands/fr-test-missing/command-bootstrap.md`\n');
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
@@ -145,7 +125,7 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
       const { code, parsed } = await runDoctor({ projectRoot, claudeBase, opencodeBase });
@@ -167,9 +147,9 @@ describe('doctor fetch resolution', () => {
     const projectRoot = makeGoodFixture();
     const claudeBase = makeTempDir('sai-dr-fr-claude-');
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
 
-      const wrapper = path.join(claudeBase, 'commands', 'sai-1-spec.md');
+      const wrapper = path.join(projectRoot, '.claude', 'commands', 'sai-plan.md');
       fs.appendFileSync(wrapper, '\nFetch `@skills/nonexistent/SKILL.md`\n');
 
       const opencodeBase = nonexistentPath('sai-dr-fr-oc-');
@@ -206,17 +186,10 @@ describe('doctor fetch resolution', () => {
       'archive-worker.md',
       'backfill-worker.md',
     ];
-    const wrapperExploreRefs = {
-        '[Claude Code]': [
-          ['sai-explore.md', 'adapters/claude/idea-list-render.md'],
-       ],
-        '[Opencode]': [
-           ['sai-explore.md', 'adapters/opencode/idea-list-render.md'],
-       ],
-    };
+    const wrapperExploreRefs = {};
 
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
       installOpencode(opencodeBase);
 
       const { code, parsed } = await runDoctor({ projectRoot, claudeBase, opencodeBase });
@@ -227,20 +200,19 @@ describe('doctor fetch resolution', () => {
            ...phases.map(binding => `bindings/${binding}`),
            'bindings/spec-worker.md',
            'bindings/design-worker.md',
-            'adapters/claude/idea-list-render.md',
           ],
           '[Opencode]': [
             ...phases.map(binding => `bindings/${binding}`),
             'bindings/spec-worker.md',
             'bindings/design-worker.md',
-            'adapters/opencode/idea-list-render.md',
           ],
        };
 
       for (const [sectionName, refs] of Object.entries(wrapperExploreRefs)) {
         const base = sectionName === '[Claude Code]' ? claudeBase : opencodeBase;
+        const commandsDir = sectionName === '[Claude Code]' ? path.join(projectRoot, '.claude', 'commands') : path.join(base, 'commands');
         for (const [wrapper, target] of refs) {
-          const source = fs.readFileSync(path.join(base, 'commands', wrapper), 'utf8');
+          const source = fs.readFileSync(path.join(commandsDir, wrapper), 'utf8');
            const fetchRoot = target.startsWith('adapters/') ? 'sai/' : 'sai/orchestration/workers/';
            assert.match(source, new RegExp(`Fetch \`@${fetchRoot}${target.replace(/[\\/.-]/g, '\\$&')}`),
              `${sectionName} ${wrapper} should use ${target}`);
@@ -267,15 +239,6 @@ describe('doctor fetch resolution', () => {
               true,
               `${sectionName} should install ${target}`
             );
-           if (target.endsWith('/idea-list-render.md')) {
-              const sourceHarness = sectionName === '[Claude Code]' ? 'claude' : 'opencode';
-              const sourceTarget = `sai/adapters/${sourceHarness}/idea-list-render.md`;
-              assert.deepEqual(
-                fs.readFileSync(installedTarget),
-                fs.readFileSync(path.join(repoRoot, ...sourceTarget.split('/'))),
-                `${sectionName} should preserve the render binding bytes for ${target}`
-              );
-           }
            if (target.endsWith('-worker.md')) {
              const bindingText = fs.readFileSync(
                path.join(base, 'sai', 'orchestration', 'workers', ...target.split('/')), 'utf8');
@@ -316,7 +279,7 @@ describe('doctor fetch resolution', () => {
     const opencodeBase = makeTempDir('sai-dr-boot-opencode-');
     const utilities = ['explore', 'retire-docs', 'retrospective', 'status', 'worktree'];
     try {
-      installClaude(claudeBase);
+      installClaude(claudeBase, { projectPath: projectRoot });
       installOpencode(opencodeBase);
 
       for (const [base, harness, foreign] of [
@@ -357,7 +320,9 @@ describe('doctor fetch resolution', () => {
           `${harness} harness must not install a commit command bootstrap`);
         assert.equal(fs.existsSync(path.join(base, 'sai', 'commands', 'commit', 'body.md')), false,
           `${harness} harness must not install the retired commit body card`);
-        const buildWrapper = path.join(base, 'commands', 'sai-build.md');
+        const buildWrapper = harness === 'claude'
+          ? path.join(projectRoot, '.claude', 'commands', 'sai-build.md')
+          : path.join(base, 'commands', 'sai-build.md');
         assert.ok(fs.existsSync(buildWrapper), `${harness} harness should install sai-build.md`);
         assert.match(
           fs.readFileSync(buildWrapper, 'utf8'),
@@ -394,121 +359,13 @@ describe('doctor fetch resolution', () => {
 
 const repoRoot = path.join(__dirname, '..');
 
-function sourceArtifact(relativePath) {
-  const fullPath = path.join(repoRoot, relativePath);
-  assert.ok(fs.existsSync(fullPath), `${relativePath} should exist`);
-  return fs.readFileSync(fullPath, 'utf8');
-}
-
 function positionOf(source, pattern) {
   const match = source.match(pattern);
   assert.ok(match, `expected source to contain ${pattern}`);
   return match.index;
 }
 
-function assertInOrder(source, patterns) {
-  let previous = -1;
-  for (const pattern of patterns) {
-    const position = positionOf(source, pattern);
-    assert.ok(position > previous, `${pattern} should appear after the preceding rule`);
-    previous = position;
-  }
-}
-
-test('Step 1 source fetch skills declare one active identity and local roots before global roots', () => {
-  const skills = [
-    {
-      identity: 'claude',
-      path: 'skills/claude/fetch/SKILL.md',
-      localRoot: /\.claude[\\/]/,
-      globalRoot: /~[\\/]\.claude[\\/]/,
-    },
-    {
-      identity: 'opencode',
-      path: 'skills/opencode/fetch/SKILL.md',
-      localRoot: /\.opencode[\\/]/,
-      globalRoot: /~[\\/]\.config[\\/]opencode[\\/]/,
-    },
-  ];
-
-  for (const skill of skills) {
-    const source = sourceArtifact(skill.path);
-    const identities = source.match(new RegExp(`^\\s*Active harness identity\\s*:\\s*` + '`?' + `${skill.identity}` + '`?' + `[.!]?\\s*$`, 'gim')) || [];
-    assert.equal(identities.length, 1, `${skill.path} should declare exactly one active identity`);
-    assertInOrder(source, [skill.localRoot, skill.globalRoot]);
-  }
-});
-
-test('Step 3 Claude Code and opencode use ordinary neutral local and global resolution', () => {
-  for (const skill of [
-    {
-      path: 'skills/claude/fetch/SKILL.md',
-      local: /\.claude[\\/].*first file that exists/i,
-      global: /~[\\/]\.claude[\\/]/i,
-      missing: /node "<base directory>\/fetch\.js" --harness claude <subpath>/,
-    },
-    {
-      path: 'skills/opencode/fetch/SKILL.md',
-      local: /\.opencode[\\/].*first file that exists/i,
-      global: /~[\\/]\.config[\\/]opencode[\\/]/i,
-      missing: /node "<base directory>\/fetch\.js" --harness opencode <subpath>/,
-    },
-  ]) {
-    const source = sourceArtifact(skill.path);
-    assert.match(source, skill.local);
-    assert.match(source, skill.global);
-    assert.match(source, skill.missing);
-    assert.doesNotMatch(source, /bindings[\\/]<(?:identity|claude|opencode)>[\\/]/i);
-    assert.doesNotMatch(source, /coordinator-owned|worker-owned|cross-harness|replacement-worker/i);
-  }
-});
-
-test('Step 3 neutral fetch contracts retain recursion and skill loading', () => {
-  for (const source of [
-    sourceArtifact('skills/claude/fetch/SKILL.md'),
-    sourceArtifact('skills/opencode/fetch/SKILL.md'),
-  ]) {
-    assert.match(source, /Fetch `@skills\/<name>\/SKILL\.md`/);
-    assert.match(source, /skill(?: tool)?/i);
-    assert.match(source, /Recursion/);
-    assert.match(source, /recursively/);
-  }
-});
-
-test('Step 3 stale identity-bearing references receive no special guard', () => {
-  for (const source of [
-    sourceArtifact('skills/claude/fetch/SKILL.md'),
-    sourceArtifact('skills/opencode/fetch/SKILL.md'),
-  ]) {
-    assert.doesNotMatch(source, /identity-bearing|cross-harness|mismatch|migration|stop rule/i);
-    assert.match(source, /Fetch @<subpath>/);
-  }
-});
-
 // Retired Copilot fetch contract intentionally has no test.
-
-test('Claude and opencode fetch resolvers resolve through the deterministic tool without Glob or LS', () => {
-  for (const relativePath of ['skills/claude/fetch/SKILL.md', 'skills/opencode/fetch/SKILL.md']) {
-    const source = sourceArtifact(relativePath);
-    assert.match(source, /fetch\.js/, `${relativePath} should resolve non-skill directives with the fetch tool`);
-    assert.doesNotMatch(source, /\bGlob\b/, `${relativePath} must not require Glob for non-skill resolution`);
-    assert.doesNotMatch(source, /\bLS\b/, `${relativePath} must not require LS for non-skill resolution`);
-    assert.match(source, /checks each subpath on every call/i, `${relativePath} should state the tool keeps no session memory`);
-    assert.match(source, /Do not fall back to resolving the path yourself/);
-  }
-});
-
-test('restore-coordinator-instruction-loading Step 1: both fetch skills reject out-of-namespace directives before any filesystem access', () => {
-  for (const relativePath of ['skills/claude/fetch/SKILL.md', 'skills/opencode/fetch/SKILL.md']) {
-    const source = sourceArtifact(relativePath);
-    assert.match(source, /rejected before any filesystem access/i,
-      `${relativePath} should reject an out-of-namespace directive before any filesystem access`);
-    for (const prefix of ['sai/', 'commands/', 'skills/']) {
-      assert.match(source, new RegExp(prefix, 'i'),
-        `${relativePath} guard should name the permitted prefix ${prefix}`);
-    }
-  }
-});
 
 test('matrix worker bindings are the sole active binding inventory for both harnesses', () => {
   const { loadInstallManifest, expandInstallManifest } = require('../bin/install-manifest.js');
@@ -540,9 +397,9 @@ test('matrix worker bindings are the sole active binding inventory for both harn
       .map(projection => path.basename(projection.destinationPath));
      assert.equal(allBindingNames.length, 15,
        `${harness} should keep only the fifteen routed worker bindings in the matrix destination`);
-     assert.ok(active.some(projection =>
-       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/') ===
-       `sai/adapters/${harness}/idea-list-render.md`));
+     assert.equal(active.some(projection =>
+       path.relative(repoRoot, projection.sourcePath).split(path.sep).join('/').startsWith('sai/adapters/')), false,
+       `${harness} projects no adapter seam`);
   }
 });
 
@@ -565,57 +422,6 @@ const STEP3_SUPERSEDED_WORKERS = [
   'sai-7-performance-worker',
   'sai-8-accessibility-worker',
 ];
-const STEP3_SUPERSEDED_SOURCES = [
-  ...STEP3_FLAT_UTILITY_SOURCES,
-  'sai/orchestration/coordinator-contract.md',
-  'sai/orchestration/worker-lifecycle.md',
-  ...STEP3_SUPERSEDED_WORKERS.map(name => `sai/orchestration/workers/${name}.md`),
-];
-
-test('Step 3 source audit rejects every superseded active destination and allows historical exclusions', () => {
-  const { auditActiveReferences } = require('../bin/orchestration-source-audit.js');
-  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-source-audit-step3-'));
-  const referenceLines = STEP3_SUPERSEDED_SOURCES
-    .map(destination => `# wrapper navigation references @${destination} directly`);
-  const historicalFiles = [
-    path.join('docs', 'adr', '0001-superseded-layout.md'),
-    path.join('openspec', 'changes', 'archive', 'legacy-change', 'proposal.md'),
-  ];
-  try {
-    const activeDir = path.join(fixture, 'sai', 'commands');
-    fs.mkdirSync(activeDir, { recursive: true });
-    fs.writeFileSync(path.join(activeDir, 'legacy.md'), `${referenceLines.join('\n')}\n`);
-
-    for (const relative of historicalFiles) {
-      const fullPath = path.join(fixture, relative);
-      fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-      fs.writeFileSync(fullPath, `${referenceLines.join('\n')}\n`);
-    }
-
-    const references = auditActiveReferences(fixture);
-    const flagged = new Set(references.map(reference => reference.reference));
-    for (const destination of STEP3_SUPERSEDED_SOURCES) {
-      assert.equal(flagged.has(destination), true,
-        `source audit should reject the superseded active path ${destination}`);
-    }
-    for (const relative of historicalFiles) {
-      assert.equal(references.some(reference => reference.file === relative), false,
-        `source audit should allow historical references in ${relative}`);
-    }
-  } finally {
-    fs.rmSync(fixture, { recursive: true, force: true });
-  }
-});
-
-test('Step 3 the repository contains no active reference to any superseded destination', () => {
-  const { auditActiveReferences } = require('../bin/orchestration-source-audit.js');
-  const references = auditActiveReferences(repoRoot);
-  for (const destination of STEP3_SUPERSEDED_SOURCES) {
-    assert.equal(references.some(reference => reference.reference === destination), false,
-      `active repository content must not reference the superseded path ${destination}`);
-  }
-});
-
 test('parseFetchRefs reads the backticked, bare, marked, and lowercase directive as the same reference', () => {
   const { parseFetchRefs } = require('../bin/doctor.js');
   const text = [

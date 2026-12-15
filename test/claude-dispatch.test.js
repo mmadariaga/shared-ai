@@ -455,9 +455,9 @@ test('I11 the policy is the single source and the four dispatch sites point to i
   assert.match(route, /- `claude`: dispatch as below\. This branch carries no `notice`\./);
   assert.match(read('sai/policies/worker-lifecycle.md'), /Claude-routed worker[\s\S]*claude-dispatch\.js stop/);
   assert.match(read('sai/policies/cache-warming.md'), /Claude-routed worker \(`@sai\/policies\/claude-dispatch\.md`\) receives no switch/);
-  assert.match(read('sai/policies/worker-report-transport.md'), /A Claude-routed worker[\s\S]*`--harness opencode` this way/);
+  assert.match(read('sai/policies/worker-report-author.md'), /A Claude-routed worker[\s\S]*`--harness opencode` this way/);
   assert.doesNotMatch(read('sai/policies/opencode-dispatch.md'), /the `harness:` key exists only in Claude Code agent files/);
-  assert.match(read('sai/orchestration/workers/bindings/opencode/standalone-worker-template.md'), /Fetch `@sai\/policies\/claude-dispatch\.md`\s+Before every creation of the worker, a replacement included, run the route\s+query of that policy/);
+  assert.match(read('sai/orchestration/workers/bindings/opencode/standalone-worker-template.md'), /fetch tool in path mode and read only § Route[\s\S]*?- `claude`: Fetch\? `@sai\/policies\/claude-dispatch\.md`/);
 });
 
 test('I9 the setup documents the route and its inert model', () => {

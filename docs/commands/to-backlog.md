@@ -58,8 +58,11 @@ is known in context. Sprint changes require an explicit request (including
 the authenticated current user. Other assignees and work-item state changes
 remain outside scope.
 
-Creation inserts GitHub issues into a writable Project, creates GitLab issues
-without board insertion, or asks for the Azure work-item type for this invocation.
+Creation inserts GitHub issues into a writable Project when one is used, creates
+GitHub issues without a Project when none is chosen or available, creates GitLab
+issues without board insertion, or asks for the Azure work-item type for this
+invocation. The GitHub Project is optional; the proposal states when the issue
+will have none.
 You review full content and the exact destination before confirming, editing,
 or cancelling. Azure Boards creates Markdown work items and shows the outgoing
 Markdown; updating an existing HTML work item shows the converted outgoing HTML.

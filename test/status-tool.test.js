@@ -240,7 +240,7 @@ test('E7: tasks.md absent leaves progress empty, present counts checkboxes', () 
   }
 });
 
-test('E8a: Next resolves to /sai-1-spec when specs absent', () => {
+test('E8a: Next resolves to /sai-plan when specs absent', () => {
   const statuses = {
     specs: { present: false },
     design: { present: false },
@@ -257,10 +257,10 @@ test('E8a: Next resolves to /sai-1-spec when specs absent', () => {
   const auditFlags = { review: false, security: false, performance: false, accessibility: false };
 
   const result = derivePanelCells(statuses, yaml, auditFlags, '');
-  assert.equal(result.next, '/sai-1-spec');
+  assert.equal(result.next, '/sai-plan');
 });
 
-test('E8b: Next resolves to /sai-2-design when specs present but not approved', () => {
+test('E8b: Next resolves to /sai-plan when specs present but not approved', () => {
   const statuses = {
     specs: { present: true },
     design: { present: false },
@@ -277,10 +277,10 @@ test('E8b: Next resolves to /sai-2-design when specs present but not approved', 
   const auditFlags = { review: false, security: false, performance: false, accessibility: false };
 
   const result = derivePanelCells(statuses, yaml, auditFlags, '');
-  assert.equal(result.next, '/sai-2-design');
+  assert.equal(result.next, '/sai-plan');
 });
 
-test('E8c: Next resolves to /sai-3-implement when design+tasks present but no task is checked', () => {
+test('E8c: Next resolves to /sai-build when design+tasks present but no task is checked', () => {
   const statuses = {
     specs: { present: true },
     design: { present: true },
@@ -297,10 +297,10 @@ test('E8c: Next resolves to /sai-3-implement when design+tasks present but no ta
   const auditFlags = { review: false, security: false, performance: false, accessibility: false };
 
   const result = derivePanelCells(statuses, yaml, auditFlags, '');
-  assert.equal(result.next, '/sai-3-implement');
+  assert.equal(result.next, '/sai-build');
 });
 
-test('E8d: Next resolves to /sai-3-implement while tasks are unchecked', () => {
+test('E8d: Next resolves to /sai-build while tasks are unchecked', () => {
   const statuses = {
     specs: { present: true },
     design: { present: true },
@@ -317,10 +317,10 @@ test('E8d: Next resolves to /sai-3-implement while tasks are unchecked', () => {
   const auditFlags = { review: false, security: false, performance: false, accessibility: false };
 
   const result = derivePanelCells(statuses, yaml, auditFlags, '1/3');
-  assert.equal(result.next, '/sai-3-implement');
+  assert.equal(result.next, '/sai-build');
 });
 
-test('E8e: Next resolves to /sai-4-review when every task is checked and the review is missing', () => {
+test('E8e: Next resolves to /sai-deep-review when every task is checked and the review is missing', () => {
   const statuses = {
     specs: { present: true },
     design: { present: true },
@@ -337,7 +337,7 @@ test('E8e: Next resolves to /sai-4-review when every task is checked and the rev
   const auditFlags = { review: false, security: false, performance: false, accessibility: false };
 
   const result = derivePanelCells(statuses, yaml, auditFlags, '3/3');
-  assert.equal(result.next, '/sai-4-review');
+  assert.equal(result.next, '/sai-deep-review');
 });
 
 test('E8f: Next resolves to /to-pr when all audits present', () => {
@@ -378,7 +378,7 @@ test('E8g: N/A audits count as satisfied', () => {
 
   const result = derivePanelCells(statuses, yaml, auditFlags, '3/3');
   assert.equal(result.cells.review, 'N/A');
-  assert.equal(result.next, '/sai-7-accessibility');
+  assert.equal(result.next, '/sai-deep-review');
 });
 
 test('E9: bulk mode handles partial failure with degraded row', async () => {

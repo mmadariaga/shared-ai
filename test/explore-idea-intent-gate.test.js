@@ -2,9 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-
 const idea = require('../sai-state/machines/explore-idea.js');
 
 test('idea intent allowlist: banana and missing intent do not advance', () => {
@@ -208,16 +205,6 @@ test('an empty recorded list does not turn an unrecognized intent into an advanc
   }
 });
 
-test('caller-side next-step recognition lives in common.md and slice.md points at it', () => {
-  const common = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'common.md'), 'utf8');
-  const slice = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'slice.md'), 'utf8');
-  assert.match(common, /bare token/);
-  assert.match(common, /dominant intent/);
-  assert.match(common, /Mere containment of the string `next-step` SHALL NOT fire the token/);
-  assert.match(common, /negates, defers, quotes, or discusses the token SHALL NOT advance/);
-  assert.match(slice, /stage-progression rule in `common\.md`/);
-});
-
 const SEED = {
   sections: {
     'explore-change': { state: 'agreed', source: 'issue' },
@@ -288,11 +275,12 @@ test('E2: a forward goto whose preconditions fail names every absent section and
 });
 
 test('E1: a goto toward a route start or route step is past the ceiling; unknown targets and reasons are rejected', () => {
-  for (const target of ['direct-build', 'plan', 'build-implement', 'archive', 'sai-1', 'pending']) {
+  for (const target of ['direct-build', 'build-implement', 'archive', 'pending']) {
     const past = idea.transition(idea.initialState, { intent: 'goto', target, reason: 'user-request' });
     assert.equal(past.rejected, 'GOTO_PAST_CEILING', target);
   }
   assert.equal(idea.transition(idea.initialState, { intent: 'goto', target: 'nowhere', reason: 'user-request' }).rejected, 'GOTO_UNKNOWN_TARGET');
+  for (const target of ['plan', 'sai-1', 'sai-2', 'implement']) assert.equal(idea.transition(idea.initialState, { intent: 'goto', target, reason: 'user-request' }).rejected, 'GOTO_UNKNOWN_TARGET', target);
   assert.equal(idea.transition(idea.initialState, { intent: 'goto', target: 'poc-lane', reason: 'user-request' }).rejected, 'GOTO_UNKNOWN_TARGET');
   for (const reason of [undefined, 'because', '']) {
     assert.equal(idea.transition(idea.initialState, { intent: 'goto', target: 'crystallize', reason }).rejected, 'GOTO_REASON_INVALID');

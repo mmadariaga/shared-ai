@@ -245,3 +245,17 @@ The helper's `inspect` operation SHALL refresh every configured remote before it
 
 - **WHEN** `inspect` runs with `{fetch: false}`, or the `base` or `create` operation runs
 - **THEN** no fetch runs, the remote-tracking references keep their prepared SHAs, the unchanged-base check still rejects a moved base, and a merge or rebase in progress still stops inspection.
+
+### Requirement: Classify a branch as a change branch
+
+`sai/tools/new-change-branch.js` SHALL provide a `classify` operation whose JSON input is `{"branch": "<name>"}`. It SHALL print `{status: "ready", branch, change_branch}`, where `change_branch` is true when the branch name starts with one of the type prefixes `feat/`, `fix/`, `docs/`, or `chore/`, the same list the tool uses for its own type validation (exported as `CHANGE_BRANCH_TYPES`). The operation SHALL read no repository state, and a missing or empty branch name SHALL fail.
+
+#### Scenario: A branch with a type prefix is a change branch
+
+- **WHEN** `classify` receives `{"branch": "feat/698_archive"}`
+- **THEN** it prints `change_branch: true`
+
+#### Scenario: A branch without a type prefix is not a change branch
+
+- **WHEN** `classify` receives `{"branch": "release/feat/1"}` or `{"branch": "main"}`
+- **THEN** it prints `change_branch: false`

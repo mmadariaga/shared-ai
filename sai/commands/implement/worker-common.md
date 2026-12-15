@@ -1,12 +1,14 @@
 # Implement worker common
 
-Rules shared by the plan RED worker of `/sai-2-design`, by the fix RED and GREEN workers of `/sai-3-implement`, and by the Direct Build implementer (`sai/commands/explore/direct-build-worker.md`, which replaces the step message and report fields below with its own). The coordinator that dispatches you owns the plan, the tests' verdict, and git.
+Rules shared by the plan RED worker of `/sai-plan`, by the fix RED and GREEN workers of `/sai-build` and `/sai-deep-review`, and by the Direct Build implementer (`sai/commands/explore/direct-build-worker.md`, which replaces the step message and report fields below with its own). The coordinator that dispatches you owns the plan, the tests' verdict, and git.
 
 Fetch `@sai/policies/remember.md`
 Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule. Your role's allowed files below are narrower and prevail.
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
-Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
+Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
+Fetch? `@sai/policies/worker-report-transport.md` at task disclosure unless you are the plan RED. Fix RED, GREEN, and Direct Build keep the shared report transport; the plan RED card supplies its own additional fields.
+Fix RED, GREEN, and Direct Build use the author side only; they dispatch no subagents.
 
 ## Lifetime
 
@@ -23,7 +25,7 @@ The first task arrives in the next message to you, and every later step arrives 
 
 ## Step message
 
-Your first task message opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. Each message then opens with the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, the run directory for scratch, the report name, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
+Your first task message opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. A later message that opens with a new `--report-dir` line replaces the directory you kept. Each message then opens with the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, the run directory for scratch, the report name, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
 
 1. Run `task-intake` inline: read the brief and the plan references it names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do your role's work for one step.

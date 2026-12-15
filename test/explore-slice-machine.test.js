@@ -64,14 +64,13 @@ test('route-choice activation rejects a premature reply and does not select a mo
   const recorded = slice.transition(slice.initialState, { recordedList: ['first', 'second'] });
   assert.equal(recorded.next.follow, 'sai/commands/explore/steps/route-selector.md');
   assert.equal(recorded.state.blockEmissionTurnClosed, true);
-  assert.equal(slice.transition(recorded.state, { intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED');
   assert.equal(slice.transition(recorded.state, { intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 
   // This event represents a valid answer returned by the native picker.
   const exposed = slice.transition(recorded.state, { intent: 'route-choice' });
   assert.equal(exposed.next.follow, 'sai/commands/explore/steps/route-selector.md');
   assert.equal(exposed.state.stage, 'waiting');
-  assert.equal(exposed.state.mode, null, 'the event exposes instructions but does not choose Plan or Direct Build');
+  assert.equal(exposed.state.mode, null, 'the event exposes instructions but does not choose Direct Build');
   assert.equal(exposed.state.active, null);
   assert.equal(exposed.state.blockEmissionTurnClosed, false);
   assert.deepEqual(exposed.state.set, ['first', 'second']);
@@ -91,42 +90,69 @@ test('legacy inactive inventory state fails closed until an answered route-choic
   assert.equal(projected.snapshot.state.blockEmissionTurnClosed, true);
   assert.equal(projected.next.follow, 'sai/commands/explore/steps/route-selector.md');
 
-  const premature = slice.transition(legacy, { intent: 'plan' });
+  const premature = slice.transition(legacy, { intent: 'direct-build' });
   assert.equal(premature.rejected, 'ROUTE_CHOICE_REQUIRED');
   const exposed = slice.transition(legacy, { intent: 'route-choice' });
   assert.equal(exposed.next.follow, 'sai/commands/explore/steps/route-selector.md');
-  const selected = slice.transition(exposed.state, { intent: 'plan' });
+  const selected = slice.transition(exposed.state, { intent: 'direct-build' });
   assert.equal(selected.state.active, 'legacy-change');
-  assert.equal(selected.state.stage, 'sai-1');
+  assert.equal(selected.state.stage, 'build-implement');
+});
+
+test('upgrading an active retired Plan session returns to a locked picker without losing inventory', () => {
+  for (const stage of ['sai-1', 'sai-2', 'implement']) {
+    const legacy = {
+      ...slice.initialState,
+      stage, set: ['finished', 'current', 'later'], inventoryReady: true,
+      active: 'current', done: ['finished'], mode: 'plan',
+      parked: { later: { mode: 'plan', stage: 'sai-2' } },
+      publication: 'no', branchStrategy: 'shared',
+    };
+    const projected = slice.project(legacy);
+    const state = projected.snapshot.state;
+    assert.equal(state.stage, 'waiting');
+    assert.equal(state.active, null);
+    assert.equal(state.mode, null);
+    assert.deepEqual(state.done, ['finished']);
+    assert.deepEqual(state.parked, {});
+    assert.deepEqual(projected.run.pending, ['current', 'later']);
+    assert.equal(projected.run.publication, 'no');
+    assert.equal(projected.run.branch_strategy, 'shared');
+    assert.equal(projected.next.follow, 'sai/commands/explore/steps/route-selector.md');
+    assert.equal(slice.transition(legacy, { intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED');
+    assert.ok(slice.transition(legacy, { intent: 'auto-continue' }).rejected);
+    const started = selectRoute(legacy, 'direct-build');
+    assert.equal(started.state.active, 'current');
+    assert.equal(started.state.stage, 'build-implement');
+  }
 });
 
 test('re-crystallizing during an active route preserves its pointer and defers the new inventory choice', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['old-first', 'old-second'] });
   const exposed = slice.transition(recorded.state, { intent: 'route-choice' });
-  const started = slice.transition(exposed.state, { intent: 'plan' });
+  const started = slice.transition(exposed.state, { intent: 'direct-build' });
   const midRun = slice.transition(started.state, { intent: 'complete' });
-  assert.equal(midRun.state.stage, 'sai-2');
+  assert.equal(midRun.state.stage, 'backfill');
 
   const replaced = slice.transition(midRun.state, { recordedList: ['new-first', 'new-second'] });
   assert.deepEqual(replaced.state.set, ['new-first', 'new-second']);
   assert.equal(replaced.state.active, 'old-first');
-  assert.equal(replaced.state.stage, 'sai-2');
+  assert.equal(replaced.state.stage, 'backfill');
   assert.equal(replaced.state.blockEmissionTurnClosed, true);
-  assert.equal(replaced.next.follow, 'sai/commands/explore/steps/pipeline-plan-unattended.md');
+  assert.equal(replaced.next.follow, 'sai/commands/explore/steps/pipeline-direct-build.md');
 
   const premature = slice.transition(replaced.state, { intent: 'route-choice' });
   assert.equal(premature.rejected, 'ALREADY_RUNNING');
   assert.equal(premature.state.active, 'old-first');
-  assert.equal(premature.next.follow, 'sai/commands/explore/steps/pipeline-plan-unattended.md');
+  assert.equal(premature.next.follow, 'sai/commands/explore/steps/pipeline-direct-build.md');
 
-  const implement = slice.transition(replaced.state, { intent: 'complete' });
-  const completed = slice.transition(implement.state, { intent: 'next-slice' });
-  assert.equal(completed.state.stage, 'waiting');
-  assert.equal(completed.state.active, null);
-  assert.equal(completed.next.follow, 'sai/commands/explore/steps/route-selector.md',
+  const completed = finishDirectBuild(replaced.state);
+  assert.equal(completed.stage, 'waiting');
+  assert.equal(completed.active, null);
+  assert.equal(slice.project(completed).next.follow, 'sai/commands/explore/steps/route-selector.md',
     'the replacement set exposes its picker after the old active route closes');
 
-  const laterReply = slice.transition(completed.state, { intent: 'route-choice' });
+  const laterReply = slice.transition(completed, { intent: 'route-choice' });
   assert.equal(laterReply.next.follow, 'sai/commands/explore/steps/route-selector.md');
   const selected = slice.transition(laterReply.state, { intent: 'direct-build' });
   assert.equal(selected.state.active, 'new-first', 'the picker answer applies to the replacement inventory');
@@ -143,18 +169,18 @@ test('repeated route-choice events cannot disturb or replace an active route', (
   assert.deepEqual(repeatedExposure.state.set, ['active-change']);
   assert.equal(repeatedExposure.next.follow, 'sai/commands/explore/steps/route-selector.md');
 
-  const started = slice.transition(repeatedExposure.state, { intent: 'plan' });
+  const started = slice.transition(repeatedExposure.state, { intent: 'direct-build' });
   const competingChoice = slice.transition(started.state, { intent: 'direct-build' });
   assert.equal(competingChoice.rejected, 'ALREADY_RUNNING');
   const repeatedChoice = slice.transition(competingChoice.state, { intent: 'route-choice' });
   assert.equal(repeatedChoice.rejected, 'ALREADY_RUNNING');
   assert.equal(repeatedChoice.state.active, 'active-change');
-  assert.equal(repeatedChoice.state.mode, 'plan');
-  assert.equal(repeatedChoice.state.stage, 'sai-1');
-  assert.equal(repeatedChoice.next.follow, 'sai/commands/explore/steps/pipeline-plan-unattended.md');
+  assert.equal(repeatedChoice.state.mode, 'direct-build');
+  assert.equal(repeatedChoice.state.stage, 'build-implement');
+  assert.equal(repeatedChoice.next.follow, 'sai/commands/explore/steps/pipeline-direct-build.md');
 });
 
-test('E8 fail/cancel and E9 already-running and E2 next-slice do not mark done', () => {
+test('E8 fail/cancel and E9 already-running do not mark done', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a'] });
   const started = selectRoute(recorded.state, 'direct-build');
   const again = slice.transition(started.state, { intent: 'direct-build' });
@@ -171,79 +197,34 @@ test('E8 fail/cancel and E9 already-running and E2 next-slice do not mark done',
   assert.deepEqual(cancelled.state.done, []);
   const onArchive = slice.transition(
     slice.transition(slice.transition(started.state, { intent: 'complete' }).state, { intent: 'complete' }).state,
-    { intent: 'next-slice' },
+    { intent: 'complete' },
   );
-  assert.equal(onArchive.state.stage, 'archive');
-  assert.ok(onArchive.state.active != null);
-  assert.deepEqual(onArchive.state.done, []);
+  assert.equal(onArchive.state.stage, 'waiting');
+  assert.equal(onArchive.state.active, null);
+  assert.deepEqual(onArchive.state.done, ['a']);
 });
 
-test('slice step and instructions carry next-slice for Plan and Manual only', () => {
+test('slice.md and the explore instructions carry no next-slice or Plan route', () => {
   const sliceStep = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'slice.md'), 'utf8');
   const instructions = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'instructions.md'), 'utf8');
-  const planStep = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'explore', 'steps', 'pipeline-plan-unattended.md'), 'utf8');
-  assert.match(sliceStep, /next-slice/);
-  assert.match(sliceStep, /Plan and Manual/);
-  assert.match(sliceStep, /Direct Build never uses `next-slice`/);
-  assert.match(instructions, /next-slice/);
-  assert.match(sliceStep, /Mere containment of the string `next-slice` SHALL NOT fire the token/);
-  assert.match(planStep, /Implement completes only on `next-slice`/);
-  assert.match(sliceStep, /Plan `next-slice`-on-implement rule lives in `pipeline-plan-unattended\.md`/);
+  assert.doesNotMatch(sliceStep, /next-slice/);
+  assert.doesNotMatch(instructions, /next-slice/);
+  assert.doesNotMatch(sliceStep, /pipeline-plan-unattended/);
+  assert.doesNotMatch(instructions, /pipeline-plan-unattended/);
 });
 
-test('Plan cursor travels waiting → sai-1 → sai-2 → implement → waiting; last waiting is rest', () => {
-  let state = slice.initialState;
-  const recorded = slice.transition(state, { recordedList: ['a'] });
-  const start = selectRoute(recorded.state, 'plan');
-  assert.equal(start.state.stage, 'sai-1');
-  assert.equal(start.state.active, 'a');
-  assert.equal(start.state.mode, 'plan');
-  assert.equal(start.next.follow, 'sai/commands/explore/steps/pipeline-plan-unattended.md');
-  assert.match(start.next.hint, /^load and follow /);
-  const mid = slice.transition(start.state, { intent: 'complete' });
-  assert.equal(mid.state.stage, 'sai-2');
-  assert.match(mid.next.hint, /^follow the instructions of /);
-  const impl = slice.transition(mid.state, { intent: 'complete' });
-  assert.equal(impl.state.stage, 'implement');
-  assert.match(impl.next.hint, /^follow the instructions of /);
-  const completeOnImpl = slice.transition(impl.state, { intent: 'complete' });
-  assert.equal(completeOnImpl.rejected, 'READINESS_IS_NOT_INTENT');
-  assert.equal(completeOnImpl.state.stage, 'implement');
-  const done = slice.transition(impl.state, { intent: 'next-slice' });
-  assert.equal(done.state.stage, 'waiting');
-  assert.equal(done.state.active, null);
-  assert.equal(done.state.mode, null);
-  assert.deepEqual(done.state.done, ['a']);
-  assert.match(done.next.hint, /^load and follow /);
-});
-
-test('E1 next-slice on sai-1/sai-2 stays put; E2 fail keeps pending; E3 already-running across modes', () => {
+test('a parked Direct Build slice rejects Plan and initial Direct Build selection', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a'] });
-  const started = selectRoute(recorded.state, 'plan');
-  const earlySlice = slice.transition(started.state, { intent: 'next-slice' });
-  assert.equal(earlySlice.rejected, 'READINESS_IS_NOT_INTENT');
-  assert.equal(earlySlice.state.stage, 'sai-1');
-  assert.ok(earlySlice.state.active != null);
-  const sai2 = slice.transition(started.state, { intent: 'complete' });
-  const midSlice = slice.transition(sai2.state, { intent: 'next-slice' });
-  assert.equal(midSlice.rejected, 'READINESS_IS_NOT_INTENT');
-  assert.equal(midSlice.state.stage, 'sai-2');
-  const failed = slice.transition(sai2.state, { intent: 'fail' });
+  const started = selectRoute(recorded.state, 'direct-build');
+  const backfill = slice.transition(started.state, { intent: 'complete' });
+  const failed = slice.transition(backfill.state, { intent: 'fail' });
   assert.equal(failed.state.stage, 'waiting');
-  assert.deepEqual(failed.state.parked, { a: { mode: 'plan', stage: 'sai-2' } });
+  assert.deepEqual(failed.state.parked, { a: { mode: 'direct-build', stage: 'backfill' } });
   assert.deepEqual(failed.state.done, []);
-  const again = slice.transition(started.state, { intent: 'plan' });
-  assert.equal(again.rejected, 'ALREADY_RUNNING');
-  const cross = slice.transition(started.state, { intent: 'direct-build' });
-  assert.equal(cross.rejected, 'ALREADY_RUNNING');
-  assert.equal(cross.state.mode, 'plan');
-  const dbRecorded = slice.transition(slice.initialState, { recordedList: ['a'] });
-  const db = selectRoute(dbRecorded.state, 'direct-build');
-  const dbCross = slice.transition(db.state, { intent: 'plan' });
-  assert.equal(dbCross.rejected, 'ALREADY_RUNNING');
-  assert.equal(dbCross.state.mode, 'direct-build');
+  assert.equal(slice.transition(failed.state, { intent: 'plan' }).rejected, 'READINESS_IS_NOT_INTENT');
+  assert.equal(slice.transition(failed.state, { intent: 'direct-build' }).rejected, 'RESUMPTION_REQUIRED');
+  assert.equal(slice.transition(failed.state, { intent: 'route-choice' }).rejected, 'RESUMPTION_REQUIRED');
 });
-
 test('idea stages route to their own step files and hint load and follow', () => {
   const idea = require('../sai-state/machines/explore-idea.js');
   const first = idea.project(idea.initialState);
@@ -264,13 +245,6 @@ test('idea stages route to their own step files and hint load and follow', () =>
 });
 
 test('empty pending rejects NO_PENDING_SLICE with unchanged state; non-empty starts pending[0]', () => {
-  const emptyPlan = slice.transition(slice.initialState, { intent: 'plan' });
-  assert.equal(emptyPlan.rejected, 'INVENTORY_NOT_READY');
-  assert.equal(emptyPlan.state.stage, 'idle');
-  assert.equal(emptyPlan.state.active, null);
-  assert.equal(emptyPlan.state.mode, null);
-  assert.deepEqual(emptyPlan.state.set, []);
-  assert.deepEqual(emptyPlan.state.done, []);
   const emptyBuild = slice.transition(slice.initialState, { intent: 'direct-build' });
   assert.equal(emptyBuild.rejected, 'INVENTORY_NOT_READY');
   assert.equal(emptyBuild.state.stage, 'idle');
@@ -282,13 +256,9 @@ test('empty pending rejects NO_PENDING_SLICE with unchanged state; non-empty sta
   assert.equal(recordedEmpty.state.stage, 'waiting');
   assert.equal(recordedEmpty.next.follow, 'sai/commands/explore/steps/route-selector.md',
     'the selector checks the recorded empty inventory and dispatches nothing');
-  const noPending = selectRoute(recordedEmpty.state, 'plan');
+  const noPending = selectRoute(recordedEmpty.state, 'direct-build');
   assert.equal(noPending.rejected, 'NO_PENDING_SLICE');
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
-  const planStart = selectRoute(recorded.state, 'plan');
-  assert.equal(planStart.state.active, 'a');
-  assert.equal(planStart.state.stage, 'sai-1');
-  assert.ok(!('rejected' in planStart));
   const buildStart = selectRoute(recorded.state, 'direct-build');
   assert.equal(buildStart.state.active, 'a');
   assert.equal(buildStart.state.stage, 'build-implement');
@@ -310,35 +280,12 @@ test('ALREADY_RUNNING keeps precedence over NO_PENDING_SLICE; exhausted set reje
   assert.equal(done.state.stage, 'waiting');
   assert.equal(done.state.active, null);
   assert.deepEqual(done.state.done, ['a']);
-  assert.equal(slice.transition(done.state, { intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED',
+  assert.equal(slice.transition(done.state, { intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED',
     'a finished slice re-locks the route gate');
-  const againPlan = selectRoute(done.state, 'plan');
-  assert.equal(againPlan.rejected, 'NO_PENDING_SLICE');
-  assert.equal(againPlan.state.stage, 'waiting');
-  assert.equal(againPlan.state.active, null);
   const againBuild = selectRoute(done.state, 'direct-build');
   assert.equal(againBuild.rejected, 'NO_PENDING_SLICE');
   assert.equal(againBuild.state.stage, 'waiting');
   assert.equal(againBuild.state.active, null);
-});
-
-test('a failed Plan slice resumes at its saved stage on a later plan selection', () => {
-  const recorded = slice.transition(slice.initialState, { recordedList: ['a'] });
-  const started = selectRoute(recorded.state, 'plan');
-  const sai2 = slice.transition(started.state, { intent: 'complete' });
-  const failed = slice.transition(sai2.state, { intent: 'fail' });
-  assert.ok(!('rejected' in failed));
-  assert.equal(failed.next.follow, 'sai/commands/explore/steps/route-selector.md');
-  assert.equal(slice.transition(failed.state, { intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED',
-    'a parked slice resumes only after a fresh picker answer');
-  const retry = selectRoute(failed.state, 'plan');
-  assert.ok(!('rejected' in retry));
-  assert.equal(retry.state.active, 'a');
-  assert.equal(retry.state.mode, 'plan');
-  assert.equal(retry.state.stage, 'sai-2');
-  assert.deepEqual(retry.state.parked, {});
-  const impl = slice.transition(retry.state, { intent: 'complete' });
-  assert.equal(impl.state.stage, 'implement');
 });
 
 test('a failed Direct Build slice resumes at its saved stage', () => {
@@ -359,7 +306,7 @@ test('Direct Build resumption consumes each parked stage without a new route gat
       let current = selectRoute(inventory, 'direct-build').state;
       for (let i = 0; i < index; i++) current = slice.transition(current, { intent: 'complete' }).state;
       const parked = slice.transition(current, { intent }).state;
-      for (const selection of ['route-choice', 'direct-build', 'plan']) {
+      for (const selection of ['route-choice', 'direct-build']) {
         const rejected = slice.transition(parked, { intent: selection });
         assert.equal(rejected.rejected, 'RESUMPTION_REQUIRED');
         assert.deepEqual(rejected.state, parked);
@@ -379,64 +326,46 @@ test('Direct Build resumption consumes each parked stage without a new route gat
   }
 });
 
-test('resumption cannot create an execution, bypass Plan, or replay a completed commit stage', () => {
+test('resumption cannot create an execution or replay a completed commit stage', () => {
   const inventory = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
-  const plan = selectRoute(inventory, 'plan').state;
-  const parkedPlan = slice.transition(plan, { intent: 'fail' }).state;
   const completed = finishDirectBuild(selectRoute(inventory, 'direct-build').state);
   const parkedBuild = slice.transition(selectRoute(inventory, 'direct-build').state, { intent: 'fail' }).state;
   const replaced = slice.transition(parkedBuild, { recordedList: ['a', 'b'] }).state;
-  for (const state of [slice.initialState, inventory, parkedPlan, completed, replaced]) {
+  for (const state of [slice.initialState, inventory, completed, replaced]) {
     const result = slice.transition(state, { intent: 'resume-direct-build' });
     assert.equal(result.rejected, 'NO_PENDING_DIRECT_BUILD');
     assert.deepEqual(result.state, slice.project(state).snapshot.state);
   }
   assert.deepEqual(completed.done, ['a']);
-  assert.equal(selectRoute(completed, 'plan').state.active, 'b', 'later slices retain their route choices');
+  assert.equal(selectRoute(completed, 'direct-build').state.active, 'b', 'later slices retain their route choices');
 });
 
-test('a parked slice resumes only in its own mode', () => {
-  const recorded = slice.transition(slice.initialState, { recordedList: ['a'] });
-  const started = selectRoute(recorded.state, 'plan');
-  const failed = slice.transition(slice.transition(started.state, { intent: 'complete' }).state, { intent: 'fail' });
-  const cross = selectRoute(failed.state, 'direct-build');
-  assert.equal(cross.rejected, 'PARKED_IN_OTHER_MODE');
-  assert.equal(cross.state.active, null);
-  assert.equal(cross.state.stage, 'waiting');
-  assert.deepEqual(cross.state.parked, { a: { mode: 'plan', stage: 'sai-2' } });
-});
-
-test('a parked first slice blocks later slices until it resumes in its own mode', () => {
+test('a parked first slice blocks later slices until it resumes', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
-  const started = selectRoute(recorded.state, 'plan');
+  const started = selectRoute(recorded.state, 'direct-build');
   const failed = slice.transition(started.state, { intent: 'fail' });
   const blocked = selectRoute(failed.state, 'direct-build');
-  assert.equal(blocked.rejected, 'PARKED_IN_OTHER_MODE');
+  assert.equal(blocked.rejected, 'RESUMPTION_REQUIRED');
   assert.equal(blocked.state.active, null);
   assert.equal(blocked.state.stage, 'waiting');
-  assert.deepEqual(blocked.state.parked, { a: { mode: 'plan', stage: 'sai-1' } });
+  assert.deepEqual(blocked.state.parked, { a: { mode: 'direct-build', stage: 'build-implement' } });
 });
 
 test('every route starts the first pending slice, even when a legacy pick names a later slice', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
-  const picked = selectRoute(recorded.state, 'plan', { pick: 'b' });
-  assert.equal(picked.state.active, 'a');
-  assert.equal(picked.state.stage, 'sai-1');
   const directBuildWithLegacyPick = selectRoute(recorded.state, 'direct-build', { pick: 'b' });
   assert.equal(directBuildWithLegacyPick.state.active, 'a');
   assert.equal(directBuildWithLegacyPick.state.stage, 'build-implement');
-  const sai2 = slice.transition(picked.state, { intent: 'complete' });
-  const impl = slice.transition(sai2.state, { intent: 'complete' });
-  const closed = slice.transition(impl.state, { intent: 'next-slice' });
-  assert.deepEqual(closed.state.done, ['a']);
-  const next = selectRoute(closed.state, 'direct-build');
+  const closed = finishDirectBuild(directBuildWithLegacyPick.state);
+  assert.deepEqual(closed.done, ['a']);
+  const next = selectRoute(closed, 'direct-build');
   assert.equal(next.state.active, 'b');
   assert.equal(next.state.stage, 'build-implement');
 });
 
 test('a re-crystallized inventory replaces old names and reopens matching completed names', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a'] });
-  const started = selectRoute(recorded.state, 'plan');
+  const started = selectRoute(recorded.state, 'direct-build');
   const failed = slice.transition(slice.transition(started.state, { intent: 'complete' }).state, { intent: 'fail' });
   const completedPrior = Object.assign({}, failed.state, { done: ['a', 'old-change'], set: ['a', 'old-change'] });
   const recrystallized = slice.transition(completedPrior, { recordedList: ['a', 'new-change'] });
@@ -447,8 +376,8 @@ test('a re-crystallized inventory replaces old names and reopens matching comple
   assert.equal(slice.shouldResetDone(recrystallized.state, [completedPrior]), true);
   assert.equal(slice.shouldResetDone(recrystallized.state, [recrystallized.state]), false);
   assert.deepEqual(recrystallized.state.parked, {});
-  const restart = selectRoute(recrystallized.state, 'plan');
-  assert.equal(restart.state.stage, 'sai-1');
+  const restart = selectRoute(recrystallized.state, 'direct-build');
+  assert.equal(restart.state.stage, 'build-implement');
   assert.equal(restart.state.active, 'a', 'route uses only the newest set in emitted order');
 });
 
@@ -465,7 +394,7 @@ test('route-selector acknowledges NO_PENDING_SLICE as missing inventory without 
   assert.match(selector, /NO_PENDING_SLICE/);
   assert.match(selector, /no change has been crystallized/);
   assert.match(selector, /document-first/);
-  assert.match(selector, /An answer that does not map to exactly one fixed picker option is ambiguous/i);
+  assert.match(selector, /an answer that does not map to exactly one fixed picker option leaves the route question unresolved/i);
   assert.doesNotMatch(selector, /maps to neither route option is treated as \*\*Manual\*\*/i);
 });
 
@@ -479,7 +408,7 @@ test('auto-continue starts the next slice as Direct Build only after a clean Dir
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b', 'c'] });
   const finished = finishDirectBuild(selectRoute(recorded.state, 'direct-build').state);
   assert.equal(finished.autoContinueReady, true);
-  assert.equal(slice.transition(finished, { intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED',
+  assert.equal(slice.transition(finished, { intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED',
     'a route intent still needs a fresh picker answer');
   const next = slice.transition(finished, { intent: 'auto-continue' });
   assert.ok(!('rejected' in next));
@@ -490,16 +419,9 @@ test('auto-continue starts the next slice as Direct Build only after a clean Dir
   assert.equal(slice.transition(next.state, { intent: 'auto-continue' }).rejected, 'ALREADY_RUNNING');
 });
 
-test('auto-continue is refused before any slice, after Plan, after a park, and after re-crystallization', () => {
+test('auto-continue is refused before any slice, after a park, and after re-crystallization', () => {
   const recorded = slice.transition(slice.initialState, { recordedList: ['a', 'b'] });
   assert.equal(slice.transition(recorded.state, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
-
-  let plan = selectRoute(recorded.state, 'plan').state;
-  plan = slice.transition(plan, { intent: 'complete' }).state;
-  plan = slice.transition(plan, { intent: 'complete' }).state;
-  const planDone = slice.transition(plan, { intent: 'next-slice' }).state;
-  assert.equal(planDone.autoContinueReady, false);
-  assert.equal(slice.transition(planDone, { intent: 'auto-continue' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 
   const started = selectRoute(recorded.state, 'direct-build');
   const parked = slice.transition(started.state, { intent: 'fail' }).state;
@@ -685,7 +607,7 @@ test('E1: a running Direct Build slice rewinds to its first step, and to a later
 
 test('E1: a goto toward a route start or a later step is past the ceiling and changes nothing', () => {
   const inventory = slice.transition(slice.initialState, { recordedList: ['a'] }).state;
-  for (const target of ['direct-build', 'plan']) {
+  for (const target of ['direct-build']) {
     assert.equal(slice.transition(inventory, { intent: 'goto', target, reason: 'user-request' }).rejected, 'GOTO_PAST_CEILING', target);
   }
   // A pending slice has no route position: any step lies past the selector.
@@ -701,7 +623,7 @@ test('E1: a goto toward a route start or a later step is past the ceiling and ch
 
 test('a running slice goes back to pending with the route gate closed', () => {
   const inventory = slice.transition(slice.initialState, { recordedList: ['a', 'b'] }).state;
-  const running = selectRoute(inventory, 'plan').state;
+  const running = selectRoute(inventory, 'direct-build').state;
   const moved = slice.transition(running, { intent: 'goto', target: 'pending', reason: 'user-request' });
 
   assert.ok(!('rejected' in moved));
@@ -709,18 +631,7 @@ test('a running slice goes back to pending with the route gate closed', () => {
   assert.equal(moved.state.mode, null);
   assert.equal(moved.state.stage, 'waiting');
   assert.equal(moved.state.blockEmissionTurnClosed, true);
-  assert.equal(slice.transition(moved.state, { intent: 'plan' }).rejected, 'ROUTE_CHOICE_REQUIRED');
-});
-
-test('a Plan slice rewinds to an earlier step of its own route', () => {
-  const inventory = slice.transition(slice.initialState, { recordedList: ['a'] }).state;
-  let state = selectRoute(inventory, 'plan').state;
-  state = slice.transition(slice.transition(state, { intent: 'complete' }).state, { intent: 'complete' }).state;
-  assert.equal(state.stage, 'implement');
-
-  const moved = slice.transition(state, { intent: 'goto', target: 'sai-2', reason: 'correction' });
-  assert.equal(moved.state.stage, 'sai-2');
-  assert.equal(moved.state.active, 'a');
+  assert.equal(slice.transition(moved.state, { intent: 'direct-build' }).rejected, 'ROUTE_CHOICE_REQUIRED');
 });
 
 test('E16: a goto into a completed slice is rejected unless the user explicitly asks to reopen it', () => {
@@ -786,7 +697,6 @@ test('E2/E8: a resumed slice keeps its run state, and a slice that starts fresh 
   assert.deepEqual(selectRoute(inventory, 'direct-build').run_effect, { drop: ['a', 'b'] });
   const next = slice.transition(finishDirectBuild(selectRoute(inventory, 'direct-build').state), { intent: 'auto-continue' });
   assert.deepEqual(next.run_effect, { drop: ['a', 'b'] }, 'a later slice never reads an earlier slice state');
-  assert.equal(selectRoute(inventory, 'plan').run_effect, undefined, 'a Plan slice has no Direct Build run state');
 });
 
 test('a re-registration keeps the run state of a slice that keeps a cursor and drops the others', () => {

@@ -4,7 +4,7 @@
 
 /**
  * review-delta — working-tree snapshots and deltas for the incremental review
- * loops of `/sai-3-implement` (step review) and Direct Build (functional fix
+ * loops of the implement segment (step review) and Direct Build (functional fix
  * loop).
  *
  * Terms:

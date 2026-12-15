@@ -21,7 +21,7 @@ The crystallization-close SHALL invoke the shared close exactly once for the com
 
 ### Requirement: Only native-picker selector counts with fixed English titles
 
-After a successful close checkpoint, the route selector SHALL present one native picker with the fixed English titles `Plan - Unattended`, `Direct Build - Unattended`, and `Manual`, in that order, and their stable identities SHALL remain `plan-unattended`, `direct-build-unattended`, and `manual`. A plain-text route guide, typed route name, cancelled picker, absent response, `Other` or free-text answer, or ambiguous response SHALL not select a route.
+After a successful close checkpoint, the route selector SHALL present one native picker with the fixed labels `Direct build`, `Plan`, and `Parar`, in that order, and their stable identities SHALL be `direct-build`, `plan`, and `stop`. A plain-text route guide, typed route name, cancelled picker, absent response, `Other` or free-text answer, or ambiguous response SHALL not select a route.
 
 #### Scenario: Plain-text list does not satisfy selector
 
@@ -75,12 +75,12 @@ The crystallization close SHALL discard a premature selector from a prior turn t
 
 ### Requirement: Crystallization close ends at block emission with cleared TODO
 
-The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. As its first step, it SHALL handle the stage TODO through the existing Phase A panel contract, and the panel SHALL stay logically empty until route-choice resolution. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. It SHALL then load the returned pointer, print the blocks exactly as sent, and follow the successful selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
+The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. It SHALL create and clear no panel entries. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. It SHALL then load the returned pointer, print the blocks exactly as sent, and follow the successful selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
 
 #### Scenario: Single crystallization stops after block with empty panel
 
 - **WHEN** a crystallization turn composes its block ending at `---`
-- **THEN** the turn clears the stage TODO, records the inventory through the block emit, prints the block, presents the picker after it, and starts no route before the later picker answer
+- **THEN** the turn creates and clears no panel entries, records the inventory through the block emit, prints the block, presents the picker after it, and starts no route before the later picker answer
 
 ### Requirement: Crystallization protocol carries zero selector references
 
