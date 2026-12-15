@@ -29,19 +29,19 @@ Outside fenced code blocks, every token that starts with `@sai/`, `@skills/`, or
 - **WHEN** a wrapper contains text below `<!-- User customizations below this line -->`
 - **THEN** that text keeps its original form, with or without code spans
 
-### Requirement: Generated worker bindings and dispatch prompts SHALL emit the backticked reference form
+### Requirement: Generated worker bindings SHALL emit the backticked reference form
 
-The worker-matrix generator SHALL produce the canonical worker-contract fetch line of each worker binding as ``Fetch `@<worker-contract>` and follow it exactly.``, and the installer SHALL validate each worker's initial dispatch prompt against ``Worker contract: Fetch `@<worker-contract>` and follow it exactly.`` followed by the unchanged ready-only text.
+The worker-matrix generator SHALL produce the canonical worker-contract fetch line of each worker binding as ``Fetch `@<worker-contract>` and follow it exactly.``. The initial dispatch prompt SHALL carry no worker-contract reference: the installer SHALL validate it against the `<first message>` placeholder, which the coordinator replaces with its first message to the worker.
 
 #### Scenario: Worker matrix emits a backticked canonical fetch
 
 - **WHEN** the worker matrix is materialized for a worker entry
 - **THEN** the entry's canonical fetch line wraps the worker-contract path in an inline code span
 
-#### Scenario: Installer expects a backticked dispatch prompt
+#### Scenario: Installer expects the first-message placeholder
 
 - **WHEN** the installer computes the expected initial dispatch prompt of a managed worker
-- **THEN** the prompt names the worker contract as ``Fetch `@<worker-contract>` `` inside the `Worker contract:` line
+- **THEN** the prompt is the `<first message>` placeholder and names no worker contract, which the agent file's canonical fetch line already loads
 
 ### Requirement: A reference inside a fenced code block SHALL name no existing file
 

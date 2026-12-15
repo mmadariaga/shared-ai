@@ -16,7 +16,7 @@ const ISSUE = 'https://github.com/owner/repo/issues/123';
 const CHILD = 'https://github.com/owner/repo/issues/124';
 const PULL = 'https://github.com/owner/repo/pull/123';
 const { PLAN_INVALID_INPUT } = require('../sai/tools/invocation');
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 
 const READY_BODY = `## Problem
 The greeting is easy to miss.

@@ -35,4 +35,4 @@ What each tool's output means, moved out of `@sai/policies/tool-resolution.md` s
   progress emit loads the validator module itself, relative to the resolved
   `sai-state.js`, so it needs no separate `worker-report-validator.js` resolution
   and stays byte-identical whichever `sai-state.js` copy the fetch tool returns.
-  `transfer.js receive` does the same relative to the resolved `transfer.js`.
+  `subagent-reports.js receive` does the same relative to the resolved `subagent-reports.js`.

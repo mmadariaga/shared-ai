@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const transfer = require('../sai/tools/transfer');
+const transfer = require('../sai/tools/subagent-reports');
 const { validateFile, validateText } = require('../sai/tools/worker-report-validator');
 const { linkFile } = require('./helpers/links');
 
@@ -158,7 +158,7 @@ test('Direct Build contracts bind all three workers while preserving other route
     assert.match(read(`sai/commands/${loaded}.md`), /Fetch\?? `@sai\/policies\/worker-report-transport.md`/);
   }
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /Fetch `@sai\/policies\/worker-report-transport.md`/);
-  for (const evidence of [/Claude Code and opencode/, /initial `event: ready` return is unchanged/,
+  for (const evidence of [/Claude Code and opencode/, /created with its first task in the creation message and sends no ready return/,
     /The `--no-specs` POC keeps its existing transport/,
     /call that returns no response establishes neither/, /never resends an execute order/,
     /Stop at the existing exhausted budget/, /interruption, and an exhausted/]) assert.match(policy, evidence);
@@ -185,7 +185,11 @@ test('the policy defines the closed schema, the file-plus-hash return, and the i
   assert.match(policy, /retired `done`, `blocked`, `step-done`, `question`, `notice`, and `conflict_detected`/);
   assert.match(policy, /Return only `\{path, sha256\}`/);
   assert.match(policy, /A message that carries its result inline is an invalid report/);
-  assert.match(policy, /`event: ready` handshake reply, the wake and stop literals of `@sai\/policies\/cache-warming\.md`, and the `warming:` line beside the reference\./);
+  assert.match(policy, /Messages outside the schema keep their current form: the wake and stop literals of `@sai\/policies\/cache-warming\.md`, and the `warming:` line beside the reference\./);
+  assert.doesNotMatch(policy, /event: ready/);
+  assert.match(policy, /--exclusive --command <command> --input-file <that file>/);
+  assert.match(policy, /on `outcome: report-invalid` nothing was written, so correct the draft/);
+  assert.match(policy, /On `state: retired` or `state: gone` your run is over/);
   assert.match(policy, /`implement-run@1` for the implement segment/);
   assert.match(policy, /The coordinator receives every report before it reads any field/);
   assert.match(policy, /never interprets a report by reading it/);
@@ -234,10 +238,9 @@ test('the implement coordinator validates every report and answers questions', (
   const card = read('sai/commands/implement/coordinator.md');
   assert.match(card, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its receiver side/);
   assert.match(card, /opens with the line `--report-dir <report directory>`/);
-  assert.match(card, /`node <transfer-path> receive --note "receive the step report" --kind terminal --command implement` on its reference/);
-  assert.match(card, /before you read any field/);
-  assert.match(card, /you never interpret a report by reading it/);
-  assert.match(card, /second consecutive invalid report from that worker replaces it/);
+  assert.match(card, /Receive each report with `--command implement` and emit `record` \(`report`\)/);
+  assert.match(card, /run it through its binding's cycle/);
+  assert.doesNotMatch(card, /event: ready|ready handshake/);
   assert.match(card, /nothing answers it and the answer would change the code, the question is force majeure/);
   assert.match(card, /as a deviation/);
   assert.match(card, /node <transfer-path> close --note "close the report directory" --dir \{report directory\}/);
@@ -248,11 +251,32 @@ test('the implement coordinator validates every report and answers questions', (
   assert.deepEqual(recorded.state.report_dirs, ['/tmp/claude-1000/sai/sai-transfer-abc']);
 });
 
+test('both binding templates carry the generic coordinator cycle once, and the receiver owns the watch lifetime', () => {
+  for (const harness of ['claude', 'opencode']) {
+    const binding = read(`sai/orchestration/workers/bindings/${harness}/standalone-worker-template.md`);
+    assert.match(binding, /## Create\n\nFetch\? `@sai\/policies\/worker-report-receiver\.md` before you create the first worker of this binding/, harness);
+    assert.match(binding, /## Coordinator cycle/, harness);
+    assert.match(binding, /Fetch `@sai\/policies\/worker-lifecycle\.md`/, harness);
+    assert.match(binding, /Take the guard `snapshot` first/, harness);
+    assert.match(binding, /Create the worker with its first task \(§ Create\) and launch its report watch with that message/, harness);
+    assert.match(binding, /`receive` every response before reading any field; act on `validation\.payload`/, harness);
+    assert.match(binding, /prompt: "<first message>"/, harness);
+    assert.doesNotMatch(binding, /ready prompt|ready handshake|ready turn|event: ready/, harness);
+  }
+  const receiver = read('sai/policies/worker-report-receiver.md');
+  assert.match(receiver, /\*\*Watch lifetime\.\*\* A message is \*\*outstanding\*\*/);
+  assert.match(receiver, /only at the dispose of the last live worker of its directory, in that dispose's same-turn batch/);
+  assert.match(receiver, /With no message outstanding \(\*\*Watch lifetime\*\*\) it is no obstacle/);
+  assert.doesNotMatch(receiver, /\*\*Stop\.\*\*|\*\*Relaunch\.\*\*|event: ready/);
+  assert.match(receiver, /`expert` for the expert worker; `build-review` for the review worker of the `\/sai-build` review stage/);
+  assert.match(read('sai/policies/worker-lifecycle.md'), /the stop of every report watch that ends with the point/);
+});
+
 test('the worker profiles grant the transfer put call and no retired kind survives in the docs', () => {
   const manifest = require('../sai/install-manifest.json');
   const { resolveProfile } = require('../bin/capabilities');
   for (const profile of ['worker-write', 'worker-execution']) {
-    assert.ok(resolveProfile(manifest.capabilities, profile).shell.includes('node {sai}/tools/transfer.js put *'), profile);
+    assert.ok(resolveProfile(manifest.capabilities, profile).shell.includes('node {sai}/tools/subagent-reports.js put *'), profile);
   }
   assert.doesNotMatch(read('AGENTS.md'), /terminal\\\|notice\\\|progress\\\|conflict_detected/);
 });
@@ -336,7 +360,7 @@ test('the plan cycle uses the opened report directory and validates every worker
   assert.match(cycle, /`plan-open`/);
   assert.match(cycle, /opens with the line `--report-dir <report directory>`/);
   assert.match(cycle, /Receive every report per `worker-report-receiver\.md`, with `--command spec` or `design` \(`implement` for the plan RED\)/);
-  assert.match(cycle, /The first task message to a worker, a replacement included, opens with the line `--report-dir <report directory>`/);
+  assert.match(cycle, /The creation message of a worker, a replacement included, opens with the line `--report-dir <report directory>`/);
   assert.match(cycle, /emit its ids from the accepted payload with `emit <id> <machine> --add step_ids=<id>`/);
   const receiver = read('sai/policies/worker-report-receiver.md');
   assert.match(receiver, /The coordinator receives every report before it reads any field/);
@@ -376,9 +400,8 @@ test('the review coordinator validates every report and feeds progress reports t
   assert.match(card, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its receiver side/);
   assert.match(card, /Open the report directory of the run with `node <transfer-path> open --note "open the report directory" --harness <claude\|opencode>`/);
   assert.match(card, /opens with the line `--report-dir <report directory>`/);
-  assert.match(card, /a name that starts with `progress-` is a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself/);
-  assert.match(card, /any other report is terminal, received with `--kind terminal --command review`/);
-  assert.match(card, /Before you read any field/);
+  assert.match(card, /Receive a terminal report with `--command review`; a `progress-` report goes on to the machine emit below/);
+  assert.match(card, /run it through its binding's cycle/);
   assert.match(card, /including the retired `event: step-done`, is an invalid report/);
   assert.match(card, /`node <sai-state-path> emit --note "advance the review step" <id> review-steps@1 --progress --report-dir <report directory> --report-file <path> --report-hash <sha256>`/);
   assert.match(card, /the first progress report carries `review-intake` and `establish-diff-scope`/);
@@ -402,13 +425,13 @@ test('the spec, design, and review workers and their coordinators have the repor
   const agents = manifest.capabilities.assignments.agents;
   for (const worker of ['sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-4-review-worker']) {
     const shell = resolveProfile(manifest.capabilities, agents[worker]).shell;
-    assert.ok(shell.includes('node {sai}/tools/transfer.js put *'), `${worker} may save a report`);
+    assert.ok(shell.includes('node {sai}/tools/subagent-reports.js put *'), `${worker} may save a report`);
   }
   const commands = manifest.capabilities.assignments.commands;
   for (const command of ['sai-plan', 'sai-build', 'sai-deep-review']) {
     const shell = resolveProfile(manifest.capabilities, commands[command]).shell;
     const grants = tool => shell.includes('*') || shell.includes(`node {sai}/tools/${tool}`);
-    assert.ok(grants('transfer.js open *'), `${command} may open the report directory`);
+    assert.ok(grants('subagent-reports.js open *'), `${command} may open the report directory`);
     assert.ok(grants('worker-report-validator.js *'), `${command} may validate a report`);
   }
 });
@@ -441,12 +464,11 @@ test('the audit coordinator opens a report directory per cycle, validates every 
   assert.match(card, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its receiver side/);
   assert.match(card, /Open the report directory of the cycle with `node <transfer-path> open --note "open the report directory" --harness <claude\|opencode>`/);
   assert.match(card, /opens with the line `--report-dir <report directory>`/);
-  assert.match(card, /a progress report, received with `--kind progress` and then passed to the machine emit below, which verifies and validates it itself/);
-  assert.match(card, /any other report is terminal, received with `--kind terminal --command \{audit\}`/);
+  assert.match(card, /Receive a terminal report with `--command \{audit\}`; a `progress-` report goes on to the machine emit below/);
   assert.match(card, /including the retired `event: step-done` and `event: question`, is an invalid report/);
   assert.match(card, /`node <sai-state-path> emit --note "advance the audit step" <id> \{audit\}-steps@1 --progress --report-dir <report directory> --report-file <path> --report-hash <sha256>`/);
   assert.match(card, /never rewriting the payload/);
-  assert.match(card, /second consecutive invalid report from that worker replaces it/);
+  assert.match(card, /run it through its binding's cycle/);
   assert.match(card, /node <transfer-path> close --note "close the report directory" --dir <report directory>/);
   assert.doesNotMatch(card, /emit its `step_ids` to the machine as/);
 });
@@ -468,13 +490,13 @@ test('the audit workers and commands have the report grants on both harnesses', 
   const agents = manifest.capabilities.assignments.agents;
   for (const worker of ['sai-5-security-worker', 'sai-6-performance-worker', 'sai-7-accessibility-worker']) {
     const shell = resolveProfile(manifest.capabilities, agents[worker]).shell;
-    assert.ok(shell.includes('node {sai}/tools/transfer.js put *'), `${worker} may save a report`);
+    assert.ok(shell.includes('node {sai}/tools/subagent-reports.js put *'), `${worker} may save a report`);
   }
   const commands = manifest.capabilities.assignments.commands;
   for (const command of ['sai-deep-review']) {
     const shell = resolveProfile(manifest.capabilities, commands[command]).shell;
     const grants = tool => shell.includes('*') || shell.includes(`node {sai}/tools/${tool}`);
-    assert.ok(grants('transfer.js open *'), `${command} may open the report directory`);
+    assert.ok(grants('subagent-reports.js open *'), `${command} may open the report directory`);
     assert.ok(grants('worker-report-validator.js *'), `${command} may validate a report`);
   }
 });
@@ -519,9 +541,11 @@ test('the commit, archive, and backfill workers report as files and their coordi
     assert.doesNotMatch(worker, /final message, in the shape|The coordinator reads only your final message/, command);
     const coordinator = read(`sai/commands/${command}/coordinator.md`);
     assert.match(coordinator, /Fetch `@sai\/policies\/worker-report-transport.md` and follow its receiver side/, command);
-    assert.match(coordinator, new RegExp(`receive --kind terminal --command ${commands[command]}`), command);
-    assert.match(coordinator, /transfer\.js (open|close)|node <transfer-path> (open|close)|`node <tool-path> open --harness|--report-dir <report directory>/, command);
-    assert.match(coordinator, /second consecutive invalid report from that worker replaces it/, command);
+    assert.match(coordinator, new RegExp(`with \`--command ${commands[command]}\``), command);
+    assert.match(coordinator, /subagent-reports\.js (open|close)|node <transfer-path> (open|close)|`node <tool-path> open --harness|--report-dir <report directory>/, command);
+    assert.match(coordinator, /through its cycle/, command);
+    assert.match(coordinator, /Invalid reports count as attempts of the `worker` obstacle/, command);
+    assert.doesNotMatch(coordinator, /ready handshake|event: ready/, command);
   }
   assert.match(read('sai/commands/commit/worker.md'), /status: needs_input\nsummary: string\nchanged_files: \[\]\nquestion: string/);
   assert.match(read('sai/commands/backfill/worker.md'), /`--report-dir <absolute path>`[\s\S]*`--transfer-dir <absolute path>`/);
@@ -542,7 +566,7 @@ test('the merge worker reports failed instead of blocked and its coordinator val
     assert.doesNotMatch(text, /status: done|\| blocked|`blocked`/, step);
   }
   const coordinator = read('sai/commands/merge/coordinator.md');
-  assert.match(coordinator, /`node <transfer-path> receive --note "receive the merge report" --kind terminal --command merge` on its reference/);
+  assert.match(coordinator, /Receive each report with `--command merge`/);
   assert.match(coordinator, /emit `record` \(`report-dir`\)/);
   assert.match(coordinator, /`--report-dir <report directory>`/);
   assert.doesNotMatch(coordinator, /reports\/stop-/);
@@ -568,13 +592,13 @@ test('the commit, archive, backfill, and merge workers and commands have the rep
   const agents = manifest.capabilities.assignments.agents;
   for (const worker of ['sai-commit-worker', 'sai-archive-worker', 'sai-backfill-worker', 'sai-merge-worker']) {
     const shell = resolveProfile(manifest.capabilities, agents[worker]).shell;
-    assert.ok(shell.includes('*') || shell.includes('node {sai}/tools/transfer.js put *'), `${worker} may save a report`);
+    assert.ok(shell.includes('*') || shell.includes('node {sai}/tools/subagent-reports.js put *'), `${worker} may save a report`);
   }
   const commands = manifest.capabilities.assignments.commands;
   for (const command of ['sai-commit', 'sai-archive', 'sai-backfill', 'sai-merge']) {
     const shell = resolveProfile(manifest.capabilities, commands[command]).shell;
     const grants = tool => shell.includes('*') || shell.includes(`node {sai}/tools/${tool}`);
-    assert.ok(grants('transfer.js open *'), `${command} may open the report directory`);
+    assert.ok(grants('subagent-reports.js open *'), `${command} may open the report directory`);
     assert.ok(grants('worker-report-validator.js *'), `${command} may validate a report`);
   }
 });

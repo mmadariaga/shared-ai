@@ -8,11 +8,11 @@ Defines the parallel worker creation and the one-at-a-time result processing of 
 
 ### Requirement: Soft-parallel audit dispatch with one-at-a-time result processing
 
-When one or more audits activate, `/sai-deep-review` SHALL create their workers in one harness-native batch (several `Agent` calls in one turn on Claude Code, several `subagent` calls with `background: true` on opencode, each tracked by its own `sessionID`), each creation carrying only the ready prompt, and SHALL drive one cycle of `sai/commands/audit/coordinator.md` per worker. The workers SHALL run in parallel, while the coordinator SHALL handle their results one at a time in the fixed order security → performance → accessibility among the results that are ready. Each audit SHALL write a disjoint report, so concurrency is safe.
+When one or more audits activate, `/sai-deep-review` SHALL create their workers in one harness-native batch (several `Agent` calls in one turn on Claude Code, several `subagent` calls with `background: true` on opencode, each tracked by its own `sessionID`), each creation message carrying that audit's task, opened by the `--report-dir` line of its own cycle, with no ready handshake, and SHALL drive one cycle of `sai/commands/audit/coordinator.md` per worker. The workers SHALL run in parallel, while the coordinator SHALL handle their results one at a time in the fixed order security → performance → accessibility among the results that are ready. Each audit SHALL write a disjoint report, so concurrency is safe.
 
 #### Scenario: Audits dispatch concurrently and settle in fixed order
 - **WHEN** all three audits activate in one invocation
-- **THEN** the coordinator SHALL create the three workers in one batch and SHALL handle their results one at a time in security → performance → accessibility order
+- **THEN** the coordinator SHALL create the three workers in one batch, each with its task in its creation message, and SHALL handle their results one at a time in security → performance → accessibility order
 
 ### Requirement: A needs_input pauses only its own segment
 

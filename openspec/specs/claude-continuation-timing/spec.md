@@ -27,7 +27,7 @@ When several Claude Code agents run at once, each rejected continuation SHALL wa
 
 ### Requirement: Stop calls and opencode dispatch keep their current rules
 
-A stop call at a dispose point (`TaskStop`) SHALL NOT be a continuation and SHALL NOT wait for a notification. opencode as the main harness, and agents routed through `opencode-dispatch.js`, SHALL keep their rule of continuing a subagent only after its turn has ended. For agents routed through `opencode-dispatch.js`, that rule SHALL be enforced by the tool's per-session turn lock: a `continue` while an earlier turn of the same session still runs SHALL send nothing and answer `status: busy` at exit 3, and the coordinator SHALL resend the same message once after the earlier turn's completion notification, as `sai/policies/opencode-dispatch.md` § Continue states. A Claude-routed worker of an opencode coordinator SHALL follow the same wait, as `sai/policies/claude-dispatch.md` § Continue states: its next message is a new `continue` turn started only after the dispatch shell of the earlier turn completed, and a `busy` answer is resent once after that shell's completion notification. The opencode dispatch sources `sai/orchestration/workers/bindings/opencode/standalone-worker-template.md` and `skills/opencode/budget-*/SKILL.md` SHALL keep their dispatch rules, except that the standalone worker template adds the inverse route query of `sai/policies/claude-dispatch.md`; the budget skills SHALL stay unchanged. The worker contracts and the ready prompt SHALL stay unchanged.
+A stop call at a dispose point (`TaskStop`) SHALL NOT be a continuation and SHALL NOT wait for a notification. opencode as the main harness, and agents routed through `opencode-dispatch.js`, SHALL keep their rule of continuing a subagent only after its turn has ended. For agents routed through `opencode-dispatch.js`, that rule SHALL be enforced by the tool's per-session turn lock: a `continue` while an earlier turn of the same session still runs SHALL send nothing and answer `status: busy` at exit 3, and the coordinator SHALL resend the same message once after the earlier turn's completion notification, as `sai/policies/opencode-dispatch.md` § Continue states. A Claude-routed worker of an opencode coordinator SHALL follow the same wait, as `sai/policies/claude-dispatch.md` § Continue states: its next message is a new `continue` turn started only after the dispatch shell of the earlier turn completed, and a `busy` answer is resent once after that shell's completion notification. The opencode dispatch sources `sai/orchestration/workers/bindings/opencode/standalone-worker-template.md` and `skills/opencode/budget-*/SKILL.md` SHALL keep their dispatch rules, except that the standalone worker template adds the inverse route query of `sai/policies/claude-dispatch.md`; the budget skills SHALL stay unchanged. The worker contracts and the first message each worker is created with SHALL stay unchanged.
 
 #### Scenario: Dispose without waiting
 - **WHEN** a Claude Code coordinator reaches a dispose point for a worker whose `completed` notification has not arrived
@@ -47,11 +47,11 @@ A stop call at a dispose point (`TaskStop`) SHALL NOT be a continuation and SHAL
 
 ### Requirement: Claude Code continuations use an optimistic send
 
-On Claude Code, a coordinator or dispatcher SHALL send each continuation (`SendMessage` to the captured agent ID) to a routed worker, a budget helper, or the `/sai-explore` explorer as an optimistic send: as soon as the subagent's handback (`event: ready`, a report reference, or a helper's text) arrives, without waiting for the subagent's `completed` notification. This covers the task after `ready`, a later step brief, a fix round, and a follow-up search to a helper. A `completed` notification that arrives after an accepted optimistic send SHALL NOT be a result and SHALL trigger no message.
+On Claude Code, a coordinator or dispatcher SHALL send each continuation (`SendMessage` to the captured agent ID) to a routed worker, a budget helper, or the `/sai-explore` explorer as an optimistic send: as soon as the subagent's handback (a report reference, or a helper's text) arrives, without waiting for the subagent's `completed` notification. This covers a later step brief, a fix round, and a follow-up search to a helper. A `completed` notification that arrives after an accepted optimistic send SHALL NOT be a result and SHALL trigger no message.
 
-#### Scenario: Task sent on the ready handback
-- **WHEN** a Claude Code coordinator receives a worker's `event: ready` and the `completed` notification of that turn has not arrived
-- **THEN** it sends the task to that worker with `SendMessage` at once
+#### Scenario: Next brief sent on the report handback
+- **WHEN** a Claude Code coordinator receives and accepts a worker's report reference and the `completed` notification of that turn has not arrived
+- **THEN** it sends the next step's brief to that worker with `SendMessage` at once
 
 #### Scenario: Late notification after an accepted send
 - **WHEN** the `completed` notification of a subagent's earlier turn arrives after the coordinator's optimistic send was answered normally
@@ -59,11 +59,11 @@ On Claude Code, a coordinator or dispatcher SHALL send each continuation (`SendM
 
 ### Requirement: A rejected continuation is resent once after its completed notification
 
-A continuation SHALL be rejected when the subagent's reply repeats its previous handback (`event: ready` again, or a report reference the coordinator already accepted) instead of answering the new message. After a rejected continuation, the Claude Code coordinator SHALL wait for the `completed` notification (`task-notification` with `status: completed`, whatever its summary) of the turn that returned the repeated reply, matched to the subagent by task ID, and SHALL send the same message again once. When that notification has already arrived by the time the rejection is read, the coordinator SHALL resend at once. A second rejection of the same message SHALL be an obstacle of the current step under `sai/policies/obstacle-escalation.md`, with its existing budget, and a helper whose message is rejected twice SHALL count as a failed helper dispatch. When the `completed` notification of a rejected turn never arrives, the run SHALL wait under the recovery rules that already apply (the report watch for workers, the obstacle budget); no timer, wake process, or tool subcommand SHALL be added.
+A continuation SHALL be rejected when the subagent's reply repeats its previous handback (a report reference the coordinator already accepted) instead of answering the new message. After a rejected continuation, the Claude Code coordinator SHALL wait for the `completed` notification (`task-notification` with `status: completed`, whatever its summary) of the turn that returned the repeated reply, matched to the subagent by task ID, and SHALL send the same message again once. When that notification has already arrived by the time the rejection is read, the coordinator SHALL resend at once. A second rejection of the same message SHALL be an obstacle of the current step under `sai/policies/obstacle-escalation.md`, with its existing budget, and a helper whose message is rejected twice SHALL count as a failed helper dispatch. When the `completed` notification of a rejected turn never arrives, the run SHALL wait under the recovery rules that already apply (the report watch for workers, the obstacle budget); no timer, wake process, or tool subcommand SHALL be added.
 
-#### Scenario: Repeated ready after the task
-- **WHEN** a worker answers the task message with `event: ready` again and the `completed` notification of that turn has not arrived
-- **THEN** the coordinator waits for that notification, matched by task ID, and sends the same task message once more
+#### Scenario: Repeated report reference after the next brief
+- **WHEN** a worker answers the next step's brief with the report reference the coordinator already accepted and the `completed` notification of that turn has not arrived
+- **THEN** the coordinator waits for that notification, matched by task ID, and sends the same brief once more
 
 #### Scenario: Notification already arrived
 - **WHEN** the `completed` notification of the rejected turn has already arrived when the coordinator reads the rejection
@@ -139,7 +139,7 @@ In the response after that stop batch has its results, the same message SHALL be
 
 ### Requirement: Creation and explicit-session continuations keep their behavior
 
-Subagent creation — the first dispatch, the ready handshake, and a replacement — SHALL stay outside the handle check, because the identifier it returns is the new handle. A continuation that passes the session explicitly to `claude-dispatch.js continue --session` or `opencode-dispatch.js continue --session` SHALL be unchanged, because the tool already requires the session.
+Subagent creation — the first dispatch, which carries the first task, and a replacement — SHALL stay outside the handle check, because the identifier it returns is the new handle. A continuation that passes the session explicitly to `claude-dispatch.js continue --session` or `opencode-dispatch.js continue --session` SHALL be unchanged, because the tool already requires the session.
 
 #### Scenario: A replacement is created
 - **WHEN** a dispatcher creates a replacement subagent

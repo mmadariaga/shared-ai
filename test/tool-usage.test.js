@@ -36,7 +36,7 @@ const TOOLS = [
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
-  { name: 'transfer', file: 'sai/tools/transfer.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'verify', 'materialize', 'accept', 'receive', 'status', 'watch', 'retire-handle', 'live', 'close'] },
+  { name: 'subagent-reports', file: 'sai/tools/subagent-reports.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'verify', 'materialize', 'accept', 'receive', 'status', 'watch', 'retire-handle', 'live', 'close'] },
   { name: 'plan-proof', file: 'sai/tools/plan-proof.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'approve', 'broker', 'run', 'verify', 'close'] },
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
   { name: 'dispose-shells', file: 'sai/tools/dispose-shells.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
@@ -209,7 +209,7 @@ test('E6 a JSON usage error keeps its existing keys and adds usage and examples;
   const temp = run(TOOLS.find(tool => tool.name === 'temp-root'), ['mkdtemp', '--help']);
   assert.equal(temp.json.ok, true);
   assert.match(temp.json.usage, /^Usage: temp-root\.js mkdtemp/);
-  const transfer = run(TOOLS.find(tool => tool.name === 'transfer'), ['live', '--help']);
+  const transfer = run(TOOLS.find(tool => tool.name === 'subagent-reports'), ['live', '--help']);
   assert.equal(transfer.json.ok, true);
   assert.equal(transfer.json.command, 'live');
 });
@@ -617,11 +617,17 @@ const PRODUCTION_CHECK = {
     else assert.equal(documents.prepareAttachOrigin(text, () => sampleDocument(documents)).ok, true);
   },
   'issue-precheck': ({ text }) => { require('../sai/tools/issue-precheck').checkIssue(text, { cwd: ROOT }); },
-  transfer: ({ subcommand, argv, text }) => {
-    const transfer = require('../sai/tools/transfer');
+  'subagent-reports': ({ subcommand, argv, text }) => {
+    const transfer = require('../sai/tools/subagent-reports');
     const { opts } = transfer.parseArgs(argv);
     const bytes = inputReader.readInputBytes(opts.inputFile, { io: { readFileSync: () => Buffer.from(text) } });
     if (subcommand !== 'put') transfer.parseWritablePaths(bytes, ROOT);
+    else {
+      // The put example passes the validator its --command names, so the help cannot drift from the closed schema.
+      const kind = path.basename(opts.path).startsWith('progress-') ? 'progress' : 'terminal';
+      const verdict = require('../sai/tools/worker-report-validator').validateBytes(bytes, kind, { command: opts.workerCommand });
+      assert.equal(verdict.ok, true, JSON.stringify(verdict.errors));
+    }
   },
   merge: ({ subcommand, text }) => {
     const merge = require('../sai/tools/merge');

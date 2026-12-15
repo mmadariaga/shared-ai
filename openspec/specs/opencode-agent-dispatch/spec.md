@@ -65,7 +65,11 @@ TBD - created by archiving change opencode-worker-dispatch. Update Purpose after
 
 ### Requirement: Create and continue an opencode-routed agent
 
-Before creating any agent, including a replacement, the dispatcher SHALL run the route query. When it answers `opencode`, the dispatcher SHALL write the same ready prompt the `Agent` call would send to a file in a per-run message directory opened with `transfer.js open --harness claude`, run `start` in the background through `Bash` with `run_in_background: true`, and keep the `Bash` task id; the `sessionID` of a successful ready turn SHALL be the worker's handle. Each later message SHALL be a new background `continue` turn on that `sessionID` instead of `SendMessage`, started only after the earlier turn of the same worker has completed, and its `text` SHALL be read exactly like an `Agent` reply. Parallel workers SHALL each run their own process and be matched to their results by the kept `Bash` task id, because the `sessionID` is what the result supplies.
+Before creating any agent, including a replacement, the dispatcher SHALL run the route query. When it answers `opencode`, the dispatcher SHALL write the same first message the `Agent` call would send (its `--report-dir` line, the `--harness claude` line, and the task) to a file in a per-run message directory opened with `subagent-reports.js open --harness claude`, run `start` in the background through `Bash` with `run_in_background: true`, and keep the `Bash` task id. `start` SHALL write the `sessionID` of the first streamed event to `<file>.session` beside the message file as soon as it reads it, while the first turn still runs, and that `sessionID` SHALL be the worker's handle, held from launch: the dispatcher SHALL read it from that file whenever it needs the handle before the turn ends, and a successful turn's result SHALL confirm it. Each later message SHALL be a new background `continue` turn on that `sessionID` instead of `SendMessage`, started only after the earlier turn of the same worker has completed, and its `text` SHALL be read exactly like an `Agent` reply. Parallel workers SHALL each run their own process and be matched to their results by the kept `Bash` task id, because the `sessionID` is what the result supplies.
+
+#### Scenario: Handle held while the first turn runs
+- **WHEN** a coordinator must dispose an opencode-routed worker whose first turn still runs
+- **THEN** it reads the handle from the `<file>.session` file that `start` wrote, records `retire-handle` with it, and stops the turn through its `Bash` task id
 
 #### Scenario: Worker continued through a new turn
 - **WHEN** a coordinator sends a later message to an opencode-routed worker
@@ -77,14 +81,14 @@ Before creating any agent, including a replacement, the dispatcher SHALL run the
 
 ### Requirement: Fallback to Agent dispatch with a notice
 
-When the route answers `claude` with a `notice`, the dispatcher SHALL print the notice once as one visible message and dispatch through the `Agent` tool with the Claude Code file's `model`. When the ready turn through opencode fails, the dispatcher SHALL print one notice naming the agent and the error and create the worker through the `Agent` tool instead. A turn that fails after ready SHALL be an ordinary obstacle of the coordinator's step, and its replacement SHALL be routed again.
+When the route answers `claude` with a `notice`, the dispatcher SHALL print the notice once as one visible message and dispatch through the `Agent` tool with the Claude Code file's `model`. When the first turn through opencode fails with `exit_code: null` (it never reached opencode: the CLI could not start, or the message was too large), the dispatcher SHALL print one notice naming the agent and the error and create the worker through the `Agent` tool with the same message. Any other failed turn, the first one included, SHALL be an ordinary obstacle of the coordinator's step, and its replacement SHALL be routed again.
 
-#### Scenario: Ready turn fails
-- **WHEN** the `start` turn of an opencode-routed worker returns `status: failed`
+#### Scenario: First turn never reaches opencode
+- **WHEN** the `start` turn of an opencode-routed worker returns `status: failed` with `exit_code: null`
 - **THEN** the dispatcher prints one notice naming the agent and the error and creates the worker through the `Agent` tool
 
-#### Scenario: Failure after ready
-- **WHEN** a `continue` turn of an opencode-routed worker fails after its ready turn succeeded
+#### Scenario: Ordinary failed turn
+- **WHEN** a `continue` turn of an opencode-routed worker fails, or its `start` turn fails with a non-null `exit_code`
 - **THEN** the failure is handled as an obstacle of the coordinator's step and the replacement worker is routed again
 
 ### Requirement: Opencode-routed agents are not warmed
@@ -103,8 +107,8 @@ A task message to an opencode-routed worker that carries `--report-dir` SHALL ca
 - **WHEN** a coordinator discloses a task with `--report-dir` to an opencode-routed worker
 - **THEN** the second line of the message is `--harness claude`
 
-#### Scenario: Ready prompt carries no harness line
-- **WHEN** a coordinator sends the ready prompt to an opencode-routed worker
+#### Scenario: Message without a report directory carries no harness line
+- **WHEN** a coordinator sends an opencode-routed agent a message that carries no `--report-dir` line
 - **THEN** the message carries no `--harness` line
 
 #### Scenario: Ask permission does not block

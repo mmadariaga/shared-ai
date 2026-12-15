@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 29.7k; with every on-demand file: 65.9k. |
+| Size | Always loaded: 29.8k; with every on-demand file: 68.1k. |
 | Card | `sai/commands/merge/worker.md` (+ the step file each `Active step` pointer names, under `sai/commands/merge/steps/`) |
 | Binding | `sai/orchestration/workers/bindings/merge-worker.md` |
 | Dispatched by | [`/sai-merge`](../commands/sai-merge.md): conflict stop steps 3–4 and review fix rounds, Final steps 1–3 |
@@ -19,13 +19,13 @@ user nothing and dispatches no subagent.
 
 ## Flow
 
-**Prompts:** Always loaded: 28.5k; with every on-demand file: 30.2k.
+**Prompts:** Always loaded: 28.5k; with every on-demand file: 30.1k.
 
 ```mermaid
 flowchart TD
-    R["§ Lifetime<br/>first dispatch: return event: ready, end the turn"] --> MSG
-    subgraph WK["merge/worker.md (4.5k)"]
-        MSG["§ Messages<br/>first message: strip --report-dir · a replacement reads its hand-over first"]
+    R["§ Lifetime<br/>first task in the creation message"] --> MSG
+    subgraph WK["merge/worker.md (4.4k)"]
+        MSG["§ Messages<br/>creation message: strip --report-dir · a replacement reads its hand-over first"]
         MSG --> PT{"Active step: &lt;id&gt; — follow &lt;path&gt;?"}
         PT -->|"no pointer"| FIXR["Fix round or answer: the active step stays"]
         PT -->|"pointer: fetch the step file once per session"| STEP
@@ -46,7 +46,7 @@ flowchart TD
     FIXR --> STEP
     RS & RU & FC & TC & RP -.- CM["steps/common.md (3.6k)<br/>Sides · Provenance · Commit intent · Conflict bundle · Reports"]
     RS & TC -.->|"authoring code"| CQ["code-quality-priority-stack.md (1.7k)"]
-    SR & RR & FC & TC & RP --> PUT>"§ Reports<br/>transfer.js put --exclusive → {path, sha256} + warming"]
+    SR & RR & FC & TC & RP --> PUT>"§ Reports<br/>subagent-reports.js put --exclusive --command merge<br/>(validates first) → {path, sha256} + warming"]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class CQ lazy
 ```
@@ -68,41 +68,41 @@ in the step's schema is a `failed` report naming it and the path.
 
 ## Load tree
 
-Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 29.7k; with every on-demand file: 65.9k.
+Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 29.8k; with every on-demand file: 68.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 5 conditional, 1 skills, 0 unresolved, 65.9k chars
-sai/commands/merge/worker.md  (4.5k)
+graph: 1 entries, 10 nodes, 5 conditional, 1 skills, 0 unresolved, 68.1k chars
+sai/commands/merge/worker.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
-  sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-call-notes.md  (2.8k)
   sai/policies/worker-report-transport.md  (12.0k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
       ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/worker-report-author.md  (2.6k)
-    ? sai/policies/worker-report-receiver.md  (18.9k)
-    ? sai/policies/worker-report-budget.md  (5.2k)
+    ? sai/policies/worker-report-author.md  (3.2k)
+    ? sai/policies/worker-report-receiver.md  (20.2k)
+    ? sai/policies/worker-report-budget.md  (5.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/merge/worker.md (4.5k)"]
+    N0["commands/merge/worker.md (4.4k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]
-        N3["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N4["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N5["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (2.6k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.2k)<br/>explorer, executor, subagent reports"]
+        N8["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
+        N9["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
+        N10["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
     end
     N0 --> N1
     N1 --> N2

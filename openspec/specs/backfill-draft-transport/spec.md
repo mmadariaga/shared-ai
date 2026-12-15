@@ -7,7 +7,7 @@ TBD - created by archiving change transfer-file-references-backfill. Update Purp
 
 ### Requirement: One transfer directory per backfill invocation
 
-The `/sai-backfill` coordinator and Explore Direct Build route SHALL run `transfer.js open --harness <claude|opencode>` before the first backfill worker dispatch and retain its returned directory as invocation-scoped state for drafts. The report directory SHALL be a second, separate directory: standalone `/sai-backfill` SHALL open it with another `transfer.js open` call before the first dispatch, and Direct Build SHALL keep sending its own; reports and drafts SHALL never share one directory. Exit 2 of either call SHALL report the verbatim error and stop before dispatch or final writes. Ordinary backfill SHALL retain its invocation-close cleanup and close only its named transfer directory on completed, failed, or cancelled closure, and SHALL close its report directory the same way unless the run stopped on an unresolved obstacle, which keeps it. Direct Build SHALL retain its separate draft directory through archive, corrections, validation, recovery, interruption, and exhausted or otherwise unresolved closure. Its report and draft evidence SHALL be cleaned up only after accepted route closure when no continuation or recovery needs them.
+The `/sai-backfill` coordinator and Explore Direct Build route SHALL run `subagent-reports.js open --harness <claude|opencode>` before the first backfill worker dispatch and retain its returned directory as invocation-scoped state for drafts. The report directory SHALL be a second, separate directory: standalone `/sai-backfill` SHALL open it with another `subagent-reports.js open` call before the first dispatch, and Direct Build SHALL keep sending its own; reports and drafts SHALL never share one directory. Exit 2 of either call SHALL report the verbatim error and stop before dispatch or final writes. Ordinary backfill SHALL retain its invocation-close cleanup and close only its named transfer directory on completed, failed, or cancelled closure, and SHALL close its report directory the same way unless the run stopped on an unresolved obstacle, which keeps it. Direct Build SHALL retain its separate draft directory through archive, corrections, validation, recovery, interruption, and exhausted or otherwise unresolved closure. Its report and draft evidence SHALL be cleaned up only after accepted route closure when no continuation or recovery needs them.
 
 #### Scenario: A missing temp root stops before dispatch
 - **WHEN** `open` exits 2 at backfill invocation start, for the transfer directory or the report directory
@@ -21,21 +21,21 @@ The `/sai-backfill` coordinator and Explore Direct Build route SHALL run `transf
 - **WHEN** Direct Build closes with interrupted or exhausted report verification
 - **THEN** the draft transfer directory and references remain retained with the report evidence rather than being removed at that unresolved close
 
-### Requirement: Transfer directory disclosed only in task disclosure
+### Requirement: Transfer directory disclosed only with the task
 
-The coordinator SHALL deliver the transfer directory to the backfill worker only in the task-disclosure continuation through `--transfer-dir <dir>` ahead of the envelope, never in the initial dispatch; `original_envelope` SHALL remain exactly `arguments_value`. On every route, ordinary and full Direct Build alike, the outermost `--report-dir <absolute path>` line SHALL precede it; the worker SHALL strip the report line first, then the transfer line, and keep both paths as invocation-scoped state outside `$ARGUMENTS`. A dispatch needing the transfer line and lacking it SHALL return `failed` with no changes and a summary naming the missing line, with no inline draft-content fallback. Reports SHALL use private report references on every route, with draft references retained inside the report and their own separate directory. The archive `--fix-delta-headers` envelope SHALL carry the report line and no transfer line, and SHALL return its corrected content in the `corrected_specs` field of a report.
+The coordinator SHALL deliver the transfer directory to the backfill worker only in the message that carries its task, which is its creation message, through `--transfer-dir <dir>` ahead of the envelope, never as a message of its own; `original_envelope` SHALL remain exactly `arguments_value`. On every route, ordinary and full Direct Build alike, the outermost `--report-dir <absolute path>` line SHALL precede it; the worker SHALL strip the report line first, then the transfer line, and keep both paths as invocation-scoped state outside `$ARGUMENTS`. A dispatch needing the transfer line and lacking it SHALL return `failed` with no changes and a summary naming the missing line, with no inline draft-content fallback. Reports SHALL use private report references on every route, with draft references retained inside the report and their own separate directory. The archive `--fix-delta-headers` envelope SHALL carry the report line and no transfer line, and SHALL return its corrected content in the `corrected_specs` field of a report.
 
 #### Scenario: A missing transfer line fails closed
-- **WHEN** an ordinary or Direct Build backfill task disclosure lacks the `--transfer-dir` line
+- **WHEN** the creation message of an ordinary or Direct Build backfill task lacks the `--transfer-dir` line
 - **THEN** the worker reports failed in a saved report naming the missing line, performs no draft writes, and returns no draft content
 
 #### Scenario: Full Direct Build has two separate directory lines
-- **WHEN** full Direct Build discloses the backfill task after ready
+- **WHEN** full Direct Build creates the backfill worker with its task
 - **THEN** report-dir is outermost, transfer-dir follows it, and both are stripped before ordinary envelope parsing, exactly as on the standalone route
 
 ### Requirement: Worker hands drafts over as references
 
-After composing its drafts, the backfill worker SHALL write each draft with `transfer.js put` at the path that mirrors its destination relative to `openspec/changes/{name}/` (`.openspec.yaml`, `proposal.md`, `specs/<capability>/spec.md`) and SHALL return its terminal `completed` report, saved in the report directory, with a `draft_references` field: a list carrying exactly one `{path, sha256, destination}` entry per draft and no draft content. The worker SHALL NOT write transfer files through any other tool and SHALL NOT write any repository file on the ordinary route or the prepare stretch. When the helper is unavailable or its invocation is denied, the worker SHALL return `failed` naming the blocked operation and SHALL NOT fall back to inline content.
+After composing its drafts, the backfill worker SHALL write each draft with `subagent-reports.js put` at the path that mirrors its destination relative to `openspec/changes/{name}/` (`.openspec.yaml`, `proposal.md`, `specs/<capability>/spec.md`) and SHALL return its terminal `completed` report, saved in the report directory, with a `draft_references` field: a list carrying exactly one `{path, sha256, destination}` entry per draft and no draft content. The worker SHALL NOT write transfer files through any other tool and SHALL NOT write any repository file on the ordinary route or the prepare stretch. When the helper is unavailable or its invocation is denied, the worker SHALL return `failed` naming the blocked operation and SHALL NOT fall back to inline content.
 
 #### Scenario: Completed payload carries references only
 
@@ -44,12 +44,12 @@ After composing its drafts, the backfill worker SHALL write each draft with `tra
 
 #### Scenario: A denied helper fails without inline content
 
-- **WHEN** the worker's `transfer.js put` invocation is denied or the helper is unavailable
+- **WHEN** the worker's `subagent-reports.js put` invocation is denied or the helper is unavailable
 - **THEN** the worker returns `failed` naming the blocked operation and the route performs no final write
 
 ### Requirement: Coordinator verifies references before any use
 
-Before validating drafts, the coordinator SHALL run `transfer.js verify` for every reference and SHALL reject duplicate destinations and any destination other than `openspec/changes/{name}/.openspec.yaml`, `openspec/changes/{name}/proposal.md`, and `openspec/changes/{name}/specs/{capability}/spec.md`. A verification failure — a missing or unreadable file, a sha256 mismatch, a path outside the transfer directory, a repository path, or a path reached through a symbolic link — SHALL cause no final write and SHALL resume the same worker with the verbatim helper report to request a corrected result with new references. With every reference verified, the coordinator SHALL read each transfer file and apply its existing validation rules unchanged.
+Before validating drafts, the coordinator SHALL run `subagent-reports.js verify` for every reference and SHALL reject duplicate destinations and any destination other than `openspec/changes/{name}/.openspec.yaml`, `openspec/changes/{name}/proposal.md`, and `openspec/changes/{name}/specs/{capability}/spec.md`. A verification failure — a missing or unreadable file, a sha256 mismatch, a path outside the transfer directory, a repository path, or a path reached through a symbolic link — SHALL cause no final write and SHALL resume the same worker with the verbatim helper report to request a corrected result with new references. With every reference verified, the coordinator SHALL read each transfer file and apply its existing validation rules unchanged.
 
 #### Scenario: A mismatched reference is sent back
 
@@ -72,7 +72,7 @@ A corrected worker result SHALL re-`put` every changed draft and return the comp
 
 ### Requirement: Ordinary route materializes validated drafts
 
-Ordinary backfill SHALL require schema and preservation preflight plus successful receiver-side complete-set OpenSpec CLI validation before materialization. Immediately before the first repository write the coordinator SHALL check the accepted fingerprint against the same complete reference set and current specifications, configuration, and schemas, then reverify all references. A mismatch SHALL require repeated validation without writes. Only a fully validated, fresh set SHALL be materialized through transfer.js to its allowed destinations with every realized path added to changed_files.
+Ordinary backfill SHALL require schema and preservation preflight plus successful receiver-side complete-set OpenSpec CLI validation before materialization. Immediately before the first repository write the coordinator SHALL check the accepted fingerprint against the same complete reference set and current specifications, configuration, and schemas, then reverify all references. A mismatch SHALL require repeated validation without writes. Only a fully validated, fresh set SHALL be materialized through subagent-reports.js to its allowed destinations with every realized path added to changed_files.
 
 #### Scenario: Validated drafts reach the change directory byte-for-byte
 - **WHEN** all checks pass and accepted inputs remain unchanged immediately before writing
@@ -96,12 +96,12 @@ The Direct Build execute order SHALL contain the confirmed change name, exact la
 
 ### Requirement: Transfer helper grants on command profiles
 
-`sai/install-manifest.json` SHALL add the shell grant `node {sai}/tools/transfer.js *` to the `archive-command` and `backfill-command` profiles alongside their existing grants, and SHALL add no new tool for either harness. The `merge-command` profile SHALL carry no `transfer.js` grant of its own: `/sai-merge` uses no draft transfer files and opens its report directory through the `node {sai}/tools/transfer.js open *` grant it inherits from `coordinator`.
+`sai/install-manifest.json` SHALL add the shell grant `node {sai}/tools/subagent-reports.js *` to the `archive-command` and `backfill-command` profiles alongside their existing grants, and SHALL add no new tool for either harness. The `merge-command` profile SHALL carry no `subagent-reports.js` grant of its own: `/sai-merge` uses no draft transfer files and opens its report directory through the `node {sai}/tools/subagent-reports.js open *` grant it inherits from `coordinator`.
 
 #### Scenario: Command profiles carry the transfer grant
 
 - **WHEN** the archive, backfill, and merge command profiles are read from the install manifest
-- **THEN** the archive and backfill shell grant lists contain `node {sai}/tools/transfer.js *` and the merge profile has no such grant of its own
+- **THEN** the archive and backfill shell grant lists contain `node {sai}/tools/subagent-reports.js *` and the merge profile has no such grant of its own
 
 ### Requirement: Direct Build corrections are verified before rewriting drafts
 

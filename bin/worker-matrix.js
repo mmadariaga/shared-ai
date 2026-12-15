@@ -133,7 +133,9 @@ const PHASE_WORKER_IDENTITY = /^sai-[12567]-[a-z-]+-worker$|^sai-commit-worker$|
 const INVOCATION_ENVELOPE_FIELD = 'arguments_value';
 const RETIRED_INVOCATION_ENVELOPE_FIELD = ['wrapper', 'echo', 'value'].join('_');
 const CUSTOMIZATION_MARKER = '<!-- User customizations below this line -->';
-const READY_RETURN = 'Return event: ready now; await task disclosure in the same-worker continuation.\n\nReturn exactly:\n```yaml\nevent: ready\nchanged_files: []\n```';
+// A routed worker is created with its first task: the binding's create call names the caller's first message, and no
+// ready-only prompt is rendered for it.
+const FIRST_MESSAGE = '<first message>';
 
 
 function clone(value) {
@@ -171,15 +173,8 @@ function validateEntry(entry, index) {
   if (entry.selfContained !== undefined && typeof entry.selfContained !== 'boolean') {
     throw new Error(`Worker Matrix entry ${index} selfContained must be a boolean`);
   }
-  if (entry.dispatchPrompt !== undefined
-      && (typeof entry.dispatchPrompt !== 'string' || entry.dispatchPrompt.trim() === '')) {
-    throw new Error(`Worker Matrix entry ${index} dispatchPrompt must be a non-empty string`);
-  }
-  if (entry.selfContained === true && entry.dispatchPrompt === undefined) {
-    throw new Error(`Worker Matrix entry ${index} is self-contained and must declare a dispatchPrompt`);
-  }
-  if (entry.selfContained !== true && entry.dispatchPrompt !== undefined) {
-    throw new Error(`Worker Matrix entry ${index} declares a dispatchPrompt without selfContained`);
+  if (Object.prototype.hasOwnProperty.call(entry, 'dispatchPrompt')) {
+    throw new Error(`Worker Matrix entry ${index} declares retired dispatchPrompt; a worker is created with the caller's first message`);
   }
   if (autoRole) {
     if (entry.workerContract !== autoRole.workerContract) {
@@ -267,16 +262,6 @@ function renderWorkerTemplate(template, parameters) {
   return rendered;
 }
 
-function canonicalDispatchPrompt(entry) {
-  return `Worker contract: Fetch \`@${entry.workerContract}\` and follow it exactly.\n\n${READY_RETURN}`;
-}
-
-// The create prompt sits inside a double-quoted dispatch argument, so its line
-// breaks and quotes travel escaped; JSON's string body is exactly that form.
-function escapeDispatchPrompt(prompt) {
-  return JSON.stringify(prompt).slice(1, -1);
-}
-
 // A self-contained agent carries its whole contract as the body: the rendered
 // template keeps the frontmatter and the user-customizations marker, and the
 // worker contract replaces the canonical fetch chain between them.
@@ -300,7 +285,6 @@ function materializeWorkerMatrix(matrix, templates, contracts = {}) {
     const common = {
       ...entry,
       canonicalFetch: `Fetch \`@${entry.workerContract}\` and follow it exactly.`,
-      dispatchPrompt: escapeDispatchPrompt(entry.dispatchPrompt === undefined ? canonicalDispatchPrompt(entry) : entry.dispatchPrompt),
     };
     const contractBody = entry.selfContained === true ? contracts[entry.workerName] : undefined;
     if (entry.selfContained === true && (typeof contractBody !== 'string' || contractBody.trim() === '')) {
@@ -385,6 +369,7 @@ function assertWorkerIdentity(entry) {
 }
 
 module.exports = {
+  FIRST_MESSAGE,
   PHASE_ORDER,
   DIRECT_BUILD_ROLES,
   IMPLEMENT_ROLES,

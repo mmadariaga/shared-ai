@@ -40,7 +40,7 @@ or `EVENT_UNPARSEABLE`) falls under `@sai/policies/stage-machine.md`
 § Corrective retry; a validation failure does not, and follows the retry rule of
 the command that sends the document set. When the files cannot be prepared, the
 emit stops and reports the error: there is no stdin fallback. Once the emit or
-the amendment is recorded, close the directory with `transfer.js close`.
+the amendment is recorded, close the directory with `subagent-reports.js close`.
 
 ## Document amend procedure
 

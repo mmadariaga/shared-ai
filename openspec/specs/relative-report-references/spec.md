@@ -7,10 +7,10 @@ TBD - created by archiving change detect-silent-workers. Update Purpose after ar
 
 ### Requirement: Report references SHALL accept a path relative to the report directory
 
-`sai/tools/transfer.js accept` (with or without `--check`) and `sai/tools/worker-report-validator.js validate --report-dir --report-file --report-hash` SHALL resolve a relative report path against the report directory before their checks. The containment and sha256 checks MUST be the same as for an absolute path, so a relative path that escapes the report directory MUST be refused. An absolute path MUST be used unchanged.
+`sai/tools/subagent-reports.js accept` (with or without `--check`) and `sai/tools/worker-report-validator.js validate --report-dir --report-file --report-hash` SHALL resolve a relative report path against the report directory before their checks. The containment and sha256 checks MUST be the same as for an absolute path, so a relative path that escapes the report directory MUST be refused. An absolute path MUST be used unchanged.
 
 #### Scenario: Relative path is accepted
-- **WHEN** `transfer.js accept` runs with `--dir <report-dir>` and `--path report.json` naming a report file inside that directory with its correct sha256
+- **WHEN** `subagent-reports.js accept` runs with `--dir <report-dir>` and `--path report.json` naming a report file inside that directory with its correct sha256
 - **THEN** the reference resolves to `<report-dir>/report.json`, is verified, and is recorded in the ledger under its absolute path
 
 #### Scenario: Relative report file validates

@@ -188,12 +188,12 @@ On `continue_after_recovery`, the same design worker SHALL use the ordered coord
 
 ### Requirement: The design worker loads steps/common.md at dispatch and executes only the active step file
 
-The design worker contract SHALL fetch `sai/commands/design/steps/common.md` at dispatch and keep it in force for the entire run, replacing the wholesale invocation fetch with execute-only-the-active-step discipline. Instruction stretches arrive one step file at a time through coordinator pointer lines, the first of which, naming `research`, opens the task-disclosure continuation. The worker SHALL never prefetch, open, or follow any other step instruction file, making the worker contract plus `common.md` the sealed initial surface.
+The design worker contract SHALL fetch `sai/commands/design/steps/common.md` at dispatch and keep it in force for the entire run, replacing the wholesale invocation fetch with execute-only-the-active-step discipline. Instruction stretches arrive one step file at a time through coordinator pointer lines, the first of which, naming `research`, opens the task in the worker's creation message. The worker SHALL never prefetch, open, or follow any other step instruction file, making the worker contract plus `common.md` the sealed initial surface.
 
 #### Scenario: sealed initial surface prevents prefetch
 
 - **WHEN** the design worker begins a run
-- **THEN** its initial surface references only the worker contract and `steps/common.md`, and `design-intake` runs from that surface before the worker follows the first delivered pointer, which targets research and arrives with the task disclosure
+- **THEN** its initial surface references only the worker contract and `steps/common.md`, and `design-intake` runs from that surface before the worker follows the first delivered pointer, which targets research and arrives with the task in the creation message
 
 ### Requirement: Design reconstruction state includes active_step_id
 

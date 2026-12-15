@@ -71,7 +71,7 @@ The command SHALL dispose every worker and helper still alive before its closing
 
 ### Requirement: Direct Build command capability profile
 
-`sai/install-manifest.json` SHALL assign `sai-direct-build` the `direct-build-command` capability profile: a mutation coordinator with temp-only native writes, task stop, the `safe-operations` and `fetch` skills, shell access including `transfer.js`, and delegation limited to the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`, translated for both Claude Code and opencode.
+`sai/install-manifest.json` SHALL assign `sai-direct-build` the `direct-build-command` capability profile: a mutation coordinator with temp-only native writes, task stop, the `safe-operations` and `fetch` skills, shell access including `subagent-reports.js`, and delegation limited to the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`, translated for both Claude Code and opencode.
 
 #### Scenario: Delegation limited to the Direct Build workers
 

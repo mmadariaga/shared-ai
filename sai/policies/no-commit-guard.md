@@ -54,22 +54,21 @@ stretch follows, a new one to open. The closed list of boundaries is:
    user cancellation after which the coordinator dispatches no further worker
    before a human turn or its own git mutation.
 
-Nothing else is a boundary. A progress event, a `notice`, a ready return, a
+Nothing else is a boundary. A progress event, a `notice`, a
 nonterminal extension whose handler neither asks the user nor mutates git, a
 terminal result followed directly by the next dispatch (a recovery
 replacement, the next segment of a composition), and a segment transition
 inside a composition all continue the running window: the
 coordinator acts on them with no guard call.
 
-- **Snapshot** — open a window with `snapshot` (or from a clean verify, per **Reuse of a clean verify**) once the first dispatch's
-  harness-native resumable handle is captured and retained, immediately before
-  the worker's expensive work proceeds; after a human turn, once the answer is
-  in and before it is forwarded to a worker; and after a coordinator git
-  mutation, before the next dispatch or continuation. Hold the returned `head`
-  SHA as `guard_base` for that window. A dispatch cancelled before its handle
-  returns opens no window; when no window is running, its retry starts over
-  with a deferred snapshot, which also baselines any HEAD movement between
-  dispatch and handle capture.
+- **Snapshot** — open a window with `snapshot` (or from a clean verify, per **Reuse of a clean verify**) immediately
+  before the first worker of the window is created, because its creation
+  message carries its task and no worker runs before its window opens; after a
+  human turn, once the answer is in and before it is forwarded to a worker; and
+  after a coordinator git mutation, before the next creation or continuation.
+  Hold the returned `head` SHA as `guard_base` for that window. A creation that
+  fails or is cancelled leaves the window running, and its retry runs inside
+  it.
 - **Verify** — close the window with `verify --base <guard_base>` immediately
   before each boundary and **before acting on it**: before presenting a
   human-turn question, before a coordinator git mutation, and before acting on
@@ -90,7 +89,7 @@ coordinator acts on them with no guard call.
   and recovery-worker isolation rules below keep their own fresh `snapshot`.
 - **Batch semantics** — a concurrent batch sits inside one window: the
   coordinator neither moves HEAD nor asks anything inside it. With no window
-  running at batch start, snapshot once every batch handle is captured. Verify
+  running at batch start, snapshot once before the batch's workers are created. Verify
   at batch close, before acting on the batch outcome, when that close is a
   boundary.
 - **`allow_commit` isolation** — a dispatch or continuation carrying
@@ -101,7 +100,7 @@ coordinator acts on them with no guard call.
 - **Recovery worker isolation** — a new worker created for an obstacle
   (`@sai/policies/obstacle-escalation.md`) opens its own window the same way
   and never carries `allow_commit`: run a normal `verify` on any running
-  window immediately before it, a fresh `snapshot`, and a normal `verify` when
+  window and a fresh `snapshot` immediately before its creation, and a normal `verify` when
   the worker's report returns, before acting on it.
 
 Because every coordinator git mutation is a boundary, coordinator-owned

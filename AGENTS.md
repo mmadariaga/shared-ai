@@ -50,7 +50,7 @@ explore → spec(1) → design(2) → implement(3) → review(4) → audits(5-7)
 |------|------|
 | `sai/commands/` | Command cards (`coordinator.md` or `body.md`) and their `steps/` libraries. |
 | `sai/policies/` | Cross-cutting contracts the cards fetch. The policy file is the single source. |
-| `sai/tools/` | Deterministic tools invoked by prose (`archive-plan.js`, `merge.js`, `change-document.js`, `test-select.js`, `transfer.js`, …). |
+| `sai/tools/` | Deterministic tools invoked by prose (`archive-plan.js`, `merge.js`, `change-document.js`, `test-select.js`, `subagent-reports.js`, …). |
 | `sai/orchestration/` | Checked-in per-harness routed binding templates; installed bindings are materialized from them (the shared Orchestration Core is retired). |
 | `sai/install-manifest.json` | What install, `doctor`, and `uninstall` project, for both harnesses. |
 | `commands/`, `agents/`, `skills/` | Sources materialized into the harness roots. Never edit an installed copy. |

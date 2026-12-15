@@ -9,7 +9,7 @@ Mode: document | mutations | assessment
 Product: <one line per change document as "<absolute path> <sha256>", the working-tree paths, or the report paths in assessment mode>
 Approved scope: <the files and sections that bound the product, or "none — the product is the agreement">
 Allowed write paths: <the paths the corrections may touch>
-Transfer path: <absolute path of transfer.js>
+Transfer path: <absolute path of subagent-reports.js>
 Document tool path: <absolute path of change-document.js; document mode only>
 Verdicts file: <absolute path of a verdicts file for change-document.js check-set; document mode only, when a flagged line needs a verdict>
 Report name: <the base name of the report files>

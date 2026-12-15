@@ -242,11 +242,8 @@ describe('doctor fetch resolution', () => {
            if (target.endsWith('-worker.md')) {
              const bindingText = fs.readFileSync(
                path.join(base, 'sai', 'orchestration', 'workers', ...target.split('/')), 'utf8');
-             assert.equal(
-               (bindingText.match(/Fetch `@sai\/commands\/[a-z-]+\/worker\.md` and follow it exactly\./g) || []).length,
-               1,
-               `${sectionName} ${target} should carry exactly one canonical worker Fetch`
-             );
+             // The worker's agent file carries its contract Fetch; the binding creates it with the caller's first message.
+             assert.match(bindingText, /prompt: "<first message>"/, `${sectionName} ${target} creates its worker with its first message`);
              assert.match(
                bindingText,
                sectionName === '[Claude Code]' ? /Agent\(/ : /subagent\(/,

@@ -49,7 +49,7 @@ function fixture(t, harness = 'claude', installed = false) {
       const original = temp[name];
       temp[name] = (...args) => original(...args.slice(0, first), { ...args[first], ...options });
     }
-    const marker = require(${JSON.stringify(path.join(tools, 'transfer.js'))}).MARKER;
+    const marker = require(${JSON.stringify(path.join(tools, 'subagent-reports.js'))}).MARKER;
     const write = fs.writeFileSync;
     let transfers = 0;
     fs.writeFileSync = (file, ...args) => {

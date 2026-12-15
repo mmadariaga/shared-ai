@@ -7,7 +7,7 @@ TBD - created by archiving change detect-silent-workers. Update Purpose after ar
 
 ### Requirement: The report watch SHALL end silent after a window without worker activity
 
-`sai/tools/transfer.js watch` SHALL accept `--silent-after <window>` (default 20 minutes; a bare whole number is minutes, and a whole number followed by `ms`, `s`, `m`, or `h` is accepted) and SHALL end with `ended: silent`, an empty `reports` list, and `silent_for_ms` when, for the whole window, no file of the report directory other than the marker and the ledger was created or changed and no file below the writable paths named by `--input-file` changed its modification time. The window MUST start no earlier than the start of the watch. A settled undelivered report MUST be reported before silence. A non-positive or malformed window MUST be refused as a usage error.
+`sai/tools/subagent-reports.js watch` SHALL accept `--silent-after <window>` (default 20 minutes; a bare whole number is minutes, and a whole number followed by `ms`, `s`, `m`, or `h` is accepted) and SHALL end with `ended: silent`, an empty `reports` list, and `silent_for_ms` when, for the whole window, no file of the report directory other than the marker and the ledger was created or changed and no file below the writable paths named by `--input-file` changed its modification time. The window MUST start no earlier than the start of the watch. A settled undelivered report MUST be reported before silence. A non-positive or malformed window MUST be refused as a usage error.
 
 #### Scenario: No activity for the whole window ends the watch silent
 - **WHEN** a watch runs with `--silent-after 20` and neither the report directory nor any writable path changes for 20 minutes
@@ -42,7 +42,7 @@ The watch SHALL require `--input-file <path>` holding JSON that is either an arr
 - **THEN** the watch fails with a usage error naming the accepted forms
 
 #### Scenario: A watch without the input file is refused
-- **WHEN** `transfer.js watch` is invoked without `--input-file`
+- **WHEN** `subagent-reports.js watch` is invoked without `--input-file`
 - **THEN** it exits 2 with a usage error that names `--input-file` and starts no watch
 
 #### Scenario: An empty list is valid
@@ -55,7 +55,7 @@ The watch SHALL require `--input-file <path>` holding JSON that is either an arr
 
 ### Requirement: A coordinator SHALL treat a silent watch as an obstacle of the step
 
-A coordinator that waits for a worker under the undelivered-report recovery of `sai/policies/worker-report-transport.md` SHALL always pass the paths the worker's brief lets it write as the watch's writable paths through the required input file, `[]` when the worker writes nothing outside the report directory, and SHALL handle `ended: silent` as an ordinary obstacle of the step under the existing budget of 3 attempts, with no user question of its own. The first `silent` MUST ask the same worker once for its report without repeating work and relaunch the watch; a second consecutive `silent` with no report between them MUST replace the worker with a coordinator-written hand-over. Each counts as one attempt. A `silent` result that names paths in `walk_limited` MUST be handled as the same ordinary obstacle, with that note in the question to the worker. The 20-minute window and the budget MUST stay unchanged. Claude Code and opencode MUST behave alike.
+A coordinator that waits for a worker under the undelivered-report recovery of `sai/policies/worker-report-transport.md` SHALL always pass the paths the worker's brief lets it write as the watch's writable paths through the required input file, `[]` when the worker writes nothing outside the report directory, and SHALL handle `ended: silent` while a message to that worker is outstanding as an ordinary obstacle of the step under the existing budget of 3 attempts, with no user question of its own. A `silent` end with no message outstanding (the coordinator is doing its own work or waiting for the user) SHALL be no obstacle and SHALL relaunch no watch. The first `silent` MUST ask the same worker once for its report without repeating work and relaunch the watch; a second consecutive `silent` with no report between them MUST replace the worker with a coordinator-written hand-over. Each counts as one attempt. A `silent` result that names paths in `walk_limited` MUST be handled as the same ordinary obstacle, with that note in the question to the worker. The 20-minute window and the budget MUST stay unchanged. Claude Code and opencode MUST behave alike.
 
 #### Scenario: First silent asks the same worker
 - **WHEN** a `/sai-3-implement` coordinator's watch for a RED or GREEN worker ends `silent` for the first time in a run of consecutive silent results
@@ -64,6 +64,10 @@ A coordinator that waits for a worker under the undelivered-report recovery of `
 #### Scenario: Second consecutive silent replaces the worker
 - **WHEN** the relaunched watch ends `silent` again with no report found between the two
 - **THEN** the coordinator records a second attempt and replaces the worker with a hand-over, without asking the user
+
+#### Scenario: A silent end with no message outstanding is ignored
+- **WHEN** a watch ends `silent` while the coordinator has no message outstanding to any worker of that report directory
+- **THEN** the coordinator records no attempt, asks the worker nothing, and relaunches no watch until its next message to that worker
 
 #### Scenario: A report ends the silent run
 - **WHEN** the worker answers the ask, or a report is found, after a first `silent`

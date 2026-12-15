@@ -1045,7 +1045,7 @@ function commandEmitProgress(id, machineIdArg, eventSource, extraArgs, inputFile
   let validation;
   let progress;
   if (referenceMode) {
-    // Verified once: the validator reads the bytes through `transfer.js verify`
+    // Verified once: the validator reads the bytes through `subagent-reports.js verify`
     // (report directory, containment, symbolic links, sha256) and validates exactly
     // those bytes, so the step ids below come from the bytes that were checked.
     const verdict = validator.validateFile(reference['report-dir'], { path: reference['report-file'], sha256: reference['report-hash'] }, 'progress');
@@ -1353,7 +1353,7 @@ function commandBlock(id, name, exportFile, harness) {
       if (detector.documentShape(entry.text) !== null || detector.hashDocument(entry.text) !== entry.hash) throw new Error('Stored document does not match its hash');
       // Both installed and source layouts put transfer beside the document tool.
       const detectorPath = DETECTOR_CANDIDATES.find(candidate => fs.existsSync(candidate));
-      const transfer = require(path.join(path.dirname(detectorPath), 'transfer.js'));
+      const transfer = require(path.join(path.dirname(detectorPath), 'subagent-reports.js'));
       const { dir } = transfer.open(harness);
       const reference = transfer.put(dir, 'document.md', Buffer.from(entry.text, 'utf8'));
       writeResponse({ hash: entry.hash, document_file: reference.path, transfer_dir: dir });
@@ -1467,7 +1467,7 @@ function commandImplement(verb, args) {
         throw new StoreConflictError('The held run generation, owner, or branch changed');
       }
       if (verb === 'implement-inspect' && args.generation) {
-        api.verifyReportDirectory(inspected, root, tool('transfer.js'));
+        api.verifyReportDirectory(inspected, root, tool('subagent-reports.js'));
       }
       return { state, inspected };
     }
@@ -1491,7 +1491,7 @@ function commandImplement(verb, args) {
       assertCurrent();
       const context = {
         args, input, machine, root: tempRoot.resolveTempRoot(args.harness, { create: false }),
-        identity, state, inspected, record: initial, tempRoot, transfer: tool('transfer.js'),
+        identity, state, inspected, record: initial, tempRoot, transfer: tool('subagent-reports.js'),
         runRestore: tool('test-select.js').runRestore, assertCurrent,
         commit(nextState, binding, { resetSteps }) {
           assertCurrent();
@@ -1543,7 +1543,7 @@ function commandPlanOpen({ name, harness, cwd }) {
       process.exitCode = 2;
       return;
     }
-    const transfer = require(path.join(path.dirname(detectorPath), 'transfer.js'));
+    const transfer = require(path.join(path.dirname(detectorPath), 'subagent-reports.js'));
     const machine = registry.get('plan-run@1');
     const id = deriveUuidFromKey(`plan-${name}`);
     const { record } = readSessionRecord(id, { strict: true });
@@ -1593,7 +1593,7 @@ function commandPlanClose({ name, harness, cwd, 'run-dir': runDir, outcome }) {
       process.exitCode = 2;
       return;
     }
-    const transfer = require(path.join(path.dirname(detectorPath), 'transfer.js'));
+    const transfer = require(path.join(path.dirname(detectorPath), 'subagent-reports.js'));
     const { PlanCloseError, closePlan } = require('../sai-state/plan-close.js');
     const machine = registry.get('plan-run@1');
     const id = deriveUuidFromKey(`plan-${name}`);
@@ -1706,7 +1706,7 @@ function commandReset(id, machineIdArg) {
   sessions.delete(id);
 
   // Step machines also return the pointer for their first filed step, so the
-  // coordinator can send it with the post-ready task disclosure and the worker
+  // coordinator can send it with the task in the creation message and the worker
   // reports the fileless first step and that step in one progress event.
   // Additive: machines without `firstFiled` keep the `{reset}` response.
   const response = { reset: machineIdArg };

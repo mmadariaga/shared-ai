@@ -95,7 +95,7 @@ test('E6 opencode agents may write the Claude Code SAI temp root, and Claude Cod
   }
   const claude = translate(registry, 'research', 'claude');
   const rootRules = claude.allowedTools.split(', ').filter(entry => entry.includes(claudeTempRoot));
-  assert.ok(rootRules.every(entry => entry.startsWith('Edit(') || /transfer\.js/.test(entry)), 'Claude Code carries no external_directory rule: only the scoped write rule and the transfer.js put rule name the root');
+  assert.ok(rootRules.every(entry => entry.startsWith('Edit(') || /subagent-reports\.js/.test(entry)), 'Claude Code carries no external_directory rule: only the scoped write rule and the subagent-reports.js put rule name the root');
 });
 
 test('E2 the temp-root rules cover the folders makeTempDir creates when the temp base is a link', { skip: process.platform === 'linux' }, () => {

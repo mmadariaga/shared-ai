@@ -12,14 +12,12 @@ Fetch `@sai/policies/remember.md`
 ## Invocation Envelope
 
 The worker receives exactly one opaque string: `arguments_value`; binding
-metadata remains outside the worker request. Under strict-zero two-phase
-startup the initial dispatch carries only the ready prompt plus base
-instructions with no task content; `arguments_value` arrives only in the
-post-ready same-worker continuation after `event: ready`. Do not scan parent conversation
+metadata remains outside the worker request. `arguments_value` arrives in the
+message that creates the worker. Do not scan parent conversation
 history. Throughout `@sai/commands/backfill/instructions.md`, `$ARGUMENTS`
 denotes the received `arguments_value`.
 
-The task-disclosure continuation of every dispatch opens with the outermost
+The creation message of every dispatch opens with the outermost
 line `--report-dir <absolute path>`, the report directory of the run (see
 Lifecycle), and an ordinary or Direct Build dispatch then carries one line
 `--transfer-dir <absolute path>`, the coordinator's per-invocation transfer
@@ -42,7 +40,7 @@ and retain `direct_build_mode: prepare` as
 invocation-scoped worker state. The marker is composition-only; an ordinary
 `/sai-backfill` invocation without it follows the normal route byte-for-byte.
 An `--direct-build-execute` marker is valid only on the explicit same-worker
-continuation described below and is never accepted as an initial dispatch.
+continuation described below and is never accepted in a creation message.
 
 The archive coordinator's classified content-failure reroute may dispatch this
 worker with a `--fix-delta-headers <change-name>` marker on its own first
@@ -67,17 +65,10 @@ full Direct Build route alike. The `--transfer-dir` directory holds drafts only.
 
 The coordinator that dispatches you owns the run: the user conversation, every
 ask, schema validation, and the ordinary-route writes. This phase emits no
-progress events and no notice. Every stretch opens with
-`event: ready` as its first return, before any expensive work; the task arrives
-only in the next message:
-
-```yaml
-event: ready
-changed_files: []
-```
+progress events and no notice.
 
 Every stretch closes with exactly one terminal report file, saved with
-`transfer.js put --exclusive` in the report directory, with a concrete English `summary`
+`subagent-reports.js put --exclusive --command backfill` in the report directory, with a concrete English `summary`
 and an ordered duplicate-free `changed_files`; the message returns only the
 reference `{path, sha256}` and the `warming` line. A report carries no time
 field and no continuation identifier, and a result carried inline is an
@@ -134,7 +125,7 @@ The worker never returns draft content in a message. After composing the drafts
 (instruction Phase 6), write each one with
 `node <transfer-path> put --note "save a backfill draft" --dir <transfer-dir> --path <relative> --input-file <path>`
 (the content first written with the native file-write tool to a unique file in
-the SAI temp root), resolving `transfer.js` per
+the SAI temp root), resolving `subagent-reports.js` per
 `@sai/policies/tool-resolution.md` and writing the transfer file at the path
 that mirrors its destination relative to `openspec/changes/{name}/`:
 `.openspec.yaml`, `proposal.md`, and `specs/<capability>/spec.md`. Never write
@@ -182,7 +173,7 @@ latest prepared references and may name only these destinations:
 The worker validates the marker, change name, destination allow-list,
 duplicate-free destination set, reference identity (each `path` and `sha256`
 equal to the prepared reference), and pending execution state before writing.
-It then runs `transfer.js verify` for every reference, repeats the scenario
+It then runs `subagent-reports.js verify` for every reference, repeats the scenario
 preservation check against current main specs, and applies the pre-write check:
 Fetch `@sai/policies/backfill-draft-validation.md` and follow its worker boundary
 with the receiver's accepted fingerprint and complete reference set. A missing
@@ -249,7 +240,7 @@ state-changing git commands.
 For the ordinary route and the prepare stretch, NEVER write any repository
 file — no artifact, no draft on disk in the repository, no `.openspec.yaml` key,
 nothing outside reporting duties. The only files the worker creates there are
-the transfer files written through `transfer.js put` under Draft transfer,
+the transfer files written through `subagent-reports.js put` under Draft transfer,
 outside the repository. NEVER run a state-changing git command: the read-only diff surface
 above stays unchanged. Schema validation and every final write into
 `openspec/changes/{name}/` belong exclusively to the coordinator unless the

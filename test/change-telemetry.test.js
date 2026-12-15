@@ -406,7 +406,7 @@ test('claude collect: a Direct Build slice starts after the previous slice and s
     f.meta('cs-explore', 'aimpl', { agentType: 'sai-direct-build-worker', toolUseId: 'toolu_impl', spawnDepth: 1 });
     f.request(f.agent('cs-explore', 'aimpl'), 'cs-explore', 41, {});
     f.meta('cs-explore', 'abackfill', { agentType: 'sai-backfill-worker', toolUseId: 'toolu_backfill', spawnDepth: 1 });
-    f.request(f.agent('cs-explore', 'abackfill'), 'cs-explore', 51, { tools: [use('Bash', { command: 'node transfer.js materialize openspec/changes/demo/proposal.md' })] });
+    f.request(f.agent('cs-explore', 'abackfill'), 'cs-explore', 51, { tools: [use('Bash', { command: 'node subagent-reports.js materialize openspec/changes/demo/proposal.md' })] });
     assert.equal(collect(claudeOptions(f, { command: 'sai-explore-direct-build' }), { env: f.env }).outcome, 'written');
     const text = telemetryOf(f);
     assert.match(text, /## Execution 1 — sai-explore \(Direct Build - Unattended\) — completed/);
@@ -833,7 +833,7 @@ function routeFixture() {
   f.session('ses_spec', 'ses_explore', 'sai-direct-build-worker', 10);
   f.request('ses_spec', 11, { content: [tool('edit', 'completed', { path: `${f.project}/openspec/changes/demo/proposal.md` })] });
   f.session('ses_design', 'ses_explore', 'sai-backfill-worker', 20);
-  f.request('ses_design', 21, { content: [tool('shell', 'completed', { command: 'node transfer.js materialize --destination openspec/changes/demo/design.md' })] });
+  f.request('ses_design', 21, { content: [tool('shell', 'completed', { command: 'node subagent-reports.js materialize --destination openspec/changes/demo/design.md' })] });
   f.request('ses_explore', 20, { content: [tool('bash', 'completed', { command: `node "/x/change-telemetry.js" collect --harness opencode --command sai-explore-direct-build --change demo --cwd /p --status completed` })] });
   f.request('ses_explore', 30, { cost: 0.5 });
   return f;
@@ -861,7 +861,7 @@ function directBuildFixture() {
     tool('read', 'completed', { path: `${f.project}/openspec/changes/archive/2026-02-01-old/proposal.md` }),
   ] });
   f.session('ses_backfill', 'ses_explore', 'sai-backfill-worker', 20);
-  f.request('ses_backfill', 21, { content: [tool('shell', 'completed', { command: 'node transfer.js materialize --destination openspec/changes/demo/proposal.md' })] });
+  f.request('ses_backfill', 21, { content: [tool('shell', 'completed', { command: 'node subagent-reports.js materialize --destination openspec/changes/demo/proposal.md' })] });
   f.session('ses_archive', 'ses_explore', 'sai-archive-worker', 30);
   f.request('ses_archive', 31, { content: [tool('shell', 'completed', { command: 'git add openspec/changes/archive/2026-02-01-demo/' })] });
   f.request('ses_explore', 40, { cost: 0.5 });
@@ -936,7 +936,7 @@ sqliteTest('direct build route: a POC implementer before the first slice is excl
     f.session('ses_direct', 'ses_explore', 'sai-direct-build-worker', 10);
     f.request('ses_direct', 11, {});
     f.session('ses_backfill', 'ses_explore', 'sai-backfill-worker', 20);
-    f.request('ses_backfill', 21, { content: [tool('shell', 'completed', { command: 'node transfer.js materialize --destination openspec/changes/demo/proposal.md' })] });
+    f.request('ses_backfill', 21, { content: [tool('shell', 'completed', { command: 'node subagent-reports.js materialize --destination openspec/changes/demo/proposal.md' })] });
     f.session('ses_archive', 'ses_explore', 'sai-archive-worker', 30);
     f.request('ses_archive', 31, { content: [tool('shell', 'completed', { command: 'git add openspec/changes/archive/2026-02-01-demo/' })] });
     f.request('ses_explore', 40, { cost: 0.5 });
@@ -1104,7 +1104,7 @@ function originFixture() {
   // A sibling slice ran its Direct Build route in this session.
   fs.mkdirSync(path.join(f.project, 'openspec', 'changes', 'sibling'), { recursive: true });
   f.session('ses_sibling_spec', 'ses_origin', 'sai-backfill-worker', 10);
-  f.request('ses_sibling_spec', 11, { content: [tool('shell', 'completed', { command: 'node transfer.js materialize --destination openspec/changes/sibling/proposal.md' })] });
+  f.request('ses_sibling_spec', 11, { content: [tool('shell', 'completed', { command: 'node subagent-reports.js materialize --destination openspec/changes/sibling/proposal.md' })] });
   f.request('ses_origin', 12, {});
   f.request('ses_origin', 20, { content: [collectCall('sibling')] });
   f.request('ses_origin', 30, {});

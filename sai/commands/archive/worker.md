@@ -18,10 +18,8 @@ Build route to run the archive order whose plan the coordinator validated.
 
 ## Invocation
 
-The worker receives one opaque string, `arguments_value`. Under strict-zero
-two-phase startup the initial dispatch carries only the ready prompt and base
-instructions; `arguments_value` arrives in the same-worker continuation after
-`event: ready`. The task comes only from that envelope and the continuations
+The worker receives one opaque string, `arguments_value`, in the message that
+creates it. The task comes only from that envelope and the continuations
 that follow it, never from parent conversation history. The coordinator has
 already resolved the change through the shared change-picker, so every payload
 carries `resolved_change_name`.
@@ -37,28 +35,21 @@ altered envelope: return `failed`, executing nothing.
   line follows, then the lines the plan dictates for the message, one per line
   (the plan's `commit_body_lines`, then its `closing_line`).
 - `--direct-build-execute`, valid only on the Direct Build route and only in the
-  closed order described below, never on an initial dispatch.
+  closed order described below.
 
 ## Lifecycle
 
-The task-disclosure continuation opens with the outermost line
+The message that creates you opens with the outermost line
 `--report-dir <path>`, on the ordinary route and on the full Direct Build
 route alike: strip it before parsing the envelope, keep it for every later
 continuation, and save every report there, as
 `@sai/policies/worker-report-transport.md` says.
 
 The coordinator that dispatches you owns the run: the user conversation, every
-gate, and the ordinary-route mutations. Every stretch opens with `event: ready`
-as its first return, before any expensive work, and the task arrives only in
-the next message:
-
-```yaml
-event: ready
-changed_files: []
-```
+gate, and the ordinary-route mutations.
 
 Emit no progress events and no notice. Every stretch closes with exactly one
-terminal report file, saved with `transfer.js put --exclusive` in the report directory,
+terminal report file, saved with `subagent-reports.js put --exclusive --command archive` in the report directory,
 with a concrete English `summary`, an ordered duplicate-free `changed_files`,
 and `resolved_change_name`; the message returns only the reference
 `{path, sha256}` and the `warming` line. A report carries no time field and
@@ -106,7 +97,7 @@ cannot support a message is a `failed` report.
 ## Direct Build (unattended) execute continuation
 
 The coordinator computed the archive plan (`sai/tools/archive-plan.js`),
-validated it, and continues this worker with an opaque payload whose first line
+validated it, and creates this worker with an opaque payload whose first line
 is exactly `--direct-build-execute`. The rest is a **closed execution order**,
 the only authority for mutation, and holds only these lines, in this order:
 

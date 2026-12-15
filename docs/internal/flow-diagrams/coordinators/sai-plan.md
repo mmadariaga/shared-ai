@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 60.6k; with every on-demand file: 194.0k. |
+| Size | Always loaded: 62.1k; with every on-demand file: 200.2k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.6k; with every on-demand file: 39.1k.
+**Prompts:** Always loaded: 17.6k; with every on-demand file: 39.5k.
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
     VALID -->|"accepted / no document"| ER
     VALID -->|refused| VSTOP["Stop before questions about publication"]
     subgraph ANS["coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.3k) § The answer"]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.7k) § The answer"]
         ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed"]]
         PA --> REC[("Record a resolved answer in plan-run@1")]
     end
@@ -166,28 +166,28 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 60.6k; with every on-demand file: 194.0k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 62.1k; with every on-demand file: 200.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 3 skills, 0 unresolved, 194.0k chars
+graph: 1 entries, 31 nodes, 26 conditional, 3 skills, 0 unresolved, 200.1k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
-  sai/policies/tool-resolution.md  (7.7k)
-    sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-call-notes.md  (2.8k)
   sai/commands/plan/cycle.md  (10.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/worker-report-receiver.md  (18.9k)
+    sai/policies/worker-report-receiver.md  (20.2k)
     ? sai/commands/plan/validation.md  (4.2k)
   sai/policies/chat-language.md  (3.0k)
   ? sai/commands/plan/issue-import.md  (2.9k)
     ? sai/policies/backlog-implementation-start.md  (11.5k)
     ? [skill] safe-operations
-  ? sai/policies/expert.md  (10.3k)
-    ? sai/orchestration/workers/bindings/expert-worker.md  (2.6k)
-      ? sai/policies/worker-lifecycle.md  (17.0k)
-      ? sai/policies/opencode-dispatch.md  (6.7k)
+  ? sai/policies/expert.md  (10.7k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (3.4k)
+      ? sai/policies/worker-lifecycle.md  (17.5k)
+      ? sai/policies/opencode-dispatch.md  (7.3k)
   ? sai/policies/publication-answer.md  (2.9k)
   ? sai/commands/spec/coordinator.md  (5.4k)
     ? sai/policies/remember.md  (2.8k)
@@ -199,10 +199,10 @@ sai/commands/plan/coordinator.md  (6.8k)
       ? sai/policies/tool-results.md  (3.0k)
       ? sai/policies/block-hygiene-judgment.md  (3.4k)
         ? sai/policies/stage-machine-documents.md  (4.3k)
-    ? sai/orchestration/workers/bindings/spec-worker.md  (2.6k)
+    ? sai/orchestration/workers/bindings/spec-worker.md  (3.4k)
   ? sai/commands/design/coordinator.md  (9.2k)
-    ? sai/orchestration/workers/bindings/design-worker.md  (2.6k)
-    ? sai/orchestration/workers/bindings/design-red-worker.md  (2.6k)
+    ? sai/orchestration/workers/bindings/design-worker.md  (3.4k)
+    ? sai/orchestration/workers/bindings/design-red-worker.md  (3.4k)
   ? sai/commands/plan/stage.md  (4.2k)
   ? sai/policies/change-telemetry.md  (4.8k)
   ? sai/commands/plan/publication.md  (3.0k)
@@ -213,11 +213,11 @@ flowchart LR
     N0["commands/plan/coordinator.md (6.8k)<br/>plan card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["policies/tool-resolution.md (7.7k)<br/>locate sai/tools copies"]
-        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N3["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N4["🔗 commands/plan/cycle.md (10.7k)<br/>segment cycle"]
         N5["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N6["policies/worker-report-receiver.md (18.9k)<br/>coordinator side of reports"]
+        N6["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
         N8["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
@@ -225,10 +225,10 @@ flowchart LR
         N9["commands/plan/issue-import.md (2.9k)<br/>issue URL import"]
         N10["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N11["🔗 safe-operations skill"]
-        N12["policies/expert.md (10.3k)<br/>expert checkpoint"]
-        N13["🔗 orchestration/workers/bindings/expert-worker.md (2.6k)<br/>binding: creates sai-expert-worker"]
-        N14["policies/worker-lifecycle.md (17.0k)<br/>dispose workers and helpers"]
-        N15["policies/opencode-dispatch.md (6.7k)<br/>opencode-routed agents"]
+        N12["policies/expert.md (10.7k)<br/>expert checkpoint"]
+        N13["🔗 orchestration/workers/bindings/expert-worker.md (3.4k)<br/>binding: creates sai-expert-worker"]
+        N14["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
+        N15["policies/opencode-dispatch.md (7.3k)<br/>opencode-routed agents"]
         N16["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N17["🔗 commands/spec/coordinator.md (5.4k)<br/>spec segment"]
         N18["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -240,10 +240,10 @@ flowchart LR
         N24["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N25["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N26["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N27["🔗 orchestration/workers/bindings/spec-worker.md (2.6k)<br/>binding: creates sai-1-spec-proposal-worker"]
+        N27["🔗 orchestration/workers/bindings/spec-worker.md (3.4k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N28["🔗 commands/design/coordinator.md (9.2k)<br/>design segment"]
-        N29["🔗 orchestration/workers/bindings/design-worker.md (2.6k)<br/>binding: creates sai-2-design-worker"]
-        N30["🔗 orchestration/workers/bindings/design-red-worker.md (2.6k)<br/>binding: creates sai-2-red-worker"]
+        N29["🔗 orchestration/workers/bindings/design-worker.md (3.4k)<br/>binding: creates sai-2-design-worker"]
+        N30["🔗 orchestration/workers/bindings/design-red-worker.md (3.4k)<br/>binding: creates sai-2-red-worker"]
         N31["commands/plan/stage.md (4.2k)<br/>expert and final Plan commit"]
         N32["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
         N33["commands/plan/publication.md (3.0k)<br/>draft PR publication"]

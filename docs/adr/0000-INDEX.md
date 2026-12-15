@@ -623,6 +623,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0256 — Load budget dispatch policies lazily at the first dispatch](./0256-budget-dispatch-policies-load-lazily-at-first-dispatch.md) — **Amends** 0131
 - [0264 — The expert worker owns finishing a draft](./0264-expert-worker-owns-finishing-a-draft.md) — **Amends** 0242, Refs 0259
 - [0268 — Explorers start without a ready handshake](./0268-explore-explorers-start-without-a-ready-handshake.md) — **Amends** 0188, Refs 0202
+- [0294 — Routed workers start with their task](./0294-routed-workers-start-with-their-task.md) — **Amends** 0188, **Amends** 0268, Refs 0221, Refs 0240
+- [0295 — Workers validate their report at save time](./0295-workers-validate-their-report-at-save-time.md) — **Amends** 0214, Refs 0234, Refs 0264
+- [0296 — One report watch per live worker](./0296-one-report-watch-per-live-worker.md) — **Amends** 0219, Refs 0234
+- [0297 — Implement resume disposes recorded worker handles](./0297-implement-resume-disposes-recorded-worker-handles.md) — **Amends** 0210
 
 ### Testability routing & RED → GREEN
 
@@ -789,6 +793,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0270](./0270-only-archive-and-backfill-accept-fast-track.md) | amends | [0199](./0199-spec-and-design-leave-the-shared-orchestration.md) |
 | [0270](./0270-only-archive-and-backfill-accept-fast-track.md) | amends | [0201](./0201-merge-leaves-the-shared-orchestration.md) |
 | [0289](./0289-invocation-parser-refuses-the-retired-block-flags.md) | amends | [0282](./0282-one-parser-for-plan-build-and-direct-build-arguments.md) |
+| [0294](./0294-routed-workers-start-with-their-task.md) | amends | [0188](./0188-subagents-open-with-a-ready-handshake-and-live-per-role.md) |
+| [0294](./0294-routed-workers-start-with-their-task.md) | amends | [0268](./0268-explore-explorers-start-without-a-ready-handshake.md) |
+| [0295](./0295-workers-validate-their-report-at-save-time.md) | amends | [0214](./0214-routed-workers-report-through-one-validated-file-transport.md) |
+| [0296](./0296-one-report-watch-per-live-worker.md) | amends | [0219](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) |
+| [0297](./0297-implement-resume-disposes-recorded-worker-handles.md) | amends | [0210](./0210-workers-are-disposed-unconditionally-by-the-worker-lifecycle.md) |
 
 ## Superseded ADRs (historical)
 
