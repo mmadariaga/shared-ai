@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 17.5k; with every on-demand file: 36.3k. |
+| Size | Always loaded: 17.6k; with every on-demand file: 36.4k. |
 | Wrappers | `commands/claude/sai-worktree.md`, `commands/opencode/sai-worktree.md` |
 | Card | `sai/commands/worktree/body.md` → `instructions.md` (only this command loads them) |
 | Tool | `sai/tools/worktree.js` (`inventory`, `create`, `index`, `remove`, `delete-branch`) |
@@ -68,7 +68,7 @@ prune` and the best-effort CodeGraph index of a new worktree.
 
 ## Load tree
 
-Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.5k; with every on-demand file: 36.3k.
+Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.6k; with every on-demand file: 36.4k.
 
 Raw `fetch.js` output:
 
@@ -78,7 +78,7 @@ commands/sai-worktree.md  (0.5k)
   [skill] fetch
   sai/commands/worktree/body.md  (0.9k)
     sai/policies/public-chat.md  (4.4k)
-    sai/policies/chat-language.md  (3.0k)
+    sai/policies/chat-language.md  (3.1k)
     [skill] safe-operations
     sai/commands/worktree/instructions.md  (5.9k)
     sai/policies/remember.md  (2.8k)
@@ -96,7 +96,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/worktree/body.md (0.9k)<br/>worktree card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N5["🔗 safe-operations skill"]
         N6["commands/worktree/instructions.md (5.9k)<br/>worktree selector loop"]
         N7["policies/remember.md (2.8k)<br/>standing session rules"]

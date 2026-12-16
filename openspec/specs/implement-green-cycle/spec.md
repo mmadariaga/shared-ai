@@ -173,12 +173,12 @@ The fix RED (`sai-3-red-worker`) SHALL be created only when a review or audit fi
 
 ### Requirement: Implement records each worker handle at creation and disposes recorded handles on resume
 
-The implement coordinator SHALL emit `record` with `ref=worker`, the role, the handle, and the reason right after it creates a RED or GREEN worker, because the creation call returns the handle, with no ready handshake between creation and record. After a context compaction or a `recovered` opening, before it creates a worker with reason `resume`, it SHALL dispose the role's last recorded `handle` from the run view in one same-turn batch: the stop call of `sai/policies/worker-lifecycle.md` § Stop call and `retire-handle` on the report directory taken from `run.report_dirs`. A `No task found` or `none` answer, or an already-ended worker, SHALL count as disposed and spend no attempt; any other failure SHALL print one notice and the run SHALL go on. A watch started before the compaction is conversation state and SHALL NOT be stopped, and an opencode-routed worker whose `Bash` task id was lost SHALL have its handle retired only.
+The implement coordinator SHALL emit `record` with `ref=worker`, the role, the handle, and the reason right after it creates a RED or GREEN worker, because the creation call returns the handle, with no ready handshake between creation and record. After a context compaction or a `recovered` opening, before it creates a worker with reason `resume`, it SHALL dispose the role's last recorded `handle` from the run view in one same-turn batch, as `sai/policies/subagent-coordinator.md` § Dispose says: the native stop and one `dispose.js` call with that handle and its report directory taken from `run.report_dirs`, which renames the directory and closes the handle's warming chains. A `No task found` or `none` answer, or an already-ended worker, SHALL count as disposed and spend no attempt; any other failure SHALL print one notice and the run SHALL go on. A watch started before the compaction is conversation state and SHALL NOT be stopped; an opencode-routed worker whose `Bash` task id was lost SHALL be stopped by `dispose.js` from its session alone.
 
 #### Scenario: A resumed run disposes the old worker before creating its replacement
 
 - **WHEN** the coordinator resumes after a compaction and the run view records a GREEN `handle`
-- **THEN** it issues the stop call and `retire-handle` for that handle in one same-turn batch before it creates the GREEN worker with reason `resume`
+- **THEN** it issues the native stop and the `dispose.js` call for that handle in one same-turn batch before it creates the GREEN worker with reason `resume`
 
 #### Scenario: An already-ended recorded worker spends no attempt
 

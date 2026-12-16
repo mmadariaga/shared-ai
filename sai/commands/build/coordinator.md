@@ -15,7 +15,7 @@ Resolve `sai/tools/invocation.js` per `tool-resolution.md` and run `node <tool-p
 
 On `ok: false`, print its `message` and stop before inspecting state, asking questions, writing, or dispatching workers. Use its `change_name` as `{name}` throughout.
 
-Defer the warming read, § Begin, and any arm until the verdict accepts: warming writes state, and a refused entry never uses it. On acceptance, resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain. Then run § Begin before ownership and the first question or dispatch.
+Defer the warming read, § Begin, and any arm until the verdict accepts: warming writes state, and a refused entry never uses it. On acceptance, resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain. Then run § Begin before ownership and the first question or dispatch.
 
 ## Ownership and continuity
 
@@ -53,7 +53,7 @@ Use `run.build_base` as `base_sha` and `run.build_dir` as the build directory. I
 
 No review segment runs after the review stage: one review stage runs per run, and the next `/sai-build` run reviews again. Segment 1 creates no decision records; this command creates them before the final verification.
 
-Segment 1 disposes its own workers when it ends, in every outcome, as `worker-lifecycle.md` says, except the build worker that the expert stage keeps (step 2). A segment starts only when the previous one completed, including a segment 1 that completed with no new work. When segment 1 ends blocked (an escalation the user did not resolve), stopped, or with a failed precondition, print its report and end the run without a closing line, and do not start any later stage.
+Segment 1 disposes its own workers when it ends, in every outcome, as `@sai/policies/subagent-coordinator.md` § Dispose says, except the build worker that the expert stage keeps (step 2). A segment starts only when the previous one completed, including a segment 1 that completed with no new work. When segment 1 ends blocked (an escalation the user did not resolve), stopped, or with a failed precondition, print its report and end the run without a closing line, and do not start any later stage.
 
 ## Decision records
 

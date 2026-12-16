@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker, no subagent) |
-| Size | Always loaded: 20.9k; with every on-demand file: 29.1k. |
+| Size | Always loaded: 21.0k; with every on-demand file: 29.2k. |
 | Wrappers | `commands/claude/sai-retrospective.md`, `commands/opencode/sai-retrospective.md` |
 | Card | `sai/commands/retrospective/body.md` (only this command loads it) |
 | Tool | `sai/tools/retrospective.js` (`index`, `excerpt`): reads Claude Code transcripts and the opencode database, read-only |
@@ -55,7 +55,7 @@ request, and the `unread` list names what stays unanalyzed.
 
 ## Load tree
 
-Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 20.9k; with every on-demand file: 29.1k.
+Root: `commands/claude/sai-retrospective.md`, installed as `commands/sai-retrospective.md`. Always loaded: 21.0k; with every on-demand file: 29.2k.
 
 Raw `fetch.js` output:
 
@@ -65,7 +65,7 @@ commands/sai-retrospective.md  (0.6k)
   [skill] fetch
   sai/commands/retrospective/body.md  (8.1k)
     sai/policies/public-chat.md  (4.4k)
-    sai/policies/chat-language.md  (3.0k)
+    sai/policies/chat-language.md  (3.1k)
     sai/policies/question-context.md  (2.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -80,7 +80,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["commands/retrospective/body.md (8.1k)<br/>retrospective card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N4["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N5["policies/question-context.md (2.0k)<br/>question shape"]
         N6["policies/remember.md (2.8k)<br/>standing session rules"]
         N7["🔗 token-efficient-languages skill"]

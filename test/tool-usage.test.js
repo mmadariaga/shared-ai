@@ -28,7 +28,7 @@ const TOOLS = [
   { name: 'backfill-no-specs', file: 'sai/tools/backfill-no-specs.js', kind: 'json', keep: { ok: false }, subcommands: ['compose'] },
   { name: 'worker-report-validator', file: 'sai/tools/worker-report-validator.js', kind: 'text', subcommands: ['validate'] },
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },
-  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'watch-paths', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
+  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
   { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan', 'release'] },
   { name: 'invocation', file: 'sai/tools/invocation.js', kind: 'text', subcommands: ['plan', 'build', 'direct-build'] },
@@ -36,10 +36,11 @@ const TOOLS = [
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
-  { name: 'subagent-reports', file: 'sai/tools/subagent-reports.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'verify', 'materialize', 'accept', 'receive', 'status', 'watch', 'retire-handle', 'live', 'close'] },
+  { name: 'subagent-reports', file: 'sai/tools/subagent-reports.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'receive', 'watch', 'status', 'live', 'hash', 'verify', 'materialize', 'close'] },
   { name: 'plan-proof', file: 'sai/tools/plan-proof.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'approve', 'broker', 'run', 'verify', 'close'] },
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
-  { name: 'dispose-shells', file: 'sai/tools/dispose-shells.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
+  { name: 'dispose', file: 'sai/tools/dispose.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
+  { name: 'run-logged', file: 'sai/tools/run-logged.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'project-settings', file: 'sai/tools/project-settings.js', kind: 'json', keep: { status: 'error' }, subcommands: ['get', 'warming'] },
   { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
@@ -88,9 +89,9 @@ const declarationOf = tool => {
   return loaded.get(tool.name);
 };
 
-test('E11 the fixed list names the 40 agent-facing tools', () => {
-  assert.equal(TOOLS.length, 40);
-  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 40);
+test('E11 the fixed list names the 41 agent-facing tools', () => {
+  assert.equal(TOOLS.length, 41);
+  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 41);
 });
 
 test('E11 every tool exports a usage declaration whose subcommands are the ones its parser accepts, and whose examples use only declared subcommands and flags', () => {
@@ -155,8 +156,8 @@ test('E1 a tool without subcommands has the general help only, and an extra posi
     assert.equal(result.status, 2, tool.name);
     assert.match(tool.kind === 'json' ? JSON.stringify(result.json) : result.stderr, /unexpected positional argument|unknown flag|missing/, tool.name);
   }
-  const noSubcommand = TOOLS.find(tool => tool.name === 'dispose-shells');
-  const result = run(noSubcommand, ['extra', '--session', 'ses_1', '--cwd', '/tmp']);
+  const noSubcommand = TOOLS.find(tool => tool.name === 'dispose');
+  const result = run(noSubcommand, ['extra', '--worker', 'opencode,ses_1', '--cwd', '/tmp']);
   assert.equal(result.status, 2);
   assert.match(result.json.message, /unexpected positional argument: extra/);
 });
@@ -304,10 +305,10 @@ test('E9 the help of emit gives each distinct shape of the command its own usage
   const help = run(state, ['emit', '--help']);
   assert.equal(help.status, 0);
   const lines = help.stdout.slice(help.stdout.indexOf('Usage: '), help.stdout.indexOf('Examples:')).split('\n').filter(line => /emit (?:<|\[--note <text>\] <)/.test(line));
-  const shapes = [/emit \[--note <text>\] <id> <machineId> --input-file <path>$/, /--set <field>=<id>/, /--progress --report-dir <dir> --report-file <path> --report-hash <sha256>/, /--progress --input-file <path>$/, /explore-slice@1 --document-file <path>/, /explore-slice@1 --amend <change-name>/];
+  const shapes = [/emit \[--note <text>\] <id> <machineId> --input-file <path>$/, /--set <field>=<id>/, /--progress --report-dir <dir> --report-file <path>$/, /--progress --input-file <path>$/, /explore-slice@1 --document-file <path>/, /explore-slice@1 --amend <change-name>/];
   for (const shape of shapes) assert.equal(lines.filter(line => shape.test(line)).length, 1, String(shape));
   const examples = help.stdout.slice(help.stdout.indexOf('Examples:')).split('\n').filter(line => /emit /.test(line));
-  for (const shape of [/--input-file event/, /--set /, /--report-hash /, /--progress --input-file/, /--document-file /, /--amend /]) {
+  for (const shape of [/--input-file event/, /--set /, /--progress --report-dir /, /--progress --input-file/, /--document-file /, /--amend /]) {
     assert.ok(examples.some(line => shape.test(line)), String(shape));
   }
 });
@@ -390,7 +391,7 @@ test('H1 sai-state usage errors keep the message of the verb parser, which state
     [['emit', id, 'spec-steps@1', '--set-path'], /^emit: .*requires <field>=<value>.*; no transition occurred\. Send it as: node <tool-path> emit <id> <machineId> --set <field>=<id>/],
     [['emit'], /^emit requires <id> <machineId> and reads the event JSON from an input file: node <tool-path> emit <id> <machineId> --input-file <path>/],
     [['emit', id], /^emit requires <id> <machineId> and reads the event JSON from an input file: node <tool-path> emit <id> <machineId> --input-file <path>/],
-    [['emit', id, 'spec-steps@1', '--progress', '--report-dir', 'd'], /^emit --progress takes either a report reference \(all of --report-dir, --report-file, and --report-hash/],
+    [['emit', id, 'spec-steps@1', '--progress', '--report-dir', 'd'], /^emit --progress takes either a report reference \(--report-dir and --report-file/],
     [['emit', id, '--document-file', 'x'], /^emit --document-file requires <id> explore-slice@1 and reads the documents from files: /],
     [['spawn'], /^spawn requires --key <stable-key>\n/],
     [['spawn', '--key'], /^spawn requires --key <stable-key>\n/],

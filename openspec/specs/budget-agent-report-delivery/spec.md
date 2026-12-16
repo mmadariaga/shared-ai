@@ -6,71 +6,46 @@ TBD - created by archiving change budget-agents-deliver-file-references. Update 
 
 ## Requirements
 
-### Requirement: Budget agents deliver every result as a saved report reference
+### Requirement: Budget agents save every result into the file their dispatcher names
 
-`sai/policies/worker-report-transport.md` SHALL hold a `## Budget agents` section that is the single source of how `budget-explorer`, `budget-subagent`, and `budget-executor` deliver their results, whoever dispatches them: an SAI coordinator, a worker that dispatches its own helpers, a main session in budget mode, or a plain session. There SHALL be no inline-text mode. A task SHALL open with the line `--report-dir <absolute path>`, optionally followed by `--harness <claude|opencode>`; the agent SHALL strip both, keep them for every later message, and pass the harness value as `--harness` to `subagent-reports.js`. The agent SHALL write its complete result, shaped by the task's output contract, to a draft in the report directory and save it with `subagent-reports.js put --dir <report-dir> --path <unique-name>.md --exclusive --input-file <draft>`, under a new name for every response. It SHALL run the arm check of `sai/policies/cache-warming.md` before its final message, and that message SHALL hold only the `{path, sha256}` that `put` printed and the `warming: true|false` line: no text before the reference, no excerpt or summary, and no wording that points at earlier text. `sai/policies/explore-agent.md`, `sai/policies/executor-agent.md`, and `sai/policies/budget-agent.md` SHALL point to the agent side of that section and SHALL NOT describe a text reply.
+`sai/policies/subagent-worker.md` SHALL be the single source of how `budget-explorer`, `budget-subagent`, and `budget-executor` save their results, whoever dispatches them. Every message to a budget agent SHALL open with `--report-dir <dir>` and `--report-file <name>`. The agent SHALL save its complete answer, its task's output contract, with `subagent-reports.js put --exclusive` and no `--command` into that named file, and SHALL end its turn with one short closing line. There is no inline-text mode, no `{path, sha256}` return, and no `warming:` line.
 
-#### Scenario: the final message holds only the reference
+#### Scenario: an explorer saves its result
 
-- **WHEN** a budget agent finishes a task that opened with `--report-dir <dir>`
-- **THEN** its report is saved in `<dir>` with `subagent-reports.js put --exclusive` and its final message holds only the `{path, sha256}` reference and the `warming:` line
+- **WHEN** a dispatcher sends a `budget-explorer` a task with `--report-dir <dir>` and `--report-file explorer-1.md`
+- **THEN** the explorer saves its result in `<dir>/explorer-1.md` with `put --exclusive` and no `--command`, and its final message is a closing line
 
-#### Scenario: a task without the report directory gets no work
+#### Scenario: a task without the envelope lines
 
-- **WHEN** a budget agent receives a task without the `--report-dir` line
-- **THEN** it does no work and replies with one line that names the missing line
+- **WHEN** a budget agent receives a task without `--report-dir` or `--report-file`
+- **THEN** it does no work and replies with one line naming the missing line
 
-#### Scenario: a twice-failed save names the draft
+### Requirement: Dispatchers name the file, read it directly, and close the helper directory
 
-- **WHEN** `subagent-reports.js put` fails twice for a budget agent's report
-- **THEN** the agent replies with one line that names the failure and the path of the draft already written in the report directory, and the result stays out of the message
+`sai/policies/subagent-coordinator.md` § Budget helpers SHALL define the dispatcher side. A worker that dispatches a helper SHALL open the helper's directory inside its own report directory with `subagent-reports.js open --parent <worker dir>`, so the coordinator's watch on the worker counts the helper's writes; a coordinator or a main session SHALL open a plain one with `open --harness <claude|opencode>`. On the helper's handback the dispatcher SHALL read the named file directly, with no `receive`, no validator, no watch, and no ping. A missing file SHALL be asked for once, as the result of the work already done; a second miss SHALL be a failed helper dispatch. A helper directory SHALL NOT be renamed at the helper's dispose; its owner SHALL close it at its own end, and a directory whose files pass to a later phase (Plan's research directory) SHALL close with the run. There is no ledger, no `accept`, and no recovery of an unreported file.
 
-#### Scenario: a warmed budget agent repeats its last reference
+#### Scenario: a worker's helper counts as the worker's activity
 
-- **WHEN** a budget agent that received the warming switch wakes with no real message since its last result
-- **THEN** it repeats its last reference and `warming:` line, as `sai/policies/cache-warming.md` § Repeat the last result says for a worker
+- **WHEN** a review worker dispatches a `budget-explorer` and the explorer writes its result
+- **THEN** the helper directory lies inside the worker's report directory and the coordinator's watch on the worker sees the write
 
-### Requirement: Dispatchers open, accept, recover, and close the helper report directory
+#### Scenario: a missing result file
 
-The `## Budget agents` section SHALL define the dispatcher side. The dispatcher SHALL create one helper report directory with `subagent-reports.js open --harness <claude|opencode>` before its first budget dispatch, SHALL send its `dir` as the first line `--report-dir <dir>` of every task message to a budget agent, continuations included, and the agent SHALL never run `open`. A Claude Code dispatcher whose agent is routed to opencode (`harness: opencode`) SHALL add `--harness claude` as the second line, for all three agents. Parallel helpers SHALL share the directory, each saving under its own name. The dispatcher SHALL run `subagent-reports.js accept` on a reference before it reads the report; `already: true` SHALL be treated as a wake acknowledgement. A message that carries no reference, text after the reference other than the `warming:` line, or a reference that `accept` refuses SHALL be an undelivered report, recovered at once through the scan of `## Undelivered reports` on the helper directory before the agent is asked once again for the report of the work already done; a second failure SHALL be a failed helper dispatch. The dispatcher SHALL keep one watch per helper directory while a message to any helper of it is outstanding, with an `--input-file` holding `[]`: launched with the first such message, and stopped in the same-turn batch that disposes the last of those helpers, or once no message to a helper of it is outstanding. It SHALL close the directory with `subagent-reports.js close` once no live helper uses it and nobody else will read its files; a directory whose reports pass to a later phase, the `/sai-plan` research directory, SHALL be closed by the agent that created it at the end of its run. A worker that dispatches helpers SHALL use the helper directory its coordinator gives it or create and close its own, and a main session in budget mode SHALL create the directory at its first budget dispatch and close it when it disposes the agent.
-
-#### Scenario: a lost message is recovered from the ledger scan
-
-- **WHEN** a budget agent saved its report but its message carried no reference
-- **THEN** the dispatcher's scan finds the report absent from the `.sai-accepted` ledger, the dispatcher accepts it with `subagent-reports.js accept`, and it asks the agent again only when the scan finds none
-
-#### Scenario: a repeated reference is a wake acknowledgement
-
-- **WHEN** a budget agent repeats a reference the dispatcher already accepted
-- **THEN** `subagent-reports.js accept --check` answers `already: true` and the dispatcher reads nothing again and spends no attempt
-
-#### Scenario: an opencode-routed agent saves under the Claude Code temp root
-
-- **WHEN** a Claude Code dispatcher sends a task to a budget agent whose agent file carries `harness: opencode`
-- **THEN** the task carries `--harness claude` as its second line, right after `--report-dir`
-
-#### Scenario: the helper watch lives while a message is outstanding
-
-- **WHEN** a dispatcher sends its first message to a budget agent and later disposes the last helper of that directory
-- **THEN** it launches the directory's watch with that first message, keeps it across the helper's results while a message is outstanding, and stops it in the same-turn batch of that dispose
-
-#### Scenario: parallel helpers share one directory
-
-- **WHEN** a dispatcher runs several budget agents at once
-- **THEN** they share its helper report directory and each saves with `put --exclusive` under its own name, so no report overwrites another
+- **WHEN** a helper ends its turn and the named file does not exist
+- **THEN** the dispatcher asks it once for the result of the work already done, and a second miss is a failed helper dispatch
 
 ### Requirement: Budget reports carry no schema and no validator
 
-A budget report SHALL follow the output contract of its task and SHALL have no closed schema, no `--command` row in `worker-report-validator.js`, and no `outcome`; the dispatcher's `subagent-reports.js accept` SHALL be its only check. `subagent-reports.js` SHALL gain no sub-command for budget delivery. A worker's own report directory SHALL never be its dispatcher's helper directory, and the liveness guard and retired-handle record of `sai/policies/worker-lifecycle.md` SHALL stay with workers.
+A budget report SHALL follow the output contract of its task and SHALL have no closed schema, no `--command` row in `worker-report-validator.js`, and no `outcome`. `subagent-reports.js` SHALL have no sub-command of its own for budget agents.
 
-#### Scenario: the validator has no budget command
+#### Scenario: the validator has no budget row
 
-- **WHEN** the role-field table of `worker-report-validator.js` is read
-- **THEN** it has no row for a budget agent and the dispatcher checks a budget reference with `subagent-reports.js accept` only
+- **WHEN** the validator's command table is read
+- **THEN** it has no row for a budget agent
 
 ### Requirement: The budget-executor writes only inside the SAI temp root
 
-The `executor` capability profile (`budget-executor`) in `sai/install-manifest.json` SHALL grant `write: "temp"`, so its one write of its own is its report file in the SAI temp root; the `research` profile (`budget-explorer`) SHALL keep `write: "temp"` and its `subagent-reports.js put` shell grant, and the `task` profile (`budget-subagent`) SHALL stay unchanged. Every command profile whose card dispatches budget agents SHALL allow `subagent-reports.js open`, `accept`, `watch`, and `close`.
+The `executor` capability profile (`budget-executor`) in `sai/install-manifest.json` SHALL grant `write: "temp"`, so its one write of its own is its report file in the SAI temp root; the `research` profile (`budget-explorer`) SHALL keep `write: "temp"` and its `subagent-reports.js put` and `live` shell grants, and the `task` profile (`budget-subagent`) SHALL stay unchanged. Every command profile whose card dispatches budget agents SHALL allow `subagent-reports.js open` and `close`.
 
 #### Scenario: the executor profile resolves to temp-only writes
 
@@ -79,9 +54,9 @@ The `executor` capability profile (`budget-executor`) in `sai/install-manifest.j
 
 ### Requirement: Budget skills carry the report-delivery rule on both harnesses
 
-The Claude Code and opencode `budget-explorer`, `budget-subagent`, and `budget-executor` skills SHALL state that every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `subagent-reports.js open`, that the agent replies with its `{path, sha256}` reference only, and that there is no text reply. They SHALL point to `sai/policies/worker-report-transport.md` § Budget agents, dispatcher side, for creating, accepting, recovering, and closing. Only the Claude Code skills SHALL name the `--harness claude` line for an agent routed to opencode; the opencode skills SHALL place the line at the top of the `subagent` prompt.
+The Claude Code and opencode `budget-explorer`, `budget-subagent`, and `budget-executor` skills SHALL state that every message opens with `--report-dir <dir>` and `--report-file <name>`, that the agent saves its result into that file and ends with a closing line, and that the dispatcher reads the file directly. They SHALL point to `sai/policies/subagent-coordinator.md` § Budget helpers, § Continue, and § Dispose for the directory, the missing-file retry, continuation, and dispose. No skill SHALL name a `--harness` envelope line.
 
-#### Scenario: each skill names the report directory line
+#### Scenario: each skill names the envelope lines
 
 - **WHEN** any of the six budget skills is read
-- **THEN** it says that every spawn prompt opens with `--report-dir <dir>` and that there is no text reply
+- **THEN** it says that every message opens with `--report-dir <dir>` and `--report-file <name>` and that the dispatcher reads the named file

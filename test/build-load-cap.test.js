@@ -14,16 +14,16 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 43703, opencode: 43703 }],
-  ['implement/coordinator.md', null, { claude: 164019, opencode: 165776 }],
-  ['review/coordinator.md', null, { claude: 94886, opencode: 96656 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 107811, opencode: 111365 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 52558, opencode: 52699 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 51656, opencode: 51797 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 54215, opencode: 54519 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 67705, opencode: 67846 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 119585, opencode: 119778 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 93137, opencode: 93278 }],
+  ['build/coordinator.md', null, { claude: 41360, opencode: 41360 }],
+  ['implement/coordinator.md', null, { claude: 137509, opencode: 138451 }],
+  ['review/coordinator.md', null, { claude: 68272, opencode: 68854 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 83054, opencode: 84232 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 36670, opencode: 36811 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 35906, opencode: 36047 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 38224, opencode: 38715 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 51464, opencode: 51605 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 103822, opencode: 104574 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 78160, opencode: 78301 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they
@@ -56,13 +56,7 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     loaded.set(subpath, text);
     for (const item of fetch.parseDirectives(text)) {
       if (wrapperStart && item.subpath === 'sai/commands/explore/direct-build-coordinator.md') continue;
-      const taskTransport = agent && subpath === 'sai/commands/implement/worker-common.md'
-        && item.subpath === 'sai/policies/worker-report-transport.md';
-      const author = agent && subpath === 'sai/policies/worker-report-transport.md'
-        && item.subpath === 'sai/policies/worker-report-author.md';
-      const receiver = dispatch && subpath === 'sai/policies/worker-report-transport.md'
-        && ['sai/policies/worker-report-receiver.md', 'sai/policies/worker-report-budget.md'].includes(item.subpath);
-      if (!item.conditional || taskTransport || author || receiver) visit(item.subpath);
+      if (!item.conditional) visit(item.subpath);
     }
   }
   function visitDirectives(text) {
@@ -99,43 +93,34 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     // The warming switch of the task message reads the same sections at start.
     assert.match(warming, /^`Warming: on, agent \{agent\}\. Resolve sai\/policies\/cache-warming\.md with the fetch tool in path mode\. Read the opening Terms paragraph and § Begin as a subagent;/m);
     sectionSize += terms.length + section('Begin').length;
-    assert.match(body, /Resolve `sai\/policies\/worker-lifecycle\.md` with the fetch tool in path mode and read § Worker side\./);
-    const lifecycle = fs.readFileSync(path.join(installed.sai, 'policies/worker-lifecycle.md'), 'utf8');
-    const start = lifecycle.indexOf('\n## Worker side\n');
-    assert.ok(start >= 0);
-    const end = lifecycle.indexOf('\n## ', start + 1);
-    sectionSize += lifecycle.slice(start + 1, end === -1 ? undefined : end).length;
   } else {
     visit(`sai/commands/${card}`);
     // Build reads these sections only after an accepted entry verdict; the start measure still counts them (conservative).
     if (!wrapperStart && !noWarmingAtStart.has(card)) {
       const cardText = loaded.get(`sai/commands/${card}`);
-      assert.match(cardText, /[Rr]esolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
+      assert.match(cardText, /[Rr]esolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
       if (card === 'build/coordinator.md') {
         const read = cardText.indexOf('resolve `sai/policies/cache-warming.md`');
         assert.ok(cardText.indexOf('## Start') < cardText.indexOf('Defer the warming read'), 'Build keeps the warming read out of its preamble');
         assert.ok(cardText.indexOf('Defer the warming read') < read, 'Build reads warming only after an accepted verdict');
       }
-      sectionSize += terms.length + ['Begin', 'The switch', 'Warming diagnostic', 'Dispose'].reduce((sum, heading) => sum + section(heading).length, 0) + wakeAcknowledgement.length;
+      sectionSize += terms.length + ['Begin', 'The switch'].reduce((sum, heading) => sum + section(heading).length, 0) + wakeAcknowledgement.length;
     }
   }
   if (agent) {
     assert.ok(loaded.has(`sai/commands/${card}`), `${agent} must load ${card}`);
-    assert.ok(loaded.has('sai/policies/worker-report-author.md'), `${card} needs the author boundary`);
-    assert.ok(!loaded.has('sai/policies/worker-report-receiver.md'), `${card} loads receiver at start`);
-    assert.ok(!loaded.has('sai/policies/worker-report-budget.md'), `${card} loads budget at start`);
+    assert.ok(loaded.has('sai/policies/subagent-worker.md'), `${card} needs the worker policy`);
+    assert.ok(!loaded.has('sai/policies/subagent-coordinator.md'), `${card} loads the coordinator policy at start`);
   } else {
-    assert.ok(!loaded.has('sai/policies/worker-report-author.md'), `${card} loads author at start`);
+    assert.ok(!loaded.has('sai/policies/subagent-worker.md'), `${card} loads the worker policy at start`);
     if (card === 'build/coordinator.md') {
-      for (const deferred of ['commands/implement/coordinator.md', 'policies/worker-report-transport.md',
-        'policies/worker-report-receiver.md', 'policies/worker-report-budget.md', 'policies/implement-ownership.md',
+      for (const deferred of ['commands/implement/coordinator.md', 'policies/subagent-coordinator.md', 'policies/implement-ownership.md',
         'policies/publication-answer.md', 'policies/expert.md', 'policies/question-rounds.md', 'policies/question-context.md',
         'policies/remember.md']) {
         assert.ok(!loaded.has(`sai/${deferred}`), `Build entry loads ${deferred} early`);
       }
     } else if (dispatch) {
-      assert.ok(loaded.has('sai/policies/worker-report-receiver.md'), `${card} needs receiver recovery`);
-      assert.ok(loaded.has('sai/policies/worker-report-budget.md'), `${card} needs budget dispatch`);
+      assert.ok(loaded.has('sai/policies/subagent-coordinator.md'), `${card} needs the coordinator policy`);
     }
   }
   // A worker that verifies the change document reads its § Change document section
@@ -173,7 +158,7 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
     const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/policies/${policy}.md`);
     assert.ok(directives.length && directives.every(item => item.conditional), policy);
   }
-  for (const policy of ['cache-warming', 'worker-lifecycle', 'issue-format']) {
+  for (const policy of ['cache-warming', 'subagent-coordinator', 'issue-format']) {
     assert.ok(fetch.parseDirectives(wrapper).every(item => item.subpath !== `sai/policies/${policy}.md` || item.conditional), policy);
   }
   assert.match(wrapper, /read only its § Change document \(Transport\)/);
@@ -181,21 +166,14 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
   assert.match(core.slice(core.indexOf('## Obstacles')), /Force majeure also covers:[^\n]*a `Fetch\?` that does not resolve \(show the `fetch\.js` error\)/);
 });
 
-test('transport side triggers preserve reporting and lazy dispatch', () => {
-  const text = fs.readFileSync(path.join(root, 'sai/policies/worker-report-transport.md'), 'utf8');
-  for (const name of ['author', 'receiver', 'budget']) {
-    const directive = fetch.parseDirectives(text).find(item =>
-      item.subpath === `sai/policies/worker-report-${name}.md`);
-    assert.ok(directive && directive.conditional, `${name} must be conditional`);
-  }
-  assert.match(text, /first creation, continuation, or disposal of a subagent/g);
-  assert.match(text, /at your first task if you are a budget agent/);
-  assert.match(text, /when you save a report file as a routed worker/);
-  assert.match(text, /before your next subagent operation, report receipt, report watch, or undelivered-report recovery if the loaded copy has left your context/);
-  assert.match(text, /helper report acceptance, report watch, or undelivered-report recovery if the loaded copy has left your context/);
-  for (const card of ['review/worker.md', 'backfill/worker.md']) {
-    const worker = fs.readFileSync(path.join(root, 'sai/commands', card), 'utf8');
-    assert.match(worker, /receiver and budget sides at the first creation, continuation, or disposal of a subagent, not at start/);
+test('the protocol is two policies: every coordinator card or binding loads the coordinator side, every worker the worker side', () => {
+  const coordinator = fs.readFileSync(path.join(root, 'sai/policies/subagent-coordinator.md'), 'utf8');
+  const worker = fs.readFileSync(path.join(root, 'sai/policies/subagent-worker.md'), 'utf8');
+  assert.ok(!fetch.parseDirectives(coordinator).some(item => item.subpath === 'sai/policies/subagent-worker.md'));
+  assert.ok(!fetch.parseDirectives(worker).some(item => item.subpath === 'sai/policies/subagent-coordinator.md'));
+  for (const harness of ['claude', 'opencode']) {
+    const template = fs.readFileSync(path.join(root, 'agents', harness, 'worker-template.md'), 'utf8');
+    assert.ok(fetch.parseDirectives(template).some(item => item.subpath === 'sai/policies/subagent-worker.md' && !item.conditional), harness);
   }
 });
 
@@ -223,7 +201,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 31390, `wrapper loads ${total} characters`);
+      assert.equal(total, 31314, `wrapper loads ${total} characters`);
       for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }
@@ -235,29 +213,25 @@ for (const harness of ['claude', 'opencode']) {
         if (!agent) initialLoad(harness, cwd, installed, card, agent, true);
       });
     }
-    await t.test('missing author and skill-introduced receiver are detected', () => {
+    await t.test('a missing worker policy and a skill-introduced coordinator policy are detected', () => {
+      const template = path.join(installed.agents, 'sai-3-green-worker.md');
       const common = path.join(installed.sai, 'commands/implement/worker-common.md');
-      const transport = path.join(installed.sai, 'policies/worker-report-transport.md');
-      const originalCommon = fs.readFileSync(common, 'utf8');
-      const originalTransport = fs.readFileSync(transport, 'utf8');
+      const originals = [template, common].map(file => [file, fs.readFileSync(file, 'utf8')]);
       try {
-        fs.writeFileSync(common, originalCommon.replace(/^Fetch `@sai\/policies\/worker-report-author\.md`.*\n/m, ''));
-        fs.writeFileSync(transport, originalTransport.replace(/^Fetch\? `@sai\/policies\/worker-report-author\.md`.*\n/m, ''));
-        assert.throws(() => initialLoad(harness, cwd, installed, 'implement/green-worker.md', 'sai-3-green-worker'), /needs the author boundary/);
+        for (const [file, text] of originals) fs.writeFileSync(file, text.replace(/^Fetch `@sai\/policies\/subagent-worker\.md`.*\n/m, ''));
+        assert.throws(() => initialLoad(harness, cwd, installed, 'implement/green-worker.md', 'sai-3-green-worker'), /needs the worker policy/);
       } finally {
-        fs.writeFileSync(common, originalCommon);
-        fs.writeFileSync(transport, originalTransport);
+        for (const [file, text] of originals) fs.writeFileSync(file, text);
       }
       const skill = path.join(installed.skills, 'budget-explorer/SKILL.md');
       const originalSkill = fs.readFileSync(skill, 'utf8');
       try {
-        fs.writeFileSync(skill, `${originalSkill}\nFetch \`@sai/policies/worker-report-receiver.md\`\n`);
-        assert.throws(() => initialLoad(harness, cwd, installed, 'review/worker.md', 'sai-4-review-worker'), /loads receiver at start/);
-        fs.writeFileSync(skill, `${originalSkill}\nFetch \`@sai/policies/worker-report-budget.md\`\n`);
-        assert.throws(() => initialLoad(harness, cwd, installed, 'review/worker.md', 'sai-4-review-worker'), /loads budget at start/);
+        fs.writeFileSync(skill, `${originalSkill}\nFetch \`@sai/policies/subagent-coordinator.md\`\n`);
+        assert.throws(() => initialLoad(harness, cwd, installed, 'review/worker.md', 'sai-4-review-worker'), /loads the coordinator policy at start/);
       } finally {
         fs.writeFileSync(skill, originalSkill);
       }
     });
+
   });
 }

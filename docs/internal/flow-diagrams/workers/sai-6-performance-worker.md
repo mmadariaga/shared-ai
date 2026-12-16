@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 30.4k; with every on-demand file: 68.7k. |
+| Size | Always loaded: 20.4k; with every on-demand file: 20.4k. |
 | Card | `sai/commands/performance/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/performance/steps/common.md` |
 | Step files | `sai/commands/performance/steps/*.md` (pointers from `performance-steps@1`) |
 | Report template | `sai/commands/performance/performance-report.template.md` |
@@ -36,7 +36,7 @@ flowchart TD
         S4["close-performance-outcome<br/>Draft · Check · Challenge · Save, verify, and return"]
         S3 --> S4
     end
-    S0 & S1 & S2 & S3 -.->|"progress-… report: step_ids done (skipped ones included)"| M
+    S0 & S1 & S2 & S3 -.->|"progress report: step_ids done (skipped ones included)"| M
     S4 --> REP["completed: report_path, counts {critical, high, medium, low, informational}"]
     M -.->|"answer would change the report"| NI["needs_input (question, options)"]
     STEPS -.->|"lookups, adversary challenge"| BE["🔗 budget-explorer (≤ 8 dispatches per audit)"]
@@ -62,23 +62,18 @@ counts: {critical, high, medium, low, informational}   # all zero for Not Applic
 
 ## Load tree
 
-Root: `sai/commands/performance/worker.md`, installed as `sai/commands/performance/worker.md`. Always loaded: 30.4k; with every on-demand file: 68.7k.
+Root: `sai/commands/performance/worker.md`, installed as `sai/commands/performance/worker.md`. Always loaded: 20.4k; with every on-demand file: 20.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 5 conditional, 2 skills, 0 unresolved, 68.8k chars
+graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 20.4k chars
 sai/commands/performance/worker.md  (1.5k)
-  sai/commands/audit/worker-common.md  (5.9k)
+  sai/commands/audit/worker-common.md  (4.9k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/worker-report-transport.md  (12.0k)
+    sai/policies/subagent-worker.md  (3.0k)
       sai/policies/tool-call-notes.md  (2.8k)
-      ? sai/policies/stage-machine-steps.md  (3.6k)
-        ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-author.md  (3.2k)
-      ? sai/policies/worker-report-receiver.md  (20.2k)
-      ? sai/policies/worker-report-budget.md  (5.4k)
   sai/commands/performance/steps/common.md  (4.6k)
     [skill] budget-ro
     sai/commands/performance/options.md  (0.8k)
@@ -88,38 +83,23 @@ sai/commands/performance/worker.md  (1.5k)
 flowchart LR
     N0["commands/performance/worker.md (1.5k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/audit/worker-common.md (5.9k)<br/>audit worker rules"]
+        N1["commands/audit/worker-common.md (4.9k)<br/>audit worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
+        N4["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
         N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N11["commands/performance/steps/common.md (4.6k)<br/>performance step rules"]
-        N12["🔗 budget-ro skill"]
-        N13["commands/performance/options.md (0.8k)<br/>performance options"]
-    end
-    subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
+        N6["commands/performance/steps/common.md (4.6k)<br/>performance step rules"]
+        N7["🔗 budget-ro skill"]
+        N8["commands/performance/options.md (0.8k)<br/>performance options"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N1 --> N4
     N4 --> N5
-    N4 -.->|"progress report to a step machine"| N6
+    N0 --> N6
     N6 --> N7
-    N4 -.->|"saving a report as a routed worker"| N8
-    N4 -.->|"subagent operation or report receipt"| N9
-    N4 -.->|"dispatching a budget agent"| N10
-    N0 --> N11
-    N11 --> N12
-    N11 --> N13
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N9,N10 lazy
-    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    N6 --> N8
 ```
 
 > **Links:** [budget](../skills/budget.md) ·

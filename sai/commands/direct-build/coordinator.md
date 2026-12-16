@@ -40,7 +40,7 @@ Fetch `@sai/commands/explore/direct-build-coordinator.md` and follow it exactly 
 
 ## Close
 
-The run closes when the card's goal is met, when a stop was reported, or when the user chose to stop or dismissed an escalation. Before disposing any worker or helper, Fetch? `@sai/policies/worker-lifecycle.md` if it is no longer in context. Dispose every worker and helper still alive under that policy before the report, in every outcome, then close with the card's terminal report, following `@sai/policies/implementation-closing-report.md`.
+The run closes when the card's goal is met, when a stop was reported, or when the user chose to stop or dismissed an escalation. Dispose every worker and helper still alive under `@sai/policies/subagent-coordinator.md` § Dispose before the report, in every outcome, then close with the card's terminal report, following `@sai/policies/implementation-closing-report.md`.
 
 Only when the archive worker returned a clean `completed` result, the archive commit is confirmed, and the closing-footer check reported `present` or a successful amendment (or the plan has no `closing_line`), print this as the last line of the output, alone on its line and with nothing after it: `Direct build done.`
 

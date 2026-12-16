@@ -5,7 +5,6 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/remember.md`
 Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
-Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every commit worker report.
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/command-execution.md` and follow it exactly.
 Fetch `@sai/policies/no-commit-guard.md` and follow its § Window pairing for every `sai-commit-worker` stretch.
@@ -22,15 +21,12 @@ Commit the staged changes with a Conventional Commits message that the user auth
 ## Start
 
 1. Keep `arguments_value` byte-for-byte and hand it to the worker unchanged. The only fact you read from it yourself is whether the user typed `--allow-attribution`.
-2. Open the report directory of the run with `node <transfer-path> open --note "open the report directory" --harness <claude|opencode>` (resolved per `tool-resolution.md`) and keep the `dir` it returns in the conversation, as the run's only memory of it. When the tool cannot open the directory, print its error and end the run before any dispatch, with the staged changes untouched.
-3. Open the guard window: take a `snapshot` and hold the returned SHA as `guard_base` for the invocation.
-4. Create the worker: Fetch `@sai/orchestration/workers/bindings/commit-worker.md` and run it through its cycle. Its creation message is the line `--report-dir <report directory>`, then `arguments_value`.
+2. Open the guard window: take a `snapshot` and hold the returned SHA as `guard_base` for the invocation.
+3. Create the worker: Fetch `@sai/orchestration/workers/bindings/commit-worker.md` and run it through that binding and `subagent-coordinator.md`, with the `commit` role. Its creation message is the envelope, then `arguments_value`. The report directory is the one `subagent-coordinator.md` § Directory and expected file opens; when it cannot be opened, the run ends before any dispatch with the staged changes untouched.
 
 ## The run
 
 Receive each report with `--command commit`. An accepted report is `status: needs_input` with `summary`, `question`, and ordered `options`, or `status: completed`, `failed`, or `cancelled` with `summary`. A report that does not validate, including a result carried inline, is an obstacle.
-
-**Writable paths of the watch.** The watch's `--input-file` holds `[]`: the worker writes nothing but its reports, written once to a file in a second directory opened with `node <transfer-path> open --note "open the watch directory" --harness <claude|opencode>` (the report directory stays for reports), and every relaunch of the watch reuses that file. Close that directory with the report directory.
 
 **Guard.** `verify` the window against `guard_base` before each boundary of `no-commit-guard.md`: before presenting a `needs_input` result, and before you run `apply`. On a `violation` verdict, remediate exactly as the policy prescribes, then continue. Your authorized commit runs after the verify of the result that carried the authorization answer, outside every guard window; no commit window carries `allow_commit`. A new stretch of the worker after an answer opens a new window with a fresh `snapshot`.
 
@@ -54,8 +50,8 @@ On the worker's `completed` result after `yes` or `Allow on this session`, run `
 
 Obstacles, their budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. This command has no run state: keep the attempt count in the conversation, and name each obstacle `worker` or `commit-tool`. An obstacle here is a worker that returns no readable or valid report, stays silent, or drifts from its instruction; or a `commit.js` call that fails for a reason other than the planned stops above. The pushed-amend confirmation, the sensitive-file confirmation, the authorization question, a declined answer, and the validation violations are planned stops, not obstacles. When escalating, the options carry no retry of `apply` that the user did not choose, and one option leaves the staged changes exactly as they are.
 
-Invalid reports count as attempts of the `worker` obstacle. A replacement worker's creation message opens with the same `--report-dir` line and carries a hand-over written by you: the original `arguments_value`, the questions already answered with their answer values, and the symptom.
+Invalid reports count as attempts of the `worker` obstacle. A replacement worker's creation message carries a hand-over written by you: the original `arguments_value`, the questions already answered with their answer values, and the symptom.
 
 ## Close
 
-The run closes when the goal is met, when a stop printed, or when the user chose to stop or dismissed an escalation. Dispose the worker first, as `worker-lifecycle.md` says, so that no tool call follows the closing text: its last use is the result that carried the authorization answer, and the executed commit ends its stretch. Then close the report directory with `node <transfer-path> close --note "close the report directory" --dir <report directory>`, unless the run stopped on an unresolved obstacle, which keeps it. After an executed commit, print the worker-authored summary verbatim, then exactly `Commit done.`, and stop. Every other closure prints the worker-authored summary verbatim and stops without the completion literal and without any git mutation.
+The run closes when the goal is met, when a stop printed, or when the user chose to stop or dismissed an escalation. Dispose the worker first (`subagent-coordinator.md` § Dispose), so that no tool call follows the closing text: its last use is the result that carried the authorization answer, and the executed commit ends its stretch. Then close the report directory, unless the run stopped on an unresolved obstacle, which keeps it. After an executed commit, print the worker-authored summary verbatim, then exactly `Commit done.`, and stop. Every other closure prints the worker-authored summary verbatim and stops without the completion literal and without any git mutation.

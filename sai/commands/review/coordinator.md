@@ -6,9 +6,8 @@ Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/finding-state.md`
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, § Warming diagnostic, § Dispose, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
-Fetch `@sai/policies/worker-report-transport.md` and follow its receiver side for every review report.
 Fetch `@sai/commands/review/options.md`. It declares the options this command accepts and the form of the parent branch.
 
 You are the driver of the run. The invocation carries one string, `arguments_value`: an optional change name and the options of step 1 of Start.
@@ -24,17 +23,16 @@ Review a change's scope (by default its diff against its parent branch; the whol
 2. An empty change name takes the only change directory under `openspec/changes/` (archive excluded) that has a `proposal.md`. When there are none or several, print this and end the run, without escalating and writing nothing: `Cannot start /sai-deep-review: name the change ({candidates, or none}).`
 3. The change is startable when `openspec/changes/{name}/proposal.md` exists. Otherwise print this and end the run, writing nothing: `Cannot start /sai-deep-review for {name}: missing proposal.md.`
 4. Open the step machine. `spawn` a `sai-state` session (key: `review-{name}`) and `reset` `review-steps@1`, resolving the CLI per `tool-resolution.md`. The `reset` response names the first pointer, `establish-diff-scope`. When the store fails, carry on with the static order: `establish-diff-scope`, `resolve-review-analysis`, `close-review-outcome`, each at `sai/commands/review/steps/{step}.md`.
-5. Open the report directory of the run with `node <transfer-path> open --note "open the report directory" --harness <claude|opencode>` (resolved per `tool-resolution.md`) and keep the `dir` it returns in the conversation, as the run's only memory of it. Open a second directory the same way as the worker's scratch folder and keep its `dir` with it. When the tool cannot open either directory, print its error and end the run before any dispatch, writing nothing.
 
 ## The worker
 
 Fetch `@sai/orchestration/workers/bindings/review-worker.md` and use it.
 
-Create `sai-4-review-worker` once for the run and run it through its binding's cycle. Its last use is the close of the run, or of this segment inside `/sai-build` or `/sai-deep-review`, before the next segment starts, in every outcome; dispose each explorer you dispatched at that close.
+Create `sai-4-review-worker` once for the run and run it through its binding and `subagent-coordinator.md`. Its last use is the close of the run, or of this segment inside `/sai-build` or `/sai-deep-review`, before the next segment starts, in every outcome; dispose each explorer you dispatched at that close.
 
-The creation message opens with the line `--report-dir <report directory>` (a replacement's first message opens with it too, and no later message does), then `Active step: establish-diff-scope — follow <pointer>`, then names the change, the scope options given (`--full`, `--path <dir>`, and `--parent-branch <branch>`, each only when given), the path `openspec/changes/{name}/review.md`, and the scratch folder.
+Open the worker's report directory per `subagent-coordinator.md` § Directory and expected file (a replacement gets its own, and the run keeps the `dir` in the conversation). The envelope of every message is the policy's, with the role `review`. The creation message then carries `Active step: establish-diff-scope — follow <pointer>`, then names the change, the scope options given (`--full`, `--path <dir>`, and `--parent-branch <branch>`, each only when given), and the path `openspec/changes/{name}/review.md`.
 
-Receive a terminal report with `--command review`; a `progress-` report goes on to the machine emit below. A message that carries its result inline, including the retired `event: step-done`, is an invalid report. The accepted reports are:
+Receive with `--command review`; a progress report goes on to the machine emit below. The accepted reports are:
 
 ```yaml
 event: progress
@@ -64,11 +62,9 @@ summary: string
 changed_files: string[]
 ```
 
-**Writable paths of the watch.** The worker writes `openspec/changes/{name}/review.md` and its scratch folder only, so those two paths are the writable paths of the watch: write them once as the JSON array of its `--input-file` in the scratch folder, and reuse that file for every relaunch and for a replacement worker.
-
 A `completed` report without `outcome` carries the review's role fields; the validator admits no `outcome` but `no-changes` for this command. A `needs_input` or `cancelled` report is an obstacle of the run, because the review asks nothing and is never told to abandon.
 
-For a progress report, pass its reference to the machine with `node <sai-state-path> emit --note "advance the review step" <id> review-steps@1 --progress --report-dir <report directory> --report-file <path> --report-hash <sha256>` (the first progress report carries `review-intake` and `establish-diff-scope`). The emit verifies the reference and validates those bytes before it advances the machine; a response whose `validation.ok` is `false` means the report is invalid (delivery failed or the content is outside the schema) and the machine did not advance, and you handle it like any other invalid report. After an accepted progress report, send the worker `Active step: <stage> — follow <next.follow>` from the response. The store never gates the run: when the emit fails, send the next pointer from the static order.
+For a progress report, emit `node <sai-state-path> emit --note "advance the review step" <id> review-steps@1 --progress --report-dir <report directory> --report-file <expected file>` (the first progress report carries `review-intake` and `establish-diff-scope`). A response whose `validation.ok` is `false` means the machine did not advance, and you handle it like any other invalid report. After an accepted progress report, send the worker `Active step: <stage> — follow <next.follow>` from the response. The store never gates the run: when the emit fails, send the next pointer from the static order.
 
 ## Close
 
@@ -86,14 +82,14 @@ A new review regenerates `review.md` completely: earlier findings, their ` (FIXE
 
 ## Obstacles
 
-Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. The only obstacle is the worker's report: a report that does not validate (identifier `review-report`, with the budget of the run, as `worker-report-receiver.md` § Invalid reports says), an unreadable or invalid `review.md` (the Verify check fails), a worker that stays silent past what the review needs, or a worker that drifts from its instruction. The goal is a valid report, so respond and keep moving.
+Obstacles, the budget of 3 attempts, force majeure, and escalation follow `@sai/policies/obstacle-escalation.md`. The only obstacle is the worker's report: a report that does not validate (identifier `review-report`, with the budget of the run, as `subagent-coordinator.md` § Invalid reports and hung workers says), an unreadable or invalid `review.md` (the Verify check fails), a worker that stays silent past what the review needs, or a worker that drifts from its instruction. The goal is a valid report, so respond and keep moving.
 
 The approaches are:
 
 - a corrected instruction to the same worker that names the defect and where it is, which includes asking again when the worker is silent or drifted;
-- a new worker, created the same way as the first. It receives a hand-over note you write that names the symptom, and the same report and scratch folders, and it reviews from the first step;
+- a new worker, created the same way as the first. It receives a hand-over note you write that names the symptom, in its own report directory, and it reviews from the first step;
 - a mechanical repair you write yourself when the defect is only mechanical, such as a `Summary:` tally that miscounts the findings. A repair never adds, removes, or rewrites a finding.
 
 When escalating, say that nothing is committed. A `stop`, or a question dismissed without an answer, ends the run with the report so far and no closing line. A report the worker never produced leaves no `review.md` and no commit.
 
-Before ending in any outcome, dispose the worker at its last use above, and `close` the `sai-state` session. A run that ended with `Review done.` also closes its report directory with `node <transfer-path> close --note "close the report directory" --dir <report directory>`, and its scratch folder the same way, in one same-turn batch; a failed, stopped, or unanswered run keeps it.
+Before ending in any outcome, dispose the worker at its last use above (`subagent-coordinator.md` § Dispose), and `close` the `sai-state` session. A run that ended with `Review done.` also closes its report directories per that policy; a failed, stopped, or unanswered run keeps them.

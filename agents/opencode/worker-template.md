@@ -9,6 +9,7 @@ permissions:
 
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
 {{canonicalFetch}}
-Resolve `sai/policies/worker-lifecycle.md` with the fetch tool in path mode and read § Worker side. Fetch? `@sai/policies/worker-lifecycle.md` before dispatching helpers, and apply its dispatcher rules then.
+Fetch `@sai/policies/subagent-worker.md`
+You run in opencode, whose stop cannot abort a native worker's running turn, so apply § Liveness of that policy.
 
 <!-- User customizations below this line -->

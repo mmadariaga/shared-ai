@@ -3,7 +3,7 @@
 Write and validate your segment's artifacts. The coordinator owns input, answers, evidence acceptance and Git.
 
 Fetch `@sai/policies/remember.md`
-Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
+Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command <spec|design>`, the command of your segment.
 
 ## Lifetime
 
@@ -13,13 +13,11 @@ The message that creates you carries your first task, and every later message ar
 
 ## Messages
 
-The message that creates you opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. It then carries the pointer line `Active step: <id> — follow <path>`, then the brief: the change name, the mode when the segment card names one, the references to read (the document file and the feedback file, each when there is one), the report name, the run directory, and the path of your scratch folder. The brief is complete; ask nothing of the user, because nobody is there to answer.
+After its envelope, the message that creates you carries the pointer line `Active step: <id> — follow <path>`, then the brief: the change name, the mode when the segment card names one, the references to read (the document file and the feedback file, each when there is one), and the run directory. The brief is complete; ask nothing of the user, because nobody is there to answer.
 
 1. Run your intake step inline: read the brief and what it names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
 3. Do the step, then write the report below.
-
-Send the output of any command that can run long to a log in your scratch folder, per `@sai/policies/worker-lifecycle.md` § Worker side.
 
 Later messages carry a pointer for the next step, or leave it unchanged. Follow the continuation's procedure: answer, scoped fix, expert feedback or validation. When the brief requests proof, Fetch? `@sai/commands/plan/validation.md` and produce the evidence for your gate, including on no-change or validation-only work.
 
@@ -29,7 +27,7 @@ When you cannot settle a decision and its answer would change a normative statem
 
 ## Report
 
-Save the report as the transport policy says: write it to a unique draft file in the run directory, then run `node <transfer-path> put --note "save the plan worker report" --dir <report-dir> --path <report name> --exclusive --command <spec|design> --input-file <draft>`, with the command of your segment. Return only the `{path, sha256}` that `put` prints as your final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you: no raw output, file contents, logs, or inline result. A message that carries the result inline is an invalid report. The coordinator validates the reference and then acts on it, so the report survives a long conversation and a replacement. Every response, a question included, is a new report file under a new report name that the message names.
+Every response, a question included, is one report, saved as `subagent-worker.md` § Save and close says. The coordinator validates the saved file and then acts on it, so the report survives a long conversation and a replacement.
 
 ```yaml
 status: completed | needs_input | failed | cancelled
@@ -55,4 +53,4 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - Write only your segment's write surface. Leave every checkbox, review, and fixed mark to others.
 - Run no git command that changes the repository, and create no commit.
 - Dispatch only the subagents your steps name, never to write.
-- Scratch lives in the run directory the brief names, outside the repository; list no scratch path in `changed_files`. The report draft, in that run directory, is the only write you make there besides the saved report in the report directory. One exception: when a spec brief names `research_dir`, the spec worker also writes its annotations draft in that run directory and saves `spec-annotations.md` into the research directory (`sai/commands/spec/worker.md` § Research hand-over).
+- Scratch lives in the run directory the brief names, outside the repository; list no scratch path in `changed_files`. The report draft and the saved report, in the report directory, are your only other writes there. One exception: when a spec brief names `research_dir`, the spec worker also writes its annotations draft in that run directory and saves `spec-annotations.md` into the research directory (`sai/commands/spec/worker.md` § Research hand-over).

@@ -1,0 +1,304 @@
+'use strict';
+
+// The redesigned agent ↔ subagent protocol tools: put into a coordinator-named file, receive without a hash with the
+// kind read from the content, the activity watch with its grace mode, the long-command wrapper, and the dispose of one
+// point. Every fixture lives under a neutral scratch path (no ancestor named `opencode`).
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const ROOT = path.join(__dirname, '..');
+const reports = require('../sai/tools/subagent-reports');
+const { runLogged, parseArguments: parseRunLogged } = require('../sai/tools/run-logged');
+const disposeTool = require('../sai/tools/dispose');
+const wait = require('../skills/universal/sai-cache-warmer/wait');
+
+function scratch() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sai-protocol-'));
+}
+
+function transferDir(parent = scratch()) {
+  const dir = path.join(parent, `sai-transfer-${Math.random().toString(36).slice(2, 8).padEnd(6, 'x')}`);
+  fs.mkdirSync(dir, { mode: 0o700 });
+  fs.writeFileSync(path.join(dir, reports.MARKER), '');
+  return dir;
+}
+
+const TERMINAL = Buffer.from(JSON.stringify({ status: 'completed', summary: 'Done.', changed_files: [], test_command: 'node --test', notes: 'None.' }));
+const PROGRESS = Buffer.from('event: progress\nstep_ids:\n  - step-1\nchanged_files: []\n');
+
+test('put writes a valid report byte-identical into the named file, once', () => {
+  const dir = transferDir();
+  const result = reports.put(dir, 'implement-1.json', TERMINAL, { exclusive: true, command: 'implement' });
+  assert.equal(result.path, path.join(dir, 'implement-1.json'));
+  assert.deepEqual(fs.readFileSync(result.path), TERMINAL);
+  assert.throws(() => reports.put(dir, 'implement-1.json', TERMINAL, { exclusive: true, command: 'implement' }), /already exists/);
+});
+
+test('put reads the kind from the content: a progress report is valid under a worker command', () => {
+  const dir = transferDir();
+  reports.put(dir, 'review-2.json', PROGRESS, { exclusive: true, command: 'review' });
+  assert.ok(fs.existsSync(path.join(dir, 'review-2.json')));
+});
+
+test('put writes nothing for an invalid report, and a payload with both kinds is invalid', () => {
+  const dir = transferDir();
+  assert.throws(() => reports.put(dir, 'implement-1.json', Buffer.from('{"status": "completed"}'), { exclusive: true, command: 'implement' }), reports.ReportInvalidError);
+  const both = Buffer.from(JSON.stringify({ status: 'completed', event: 'progress', summary: 'x', changed_files: [] }));
+  assert.throws(() => reports.put(dir, 'implement-2.json', both, { exclusive: true, command: 'implement' }), error => error instanceof reports.ReportInvalidError && /exactly one of event/.test(error.errors.join(' ')));
+  assert.deepEqual(fs.readdirSync(dir).sort(), [reports.MARKER]);
+});
+
+test('put answers gone on a renamed directory before any validation', () => {
+  const dir = transferDir();
+  fs.renameSync(dir, `${dir}.retired`);
+  assert.throws(() => reports.put(dir, 'implement-1.json', Buffer.from('not a report'), { exclusive: true, command: 'implement' }), error => error instanceof reports.LivenessError && error.state === 'gone');
+  assert.deepEqual(reports.live(dir), { state: 'gone' });
+});
+
+test('live and put answer gone for a directory recreated without its marker after a dispose', () => {
+  const dir = transferDir();
+  fs.renameSync(dir, `${dir}.retired`);
+  fs.mkdirSync(dir);
+  assert.deepEqual(reports.live(dir), { state: 'gone' });
+  assert.throws(() => reports.put(dir, 'implement-2.json', TERMINAL, { exclusive: true, command: 'implement' }), /no longer exists|gone/);
+  assert.deepEqual(fs.readdirSync(dir), [], 'nothing was written');
+});
+
+test('put refuses the reserved heartbeat and draft names', () => {
+  const dir = transferDir();
+  assert.throws(() => reports.put(dir, 'heartbeat', TERMINAL), /heartbeat or a draft/);
+  assert.throws(() => reports.put(dir, 'x.draft.json', TERMINAL), /heartbeat or a draft/);
+});
+
+test('receive needs no hash, reads the kind from the content, and treats a missing file as invalid', () => {
+  const dir = transferDir();
+  fs.writeFileSync(path.join(dir, 'implement-1.json'), TERMINAL);
+  fs.writeFileSync(path.join(dir, 'implement-2.json'), PROGRESS);
+  const terminal = reports.receive(dir, 'implement-1.json', { command: 'implement' });
+  assert.equal(terminal.outcome, 'accepted');
+  assert.equal(terminal.kind, 'terminal');
+  assert.equal(terminal.validation.payload.summary, 'Done.');
+  const progress = reports.receive(dir, 'implement-2.json', { command: 'implement' });
+  assert.equal(progress.outcome, 'accepted');
+  assert.equal(progress.kind, 'progress');
+  const missing = reports.receive(dir, 'implement-3.json', { command: 'implement' });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.outcome, 'report-invalid');
+  assert.match(missing.validation.errors.join(' '), /missing/);
+});
+
+test('receive refuses a path outside the directory', () => {
+  const dir = transferDir();
+  assert.equal(reports.receive(dir, '../escape.json', { command: 'implement' }).outcome, 'report-invalid');
+});
+
+function clock(start = 1_000_000) {
+  let now = start;
+  return { now: () => now, advance: ms => { now += ms; } };
+}
+
+test('watch: activity in a nested helper directory restarts the window, then a quiet window times out', async () => {
+  const dir = transferDir();
+  const helper = reports.open(null, { parent: dir }).dir;
+  const time = clock(Date.now());
+  let polls = 0;
+  const result = await reports.watch(dir, {
+    windowMs: 60_000,
+    pollMs: 10_000,
+    now: time.now,
+    sleep: async ms => {
+      polls += 1;
+      time.advance(ms);
+      // Life in the helper's directory 50 s in: the window counts again from there.
+      if (polls === 5) fs.writeFileSync(path.join(helper, 'explorer-1.md'), 'partial');
+      const written = path.join(helper, 'explorer-1.md');
+      if (fs.existsSync(written)) fs.utimesSync(written, new Date(time.now()), new Date(time.now()));
+      if (polls === 6) fs.rmSync(written);
+    },
+  });
+  assert.equal(result.ended, 'timeout');
+  assert.ok(polls > 6, 'the window was restarted by the nested activity');
+});
+
+test('watch --grace ends active at the first activity and times out on silence', async () => {
+  const dir = transferDir();
+  const time = clock(Date.now());
+  const active = await reports.watch(dir, {
+    grace: true, windowMs: 300_000, pollMs: 1_000, now: time.now,
+    sleep: async ms => {
+      time.advance(ms);
+      const file = path.join(dir, 'heartbeat');
+      fs.writeFileSync(file, 'alive');
+      fs.utimesSync(file, new Date(time.now()), new Date(time.now()));
+    },
+  });
+  assert.equal(active.ended, 'active');
+  const quiet = transferDir();
+  const silent = await reports.watch(quiet, { grace: true, windowMs: 300_000, pollMs: 60_000, now: time.now, sleep: async ms => time.advance(ms) });
+  assert.equal(silent.ended, 'timeout');
+});
+
+test('watch ends closed when the directory is disposed', async () => {
+  const dir = transferDir();
+  const result = await reports.watch(dir, { windowMs: 60_000, pollMs: 1, sleep: async () => fs.renameSync(dir, `${dir}.retired`) });
+  assert.equal(result.ended, 'closed');
+});
+
+test('close removes the directory and the .retired copy a dispose left', () => {
+  const dir = transferDir();
+  fs.renameSync(dir, `${dir}.retired`);
+  const result = reports.close(dir);
+  assert.equal(result.removed_retired, true);
+  assert.equal(fs.existsSync(`${dir}.retired`), false);
+});
+
+test('run-logged touches the heartbeat at start and every interval, logs the output, and keeps the exit code', async () => {
+  const dir = transferDir();
+  const timers = [];
+  const result = await runLogged(parseRunLogged(['--dir', dir, '--log', 'tests-1.log', '--every', '10m', '--', 'echo out; echo err >&2; exit 3']), {
+    setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    clearInterval: () => {},
+  });
+  assert.equal(result.exit_code, 3);
+  assert.match(fs.readFileSync(path.join(dir, 'tests-1.log'), 'utf8'), /out\n[\s\S]*err/);
+  assert.match(fs.readFileSync(path.join(dir, 'heartbeat'), 'utf8'), /^alive /);
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].ms, 10 * 60 * 1000);
+  fs.rmSync(path.join(dir, 'heartbeat'));
+  timers[0].fn();
+  assert.ok(fs.existsSync(path.join(dir, 'heartbeat')), 'the interval tick writes the heartbeat again');
+});
+
+test('run-logged runs several arguments as a program with their quoting intact, and a single one through the shell', async () => {
+  const dir = transferDir();
+  const quiet = { setInterval: () => 1, clearInterval: () => {}, onSignal: () => () => {} };
+  const argv = await runLogged(parseRunLogged(['--dir', dir, '--log', 'argv.log', '--', process.execPath, '-e', 'console.log(process.argv.slice(1).join("|"))', 'a b', 'c']), quiet);
+  assert.equal(argv.exit_code, 0);
+  assert.equal(fs.readFileSync(path.join(dir, 'argv.log'), 'utf8').trim(), 'a b|c');
+  const line = await runLogged(parseRunLogged(['--dir', dir, '--log', 'line.log', '--', 'echo x && exit 4']), quiet);
+  assert.equal(line.exit_code, 4);
+  assert.equal(fs.readFileSync(path.join(dir, 'line.log'), 'utf8').trim(), 'x');
+});
+
+test('run-logged refuses a reserved log name and a missing command', () => {
+  assert.throws(() => parseRunLogged(['--dir', '/x', '--log', 'heartbeat', '--', 'true']), /plain file name/);
+  assert.throws(() => parseRunLogged(['--dir', '/x', '--log', 'a.log']), /after --/);
+});
+
+test('dispose renames each directory, closes chains by session with no running shell, and stops routed turns by session', () => {
+  const dirs = [transferDir(), transferDir(), transferDir()];
+  const closed = [];
+  const stopped = [];
+  const result = disposeTool.dispose({
+    workers: [
+      { route: 'claude', session: 'agent-1', dir: dirs[0] },
+      { route: 'opencode-routed', session: 'ses_routed', dir: dirs[1] },
+      { route: 'claude-routed', session: 'uuid-1', dir: dirs[2] },
+    ],
+  }, {
+    warmers: {
+      claude: { closeSession: session => { closed.push(`claude:${session}`); return session === 'agent-1' ? ['0123456789abcdef'] : []; } },
+      opencode: { closeSession: session => { closed.push(`opencode:${session}`); return []; } },
+    },
+    stops: {
+      'opencode-routed': session => { stopped.push(session); return { status: 'stopped' }; },
+      'claude-routed': session => { stopped.push(session); return { status: 'none' }; },
+    },
+    tree: () => new Map(),
+    run: () => { throw new Error('no opencode shell listing for these routes'); },
+  });
+  assert.equal(result.status, 'ok');
+  for (const dir of dirs) {
+    assert.equal(fs.existsSync(dir), false);
+    assert.ok(fs.existsSync(`${dir}.retired`));
+  }
+  assert.deepEqual(result.results.map(entry => entry.stop.status), ['native', 'stopped', 'none']);
+  assert.deepEqual(stopped, ['ses_routed', 'uuid-1']);
+  assert.deepEqual(closed, ['claude:agent-1', 'opencode:ses_routed', 'claude:uuid-1']);
+  assert.deepEqual(result.results[0].chains.closed, ['0123456789abcdef']);
+});
+
+test('dispose of an opencode worker removes its shells and closes its chains', () => {
+  const dir = transferDir();
+  const calls = [];
+  let listed = 0;
+  const run = (method, apiPath) => {
+    calls.push(`${method} ${apiPath.split('?')[0]}`);
+    if (method === 'GET') {
+      listed += 1;
+      return { ok: true, body: { data: listed === 1 ? [{ id: 'sh_1', status: 'running', metadata: { sessionID: 'ses_a' }, command: 'node wait.js warm --chain 0123456789abcdef' }] : [] } };
+    }
+    return { ok: true };
+  };
+  const result = disposeTool.dispose({ workers: [{ route: 'opencode', session: 'ses_a', dir }], cwd: '/project' }, {
+    run,
+    tree: () => new Map(),
+    warmers: { opencode: { decode: () => null, close: () => 'closed', closeSession: () => [] }, claude: { closeSession: () => [] } },
+  });
+  assert.equal(result.status, 'ok');
+  assert.equal(result.results[0].stop.status, 'removed');
+  assert.deepEqual(result.results[0].chains.closed, ['0123456789abcdef']);
+  assert.ok(calls.includes('DELETE /api/shell/sh_1'));
+});
+
+test('closeSessionChains closes a subagent chain by its recorded session even without a running wait', () => {
+  const saiRoot = scratch();
+  const record = { generation: 0, updated_ms: Date.now(), identity: { role: 'subagent', agent: 'x' }, agent_session: 'claude:agent-7' };
+  fs.writeFileSync(path.join(saiRoot, 'warm-chain-0123456789abcdef.json'), `${JSON.stringify(record)}\n`);
+  const result = wait.closeSessionChains('claude', 'agent-7', { saiRoot });
+  assert.deepEqual(result.closed, ['0123456789abcdef']);
+  const stored = JSON.parse(fs.readFileSync(path.join(saiRoot, 'warm-chain-0123456789abcdef.json'), 'utf8'));
+  assert.ok(stored.closed_ms > 0);
+  assert.equal(wait.closeSessionChains('claude', 'agent-8', { saiRoot }).status, 'absent');
+});
+
+test('opencode-dispatch stops a routed turn by session through its turn lock', () => {
+  const { stopSession } = require('../sai/tools/opencode-dispatch');
+  const lockDirectory = scratch();
+  fs.writeFileSync(path.join(lockDirectory, 'ses_routed.lock'), '424242\n');
+  const ended = [];
+  const result = stopSession('ses_routed', { lockDirectory: () => lockDirectory, alive: () => true, owns: () => true, terminate: pid => ended.push(pid) });
+  assert.equal(result.status, 'stopped');
+  assert.deepEqual(ended, [424242]);
+  assert.equal(fs.existsSync(path.join(lockDirectory, 'ses_routed.lock')), false);
+  assert.equal(stopSession('ses_routed', { lockDirectory: () => lockDirectory, alive: () => true }).status, 'none');
+});
+
+test('help examples run through each tool', () => {
+  const dir = transferDir();
+  fs.writeFileSync(path.join(dir, 'implement-1.json'), TERMINAL);
+  const run = args => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' });
+  const draft = path.join(scratch(), 'report.draft.json');
+  fs.writeFileSync(draft, TERMINAL);
+  // put, receive, live and hash, as their --help examples write them, with real paths.
+  assert.equal(run(['sai/tools/subagent-reports.js', 'put', '--note', 'save the worker report', '--dir', dir, '--path', 'implement-2.json', '--exclusive', '--command', 'implement', '--input-file', draft]).status, 0);
+  const received = run(['sai/tools/subagent-reports.js', 'receive', '--note', 'receive the worker report', '--dir', dir, '--path', 'implement-2.json', '--command', 'implement']);
+  assert.equal(received.status, 0, received.stdout);
+  assert.equal(JSON.parse(received.stdout).outcome, 'accepted');
+  assert.equal(JSON.parse(run(['sai/tools/subagent-reports.js', 'live', '--note', 'check the worker is live', '--dir', dir]).stdout).state, 'live');
+  assert.match(JSON.parse(run(['sai/tools/subagent-reports.js', 'hash', '--dir', dir, '--path', 'implement-1.json']).stdout).sha256, /^[0-9a-f]{64}$/);
+  const validated = run(['sai/tools/worker-report-validator.js', 'validate', '--command', 'implement', '--json', '--report-dir', dir, '--report-file', 'implement-1.json']);
+  assert.equal(validated.status, 0, validated.stdout);
+  const logged = run(['sai/tools/run-logged.js', '--dir', dir, '--log', 'tests-1.log', '--', 'true']);
+  assert.equal(logged.status, 0);
+  const help = JSON.parse(run(['sai/tools/dispose.js', '--help']).stdout);
+  assert.ok(help.examples.every(example => example.startsWith('node sai/tools/dispose.js --worker ')));
+  for (const example of help.examples) {
+    const args = example.replace(/^node sai\/tools\/dispose\.js /, '').split(' ');
+    assert.doesNotThrow(() => disposeTool.parseArguments(args), example);
+  }
+});
+
+test('the validator help states the schema and every command role field', () => {
+  const { schemaNotes, COMMAND_FIELDS } = require('../sai/tools/worker-report-validator');
+  const notes = schemaNotes().join('\n');
+  for (const [command, fields] of Object.entries(COMMAND_FIELDS)) {
+    assert.match(notes, new RegExp(`^  ${command}: `, 'm'), command);
+    for (const field of Object.keys(fields)) assert.ok(notes.includes(`${field}: `), `${command}.${field}`);
+  }
+});

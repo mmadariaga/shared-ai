@@ -3,8 +3,7 @@
 The coordinator that dispatches you owns the change resolution, the pointers, the verification of `review.md`, and git. You only review.
 
 Fetch `@sai/commands/review/steps/common.md` and keep it in force for the entire run.
-Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
-Load its receiver and budget sides at the first creation, continuation, or disposal of a subagent, not at start.
+Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command review` (`--command build-review` in § Build patch mode).
 
 ## Lifetime
 
@@ -14,7 +13,7 @@ The message that creates you carries your first task, and every later step arriv
 
 ## Step message
 
-The message that creates you opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. Each message then opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the scope options given (`--full`, `--path <dir>`, `--parent-branch <branch>`, each only when given), the path of `review.md`, and the path of your scratch folder. The brief is complete; ask nothing. Send the output of any command that can run long to a log in your scratch folder, per `@sai/policies/worker-lifecycle.md` § Worker side.
+After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the scope options given (`--full`, `--path <dir>`, `--parent-branch <branch>`, each only when given), and the path of `review.md`. The brief is complete; ask nothing.
 
 1. Run `review-intake` inline: read the brief and the change artifacts `common.md` names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
@@ -22,9 +21,9 @@ The message that creates you opens with the line `--report-dir <path>`, the repo
 
 ## Results
 
-Return one report reference per message and end the turn. Save the report as the transport policy says: write it to a unique draft file in the report directory, then run `node <transfer-path> put --note "save the review report" --dir <report-dir> --path <report name> --exclusive --command review --input-file <draft>` (`--command build-review` in § Build patch mode), and return only the `{path, sha256}` that `put` prints, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you. A message that carries the result inline is an invalid report. A report carries no time field and no artifact contents. Every report is a new file under a unique name of your choosing, so a replacement worker never overwrites an earlier reference.
+Answer each message with one report, saved as `subagent-worker.md` § Save and close says. A report carries no time field and no artifact contents.
 
-After `establish-diff-scope` and after `resolve-review-analysis`, a progress report. Its file name starts with `progress-`:
+After `establish-diff-scope` and after `resolve-review-analysis`, a progress report:
 
 ```yaml
 event: progress
@@ -71,7 +70,7 @@ When the brief of a `/sai-build` review stage says `mode: patch`, the steps abov
 1. Read the diff of the stage: `git diff <review base> -- <paths>`, plus the untracked files of those paths. The brief names the review base (the commit before the expert stage, so the diff holds the expert's changes and your own patches) and the paths.
 2. Review that diff against the change artifacts the brief names. Patch a defect that the diff introduces, in the files of the diff, with the smallest change that fixes it. Add no feature, and change no file outside the paths of the brief.
 3. Commit nothing and run no git command that changes the repository. Leave every patch in the working tree.
-4. Return one `completed` report with the role field `patches`: one entry per change you made, with its identifier, its paths, and the justification of the change. A continuation answers each retirement of the expert with the role field `counters`: one entry per retirement, with its identifier and its argument, and it changes no file for it. An empty `patches` list means you found nothing to change. The base fields of the report are the ones of `@sai/policies/worker-report-transport.md`. A continuation answers at most three counter-argument rounds.
+4. Return one `completed` report with the role field `patches`: one entry per change you made, with its identifier, its paths, and the justification of the change. A continuation answers each retirement of the expert with the role field `counters`: one entry per retirement, with its identifier and its argument, and it changes no file for it. An empty `patches` list means you found nothing to change. A continuation answers at most three counter-argument rounds.
 
 ## Boundaries
 

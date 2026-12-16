@@ -237,15 +237,18 @@ test('validate progress payload - missing step_ids', () => {
   assert.ok(result.payload.errors.some((e) => e.includes('step_ids is missing')));
 });
 
-test('validate with missing --kind flag', () => {
+test('validate without --kind reads the kind from the content, and a terminal report then needs --command', () => {
   const payload = {
     status: 'completed',
     summary: 'Task completed',
     changed_files: [],
   };
   const result = tool(JSON.stringify(payload), ['validate', '--json']);
-  assert.equal(result.status, 2);
-  assert.ok(result.stderr.includes('validate requires --kind'));
+  assert.equal(result.status, 1);
+  assert.equal(result.payload.kind, 'terminal');
+  assert.ok(result.payload.errors.includes('a terminal report needs --command <name>'));
+  const both = tool(JSON.stringify({ ...payload, event: 'progress', step_ids: ['1'] }), ['validate', '--command', 'implement', '--json']);
+  assert.equal(both.status, 1, 'a payload with both kinds is invalid');
 });
 
 test('validate with invalid --kind value', () => {
@@ -641,35 +644,6 @@ test('E6: the batch questions form of needs_input is rejected, while counts.ques
   assert.equal(fs.readFileSync(TOOL, 'utf8').includes('batch v1'), false, 'the batch form is gone from the validator');
 });
 
-test('the role-field table matches the role fields listed in the transport policy', () => {
-  const policy = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'policies', 'worker-report-transport.md'), 'utf8');
-  const section = policy.slice(policy.indexOf('### Role fields'), policy.indexOf('### Progress reports'));
-  const rows = new Map();
-  for (const line of section.split('\n')) {
-    if (!line.startsWith('| `')) continue;
-    const cells = line.split('|').map((cell) => cell.trim());
-    const names = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-    const [command] = names(cells[1]);
-    if (command === '--command') continue;
-    rows.set(command, names(cells[3]));
-  }
-  assert.deepEqual([...rows.keys()].sort(), Object.keys(validator.COMMAND_FIELDS).sort());
-  const plan = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'plan', 'validation.md'), 'utf8');
-  assert.match(section, /Plan producer fields follow `sai\/commands\/plan\/validation\.md`/);
-  const planFields = new Map([
-    ['spec', ['verification_receipts']],
-    ['design', ['verification_receipts']],
-    ['implement', ['verification_receipts']],
-    ['expert', ['verification_receipts', 'plan_tests', 'modified_tests']],
-  ]);
-  for (const fields of planFields.values()) {
-    for (const field of fields) assert.ok(plan.includes(`\`${field}\``), field);
-  }
-  for (const [command, fields] of rows) {
-    assert.deepEqual([...fields, ...(planFields.get(command) || [])].sort(), Object.keys(validator.COMMAND_FIELDS[command]).sort(), `${command} role fields match the policy`);
-  }
-});
-
 test('every role field a worker card shapes is in its command\'s table', () => {
   const cards = {
     implement: 'sai/commands/implement/worker-common.md',
@@ -709,7 +683,7 @@ test('a relative report file resolves against the report directory, with contain
     const wrongHash = validator.validateFile(dir, { path: 'step-1-red-1.json', sha256: 'f'.repeat(64) }, 'terminal', { command: 'implement' });
     assert.equal(wrongHash.outcome, 'delivery-failed');
     assert.match(wrongHash.errors[0], /sha256 differs/);
-    for (const escaping of ['../step-1-red-1.json', 'sub/../../x.json', '.sai-accepted']) {
+    for (const escaping of ['../step-1-red-1.json', 'sub/../../x.json']) {
       const refused = validator.validateFile(dir, { path: escaping, sha256: saved.sha256 }, 'terminal', { command: 'implement' });
       assert.equal(refused.outcome, 'delivery-failed', escaping);
       assert.match(refused.errors[0], /outside the transfer directory/, escaping);

@@ -8,6 +8,6 @@ tools: {{tools}}
 
 Fetch `@skills/fetch/SKILL.md`
 {{canonicalFetch}}
-Resolve `sai/policies/worker-lifecycle.md` with the fetch tool in path mode and read § Worker side. Fetch? `@sai/policies/worker-lifecycle.md` before dispatching helpers, and apply its dispatcher rules then.
+Fetch `@sai/policies/subagent-worker.md`
 
 <!-- User customizations below this line -->

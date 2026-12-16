@@ -39,7 +39,6 @@
  *   node sai/tools/change-document.js check-set --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] [--cwd <project-root>] [--slice] [--dependency-states-file <path>]
  *   node sai/tools/change-document.js hash --document-file <path>
  *   node sai/tools/change-document.js verify-file --document-file <path> --document-hash <sha256>
- *   node sai/tools/change-document.js watch-paths --document-file <path> --document-hash <sha256> --scratch <dir> --output-file <path> --cwd <root>
  *   node sai/tools/change-document.js compare --stored-file <path> --document-file <path>
  *   node sai/tools/change-document.js sections [--origin <issue-url>] [--input-file <path>]  (issue description on stdin without a file)
  *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, ...]" ...] [--specs <value>] [--declared-clean]
@@ -921,45 +920,6 @@ function citedPath(token, root) {
   const cited = relative.split(path.sep).join('/');
   if (!(base.includes('/') || CITED_EXTENSION.test(base) || fs.existsSync(absolute))) return null;
   return cited;
-}
-
-function isDirectory(file) {
-  try { return fs.statSync(file).isDirectory(); } catch { return false; }
-}
-
-/**
- * The writable-paths entry of one cited path: an existing directory as itself; otherwise its directory, through the
- * nearest existing parent below the root when that directory does not exist yet; the path itself when that
- * directory would be the root.
- */
-function watchEntry(cited, root) {
-  if (isDirectory(path.join(root, cited))) return cited;
-  let dir = path.posix.dirname(cited);
-  while (dir !== '.' && !isDirectory(path.join(root, dir))) dir = path.posix.dirname(dir);
-  return dir === '.' ? cited : dir;
-}
-
-/**
- * The implementer's writable paths of the undelivered-report watch: the entry of each path the document cites in an
- * inline code span outside fenced blocks, plus the scratch folder as given, deduplicated and sorted.
- */
-function watchPaths(text, { root, scratch }) {
-  const entries = new Set([scratch]);
-  let fence = null;
-  for (const raw of normalize(text).split('\n')) {
-    const marker = /^\s*(`{3,}|~{3,})/.exec(raw);
-    if (marker) {
-      if (fence === null) fence = marker[1][0];
-      else if (marker[1][0] === fence) fence = null;
-      continue;
-    }
-    if (fence !== null) continue;
-    for (const match of raw.matchAll(CITED_SPAN)) {
-      const cited = citedPath(match[1].trim(), root);
-      if (cited) entries.add(watchEntry(cited, root));
-    }
-  }
-  return [...entries].sort();
 }
 
 /** The text of each comparable field of a document, by label. */
@@ -1996,18 +1956,6 @@ const PLAN_HANDOFF_NOTES = [
   'Exit 0 with ok: true; 1 on an invalid correspondence file; 2 on a usage or I/O error.',
 ];
 
-const WATCH_PATHS_NOTES = [
-  'Writes the implementer\'s writable-paths file of the undelivered-report watch (the watch\'s --input-file), from a document verified as verify-file verifies it.',
-  'A cited path is an inline code span outside fenced blocks whose token, without a trailing :line, :line-line, or :line:column and a leading ./,',
-  '  holds a "/", ends in a known file extension, or exists below --cwd. A token with whitespace, a leading - or ~, "://", one of <>*?{}[]|$,',
-  '  a slash-command shape (/name), a ".." escape, or an absolute path outside --cwd is not a path.',
-  'Each cited path is listed as its directory, so a new file beside it counts; an existing directory is listed as itself.',
-  '  A cited path at the root is listed as that file alone, never the root directory.',
-  '  A cited path whose directory does not exist yet is listed through its nearest existing parent below the root, or as itself when that parent is the root.',
-  '--scratch is added as given. The file holds a deduplicated, sorted JSON array of root-relative paths; a listed path that does not exist is never an error.',
-  'Prints {ok: true, output_file, paths}. Exit 0 with ok: true; 1 with {ok: false, error} on a document that fails verification; 2 on a usage or I/O error.',
-];
-
 const USAGE = {
   subcommands: {
     check: {
@@ -2041,13 +1989,6 @@ const USAGE = {
       examples: [`${CD} verify-file --document-file document.md --document-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`],
       flags: { '--document-file': true, '--document-hash': true, '--json': false },
       required: ['--document-file', '--document-hash'],
-    },
-    'watch-paths': {
-      usage: [`${CD} watch-paths --document-file <path> --document-hash <sha256> --scratch <dir> --output-file <path> --cwd <root>`],
-      notes: WATCH_PATHS_NOTES,
-      examples: [`${CD} watch-paths --document-file /tmp/sai-transfer/document.md --document-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --scratch /tmp/direct-build-run/scratch-implementer --output-file /tmp/direct-build-run/writable-paths.json --cwd .`],
-      flags: { '--document-file': true, '--document-hash': true, '--scratch': true, '--output-file': true, '--cwd': true, '--json': false },
-      required: ['--document-file', '--document-hash', '--scratch', '--output-file', '--cwd'],
     },
     compare: {
       usage: [`${CD} compare --stored-file <path> --document-file <path> [--change-verdicts-file <path>]`],
@@ -2137,7 +2078,7 @@ function usage() {
 }
 
 const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
-  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd', '--change-verdicts-file', '--published-file', '--correspondence-file', '--scratch'];
+  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd', '--change-verdicts-file', '--published-file', '--correspondence-file'];
 
 function parseArgs(argv) {
   // `pairedVerdicts[i]` is the verdicts file that follows the i-th --document-file (check-set); `orphanVerdicts` marks one with no document before it.
@@ -2206,14 +2147,6 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     if (opts.command === 'verify-file') {
       verifyDocumentFile(single(), opts['document-hash']);
       process.stdout.write(`${JSON.stringify({ ok: true, hash: opts['document-hash'], document_file: opts.documents[0] })}\n`);
-      return 0;
-    }
-    if (opts.command === 'watch-paths') {
-      if (!(fs.existsSync(opts.cwd) && fs.statSync(opts.cwd).isDirectory())) throw Object.assign(new Error(`--cwd is not a directory: ${opts.cwd}`), { usage: true });
-      const text = verifyDocumentFile(single(), opts['document-hash']);
-      const paths = watchPaths(text, { root: path.resolve(opts.cwd), scratch: opts.scratch });
-      fs.writeFileSync(opts['output-file'], `${JSON.stringify(paths)}\n`, 'utf8');
-      emit({ ok: true, output_file: opts['output-file'], paths });
       return 0;
     }
     if (opts.command === 'hash') {
@@ -2349,14 +2282,14 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
       process.stderr.write(`${error.message}\n`);
       return 2;
     }
-    if (['verify-file', 'watch-paths', 'compare', 'compare-set', 'plan-handoff', 'attach-origin', 'set-origin'].includes(opts.command)) {
+    if (['verify-file', 'compare', 'compare-set', 'plan-handoff', 'attach-origin', 'set-origin'].includes(opts.command)) {
       emit({ ok: false, error: error.message });
       return 1;
     }
     process.stderr.write(`${error.message}\n`);
     return 2;
   }
-  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "watch-paths", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin" or "attach-origin" required.\n${usage()}\n`);
+  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin" or "attach-origin" required.\n${usage()}\n`);
   return 2;
 }
 
@@ -2412,7 +2345,6 @@ module.exports = {
   RETIRED_FORMAT_DETAIL,
   documentShape,
   verifyDocumentFile,
-  watchPaths,
   compareDocuments,
   diffDocuments,
   validateChangeVerdicts,

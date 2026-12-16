@@ -30,7 +30,7 @@ Defines `sai-2-red-worker`, the dedicated plan RED agent that writes, once for t
 
 ### Requirement: The plan RED delivers its own test evidence
 
-The plan RED SHALL run the commands its proof rests on and SHALL deliver their evidence bound to its accepted report: the test command it ran, each test's outcome with an assertion failure rather than a compile, import, or fixture error, the regression guards it declared, and its scenario coverage result. Design SHALL verify that evidence against the report and the project root and SHALL run a check itself only when the evidence cannot establish it. The plan RED SHALL be disposed at a successful design segment close, and a replacement SHALL follow `sai/policies/worker-lifecycle.md`.
+The plan RED SHALL run the commands its proof rests on and SHALL deliver their evidence bound to its accepted report: the test command it ran, each test's outcome with an assertion failure rather than a compile, import, or fixture error, the regression guards it declared, and its scenario coverage result. Design SHALL verify that evidence against the report and the project root and SHALL run a check itself only when the evidence cannot establish it. The plan RED SHALL be disposed at a successful design segment close, and a replacement SHALL follow `sai/policies/subagent-coordinator.md`.
 
 #### Scenario: RED proves its own expected failures
 

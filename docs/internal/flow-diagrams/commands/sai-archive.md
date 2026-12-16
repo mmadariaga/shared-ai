@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 115.0k; with every on-demand file: 177.5k. |
+| Size | Always loaded: 91.3k; with every on-demand file: 122.6k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
@@ -25,7 +25,7 @@ execute it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 26.2k; with every on-demand file: 26.2k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 25.5k.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name archive, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["archive/coordinator.md (18.5k)"]
+    subgraph ST["archive/coordinator.md (17.8k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1{"§ Start › 1. Argument parse<br/>--push yes or no · --fast-track"}
         S1 -->|"bad --push value"| E1["Cannot start /sai-archive: --push takes yes or no. (end)"]
@@ -62,11 +62,11 @@ and whose CLI archive succeeds at once creates no worker.
 
 ## 2. Ordinary route
 
-**Prompts:** Always loaded: 24.2k; with every on-demand file: 28.6k.
+**Prompts:** Always loaded: 23.4k; with every on-demand file: 27.9k.
 
 ```mermaid
 flowchart TD
-    subgraph ORD["archive/coordinator.md (18.5k) › § The run › § Ordinary route"]
+    subgraph ORD["archive/coordinator.md (17.8k) › § The run › § Ordinary route"]
         PA{"¶ Push answer<br/>push destination?"}
         PA -->|"none: detached HEAD, no upstream and no origin"| PN["Ask nothing, push nothing (reason kept)"]
         PA -->|"destination, no --push"| SET{"archive.pushAfterRun"}
@@ -146,33 +146,33 @@ none is alive; it reads `git diff --cached` and returns the full message as its
 
 ## 4. The run: worker exchange and Direct Build route
 
-**Prompts:** Always loaded: 45.5k; with every on-demand file: 45.5k.
+**Prompts:** Always loaded: 43.9k; with every on-demand file: 43.9k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-archive<br/>archive/coordinator.md (18.5k)
+    participant C as /sai-archive<br/>archive/coordinator.md (17.8k)
     box rgba(37,99,235,0.12) Subagents
-        participant A as sai-archive-worker<br/>archive/worker.md (12.4k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (14.6k)
+        participant A as sai-archive-worker<br/>archive/worker.md (12.1k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (14.0k)
     end
     opt content failure with a cited header (once)
-        C->>C: subagent-reports.js open · guard snapshot
-        C->>B: create: --report-dir, --fix-delta-headers <name>, CLI error, headers · watch launched
-        B-->>C: {path, sha256} (corrected_specs)
+        C->>C: subagent-reports.js open (its own dir) · guard snapshot
+        C->>B: create: --report-dir, --report-file, --fix-delta-headers <name>, CLI error, headers · watch launched
+        B-->>C: closing line (corrected_specs in the expected file)
         C->>C: guard verify · receive --command backfill · check · retry CLI
     end
     opt gate creates a commit
-        C->>A: create (when none is alive): --report-dir, --archive-commit-message <name>, message lines
-        A-->>C: {path, sha256} (summary = the message)
+        C->>A: create (when none is alive): --report-dir, --report-file, --archive-commit-message <name>, message lines
+        A-->>C: closing line (summary = the message, in the expected file)
         C->>C: guard verify · receive --command archive · git commit -F -
     end
-    C->>C: dispose workers + stop the watch (one batch) · subagent-reports.js close
+    C->>C: dispose.js + native stops + stop the watches (one batch) · subagent-reports.js close
     C-->>U: summary + push outcome + Archive done.
 ```
 
-The binding's **§ Coordinator cycle** (one watch per report directory, kept
-until the dispose) and **¶ Guard** apply to every worker stretch: the
+The coordinator policy's **§ Watch** (one watch per message on the worker's
+directory, stopped when its handback is handled) and **¶ Guard** apply to every worker stretch: the
 coordinator's own CLI archive, staging, and commit run between guard windows,
 never inside one. **§ Direct Build (unattended) route** is not run by this
 command: the [Direct Build coordinator](../coordinators/explore-direct-build.md)
@@ -187,7 +187,7 @@ gets neither the push question nor `--push`.
 ## 5. Obstacles and close
 
 Obstacles follow `obstacle-escalation.md` with a budget of 3 attempts, kept in
-the conversation: `worker` (an invalid or missing report, silence, drift)
+the conversation: `worker` (an invalid or missing report, a hung worker, drift)
 and `plan` (`archive-plan.js` exit 2). A first invalid report goes back to the
 same worker; a second consecutive one replaces it with a hand-over that never
 replays an executed order. The correction backfill worker is never replaced: its
@@ -202,43 +202,39 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 115.0k; with every on-demand file: 177.5k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 91.3k; with every on-demand file: 122.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 29 nodes, 11 conditional, 3 skills, 0 unresolved, 177.5k chars
+graph: 1 entries, 25 nodes, 8 conditional, 3 skills, 0 unresolved, 122.5k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
-  sai/commands/archive/coordinator.md  (18.5k)
+  sai/commands/archive/coordinator.md  (17.8k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.8k)
-    sai/policies/worker-report-transport.md  (12.0k)
-      ? sai/policies/worker-report-author.md  (3.2k)
-      ? sai/policies/worker-report-budget.md  (5.4k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/commands/archive/instructions.md  (2.5k)
       sai/policies/issue-origin-preservation.md  (3.7k)
         ? sai/policies/stage-machine-documents.md  (4.3k)
+          ? sai/policies/stage-machine.md  (5.9k)
     sai/commands/archive/retirement-declaration.md  (5.7k)
       sai/policies/command-execution.md  (5.1k)
     sai/policies/scenario-preservation.md  (3.2k)
     sai/policies/no-commit-guard.md  (11.0k)
-    sai/policies/chat-language.md  (3.0k)
+    sai/policies/chat-language.md  (3.1k)
     sai/policies/change-picker.md  (4.6k)
-    sai/orchestration/workers/bindings/archive-worker.md  (3.4k)
-      sai/policies/worker-lifecycle.md  (17.5k)
+    sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
+      sai/policies/subagent-coordinator.md  (8.0k)
+        ? sai/policies/stage-machine-steps.md  (3.6k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/orchestration/workers/bindings/backfill-worker.md  (3.4k)
-      ? sai/policies/worker-report-receiver.md  (20.2k)
-        ? sai/policies/stage-machine-steps.md  (3.6k)
-          ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/opencode-dispatch.md  (7.3k)
+    ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
+      ? sai/policies/opencode-dispatch.md  (6.5k)
     ? sai/commands/archive/archive-commit-gate.instructions.md  (4.4k)
 ```
 
@@ -247,38 +243,34 @@ flowchart LR
     N0["commands/sai-archive.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/archive/coordinator.md (18.5k)<br/>archive card"]
+        N2["commands/archive/coordinator.md (17.8k)<br/>archive card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N9["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N13["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
-        N14["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N16["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
-        N17["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N18["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
-        N19["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N20["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
-        N21["policies/change-picker.md (4.6k)<br/>resolve the change name"]
-        N22["🔗 orchestration/workers/bindings/archive-worker.md (3.4k)<br/>binding: creates sai-archive-worker"]
-        N23["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
+        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N10["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
+        N11["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N14["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
+        N15["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N16["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
+        N17["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N18["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N19["policies/change-picker.md (4.6k)<br/>resolve the change name"]
+        N20["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
+        N21["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N10["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
-        N11["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
-        N15["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N24["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N25["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N26["🔗 orchestration/workers/bindings/backfill-worker.md (3.4k)<br/>binding: creates sai-backfill-worker"]
-        N27["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
-        N28["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N29["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N30["policies/opencode-dispatch.md (7.3k)<br/>opencode-routed agents"]
-        N31["commands/archive/archive-commit-gate.instructions.md (4.4k)<br/>post-archive commit gate"]
+        N12["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N22["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N23["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N24["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N25["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
+        N26["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N27["commands/archive/archive-commit-gate.instructions.md (4.4k)<br/>post-archive commit gate"]
     end
     N0 --> N1
     N0 --> N2
@@ -289,30 +281,26 @@ flowchart LR
     N2 --> N7
     N7 --> N8
     N2 --> N9
-    N9 -.->|"saving a report as a routed worker"| N10
-    N9 -.->|"dispatching a budget agent"| N11
-    N2 --> N12
-    N2 --> N13
-    N13 --> N14
-    N14 -.->|"document registration, amendment, or export"| N15
+    N2 --> N10
+    N10 --> N11
+    N11 -.->|"document registration, amendment, or export"| N12
+    N12 --> N13
+    N2 --> N14
+    N14 --> N15
     N2 --> N16
-    N16 --> N17
+    N2 --> N17
     N2 --> N18
     N2 --> N19
     N2 --> N20
-    N2 --> N21
-    N2 --> N22
-    N22 --> N23
-    N2 -.->|"before an improvised hand-back"| N24
-    N2 -.->|"before reading a tool result"| N25
-    N2 -.->|"CLI content failure with a cited header"| N26
-    N26 -.->|"subagent operation or report receipt"| N27
-    N27 -.->|"progress report to a step machine"| N28
-    N28 --> N29
-    N26 -.->|"route query answers opencode"| N30
-    N2 -.->|"CLI archive succeeded"| N31
+    N20 --> N21
+    N21 -.->|"progress report to a step machine"| N22
+    N2 -.->|"before an improvised hand-back"| N23
+    N2 -.->|"before reading a tool result"| N24
+    N2 -.->|"CLI content failure with a cited header"| N25
+    N25 -.->|"route query answers opencode"| N26
+    N2 -.->|"CLI archive succeeded"| N27
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N10,N11,N15,N24,N25,N26,N27,N28,N29,N30,N31 lazy
+    class N12,N13,N22,N23,N24,N25,N26,N27 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
