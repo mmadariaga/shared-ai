@@ -426,7 +426,7 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (2.5k)"]
-        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.3k)"]]
+        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.2k)"]]
         CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
         SME --> CARD
         CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]

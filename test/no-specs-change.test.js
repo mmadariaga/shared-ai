@@ -157,7 +157,7 @@ test('E3: archive treats skipped specs as satisfied and syncs no delta', () => {
 test('E4: Direct Build backfill drafts no spec for a no-specs block, and the receivers allow skip_specs', () => {
   const instructions = read('sai/commands/backfill/instructions.md');
   assert.match(instructions, /the run is a \*\*no-specs run\*\*/);
-  assert.match(instructions, /adds the one optional key `skip_specs: true` to either form/);
+  assert.match(instructions, /A no-specs run adds `skip_specs: true`/);
   assert.match(instructions, /A no-specs run composes none: its draft set is `\.openspec\.yaml` and `proposal\.md` only/);
   assert.match(instructions, /Without that line, no draft carries `skip_specs`/);
   // Both receivers run `validate-backfill-drafts.js validate`, which owns the skip_specs rule

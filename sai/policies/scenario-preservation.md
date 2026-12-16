@@ -31,13 +31,14 @@ exit 1 returns concrete differences for correction; exit 2 means the comparison
 could not complete, not that preservation succeeded. Keep existing schema checks.
 
 - **Author boundary:** after putting the complete draft set, the
-  backfill worker runs the check on `<transfer-dir>/specs` before returning any
-  completed draft result. This is preliminary, not write authorization.
-- **Receiver boundary:** before materialization, the coordinator independently
-  verifies all references and runs the check on the
-  temporary drafts. It also applies `@sai/policies/backfill-draft-validation.md`.
-  A failed check returns its report to the same worker for
-  correction; no draft writes occur before it passes. Repeat on corrected content.
+  backfill worker runs `validate-backfill-drafts.js validate`, which runs this
+  check on its spec drafts, before returning any completed draft result. This
+  is preliminary, not write authorization.
+- **Receiver boundary:** before any draft write, the coordinator runs the
+  `validate` of `@sai/policies/backfill-draft-validation.md`, which verifies
+  all references and runs this check on the spec drafts. A failed check returns
+  its report to the same worker for correction; no draft writes occur before it
+  passes. Repeat on corrected content.
 - **Archive boundary:** immediately before issuing any archive execution order
   or running the archive CLI, the coordinator independently runs the check on
   current on-disk deltas. Repeat after any

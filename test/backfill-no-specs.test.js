@@ -118,15 +118,16 @@ test('a document without notes or origins yields a proposal without the notes se
   assert.equal(content(byName(result, '.openspec.yaml')), 'schema: sai-workflow\ncreated: 2026-11-13\nbackfilled: true\nprior_intent: true\nskip_specs: true\n');
 });
 
-test('the generated drafts match section 6a and 6b of the backfill instructions', t => {
+test('the generated drafts match the canonical forms of the validate help and section 6a of the backfill instructions', t => {
+  // The exact literals live in the validator's help; the instructions keep the choices that select them.
+  const notes = JSON.parse(spawnSync(process.execPath, [path.join(root, 'sai/tools/validate-backfill-drafts.js'), 'validate', '--help'], { encoding: 'utf8' }).stdout).notes.join('\n');
+  assert.ok(notes.includes(BANNER), 'the usable-intent banner');
+  assert.ok(notes.includes(OUT_OF_SCOPE), 'the Impact closing line');
+  assert.match(notes, /four-key form \(plus prior_intent: true\)/);
   const instructions = read('sai/commands/backfill/instructions.md');
-  assert.ok(instructions.includes(BANNER), 'the usable-intent banner');
-  assert.ok(instructions.includes(OUT_OF_SCOPE), 'the Impact closing line');
   const section = instructions.slice(instructions.indexOf('### 6a.'), instructions.indexOf('### 6b.'));
-  const fourKeys = /```yaml\nschema: sai-workflow\ncreated: \{[^}]*\}\nbackfilled: true\nprior_intent: true\n```/;
-  assert.match(section, fourKeys);
-  assert.match(section, /adds the one optional key `skip_specs: true`/);
-  assert.match(section, /`explore_origin: \[<sessionID>, <sessionID>\]`/);
+  assert.match(section, /adds `skip_specs: true`/);
+  assert.match(section, /`explore_origin` key, in the document's order/);
   const lines = content(byName(compose(fixture(t).args), '.openspec.yaml')).split('\n');
   assert.deepEqual(lines.slice(0, 4).map(line => line.split(':')[0]), ['schema', 'created', 'backfilled', 'prior_intent']);
   assert.match(lines[1], /^created: \d{4}-\d{2}-\d{2}$/);

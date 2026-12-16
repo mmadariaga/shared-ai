@@ -56,9 +56,12 @@ test('backfill execution completes writes before archive preparation and archive
   assert.ok(archive.indexOf('--direct-build-execute') >= 0);
   assert.ok(explore.indexOf('archive-plan.js') >= 0 && explore.indexOf('archive-plan.js') < explore.indexOf('8. **Archive execution**'),
     'the plan tool runs before the archive execution step');
-  assert.match(backfill, /openspec\/changes\/\{name\}\/\.openspec\.yaml/);
-  assert.match(backfill, /openspec\/changes\/\{name\}\/proposal\.md/);
-  assert.match(backfill, /openspec\/changes\/\{name\}\/specs\/\{capability\}\/spec\.md/);
+  // The execute order and its destination allow-list live in the step file the worker loads for that continuation.
+  const execute = read('sai/commands/backfill/steps/direct-build-execute.md');
+  assert.match(backfill, /Fetch\? `@sai\/commands\/backfill\/steps\/direct-build-execute\.md`/);
+  assert.match(execute, /openspec\/changes\/\{name\}\/\.openspec\.yaml/);
+  assert.match(execute, /openspec\/changes\/\{name\}\/proposal\.md/);
+  assert.match(execute, /openspec\/changes\/\{name\}\/specs\/\{capability\}\/spec\.md/);
   assertInOrder(archive, [
     '0. **Retirement declaration**',
     '1. **CLI archive** — `openspec archive <name> --yes --json`',

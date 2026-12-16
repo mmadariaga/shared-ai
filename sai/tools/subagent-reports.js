@@ -511,9 +511,8 @@ function status(dir, { since = null, role = null, io = fs, now = Date.now } = {}
   return { dir: root, state: 'live', active, since: since === null ? null : new Date(since).toISOString(), last_activity: last, line };
 }
 
-/** Copy verified bytes to a destination inside `cwd`. */
-function materialize(dir, reference, destination, { io = fs, cwd = process.cwd() } = {}) {
-  const verified = verify(dir, reference, { io });
+/** The absolute target of a destination inside `cwd`, or a CheckError when `materialize` would refuse to write it. */
+function checkDestination(destination, { io = fs, cwd = process.cwd() } = {}) {
   if (typeof destination !== 'string' || destination === '' || destination.includes('\0')) throw new UsageError('materialize requires --destination');
   const base = io.realpathSync(path.resolve(cwd));
   const target = path.resolve(base, destination);
@@ -522,8 +521,16 @@ function materialize(dir, reference, destination, { io = fs, cwd = process.cwd()
   while (!lstatOrNull(ancestor, io)) ancestor = path.dirname(ancestor);
   const real = io.realpathSync(ancestor);
   if (real !== base && !within(base, real)) throw new CheckError('Destination passes through a path outside the project root');
+  if (!io.statSync(ancestor).isDirectory()) throw new CheckError('Destination passes through a path that is not a directory');
   const existing = lstatOrNull(target, io);
   if (existing && (!existing.isFile() || existing.isSymbolicLink())) throw new CheckError('Destination exists and is not a regular file');
+  return target;
+}
+
+/** Copy verified bytes to a destination inside `cwd`. */
+function materialize(dir, reference, destination, { io = fs, cwd = process.cwd() } = {}) {
+  const verified = verify(dir, reference, { io });
+  const target = checkDestination(destination, { io, cwd });
   io.mkdirSync(path.dirname(target), { recursive: true });
   io.writeFileSync(target, verified.bytes);
   return { destination: target, sha256: verified.sha256 };
@@ -798,6 +805,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, status, live, watch, parseDuration, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, status, live, watch, parseDuration, checkDestination, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

@@ -5,16 +5,18 @@
 // Input: --input-file <path>; without it the input is read from stdin.
 // validate --harness claude|opencode [--cwd root]
 // check --fingerprint <successful validation fingerprint> [--cwd root]
+// write --fingerprint <successful validation fingerprint> [--only <destination,...>] [--cwd root]: check the complete set, then write
+//   every draft (or only the listed destinations) to its destination.
 // order [--target backfill|archive]: input {change_name, fingerprint, draft_references, prepared_references (required for backfill), transfer_dir (archive)};
 //   stdout: the closed text of the backfill worker's `--direct-build-execute` order, or, for `archive`, the draft section of the
-//   archive worker's order, or a JSON error. The format is defined in sai/commands/backfill/worker.md.
+//   archive worker's order, or a JSON error. The format is defined in sai/commands/backfill/steps/direct-build-execute.md.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { readInput } = require('./input-reader');
 const usageKit = require('./usage');
-const { verify } = require('./subagent-reports');
+const { verify, checkDestination, materialize } = require('./subagent-reports');
 const { makeTempDir, harnessFromInstalledPath } = require('./temp-root');
 const { exploreOriginHarness } = require('./openspec-yaml');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -70,6 +72,8 @@ const OUT_OF_SCOPE = 'Out of scope: design.md, tasks.md, implementation.md — n
 const PROPOSAL_HEADINGS = ['## Why', '## What Changes', '## Capabilities', '### New Capabilities', '### Modified Capabilities', '## Impact'];
 const METADATA_KEYS = ['schema', 'created', 'backfilled', 'prior_intent', 'backlog_origin', 'explore_origin', 'skip_specs'];
 const STRUCTURE_REASON = 'draft-structure-invalid';
+const DELTA_REASON = 'delta-headers-invalid';
+const DELTA_INCOMPLETE_REASON = 'delta-headers-incomplete';
 
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -167,6 +171,21 @@ function openspec(args, options) {
   return spawnSync('openspec', args, { encoding: 'utf8', shell: process.platform === 'win32', env: { ...process.env, OPENSPEC_TELEMETRY: '0' }, ...options });
 }
 
+// The requirement-header and MODIFIED scenario-preservation comparison of check-delta-headers.js, run on the
+// verified spec drafts copied into the private project against the copied main specs.
+function checkDeltaHeaders(project, name) {
+  const command = [process.execPath, path.join(__dirname, 'check-delta-headers.js'), name, '--json', '--root', project];
+  const result = spawnSync(command[0], command.slice(1), { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const diagnostic = { command: ['node', 'check-delta-headers.js', ...command.slice(2)], exit_code: result.status, stdout: result.stdout || '', stderr: result.stderr || '', error: result.error?.message || null };
+  if (result.status === 0) return null;
+  let report;
+  try { report = JSON.parse(result.stdout); } catch { /* An unreadable report is an incomplete comparison. */ }
+  if (result.status === 1 && report && Array.isArray(report.violations)) {
+    return { ok: false, reason: DELTA_REASON, project_dir: project, diagnostic, error: 'A spec draft misclassifies a requirement header or loses a MODIFIED scenario; correct the drafts' };
+  }
+  return { ok: false, reason: DELTA_INCOMPLETE_REASON, project_dir: project, diagnostic, error: 'The delta-header comparison could not complete; a tooling failure, not a draft failure' };
+}
+
 function validate(input, { cwd = process.cwd(), harness = harnessFromInstalledPath(__filename) } = {}) {
   let project;
   try {
@@ -187,6 +206,11 @@ function validate(input, { cwd = process.cwd(), harness = harnessFromInstalledPa
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, bytes);
     }
+    // A no-specs set carries no spec draft, so it has nothing to compare.
+    if (snapshot.files.some(([file]) => file.startsWith(`openspec/changes/${input.change_name}/specs/`))) {
+      const delta = checkDeltaHeaders(project, input.change_name);
+      if (delta) return delta;
+    }
     const args = ['validate', input.change_name, '--type', 'change', '--json', '--no-interactive'];
     const result = openspec(args, { cwd: project, timeout: 120000, maxBuffer: 16 * 1024 * 1024 });
     const diagnostic = { command: ['openspec', ...args], exit_code: result.status, stdout: result.stdout || '', stderr: result.stderr || '', error: result.error?.message || null };
@@ -200,6 +224,35 @@ function validate(input, { cwd = process.cwd(), harness = harnessFromInstalledPa
     if (error.issue) return structureFailure([{ ...error.issue, message: error.message }]);
     return { ok: false, ...(project ? { project_dir: project } : {}), error: error.message };
   }
+}
+
+// Writes every validated draft, all or nothing up to the first write: the fingerprint check re-verifies every reference,
+// then every destination is checked before any byte is written. A failure mid-write names the written and unwritten
+// destinations.
+function write(input, { cwd = process.cwd(), fingerprint, only = null } = {}) {
+  let refs = input.draft_references;
+  try {
+    const current = collect(input, cwd).fingerprint;
+    if (current !== fingerprint) return { ok: false, fingerprint: current, written: [], error: 'Inputs changed; repeat validation before writing' };
+    if (only) {
+      const unknown = only.filter(destination => !refs.some(ref => ref.destination === destination));
+      if (unknown.length || !only.length) throw new Error(`--only names a destination outside the draft set: ${unknown.join(', ')}`);
+      refs = refs.filter(ref => only.includes(ref.destination));
+    }
+    for (const ref of refs) checkDestination(ref.destination, { cwd });
+  } catch (error) {
+    return { ok: false, written: [], error: error.message };
+  }
+  const written = [];
+  for (const [index, ref] of refs.entries()) {
+    try {
+      materialize(input.transfer_dir, ref, ref.destination, { cwd });
+    } catch (error) {
+      return { ok: false, written, unwritten: refs.slice(index).map(item => item.destination), error: error.message };
+    }
+    written.push(ref.destination);
+  }
+  return { ok: true, fingerprint, written };
 }
 
 const NAME_FORM = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -290,11 +343,16 @@ const USAGE = {
       notes: [
         'The input file holds {change_name, transfer_dir, draft_references}; stdout is the JSON evidence. Exit codes: 0 = ok; 1 = validation failed; 2 = usage error.', REFERENCE_NOTE,
         'Order of checks: the CLI probe first (reason `openspec-cli-unavailable` wins over any draft problem), then the references and the set shape,',
-        `then the canonical form (reason \`${STRUCTURE_REASON}\`, with \`issues\`: [{destination, code, message}]), then \`openspec validate\` in a private project.`,
+        `then the canonical form (reason \`${STRUCTURE_REASON}\`, with \`issues\`: [{destination, code, message}]), then, in a private project,`,
+        `the check-delta-headers.js comparison of the spec drafts against the main specs (skipped for a no-specs set): requirement headers by verbatim`,
+        `existence and MODIFIED scenario preservation (reason \`${DELTA_REASON}\`, the checker's verbatim JSON report in \`diagnostic.stdout\`; reason`,
+        `\`${DELTA_INCOMPLETE_REASON}\` when the comparison cannot complete, a tooling failure rather than a draft failure), then \`openspec validate\`.`,
         '.openspec.yaml: the three-key form (schema: sai-workflow, created: <YYYY-MM-DD> date only, backfilled: true) or the four-key form (plus prior_intent: true);',
         'either may add backlog_origin (a canonical issue URL) and explore_origin ([<sessionID>, ...]); skip_specs: true only on a set with no capability spec; no other key.',
-        'proposal.md: opens with the POST-HOC RECORD blockquote of its form (the intent variant for the four-key form), carries the headings',
+        'proposal.md: opens with the POST-HOC RECORD blockquote of its form as its first line, carries the headings',
         `${PROPOSAL_HEADINGS.join(', ')} once each and in that order, and ends \`## Impact\` with: ${OUT_OF_SCOPE}`,
+        `Blockquote of the three-key form: ${PLAIN_BANNER}`,
+        `Blockquote of the four-key form: ${INTENT_BANNER}`,
         'Issue codes: METADATA_LINE_INVALID, METADATA_KEY_UNKNOWN, METADATA_KEY_DUPLICATE, METADATA_KEY_MISSING, METADATA_VALUE_INVALID, METADATA_CREATED_INVALID,',
         'METADATA_BACKLOG_ORIGIN_INVALID, METADATA_EXPLORE_ORIGIN_INVALID, METADATA_SKIP_SPECS_WITH_SPECS, PROPOSAL_BANNER_MISSING, PROPOSAL_BANNER_MISMATCH,',
         'PROPOSAL_HEADING_MISSING, PROPOSAL_HEADING_DUPLICATE, PROPOSAL_HEADINGS_MISORDERED, PROPOSAL_OUT_OF_SCOPE_MISSING.',
@@ -311,6 +369,23 @@ const USAGE = {
       examples: [`${VB} check --fingerprint ${DRAFT_SHA} --input-file draft-set.json --cwd /path/to/project`],
       content: [{ invocation: `${VB} check --fingerprint ${DRAFT_SHA} --input-file draft-set.json --cwd /path/to/project`, text: DRAFT_SET_EXAMPLE }],
       flags: { '--input-file': true, '--cwd': true, '--fingerprint': { pattern: /^[a-f0-9]{64}$/, expect: '64 hex characters' } },
+      required: ['--fingerprint'],
+    },
+    write: {
+      usage: [`${VB} write --fingerprint <sha256> --input-file <path> [--only <destination,...>] [--cwd <root>]`],
+      notes: [
+        'Pass the fingerprint returned by successful validation of this exact draft set. Runs `check`, verifies every reference and checks every destination,',
+        'then writes each draft byte-for-byte to its destination under --cwd, creating only the parent directories it needs. stdout: {ok, fingerprint, written}.',
+        'A failure before the first write writes nothing (written: []); a failure mid-write lists the written and the unwritten destinations. Exit 1 on any failure.',
+        '--only (comma-separated destinations of the set) checks the complete set the same way and writes only those drafts, for a correction of named drafts.',
+        REFERENCE_NOTE,
+      ],
+      examples: [
+        `${VB} write --fingerprint ${DRAFT_SHA} --input-file draft-set.json --cwd /path/to/project`,
+        `${VB} write --fingerprint ${DRAFT_SHA} --input-file draft-set.json --only openspec/changes/${DRAFT_NAME}/proposal.md --cwd /path/to/project`,
+      ],
+      content: [{ invocation: `${VB} write --fingerprint ${DRAFT_SHA} --input-file draft-set.json --cwd /path/to/project`, text: DRAFT_SET_EXAMPLE }],
+      flags: { '--input-file': true, '--cwd': true, '--only': true, '--fingerprint': { pattern: /^[a-f0-9]{64}$/, expect: '64 hex characters' } },
       required: ['--fingerprint'],
     },
     order: {
@@ -339,11 +414,12 @@ function main(argv) {
   const input = parseInputText(readInput(options['input-file']));
   if (command === 'validate') return validate(input, options);
   if (command === 'order') return { ok: true, order: order(input, options.target) };
+  if (command === 'write') return write(input, { cwd: options.cwd || process.cwd(), fingerprint: options.fingerprint, only: options.only === undefined ? null : String(options.only).split(',').filter(Boolean) });
   if (command === 'check' && /^[a-f0-9]{64}$/.test(options.fingerprint || '')) {
     const current = collect(input, options.cwd || process.cwd()).fingerprint;
     return { ok: current === options.fingerprint, fingerprint: current, ...(current === options.fingerprint ? {} : { error: 'Inputs changed; repeat validation before writing' }) };
   }
-  throw new Error('Expected validate, order, or check --fingerprint <successful validation fingerprint>');
+  throw new Error('Expected validate, order, write, or check --fingerprint <successful validation fingerprint>');
 }
 // A usage error exits 2; a failed validation (a domain failure) exits 1.
 function cli(argv) {
@@ -357,4 +433,4 @@ function cli(argv) {
   return result.ok ? 0 : 1;
 }
 if (require.main === module) process.exitCode = cli(process.argv.slice(2));
-module.exports = { collect, validate, checkStructure, order, parseInputText, main, USAGE, STRUCTURE_REASON, PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, METADATA_EXAMPLE, PROPOSAL_EXAMPLE };
+module.exports = { collect, validate, write, checkStructure, order, parseInputText, main, USAGE, STRUCTURE_REASON, DELTA_REASON, DELTA_INCOMPLETE_REASON, PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, METADATA_EXAMPLE, PROPOSAL_EXAMPLE };

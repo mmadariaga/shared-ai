@@ -146,7 +146,7 @@ none is alive; it reads `git diff --cached` and returns the full message as its
 
 ## 4. The run: worker exchange and Direct Build route
 
-**Prompts:** Always loaded: 43.7k; with every on-demand file: 43.7k.
+**Prompts:** Always loaded: 36.1k; with every on-demand file: 36.1k.
 
 ```mermaid
 sequenceDiagram
@@ -154,7 +154,7 @@ sequenceDiagram
     participant C as /sai-archive<br/>archive/coordinator.md (17.8k)
     box rgba(37,99,235,0.12) Subagents
         participant A as sai-archive-worker<br/>archive/worker.md (12.0k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (13.9k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
     end
     opt content failure with a cited header (once)
         C->>C: subagent-reports.js open (its own dir) · guard snapshot

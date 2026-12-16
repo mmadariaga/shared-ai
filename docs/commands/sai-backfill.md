@@ -22,7 +22,8 @@ uses REMOVED and ADDED with an explicitly chosen distinct, non-colliding
 requirement name; the command never invents a name. An unreadable or ambiguous
 comparison does not count as a pass.
 
-Standalone backfill and Direct Build also validate the complete draft set with
+The command validates the complete draft set itself before it hands it over,
+and standalone backfill and Direct Build validate it again, independently, with
 the OpenSpec CLI in a private temporary project before authorizing repository
 writes. This project copies current specifications, configuration, and schemas;
 it does not register a store or change project files. Drafts and specifications
@@ -33,7 +34,7 @@ checks and the archive CLI still run.
 
 The user identifies the manual change to regularize or chooses a change source using the available selector. The command studies that difference to separate what can be demonstrated from the code from what would only be an assumption.
 
-It then interviews the user about the original intent: what problem was meant to be solved, why that behavior was chosen, and which boundaries mattered. It also looks for possible contradictions with existing documentation and presents them before drafting anything. Answers already present in a `/sai-explore` handoff block are reused, and their questions are skipped.
+It then interviews the user about the original intent: what problem was meant to be solved, why that behavior was chosen, and which boundaries mattered. When it offers to take a statement of intent, you can pick an option or type the statement directly in the picker's free-text box. Its summaries and questions follow the project chat language; fixed messages and option labels stay as written. It also looks for possible contradictions with existing documentation and presents them before drafting anything. Answers already present in a `/sai-explore` handoff block are reused, and their questions are skipped.
 
 Using the answers and available evidence, it prepares a proposal and behavior criteria that can be justified. It does not invent technical decisions that are unsupported by the change or the answers. For that reason, it reconstructs the basic documentation but does not automatically create a detailed design, a complete task list, or interface contracts that would require new decisions.
 
