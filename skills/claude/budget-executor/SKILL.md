@@ -26,7 +26,7 @@ The subagent model is controlled by the `model` frontmatter of the resolved `bud
 
 ## Dispatch mode
 
-Dispatch in the background only from a main agent, routed SAI coordinator, or routed SAI worker whose lifetime outlives the child. Capture the returned agent ID and await the handback on the dispatcher's own turn, matching each reply to its subagent by task ID when several run at once; never sleep or poll. A continuation (`SendMessage` to the captured agent ID) goes as `@sai/policies/worker-lifecycle.md` § Continuation timing says.
+Dispatch in the background only from a main agent, routed SAI coordinator, or routed SAI worker whose lifetime outlives the child. Capture the returned agent ID and await the handback on the dispatcher's own turn, matching each reply to its subagent by task ID when several run at once; never sleep or poll. Send a continuation (`SendMessage` to the captured agent ID) only after the agent's `completed` task notification, and only with that call: when its result names another agent, stop that agent with `TaskStop` and resend once to the captured agent ID; a second time is a failed helper dispatch.
 
 ## Spawn prompt
 
@@ -36,15 +36,15 @@ A report without a final result for a requested command (`pending`, `running`, o
 
 ## Report delivery
 
-Every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `subagent-reports.js open`; the agent saves its report there and replies with its `{path, sha256}` reference only, and there is no text reply. A Claude Code dispatcher that dispatches this agent routed to opencode (`harness: opencode`, `@sai/policies/opencode-dispatch.md`) adds `--harness claude` as the second line. Creating the directory, accepting the reference before reading the report, recovering an undelivered report, and closing the directory follow `@sai/policies/worker-report-budget.md` § Dispatcher side.
+Every message opens with two lines, `--report-dir <dir>` and `--report-file <name>`: the agent saves its result into that file and ends its turn with a closing line, and you read the file directly. The directory, the missing-file retry, and the close follow `@sai/policies/subagent-coordinator.md` § Budget helpers.
 
-Before dispatching, continuing, or disposing this agent, resolve `sai/policies/worker-report-budget.md` with the fetch tool in path mode and read only § Dispatcher side.
+Before dispatching, continuing, or disposing this agent, resolve `sai/policies/subagent-coordinator.md` with the fetch tool in path mode and read § Budget helpers, § Continue, and § Dispose, unless that policy is already in context.
 
 ## Warming and dispose
 
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` and Fetch? `@sai/policies/worker-lifecycle.md`, each when the policy is not already in context.
+Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` when the policy is not already in context.
 
-The executor never arms: its report declares `warming: false`, so it is never sent the warming switch. The coordinator still disposes it after its report, as `@sai/policies/worker-lifecycle.md` says.
+The executor never arms, so it is never sent the warming switch. The coordinator still disposes it after its report, as `@sai/policies/subagent-coordinator.md` § Dispose says.
 
 ## Execution contract
 

@@ -1,6 +1,6 @@
 # Expert worker brief
 
-The coordinator sends one task message to `sai-expert-worker`: the `--report-dir <dir>` line, then the brief below with the values of this run and the procedure of the product's mode. Send the fields and the one applicable procedure as message text; the `Chat language` field names the language of the worker's summary, question, and findings. The worker reads no SAI policy or command file, so everything it needs beyond its own prompt travels in this message.
+The coordinator sends one task message to `sai-expert-worker`: the envelope lines of `@sai/policies/subagent-coordinator.md` § Directory and expected file, then the brief below with the values of this run and the procedure of the product's mode. Send the fields and the one applicable procedure as message text; the `Chat language` field names the language of the worker's summary, question, and findings. The worker reads no SAI policy or command file, so everything it needs beyond its own prompt travels in this message.
 
 ## The brief
 
@@ -12,8 +12,7 @@ Allowed write paths: <the paths the corrections may touch>
 Transfer path: <absolute path of subagent-reports.js>
 Document tool path: <absolute path of change-document.js; document mode only>
 Verdicts file: <absolute path of a verdicts file for change-document.js check-set; document mode only, when a flagged line needs a verdict>
-Report name: <the base name of the report files>
-Scratch folder: <the folder for drafts and long-command output>
+Run-logged path: <absolute path of run-logged.js>
 Chat language: <the language of the pass>
 Procedure: <the procedure below for the mode>
 ```
@@ -36,7 +35,7 @@ When the product is, or contains, text an agent will read, load the `writing-for
 
 Verify each product file against its hash first, and treat a missing, unreadable, or mismatched file as `failed` with no changes.
 
-Write a corrected copy of each change document you changed to a new file in the report directory, never over the product file. Keep every unchanged section verbatim and change only what the finding needs. Run:
+Write a corrected copy of each change document you changed to a new file in your report directory, never over the product file. Keep every unchanged section verbatim and change only what the finding needs. Run:
 
 ```
 node "<document tool path>" check-set --document-file <corrected file> --slice --cwd <your working directory, the project root>

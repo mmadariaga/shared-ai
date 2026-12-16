@@ -65,11 +65,11 @@ TBD - created by archiving change opencode-worker-dispatch. Update Purpose after
 
 ### Requirement: Create and continue an opencode-routed agent
 
-Before creating any agent, including a replacement, the dispatcher SHALL run the route query. When it answers `opencode`, the dispatcher SHALL write the same first message the `Agent` call would send (its `--report-dir` line, the `--harness claude` line, and the task) to a file in a per-run message directory opened with `subagent-reports.js open --harness claude`, run `start` in the background through `Bash` with `run_in_background: true`, and keep the `Bash` task id. `start` SHALL write the `sessionID` of the first streamed event to `<file>.session` beside the message file as soon as it reads it, while the first turn still runs, and that `sessionID` SHALL be the worker's handle, held from launch: the dispatcher SHALL read it from that file whenever it needs the handle before the turn ends, and a successful turn's result SHALL confirm it. Each later message SHALL be a new background `continue` turn on that `sessionID` instead of `SendMessage`, started only after the earlier turn of the same worker has completed, and its `text` SHALL be read exactly like an `Agent` reply. Parallel workers SHALL each run their own process and be matched to their results by the kept `Bash` task id, because the `sessionID` is what the result supplies.
+Before creating any agent, including a replacement, the dispatcher SHALL run the route query. When it answers `opencode`, the dispatcher SHALL write the same first message the `Agent` call would send (its `--report-dir` and `--report-file` lines and the task) to a file in a per-run message directory opened with `subagent-reports.js open --harness claude`, run `start` in the background through `Bash` with `run_in_background: true`, and keep the `Bash` task id. `start` SHALL write the `sessionID` of the first streamed event to `<file>.session` beside the message file as soon as it reads it, while the first turn still runs, and that `sessionID` SHALL be the worker's handle, held from launch: the dispatcher SHALL read it from that file whenever it needs the handle before the turn ends, and a successful turn's result SHALL confirm it. Each later message SHALL be a new background `continue` turn on that `sessionID` instead of `SendMessage`, started only after the earlier turn of the same worker has completed, and its `text` SHALL be read exactly like an `Agent` reply. Parallel workers SHALL each run their own process and be matched to their results by the kept `Bash` task id, because the `sessionID` is what the result supplies.
 
 #### Scenario: Handle held while the first turn runs
 - **WHEN** a coordinator must dispose an opencode-routed worker whose first turn still runs
-- **THEN** it reads the handle from the `<file>.session` file that `start` wrote, records `retire-handle` with it, and stops the turn through its `Bash` task id
+- **THEN** it reads the handle from the `<file>.session` file that `start` wrote and passes it to `dispose.js` with route `opencode-routed`, and stops the turn through its `Bash` task id while it holds it
 
 #### Scenario: Worker continued through a new turn
 - **WHEN** a coordinator sends a later message to an opencode-routed worker
@@ -93,23 +93,23 @@ When the route answers `claude` with a `notice`, the dispatcher SHALL print the 
 
 ### Requirement: Opencode-routed agents are not warmed
 
-An opencode-routed agent SHALL receive no cache-warming switch: the dispatcher's messages to it SHALL end without the `Warming:` line, and its messages SHALL declare `warming: false`.
+An opencode-routed agent SHALL receive no cache-warming switch: the dispatcher's messages to it SHALL end without the `Warming:` line.
 
 #### Scenario: Task message without warming switch
 - **WHEN** a coordinator sends a task message to an opencode-routed worker
-- **THEN** the message carries no `Warming:` line and the worker's reply declares `warming: false`
+- **THEN** the message carries no `Warming:` line
 
 ### Requirement: Reports and questions of an opencode-routed worker
 
-A task message to an opencode-routed worker that carries `--report-dir` SHALL carry `--harness claude` as its second line, right after it, so the worker resolves the Claude Code SAI temp root that holds the coordinator's report directory. A message without `--report-dir` SHALL carry no such line, and the dispatch tool SHALL add nothing to any message. A worker question SHALL reach the coordinator only as a `needs_input` report: no turn opens an interactive opencode prompt, and a permission that asks is rejected without blocking the turn. The agent SHALL work with the permissions and tools of its OpenCode agent file.
+A task message to an opencode-routed worker SHALL carry the same envelope lines as a native one (`--report-dir` and `--report-file`) and no `--harness` line, and the dispatch tool SHALL add nothing to any message. The coordinator SHALL send this route no ping: a running turn receives no message, so a watch timeout goes straight to the grace watch. A worker question SHALL reach the coordinator only as a `needs_input` report: no turn opens an interactive opencode prompt, and a permission that asks is rejected without blocking the turn. The agent SHALL work with the permissions and tools of its OpenCode agent file.
 
-#### Scenario: Harness line follows the report directory
-- **WHEN** a coordinator discloses a task with `--report-dir` to an opencode-routed worker
-- **THEN** the second line of the message is `--harness claude`
+#### Scenario: No harness line
+- **WHEN** a coordinator sends a task to an opencode-routed worker
+- **THEN** the message opens with `--report-dir` and `--report-file` and carries no `--harness` line
 
-#### Scenario: Message without a report directory carries no harness line
-- **WHEN** a coordinator sends an opencode-routed agent a message that carries no `--report-dir` line
-- **THEN** the message carries no `--harness` line
+#### Scenario: No ping on a cross route
+- **WHEN** the watch of an opencode-routed worker ends with `timeout`
+- **THEN** the coordinator sends no ping and launches the grace watch at once
 
 #### Scenario: Ask permission does not block
 - **WHEN** an opencode-routed agent's OpenCode permission for a tool is `ask`
@@ -117,15 +117,15 @@ A task message to an opencode-routed worker that carries `--report-dir` SHALL ca
 
 ### Requirement: Dispose an opencode-routed agent
 
-On Claude Code, an opencode-routed agent SHALL be disposed at the points of `sai/policies/worker-lifecycle.md` with `TaskStop` on the `Bash` task of its running turn, in the same same-turn batch as the other stops of the point. With no turn running there SHALL be nothing to stop, and the worker SHALL count as disposed. No `dispose` message and no `dispose-shells.js` call SHALL apply. `opencode-dispatch.js` SHALL keep its `SIGTERM`, `SIGINT`, and `SIGHUP` handlers, which stop its `opencode run` child on Linux and macOS, and its header comment SHALL record that on Windows those handlers do not run and that `TaskStop` on the `Bash` task ends the whole process tree there, as verified on Windows.
+On Claude Code, an opencode-routed agent SHALL be disposed at the points of `sai/policies/subagent-coordinator.md` § Dispose with route `opencode-routed` in that point's `dispose.js` call, which renames its report directory, closes its warming chains by session, and stops a running turn of the session through `opencode-dispatch.js`'s turn lock, so a resumed run without the `Bash` task id still stops it; while the coordinator holds that id it SHALL also issue `TaskStop` on it in the same response. With no turn running the stop answers `none` and the worker SHALL count as disposed. No `dispose` message SHALL be sent. `opencode-dispatch.js` SHALL keep its `SIGTERM`, `SIGINT`, and `SIGHUP` handlers, which stop its `opencode run` child on Linux and macOS, and its header comment SHALL record that on Windows those handlers do not run and that `TaskStop` on the `Bash` task ends the whole process tree there, as verified on Windows.
 
 #### Scenario: Dispose with no turn running
 - **WHEN** a coordinator disposes an opencode-routed worker whose last turn has completed
-- **THEN** the worker counts as disposed and no `dispose` message is sent
+- **THEN** the `dispose.js` stop answers `none`, the worker counts as disposed, and no `dispose` message is sent
 
 #### Scenario: Dispose with a running turn
 - **WHEN** a coordinator disposes an opencode-routed worker whose turn still runs
-- **THEN** it issues `TaskStop` on that turn's `Bash` task in the batch of the dispose point
+- **THEN** `dispose.js` stops the turn through the turn lock, and `TaskStop` on that turn's `Bash` task goes in the same response while the coordinator holds its id
 
 #### Scenario: Dispose on Windows ends the opencode child
 - **WHEN** on Windows a coordinator issues `TaskStop` on the `Bash` task of a running turn
@@ -141,7 +141,7 @@ The `coordinator` capability profile of `sai/install-manifest.json` SHALL allow 
 
 ### Requirement: One opencode launcher for every opencode spawn
 
-`sai/tools/opencode-launcher.js` SHALL decide which opencode executable runs, and every SAI tool under `sai/tools/` and `bin/` that starts opencode SHALL spawn the command it returns, without a shell: the route probe and the `start` and `continue` turns of `sai/tools/opencode-dispatch.js`, the setup passthrough warning that shares that probe, the `opencode api` calls of `sai/tools/dispose-shells.js`, and the `opencode --version` check of `bin/doctor.js`, which on Windows SHALL report a shim it cannot resolve as `opencode-shim-unresolved`, naming the shim path, and spawn nothing. Its resolution SHALL take the platform, the environment, and the file-system reads as injectable inputs. On Linux and macOS the command SHALL be `opencode`, found on `PATH` by the spawn itself. On Windows the launcher SHALL walk the `PATH` directories in order without spawning a process, and in the first directory that holds an `opencode` entry SHALL take `opencode.exe` when present, otherwise the first quoted `.exe` path that `opencode.cmd` names, with a leading `%dp0%` or `%~dp0` replaced by the shim's directory and `node.exe` skipped, accepted only when that `.exe` exists. It SHALL skip an extensionless entry. A `.cmd` shim whose `.exe` cannot be read or does not exist, and an `opencode.ps1` entry without a `.exe` or `.cmd`, SHALL resolve to no command with the cause `opencode-shim-unresolved` and the shim path; no entry on `PATH` SHALL resolve to no command with the cause `opencode-missing`. A tool that receives no command SHALL start no process: `dispose-shells.js` SHALL treat the call as unanswered, and a `start` or `continue` turn SHALL fail with the cause and the shim path.
+`sai/tools/opencode-launcher.js` SHALL decide which opencode executable runs, and every SAI tool under `sai/tools/` and `bin/` that starts opencode SHALL spawn the command it returns, without a shell: the route probe and the `start` and `continue` turns of `sai/tools/opencode-dispatch.js`, the setup passthrough warning that shares that probe, the `opencode api` calls of `sai/tools/dispose.js`, and the `opencode --version` check of `bin/doctor.js`, which on Windows SHALL report a shim it cannot resolve as `opencode-shim-unresolved`, naming the shim path, and spawn nothing. Its resolution SHALL take the platform, the environment, and the file-system reads as injectable inputs. On Linux and macOS the command SHALL be `opencode`, found on `PATH` by the spawn itself. On Windows the launcher SHALL walk the `PATH` directories in order without spawning a process, and in the first directory that holds an `opencode` entry SHALL take `opencode.exe` when present, otherwise the first quoted `.exe` path that `opencode.cmd` names, with a leading `%dp0%` or `%~dp0` replaced by the shim's directory and `node.exe` skipped, accepted only when that `.exe` exists. It SHALL skip an extensionless entry. A `.cmd` shim whose `.exe` cannot be read or does not exist, and an `opencode.ps1` entry without a `.exe` or `.cmd`, SHALL resolve to no command with the cause `opencode-shim-unresolved` and the shim path; no entry on `PATH` SHALL resolve to no command with the cause `opencode-missing`. A tool that receives no command SHALL start no process: `dispose.js` SHALL treat the call as unanswered, and a `start` or `continue` turn SHALL fail with the cause and the shim path.
 
 #### Scenario: Linux and macOS keep the PATH command
 - **WHEN** the launcher resolves opencode on a platform other than `win32`
@@ -165,7 +165,7 @@ The `coordinator` capability profile of `sai/install-manifest.json` SHALL allow 
 
 #### Scenario: Turns and stops use the same launcher
 - **WHEN** the route query answers `opencode`
-- **THEN** the `start` and `continue` turns and the `dispose-shells.js` calls launch the command the same launcher resolves
+- **THEN** the `start` and `continue` turns and the `dispose.js` calls launch the command the same launcher resolves
 
 #### Scenario: Guard against a direct opencode spawn
 - **WHEN** a file under `sai/tools/` or `bin/` other than the launcher calls `spawn`, `spawnSync`, `execFile`, or `execFileSync` with the literal `'opencode'` as its first argument

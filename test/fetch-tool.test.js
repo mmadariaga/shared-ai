@@ -368,7 +368,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/obstacle-escalation.md'))}`,
     '  ? [skill] budget-executor',
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/investigation-batch.md'))}`,
-    `  ? ${node(path.join(cwd, '.opencode/sai/policies/worker-lifecycle.md'))}`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/policies/subagent-coordinator.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-url-import.md'))}`,
     `${slashes(commonFile)}  (${k(commonText)}) (project)`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-intake.md'))}`,
@@ -552,24 +552,24 @@ test('I4 the archive coordinator tree carries the commit gate as a conditional n
 // The directives every run of their card needs stay unmarked, and the ones a branch, event, or step gates
 // keep the marker. The lists pin the classification; a marker that drifts fails here.
 const REQUIRED_DIRECTIVES = {
-  'sai/commands/commit/worker.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/commit/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/archive/worker.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/archive/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/implement/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/implement/worker-common.md': ['sai/policies/worker-report-author.md'],
-  'sai/commands/merge/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/merge/worker.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/review/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/review/worker.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/audit/coordinator.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/audit/worker-common.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/deep-review/coordinator.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/plan/cycle.md': ['sai/policies/worker-report-receiver.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/plan/worker-common.md': ['sai/policies/worker-report-author.md'],
-  'sai/commands/backfill/coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/backfill/worker.md': ['sai/policies/worker-report-transport.md'],
-  'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/worker-report-transport.md', 'sai/policies/test-execution.md'],
+  'sai/commands/commit/worker.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/commit/coordinator.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/commands/archive/worker.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/archive/coordinator.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/commands/implement/coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
+  'sai/commands/implement/worker-common.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/merge/coordinator.md': ['sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
+  'sai/commands/merge/worker.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/review/coordinator.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/commands/review/worker.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/audit/coordinator.md': ['sai/policies/stage-machine-steps.md'],
+  'sai/commands/audit/worker-common.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/deep-review/coordinator.md': ['sai/policies/subagent-coordinator.md'],
+  'sai/commands/plan/cycle.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/commands/plan/worker-common.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/backfill/coordinator.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/commands/backfill/worker.md': ['sai/policies/subagent-worker.md'],
+  'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md'],
   'sai/commands/merge/steps/resolve.md': ['sai/commands/merge/steps/strategy.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md'],
   'sai/policies/expert.md': ['sai/orchestration/workers/bindings/expert-worker.md'],
@@ -586,8 +586,8 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/design/coordinator.md': ['sai/policies/tool-results.md'],
   'sai/commands/design/steps/research.md': ['sai/policies/sai-learnings-format.md'],
   'sai/commands/design/steps/tasks.md': ['sai/policies/tool-results.md'],
-  'sai/commands/direct-build/coordinator.md': ['sai/policies/tool-results.md', 'sai/policies/worker-lifecycle.md'],
-  'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/policies/worker-lifecycle.md', 'sai/commands/explore/steps/issue-url-import.md'],
+  'sai/commands/direct-build/coordinator.md': ['sai/policies/tool-results.md'],
+  'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/policies/subagent-coordinator.md', 'sai/commands/explore/steps/issue-url-import.md'],
   'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/implementation-closing-report.md', 'sai/policies/expert.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/scenario-preservation.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md', 'sai/policies/obstacle-escalation.md', 'sai/policies/backfill-draft-validation.md', 'sai/policies/backlog-implementation-start.md', 'sai/policies/issue-origin-preservation.md', 'sai/commands/explore/direct-build-resume.md', 'sai/commands/explore/direct-build-expert.md'],
   'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/steps/poc-entry.md', 'sai/commands/explore/steps/resume.md', 'sai/commands/explore/steps/stage-selectors.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/commands/explore/steps/open-decisions.md', 'sai/policies/block-hygiene-judgment.md', 'sai/policies/tool-results.md'],
@@ -625,8 +625,8 @@ const CONDITIONAL_DIRECTIVES = {
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
-  assert.equal(required, 33, 'the required classification pins 33 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 81, 'the conditional classification pins 81 directives');
+  assert.equal(required, 27, 'the required classification pins 27 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 80, 'the conditional classification pins 80 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

@@ -18,7 +18,7 @@ When the brief names a proof tool path, directory, approval and check, iterate w
 
 ## Expert-change list
 
-Inside `/sai-build`, after the build, the expert owns the code, and the coordinator relays its corrections to you as one expert-change list instead of a step: one entry per change with its identifier and paths, the diff command of the stage, and the report name. A relay that opens with a `--report-dir` line replaces the report directory you kept, and it names your scratch folder. Read each change against the plan and the stage diff, and answer it: `accept`, or `reject` with the concrete reason, one `<identifier>: accept|reject — <reason>` line per entry in `summary`. The list asks for verdicts only: leave every file as it is, add no change of your own, and return a `completed` report with `changed_files: []`, `test_command: ""` (no test ran), and `notes` naming any change you could not judge.
+Inside `/sai-build`, after the build, the expert owns the code, and the coordinator relays its corrections to you as one expert-change list instead of a step: one entry per change with its identifier and paths and the diff command of the stage. Read each change against the plan and the stage diff, and answer it: `accept`, or `reject` with the concrete reason, one `<identifier>: accept|reject — <reason>` line per entry in `summary`. The list asks for verdicts only: leave every file as it is, add no change of your own, and return a `completed` report with `changed_files: []`, `test_command: ""` (no test ran), and `notes` naming any change you could not judge.
 
 ## Needs input
 

@@ -304,8 +304,6 @@ const chainClosed = record => record?.closed_ms !== undefined;
  */
 const chainRetired = record => record?.retired_ms !== undefined;
 
-/** A duplicate repeated reference is signalled on the first one of a role and on every count that is a multiple of this (cache-warming.md § Duplicate signal). */
-const DUPLICATE_SIGNAL_EVERY = 5;
 
 /** Renew a live wait's lease under the record's lock; `null` when this wait no longer owns the chain or it is closed. */
 function renewLease(saiRoot, state, now) {
@@ -481,6 +479,30 @@ function closeChain(chain, io = {}) {
 }
 
 /**
+ * Close every subagent chain whose recorded `agent_session` is `harness:session`, the dispose of one worker
+ * (`sai/tools/dispose.js`), whether or not a `warm` shell of it runs at that moment. Returns `{ status, closed }`:
+ * `closed` lists the chain ids this call closed or found closed; `status` is `closed` when it lists any, `absent`
+ * otherwise. A main session's chain is never touched.
+ */
+function closeSessionChains(harness, session, io = {}) {
+  const saiRoot = io.saiRoot ?? defaultSaiRoot();
+  const key = subagentSessionKey(harness, session, {});
+  if (key === null) return { status: 'absent', closed: [] };
+  let names;
+  try { names = fs.readdirSync(saiRoot); } catch { return { status: 'absent', closed: [] }; }
+  const closed = [];
+  for (const name of names) {
+    if (!name.startsWith(CHAIN_PREFIX)) continue;
+    const record = readJson(path.join(saiRoot, name));
+    if (record?.agent_session !== key || record.identity?.role === 'agent') continue;
+    const chain = name.slice(CHAIN_PREFIX.length).replace(/\.json$/, '');
+    const { status } = closeChain(chain, io);
+    if (status === 'closed' || status === 'already-closed') closed.push(chain);
+  }
+  return { status: closed.length ? 'closed' : 'absent', closed };
+}
+
+/**
  * Retire the main session's chain when its command prints its terminal output: `retired_ms` goes into the record under
  * its lock, and from then on the arm check launches nothing and every arm and re-arm answers `finished`. The wait that
  * is live is not stopped: it finishes its interval, which keeps the cache warm for an immediate next command, and then
@@ -502,27 +524,6 @@ function retireChain(chain, io = {}) {
     return 'retired';
   });
   return { status };
-}
-
-/**
- * Count one repeated reference that the main session discarded as a duplicate, per waited worker role, in the main
- * session's own chain (cache-warming.md § Duplicate signal). `signal` is true on the first duplicate of the role and on
- * every count that is a multiple of five, so the user is told once in a while and not on every wake. Prints `{ status, role, count, signal }`:
- * `counted`, `absent` (no record), or `refused` (a subagent's chain, which carries no duplicate count).
- */
-function countDuplicate(chain, role, io = {}) {
-  if (typeof role !== 'string' || !AGENT_NAME.test(role)) throw new UsageError('duplicate needs --role <worker role>, such as explorer');
-  const saiRoot = io.saiRoot ?? defaultSaiRoot();
-  const file = chainFile(saiRoot, chain);
-  return withChainLock(file, () => {
-    const record = readJson(file);
-    if (!record?.identity) return { status: 'absent' };
-    if (record.identity.role !== 'agent') return { status: 'refused' };
-    const previous = Number.isSafeInteger(record.duplicates?.[role]) ? record.duplicates[role] : 0;
-    const count = previous + 1;
-    writeAtomic(file, `${JSON.stringify({ ...record, duplicates: { ...record.duplicates, [role]: count }, updated_ms: (io.now ?? Date.now)() })}\n`);
-    return { status: 'counted', role, count, signal: count === 1 || count % DUPLICATE_SIGNAL_EVERY === 0 };
-  });
 }
 
 /**
@@ -671,10 +672,9 @@ const FLAGS = {
   warm: ['--chain', '--state'],
   close: ['--chain'],
   retire: ['--chain'],
-  duplicate: ['--chain', '--role'],
 };
 /** Flags that take no value. */
-const SWITCHES = { begin: ['--fixed-deadline'], arm: [], warm: [], close: [], retire: [], duplicate: [] };
+const SWITCHES = { begin: ['--fixed-deadline'], arm: [], warm: [], close: [], retire: [] };
 
 /** The state of a `state_token`, or `null` when the token is not the encoding of a state object. */
 function decodeStateToken(token) {
@@ -756,13 +756,6 @@ if (require.main === module) {
       console.log(JSON.stringify(result));
       return void (process.exitCode = result.status === 'refused' ? 1 : 0);
     }
-    if (command === 'duplicate') {
-      const values = parseFlags('duplicate', args);
-      if (values.chain === undefined || values.role === undefined) throw new UsageError('duplicate needs --chain <id> from begin and --role <worker role>.');
-      const result = countDuplicate(values.chain, values.role);
-      console.log(JSON.stringify(result));
-      return void (process.exitCode = result.status === 'counted' ? 0 : 1);
-    }
     if (command === 'warm' && args.length && !args.some(isInputFile)) {
       const result = await warmOnce(inputFromArgv(args));
       return console.log(JSON.stringify({ ...result, state_token: stateToken(result.state) }));
@@ -787,5 +780,5 @@ if (require.main === module) {
 module.exports = {
   UsageError, inputFromArgv, beginInputFromArgv, armInputFromArgv, stateToken, CUTOFF_FILE, CHAIN_STALE_MS, TICK_MS,
   LEASE_STALE_MS, LOCK_STALE_MS, LOCK_WAIT_MS, withChainLock, newChainId, sessionChainId, intervalMilliseconds, splitArguments, prepare, waitOnce, warmState,
-  beginOnce, armCheck, warmOnce, closeChain, retireChain, countDuplicate, decodeStateToken, frontmatterModel, agentIdentity,
+  beginOnce, armCheck, warmOnce, closeChain, closeSessionChains, retireChain, decodeStateToken, frontmatterModel, agentIdentity,
 };

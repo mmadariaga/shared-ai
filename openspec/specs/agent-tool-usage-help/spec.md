@@ -8,7 +8,7 @@ TBD - created by archiving change tool-usage-help. Update Purpose after archive.
 
 ### Requirement: Agent-facing tools declare their usage as data rendered by one shared module
 
-Each of the 38 agent-facing deterministic tools (`commit`, `to-pr`, `to-backlog`, `from-backlog`, `from-next-backlog-item`, `file-manifest`, `check-delta-headers`, `scenario-coverage`, `test-select`, `validate-backfill-drafts`, `backfill-no-specs`, `worker-report-validator`, `risk-signals`, `change-document`, `issue-precheck`, `issue-import`, `change-telemetry`, `decision-records`, `change-picker`, `transfer`, `temp-root`, `dispose-shells`, `project-settings`, `archive-plan`, `check-cited-paths`, `lint`, `merge`, `worktree`, `review-delta`, `slice-path-scope`, `no-commit-guard`, `status`, `opencode-dispatch`, `claude-dispatch`, `new-change-branch`, `retrospective`, `retire-docs-passages`, and `bin/sai-state`) SHALL declare its usage once, as an exported data constant beside its parser: a map of each subcommand to its usage lines, at least one real example, and, when the entry accepts `--input-file`, at least one content example, or one general entry for a tool without subcommands. `sai/tools/usage.js` SHALL be the only renderer of that text, for both the usage error and `--help`; no tool SHALL format usage text on its own. Requiring a tool's file SHALL NOT run the tool.
+Each of the 39 agent-facing deterministic tools (`commit`, `to-pr`, `to-backlog`, `from-backlog`, `from-next-backlog-item`, `file-manifest`, `check-delta-headers`, `scenario-coverage`, `test-select`, `validate-backfill-drafts`, `backfill-no-specs`, `worker-report-validator`, `risk-signals`, `change-document`, `issue-precheck`, `issue-import`, `change-telemetry`, `decision-records`, `change-picker`, `transfer`, `temp-root`, `dispose`, `run-logged`, `project-settings`, `archive-plan`, `check-cited-paths`, `lint`, `merge`, `worktree`, `review-delta`, `slice-path-scope`, `no-commit-guard`, `status`, `opencode-dispatch`, `claude-dispatch`, `new-change-branch`, `retrospective`, `retire-docs-passages`, and `bin/sai-state`) SHALL declare its usage once, as an exported data constant beside its parser: a map of each subcommand to its usage lines, at least one real example, and, when the entry accepts `--input-file`, at least one content example, or one general entry for a tool without subcommands. `sai/tools/usage.js` SHALL be the only renderer of that text, for both the usage error and `--help`; no tool SHALL format usage text on its own. Requiring a tool's file SHALL NOT run the tool.
 
 #### Scenario: A tool's declaration is required without running it
 
@@ -55,7 +55,7 @@ A tool SHALL detect an unknown flag, a missing value for a flag, a positional it
 
 #### Scenario: A tool without subcommands rejects an extra positional
 
-- **WHEN** an agent runs `check-delta-headers` or `dispose-shells` with a positional it does not accept
+- **WHEN** an agent runs `check-delta-headers` or `dispose` with a positional it does not accept
 - **THEN** the tool exits 2 with its general usage block
 
 ### Requirement: The usage block keeps each tool's output channel and error shape

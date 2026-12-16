@@ -26,16 +26,17 @@
  *
  * Sub-commands:
  *   validate                   Read a closed payload from stdin and validate it.
- *   validate --report-dir <dir> --report-file <path> --report-hash <sha256>
- *                              Verify a private reference and validate the same bytes. A relative
- *                              --report-file resolves against --report-dir before the containment
- *                              and hash checks, which are unchanged.
+ *   validate --report-dir <dir> --report-file <path> [--report-hash <sha256>]
+ *                              Read a report file inside a private report directory and validate the
+ *                              same bytes. A relative --report-file resolves against --report-dir before
+ *                              the containment check; --report-hash adds a hash check for a shared artifact.
  *
  * Usage:
  *   node sai/tools/worker-report-validator.js validate --kind <kind> [--command <name>] --input-file <path> [--json] [--cwd <dir>]
  *
- * A terminal report needs --command (the table that closes its shape); a progress
- * report takes none.
+ * Without --kind the kind comes from the content: `event` makes a progress report and
+ * `status` a terminal one; a payload with both keys or neither is invalid. A terminal
+ * report needs --command (the table that closes its shape); a progress report takes none.
  *
  * Kinds:
  *   - terminal     Validate a terminal status payload (completed, needs_input, failed, cancelled)
@@ -128,8 +129,7 @@ const FINDING_KEYS = Object.freeze([...FINDING_REQUIRED_KEYS, 'paths']);
  * `outcome`), and optionally the only statuses that may carry it (`only`). A key
  * that is neither a base key nor listed for the command is rejected.
  * `requiredWith` makes the field mandatory on a status when another key is present.
- * `sai/policies/worker-report-transport.md` § Role fields lists the same fields,
- * and a test keeps the two in step.
+ * The validator's --help renders this table (`schemaNotes`), the only prose copy of it.
  */
 const FAILURE_FIELDS = {
   failure_class: { type: oneOf(...VALID_FAILURE_CLASSES), only: ['failed'], requiredWith: { status: 'failed', key: 'resolved_change_name' } },
@@ -515,11 +515,31 @@ function validateProgress(payload) {
 }
 
 /**
- * Dispatch to the appropriate validator based on kind.
+ * The kind a report's content announces: `event` makes a progress report and `status` a terminal one. A payload with
+ * both keys or neither answers `null`.
+ */
+function detectKind(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const progress = Object.hasOwn(payload, 'event');
+  const terminal = Object.hasOwn(payload, 'status');
+  if (progress === terminal) return null;
+  return progress ? 'progress' : 'terminal';
+}
+
+const KIND_ERROR = 'a report carries exactly one of event (progress) or status (terminal)';
+
+/**
+ * Dispatch to the appropriate validator based on kind; `auto` reads the kind from the content (`detectKind`).
  */
 function validatePayload(payload, kind, options = {}) {
   if (!payload || typeof payload !== 'object') {
     return ['payload must be a mapping (JSON object or YAML)'];
+  }
+  if (kind === 'auto') {
+    const detected = detectKind(payload);
+    if (detected === null) return [KIND_ERROR];
+    if (detected === 'terminal' && !options.command) return ['a terminal report needs --command <name>'];
+    return validatePayload(payload, detected, options);
   }
 
   switch (kind) {
@@ -590,8 +610,8 @@ function validateText(text, kind, { source = 'stdin', ...options } = {}) {
     };
   }
   const payload = parsed.payload;
-
   const errors = validatePayload(payload, kind, options);
+  if (kind === 'auto') kind = detectKind(payload) || 'auto';
   if (errors.length !== 0) {
     return {
       ok: false,
@@ -613,14 +633,20 @@ async function commandValidate(kind, inputFile, options = {}) {
   return validateText(text, kind, { ...options, source: inputFile ? 'the input file' : 'stdin' });
 }
 
-/** Verify once and validate that exact buffer; never read the report again. A relative `path` resolves against `dir`. */
+/**
+ * Read once and validate that exact buffer; never read the report again. A relative `path` resolves against `dir`.
+ * A reference without `sha256` is a report the coordinator named: it is read inside `dir` with no hash check.
+ */
 function validateFile(dir, reference, kind, options = {}) {
   const { command, ...transferOptions } = options;
   let verified;
   try {
     const transfer = require('./subagent-reports');
-    // A report file written relative to the report directory resolves against it; containment and hash checks follow unchanged.
-    verified = transfer.verify(dir, { ...reference, path: transfer.resolveReferencePath(dir, reference.path) }, transferOptions);
+    // A report file written relative to the report directory resolves against it; the containment check follows unchanged.
+    const target = transfer.resolveReferencePath(dir, reference.path);
+    verified = reference.sha256 === undefined || reference.sha256 === null
+      ? transfer.readReport(dir, target, transferOptions)
+      : transfer.verify(dir, { ...reference, path: target }, transferOptions);
   } catch (error) {
     return { ok: false, action: 'validate', kind, outcome: 'delivery-failed', errors: [error.message] };
   }
@@ -690,23 +716,65 @@ const VALIDATE_CONTENT = [
   },
 ];
 
+/** One line per type of COMMAND_FIELDS, so --help states the schema the validator enforces. */
+function describeType(type) {
+  switch (type.kind) {
+    case 'counts': return `counts {${type.keys.join(', ')}} (integers)`;
+    case 'records': return `list of {${type.keys.join(', ')}}`;
+    case 'enum': return `one of ${type.values.join('|')}`;
+    case 'plan-tests': return 'list of {step, test_command, tests: list of {path, name, regression_guard}}';
+    case 'findings': return `list of {${FINDING_REQUIRED_KEYS.join(', ')}} with optional paths (string list); severity ${FINDING_SEVERITIES.join('|')}`;
+    case 'receipts': return `list of {${RECEIPT_KEYS.join(', ')}}`;
+    default: return type.kind;
+  }
+}
+
+function describeField(name, field) {
+  const parts = [`${name}: ${describeType(field.type)}`];
+  if (field.required) parts.push(`required on ${field.required.join(', ')}`);
+  if (field.only) parts.push(`only on ${field.only.join(', ')}`);
+  if (field.requiredWith) parts.push(`required on ${field.requiredWith.status} with ${field.requiredWith.key}`);
+  if (field.pair) parts.push(`given together with ${field.pair}`);
+  return parts.join(', ');
+}
+
+/** The closed schema and the role fields of every command, rendered from the tables above. */
+function schemaNotes() {
+  const roles = Object.entries(COMMAND_FIELDS).map(([command, fields]) => {
+    const entries = Object.entries(fields).map(([name, field]) => describeField(name, field));
+    const outcomes = COMMAND_OUTCOMES[command].length ? `; outcome: ${COMMAND_OUTCOMES[command].join('|')}` : '';
+    return `  ${command}: ${entries.length ? entries.join('; ') : 'no role field'}${outcomes}`;
+  });
+  return [
+    'Schema. A terminal report: status (completed|needs_input|failed|cancelled), summary (string), changed_files (string list);',
+    'needs_input adds question (string) and options (list of {label, value}); a completed report may carry outcome when its command admits one.',
+    'A progress report: event (progress), step_ids (string list, plan order), changed_files (string list). Both kinds are closed:',
+    'an unknown key, or a key of the other kind, is invalid. A failed report that carries resolved_change_name also carries',
+    `failure_class (${VALID_FAILURE_CLASSES.join('|')}) and unrecoverable (boolean). Role fields per --command:`,
+    ...roles,
+  ];
+}
+
 const USAGE = {
   subcommands: {
     validate: {
       usage: [
-        'node sai/tools/worker-report-validator.js validate --kind <terminal|progress> [--command <name>] --input-file <path> [--json] [--cwd <dir>]',
-        'node sai/tools/worker-report-validator.js validate --kind <terminal|progress> [--command <name>] --report-dir <dir> --report-file <path> --report-hash <sha256> [--json]',
+        'node sai/tools/worker-report-validator.js validate [--kind <terminal|progress>] [--command <name>] --input-file <path> [--json] [--cwd <dir>]',
+        'node sai/tools/worker-report-validator.js validate [--kind <terminal|progress>] [--command <name>] --report-dir <dir> --report-file <path> [--report-hash <sha256>] [--json]',
       ],
       notes: [
-        '--kind is mandatory. --command names the command whose role fields and `outcome` values a terminal report may',
-        'carry (mandatory for --kind terminal, none for a progress report).',
+        'Without --kind the kind comes from the content: event makes a progress report, status a terminal one, and a payload',
+        'with both keys or neither is invalid. --command names the command whose role fields and outcome values a terminal',
+        'report may carry (mandatory for a terminal report, none for a progress report).',
         `--command is one of: ${Object.keys(COMMAND_OUTCOMES).join(', ')}.`,
-        'Without --input-file the payload is read from stdin. The three --report-* flags verify a private transfer file',
-        'and validate the same bytes; they are required together, and a relative --report-file resolves against --report-dir.',
+        'Without --input-file the payload is read from stdin. --report-dir and --report-file read a file inside a private report',
+        'directory and validate the same bytes (a relative --report-file resolves against --report-dir); --report-hash adds a',
+        'sha256 check for a hashed shared artifact.',
         'Exit codes: 0 = valid; 1 = delivery or validation failed; 2 = usage or I/O error.',
+        ...schemaNotes(),
       ],
       examples: [
-        'node sai/tools/worker-report-validator.js validate --kind terminal --command implement --json --report-dir /path/to/report-dir --report-file red-step-1.json --report-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        'node sai/tools/worker-report-validator.js validate --command implement --json --report-dir /path/to/report-dir --report-file implement-1.json',
         ...VALIDATE_CONTENT.map(item => item.invocation),
       ],
       content: VALIDATE_CONTENT,
@@ -720,9 +788,7 @@ const USAGE = {
         '--json': false,
         '--cwd': true,
       },
-      required: ['--kind'],
       messages: {
-        required: { '--kind': `validate requires --kind with one of: ${VALID_KINDS.join(', ')}` },
         invalid: { '--kind': value => `invalid --kind value: ${value}`, '--command': value => `invalid --command value: ${value}` },
       },
     },
@@ -794,13 +860,10 @@ async function main(argv) {
     return 2;
   }
 
-  // The kind is mandatory: missing or invalid value is a usage error (exit 2).
-  const kind = opts.kind;
-  if (!VALID_KINDS.includes(kind)) {
-    const problem = kind === null
-      ? `validate requires --kind with one of: ${VALID_KINDS.join(', ')}`
-      : `invalid --kind value: ${kind}`;
-    process.stderr.write(`${problem}\n${usage()}\n`);
+  // Without --kind the content decides the kind; an invalid value is a usage error (exit 2).
+  const kind = opts.kind === null ? 'auto' : opts.kind;
+  if (kind !== 'auto' && !VALID_KINDS.includes(kind)) {
+    process.stderr.write(`invalid --kind value: ${kind}\n${usage()}\n`);
     return 2;
   }
   if (opts.outcomeCommand !== null && !Object.hasOwn(COMMAND_OUTCOMES, opts.outcomeCommand)) {
@@ -815,8 +878,8 @@ async function main(argv) {
 
   try {
     const fileMode = ['reportDir', 'reportFile', 'reportHash'].some(key => opts[key] !== undefined);
-    if (fileMode && ![opts.reportDir, opts.reportFile, opts.reportHash].every(Boolean)) {
-      process.stderr.write('File validation requires --report-dir, --report-file, and --report-hash together\n');
+    if (fileMode && ![opts.reportDir, opts.reportFile].every(Boolean)) {
+      process.stderr.write('File validation requires --report-dir and --report-file together\n');
       return 2;
     }
     const receivedAt = generateReceivedAt();
@@ -852,6 +915,8 @@ module.exports = {
   validatePayload,
   validateTerminal,
   validateProgress,
+  detectKind,
+  schemaNotes,
   declaredTestCommands,
   generateReceivedAt,
   usage,

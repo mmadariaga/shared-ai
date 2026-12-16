@@ -40,8 +40,8 @@ arrives as the first line of the task message, before the task: run
 
 ## Cost discipline
 
-Before dispatching a helper, resolve `sai/policies/worker-report-budget.md`
-with the fetch tool in path mode and read only § Dispatcher side.
+Before dispatching a helper, Fetch? `@sai/policies/subagent-coordinator.md` and
+read only § Budget helpers.
 
 The budget skill defines subagent spawning, the tool-call ceiling, and the
 output-contract format. Your side of it:
@@ -49,13 +49,12 @@ output-contract format. Your side of it:
 1. Delegate I/O to `budget-explorer` subagents: web fetches, broad
    `Grep`/`Glob` searches, and open-ended exploration. Yourself, you may open a
    single known file or run a targeted search for a known symbol or literal.
-2. Run independent subagent calls in parallel. Open each explorer task with the
-   line `--report-dir <dir>` (and, when the explorer is routed to the other
-   harness, the `--harness` line that the budget-explorer skill states): `<dir>`
-   is `research_dir` when your brief names it, so the report is saved verbatim and
-   its reference is yours to keep (`worker.md` § Research hand-over), and
-   otherwise a helper directory you open and close yourself
-   (`@sai/policies/worker-report-budget.md`).
+2. Run independent subagent calls in parallel. Open each explorer task with
+   `--report-dir <dir>` and its own `--report-file`: `<dir>` is `research_dir`
+   when your brief names it, so the report is saved verbatim and its file is
+   yours to keep (`worker.md` § Research hand-over), and otherwise a helper
+   directory you open with `open --parent <your report directory>`
+   (`@sai/policies/subagent-coordinator.md` § Budget helpers).
 3. Reuse what is already in context; re-read a file only when it may have
    changed.
 4. Keep reasoning, synthesis, and every decision yourself: a subagent returns

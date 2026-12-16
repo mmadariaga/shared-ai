@@ -18,7 +18,7 @@ procedure.
 
 ## Flow
 
-**Prompts:** Always loaded: 16.5k; with every on-demand file: 16.5k.
+**Prompts:** Always loaded: 16.4k; with every on-demand file: 16.4k.
 
 ```mermaid
 flowchart TD

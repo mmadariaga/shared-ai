@@ -151,7 +151,7 @@ test('the audit coordinator sends the first filed pointer with the task disclosu
   const coordinator = readRepo('sai/commands/audit/coordinator.md');
   assert.match(coordinator, /`reset` `\{audit\}-steps@1`/);
   assert.match(coordinator, /The `reset` response names the first pointer/);
-  assert.match(coordinator, /The creation message opens with the line `--report-dir <report directory>`[^\n]*then the first pointer line, `Active step: <stage> — follow <pointer>`/);
+  assert.match(coordinator, /The envelope of every message is the policy's[^\n]*The creation message then carries the first pointer line, `Active step: <stage> — follow <pointer>`/);
   for (const audit of ['security', 'performance', 'accessibility']) {
     const second = registry.get(`${audit}-steps@1`).firstFiled().stage;
     assert.ok(fs.existsSync(path.join(__dirname, '..', `sai/commands/${audit}/steps/${second}.md`)), `${audit} first filed step ${second} has its step file`);
@@ -181,7 +181,7 @@ test('the plan commands deliver the first filed pointer with the task message an
 
 test('every audit worker adopts the shared pointer rule and reports the scope step with the first filed step', () => {
   const shared = readRepo('sai/commands/audit/worker-common.md');
-  assert.match(shared, /Each message opens with the pointer line `Active step: <id> — follow <path>`/);
+  assert.match(shared, /After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`/);
   assert.match(shared, /The first batch carries the scope step with the first filed step/);
   for (const name of ['security', 'performance', 'accessibility']) {
     const worker = readRepo(`sai/commands/${name}/worker.md`);

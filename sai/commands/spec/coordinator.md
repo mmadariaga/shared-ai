@@ -25,7 +25,7 @@ Write or refine the change's `proposal.md` and `specs/` with no human in the loo
 
 Fetch `@sai/orchestration/workers/bindings/spec-worker.md` and use it.
 
-The worker is `sai-1-spec-proposal-worker`. Its steps, in the order the static fallback uses, are `spec-intake` (inline), then `research`, `proposal`, `specs`, `validation`, each at `sai/commands/spec/steps/{step}.md`. The task message opens with the first pointer, then names the change, `document_file` when a document came, `feedback_file` when the run has feedback, the report name, the run directory, and `research_dir` when available (the cycle's Research hand-over). The first task message to a worker, a replacement included, opens with the `--report-dir` line the cycle's Reports names.
+The worker is `sai-1-spec-proposal-worker`. Its steps, in the order the static fallback uses, are `spec-intake` (inline), then `research`, `proposal`, `specs`, `validation`, each at `sai/commands/spec/steps/{step}.md`. The task message opens with the first pointer, then names the change, `document_file` when a document came, `feedback_file` when the run has feedback, the run directory, and `research_dir` when available (the cycle's Research hand-over). The envelope and the worker's report directory are the cycle's Reports.
 
 **Mechanical checks.** Require Spec's proof with the `validation` report or its fix continuation, per the cycle's Mechanical checks.
 

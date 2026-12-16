@@ -45,8 +45,8 @@ function stepMachineHelp({ steps, summary }) {
     summary: summary || 'linear step machine: advance-only routing of one worker\'s step files.',
     stages: steps.concat(['done']),
     events: [
-      ['--progress --report-dir <dir> --report-file <path> --report-hash <sha256>',
-        'verifies the worker progress report (containment, symbolic links, sha256), validates it, and marks its declared step ids done; a refused report answers validation.outcome delivery-failed and advances nothing'],
+      ['--progress --report-dir <dir> --report-file <path>',
+        'reads the received progress report inside the directory (containment, symbolic links), validates it, and marks its declared step ids done; a refused report answers validation.outcome delivery-failed and advances nothing'],
       ['--progress --input-file <path>   ({"event": "progress", "step_ids": [...], "changed_files": [...]})',
         'validates the progress payload and marks its declared step ids done; an invalid payload (non-JSON included) is an invalid verdict, exit 1, discriminated by validation.ok'],
       ['{"step_ids": [...]}   (--add step_ids=<id> ...)', 'marks the declared ids done, in canonical order; marks are never reopened'],

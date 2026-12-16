@@ -85,7 +85,7 @@ TBD - created by archiving change claude-code-passthrough. Update Purpose after 
 
 ### Requirement: Stop ends the running turn
 
-`stop --session <sessionID> [--cwd <project-root>]` SHALL kill the process tree of the PID the turn lock holds — the child's own process group on POSIX and `taskkill /T /F` on Windows — release the turn lock and the child-PID file, and print `status: stopped`. A session with no live turn SHALL remove its stale markers and answer `status: none`; so SHALL a lock whose live PID is no longer a `claude-dispatch.js` process, which the stop SHALL never signal. A stopped worker and a `none` answer both SHALL count as disposed, and no `dispose` message and no `dispose-shells.js` call SHALL apply on this route.
+`stop --session <sessionID> [--cwd <project-root>]` SHALL kill the process tree of the PID the turn lock holds — the child's own process group on POSIX and `taskkill /T /F` on Windows — release the turn lock and the child-PID file, and print `status: stopped`. A session with no live turn SHALL remove its stale markers and answer `status: none`; so SHALL a lock whose live PID is no longer a `claude-dispatch.js` process, which the stop SHALL never signal. A stopped worker and a `none` answer both SHALL count as disposed, and no `dispose` message SHALL apply on this route; `sai/tools/dispose.js` runs this stop for route `claude-routed`.
 
 #### Scenario: Stop with a running turn
 
@@ -156,36 +156,36 @@ The opencode routed-worker binding template SHALL run the route query of `sai/po
 
 ### Requirement: Reports and questions of a Claude-routed worker
 
-A task message to a Claude-routed worker that carries `--report-dir` SHALL carry `--harness opencode` as its second line, right after it, so the worker's tools resolve the opencode SAI temp root that holds the coordinator's report directory; a message without `--report-dir` SHALL carry no such line, and the dispatch tool SHALL add nothing to any message. The worker SHALL report through the existing file-plus-hash transport: it saves each report with `subagent-reports.js put` in that report directory and returns only its `{path, sha256}` reference. A worker question SHALL reach the coordinator only as a `needs_input` report: no turn opens an interactive prompt, and a tool call outside the agent file's pre-approved set is denied and returns as a visible denial in the turn.
+A task message to a Claude-routed worker SHALL carry the same envelope lines as a native one (`--report-dir` and `--report-file`) and no `--harness` line, and the dispatch tool SHALL add nothing to any message. The worker SHALL save each report with `subagent-reports.js put` into the file the coordinator named and end its turn with a closing line; the coordinator SHALL read the turn's `text` exactly like a native handback and receive the expected file. The coordinator SHALL send this route no ping: a running turn receives no message, so a watch timeout goes straight to the grace watch. A worker question SHALL reach the coordinator only as a `needs_input` report: no turn opens an interactive prompt, and a tool call outside the agent file's pre-approved set is denied and returns as a visible denial in the turn.
 
-#### Scenario: Harness line follows the report directory
+#### Scenario: No harness line
 
-- **WHEN** a coordinator discloses a task with `--report-dir` to a Claude-routed worker
-- **THEN** the second line of the message is `--harness opencode`
-
-#### Scenario: Message without a report directory carries no harness line
-
-- **WHEN** a coordinator sends a Claude-routed worker a message that carries no `--report-dir` line
-- **THEN** the message carries no `--harness` line
+- **WHEN** a coordinator sends a task to a Claude-routed worker
+- **THEN** the message opens with `--report-dir` and `--report-file` and carries no `--harness` line
 
 #### Scenario: No inline results
 
 - **WHEN** a Claude-routed worker finishes a stretch
-- **THEN** its turn carries the saved report's `{path, sha256}` reference and no result text the coordinator reads as a result
+- **THEN** its result is the named file in the report directory, and its turn's text is only a closing line
+
+#### Scenario: No ping on a cross route
+
+- **WHEN** the watch of a Claude-routed worker ends with `timeout`
+- **THEN** the coordinator sends no ping and launches the grace watch at once
 
 ### Requirement: A Claude-routed worker is not warmed and uses the route stop
 
-A Claude-routed worker SHALL receive no cache-warming switch: the coordinator's messages to it SHALL end without the `Warming:` line, and its messages SHALL declare `warming: false`. The worker SHALL be disposed at the points of `sai/policies/worker-lifecycle.md` with `claude-dispatch.js stop --session <sessionID>`, in the same same-turn batch as the point's other stops, beside its `retire-handle` record; a `stopped` or `none` answer SHALL count as disposed.
+A Claude-routed worker SHALL receive no cache-warming switch: the coordinator's messages to it SHALL end without the `Warming:` line. The worker SHALL be disposed at the points of `sai/policies/subagent-coordinator.md` § Dispose with route `claude-routed` in that point's `dispose.js` call, which renames its report directory, closes its warming chains by session, and runs `claude-dispatch.js stop --session <sessionID>`; a `stopped` or `none` answer SHALL count as disposed.
 
 #### Scenario: Task message without warming switch
 
 - **WHEN** a coordinator sends a task message to a Claude-routed worker
-- **THEN** the message carries no `Warming:` line and the worker's reply declares `warming: false`
+- **THEN** the message carries no `Warming:` line
 
 #### Scenario: Dispose issues the route stop
 
 - **WHEN** the coordinator disposes a Claude-routed worker
-- **THEN** `claude-dispatch.js stop` runs in the same batch as the point's other stops and the worker's `retire-handle` record
+- **THEN** the point's `dispose.js` call runs `claude-dispatch.js stop` for it, in the same response as the point's other stops
 
 #### Scenario: No turn running counts as disposed
 
@@ -194,14 +194,14 @@ A Claude-routed worker SHALL receive no cache-warming switch: the coordinator's 
 
 ### Requirement: The inverse policies are single-sourced and cross-referenced
 
-`sai/policies/claude-dispatch.md` SHALL be the single source for how an opencode coordinator, or an opencode worker that dispatches helpers, creates, continues, warms, reports from, and disposes a Claude-routed worker. The opencode routed-worker binding template and the setup screen SHALL point to it instead of restating it. `sai/policies/cache-warming.md` and `sai/policies/worker-lifecycle.md` SHALL carry the Claude-routed worker's no-switch rule and route stop call, `sai/policies/worker-report-transport.md` SHALL carry its `--harness opencode` line, and `sai/policies/opencode-dispatch.md` SHALL drop the sentence that only Claude Code agent files carry the `harness:` key.
+`sai/policies/claude-dispatch.md` SHALL be the single source for how an opencode coordinator, or an opencode worker that dispatches helpers, creates, continues, warms, reports from, and disposes a Claude-routed worker. The opencode routed-worker binding template and the setup screen SHALL point to it instead of restating it. `sai/policies/cache-warming.md` SHALL carry the Claude-routed worker's no-switch rule, `sai/tools/dispose.js` its route stop, and `sai/policies/opencode-dispatch.md` SHALL drop the sentence that only Claude Code agent files carry the `harness:` key.
 
 #### Scenario: Dispatch sites point to the inverse policy
 
 - **WHEN** the opencode routed-worker binding template and the setup screen are read
 - **THEN** each points to `sai/policies/claude-dispatch.md` and restates no part of it
 
-#### Scenario: Shared policies point to the inverse route
+#### Scenario: Shared sources state the Claude-routed rules
 
-- **WHEN** `cache-warming.md`, `worker-lifecycle.md`, and `worker-report-transport.md` are read
-- **THEN** each states the Claude-routed worker's rule and points to the inverse policy
+- **WHEN** `cache-warming.md` and the `dispose.js` help are read
+- **THEN** the first states that a Claude-routed worker receives no switch, and the second names the `claude-routed` route stop

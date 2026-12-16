@@ -45,11 +45,11 @@ The doctor's fetch-reference parser SHALL accept an optional backtick between `F
 
 ### Requirement: A conditional directive carries the ? marker directly after its verb
 
-Every directive in the installed instruction files SHALL carry a marker that matches its true load condition: a conditional directive SHALL carry the `?` marker directly after the verb, with only its path in the inline code span, and SHALL be read only when the condition stated in its paragraph or its `##` section holds; an unmarked directive SHALL stay required. Conditionality SHALL be the author's semantic decision, and the `fetch-directives` check SHALL validate form only, deciding neither that a marked directive lacks a condition nor that an unmarked directive sits under a conditional section. A directive inline in a conditional sub-case SHALL stand on its own line. The instruction files SHALL use one verb form (`Fetch` or `Also fetch`); the three lowercase `fetch @` directives SHALL be normalized to `Fetch?`, each gated by a stated branch or step. The specs that require `worker-report-transport` unconditionally SHALL remain the source of truth, and the cards SHALL align with them.
+Every directive in the installed instruction files SHALL carry a marker that matches its true load condition: a conditional directive SHALL carry the `?` marker directly after the verb, with only its path in the inline code span, and SHALL be read only when the condition stated in its paragraph or its `##` section holds; an unmarked directive SHALL stay required. Conditionality SHALL be the author's semantic decision, and the `fetch-directives` check SHALL validate form only, deciding neither that a marked directive lacks a condition nor that an unmarked directive sits under a conditional section. A directive inline in a conditional sub-case SHALL stand on its own line. The instruction files SHALL use one verb form (`Fetch` or `Also fetch`); the three lowercase `fetch @` directives SHALL be normalized to `Fetch?`, each gated by a stated branch or step. The specs that require `subagent-worker` or `subagent-coordinator` unconditionally SHALL remain the source of truth, and the cards SHALL align with them.
 
 #### Scenario: marked subpath directive resolves through the fetch tool
 
-- **WHEN** an instruction contains a marked directive for `sai/policies/worker-report-transport.md` and its condition holds
+- **WHEN** an instruction contains a marked directive for `sai/policies/subagent-coordinator.md` and its condition holds
 - **THEN** the fetch skill resolves the subpath through its fetch tool
 
 #### Scenario: marked skill directive loads the skill

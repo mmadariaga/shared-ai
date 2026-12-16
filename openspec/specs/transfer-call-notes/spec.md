@@ -7,7 +7,7 @@ TBD - created by archiving change transfer-call-notes. Update Purpose after arch
 ## Requirements
 
 ### Requirement: Every subagent-reports.js subcommand accepts a display-only note
-`sai/tools/subagent-reports.js` SHALL accept an optional `--note <text>` value flag on each of its eleven subcommands: `open`, `put`, `verify`, `materialize`, `accept`, `receive`, `status`, `watch`, `retire-handle`, `live`, and `close`. The parser SHALL consume the note and the subcommand dispatch SHALL ignore it, so the note changes no JSON response, transferred file, report reference, ledger line, retired-handle record, or exit code.
+`sai/tools/subagent-reports.js` SHALL accept an optional `--note <text>` value flag on each of its ten subcommands: `open`, `put`, `receive`, `watch`, `status`, `live`, `hash`, `verify`, `materialize`, and `close`. The parser SHALL consume the note and the subcommand dispatch SHALL ignore it, so the note changes no JSON response, transferred file, report, or exit code.
 
 #### Scenario: A noted subcommand returns the same response as an unnoted one
 - **WHEN** a `subagent-reports.js` subcommand runs with `--note "<short English action label>"` immediately after the subcommand
@@ -57,8 +57,8 @@ Each `subagent-reports.js` subcommand SHALL list `--note` as an optional flag in
 - **THEN** the usage line shows `[--note <text>]` and the example carries a note
 
 ### Requirement: The note is never persisted
-`subagent-reports.js` SHALL keep the note out of its JSON responses, the `.sai-accepted` ledger, the `.sai-retired` retired-handle record, every transferred file, and every report reference.
+`subagent-reports.js` SHALL keep the note out of its JSON responses and every transferred file.
 
 #### Scenario: A noted save records no note
 - **WHEN** `subagent-reports.js put` runs with a note and saves a report
-- **THEN** the returned `{path, sha256}` and the ledger line contain no note text
+- **THEN** the response and the saved file contain no note text

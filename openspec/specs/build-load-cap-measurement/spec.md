@@ -26,10 +26,10 @@ The measurement SHALL fail when a subagent-free build role does not load the aut
 
 #### Scenario: A role that loads the receiver side at start fails
 
-- **WHEN** a review worker's start load includes `sai/policies/worker-report-receiver.md`
+- **WHEN** a review worker's start load includes `sai/policies/subagent-coordinator.md`
 - **THEN** the measurement fails with a message that the receiver side loads at start
 
 #### Scenario: A skill that introduces the budget side at start fails
 
-- **WHEN** a budget skill file introduces `sai/policies/worker-report-budget.md` into the start load of a review worker
+- **WHEN** a budget skill file introduces `sai/policies/subagent-coordinator.md` into the start load of a review worker
 - **THEN** the measurement fails with a message that the budget side loads at start

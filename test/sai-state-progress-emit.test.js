@@ -451,20 +451,23 @@ test('progress emit reference mode: a report outside the progress shape is inval
   }
 });
 
-test('progress emit reference mode: the three reference flags come together and never beside the input forms', t => {
+test('progress emit reference mode: --report-dir and --report-file come together, need no hash, and never stand beside the input forms', t => {
   const { dir, reference } = referenceFixture(t, { event: 'progress', step_ids: ['spec-intake'], changed_files: [] });
   const id = spawnSession('progress-reference-usage');
   try {
     assert.equal(runCli(['reset', id, 'spec-steps@1']).exitCode, 0);
     const before = readRecord(id);
-    const partial = runCli(['emit', id, 'spec-steps@1', '--progress', '--report-dir', dir, '--report-file', reference.path]);
+    const partial = runCli(['emit', id, 'spec-steps@1', '--progress', '--report-dir', dir]);
     assert.equal(partial.exitCode, 2);
-    assert.match(partial.stderr, /all of --report-dir, --report-file, and --report-hash/);
+    assert.match(partial.stderr, /--report-dir and --report-file/);
     const withInput = referenceEmit(id, 'spec-steps@1', dir, reference, ['--input-file', reference.path]);
     assert.equal(withInput.exitCode, 2);
     const withStdin = runCli(['emit', id, 'spec-steps@1', '--progress', '--report-dir', dir, '--report-file', reference.path, '--report-hash', reference.sha256, '-'], progress(['spec-intake']));
     assert.equal(withStdin.exitCode, 2);
     assert.equal(readRecord(id), before);
+    const unhashed = runCli(['emit', id, 'spec-steps@1', '--progress', '--report-dir', dir, '--report-file', path.basename(reference.path)]);
+    assert.equal(unhashed.exitCode, 0, unhashed.stderr);
+    assert.notEqual(readRecord(id), before, 'the named report advanced the machine with no hash');
   } finally {
     cleanup(id);
   }

@@ -94,7 +94,7 @@
  *   verify --dir <dir> --approval <digest> [--key <fingerprint>] [--cwd <root>]
  *          [--accept <check>=<output_digest>]... [--stage <name>]...
  *          [--role <name>]... [--check <id>]... [--timeout <duration>]
- *          [--report-dir <dir> --report-path <path> --report-sha256 <hex> --command <name>]
+ *          [--report-dir <dir> --report-path <path> [--report-sha256 <hex>] --command <name>]
  *       Verify the approval and every selected check: the signature, the closed
  *       shape, the current input binding, the output references, and the outcome.
  *       `--key` is required when a selected check has `origin: tool`. `--stage` and
@@ -790,7 +790,9 @@ function declaredMatches(command, declared) {
 function evaluateReport(spec, { plan, results, io }) {
   const transfer = require('./subagent-reports');
   const reportRoot = transfer.checkTransferDir(spec.dir, { io });
-  const verified = transfer.verify(reportRoot, { path: transfer.resolveReferencePath(reportRoot, spec.path), sha256: spec.sha256 }, { io });
+  const target = transfer.resolveReferencePath(reportRoot, spec.path);
+  // The report file the coordinator named is read inside its directory; an older caller's sha256 is still checked.
+  const verified = spec.sha256 ? transfer.verify(reportRoot, { path: target, sha256: spec.sha256 }, { io }) : transfer.readReport(reportRoot, target, { io });
   let text;
   try {
     text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(verified.bytes);
@@ -1033,7 +1035,7 @@ const USAGE = {
     verify: {
       usage: [
         `${PP} verify --dir <dir> --approval <digest> --key <fingerprint> [--accept <check>=<output_digest>]... [--cwd <root>] [--stage <name>]... [--role <name>]... [--check <id>]... [--timeout <duration>]`,
-        `${PP} verify --dir <dir> --approval <digest> --key <fingerprint> [--accept <check>=<output_digest>]... [--cwd <root>] [--stage <name>]... [--role <name>]... [--check <id>]... --report-dir <dir> --report-path <path> --report-sha256 <hex> --command <name>`,
+        `${PP} verify --dir <dir> --approval <digest> --key <fingerprint> [--accept <check>=<output_digest>]... [--cwd <root>] [--stage <name>]... [--role <name>]... [--check <id>]... --report-dir <dir> --report-path <path> [--report-sha256 <hex>] --command <name>`,
       ],
       notes: [
         '--key is the fingerprint broker start printed and is required for a tool check; a rerun check is executed again here.',
@@ -1044,8 +1046,8 @@ const USAGE = {
       ],
       examples: [
         `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --stage final --cwd /path/to/project`,
-        `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --role design --cwd /path/to/project --report-dir /path/to/report-dir --report-path report.json --report-sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --command design`,
-        `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --check step-2 --cwd /path/to/project --report-dir /path/to/report-dir --report-path step-2-green-1.yaml --report-sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --command implement`,
+        `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --role design --cwd /path/to/project --report-dir /path/to/report-dir --report-path design-1.json --command design`,
+        `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --check step-2 --cwd /path/to/project --report-dir /path/to/report-dir --report-path green-2.json --command implement`,
       ],
       flags: {
         '--dir': ONCE, '--approval': HEX, '--key': HEX, '--cwd': ONCE, '--stage': true, '--role': true,
@@ -1117,10 +1119,10 @@ function require_(opts, flags) {
 }
 
 function reportSpecOf(opts) {
-  const present = [opts.reportDir, opts.reportPath, opts.reportSha, opts.workerCommand].filter(value => value !== undefined);
-  if (present.length === 0) return null;
-  if (present.length !== 4) {
-    throw new UsageError('the report cross-check needs --report-dir, --report-path, --report-sha256, and --command together');
+  const present = [opts.reportDir, opts.reportPath, opts.workerCommand].filter(value => value !== undefined);
+  if (present.length === 0 && opts.reportSha === undefined) return null;
+  if (present.length !== 3) {
+    throw new UsageError('the report cross-check needs --report-dir, --report-path, and --command together (--report-sha256 optional)');
   }
   return { dir: opts.reportDir, path: opts.reportPath, sha256: opts.reportSha, command: opts.workerCommand };
 }

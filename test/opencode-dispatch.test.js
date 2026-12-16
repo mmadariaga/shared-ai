@@ -373,11 +373,13 @@ test('the dispatch policy is the single source and the five dispatch sites point
   assert.match(policy, /Agent` tool/);
   assert.match(policy, /never passes `--auto`/);
   assert.match(policy, /needs_input/);
-  assert.match(policy, /`warming: false`/);
-  assert.match(policy, /TaskStop\(task_id/);
-  assert.match(policy, /`--harness claude` as its second line/);
-  assert.match(policy, /the tool adds nothing to any message/);
-  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Resolve `sai\/policies\/opencode-dispatch\.md` with the fetch tool in path mode and read only its § Route\./);
+  assert.match(policy, /receives no cache-warming switch/);
+  assert.match(policy, /route `opencode-routed` in that point's `dispose\.js` call/);
+  assert.match(policy, /`TaskStop` on it in the same response/);
+  assert.match(policy, /The tool passes each message file's text unchanged/);
+  assert.match(policy, /sends this route no ping/);
+  assert.doesNotMatch(policy, /--harness claude` as its second line/);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Resolve `sai\/policies\/opencode-dispatch\.md` with the fetch tool in path mode and read only § Route\./);
   assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Fetch\? `@sai\/policies\/opencode-dispatch\.md`/);
   for (const site of [
     'skills/claude/budget-explorer/SKILL.md',
@@ -386,16 +388,12 @@ test('the dispatch policy is the single source and the five dispatch sites point
   ]) {
     assert.match(read(site), /Fetch\? `@sai\/policies\/opencode-dispatch\.md`/, site);
   }
-  assert.match(read('sai/policies/worker-lifecycle.md'), /opencode-routed agent \(`@sai\/policies\/opencode-dispatch\.md`\)[^.]*`TaskStop`/);
-  assert.match(read('sai/policies/cache-warming.md'), /opencode-routed agent \(`@sai\/policies\/opencode-dispatch\.md`\) receives no switch/);
+  assert.match(read('sai/policies/subagent-coordinator.md'), /`TaskStop` on each worker's agent ID, or on the `Bash` task of an opencode-routed turn/);
+  assert.match(read('sai/policies/cache-warming.md'), /An opencode-routed agent \(`@sai\/policies\/opencode-dispatch\.md`\) and a Claude-routed worker \(`@sai\/policies\/claude-dispatch\.md`\) receive no switch/);
 });
 
-test('I8 the --harness envelope line is defined by the report transport and carried only with --report-dir', () => {
-  const boundary = read('sai/policies/worker-report-author.md');
-  assert.match(boundary, /second line, `--harness <claude\|opencode>`/);
-  assert.match(boundary, /strip that line the same way, retain it/);
-  assert.match(boundary, /`temp-root\.js` or `subagent-reports\.js` call/);
-  assert.match(boundary, /Without the line[^.]*infer the harness from the installed root/);
+test('I8 no --harness envelope line: the worker policy and the dispatch tool add none', () => {
+  assert.doesNotMatch(read('sai/policies/subagent-worker.md'), /--harness/);
   const tool = read('sai/tools/opencode-dispatch.js');
   assert.doesNotMatch(tool, /HARNESS_NOTE|temp root:/, 'the tool appends no instruction of its own');
 });

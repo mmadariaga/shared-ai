@@ -992,7 +992,7 @@ test('the benchmark override writes the cutoff file that the warmer reads', () =
 test('cache-warming.md is the single source of the three reply literals, their recognition, and the legacy alias', () => {
   const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/cache-warming.md'), 'utf8');
   assert.match(policy, /\*\*Wake literal\*\*: the subagent reply `warming context cache up` to a `continue` or `finished` wake/);
-  assert.match(policy, /\*\*Stop literal\*\*: the subagent reply `cache warming stopped` to the `dispose` message, to every wake after it, and to a wake that is not the JSON `wait\.js` prints/);
+  assert.match(policy, /\*\*Stop literal\*\*: the subagent reply `cache warming stopped` once a `put` or `live` call answered `gone`, to every wake after it, and to a wake that is not the JSON `wait\.js` prints/);
   assert.match(policy, /\*\*Main-session literal\*\*: the main-session reply template `➡️ Warming context cache up - HH:mm\.`/);
   assert.match(policy, /its no-time form `➡️ Warming context cache up\.` is printed when the result carries no `wake_local`/);
   assert.match(policy, /\*\*Wake\.\*\*[^\n]*"wake_local"[\s\S]{0,300}produced, not when it is delivered/);
@@ -1002,17 +1002,20 @@ test('cache-warming.md is the single source of the three reply literals, their r
   assert.match(policy, /\*\*Legacy alias\*\*: a bare `ok`/);
   assert.match(policy, /A `finished` wake keeps the wake literal/);
   assert.match(policy, /print the main-session literal `➡️ Warming context cache up - <wake_local>\.`[\s\S]{0,400}print no literal/);
-  assert.match(policy, /The stop literal never decides whether an agent has ended: only the stop call does/);
-  assert.match(policy, /Any other text, such as a translation, a paraphrase, or a literal with words added, is not an acknowledgement/);
+  assert.match(policy, /The stop literal never decides whether an agent has ended: only the dispose does/);
+  assert.match(policy, /Any other text, such as a translation or a paraphrase, is the agent's closing message/);
   assert.match(policy, /fixed English protocol text under `@sai\/policies\/public-chat\.md` § Protocol preservation[\s\S]{0,300}plain text without the `➡️` prefix/);
   assert.match(policy, /`budget-executor`, which never arms, and the user-invoked `\/sai-cache-warmer` and `\/sai-context-cache-ttl-benchmark` commands keep their own replies/);
   assert.match(policy, /Recognition is an instruction rule for the dispatcher; no tool parses the literals/);
-  const lifecycle = fs.readFileSync(path.resolve(__dirname, '../sai/policies/worker-lifecycle.md'), 'utf8');
-  const transport = fs.readFileSync(path.resolve(__dirname, '../sai/policies/worker-report-transport.md'), 'utf8');
-  for (const text of [lifecycle, transport]) {
+  const coordinator = fs.readFileSync(path.resolve(__dirname, '../sai/policies/subagent-coordinator.md'), 'utf8');
+  const worker = fs.readFileSync(path.resolve(__dirname, '../sai/policies/subagent-worker.md'), 'utf8');
+  for (const text of [coordinator, worker]) {
     assert.doesNotMatch(text, /`ok`/, 'the other policies name the literals through cache-warming.md and spell no bare ok');
-    for (const literal of ['warming context cache up', 'cache warming stopped']) assert.doesNotMatch(text, new RegExp(literal));
+    assert.doesNotMatch(text, /warming context cache up/);
   }
+  // A worker without a warming switch never loads cache-warming.md, so the worker policy quotes the stop literal it ends with on `gone`.
+  assert.doesNotMatch(coordinator, /cache warming stopped/);
+  assert.match(worker, /end with exactly `cache warming stopped` \(the stop literal of `@sai\/policies\/cache-warming\.md`\)/);
 });
 
 test('CONTINUATION_REMINDER names the reply literals of the main session and of a subagent', () => {
@@ -1080,17 +1083,3 @@ test('the chain lock replaces only a stale lock, releases only its own, and wait
   assert.equal(fs.readFileSync(lock, 'utf8'), 'another-writer', 'a lock another writer holds is never released by this one');
 });
 
-test('duplicate counts per role in the main-session chain and signals the first and every fifth one', t => {
-  const { io, begin, saiRoot } = chainFixture(t, ON);
-  const { chain } = begin({ role: 'agent', provider: 'anthropic', harness: 'claude', session: 'chat-dup' });
-  const counts = Array.from({ length: 6 }, () => warmer.countDuplicate(chain, 'explorer', io));
-  assert.deepEqual(counts.map(c => [c.count, c.signal]), [[1, true], [2, false], [3, false], [4, false], [5, true], [6, false]]);
-  assert.equal(warmer.countDuplicate(chain, 'worker', io).count, 1, 'counts are kept per role');
-  assert.equal(recordOf(saiRoot, chain).duplicates.explorer, 6);
-  assert.deepEqual(warmer.countDuplicate('0000000000000001', 'explorer', io), { status: 'absent' });
-  const sub = begin({ agent: 'sai-explorer', harness: 'claude' }).chain;
-  assert.deepEqual(warmer.countDuplicate(sub, 'explorer', io), { status: 'refused' });
-  assert.throws(() => warmer.countDuplicate(chain, '../x', io), /needs --role/);
-  begin({ role: 'agent', provider: 'anthropic', harness: 'claude', session: 'chat-dup' });
-  assert.deepEqual(warmer.countDuplicate(chain, 'explorer', io), { status: 'counted', role: 'explorer', count: 1, signal: true }, 'a later main-session begin starts the count again');
-});

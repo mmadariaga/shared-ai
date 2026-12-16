@@ -238,6 +238,5 @@ test('the final-correction step, the duplicates mechanics, and the transport tab
   for (const text of ['## Introduced duplicates', '`duplicates`', 'min_lines', 'before_hash', 'blank, brace-only, punctuation-only']) {
     assert.ok(mechanics.includes(text), `mechanics documents ${text}`);
   }
-  assert.match(read('sai/policies/worker-report-transport.md'), /test-correction and final-correction name analysis and corrections/);
   assert.match(read('sai/commands/merge/coordinator.md'), /final-correction/);
 });

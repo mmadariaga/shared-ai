@@ -150,7 +150,13 @@ function closePlan({ run, budgets, harness, cwd, runDir, outcome, tempRoot, tran
       residue.push({ path: target, error: error.message });
       continue;
     }
-    if (!existing) continue;
+    if (!existing) {
+      // A disposed worker's directory survives only as its `.retired` copy, which `close` removes.
+      if (target !== run.dir && exists(`${target}.retired`)) {
+        try { transfer.close(target); removed.push(`${target}.retired`); } catch (error) { residue.push({ path: `${target}.retired`, error: error.message }); }
+      }
+      continue;
+    }
     try {
       if (target === run.dir) tempRoot.removeInside(harness, target);
       else {
