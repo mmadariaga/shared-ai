@@ -116,7 +116,7 @@ artifact, and list them in the result `summary`.
 
 Emit no progress events.
 
-Every stretch closes with exactly one terminal result, with a concrete English
+Every stretch closes with exactly one terminal result, with a concrete
 `summary` and an ordered duplicate-free `changed_files` union of every path
 created or modified across all rounds of this worker instance. On the full route
 the terminal result is the report file of `@sai/policies/subagent-worker.md`

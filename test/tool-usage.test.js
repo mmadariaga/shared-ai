@@ -24,7 +24,7 @@ const TOOLS = [
   { name: 'check-delta-headers', file: 'sai/tools/check-delta-headers.js', kind: 'text', subcommands: [] },
   { name: 'scenario-coverage', file: 'sai/tools/scenario-coverage.js', kind: 'text', subcommands: ['step', 'change'] },
   { name: 'test-select', file: 'sai/tools/test-select.js', kind: 'text', subcommands: ['select', 'swap', 'restore', 'command', 'classify'] },
-  { name: 'validate-backfill-drafts', file: 'sai/tools/validate-backfill-drafts.js', kind: 'json', keep: { ok: false }, subcommands: ['validate', 'check', 'order'] },
+  { name: 'validate-backfill-drafts', file: 'sai/tools/validate-backfill-drafts.js', kind: 'json', keep: { ok: false }, subcommands: ['validate', 'check', 'write', 'order'] },
   { name: 'backfill-no-specs', file: 'sai/tools/backfill-no-specs.js', kind: 'json', keep: { ok: false }, subcommands: ['compose'] },
   { name: 'worker-report-validator', file: 'sai/tools/worker-report-validator.js', kind: 'text', subcommands: ['validate'] },
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },

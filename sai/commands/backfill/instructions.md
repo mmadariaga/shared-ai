@@ -1,34 +1,5 @@
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-> **Routed ownership.** This instruction is the technical procedure of the
-> `sai-backfill-worker` (`sai/commands/backfill/worker.md` fetches and follows
-> it). The ordinary route is read-only inspection, interviewing,
-> reconciliation, delegated scanning, and draft composition. Transport mapping: where this file says **print**,
-> **display**, or **surface**, the
-> worker carries the exact text in its returned payload `summary` and the
-> coordinator presents it verbatim; where it says **ask** or **offer**, the
-> worker returns the question and ordered options (empty options for
-> open-ended questions) as a `needs_input` result and the coordinator presents
-> it per the instruction's own Delivery rule; where it conditions on an
-> answer, the coordinator forwards the selected value or free text through the
-> binding continuation; and where Phase 6 says **create** or **write**, the
-> worker composes the draft content, writes each draft as a transfer file
-> with `subagent-reports.js put`, and returns references to those files, never the
-> content (`backfill/worker.md` § Draft transfer). On the
-> ordinary route, schema validation against
-> `openspec/schemas/sai-workflow/schema.yaml` and every final write into
-> `openspec/changes/{name}/` execute coordinator-side per
-> `sai/commands/backfill/coordinator.md`. The Direct Build (unattended) execute
-> and correction continuations are defined in `backfill/worker.md`.
-
-## Communication Mode
-
-You are a Post-Hoc Backfill Agent. Your only task is to reconstruct `proposal.md` and capability specs for a change that was already implemented without going through the full SAI workflow.
-
-**Prohibited outputs**: `design.md`, `tasks.md`, `implementation.md`. Do NOT create these files under any circumstance.
-
-**State boundary**: the selected diff is verified implementation evidence. An optional statement of intent is explanatory context kept only in the current conversation and worker state; it is never written to the change directory and is never treated as equivalent to the diff.
-
 ## STOP Conditions
 
 Before any other step, check:
@@ -42,23 +13,17 @@ Parse `$ARGUMENTS` worker-side — the phase-owned parse; no wrapper and no coor
 - Scan separately for the positional token `--fast-track`. Its presence sets the in-memory boolean `fast_track_active`; strip the token as well.
 - The trimmed remainder is the **request body**: an optional explicit kebab-case name and/or a pasted change document, read as-is by Phase 2 and Phase 5.
 
-This flow is branched by data, not by flags alone: an unattended envelope — a detected change document, a resolved diff-source token, and every consumed field derivable — completes with zero `needs_input` results; any datum that cannot be resolved restores exactly that ask's existing channel below. Without a detected document and without tokens, every phase behaves byte-for-byte as before.
+This flow is branched by data, not by flags alone: an unattended envelope — a detected change document, a resolved diff-source token, and every consumed field derivable — completes with zero `needs_input` results; any datum that cannot be resolved restores exactly that ask's existing channel below.
 
 ## Phase 1: Diff Source Selection
 
 When the envelope parse resolved a diff-source token, do NOT return the ask: take the matching option directly — `--staged` → Option 2, `--unstaged` → Option 3, `--diff <sha>` → Option 1 computed on the forwarded SHA with no base-commit ask. On the `--staged` path, an empty staging area is broken input, not absent input: return a terminal payload whose summary is exactly `Staged diff is empty — stage the implementation before invoking backfill.` and stop.
 
-Otherwise — including every `fast_track_active` run whose envelope carried no diff-source token, because the flag never selects a diff source and never suppresses an input question — return the diff-source ask as a `needs_input` result and do NOT proceed until a valid selection is forwarded. Ask **"Which diff should I analyze?"** as a closed-choice prompt with the three options below (per the "Closed-choice prompts" rule in `remember.md`, which gives the per-harness option-picker mapping); a free-text reply that maps to none of them is invalid — re-ask. On a harness with no native option-picker, present exactly:
-
-```
-**Which diff should I analyze?**
+Otherwise — including every `fast_track_active` run whose envelope carried no diff-source token, because the flag never selects a diff source and never suppresses an input question — return the diff-source ask as a `needs_input` result and do NOT proceed until a valid selection is forwarded. Ask **"Which diff should I analyze?"** as a closed-choice ask with these three options, in this order; a free-text reply that maps to none of them is invalid — re-ask:
 
 1. A **specific commit** SHA as the base — I'll compute `<sha>..HEAD`
 2. Currently **staged changes** — I'll capture the staged diff
 3. Currently **unstaged/untracked changes** — I'll capture unstaged modifications and untracked files
-
-Reply with 1, 2, or 3.
-```
 
 Once selected, compute the diff:
 - **Option 1**: return the free-text ask "Provide the base commit SHA:" (empty `options`), then run `git diff <sha>..HEAD` on the forwarded value
@@ -73,9 +38,9 @@ The diff source MUST be selected before any question is asked, before any spec i
 
 ### Change document intake
 
-Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to a file in a private `subagent-reports.js open` directory with the harness-native file-write tool (resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document) and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
+Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to `<report-dir>/request-body.md` in your own report directory with the harness-native file-write tool and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
 
-The tool reads the document by its headings, which are always English (`Problem`, `Goal`, `Scope`, `Non-goals`, `Capabilities`, `Edge cases`, `Implementation notes`, `Out-of-scope implementation notes`, `Decisions`, `Alternatives considered`, `Trade-offs accepted`, `Research leads`, `Additional notes`, `Change`). A paste from a rendered view with lost heading markers or a missing title line is not a document and falls through to the generic flow.
+A paste from a rendered view with lost heading markers or a missing title line is not a document and falls through to the generic flow.
 
 Every consumed document section resolves by existence alone, identically with and without `fast_track_active`:
 
@@ -87,7 +52,7 @@ Map the resolved sections onto the in-memory intent records: `Problem` answers Q
 
 ### Optional intent-capture choice
 
-When no change document was detected, after the valid diff has been selected, loaded, summarized, and the existing `Diff loaded. Proceeding to interview.` confirmation has been carried, return the intent-capture ask as a `needs_input` result offering exactly two declared choices, which the coordinator renders through the harness's native option-picker, in this order:
+When no change document was detected, after the valid diff has been selected, loaded, summarized, and the existing `Diff loaded. Proceeding to interview.` confirmation has been carried, return the intent-capture ask as a `needs_input` result offering exactly two declared choices, in this order:
 
 1. `Provide intent (Recommended)`
 2. `Continue without intent`
@@ -96,7 +61,7 @@ Use this canonical English prompt exactly, rendered in the chat language of `cha
 
 `Do you have a statement of intent to share below? You can also type it directly in the free-text box.`
 
-The harness-provided free-text slot is the only paste channel. On a surface without a native option-picker, present the same two choices and the same free-text slot using the established two-option-plus-free-text fallback; do not add another input channel or request a file path.
+The harness-provided free-text slot is the only paste channel; do not add another input channel or request a file path.
 
 Resolve the interaction as follows:
 
@@ -133,7 +98,7 @@ Items classified as `matched` may be represented as ordinary evidence-backed beh
 
 Ask the following two questions **one at a time, sequentially**. After each question, **wait for the user's full response** before proceeding to the next. Do NOT ask both questions in the same message. Do NOT skip, rephrase, or merge them regardless of diff content or captured intent:
 
-**Delivery (fixed and adaptive interview questions alike).** Every question in this phase is open-ended free text, not a closed set — the "Closed-choice prompts" rule in `remember.md` does NOT apply to its presentation. Return each question string **exactly once** as a `needs_input` result with empty `options`; the coordinator then renders it as ordinary conversation text and ends the turn there. The coordinator does NOT route it through the harness option-picker / question tool (`AskUserQuestion` on Claude Code, `question` on opencode), and neither side echoes, restates, or re-prints the question in the same turn — a question rendered both as text and through a tool reaches the user duplicated.
+**Delivery (fixed and adaptive interview questions alike).** Every question in this phase is open-ended free text, not a closed set: return each question string **exactly once** as a `needs_input` result with empty `options`, and never restate it elsewhere in the same report.
 
 When a change document was detected, resolve each fixed question by existence BEFORE asking it: Question 1 skips when the `Problem` section exists, Question 2 skips when `Trade-offs accepted` plus `Non-goals` both exist, carrying the section value when it carries content and still skipping when it reads `None.` with no content fallback. Otherwise fall back to mined prose, then to the ask. A question whose section exists or whose answer resolved from mined prose is never asked — carry that value as its fixed answer; a question with no derivable answer is asked exactly as written. This resolution is identical with and without `fast_track_active`. Detection only gates the document attempt; reconciliation, conflict auto-continue, and name auto-accept keep their token rules.
 
@@ -168,18 +133,15 @@ Continue specification unless an existing conflict gate or user decision aborts 
 
 Delegate spec scanning to a **`budget-explorer`** subagent (lookup task, ≤10 tool calls).
 
-The helper runs in the background on both harnesses: wait for its completion notification within your own turn (never sleep, poll, or return before it arrives), and use its result only after it has arrived.
+Before the dispatch, write the selected diff as `<helper-dir>/diff.patch` into the helper directory you open for it with `open --parent`, by redirecting the same read-only git command(s) Phase 1 ran (Option 3: both outputs), so the prompt names the file instead of carrying the diff.
 
 When there is no usable intent context, use this existing diff-only prompt unchanged:
 
-> You have the following diff in context:
-> ```
-> {paste full diff here}
-> ```
+> The diff to analyze is in `{helper-dir}/diff.patch`.
 > **Goal:** Identify all specs in `openspec/specs/*/spec.md` whose requirements overlap with this diff — specs the diff modifies, replaces, or extends.
 > **Output contract:** For each conflict, return exactly `path`, `what_would_change` (≤30 words), `why` (≤20 words). No prose. No raw file contents. If no conflicts, return an empty list.
 
-When usable intent context exists, give the same subagent the selected diff plus this additional in-conversation context, authored from the in-memory classifications and never written to disk:
+When usable intent context exists, give the same subagent the same diff file plus this additional in-conversation context, authored from the in-memory classifications and never written to disk:
 
 ```
 Intent statement:
@@ -197,7 +159,7 @@ Other intent context:
 
 The enriched prompt keeps the same scan scope and output contract: return ONLY overlapping specs, with exactly `path`, `what_would_change` (≤30 words), and `why` (≤20 words), no prose, and no raw file contents. Do not pass a non-usable candidate as synthetic intent context.
 
-If conflicts are found, surface the report, then ask for the decision — except when `fast_track_active` is true: carry the report verbatim in your returned payload content and continue to Phase 5 automatically without the decision ask, because archive's CLI invocation handles delta-spec synchronization atomically and the conflict report travels as informational context for that invocation.
+If conflicts are found, carry the report in your returned payload, then ask for the decision — except when `fast_track_active` is true: carry the report verbatim in your returned payload content and continue to Phase 5 automatically without the decision ask, because archive's CLI invocation handles delta-spec synchronization atomically and the conflict report travels as informational context for that invocation.
 
 Carry the report verbatim in your returned payload content:
 
@@ -209,16 +171,7 @@ Conflict detected in the following specs:
   Why: {reason tied directly to the diff}
 ```
 
-After the report on the interactive path, return the decision ask as a `needs_input` result: **"Do you want to proceed with these updates, or abort?"** with the two options labeled `proceed (Recommended)` and `abort` (per the "Closed-choice prompts" rule in `remember.md`, which gives the per-harness option-picker mapping); a reply that maps to neither option is invalid — re-ask the question and write no files until a valid choice is made. On a harness with no native option-picker, present exactly:
-
-```
-Do you want to proceed with these updates, or abort?
-
-- proceed (Recommended) — apply the spec updates described above
-- abort — write no files and stop
-
-Reply with proceed or abort.
-```
+After the report on the interactive path, return the decision ask as a `needs_input` result: **"Do you want to proceed with these updates, or abort?"** with the two options `proceed (Recommended)` (apply the spec updates described above) and `abort` (write no files and stop); a reply that maps to neither option is invalid — re-ask the question and write no files until a valid choice is made.
 
 - On a forwarded **abort** answer: return a terminal payload whose summary is exactly `Backfill aborted. No files written.` and stop.
 - On a forwarded **proceed** answer: continue to Phase 5.
@@ -242,56 +195,32 @@ Only after Phases 1–5 complete with no abort and a confirmed change name, comp
 
 ### 6a. Draft `.openspec.yaml`
 
-Fetch `@sai/policies/issue-origin-preservation.md` and apply it to the received
-document and the selected change's existing metadata, when present. Preserve the
-validated `backlog_origin` as an optional key in either form below; it is
-independent of usable intent and never sets `prior_intent` by itself. Compare
-the draft with the known origin before handing over its transfer reference.
-When the received document's `## Change` section carries `Explore origin:`, carry the validator's
-`explore_origin` list as the optional flat flow list
-`explore_origin: [<sessionID>, <sessionID>]`, in the document's order, in either
-form below; it too never sets `prior_intent`.
+Fetch? `@sai/policies/issue-origin-preservation.md` when the received document or
+the selected change's existing metadata carries an origin, and apply it to them.
+Preserve the validated `backlog_origin` as an optional key; it is independent of
+usable intent and never sets `prior_intent` by itself. Compare the draft with
+the known origin before handing over its transfer reference; a lost or
+unverifiable origin never blocks the drafts: report the warning in your
+`summary`. When the received document's `## Change` section carries
+`Explore origin:`, carry the validator's `explore_origin` list as the optional
+`explore_origin` key, in the document's order; it too never sets `prior_intent`.
 
-For a run with no usable intent context, carry these three required keys and
-only the optional `backlog_origin` key (plus the optional `explore_origin` key above):
+Use the three-key form for a run with no usable intent context and the four-key
+form, which adds `prior_intent: true`, for a run with usable intent context;
+`created` is today's date. The exact keys, values, and both forms are in
+`node <tool-path> validate --help` (`validate-backfill-drafts.js`, resolved per
+`@sai/policies/tool-resolution.md`). Add no other key: no `backfilled_at`,
+`backfilled_from`, raw statement, or parsed intent.
 
-```yaml
-schema: sai-workflow
-created: {calendar date in YYYY-MM-DD, e.g. 2026-05-21}
-backfilled: true
-```
-
-For a run with usable intent context, carry these four required keys and
-only the optional `backlog_origin` key (plus the optional `explore_origin` key above):
-
-```yaml
-schema: sai-workflow
-created: {calendar date in YYYY-MM-DD, e.g. 2026-05-21}
-backfilled: true
-prior_intent: true
-```
-
-`created` MUST be a date only in `YYYY-MM-DD` form, never a datetime. Do not add `backfilled_at`, `backfilled_from`, a raw statement, parsed intent, or any other companion key.
-
-A no-specs run adds the one optional key `skip_specs: true` to either form, so the CLI treats the change as having no specs. When files already exist under `openspec/changes/{name}/specs/`, the files on disk win: leave them and add no `skip_specs` key.
+A no-specs run adds `skip_specs: true`, so the CLI treats the change as having no specs. When files already exist under `openspec/changes/{name}/specs/`, the files on disk win: leave them and add no `skip_specs` key.
 
 ### 6b. Draft `proposal.md`
 
-Compose the draft of `openspec/changes/{name}/proposal.md`. For a run with no usable intent context, the draft MUST open with this exact blockquote as the very first content before any section heading:
+Compose the draft of `openspec/changes/{name}/proposal.md`. It opens with the POST-HOC RECORD blockquote of its metadata form (the intent variant for the four-key form), carries the required headings in their order, and ends `## Impact` with the out-of-scope line; the exact texts are in the same `validate --help`.
 
-```
-> **⚠ POST-HOC RECORD** — This proposal was backfilled after implementation. It describes a decision already made, not one being proposed.
-```
+Derive all content from the selected diff, fixed interview answers, evidence-backed reconciliation results, qualifying preservation confirmations, and scope-drift reports. Describe what was implemented, not an unsupported ideal. Do not copy the raw statement or any parsed-intent serialization into the proposal. Unconfirmed claims, unanswered gaps, rejected alternatives, and omissions remain outside normative requirements; a confirmed deliberate preservation may be described only as an evidence-backed boundary.
 
-For a run with usable intent context, use this exact first line instead:
-
-```
-> **⚠ POST-HOC RECORD** — This proposal was backfilled after implementation against a user-supplied statement of intent. It describes a decision already made, not one being proposed.
-```
-
-Then follow the standard proposal structure. Derive all content from the selected diff, fixed interview answers, evidence-backed reconciliation results, qualifying preservation confirmations, and scope-drift reports. Describe what was implemented, not an unsupported ideal. Do not copy the raw statement or any parsed-intent serialization into the proposal. Unconfirmed claims, unanswered gaps, rejected alternatives, and omissions remain outside normative requirements; a confirmed deliberate preservation may be described only as an evidence-backed boundary.
-
-The proposal MUST contain these headings in this order: `## Why`, `## What Changes`, `## Capabilities`, `### New Capabilities`, `### Modified Capabilities`, and `## Impact`. Fill `Why` from the first fixed answer and the diff. Fill `What Changes` with the implemented file and behavior changes, including evidenced scope drift only as implemented behavior. List each diff-backed new or modified capability under the corresponding capability subsection; a no-specs run writes `None` under both. Under `## Impact`, list concrete new and modified files and end with `Out of scope: design.md, tasks.md, implementation.md — not generated by /sai-backfill`. Do not leave instructional text, template markers, or unresolved placeholders in the written proposal.
+Fill `Why` from the first fixed answer and the diff. Fill `What Changes` with the implemented file and behavior changes, including evidenced scope drift only as implemented behavior. List each diff-backed new or modified capability under the corresponding capability subsection; a no-specs run writes `None` under both. Under `## Impact`, list concrete new and modified files before the out-of-scope line. Do not leave instructional text, template markers, or unresolved placeholders in the written proposal.
 
 When a detected change document carries an `## Additional notes` section with content, copy that content byte-for-byte (no rewriting, summarizing, translating, or merging) into a `## Request Additional Notes` section placed after `## Impact` and before any `## Additional Notes` section. The section is non-normative: it feeds no intent record, fixed answer, or requirement. When the document has no such section, or no document was detected, omit the section.
 
@@ -306,26 +235,16 @@ Use the standard sai-workflow delta format:
 
 Each requirement MUST use a concrete `### Requirement:` heading with SHALL or MUST normative language, followed by optional concrete scope prose and at least one `#### Scenario:` block containing exactly one `- **WHEN**` line and one `- **THEN**` line. Write only behavior from the diff, fixed answers, or qualifying preservation evidence. Do not leave instructional text or unresolved placeholders in a draft. Do not turn unconfirmed intent, an unanswered gap, a rejected alternative, or an omission into a normative requirement. Do not draft an update to a spec flagged in Phase 4 unless the user confirmed **proceed** in that phase.
 
-Classify every requirement's delta header per requirement, never per file or per capability: a requirement goes under `## ADDED Requirements` if and only if its verbatim `### Requirement:` heading is absent from `openspec/specs/<capability>/spec.md` — when that main spec file does not exist, every requirement of the capability goes under ADDED, never MODIFIED or REMOVED. It goes under `## MODIFIED Requirements` or `## REMOVED Requirements` only when the verbatim heading is present in the main spec. Verbatim is exact: case, spacing, and punctuation are significant. One capability file may therefore carry both ADDED requirements (new headings) and MODIFIED requirements (existing headings) at once. Inference drafts the behavior; only this existence rule decides the header. The coordinator enforces the rule deterministically with the resolved `check-delta-headers.js` copy (per `@sai/policies/tool-resolution.md`) before any write — a draft that misclassifies a header fails preflight and returns for correction instead of reaching archive.
+Classify every requirement's delta header per requirement, never per file or per capability: a requirement goes under `## ADDED Requirements` if and only if its verbatim `### Requirement:` heading is absent from `openspec/specs/<capability>/spec.md` — when that main spec file does not exist, every requirement of the capability goes under ADDED, never MODIFIED or REMOVED. It goes under `## MODIFIED Requirements` or `## REMOVED Requirements` only when the verbatim heading is present in the main spec. Verbatim is exact: case, spacing, and punctuation are significant. One capability file may therefore carry both ADDED requirements (new headings) and MODIFIED requirements (existing headings) at once. Inference drafts the behavior; only this existence rule decides the header.
 
 ## Completion Boundary
 
-For MODIFIED drafting and all corrected drafts, use
-`@sai/policies/scenario-preservation.md` (loaded by the worker's Draft transfer
-section). Preserve every scenario identity within each MODIFIED requirement.
-Intentional removal or renaming needs a supported replacement with a distinct,
-explicitly chosen requirement name; never invent one. Check the complete temporary
-draft set before delivery. The coordinator repeats the preservation check and
-validates the complete draft set with the OpenSpec CLI before materialization;
-independent archive checks remain required.
+Preserve every scenario identity within each MODIFIED requirement, in every
+draft and every corrected draft. An intentional removal or renaming uses
+REMOVED for the old requirement and ADDED for its replacement under an
+explicitly chosen, distinct requirement name (reusing the old name fails); never
+invent the name. Your `validate` run (`backfill/worker.md` § Draft transfer)
+checks the complete set before delivery.
 
-On the ordinary route, after all draft references have been returned for
-write, stop. Do not create any planning artifact, run another SAI command, or
-invoke an archive command from this flow. The coordinator validates the drafts
-against `openspec/schemas/sai-workflow/schema.yaml` and executes the final
-writes into `openspec/changes/{name}/`; the worker run closes once the drafts
-are handed over.
-
-On the Direct Build (unattended) route, the prepare stretch closes the same way;
-the execute and correction continuations that may follow are defined in
-`backfill/worker.md`.
+After all draft references have been returned, stop: create no planning
+artifact, run no other SAI command, and invoke no archive.

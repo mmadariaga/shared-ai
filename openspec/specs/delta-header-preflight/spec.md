@@ -58,11 +58,11 @@ The repository SHALL provide `sai/tools/check-delta-headers.js` to classify ADDE
 
 ### Requirement: Backfill coordinator runs mandatory pre-write delta-header preflight
 
-The backfill coordinator SHALL run the shared header and scenario-preservation checker on the complete verified transfer draft specs against current main specs before any repository write. Missing scenarios SHALL fail without exception approval or metadata. Exit 1 SHALL return the verbatim diagnostic to the same worker for correction without writes; exit 2 SHALL report incomplete comparison or tooling failure without writes. Corrected drafts SHALL repeat checking. A passing preflight SHALL NOT alone authorize writes: complete receiver-side OpenSpec CLI validation and accepted-input freshness checking SHALL also pass.
+The backfill coordinator SHALL run the shared header and scenario-preservation checker on the complete verified draft specs against current main specs before any repository write, as a step of its `validate-backfill-drafts.js validate` run, after the reference and canonical-form checks and before the OpenSpec CLI; a no-specs set has no spec to compare. Missing scenarios SHALL fail without exception approval or metadata. A checker exit 1 SHALL answer reason `delta-headers-invalid` with the verbatim report, returned to the same worker for correction without writes; an exit 2 SHALL answer reason `delta-headers-incomplete`, a tooling failure reported without writes. Corrected drafts SHALL repeat checking. A passing preflight SHALL NOT alone authorize writes: complete receiver-side OpenSpec CLI validation and accepted-input freshness checking SHALL also pass.
 
 #### Scenario: Clean preflight proceeds to writes
 - **WHEN** the temporary draft specs pass header and preservation preflight
-- **THEN** the coordinator proceeds to mandatory receiver-side CLI validation, not directly to materialization
+- **THEN** `validate` proceeds to mandatory receiver-side CLI validation, not directly to any write
 
 #### Scenario: Misclassified headers return to the same worker
 - **WHEN** temporary drafts fail header or preservation preflight
@@ -70,7 +70,7 @@ The backfill coordinator SHALL run the shared header and scenario-preservation c
 
 #### Scenario: Missing scenario prevents materialization
 - **WHEN** the checker reports any missing original scenario in MODIFIED
-- **THEN** no draft is materialized until correction and all required checks pass
+- **THEN** no draft is written until correction and all required checks pass
 
 ### Requirement: Header tooling stays out of install and projection surfaces
 The change SHALL add only the new script under sai/tools plus the backfill and archive cards, and SHALL NOT modify the install manifest, harness projections, or installer scripts.

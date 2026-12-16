@@ -14,8 +14,8 @@ TBD — created by archive sync of change unattended-backfill. Describe: sai-bac
 - **WHEN** `/sai-backfill --fast-track --staged` runs with a detected crystallized block carrying every mandatory consulted plain literal and every consumed field derivable
 - **THEN** no reconciliation question, conflict decision, or name confirmation is presented and the run closes with zero needs_input results
 
-#### Scenario: Safe operations and hard stops remain in force
-- **WHEN** a fast-track backfill reaches a safe-operations confirmation, the empty-staged halt, or the MANDATORY STOP literal
+#### Scenario: Hard stops remain in force
+- **WHEN** a fast-track backfill reaches the empty-staged halt or the MANDATORY STOP literal
 - **THEN** that gate or stop executes exactly as it does without the flag
 
 #### Scenario: Flag never suppresses an input question

@@ -25,12 +25,12 @@ The Direct Build backfill worker SHALL keep preparation free of repository write
 
 ### Requirement: Exact backfill draft writes
 
-The execution continuation SHALL write only the validated `.openspec.yaml`, `proposal.md`, and capability specification destinations represented in the prepared references, and only after `subagent-reports.js verify` passes for every reference.
+The execution continuation SHALL write only the validated `.openspec.yaml`, `proposal.md`, and capability specification destinations represented in the prepared references, and only through `validate-backfill-drafts.js write`, after its reference verification passes for every reference.
 
 #### Scenario:
 
 - **WHEN** the coordinator forwards a valid execution order
-- **THEN** the worker SHALL materialize the verified transfer-file bytes byte-for-byte to the named destinations and report an ordered duplicate-free `changed_files` union
+- **THEN** the worker SHALL write the verified transfer-file bytes byte-for-byte to the named destinations through `write` and report an ordered duplicate-free `changed_files` union
 
 ### Requirement: Backfill correction feedback after execution
 

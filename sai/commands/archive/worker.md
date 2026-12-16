@@ -46,7 +46,7 @@ gate, and the ordinary-route mutations.
 
 Emit no progress events and no notice. Every stretch closes with exactly one
 terminal report, saved as `subagent-worker.md` § Save and close says,
-with a concrete English `summary`, an ordered duplicate-free `changed_files`,
+with a concrete `summary`, an ordered duplicate-free `changed_files`,
 and `resolved_change_name`. A report carries no time field and
 no continuation identifier:
 
