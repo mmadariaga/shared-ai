@@ -362,17 +362,6 @@ test('reapOrphanChild signals only a live group led by claude, SIGTERM then SIGK
   }
 });
 
-test('session prints a fresh UUID and takes no option', () => {
-  const { spawnSync } = require('node:child_process');
-  const tool = path.join(__dirname, '..', 'sai', 'tools', 'claude-dispatch.js');
-  const first = spawnSync(process.execPath, [tool, 'session'], { encoding: 'utf8' });
-  const second = spawnSync(process.execPath, [tool, 'session'], { encoding: 'utf8' });
-  assert.equal(first.status, 0);
-  assert.match(first.stdout.trim(), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-  assert.notEqual(first.stdout, second.stdout);
-  assert.equal(spawnSync(process.execPath, [tool, 'session', '--agent', 'w'], { encoding: 'utf8' }).status, 2);
-});
-
 test('a stop with a dead tool kills the live detached claude group it left', { skip: process.platform === 'win32' }, async () => {
   const dir = scratch('orphan-real');
   const bin = scratch('orphan-real-bin');
@@ -441,23 +430,26 @@ test('I11 the policy is the single source and the four dispatch sites point to i
   const policy = read('sai/policies/claude-dispatch.md');
   assert.match(policy, /claude-dispatch\.js/);
   assert.match(policy, /`harness: claude`/);
-  assert.match(policy, /route --agent/);
+  assert.match(policy, /`open --agent <name> --harness opencode` call of `@sai\/policies\/subagent-coordinator\.md`/);
   assert.match(policy, /background: true/);
+  assert.match(policy, /message file in the worker's own report directory/);
+  assert.match(policy, /The handle is in `<file>\.session` from launch/);
+  assert.doesNotMatch(policy, /message directory|claude-dispatch\.js session|node <dispatch-path> session|--session <uuid>/, 'start chooses the handle and the message directory is gone');
   assert.match(policy, /subagent` call/);
   assert.match(policy, /needs_input/);
   assert.match(policy, /receives no cache-warming switch/);
   assert.match(policy, /route `claude-routed`[^.]*`dispose\.js` call, which runs this tool's `stop`/);
-  assert.match(policy, /The tool passes each message file's text unchanged/);
   assert.match(policy, /sends this route no ping/);
   assert.doesNotMatch(policy, /--harness opencode` as its second line/);
   // The notice belongs to the opencode fallback; the claude branch never carries one.
   const route = policy.slice(policy.indexOf('## Route'), policy.indexOf('## Create'));
-  assert.match(route, /- `opencode`:[^\n]*notice[^\n]*print it once/);
+  assert.match(route, /- `opencode`:[^\n]*`notice`[^\n]*falls back here/);
+  assert.match(read('sai/policies/subagent-coordinator.md'), /Print a `notice` once, as one visible message/);
   assert.match(route, /- `claude`: dispatch as below\. This branch carries no `notice`\./);
   assert.match(read('sai/tools/dispose.js'), /claude-routed/);
   assert.match(read('sai/policies/cache-warming.md'), /a Claude-routed worker \(`@sai\/policies\/claude-dispatch\.md`\) receive no switch/);
   assert.doesNotMatch(read('sai/policies/opencode-dispatch.md'), /the `harness:` key exists only in Claude Code agent files/);
-  assert.match(read('sai/orchestration/workers/bindings/opencode/standalone-worker-template.md'), /fetch tool in path mode and read only § Route[\s\S]*?- `claude`: Fetch\? `@sai\/policies\/claude-dispatch\.md`/);
+  assert.match(read('sai/orchestration/workers/bindings/opencode/standalone-worker-template.md'), /Create on the route answered for this creation of \{\{workerName\}\}[\s\S]*?- `claude`: Fetch\? `@sai\/policies\/claude-dispatch\.md`/);
 });
 
 test('I9 the setup documents the route and its inert model', () => {
@@ -477,12 +469,63 @@ test('E12 only opencode worker rows are eligible for the Claude Code route', () 
   assert.equal(isPassthroughEligible({ family: 'agent', name: 'budget-explorer' }, 'claude'), true);
 });
 
-test('start accepts a caller-chosen session UUID so the coordinator can stop a running ready turn', () => {
-  const uuid = '4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11';
-  assert.equal(dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m', '--session', uuid]).session, uuid);
-  assert.equal(dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m']).session, undefined);
-  assert.throws(() => dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m', '--session', 'ses_1']), /must be a UUID/);
-  assert.ok(dispatch.USAGE.subcommands.start.flags['--session']);
+test('P.32 start chooses the session UUID and writes <input-file>.session before the turn runs', async () => {
+  const dir = scratch('sidecar');
+  try {
+    const inputFile = path.join(dir, 'message-1.txt');
+    fs.writeFileSync(inputFile, 'hello');
+    const seen = [];
+    const result = await dispatch.startTurn({ agent: 'w', message: 'hello', cwd: dir, inputFile }, {
+      guarded: async params => {
+        // The handle is on disk before the turn starts, so the caller holds it from launch.
+        seen.push(fs.readFileSync(`${inputFile}.session`, 'utf8'));
+        assert.equal(params.create, true);
+        return { status: 'ok', sessionID: params.session, text: 'ready', tokens: {}, cost: 0, exit_code: 0, error: null };
+      },
+    });
+    assert.match(seen[0], /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\n$/);
+    assert.equal(result.sessionID, seen[0].trim());
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['message-1.txt', 'message-1.txt.session'], 'no temporary file is left');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('P.32 a start whose session file cannot be written fails with exit_code null and runs no turn', async () => {
+  const result = await dispatch.startTurn({ agent: 'w', message: 'hello', cwd: '.', inputFile: '/m' }, {
+    session: 'u-1', publish: () => null, guarded: async () => assert.fail('no turn runs without its handle on disk'),
+  });
+  assert.deepEqual([result.status, result.sessionID, result.exit_code], ['failed', 'u-1', null]);
+  assert.match(result.error, /could not write the session file \/m\.session; nothing was sent/);
+});
+
+test('P.32 the session subcommand and start --session are retired', () => {
+  assert.throws(() => dispatch.parseArguments(['session']), /The command is route, start, continue, or stop/);
+  assert.throws(() => dispatch.parseArguments(['start', '--agent', 'w', '--input-file', '/m', '--session', '4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11']), /--session belongs to continue and stop/);
+  assert.equal(dispatch.USAGE.subcommands.session, undefined);
+  assert.equal(dispatch.USAGE.subcommands.start.flags['--session'], undefined);
+});
+
+test('P.33 the help of each subcommand states its contract, and every example parses', () => {
+  const { spawnSync } = require('node:child_process');
+  const tool = path.join(__dirname, '..', 'sai', 'tools', 'claude-dispatch.js');
+  const help = name => spawnSync(process.execPath, [tool, name, '--help'], { encoding: 'utf8' }).stdout;
+  for (const name of ['start', 'continue']) {
+    const text = help(name);
+    assert.match(text, /\{ status, sessionID, text, tokens, cost, exit_code, error \}/, name);
+    assert.match(text, /Exit 0 for ok, 1 for failed, 2 for a usage error, 3 for busy/, name);
+    assert.match(text, /status busy with busy_pid, exit 3/, name);
+    assert.match(text, /A lock whose process no longer exists is ignored/, name);
+    assert.match(text, /--agent <name>[^\n]*--allowedTools[^\n]*--permission-mode[^\n]*--add-dir[^\n]*never --model or --effort/, name);
+  }
+  assert.match(help('start'), /writes it \(one line\) to `<input-file>\.session`/);
+  assert.match(help('stop'), /status stopped, or none when the session has no live turn/);
+  for (const [name, entry] of Object.entries(dispatch.USAGE.subcommands)) {
+    for (const example of entry.examples) {
+      const argv = example.replace(/^node sai\/tools\/claude-dispatch\.js /, '').split(' ');
+      assert.equal(dispatch.parseArguments(argv).command, name, example);
+    }
+  }
 });
 
 test('I12 ownsTurn recognises the dispatch tool by its command line', () => {

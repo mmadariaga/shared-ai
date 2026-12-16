@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 21.1k; with every on-demand file: 25.3k. |
+| Size | Always loaded: 15.3k; with every on-demand file: 19.5k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
 | Step machine | `red-steps@1` |
@@ -50,20 +50,18 @@ modified_tests: [{path, reason}]
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 21.1k; with every on-demand file: 25.3k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 15.3k; with every on-demand file: 19.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 1 skills, 0 unresolved, 25.3k chars
+graph: 1 entries, 6 nodes, 1 conditional, 1 skills, 0 unresolved, 19.5k chars
 sai/commands/design/red-worker.md  (4.6k)
   sai/commands/implement/worker-common.md  (4.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
   ? sai/commands/plan/validation.md  (4.2k)
 ```
 
@@ -76,22 +74,18 @@ flowchart LR
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
-        N6["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N7["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
+        N6["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N1 --> N4
     N1 --> N5
-    N1 --> N6
-    N6 --> N7
-    N0 -.->|"prepare or accept Plan proof"| N8
+    N0 -.->|"prepare or accept Plan proof"| N6
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N8 lazy
+    class N6 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

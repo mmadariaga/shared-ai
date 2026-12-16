@@ -1009,10 +1009,14 @@ test('cache-warming.md is the single source of the three reply literals, their r
   assert.match(policy, /Recognition is an instruction rule for the dispatcher; no tool parses the literals/);
   const coordinator = fs.readFileSync(path.resolve(__dirname, '../sai/policies/subagent-coordinator.md'), 'utf8');
   const worker = fs.readFileSync(path.resolve(__dirname, '../sai/policies/subagent-worker.md'), 'utf8');
-  for (const text of [coordinator, worker]) {
-    assert.doesNotMatch(text, /`ok`/, 'the other policies name the literals through cache-warming.md and spell no bare ok');
-    assert.doesNotMatch(text, /warming context cache up/);
-  }
+  for (const text of [coordinator, worker]) assert.doesNotMatch(text, /warming context cache up/);
+  assert.doesNotMatch(worker, /`ok`/, 'the worker policy spells no bare ok');
+  // The coordinator policy is the dispatcher's single wake rule (P.30): it names the legacy alias beside the literals, and only there.
+  assert.match(coordinator, /A wake or stop literal of `@sai\/policies\/cache-warming\.md`, or the legacy `ok`, read regardless of case, surrounding whitespace, and one trailing period, is neither a handback nor a result: spend no attempt, send nothing, and keep waiting\./);
+  assert.match(coordinator, /A wake or stop literal, or the legacy `ok`, is no handback: send nothing and keep waiting\./);
+  assert.equal(coordinator.split('`ok`').length - 1, 2);
+  // Dispatchers read § The switch alone; the Wake acknowledgement paragraph stays for main sessions and subagents that read § Arm.
+  assert.doesNotMatch(policy.slice(policy.indexOf('## The switch'), policy.indexOf('## Begin')), /Wake acknowledgement/);
   // A worker without a warming switch never loads cache-warming.md, so the worker policy quotes the stop literal it ends with on `gone`.
   assert.doesNotMatch(coordinator, /cache warming stopped/);
   assert.match(worker, /end with exactly `cache warming stopped` \(the stop literal of `@sai\/policies\/cache-warming\.md`\)/);

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 9.6k; with every on-demand file: 9.6k. |
+| Size | Always loaded: 6.9k; with every on-demand file: 6.9k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -15,11 +15,11 @@ low-output report. It never fixes or retries, and it never arms a warming chain.
 
 ## Flow
 
-**Prompts:** Always loaded: 7.0k; with every on-demand file: 7.0k.
+**Prompts:** Always loaded: 6.6k; with every on-demand file: 6.6k.
 
 ```mermaid
 flowchart TD
-    subgraph BS["budget-executor SKILL.md (3.8k)"]
+    subgraph BS["budget-executor SKILL.md (3.4k)"]
         SP["§ Spawn prompt<br/>--report-dir + exact commands (or a goal)"]
     end
     SP --> CH
@@ -52,7 +52,7 @@ verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-rev
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 9.6k; with every on-demand file: 9.6k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 6.9k; with every on-demand file: 6.9k.
 
 Raw `fetch.js` output:
 
@@ -60,8 +60,7 @@ Raw `fetch.js` output:
 agents/budget-executor.md  (0.6k)
   [skill] fetch
   sai/policies/executor-agent.md  (3.2k)
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
+    sai/policies/subagent-worker.md  (3.1k)
 ```
 
 ```mermaid
@@ -70,13 +69,11 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/executor-agent.md (3.2k)<br/>executor contract"]
-        N3["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N4["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N3["policies/subagent-worker.md (3.1k)<br/>save a report and end the turn"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
-    N3 --> N4
 ```
 
 > **Links:** [fetch](../skills/fetch.md)

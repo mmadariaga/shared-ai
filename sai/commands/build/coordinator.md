@@ -15,7 +15,7 @@ Resolve `sai/tools/invocation.js` per `tool-resolution.md` and run `node <tool-p
 
 On `ok: false`, print its `message` and stop before inspecting state, asking questions, writing, or dispatching workers. Use its `change_name` as `{name}` throughout.
 
-Defer the warming read, § Begin, and any arm until the verdict accepts: warming writes state, and a refused entry never uses it. On acceptance, resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain. Then run § Begin before ownership and the first question or dispatch.
+Defer the warming read, § Begin, and any arm until the verdict accepts: warming writes state, and a refused entry never uses it. On acceptance, resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, and § The switch; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain. Then run § Begin before ownership and the first question or dispatch.
 
 ## Ownership and continuity
 

@@ -7,7 +7,7 @@ Defer the budget-agent dispatch policies and the explorer startup rules to the m
 ## Requirements
 
 ### Requirement: Budget bindings load dispatch policies lazily
-Each budget skill file under `skills/claude/` and `skills/opencode/` SHALL load `opencode-dispatch.md` and `cache-warming.md` only through conditional `Fetch?` directives, and read § Budget helpers, § Continue, and § Dispose of `subagent-coordinator.md` in path mode, each taken before dispatching, continuing, or disposing that agent and only when the policy is not already in context. Each binding SHALL keep its subagent name, dispatch mode, and spawn-prompt text unconditionally loaded.
+Each budget skill file under `skills/claude/` and `skills/opencode/` SHALL read § Budget helpers, § Continue, and § Dispose of `subagent-coordinator.md` in path mode before dispatching, continuing, or disposing that agent, only when the policy is not already in context. A Claude Code skill SHALL load `opencode-dispatch.md` only through a conditional `Fetch?` taken when the agent's `open --agent` answers `opencode`. No skill SHALL fetch `cache-warming.md`: the `budget-explorer` and `budget-subagent` skills SHALL send a dispatcher that disposes the agent to read only § The switch in path mode, a worker that dispatches the agent SHALL read nothing of that policy, and the `budget-executor` skills, whose agent never arms, SHALL read none of it. Each binding SHALL keep its subagent name, dispatch mode, and spawn-prompt text unconditionally loaded.
 
 #### Scenario: Skill load starts no dispatch policy
 - **WHEN** a command loads a budget skill and does not dispatch that agent

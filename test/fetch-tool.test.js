@@ -551,24 +551,19 @@ test('I4 the archive coordinator tree carries the commit gate as a conditional n
 
 // The directives every run of their card needs stay unmarked, and the ones a branch, event, or step gates
 // keep the marker. The lists pin the classification; a marker that drifts fails here.
+// The worker policy is loaded once, by the worker template every routed worker is materialized from (P.34).
 const REQUIRED_DIRECTIVES = {
-  'sai/commands/commit/worker.md': ['sai/policies/subagent-worker.md'],
+  'agents/claude/worker-template.md': ['sai/policies/subagent-worker.md'],
+  'agents/opencode/worker-template.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/commit/coordinator.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/archive/worker.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/archive/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/implement/coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/implement/worker-common.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/merge/coordinator.md': ['sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/merge/worker.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/review/coordinator.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/review/worker.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/audit/coordinator.md': ['sai/policies/stage-machine-steps.md'],
-  'sai/commands/audit/worker-common.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/deep-review/coordinator.md': ['sai/policies/subagent-coordinator.md'],
   'sai/commands/plan/cycle.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/plan/worker-common.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/backfill/worker.md': ['sai/policies/subagent-worker.md'],
   'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md'],
   'sai/commands/merge/steps/resolve.md': ['sai/commands/merge/steps/strategy.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md'],
@@ -625,7 +620,7 @@ const CONDITIONAL_DIRECTIVES = {
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
-  assert.equal(required, 27, 'the required classification pins 27 directives');
+  assert.equal(required, 21, 'the required classification pins 21 directives');
   assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 80, 'the conditional classification pins 80 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);

@@ -4,8 +4,9 @@
  * dispatch-common — what the two per-turn dispatch tools share (sai/policies/opencode-dispatch.md,
  * sai/policies/claude-dispatch.md).
  *
- * The routing key of an agent file and the turn lock of a session live here once, so `opencode-dispatch.js` and
- * `claude-dispatch.js` read the same frontmatter and serialize the same way. Each tool keeps its own lock directory:
+ * The routing key of an agent file, the turn lock of a session, and the `<input-file>.session` handle file of `start`
+ * live here once, so `opencode-dispatch.js` and `claude-dispatch.js` read the same frontmatter, serialize the same way,
+ * and publish their handle the same way. Each tool keeps its own lock directory:
  * the opencode route locks under the Claude Code SAI temp root, the Claude route under the opencode one.
  *
  * A lock file holds the PID of the tool process that runs the turn. A lock whose PID is gone is replaced, and only by
@@ -150,8 +151,26 @@ function busyResult(session, pid) {
   };
 }
 
+/**
+ * Write the handle of a `start` beside its message file, whole: `<input-file>.session` holds the session and a final
+ * newline, written under a temporary name and renamed into place. The written path, or `null` when the write failed.
+ */
+function writeSessionFile(inputFile, sessionID, io = fs) {
+  const target = `${inputFile}.session`;
+  const temporary = `${target}.tmp-${process.pid}`;
+  try {
+    io.writeFileSync(temporary, `${sessionID}\n`, { mode: 0o600 });
+    io.renameSync(temporary, target);
+    return target;
+  } catch {
+    try { io.rmSync(temporary, { force: true }); } catch { /* nothing left to clean */ }
+    return null;
+  }
+}
+
 module.exports = {
   BUSY_EXIT,
+  writeSessionFile,
   frontmatterValue,
   harnessOf,
   emptyTokens,

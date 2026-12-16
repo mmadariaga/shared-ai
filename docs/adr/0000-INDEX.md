@@ -634,6 +634,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0302 — One dispose tool call per dispose point, closing warming chains by session](./0302-one-dispose-tool-per-dispose-point.md) — **Amends** 0210, **Amends** 0213, **Amends** 0215, **Amends** 0220
 - [0303 — Subagent warming without the diagnostic line, the wake repeat, or the dispose message](./0303-subagent-warming-without-diagnostic-or-wake-repeat.md) — **Amends** 0202, **Amends** 0212
 - [0304 — The agent ↔ subagent protocol is two policies, with the schema in the validator's help](./0304-the-protocol-is-two-policies.md) — Refs 0214, Refs 0273, Refs 0288
+- [0305 — The report directory call answers the route of each creation](./0305-the-report-directory-call-answers-the-route.md) — **Amends** 0221, **Amends** 0240, **Amends** 0304, Refs 0268
+- [0306 — Cross-route messages live in the worker's directory, and both `start` tools publish their handle](./0306-cross-route-messages-live-in-the-worker-directory.md) — **Amends** 0294, **Amends** 0221, **Amends** 0240
+- [0307 — The dispose batch stops no watch; the directory rename ends it](./0307-dispose-ends-running-watches-through-the-rename.md) — **Amends** 0302, Refs 0299, Refs 0301
 
 ### Testability routing & RED → GREEN
 
@@ -818,6 +821,13 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0302](./0302-one-dispose-tool-per-dispose-point.md) | amends | [0220](./0220-opencode-dispose-closes-the-workers-cache-warm-chain.md) |
 | [0303](./0303-subagent-warming-without-diagnostic-or-wake-repeat.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0303](./0303-subagent-warming-without-diagnostic-or-wake-repeat.md) | amends | [0212](./0212-cache-warming-is-tool-owned-and-ends-only-on-dispose.md) |
+| [0305](./0305-the-report-directory-call-answers-the-route.md) | amends | [0221](./0221-claude-code-dispatches-opencode-routed-agents-through-the-opencode-cli.md) |
+| [0305](./0305-the-report-directory-call-answers-the-route.md) | amends | [0240](./0240-opencode-dispatches-claude-routed-workers-through-the-claude-code-cli.md) |
+| [0305](./0305-the-report-directory-call-answers-the-route.md) | amends | [0304](./0304-the-protocol-is-two-policies.md) |
+| [0306](./0306-cross-route-messages-live-in-the-worker-directory.md) | amends | [0294](./0294-routed-workers-start-with-their-task.md) |
+| [0306](./0306-cross-route-messages-live-in-the-worker-directory.md) | amends | [0221](./0221-claude-code-dispatches-opencode-routed-agents-through-the-opencode-cli.md) |
+| [0306](./0306-cross-route-messages-live-in-the-worker-directory.md) | amends | [0240](./0240-opencode-dispatches-claude-routed-workers-through-the-claude-code-cli.md) |
+| [0307](./0307-dispose-ends-running-watches-through-the-rename.md) | amends | [0302](./0302-one-dispose-tool-per-dispose-point.md) |
 
 ## Superseded ADRs (historical)
 

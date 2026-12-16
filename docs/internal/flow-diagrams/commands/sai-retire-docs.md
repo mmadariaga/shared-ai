@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 27.9k; with every on-demand file: 64.2k. |
+| Size | Always loaded: 27.9k; with every on-demand file: 64.6k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,12 +71,12 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 64.2k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 64.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 8 conditional, 4 skills, 0 unresolved, 64.2k chars
+graph: 1 entries, 13 nodes, 8 conditional, 4 skills, 0 unresolved, 64.6k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (15.1k)
@@ -88,10 +88,10 @@ commands/sai-retire-docs.md  (0.5k)
       [skill] token-efficient-languages
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-resolution.md  (7.8k)
-      ? sai/policies/tool-call-notes.md  (2.8k)
+      ? sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-subagent
-    ? sai/policies/subagent-coordinator.md  (8.0k)
+    ? sai/policies/subagent-coordinator.md  (8.5k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
 ```
@@ -112,10 +112,10 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N10["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N11["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["🔗 budget-subagent skill"]
-        N14["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N14["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
     end

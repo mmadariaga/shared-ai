@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 25.3k; with every on-demand file: 29.5k. |
+| Size | Always loaded: 19.4k; with every on-demand file: 23.6k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design,tasks}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -53,18 +53,16 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 25.3k; with every on-demand file: 29.5k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 19.4k; with every on-demand file: 23.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 2 skills, 0 unresolved, 29.5k chars
+graph: 1 entries, 6 nodes, 1 conditional, 2 skills, 0 unresolved, 23.7k chars
 sai/commands/design/worker.md  (5.9k)
-  sai/commands/plan/worker-common.md  (4.6k)
+  sai/commands/plan/worker-common.md  (4.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
     ? sai/commands/plan/validation.md  (4.2k)
   sai/commands/design/steps/common.md  (3.8k)
     sai/policies/glossary-format.md  (2.4k)
@@ -75,29 +73,25 @@ sai/commands/design/worker.md  (5.9k)
 flowchart LR
     N0["commands/design/worker.md (5.9k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (4.6k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (4.5k)<br/>plan worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N7["commands/design/steps/common.md (3.8k)<br/>design step rules"]
-        N8["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
-        N9["🔗 budget skill"]
+        N5["commands/design/steps/common.md (3.8k)<br/>design step rules"]
+        N6["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
+        N7["🔗 budget skill"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
+        N4["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
-    N1 --> N4
-    N4 --> N5
-    N1 -.->|"prepare or accept Plan proof"| N6
-    N0 --> N7
-    N7 --> N8
-    N7 --> N9
+    N1 -.->|"prepare or accept Plan proof"| N4
+    N0 --> N5
+    N5 --> N6
+    N5 --> N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6 lazy
+    class N4 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -23,7 +23,7 @@ A one-shot helper's task message SHALL carry no warming switch. The budget execu
 
 ### Requirement: Helper skills limit the warming switch to a disposing dispatcher
 
-The `budget-explorer` and `budget-subagent` skills of both harnesses (`skills/claude/` and `skills/opencode/`) SHALL state, in § Warming and dispose, that the warming switch is added only by a dispatcher that disposes the helper (a coordinator or the `/sai-explore` main session), and SHALL point to `sai/policies/cache-warming.md` § The switch as the single source of that rule instead of restating it. The `budget-explorer` skills SHALL state that the disposing dispatcher disposes the explorer at the route start or end, on abandon or stop, and at run close. A content test SHALL check the four skills.
+The `budget-explorer` and `budget-subagent` skills of both harnesses (`skills/claude/` and `skills/opencode/`) SHALL state, in § Warming and dispose, that the warming switch is added only by a dispatcher that disposes the helper (a coordinator or the `/sai-explore` main session), and SHALL point to `sai/policies/cache-warming.md` § The switch as the single source of that rule instead of restating it: a disposing dispatcher reads that section in path mode, and a worker that dispatches the helper reads nothing of that policy. The `budget-explorer` skills SHALL state that the disposing dispatcher disposes the explorer at the route start or end, on abandon or stop, and at run close. A content test SHALL check the four skills.
 
 #### Scenario: Worker loads the explorer skill
 - **WHEN** a spec or design worker loads the `budget-explorer` skill and dispatches an explorer

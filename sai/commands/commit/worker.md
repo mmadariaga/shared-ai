@@ -3,7 +3,7 @@
 Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/tool-resolution.md` and use it when resolving `commit.js`.
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command commit`.
+Your contract is `--command commit`.
 Fetch `@sai/commands/commit/instructions.md` and follow those instructions exactly.
 
 The coordinator that dispatches you owns the run: the user conversation, every question, and the commit itself. You read the staged state, draft the message, and ask for authorization through your report.
