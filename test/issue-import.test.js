@@ -454,3 +454,70 @@ test('plan refuses symbols that git cannot check', async () => {
   assert.equal(result.reason, 'unchecked-references');
   assert.match(result.message, /^Cannot start \/sai-plan: 1 symbols could not be checked/);
 });
+
+// The READY_BODY written as HTML, the form a tracker stores for a rich-text description.
+const HTML_BODY = [
+  '<h2>Problem</h2>', '<p>The greeting is easy to miss.</p>',
+  '<h2>Goal</h2>', '<p>Show the greeting in a banner.</p>',
+  '<h2>Scope</h2>', '<ul><li>The banner shows the greeting text.</li></ul>',
+  '<h2>Non-goals</h2>', '<p>None.</p>',
+  '<h2>Edge cases</h2>', '<ul><li>E1: An empty greeting shows no banner.</li></ul>',
+  '<h2>Open questions</h2>', '<p>None.</p>',
+  '<h2>Maturity</h2>', '<p>Ready to propose</p>',
+  '<h2>Change</h2>', '<ul><li>Change name: greeting-banner</li><li>Depends on: None</li></ul>',
+].join('\n');
+
+test('explore reads an HTML description with a title as Markdown: Maturity and sections are recognized', async () => {
+  const { io } = harness(withBody(HTML_BODY));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.equal(result.reading.maturity, 'Ready to propose');
+  assert.equal(result.reading.ready_to_propose_form, true);
+  assert.equal(result.reading.sections['review-edge-cases'].status, 'present');
+  assert.match(fs.readFileSync(result.intake_file, 'utf8'), /^# Show the greeting in a banner\n+## Problem\n/);
+});
+
+test('plan accepts an HTML description with a title and composes it into a verified document', async () => {
+  const { io, dir } = harness(withBody(HTML_BODY));
+  const result = await issueImport.plan({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'composed', result.message);
+  assert.equal(result.change_name, 'greeting-banner');
+  assert.match(fs.readFileSync(path.join(dir, 'document.md'), 'utf8'), /^# Show the greeting in a banner\n/m);
+});
+
+test('a Markdown description is used byte for byte, with its HTML comment kept', async () => {
+  const body = `${READY_BODY}<!-- backlog-id-counters: E=1 I=1 Q=0 -->\n`;
+  const { io } = harness(withBody(body));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(fs.readFileSync(result.intake_file, 'utf8'), `# Show the greeting in a banner\n\n${body}`);
+});
+
+test('an h2 inside a code span or a fenced code block does not make a Markdown description HTML', async () => {
+  const body = 'Write the tag `<h2>Problem</h2>` in the page.\n\n```html\n<h2>Problem</h2>\n<p>Literal.</p>\n```\n';
+  const { io } = harness(withBody(body));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(fs.readFileSync(result.intake_file, 'utf8'), `# Show the greeting in a banner\n\n${body}`);
+});
+
+test('an empty description produces the title alone', async () => {
+  const { io } = harness(withBody(''));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  assert.equal(result.status, 'imported');
+  assert.equal(fs.readFileSync(result.intake_file, 'utf8'), '# Show the greeting in a banner\n\n');
+});
+
+test('every source file holds the converted description and its comments unchanged', async () => {
+  const comment = { id: 'c1', url: `${ISSUE}#issuecomment-1`, author: { login: 'alice' }, body: 'A comment.' };
+  const { io } = harness(withBody(HTML_BODY, { comments: [comment] }));
+  const result = await issueImport.explore({ reference: ISSUE }, registry, io);
+  const text = fs.readFileSync(result.sources[0].files[0], 'utf8');
+  assert.match(text, /^# Show the greeting in a banner\n+## Problem\n+The greeting is easy to miss\./);
+  assert.match(text, /\[Comment 1 by alice \(https:\/\/github\.com\/owner\/repo\/issues\/123#issuecomment-1\)\]\n\nA comment\./);
+});
+
+test('readIssue on HTML without a title keeps its current result', () => {
+  const changeDocument = require('../sai/tools/change-document');
+  const reading = changeDocument.readIssue(HTML_BODY);
+  assert.equal(reading.maturity, 'Ready to propose');
+  assert.equal(reading.ready_to_propose_form, true);
+});
