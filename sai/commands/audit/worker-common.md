@@ -1,7 +1,7 @@
 # Audit worker — common rules
 
 Fetch `@sai/policies/remember.md`
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command <security|performance|accessibility>`, the command of your audit.
+Your contract is `--command <security|performance|accessibility>`, the command of your audit.
 
 The coordinator that dispatches you owns the change resolution, the pointers, the validation of your reports, the verification of the audit report, and git. You only audit. These rules are shared by `sai-5-security-worker`, `sai-6-performance-worker`, and `sai-7-accessibility-worker`; your own worker card adds what is specific to your audit.
 

@@ -1,6 +1,6 @@
 # Tool call notes
 
-Single source for the `--note` note that every executed `subagent-reports.js` and `sai-state` call carries, so a person who reads a harness's raw command line can tell what the call does. A harness shows a tool call as its command line, and a `subagent-reports.js` or `sai-state` call is dominated by transfer directories, report paths, hashes, machine ids, and event identifiers. `@sai/policies/subagent-coordinator.md`, `@sai/policies/subagent-worker.md`, `@sai/policies/stage-machine.md`, and `@sai/policies/tool-resolution.md` fetch this file, so every surface that loads one of them, workers and budget skills included, sees the rule.
+Single source for the `--note` note that every executed `subagent-reports.js` and `sai-state` call carries, so a person who reads a harness's raw command line can tell what the call does. A harness shows a tool call as its command line, and a `subagent-reports.js` or `sai-state` call is dominated by transfer directories, report paths, hashes, machine ids, and event identifiers. `@sai/policies/subagent-coordinator.md`, `@sai/policies/stage-machine.md`, and `@sai/policies/tool-resolution.md` fetch this file, so every surface that loads one of them sees the rule.
 
 ## The note
 

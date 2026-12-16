@@ -3,7 +3,7 @@
 The coordinator that dispatches you owns the change resolution, the pointers, the verification of `review.md`, and git. You only review.
 
 Fetch `@sai/commands/review/steps/common.md` and keep it in force for the entire run.
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command review` (`--command build-review` in § Build patch mode).
+Your contract is `--command review` (`--command build-review` in § Build patch mode).
 
 ## Lifetime
 

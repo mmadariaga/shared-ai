@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 20.2k; with every on-demand file: 20.2k. |
+| Size | Always loaded: 14.3k; with every on-demand file: 14.3k. |
 | Card | `sai/commands/security/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/security/steps/common.md` |
 | Step files | `sai/commands/security/steps/*.md` (pointers from `security-steps@1`) |
 | Report template | `sai/commands/security/security-report.template.md` |
@@ -62,18 +62,16 @@ counts: {critical, high, medium, low}   # all zero for Not Applicable
 
 ## Load tree
 
-Root: `sai/commands/security/worker.md`, installed as `sai/commands/security/worker.md`. Always loaded: 20.2k; with every on-demand file: 20.2k.
+Root: `sai/commands/security/worker.md`, installed as `sai/commands/security/worker.md`. Always loaded: 14.3k; with every on-demand file: 14.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 20.2k chars
+graph: 1 entries, 5 nodes, 0 conditional, 2 skills, 0 unresolved, 14.4k chars
 sai/commands/security/worker.md  (1.4k)
-  sai/commands/audit/worker-common.md  (4.9k)
+  sai/commands/audit/worker-common.md  (4.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
   sai/commands/security/steps/common.md  (4.8k)
     [skill] budget-ro
     sai/commands/security/options.md  (0.5k)
@@ -83,23 +81,19 @@ sai/commands/security/worker.md  (1.4k)
 flowchart LR
     N0["commands/security/worker.md (1.4k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/audit/worker-common.md (4.9k)<br/>audit worker rules"]
+        N1["commands/audit/worker-common.md (4.8k)<br/>audit worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N6["commands/security/steps/common.md (4.8k)<br/>security step rules"]
-        N7["🔗 budget-ro skill"]
-        N8["commands/security/options.md (0.5k)<br/>security options"]
+        N4["commands/security/steps/common.md (4.8k)<br/>security step rules"]
+        N5["🔗 budget-ro skill"]
+        N6["commands/security/options.md (0.5k)<br/>security options"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
-    N1 --> N4
+    N0 --> N4
     N4 --> N5
-    N0 --> N6
-    N6 --> N7
-    N6 --> N8
+    N4 --> N6
 ```
 
 > **Links:** [budget](../skills/budget.md) ·

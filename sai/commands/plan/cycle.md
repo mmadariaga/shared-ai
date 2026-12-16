@@ -3,7 +3,7 @@
 Run Spec and Design within one `/sai-plan` run so both segments share their records and the plan coordinator retains ownership. A segment is done when its checks pass and it emits `segment-done`.
 
 Fetch `@sai/policies/obstacle-escalation.md`
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, and § The switch; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
 
 The producer validates its work. You verify its evidence and own transitions, answers and Git. The hand-off uses the artifacts, accepted report data and verified research references.
 
@@ -23,7 +23,7 @@ When the segment needs a worker, create it once with the binding the segment car
 
 **Pointers.** Drive the segment's step machine per `stage-machine-steps.md`, but after each accepted report whose `step_ids` is not empty emit its ids from the accepted payload with `emit <id> <machine> --add step_ids=<id>` (one `--add` per id) instead of the progress emit, because `subagent-reports.js receive` already validated the report.
 
-**Reports.** Run each worker per `subagent-coordinator.md`, with `--command spec`, `design`, or `implement` (the plan RED) and the roles `spec`, `design`, and `plan RED`, and emit `record` (`report`) for each accepted report. The spec worker uses the directory `plan-open` returned. Every other worker, a replacement included, gets its own, opened with `node <transfer-path> open --note "open the <role> report directory" --harness <claude|opencode> --like <the first report directory>` and recorded with `emit <id> plan-run@1 --set kind=record --set ref=report-dir --set-path path="<dir>"`. `completed` closes the message's work, `failed` and `cancelled` are obstacles, and `needs_input` is a question.
+**Reports.** Run each worker per `subagent-coordinator.md`, with `--command spec`, `design`, or `implement` (the plan RED) and the roles `spec`, `design`, and `plan RED`, and emit `record` (`report`) for each accepted report. The spec worker uses the directory `plan-open` returned, routed by the `route` call of `subagent-coordinator.md` § Directory and expected file. Every other worker, a replacement included, gets its own, opened with `node <transfer-path> open --note "open the <role> report directory" --harness <claude|opencode> --agent <worker name> --cwd <project-root> --like <the first report directory>` and recorded with `emit <id> plan-run@1 --set kind=record --set ref=report-dir --set-path path="<dir>"`. `completed` closes the message's work, `failed` and `cancelled` are obstacles, and `needs_input` is a question.
 
 **Questions.** A report with `status: needs_input` carries a question the worker could not settle. You answer it, because the run has no human in the loop:
 

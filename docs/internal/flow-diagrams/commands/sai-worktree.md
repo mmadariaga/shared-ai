@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 17.6k; with every on-demand file: 36.4k. |
+| Size | Always loaded: 17.6k; with every on-demand file: 36.3k. |
 | Wrappers | `commands/claude/sai-worktree.md`, `commands/opencode/sai-worktree.md` |
 | Card | `sai/commands/worktree/body.md` → `instructions.md` (only this command loads them) |
 | Tool | `sai/tools/worktree.js` (`inventory`, `create`, `index`, `remove`, `delete-branch`) |
@@ -68,12 +68,12 @@ prune` and the best-effort CodeGraph index of a new worktree.
 
 ## Load tree
 
-Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.6k; with every on-demand file: 36.4k.
+Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 17.6k; with every on-demand file: 36.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 4 conditional, 3 skills, 0 unresolved, 36.4k chars
+graph: 1 entries, 10 nodes, 4 conditional, 3 skills, 0 unresolved, 36.3k chars
 commands/sai-worktree.md  (0.5k)
   [skill] fetch
   sai/commands/worktree/body.md  (0.9k)
@@ -85,7 +85,7 @@ commands/sai-worktree.md  (0.5k)
       [skill] token-efficient-languages
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-resolution.md  (7.8k)
-      ? sai/policies/tool-call-notes.md  (2.8k)
+      ? sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
 ```
 
@@ -105,7 +105,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N10["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N11["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1

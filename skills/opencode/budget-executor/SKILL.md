@@ -23,8 +23,6 @@ A report without a final result for a requested command (`pending`, `running`, o
 
 ## Report delivery
 
-Every message opens with two lines, `--report-dir <dir>` and `--report-file <name>`: the agent saves its result into that file and ends its turn with a closing line, and you read the file directly. The directory, the missing-file retry, and the close follow `@sai/policies/subagent-coordinator.md` § Budget helpers.
-
 Before dispatching, continuing, or disposing this agent, resolve `sai/policies/subagent-coordinator.md` with the fetch tool in path mode and read § Budget helpers, § Continue, and § Dispose, unless that policy is already in context.
 
 ## Dispatch mode
@@ -36,8 +34,6 @@ Dispatch in the background only from a main agent, routed SAI coordinator, or ro
 The model for `budget-executor` subagents is controlled by the `model` frontmatter of the budget-executor agent file (`~/.config/opencode/agents/budget-executor.md`), seeded by the installer under the `tunable-seed` lifecycle. This file contains no hardcoded model identifier.
 
 ## Warming and dispose
-
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` when the policy is not already in context.
 
 The executor never arms, so it is never sent the warming switch. The coordinator still disposes it after its report, as `@sai/policies/subagent-coordinator.md` § Dispose says.
 

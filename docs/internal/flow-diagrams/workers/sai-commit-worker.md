@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 35.5k; with every on-demand file: 37.3k. |
+| Size | Always loaded: 32.3k; with every on-demand file: 34.1k. |
 | Card | `sai/commands/commit/worker.md` → `sai/commands/commit/instructions.md` |
 | Binding | `sai/orchestration/workers/bindings/commit-worker.md` |
 | Dispatched by | [`/sai-commit`](../commands/sai-commit.md) (Start step 3) |
@@ -18,7 +18,7 @@ repository file, and never commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 17.5k; with every on-demand file: 17.5k.
+**Prompts:** Always loaded: 17.4k; with every on-demand file: 17.4k.
 
 ```mermaid
 flowchart TD
@@ -36,7 +36,7 @@ flowchart TD
         S6 -->|no| DECL["completed: message ready to copy, nothing committed"]
     end
     STOP & DONE & DECL --> PUT
-    subgraph WK["commit/worker.md (2.2k)"]
+    subgraph WK["commit/worker.md (2.1k)"]
         PUT>"§ Result<br/>subagent-reports.js put --exclusive --command commit<br/>(validates first) into the named file → closing line"]
     end
 ```
@@ -53,17 +53,16 @@ commit gate cites Step 1's sensitive-file heuristic. **§ Git:** read-only git,
 
 ## Load tree
 
-Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 35.5k; with every on-demand file: 37.3k.
+Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 32.3k; with every on-demand file: 34.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 1 conditional, 0 skills, 0 unresolved, 37.3k chars
-sai/commands/commit/worker.md  (2.2k)
+graph: 1 entries, 7 nodes, 1 conditional, 0 skills, 0 unresolved, 34.1k chars
+sai/commands/commit/worker.md  (2.1k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/tool-call-notes.md  (2.8k)
-  sai/policies/subagent-worker.md  (3.0k)
+    sai/policies/tool-call-notes.md  (2.7k)
   sai/commands/commit/instructions.md  (5.1k)
     sai/policies/commit-rules.md  (10.2k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -71,27 +70,25 @@ sai/commands/commit/worker.md  (2.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/commit/worker.md (2.2k)"]
+    N0["commands/commit/worker.md (2.1k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N3["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N4["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N5["commands/commit/instructions.md (5.1k)<br/>commit message steps"]
-        N6["policies/commit-rules.md (10.2k)<br/>commit message rules"]
+        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N4["commands/commit/instructions.md (5.1k)<br/>commit message steps"]
+        N5["policies/commit-rules.md (10.2k)<br/>commit message rules"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N7["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N6["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
     N0 --> N4
-    N0 --> N5
-    N5 --> N6
-    N0 -.->|"before an improvised hand-back"| N7
+    N4 --> N5
+    N0 -.->|"before an improvised hand-back"| N6
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N7 lazy
+    class N6 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 48.1k; with every on-demand file: 65.3k. |
+| Size | Always loaded: 48.4k; with every on-demand file: 64.2k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -16,7 +16,7 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 14.0k; with every on-demand file: 14.0k.
+**Prompts:** Always loaded: 13.9k; with every on-demand file: 13.9k.
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
     S6 --> ANS[["🔗 plan/coordinator.md (6.8k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
     subgraph SG["spec/coordinator.md (5.3k) › § The segment"]
-        SEG["🔗 Binding spec-worker.md (1.8k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
+        SEG["🔗 Binding spec-worker.md (1.7k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
         CYC --> MC>"¶ Mechanical checks<br/>verify Spec proof"]
         MC --> DSA["¶ Decision-summary assumptions → assumptions.md"]
     end
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 48.1k; with every on-demand file: 65.3k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 48.4k; with every on-demand file: 64.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 12 nodes, 4 conditional, 3 skills, 0 unresolved, 65.3k chars
+graph: 1 entries, 12 nodes, 4 conditional, 3 skills, 0 unresolved, 64.2k chars
 sai/commands/spec/coordinator.md  (5.3k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -69,11 +69,11 @@ sai/commands/spec/coordinator.md  (5.3k)
   [skill] budget
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-      sai/policies/tool-call-notes.md  (2.8k)
+      sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/issue-format.md  (17.9k)
-  sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
-    sai/policies/subagent-coordinator.md  (8.0k)
-    ? sai/policies/opencode-dispatch.md  (6.5k)
+  sai/orchestration/workers/bindings/spec-worker.md  (1.7k)
+    sai/policies/subagent-coordinator.md  (8.5k)
+    ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/policies/tool-results.md  (3.0k)
   ? sai/policies/block-hygiene-judgment.md  (3.4k)
     ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -89,13 +89,13 @@ flowchart LR
         N4["🔗 budget skill"]
         N5["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N7["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/issue-format.md (17.9k)<br/>change document format"]
-        N9["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N10["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N9["🔗 orchestration/workers/bindings/spec-worker.md (1.7k)<br/>binding: creates sai-1-spec-proposal-worker"]
+        N10["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N11["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N12["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N13["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N14["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]

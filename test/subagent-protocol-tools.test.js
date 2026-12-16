@@ -149,6 +149,93 @@ test('watch ends closed when the directory is disposed', async () => {
   assert.equal(result.ended, 'closed');
 });
 
+test('P.31 a watch still running at a dispose point ends closed once dispose.js renames the directory', async () => {
+  const dir = transferDir();
+  let polls = 0;
+  const result = await reports.watch(dir, {
+    windowMs: 60_000,
+    pollMs: 1,
+    sleep: async () => {
+      polls += 1;
+      if (polls === 1) assert.equal(disposeTool.retireDirectory(dir).status, 'renamed');
+    },
+  });
+  assert.deepEqual(result, { ended: 'closed' });
+  assert.ok(fs.existsSync(`${dir}.retired`));
+});
+
+test('P.32 a cross-route message file and its session sidecar are reserved: put refuses them, and they are no worker activity', () => {
+  const dir = transferDir();
+  for (const name of ['message-1.txt', 'message-1.txt.session', 'message-104512-2.txt']) {
+    assert.throws(() => reports.put(dir, name, Buffer.from('x'), { exclusive: true }), /coordinator message file/, name);
+  }
+  const old = new Date(Date.now() - 60_000);
+  fs.writeFileSync(path.join(dir, 'design-1.json'), '{}');
+  fs.utimesSync(path.join(dir, 'design-1.json'), old, old);
+  fs.writeFileSync(path.join(dir, 'message-2.txt'), 'next task');
+  fs.writeFileSync(path.join(dir, 'message-2.txt.session'), 'ses_x\n');
+  const answer = reports.status(dir, { role: 'design' });
+  assert.equal(answer.last_activity.path, path.join(dir, 'design-1.json'), 'the message write is not the worker\'s activity');
+  assert.equal(reports.status(dir, { since: Date.now() - 1000 }).active, false);
+});
+
+test('P.27 open --agent answers the route of the calling harness beside the directory, from the dispatch modules', () => {
+  const asked = [];
+  const queries = {
+    claude: options => { asked.push(['opencode-dispatch', options.agent, options.cwd]); return { route: 'opencode', cause: 'harness-opencode', agent: options.agent }; },
+    opencode: options => { asked.push(['claude-dispatch', options.agent, options.cwd]); return { route: 'opencode', cause: 'claude-missing', agent: options.agent, notice: 'Agent w is set to run through Claude Code, but …' }; },
+  };
+  const parent = transferDir();
+  const helper = reports.openFor('claude', { parent, agent: 'budget-explorer', cwd: '/project' }, { queries });
+  assert.equal(path.dirname(helper.dir), parent, 'the --parent form still nests the helper directory');
+  assert.deepEqual([helper.route, helper.cause, helper.notice], ['opencode', 'harness-opencode', undefined]);
+  const routed = reports.routeFor('opencode', 'w', '/project', { queries });
+  assert.deepEqual(routed, { route: 'opencode', cause: 'claude-missing', notice: 'Agent w is set to run through Claude Code, but …' });
+  assert.deepEqual(asked, [['opencode-dispatch', 'budget-explorer', '/project'], ['claude-dispatch', 'w', '/project']]);
+  // The real queries are the dispatch modules' own route functions, imported and never copied.
+  const source = fs.readFileSync(path.join(ROOT, 'sai/tools/subagent-reports.js'), 'utf8');
+  assert.match(source, /claude: options => require\('\.\/opencode-dispatch'\)\.route\(options\)/);
+  assert.match(source, /opencode: options => require\('\.\/claude-dispatch'\)\.route\(options\)/);
+  // --agent needs the caller's harness, also with --parent, and a refused query creates nothing.
+  const before = fs.readdirSync(parent).length;
+  assert.throws(() => reports.openFor(undefined, { parent, agent: 'budget-explorer' }, { queries }), /requires --harness/);
+  assert.throws(() => reports.openFor('claude', { parent, agent: '../x' }, { queries }), /name of the agent/);
+  assert.equal(fs.readdirSync(parent).length, before);
+  assert.equal(reports.openFor(undefined, { parent }).route, undefined, 'without --agent, open answers as before');
+});
+
+test('P.27 the open --agent help examples run through the tool on both harness routes', () => {
+  const project = scratch();
+  const parent = transferDir();
+  const run = args => spawnSync(process.execPath, ['sai/tools/subagent-reports.js', ...args], { cwd: ROOT, encoding: 'utf8' });
+  const help = JSON.parse(run(['open', '--help']).stdout);
+  const examples = help.examples.filter(example => example.includes('--agent'));
+  assert.equal(examples.length, 2);
+  const opened = [];
+  try {
+    for (const example of examples) {
+      const argv = example.replace(/^node sai\/tools\/subagent-reports\.js /, '').match(/"[^"]*"|\S+/g).map(token => token.replace(/^"|"$/g, ''))
+        .map(token => (token === '/path/to/project' ? project : token === '/path/to/sai-transfer-AbC123' ? parent : token));
+      const result = run(argv);
+      assert.equal(result.status, 0, result.stdout);
+      const answer = JSON.parse(result.stdout);
+      opened.push(answer.dir);
+      // An agent file absent from the project and the harness root answers the native route with no probe.
+      assert.ok(['claude', 'opencode'].includes(answer.route), result.stdout);
+      assert.equal(typeof answer.cause, 'string');
+    }
+    for (const harness of ['claude', 'opencode']) {
+      const result = run(['open', '--note', 'open the helper directory', '--parent', parent, '--harness', harness, '--agent', 'sai-test-ghost-agent', '--cwd', project]);
+      assert.equal(result.status, 0, result.stdout);
+      const answer = JSON.parse(result.stdout);
+      opened.push(answer.dir);
+      assert.deepEqual([answer.route, answer.cause], [harness, 'agent-file-missing']);
+    }
+  } finally {
+    for (const dir of opened) if (dir && !dir.startsWith(parent)) reports.close(dir);
+  }
+});
+
 test('close removes the directory and the .retired copy a dispose left', () => {
   const dir = transferDir();
   fs.renameSync(dir, `${dir}.retired`);

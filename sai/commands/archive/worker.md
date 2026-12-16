@@ -1,7 +1,7 @@
 # Archive Worker
 
 Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command archive`. This worker dispatches no subagents.
+Your contract is `--command archive`. This worker dispatches no subagents.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/commands/archive/instructions.md` and use it to run the archive plan tool.
 Fetch `@sai/commands/archive/retirement-declaration.md`

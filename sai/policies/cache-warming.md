@@ -14,9 +14,8 @@ A dispatcher that disposes an agent turns its warming on by ending the task mess
 - Workers and `budget-explorer` receive it from a dispatcher that disposes them. A worker never sends it to the helpers it dispatches itself. `budget-subagent` receives it only on a continuation: its one-shot task message is followed by its dispose and carries none (`skills/{claude,opencode}/budget-subagent/SKILL.md` § Warming and dispose). `budget-executor` never does: it never arms.
 - An opencode-routed agent (`@sai/policies/opencode-dispatch.md`) and a Claude-routed worker (`@sai/policies/claude-dispatch.md`) receive no switch.
 - A self-contained worker that declares no warming chain (`sai-expert-worker`) ignores the switch its binding appends.
-- A dispatcher that cannot dispose (a worker that dispatches its own helpers) sends no switch, so its helpers never arm. Only an agent that disposes another one enables its warming.
 - The dispatcher resolves no timings and keeps no state about the agent's warming. The agent's own `begin` reads the setting.
-- A coordinator or main session that dispatches agents reads the dispatcher rules (§ The switch and the **Wake acknowledgement** paragraph of § Arm, wake, and window) whatever its own `begin` returned, because each agent's warming setting is its own. It reads § Arm, wake, and window and § Retire at terminal output only when its `begin` returns a chain, and § Stop your own wait only when it stops a wait it armed.
+- A coordinator or main session that dispatches agents reads the dispatcher rules (§ The switch) whatever its own `begin` returned, because each agent's warming setting is its own; a wake or stop literal it receives is handled by `@sai/policies/subagent-coordinator.md` § Receive. It reads § Arm, wake, and window and § Retire at terminal output only when its `begin` returns a chain, and § Stop your own wait only when it stops a wait it armed.
 
 ## Begin
 
@@ -69,10 +68,6 @@ The main session stops warming when its command finishes. Right before it prints
 - **Harnesses.** Claude Code and opencode run the same call. The call needs no task handle and no shell removal.
 
 Cards and policies point here and never restate the rule.
-
-## Dispose
-
-Ending a worker or helper does not depend on warming: `@sai/policies/subagent-coordinator.md` § Dispose owns the points and the calls. Its `dispose.js` call closes every chain of the disposed agent's session, whether or not a wait of it runs at that moment, so `wait.js` refuses every later wait of that chain; on opencode it also removes the agent's running shells and its descendants', the armed waits included. The main session is never disposed: it retires its chain at its command's terminal output (§ Retire at terminal output), and a new command invocation in the same chat continues the same chain.
 
 ## Stop your own wait
 

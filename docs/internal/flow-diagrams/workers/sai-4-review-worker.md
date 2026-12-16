@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 15.8k; with every on-demand file: 15.8k. |
+| Size | Always loaded: 9.9k; with every on-demand file: 9.9k. |
 | Card | `sai/commands/review/worker.md` → `sai/commands/review/steps/common.md` |
 | Step files | `review/steps/establish-diff-scope.md`, `resolve-review-analysis.md`, `close-review-outcome.md` (pointers from the review step machine; review mode only) |
 | Binding | `sai/orchestration/workers/bindings/review-worker.md` |
@@ -19,14 +19,14 @@ patches defects in the expert's diff and writes no `review.md`. It may dispatch
 
 ## Flow
 
-**Prompts:** Always loaded: 7.2k; with every on-demand file: 7.2k.
+**Prompts:** Always loaded: 7.1k; with every on-demand file: 7.1k.
 
 ```mermaid
 flowchart TD
     M["Creation message<br/>--report-dir · brief"]
     M --> MODE{"brief says mode: patch?"}
     MODE -->|yes| P1
-    subgraph PM["review/worker.md (4.8k) › § Build patch mode"]
+    subgraph PM["review/worker.md (4.7k) › § Build patch mode"]
         P1["1. Read git diff &lt;build_head&gt; -- &lt;paths&gt; + untracked"]
         P1 --> P2["2. Patch defects the diff introduces<br/>smallest change, inside the brief's paths"]
         P2 --> P3["3. Commit nothing"]
@@ -34,7 +34,7 @@ flowchart TD
         P4 -.->|"counters continuation, ≤ 3 rounds"| CN["counters: one argument per retirement<br/>no file changed"]
     end
     MODE -->|no| S0
-    subgraph RV["review/worker.md (4.8k) › § Step message"]
+    subgraph RV["review/worker.md (4.7k) › § Step message"]
         S0["1. review-intake (steps/common.md (2.4k))"] --> S1["Active step: establish-diff-scope"]
         S1 -->|"empty diff"| NC["completed, outcome: no-changes"]
         S1 --> PR1["progress report"]
@@ -76,38 +76,32 @@ recommended_audits: string
 
 ## Load tree
 
-Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 15.8k; with every on-demand file: 15.8k.
+Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 9.9k; with every on-demand file: 9.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 0 conditional, 2 skills, 0 unresolved, 15.7k chars
-sai/commands/review/worker.md  (4.8k)
+graph: 1 entries, 3 nodes, 0 conditional, 2 skills, 0 unresolved, 9.9k chars
+sai/commands/review/worker.md  (4.7k)
   sai/commands/review/steps/common.md  (2.4k)
     [skill] budget-ro
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-  sai/policies/subagent-worker.md  (3.0k)
-    sai/policies/tool-call-notes.md  (2.8k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/review/worker.md (4.8k)"]
+    N0["commands/review/worker.md (4.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/review/steps/common.md (2.4k)<br/>review rules"]
         N2["🔗 budget-ro skill"]
         N3["policies/remember.md (2.8k)<br/>standing session rules"]
         N4["🔗 token-efficient-languages skill"]
-        N5["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N6["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     N0 --> N1
     N1 --> N2
     N1 --> N3
     N3 --> N4
-    N0 --> N5
-    N5 --> N6
 ```
 
 > **Links:** [budget](../skills/budget.md) ·

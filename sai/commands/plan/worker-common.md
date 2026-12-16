@@ -3,7 +3,7 @@
 Write and validate your segment's artifacts. The coordinator owns input, answers, evidence acceptance and Git.
 
 Fetch `@sai/policies/remember.md`
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command <spec|design>`, the command of your segment.
+Your contract is `--command <spec|design>`, the command of your segment.
 
 ## Lifetime
 

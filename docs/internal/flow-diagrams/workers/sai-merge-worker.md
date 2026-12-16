@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.7k; with every on-demand file: 19.7k. |
+| Size | Always loaded: 16.6k; with every on-demand file: 16.6k. |
 | Card | `sai/commands/merge/worker.md` (+ the step file each `Active step` pointer names, under `sai/commands/merge/steps/`) |
 | Binding | `sai/orchestration/workers/bindings/merge-worker.md` |
 | Dispatched by | [`/sai-merge`](../commands/sai-merge.md): conflict stop steps 3–4 and review fix rounds, Final steps 1–3 |
@@ -19,7 +19,7 @@ user nothing and dispatches no subagent.
 
 ## Flow
 
-**Prompts:** Always loaded: 27.1k; with every on-demand file: 28.7k.
+**Prompts:** Always loaded: 27.0k; with every on-demand file: 28.7k.
 
 ```mermaid
 flowchart TD
@@ -68,18 +68,17 @@ in the step's schema is a `failed` report naming it and the path.
 
 ## Load tree
 
-Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 19.7k; with every on-demand file: 19.7k.
+Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 16.6k; with every on-demand file: 16.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 0 conditional, 1 skills, 0 unresolved, 19.6k chars
+graph: 1 entries, 4 nodes, 0 conditional, 1 skills, 0 unresolved, 16.5k chars
 sai/commands/merge/worker.md  (3.3k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/tool-call-notes.md  (2.8k)
-  sai/policies/subagent-worker.md  (3.0k)
+    sai/policies/tool-call-notes.md  (2.7k)
 ```
 
 ```mermaid
@@ -89,14 +88,12 @@ flowchart LR
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N4["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N5["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
+        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     N0 --> N1
     N1 --> N2
     N0 --> N3
     N3 --> N4
-    N0 --> N5
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)

@@ -32,6 +32,11 @@ const IMPLEMENT_OWNER = '.sai-implement-owner';
 const RESERVED = [MARKER, PLAN_OWNER, IMPLEMENT_OWNER];
 /** The file a worker writes `alive` into when its coordinator pings it: never a report. */
 const HEARTBEAT = 'heartbeat';
+/**
+ * A coordinator's message file to a cross-routed worker, `message-<n>.txt`, with the `.session` sidecar its dispatch tool
+ * writes beside it (and that sidecar's temporary name): never a report, and never the worker's activity.
+ */
+const MESSAGE_FILE = /^message-[A-Za-z0-9_-]+\.txt(\.session(\.tmp-\d+)?)?$/;
 /** The suffix `dispose.js` gives a disposed worker's directory. */
 const RETIRED_SUFFIX = '.retired';
 const DEFAULT_WINDOW_MS = 20 * 60 * 1000;
@@ -75,6 +80,36 @@ function lstatOrNull(target, io) {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
     throw error;
   }
+}
+
+const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+/**
+ * The route query of each calling harness, imported from its dispatch module and never copied: a Claude Code caller asks
+ * `opencode-dispatch.js` whether the agent runs through opencode, an opencode caller asks `claude-dispatch.js` whether it
+ * runs through Claude Code. Loaded on use, so a plain `open` loads neither.
+ */
+const ROUTE_QUERIES = {
+  claude: options => require('./opencode-dispatch').route(options),
+  opencode: options => require('./claude-dispatch').route(options),
+};
+
+/** The route of `agent` for a caller on `harness`: `{ route, cause, notice? }`. */
+function routeFor(harness, agent, cwd, { queries = ROUTE_QUERIES } = {}) {
+  if (!Object.hasOwn(queries, harness ?? '')) throw new UsageError('open --agent requires --harness <claude|opencode>: the caller\'s harness selects the route query');
+  if (typeof agent !== 'string' || !AGENT.test(agent)) throw new UsageError('open --agent must be the name of the agent');
+  const { route, cause, notice } = queries[harness]({ agent, cwd });
+  return notice === undefined ? { route, cause } : { route, cause, notice };
+}
+
+/**
+ * Open the directory of one agent's creation and, with `agent`, answer its route in the same call: the route is asked
+ * before the directory is created, so a refused query leaves nothing behind.
+ */
+function openFor(harness, options = {}, { queries } = {}) {
+  const { agent, cwd = process.cwd(), ...rest } = options;
+  if (agent === undefined) return open(harness, rest);
+  const routed = routeFor(harness, agent, cwd, { queries });
+  return { ...open(harness, rest), ...routed };
 }
 
 /**
@@ -169,6 +204,7 @@ function relativeSegments(value) {
   if (RESERVED.includes(segments[0])) throw new UsageError(`put --path must not use the reserved name ${segments[0]}`);
   const name = segments[segments.length - 1];
   if (name === HEARTBEAT || name.includes('.draft.')) throw new UsageError(`put --path must not name a heartbeat or a draft: ${name}`);
+  if (MESSAGE_FILE.test(name)) throw new UsageError(`put --path must not name a coordinator message file: ${name}`);
   return segments;
 }
 
@@ -381,7 +417,8 @@ const defaultSleep = milliseconds => new Promise(resolve => setTimeout(resolve, 
 
 /**
  * The newest modification time (ms) of any file or directory below `root`, nested helper directories included, with
- * its path; the reserved files of the top directory are skipped. A path that disappears mid-walk is skipped.
+ * its path; the reserved files of the top directory and the coordinator's message files are skipped. A path that
+ * disappears mid-walk is skipped.
  */
 function latestActivity(root, io) {
   let newest = 0;
@@ -399,7 +436,7 @@ function latestActivity(root, io) {
       throw error;
     }
     for (const name of entries) {
-      if (RESERVED.includes(name)) continue;
+      if (RESERVED.includes(name) || MESSAGE_FILE.test(name)) continue;
       walk(path.join(current, name), false);
     }
   };
@@ -523,14 +560,23 @@ const REPORT_EXAMPLE = JSON.stringify({ status: 'completed', summary: 'The greet
 const USAGE = {
   subcommands: {
     open: {
-      usage: [`${TR} open [--note <text>] --harness <claude|opencode> [--plan-run-dir <dir>] [--like <dir>]`, `${TR} open [--note <text>] --parent <dir>`],
+      usage: [
+        `${TR} open [--note <text>] --harness <claude|opencode> [--agent <name> [--cwd <project-root>]] [--plan-run-dir <dir>] [--like <dir>]`,
+        `${TR} open [--note <text>] --parent <dir> [--harness <claude|opencode> --agent <name> [--cwd <project-root>]]`,
+      ],
       notes: [
         'Creates one private report directory (mode 0700) and prints its absolute path as dir. A coordinator opens one per worker, and one per replacement.',
-        'With --parent, the directory is created inside an existing report directory: a worker\'s helper directory, whose files count as the worker\'s activity for watch.',
+        'With --agent, it also answers the route of that agent\'s creation, asked before the directory is created: route (claude or opencode), cause, and notice when the agent was set to run on the other harness but cannot. --harness is the caller\'s harness: claude asks opencode-dispatch.js route, opencode asks claude-dispatch.js route. --cwd is the project root whose agent files they read (default: the working directory).',
+        'With --parent, the directory is created inside an existing report directory: a worker\'s helper directory, whose files count as the worker\'s activity for watch. --parent takes --agent only with --harness, the dispatcher\'s own harness, which then selects the route query and nothing else.',
         'With --plan-run-dir, bind the new directory to the named private Plan run for later cleanup. With --like, copy the run owner records of an existing report directory of the same run (Plan, Implement), so the run\'s own open and close recognize the new one.',
       ],
-      examples: [`${TR} open --note "open the worker report directory" --harness claude`, `${TR} open --note "open the replacement report directory" --harness claude --like /path/to/sai-transfer-AbC123`, `${TR} open --note "open the helper directory" --parent /path/to/sai-transfer-AbC123`],
-      flags: { '--harness': HARNESS, '--note': NOTE, '--plan-run-dir': ONCE, '--parent': ONCE, '--like': ONCE },
+      examples: [
+        `${TR} open --note "open the green report directory" --harness claude --agent sai-3-green-worker --cwd /path/to/project`,
+        `${TR} open --note "open the worker report directory" --harness claude`,
+        `${TR} open --note "open the replacement report directory" --harness claude --like /path/to/sai-transfer-AbC123`,
+        `${TR} open --note "open the helper directory" --parent /path/to/sai-transfer-AbC123 --harness claude --agent budget-explorer --cwd /path/to/project`,
+      ],
+      flags: { '--harness': HARNESS, '--note': NOTE, '--agent': ONCE, '--cwd': ONCE, '--plan-run-dir': ONCE, '--parent': ONCE, '--like': ONCE },
     },
     put: {
       usage: [`${TR} put [--note <text>] --dir <dir> --path <relative> [--exclusive] [--command <name>] [--input-file <path>]`],
@@ -539,7 +585,7 @@ const USAGE = {
         'A missing directory answers state "gone", exit 1, nothing written: the worker was disposed.',
         'With --command (a command of worker-report-validator.js), the draft is validated before it is written, its kind read from its content: event makes a progress report, status that command\'s terminal report.',
         'An invalid draft answers outcome "report-invalid" with the validator errors, exit 1, nothing written: correct the draft and run put again with the same --path.',
-        'Without --command (a budget agent\'s result), the bytes are written as given. The names heartbeat and *.draft.* are reserved.',
+        'Without --command (a budget agent\'s result), the bytes are written as given. The names heartbeat, *.draft.*, and message-<n>.txt (with its .session sidecar) are reserved.',
       ],
       examples: [
         `${TR} put --note "save the worker report" --dir /path/to/report-dir --path implement-1.json --exclusive --command implement --input-file report.draft.json`,
@@ -566,7 +612,7 @@ const USAGE = {
       usage: [`${TR} watch [--note <text>] --dir <dir> [--grace] [--window <duration>] [--poll <duration>]`],
       notes: [
         'Polls the worker\'s directory (nested helper directories included) every --poll (default 5s) and prints one JSON object when it ends. A duration is a whole number followed by ms, s, m, or h.',
-        'Default: any file created or changed under the directory restarts the window (default 20m); ends with ended "timeout" (and quiet_for_ms) only after a whole window with no activity.',
+        'Default: any file created or changed under the directory, a coordinator message file and its .session sidecar excepted, restarts the window (default 20m); ends with ended "timeout" (and quiet_for_ms) only after a whole window with no activity.',
         'With --grace (window default 5m): ends with ended "active" (and the path) at the first activity after its start, else with ended "timeout".',
         'A directory that disappears ends it with ended "closed". A stopped watch prints nothing.',
       ],
@@ -626,7 +672,7 @@ function usageResponse(found) {
     : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples, ...content };
 }
 
-const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--window': 'window', '--poll': 'poll', '--command': 'workerCommand', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir', '--parent': 'parent', '--like': 'like' };
+const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--window': 'window', '--poll': 'poll', '--command': 'workerCommand', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir', '--parent': 'parent', '--like': 'like', '--agent': 'agent' };
 const SWITCHES = { '--exclusive': 'exclusive', '--grace': 'grace' };
 
 function parseArgs(argv) {
@@ -672,7 +718,7 @@ function readStdin() {
 function execute(opts) {
   switch (opts.command) {
     case 'open':
-      return open(opts.harness, { planRunDir: opts.planRunDir, parent: opts.parent, like: opts.like });
+      return openFor(opts.harness, { planRunDir: opts.planRunDir, parent: opts.parent, like: opts.like, agent: opts.agent, cwd: opts.cwd });
     case 'put':
       require_(opts, ['dir', 'path']);
       assertNotGone(opts.dir, fs);
@@ -752,6 +798,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, HEARTBEAT, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, put, verify, readReport, hash, resolveReferencePath, receive, status, live, watch, parseDuration, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, status, live, watch, parseDuration, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

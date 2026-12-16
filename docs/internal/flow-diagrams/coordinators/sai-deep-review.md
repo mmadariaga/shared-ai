@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 143.0k; with every on-demand file: 262.9k. |
+| Size | Always loaded: 143.0k; with every on-demand file: 261.3k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage (no review stage), § Final verification and final commit |
@@ -25,7 +25,7 @@ from the reports and temporary commits it already has (§ Re-entry).
 ```mermaid
 flowchart TD
     subgraph SEG["coordinator.md (36.6k) › § Segments"]
-        G1[["🔗 1. Review segment<br/>review/coordinator.md (10.1k): review.md"]]
+        G1[["🔗 1. Review segment<br/>review/coordinator.md (10.0k): review.md"]]
         G1 -->|"outcome: no-changes"| CLOSE
         G1 --> G2[["🔗 2. Triage (section 2)"]]
         G2 --> G3[["🔗 3. Audits, in parallel (section 2)"]]
@@ -129,7 +129,7 @@ to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 69.7k; with every on-demand file: 116.7k.
+**Prompts:** Always loaded: 69.6k; with every on-demand file: 116.6k.
 
 ```mermaid
 flowchart TD
@@ -147,7 +147,7 @@ flowchart TD
     SK & XD --> D1
     subgraph DF["coordinator.md (36.6k) › § Decision records and final commit"]
         D1["1. Decision records<br/>decision-record-creation.md (5.0k), left uncommitted"]
-        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (15.7k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (15.6k) § Final verification and final commit<br/>full suite only if production changed (E9)"]
         D2 --> D3[("3. emit build_reset")]
     end
     REJECT["Startable check refused"] --> D2
@@ -189,33 +189,33 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 143.0k; with every on-demand file: 262.9k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 143.0k; with every on-demand file: 261.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 19 conditional, 4 skills, 0 unresolved, 262.8k chars
+graph: 1 entries, 36 nodes, 19 conditional, 4 skills, 0 unresolved, 261.2k chars
 sai/commands/deep-review/coordinator.md  (36.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
   sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/tool-call-notes.md  (2.8k)
+    sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/finding-state.md  (3.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/policies/subagent-coordinator.md  (8.0k)
+  sai/policies/subagent-coordinator.md  (8.5k)
   sai/policies/expert.md  (10.5k)
-    sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-  sai/commands/review/coordinator.md  (10.1k)
+    sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
+  sai/commands/review/coordinator.md  (10.0k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/commands/review/options.md  (0.8k)
-    sai/orchestration/workers/bindings/review-worker.md  (1.8k)
+    sai/orchestration/workers/bindings/review-worker.md  (1.7k)
   sai/policies/chat-language.md  (3.1k)
   sai/commands/build/expert-checkpoint.md  (12.4k)
   sai/policies/decision-record-creation.md  (5.0k)
-  sai/commands/build/coordinator.md  (15.7k)
+  sai/commands/build/coordinator.md  (15.6k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/policies/question-rounds.md  (2.2k)
     ? sai/policies/question-context.md  (2.0k)
@@ -229,10 +229,10 @@ sai/commands/deep-review/coordinator.md  (36.6k)
       ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/incremental-review.md  (4.4k)
     ? sai/policies/artifact-review-contract.md  (4.8k)
-    ? sai/orchestration/workers/bindings/green-worker.md  (1.8k)
-      ? sai/policies/opencode-dispatch.md  (6.5k)
+    ? sai/orchestration/workers/bindings/green-worker.md  (1.7k)
+      ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/implement/proof.md  (3.3k)
-    ? sai/orchestration/workers/bindings/red-worker.md  (1.8k)
+    ? sai/orchestration/workers/bindings/red-worker.md  (1.7k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (7.9k)
 ```
@@ -246,21 +246,21 @@ flowchart LR
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
         N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N6["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N9["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N10["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N10["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N11["policies/expert.md (10.5k)<br/>expert checkpoint"]
-        N12["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N13["🔗 commands/review/coordinator.md (10.1k)<br/>review segment"]
+        N12["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
+        N13["🔗 commands/review/coordinator.md (10.0k)<br/>review segment"]
         N14["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N15["commands/review/options.md (0.8k)<br/>review scope options"]
-        N16["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
+        N16["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N17["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N18["🔗 commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
         N19["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N20["🔗 commands/build/coordinator.md (15.7k)<br/>build card"]
+        N20["🔗 commands/build/coordinator.md (15.6k)<br/>build card"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N21["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
@@ -276,10 +276,10 @@ flowchart LR
         N31["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N32["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
         N33["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N34["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
-        N35["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N34["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
+        N35["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N36["commands/implement/proof.md (3.3k)<br/>worker test runs with execution proof"]
-        N37["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
+        N37["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
         N38["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N39["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
     end
