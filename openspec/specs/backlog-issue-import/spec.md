@@ -64,7 +64,7 @@ In plan mode the script SHALL refuse a closed issue, a parent issue, a non-issue
 
 ### Requirement: Issue text is delivered complete in its stored format
 
-The script SHALL deliver the issue text in its stored HTML or Markdown format, without conversion, with the title, the description, and every comment with its author. It SHALL NOT summarize, reword, or truncate the text. When the text does not fit one tool response, the result SHALL name the part files in the transfer directory in order, and the model SHALL read every part. An incomplete read, missing credentials, or a missing issue SHALL be refused with the current message and SHALL yield no partial text.
+The script SHALL deliver the issue text with the title, the description, and every comment with its author. A Markdown description SHALL be delivered as stored. An HTML description SHALL be delivered as its Markdown conversion, and every comment SHALL be delivered unchanged. It SHALL NOT summarize, reword, or truncate the text. When the text does not fit one tool response, the result SHALL name the part files in the transfer directory in order, and the model SHALL read every part. An incomplete read, missing credentials, or a missing issue SHALL be refused with the current message and SHALL yield no partial text.
 
 #### Scenario: Issue text exceeds one tool response
 
@@ -75,3 +75,37 @@ The script SHALL deliver the issue text in its stored HTML or Markdown format, w
 
 - **WHEN** the read returns only part of the issue
 - **THEN** the script refuses with the current message and yields no partial text
+
+#### Scenario: HTML description is delivered as Markdown
+
+- **WHEN** the issue description is HTML
+- **THEN** the delivered text holds the title heading followed by the description converted to Markdown, and each comment is unchanged
+
+### Requirement: HTML issue descriptions with a title are read like Markdown
+
+The import SHALL convert an HTML issue description to Markdown before it adds the title heading, so that the heading does not hide the HTML from the detector. A Markdown description SHALL be used as stored, byte for byte, with its HTML comments and line endings; an HTML tag inside a code span or a fenced code block SHALL NOT make a description HTML. An empty description SHALL yield the title heading alone. For an HTML description with a title, `readIssue` SHALL read the Maturity and sections of the converted text, and `ready_to_propose_form` SHALL be true when the Maturity reads `Ready to propose`. `readIssue` on an HTML description without a title SHALL keep its current result.
+
+#### Scenario: HTML description with a title reads Maturity
+
+- **WHEN** an issue has a title and an HTML description whose Maturity reads "Ready to propose"
+- **THEN** `ready_to_propose_form` is true and the plan path passes its not-ready gate
+
+#### Scenario: Markdown description is unchanged
+
+- **WHEN** an issue description is Markdown that contains an HTML comment
+- **THEN** the description is used byte for byte as stored
+
+#### Scenario: HTML tag inside code leaves Markdown unchanged
+
+- **WHEN** a Markdown description holds an `<h2>` inside a code span or a fenced code block
+- **THEN** the description is used byte for byte as stored
+
+#### Scenario: Empty description yields the title alone
+
+- **WHEN** an issue description is empty
+- **THEN** the text is the title heading alone and the import reports no error
+
+#### Scenario: HTML without a title keeps its result
+
+- **WHEN** `readIssue` reads an HTML description with no title
+- **THEN** the result is the same as before this change
