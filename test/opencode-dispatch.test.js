@@ -368,18 +368,21 @@ test('the dispatch policy is the single source and the five dispatch sites point
   const policy = read('sai/policies/opencode-dispatch.md');
   assert.match(policy, /opencode-dispatch\.js/);
   assert.match(policy, /`harness: opencode`/);
-  assert.match(policy, /route --agent/);
+  assert.match(policy, /`open --agent <name> --harness claude` call of `@sai\/policies\/subagent-coordinator\.md`/);
   assert.match(policy, /run_in_background: true/);
   assert.match(policy, /Agent` tool/);
-  assert.match(policy, /never passes `--auto`/);
+  assert.match(policy, /No turn can prompt: a permission that asks is rejected within the turn/);
   assert.match(policy, /needs_input/);
+  assert.match(policy, /message file in the agent's own report directory/);
+  assert.match(policy, /The handle is in `<file>\.session` from launch/);
+  assert.doesNotMatch(policy, /message directory|never passes `--auto`|exit code 3/, 'tool behavior lives in the help, and the message directory is gone');
   assert.match(policy, /receives no cache-warming switch/);
   assert.match(policy, /route `opencode-routed` in that point's `dispose\.js` call/);
   assert.match(policy, /`TaskStop` on it in the same response/);
-  assert.match(policy, /The tool passes each message file's text unchanged/);
   assert.match(policy, /sends this route no ping/);
   assert.doesNotMatch(policy, /--harness claude` as its second line/);
-  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Resolve `sai\/policies\/opencode-dispatch\.md` with the fetch tool in path mode and read only § Route\./);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Create on the route answered for this creation of \{\{workerName\}\} \(`subagent-coordinator\.md` § Directory and expected file\)/);
+  assert.doesNotMatch(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /read only § Route/);
   assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Fetch\? `@sai\/policies\/opencode-dispatch\.md`/);
   for (const site of [
     'skills/claude/budget-explorer/SKILL.md',
@@ -566,7 +569,27 @@ test('E6 the CLI refuses a continue with status busy and exit 3 while the sessio
 
 test('I3 the dispatch policy tells the coordinator how to handle a busy refusal', () => {
   const policy = read('sai/policies/opencode-dispatch.md');
-  assert.match(policy, /`status: busy`/);
-  assert.match(policy, /exit code 3/);
-  assert.match(policy, /resend the same message once/);
+  // The tool contract (status busy, busy_pid, exit 3) lives in the help (P.33); the policy keeps the decision.
+  assert.match(policy, /A `continue` answering `busy` is no failed turn and no obstacle attempt/);
+  assert.match(policy, /resend the same message once, from the same file\. A second `busy` after that notification is a failed turn of the step/);
+});
+
+test('P.33 the help of each subcommand states its contract, and every example parses', () => {
+  const { USAGE } = require('../sai/tools/opencode-dispatch');
+  const help = name => spawnSync(process.execPath, [SCRIPT, name, '--help'], { encoding: 'utf8' }).stdout;
+  for (const name of ['start', 'continue']) {
+    const text = help(name);
+    assert.match(text, /\{ status, sessionID, text, tokens, cost, exit_code, error \}/, name);
+    assert.match(text, /Exit 0 for ok, 1 for failed, 2 for a usage error, 3 for busy/, name);
+    assert.match(text, /never passes --auto/, name);
+    assert.match(text, /exit_code null means opencode run never ran/, name);
+  }
+  assert.match(help('start'), /written \(one line\) to `<input-file>\.session`, beside the message file, while the turn still runs/);
+  assert.match(help('continue'), /status busy with busy_pid, exit 3[\s\S]*A lock whose process no longer exists is ignored and replaced/);
+  for (const [name, entry] of Object.entries(USAGE.subcommands)) {
+    for (const example of entry.examples) {
+      const argv = example.replace(/^node sai\/tools\/opencode-dispatch\.js /, '').split(' ');
+      assert.equal(parseArguments(argv).command, name, example);
+    }
+  }
 });

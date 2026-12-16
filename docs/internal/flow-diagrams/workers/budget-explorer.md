@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 14.5k; with every on-demand file: 17.5k. |
+| Size | Always loaded: 11.8k; with every on-demand file: 14.8k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -16,14 +16,14 @@ the caller. Each execution segment has a ceiling of 40 tool calls.
 
 ## Dispatcher side (binding skill)
 
-**Prompts:** Always loaded: 4.5k; with every on-demand file: 4.5k.
+**Prompts:** Always loaded: 13.2k; with every on-demand file: 13.2k.
 
 ```mermaid
 flowchart TD
-    subgraph BS["budget-explorer SKILL.md (4.5k)"]
-        RQ["§ Opencode routing<br/>route query: claude or opencode"] --> CR["§ Subagent binding<br/>Agent(budget-explorer, background)"]
-        CR --> SPN["§ Spawn prompt<br/>--report-dir + goal + output contract"]
-        SPN --> WD["§ Warming and dispose<br/>one live explorer per run; continuations reuse it;<br/>parallel searches start more"]
+    subgraph BS["budget-explorer SKILL.md (4.7k)"]
+        RQ["§ Opencode routing<br/>open --agent answers claude or opencode<br/>(a handed directory: route --agent)"] --> CR["§ Subagent binding<br/>Agent(budget-explorer, background)"]
+        CR --> SPN["§ Spawn prompt<br/>goal + output contract; envelope per<br/>subagent-coordinator.md (8.5k) § Budget helpers"]
+        SPN --> WD["§ Warming and dispose<br/>a disposing dispatcher reads § The switch only;<br/>one live explorer per run; continuations reuse it"]
     end
 ```
 
@@ -66,7 +66,7 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 14.5k; with every on-demand file: 17.5k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 11.8k; with every on-demand file: 14.8k.
 
 Raw `fetch.js` output:
 
@@ -74,8 +74,7 @@ Raw `fetch.js` output:
 agents/budget-explorer.md  (0.5k)
   [skill] fetch
   sai/policies/explore-agent.md  (8.2k)
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
+    sai/policies/subagent-worker.md  (3.1k)
     ? sai/policies/tool-results.md  (3.0k)
 ```
 
@@ -85,19 +84,17 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/explore-agent.md (8.2k)<br/>explorer contract"]
-        N3["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N4["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N3["policies/subagent-worker.md (3.1k)<br/>save a report and end the turn"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N5["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N4["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
-    N3 --> N4
-    N2 -.->|"before reading a tool result"| N5
+    N2 -.->|"before reading a tool result"| N4
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N5 lazy
+    class N4 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -2,8 +2,6 @@
 
 Single source for how a routed worker or a budget agent receives a message, saves its answer, and ends its turn. Claude Code and opencode alike.
 
-Fetch `@sai/policies/tool-call-notes.md`
-
 `<transfer-path>` is `sai/tools/subagent-reports.js` and `<run-logged-path>` is `sai/tools/run-logged.js`, resolved per `@sai/policies/tool-resolution.md`.
 
 ## Envelope
@@ -16,7 +14,7 @@ Write your complete answer unchanged with the native file-write tool to `<dir>/<
 
 `node <transfer-path> put --note "save the report" --dir <dir> --path <name> --exclusive --command <command> --input-file <dir>/<name>.draft`
 
-A routed worker passes the `--command` its contract names; a budget agent passes none. `put` validates before it writes:
+A routed worker passes the `--command` its contract names; a budget agent passes none. On a `subagent-reports.js` call you build yourself, put a short `--note "<action>"` right after the subcommand, where its permission rule expects it. `put` validates before it writes:
 
 - `outcome: report-invalid`: nothing was written; correct the draft from `errors` and run the same `put` again.
 - `state: gone`: your coordinator disposed you. Write nothing more, arm no wait, and end with exactly `cache warming stopped` (the stop literal of `@sai/policies/cache-warming.md`).
@@ -42,4 +40,4 @@ Applies only when your agent file says so (a worker running natively in opencode
 
 ## Budget agents
 
-A budget agent's answer is its task's output contract, saved without `--command` (no schema). It dispatches no helper of its own and declares no `warming:` line.
+A budget agent's answer is its task's output contract, saved without `--command` (no schema). It dispatches no helper of its own.

@@ -54,7 +54,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { extractInputFile, readInputFile, InputFileError } = require('./input-reader');
 const { resolveOpencode, SHIM_UNRESOLVED } = require('./opencode-launcher');
-const { acquireTurnLock, busyResult, emptyTokens, harnessOf, lockHolder, processAlive, turnLockDirectory: commonLockDirectory, BUSY_EXIT } = require('./dispatch-common');
+const { acquireTurnLock, busyResult, emptyTokens, harnessOf, lockHolder, processAlive, turnLockDirectory: commonLockDirectory, writeSessionFile, BUSY_EXIT } = require('./dispatch-common');
 const usageKit = require('./usage');
 
 const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -63,11 +63,19 @@ const OD = 'node sai/tools/opencode-dispatch.js';
 const MAX_MESSAGE_BYTES = 100 * 1024;
 const MAX_MESSAGE_CHARS_WIN32 = 30000;
 
+const TURN_RESULT = 'Prints one JSON object { status, sessionID, text, tokens, cost, exit_code, error }: status ok, failed, or busy; sessionID comes from the first output event; text is the text of the turn\'s last message (the worker\'s reply); tokens and cost are the sum of its steps. Exit 0 for ok, 1 for failed, 2 for a usage error, 3 for busy.';
+const TURN_FAILED = 'A turn is failed on a non-zero exit, an error event, or no sessionID; exit_code null means opencode run never ran (the CLI could not start, or the message is above 100 KiB of UTF-8, 30000 characters on Windows), so nothing was sent.';
+const TURN_FLAGS = 'The message reaches opencode run --format json unchanged, as one argument after --. The tool never passes --auto: a permission that asks is rejected within the turn, which continues or fails without prompting; the agent works with the permissions of its OpenCode agent file.';
+const TURN_LOCK = 'A continue holds the lock <Claude Code SAI temp root>/opencode-turns/<sessionID>.lock (the PID of this tool) while its turn runs. A continue whose lock belongs to a live process sends nothing and prints status busy with busy_pid, exit 3: no failed turn. A lock whose process no longer exists is ignored and replaced. dispose.js stops a running turn through that lock (route opencode-routed).';
+
 const USAGE = {
   subcommands: {
     route: {
       usage: [`${OD} route --agent <name> [--cwd <project-root>]`],
-      notes: ['Reads `harness:` from the agent file Claude Code resolves and checks the opencode binary and an opencode agent of the same name; prints `claude` or `opencode` with the cause.'],
+      notes: [
+        'Reads `harness:` from the agent file Claude Code resolves and checks the opencode binary and an opencode agent of the same name; prints { route, cause, agent, notice? } with route claude or opencode, exit 0.',
+        'A coordinator asks it through `subagent-reports.js open --agent <name> --harness claude`, which adds the same route, cause, and notice to the directory it opens.',
+      ],
       examples: [`${OD} route --agent budget-explorer --cwd /path/to/project`],
       flags: { '--agent': { once: true }, '--cwd': { once: true } },
       required: ['--agent'],
@@ -76,10 +84,12 @@ const USAGE = {
       usage: [`${OD} start --agent <name> --input-file <path> [--cwd <project-root>]`],
       notes: [
         'Runs one `opencode run --format json` turn that creates the session of the agent; the message is the input file.',
-        'As soon as the first streamed event names the sessionID, it is written to `<input-file>.session` (one line), while the turn still runs; the final JSON object is unchanged.',
+        'As soon as the first streamed event names the sessionID, it is written (one line) to `<input-file>.session`, beside the message file, while the turn still runs: the handle that continue and the dispose name. A failed write is skipped; the final object still carries the sessionID.',
+        TURN_RESULT, TURN_FAILED, TURN_FLAGS,
+        'start has no session yet and takes no turn lock.',
       ],
-      examples: [`${OD} start --agent budget-explorer --input-file message.txt --cwd /path/to/project`],
-      content: [{ invocation: `${OD} start --agent budget-explorer --input-file message.txt --cwd /path/to/project`, text: 'Find every call of the release helper and return the file paths.\n' }],
+      examples: [`${OD} start --agent budget-explorer --input-file message-1.txt --cwd /path/to/project`],
+      content: [{ invocation: `${OD} start --agent budget-explorer --input-file message-1.txt --cwd /path/to/project`, text: 'Find every call of the release helper and return the file paths.\n' }],
       flags: { '--agent': { once: true }, '--input-file': { once: true }, '--cwd': { once: true } },
       required: ['--agent', '--input-file'],
     },
@@ -87,10 +97,10 @@ const USAGE = {
       usage: [`${OD} continue --session <sessionID> --input-file <path> [--agent <name>] [--cwd <project-root>]`],
       notes: [
         'Runs one turn that sends the message of the input file to an existing session.',
-        'Refused with status `busy` and exit 3, sending nothing, while an earlier turn of the same session still runs.',
+        TURN_RESULT, TURN_FAILED, TURN_FLAGS, TURN_LOCK,
       ],
-      examples: [`${OD} continue --session ses_0123456789abcdef --input-file message.txt --cwd /path/to/project`],
-      content: [{ invocation: `${OD} continue --session ses_0123456789abcdef --input-file message.txt --cwd /path/to/project`, text: 'Continue the search in the test directory and return the file paths.\n' }],
+      examples: [`${OD} continue --session ses_0123456789abcdef --input-file message-2.txt --cwd /path/to/project`],
+      content: [{ invocation: `${OD} continue --session ses_0123456789abcdef --input-file message-2.txt --cwd /path/to/project`, text: 'Continue the search in the test directory and return the file paths.\n' }],
       flags: { '--session': { once: true }, '--input-file': { once: true }, '--agent': { once: true }, '--cwd': { once: true } },
       required: ['--session', '--input-file'],
     },
@@ -260,20 +270,6 @@ function sessionWatcher(onSessionID) {
       }
     },
   };
-}
-
-/** Write the early handle of `start` beside its message file, whole: a temporary name, then one rename. */
-function writeSessionFile(inputFile, sessionID, io = fs) {
-  const target = `${inputFile}.session`;
-  const temporary = `${target}.tmp-${process.pid}`;
-  try {
-    io.writeFileSync(temporary, `${sessionID}\n`, { mode: 0o600 });
-    io.renameSync(temporary, target);
-    return target;
-  } catch {
-    try { io.rmSync(temporary, { force: true }); } catch { /* nothing left to clean */ }
-    return null;
-  }
 }
 
 /** One `opencode run` process, never through a shell and never with a stdin to wait on: `{ status, stdout, error }`. */

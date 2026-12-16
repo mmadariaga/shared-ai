@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 28.9k; with every on-demand file: 37.1k. |
+| Size | Always loaded: 28.8k; with every on-demand file: 37.0k. |
 | Wrappers | `commands/claude/sai-status.md`, `commands/opencode/sai-status.md` |
 | Card | `sai/commands/status/body.md` (only this command loads it) |
 | Satellite | `sai/policies/status-picker.md` (only this command fetches it) |
@@ -63,12 +63,12 @@ Escalate to the user (`Fetch?`).
 
 ## Load tree
 
-Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 28.9k; with every on-demand file: 37.1k.
+Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 28.8k; with every on-demand file: 37.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 37.1k chars
+graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 37.0k chars
 commands/sai-status.md  (0.5k)
   [skill] fetch
   sai/commands/status/body.md  (1.5k)
@@ -76,7 +76,7 @@ commands/sai-status.md  (0.5k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/status-picker.md  (6.0k)
       sai/policies/tool-resolution.md  (7.8k)
-        sai/policies/tool-call-notes.md  (2.8k)
+        sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -93,7 +93,7 @@ flowchart LR
         N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N5["policies/status-picker.md (6.0k)<br/>change name or See all"]
         N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N7["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/remember.md (2.8k)<br/>standing session rules"]
         N9["🔗 token-efficient-languages skill"]
     end

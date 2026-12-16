@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 22.6k; with every on-demand file: 22.6k. |
+| Size | Always loaded: 16.7k; with every on-demand file: 16.7k. |
 | Card | `sai/commands/accessibility/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/accessibility/steps/common.md` |
 | Step files | `sai/commands/accessibility/steps/*.md` (pointers from `accessibility-steps@1`) |
 | Report template | `sai/commands/accessibility/accessibility-report.template.md` |
@@ -65,18 +65,16 @@ counts: {critical, high, medium, low, informational}   # all zero for Not Applic
 
 ## Load tree
 
-Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 22.6k; with every on-demand file: 22.6k.
+Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 16.7k; with every on-demand file: 16.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 0 conditional, 2 skills, 0 unresolved, 22.5k chars
+graph: 1 entries, 5 nodes, 0 conditional, 2 skills, 0 unresolved, 16.6k chars
 sai/commands/accessibility/worker.md  (2.1k)
-  sai/commands/audit/worker-common.md  (4.9k)
+  sai/commands/audit/worker-common.md  (4.8k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
   sai/commands/accessibility/steps/common.md  (6.0k)
     [skill] budget-ro
     sai/commands/accessibility/options.md  (1.0k)
@@ -86,23 +84,19 @@ sai/commands/accessibility/worker.md  (2.1k)
 flowchart LR
     N0["commands/accessibility/worker.md (2.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/audit/worker-common.md (4.9k)<br/>audit worker rules"]
+        N1["commands/audit/worker-common.md (4.8k)<br/>audit worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
         N3["🔗 token-efficient-languages skill"]
-        N4["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N6["commands/accessibility/steps/common.md (6.0k)<br/>accessibility step rules"]
-        N7["🔗 budget-ro skill"]
-        N8["commands/accessibility/options.md (1.0k)<br/>accessibility options"]
+        N4["commands/accessibility/steps/common.md (6.0k)<br/>accessibility step rules"]
+        N5["🔗 budget-ro skill"]
+        N6["commands/accessibility/options.md (1.0k)<br/>accessibility options"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
-    N1 --> N4
+    N0 --> N4
     N4 --> N5
-    N0 --> N6
-    N6 --> N7
-    N6 --> N8
+    N4 --> N6
 ```
 
 > **Links:** [budget](../skills/budget.md) ·

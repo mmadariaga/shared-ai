@@ -14,7 +14,7 @@ Every installable opencode instruction that creates a subagent SHALL use the ope
 
 #### Scenario: Claude-routed worker is created through its route
 - **WHEN** the opencode standalone worker binding queries the route of a worker and it answers `claude`
-- **THEN** the first message is written to the message directory and `claude-dispatch.js start` runs with the UUID chosen before it, which is the worker's handle from launch
+- **THEN** the first message is written to a message file in the worker's own report directory and `claude-dispatch.js start` runs, writing the UUID it chooses to `<file>.session` before the turn launches, which is the worker's handle from launch
 
 #### Scenario: Budget skill names the v2 dispatch
 - **WHEN** an opencode `budget-explorer`, `budget-executor`, or `budget-subagent` skill is read by a dispatcher

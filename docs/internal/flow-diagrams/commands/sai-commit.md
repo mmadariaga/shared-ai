@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 71.9k; with every on-demand file: 89.7k. |
+| Size | Always loaded: 72.2k; with every on-demand file: 88.6k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
@@ -101,12 +101,12 @@ The worker is disposed at its last use, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 71.9k; with every on-demand file: 89.7k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 72.2k; with every on-demand file: 88.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 4 conditional, 3 skills, 0 unresolved, 89.6k chars
+graph: 1 entries, 17 nodes, 4 conditional, 3 skills, 0 unresolved, 88.4k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (7.9k)
@@ -115,17 +115,17 @@ commands/sai-commit.md  (0.6k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
-      sai/policies/tool-call-notes.md  (2.8k)
+      sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/command-execution.md  (5.1k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/policies/commit-rules.md  (10.2k)
     sai/policies/chat-language.md  (3.1k)
-    sai/orchestration/workers/bindings/commit-worker.md  (1.8k)
-      sai/policies/subagent-coordinator.md  (8.0k)
+    sai/orchestration/workers/bindings/commit-worker.md  (1.7k)
+      sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/opencode-dispatch.md  (6.5k)
+      ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
@@ -140,19 +140,19 @@ flowchart LR
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N8["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N11["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N12["policies/commit-rules.md (10.2k)<br/>commit message rules"]
         N13["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N14["🔗 orchestration/workers/bindings/commit-worker.md (1.8k)<br/>binding: creates sai-commit-worker"]
-        N15["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N14["🔗 orchestration/workers/bindings/commit-worker.md (1.7k)<br/>binding: creates sai-commit-worker"]
+        N15["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N18["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1

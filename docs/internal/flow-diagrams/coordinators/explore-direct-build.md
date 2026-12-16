@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 81.0k; with every on-demand file: 183.3k. |
+| Size | Always loaded: 81.3k; with every on-demand file: 182.0k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -20,11 +20,11 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 32.9k; with every on-demand file: 40.1k.
+**Prompts:** Always loaded: 32.9k; with every on-demand file: 40.2k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["direct-build-coordinator.md (23.2k) › § Start"]
+    subgraph ST["direct-build-coordinator.md (23.3k) › § Start"]
         N{"<b>1.</b> New slice or<br/>intent=resume-direct-build?"}
         N -->|new| INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> V{"<b>2.</b> Caller verified the pair,<br/>or change-document.js verify-file passes?"}
@@ -49,7 +49,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 23.2k; with every on-demand file: 38.8k.
+**Prompts:** Always loaded: 23.3k; with every on-demand file: 38.9k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -57,7 +57,7 @@ a hand-over.
 
 ```mermaid
 flowchart TD
-    subgraph RUN["direct-build-coordinator.md (23.2k) › § The run"]
+    subgraph RUN["direct-build-coordinator.md (23.3k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>backlog-implementation-start → slice_snapshot, guard snapshot (base_sha),<br/>baseline-dirty.txt → create sai-direct-build-worker (§ Create)"]
         S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
@@ -86,7 +86,7 @@ flowchart TD
         SQ --> CF>"<b>¶ Closing footer</b><br/>archive-plan.js footer --amend"]
     end
     CF --> TEL
-    subgraph CLOSE["direct-build-coordinator.md (23.2k) › § Close"]
+    subgraph CLOSE["direct-build-coordinator.md (23.3k) › § Close"]
         TEL["<b>¶ Change telemetry</b> (explore route)"] --> PUB{"<b>¶ Publication</b><br/>run view: publication = yes?"}
         PUB --> REP["Slice transition (explore route) → report:<br/>What you need to know · Execution details"]
     end
@@ -146,16 +146,16 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 68.7k; with every on-demand file: 68.7k.
+**Prompts:** Always loaded: 68.6k; with every on-demand file: 68.6k.
 
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (23.2k)
+    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (23.3k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (9.6k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (14.0k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (13.9k)
         participant E as sai-expert-worker<br/>expert/worker.md (9.8k)
-        participant A as sai-archive-worker<br/>archive/worker.md (12.1k)
+        participant A as sai-archive-worker<br/>archive/worker.md (12.0k)
     end
     C->>C: slice_snapshot · guard snapshot · baseline-dirty.txt
     C->>I: create: --report-dir, --direct-build + document ref · watch launched
@@ -193,30 +193,30 @@ correction that would change agreed content) escalates at once. A non-clean end 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 81.0k; with every on-demand file: 183.3k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 81.3k; with every on-demand file: 182.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 21 conditional, 1 skills, 0 unresolved, 183.3k chars
-sai/commands/explore/direct-build-coordinator.md  (23.2k)
+graph: 1 entries, 31 nodes, 21 conditional, 1 skills, 0 unresolved, 181.9k chars
+sai/commands/explore/direct-build-coordinator.md  (23.3k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.6k)
     sai/policies/tool-resolution.md  (7.8k)
-      sai/policies/tool-call-notes.md  (2.8k)
+      sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (5.1k)
   sai/policies/no-commit-guard.md  (11.0k)
-  sai/policies/subagent-coordinator.md  (8.0k)
+  sai/policies/subagent-coordinator.md  (8.5k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
-  sai/orchestration/workers/bindings/direct-build-worker.md  (1.8k)
+  sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
   sai/policies/slice-path-scope.md  (3.9k)
-  sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
+  sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
   ? sai/commands/explore/direct-build-resume.md  (7.3k)
   ? sai/policies/expert.md  (10.5k)
-    ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-      ? sai/policies/opencode-dispatch.md  (6.5k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
+      ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/policies/backlog-implementation-start.md  (11.5k)
-  ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
+  ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
   ? sai/policies/backfill-draft-validation.md  (4.0k)
   ? sai/policies/scenario-preservation.md  (3.2k)
     ? sai/policies/tool-results.md  (3.0k)
@@ -235,27 +235,27 @@ sai/commands/explore/direct-build-coordinator.md  (23.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-coordinator.md (23.2k)<br/>Direct Build run"]
+    N0["commands/explore/direct-build-coordinator.md (23.3k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
         N2["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N4["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (5.1k)<br/>command mutation points"]
         N6["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N7["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
-        N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.8k)<br/>binding: creates sai-direct-build-worker"]
+        N7["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.7k)<br/>binding: creates sai-direct-build-worker"]
         N10["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
-        N11["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
+        N11["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N12["commands/explore/direct-build-resume.md (7.3k)<br/>resume a parked slice"]
         N13["policies/expert.md (10.5k)<br/>expert checkpoint"]
-        N14["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N15["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N14["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
+        N15["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N16["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
-        N17["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
+        N17["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
         N18["policies/backfill-draft-validation.md (4.0k)<br/>draft CLI validation"]
         N19["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
         N20["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]

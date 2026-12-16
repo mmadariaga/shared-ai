@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (single task) |
-| Size | Always loaded: 8.3k; with every on-demand file: 8.3k. |
+| Size | Always loaded: 5.6k; with every on-demand file: 5.6k. |
 | Agent file | `agents/{harness}/budget-subagent.md` → `sai/policies/budget-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-subagent/SKILL.md`, loaded through [budget](../skills/budget.md) |
 
@@ -15,11 +15,11 @@ caller. One-shot: disposed after its result.
 
 ## Flow
 
-**Prompts:** Always loaded: 5.8k; with every on-demand file: 5.8k.
+**Prompts:** Always loaded: 5.7k; with every on-demand file: 5.7k.
 
 ```mermaid
 flowchart TD
-    subgraph BS["budget-subagent SKILL.md (3.8k)"]
+    subgraph BS["budget-subagent SKILL.md (3.7k)"]
         SP["§ Spawn prompt<br/>--report-dir + one task + optional result shape"]
     end
     SP --> DO
@@ -40,15 +40,14 @@ flowchart TD
 
 ## Load tree
 
-Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 8.3k; with every on-demand file: 8.3k.
+Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 5.6k; with every on-demand file: 5.6k.
 
 Raw `fetch.js` output:
 
 ```text
 agents/budget-subagent.md  (0.5k)
   [skill] fetch
-  sai/policies/subagent-worker.md  (3.0k)
-    sai/policies/tool-call-notes.md  (2.8k)
+  sai/policies/subagent-worker.md  (3.1k)
   sai/policies/budget-agent.md  (2.0k)
 ```
 
@@ -57,14 +56,12 @@ flowchart LR
     N0["agents/budget-subagent.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N3["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N4["policies/budget-agent.md (2.0k)<br/>single-task contract"]
+        N2["policies/subagent-worker.md (3.1k)<br/>save a report and end the turn"]
+        N3["policies/budget-agent.md (2.0k)<br/>single-task contract"]
     end
     N0 --> N1
     N0 --> N2
-    N2 --> N3
-    N0 --> N4
+    N0 --> N3
 ```
 
 > **Links:** [fetch](../skills/fetch.md)

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 30.5k; with every on-demand file: 32.3k. |
+| Size | Always loaded: 24.7k; with every on-demand file: 26.5k. |
 | Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -69,20 +69,18 @@ On the full route the report is saved into the file the coordinator names under 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 30.5k; with every on-demand file: 32.3k.
+Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 24.7k; with every on-demand file: 26.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 9 nodes, 1 conditional, 1 skills, 0 unresolved, 32.3k chars
+graph: 1 entries, 7 nodes, 1 conditional, 1 skills, 0 unresolved, 26.5k chars
 sai/commands/explore/direct-build-worker.md  (9.6k)
   sai/commands/implement/worker-common.md  (4.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
   sai/policies/public-chat.md  (4.4k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
@@ -96,24 +94,20 @@ flowchart LR
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
-        N6["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N7["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-        N8["policies/public-chat.md (4.4k)<br/>chat voice and language"]
+        N6["policies/public-chat.md (4.4k)<br/>chat voice and language"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N7["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N1 --> N4
     N1 --> N5
-    N1 --> N6
-    N6 --> N7
-    N0 --> N8
-    N0 -.->|"before an improvised hand-back"| N9
+    N0 --> N6
+    N0 -.->|"before an improvised hand-back"| N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N9 lazy
+    class N7 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

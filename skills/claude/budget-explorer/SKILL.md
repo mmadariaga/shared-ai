@@ -16,9 +16,7 @@ metadata:
 
 ## Opencode routing
 
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/opencode-dispatch.md` when the policy is not already in context.
-
-Before every creation of this agent, run the route query of that policy (§ Route). The query reads the agent file, so never decide the route yourself. It answers `claude`, and the `Agent` call above creates the agent, or `opencode`, and the policy creates, continues, and disposes the agent instead of that call.
+Before every creation of this agent, open its directory (`subagent-coordinator.md` § Budget helpers) with `--harness claude --agent budget-explorer --cwd <project-root>` added, beside `--parent <worker dir>` when a worker dispatches it. The call reads the agent file, so never decide the route yourself; print its `notice` once, as one visible message. A dispatcher handed the directory instead (Plan's research directory) opens none and asks the same route with `node <dispatch-path> route --agent budget-explorer --cwd <project-root>`, `<dispatch-path>` being `sai/tools/opencode-dispatch.js` resolved per `@sai/policies/tool-resolution.md`. On `claude`, the `Agent` call above creates the agent; on `opencode`, Fetch? `@sai/policies/opencode-dispatch.md`, which creates, continues, and disposes the agent instead of that call.
 
 ## Model resolution
 
@@ -36,13 +34,11 @@ Use this agent for bounded read-only lookup, research, and documentation reads. 
 
 Every spawn prompt states the **goal** and the **output contract**: exact response fields, a hard word-or-line length cap, and the raw-content rule (`no raw file contents`, or bounded verbatim excerpts when an audit needs them). State what to find, not how: a spawn prompt MUST NOT prescribe a research tool, a procedure, a numbered sequence of steps, or a method, because the tool-preference ladder of `sai/policies/explore-agent.md`, which the explorer loads itself, governs tool choice whatever the prompt says.
 
-Every message opens with two lines, `--report-dir <dir>` and `--report-file <name>`: the agent saves its result into that file and ends its turn with a closing line, and you read the file directly. The directory, the missing-file retry, and the close follow `@sai/policies/subagent-coordinator.md` § Budget helpers.
-
 Before dispatching, continuing, or disposing this agent, resolve `sai/policies/subagent-coordinator.md` with the fetch tool in path mode and read § Budget helpers, § Continue, and § Dispose, unless that policy is already in context.
 
 ## Warming and dispose
 
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` when the policy is not already in context.
+A dispatcher that disposes this agent (a coordinator or a main session) resolves `sai/policies/cache-warming.md` with the fetch tool in path mode and reads § The switch, as the worker binding does; a worker that dispatches it sends no switch and reads nothing.
 
 A coordinator keeps one live explorer for its whole run and reuses it for its sequential searches, each later search being a continuation on the same handle; parallel searches start additional explorers. The warming switch of `@sai/policies/cache-warming.md` § The switch is added to the task message and every continuation only by a dispatcher that disposes the explorer (a coordinator or the `/sai-explore` main session): the explorer then arms after each result and stays warm between searches until it is disposed. The disposing dispatcher disposes the explorer as `@sai/policies/subagent-coordinator.md` § Dispose says: not between searches, and at the route start or end, on abandon or stop, and at run close.
 

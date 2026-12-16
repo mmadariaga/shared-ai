@@ -69,10 +69,11 @@ test('the page keeps each rule of the agreed body', () => {
       /`Fetch\?` pointer/,
       /Next Pointer in `next\.follow`/,
       /only the result matters/,
-      /`\{path, sha256\}`/,
+      /saves its answer into the file its coordinator names and ends its turn with a closing line/,
+      /receives that file with `sai\/tools\/subagent-reports\.js receive` before it reads any field/,
       /Turn new mechanical checks into validators/,
-      /a receipt hash alone proves only content integrity/,
-      /retain the coordinator's domain-validator rerun/,
+      /independently runs the checks whose execution or result that proof cannot establish/,
+      /keeps the coordinator's domain-validator rerun/,
       /Batch deterministic work into a single tool call/,
       /narrow tool when it enforces a limit/,
     ],
@@ -93,6 +94,8 @@ test('the page keeps each rule of the agreed body', () => {
 test('the page leaves the report transport unchanged and drops the effort rule', () => {
   const content = read(PAGE);
   assert.match(content, /leave the report schema and final message unchanged/);
+  // The transport retired by the subagent protocol (report hashes, the warming line, accept) stays out of the standard.
+  assert.doesNotMatch(sectionOf(content, 'Inline, deferred, or subagent'), /sha256|receipt hash|`warming:`|subagent-reports\.js accept/);
   assert.doesNotMatch(content, /\beffort\b/);
 });
 

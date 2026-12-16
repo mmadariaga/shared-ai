@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (one cycle per audit), read by section by the `/sai-deep-review` main session |
-| Size | Always loaded: 42.7k; with every on-demand file: 49.1k. |
+| Size | Always loaded: 42.6k; with every on-demand file: 49.0k. |
 | Card | `sai/commands/audit/coordinator.md` (+ `sai/commands/{audit}/options.md`) |
 | Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Audits, which reads its Start steps 5–6, § The worker, § Close, and § Obstacles in path mode and replaces Start steps 1–4 |
 | Workers | [`sai-5-security-worker`](../workers/sai-5-security-worker.md), [`sai-6-performance-worker`](../workers/sai-6-performance-worker.md), [`sai-7-accessibility-worker`](../workers/sai-7-accessibility-worker.md), one per cycle |
@@ -79,7 +79,7 @@ audit as `failed` instead of escalating, and the other audits finish.
 
 ## Load tree
 
-Root: `sai/commands/audit/coordinator.md`, installed as `sai/commands/audit/coordinator.md`. Always loaded: 42.7k; with every on-demand file: 49.1k.
+Root: `sai/commands/audit/coordinator.md`, installed as `sai/commands/audit/coordinator.md`. Always loaded: 42.6k; with every on-demand file: 49.0k.
 
 Raw `fetch.js` output:
 
@@ -91,7 +91,7 @@ sai/commands/audit/coordinator.md  (11.9k)
     [skill] token-efficient-languages
   [skill] safe-operations
   sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/tool-call-notes.md  (2.8k)
+    sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/finding-state.md  (3.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
@@ -107,7 +107,7 @@ flowchart LR
         N3["🔗 token-efficient-languages skill"]
         N4["🔗 safe-operations skill"]
         N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N6["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N9["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]

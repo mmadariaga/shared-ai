@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 18.6k; with every on-demand file: 18.6k. |
+| Size | Always loaded: 12.8k; with every on-demand file: 12.8k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -70,20 +70,18 @@ verification_receipts: object[]   # only when the brief names a proof check
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 18.6k; with every on-demand file: 18.6k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 12.8k; with every on-demand file: 12.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 0 conditional, 1 skills, 0 unresolved, 18.5k chars
+graph: 1 entries, 5 nodes, 0 conditional, 1 skills, 0 unresolved, 12.7k chars
 sai/commands/implement/red-worker.md  (2.1k)
   sai/commands/implement/worker-common.md  (4.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/repository-artifact-scope.md  (1.5k)
     sai/policies/code-quality-priority-stack.md  (1.7k)
-    sai/policies/subagent-worker.md  (3.0k)
-      sai/policies/tool-call-notes.md  (2.8k)
 ```
 
 ```mermaid
@@ -95,16 +93,12 @@ flowchart LR
         N3["🔗 token-efficient-languages skill"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
-        N6["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
-        N7["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N1 --> N4
     N1 --> N5
-    N1 --> N6
-    N6 --> N7
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)

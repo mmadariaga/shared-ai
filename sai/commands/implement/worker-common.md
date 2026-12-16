@@ -6,7 +6,7 @@ Fetch `@sai/policies/remember.md`
 Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule. Your role's allowed files below are narrower and prevail.
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Run `node sai/tools/worker-report-validator.js validate --help` for the report schema; the role fields below are yours. The plan RED card supplies its own additional fields. Fix RED, GREEN, and Direct Build dispatch no subagents.
+Run `node sai/tools/worker-report-validator.js validate --help` for the report schema; the role fields below are yours. The plan RED card supplies its own additional fields. Fix RED, GREEN, and Direct Build dispatch no subagents.
 
 ## Lifetime
 
