@@ -267,6 +267,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0007 — Diff Source for sai-backfill Selected Interactively](./0007-backfill-diff-source-interactive-selection.md) — Refs 0008
 - [0172a — Fast-track backfill defers spec-conflict consent to archive's delta-spec sync gate](./0172a-fast-track-backfill-conflict-consent-lives-at-archive-sync.md)
 - [0172b — Backfill inputs always ask when data is absent; fast-track only omits gates](./0172b-backfill-inputs-always-ask-flags-only-omit-gates.md)
+- [0308 — The draft validator owns every backfill draft check and write](./0308-the-draft-validator-owns-every-backfill-draft-check-and-write.md) — Refs 0273, Refs 0285
+- [0309 — The backfill worker routes by marker and loads one route](./0309-the-backfill-worker-routes-by-marker-and-loads-one-route.md)
 
 ### `/sai-archive`
 

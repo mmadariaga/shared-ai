@@ -50,7 +50,7 @@ An origin attached to a stored change document SHALL use validated amendment, di
 
 ### Requirement: Backfill accepts origin independently of intent
 
-Backfill SHALL permit optional validated `backlog_origin` alongside the required `schema`, date-only `created`, and `backfilled` metadata keys, and alongside `prior_intent` only when usable intent exists. An origin alone SHALL NOT set `prior_intent`. The ordinary backfill coordinator and Direct Build draft review SHALL accept the same optional origin, preserve valid existing origins, and compare known origins at draft and materialized-metadata handoffs.
+Backfill SHALL permit optional validated `backlog_origin` alongside the required `schema`, date-only `created`, and `backfilled` metadata keys, and alongside `prior_intent` only when usable intent exists. An origin alone SHALL NOT set `prior_intent`. The ordinary backfill route and Direct Build draft review SHALL accept the same optional origin and preserve valid existing origins. On the ordinary route the backfill worker SHALL compare a known origin with its draft before handing the reference over and report a lost or unverifiable origin as a warning in its summary, which the coordinator prints; the coordinator writes the validated bytes unchanged and runs no comparison of its own. Direct Build draft review SHALL compare the draft with the document's origin.
 
 #### Scenario: Backfill without usable intent
 - **WHEN** backfill has a verified issue origin but no usable intent context
@@ -62,7 +62,7 @@ Backfill SHALL permit optional validated `backlog_origin` alongside the required
 
 ### Requirement: Diagnose known origin loss without blocking
 
-At planning output, backfill draft, materialized metadata, and archived metadata handoffs, the owning workflow SHALL compare a known incoming origin with its outgoing representation. Missing or unverifiable origins SHALL produce a warning naming the change and affected handoff, continue remaining work, and omit unsupported closing intent. A change with no known issue association SHALL omit the origin silently. Branch identifiers and ordinary `Refs` mentions SHALL NOT invent origin or completion evidence.
+At planning output, backfill draft, materialized metadata (except the ordinary backfill write, which copies the compared draft byte-for-byte), and archived metadata handoffs, the owning workflow SHALL compare a known incoming origin with its outgoing representation. Missing or unverifiable origins SHALL produce a warning naming the change and affected handoff, continue remaining work, and omit unsupported closing intent. A change with no known issue association SHALL omit the origin silently. Branch identifiers and ordinary `Refs` mentions SHALL NOT invent origin or completion evidence.
 
 #### Scenario: Known origin is lost
 - **WHEN** an outgoing handoff omits an origin known from the incoming change
