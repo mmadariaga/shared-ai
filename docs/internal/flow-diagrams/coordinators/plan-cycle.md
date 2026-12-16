@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 40.1k; with every on-demand file: 53.8k. |
+| Size | Always loaded: 16.6k; with every on-demand file: 20.8k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -18,11 +18,11 @@ The worker writes artifacts and runs its checks; Plan verifies the evidence and 
 
 ## 1. Run state
 
-**Prompts:** Always loaded: 10.7k; with every on-demand file: 10.7k.
+**Prompts:** Always loaded: 10.2k; with every on-demand file: 10.2k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["cycle.md (10.7k) › § Run state › ¶ Opening the run"]
+    subgraph RS["cycle.md (10.2k) › § Run state › ¶ Opening the run"]
         OPEN>"sai-state plan-open<br/>name, harness, project root"]
         OPEN -->|"fresh"| FR["Private run and report directories,<br/>initial base.txt, optional research directory"]
         OPEN -->|"recovered"| RE["Reuse active run: original base, baseline,<br/>temporary commits, records, and answers"]
@@ -39,15 +39,15 @@ directory. An unavailable research directory is reported at close.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 10.7k; with every on-demand file: 10.7k.
+**Prompts:** Always loaded: 18.2k; with every on-demand file: 18.2k.
 
 ```mermaid
 flowchart TD
-    subgraph W["cycle.md (10.7k) › § The worker"]
-        CR["Create the segment's worker once, through its binding's<br/>§ Coordinator cycle (binding named by the segment card)"]
+    subgraph W["cycle.md (10.2k) › § The worker"]
+        CR["Create the segment's worker once, through its binding's<br/>§ Create (binding named by the segment card)"]
         CR --> PTR["¶ Pointers<br/>step machine per stage-machine-steps"]
-        PTR --> MSG["¶ Reports<br/>creation message opens with --report-dir and carries the first pointer;<br/>each message names {segment}-{k}.yaml"]
-        MSG --> RCV>"receive per worker-report-receiver<br/>(¶ Writable paths of the watch: one watch until the dispose)"]
+        PTR --> MSG["¶ Reports<br/>one report dir per worker (spec: the plan-open dir; others: open --like);<br/>each message opens with --report-dir · --report-file and carries the pointer"]
+        MSG --> RCV>"receive per subagent-coordinator.md (8.0k) § Receive<br/>(one watch per message on the worker's dir)"]
         RCV --> ST{"report status"}
         ST -->|"completed + step_ids"| EM[("emit --add step_ids=…")] --> PTR
         ST -->|needs_input| Q{"¶ Questions<br/>who answers?"}
@@ -77,11 +77,11 @@ flowchart TD
 
 ## 3. Obstacles
 
-**Prompts:** Always loaded: 10.7k; with every on-demand file: 10.7k.
+**Prompts:** Always loaded: 10.2k; with every on-demand file: 10.2k.
 
 ```mermaid
 flowchart TD
-    subgraph OB["cycle.md (10.7k) › § Obstacles"]
+    subgraph OB["cycle.md (10.2k) › § Obstacles"]
         O["Obstacle: checks · worker · report-{k} · segment's own"]
         O --> AP["Attempts and approaches per the obstacle policy"]
         AP --> MR["Mechanical repair: delta header,<br/>single obvious cited path, heading"]
@@ -96,8 +96,8 @@ flowchart TD
 `§ Resuming` continues pending work after same-invocation context compaction.
 Compare the run state with the files on disk and Git history to avoid doing
 accepted steps or side effects twice. Replace a lost worker with a hand-over
-without spending an attempt; reuse the report directory if available or open
-and record a replacement. Ask any pending escalation again.
+without spending an attempt; reuse the active worker's recorded report
+directory if available or open and record a replacement. Ask any pending escalation again.
 
 A new invocation uses `plan-open` to recover as shown in [section 1](#1-run-state).
 Its `segment-start` clears stale completion and the expert checkpoint in
@@ -105,42 +105,30 @@ Its `segment-start` clears stale completion and the expert checkpoint in
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 40.1k; with every on-demand file: 53.8k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 16.6k; with every on-demand file: 20.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 3 conditional, 0 skills, 0 unresolved, 53.9k chars
-sai/commands/plan/cycle.md  (10.7k)
+graph: 1 entries, 3 nodes, 1 conditional, 0 skills, 0 unresolved, 20.9k chars
+sai/commands/plan/cycle.md  (10.2k)
   sai/policies/obstacle-escalation.md  (6.4k)
-  sai/policies/worker-report-receiver.md  (20.2k)
-    sai/policies/tool-call-notes.md  (2.8k)
-    ? sai/policies/stage-machine-steps.md  (3.6k)
-      ? sai/policies/stage-machine.md  (5.9k)
   ? sai/commands/plan/validation.md  (4.2k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/cycle.md (10.7k)<br/>segment cycle"]
+    N0["commands/plan/cycle.md (10.2k)<br/>segment cycle"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N2["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
-        N3["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N4["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N5["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N6["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
+        N2["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
     end
     N0 --> N1
-    N0 --> N2
-    N2 --> N3
-    N2 -.->|"progress report to a step machine"| N4
-    N4 --> N5
-    N0 -.->|"prepare or accept Plan proof"| N6
+    N0 -.->|"prepare or accept Plan proof"| N2
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N4,N5,N6 lazy
+    class N2 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

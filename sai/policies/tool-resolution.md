@@ -29,7 +29,7 @@ rejected by the fetch scope.
   name for `<name>`, for example `change-picker.js`, `commit.js`,
   `check-delta-headers.js`, `worker-report-validator.js`, `to-pr.js`,
   `file-manifest.js`, `subagent-reports.js`, `temp-root.js`, `change-telemetry.js`,
-  `dispose-shells.js`).
+  `dispose.js`, `run-logged.js`).
 - `sai/bin/sai-state.js` for the state CLI.
 - `skills/sai-cache-warmer/wait.js` for the cache-warm wait tool.
 
@@ -107,7 +107,7 @@ What each tool's result means lives in `sai/policies/tool-results.md`, which the
 If the fetch tool resolves no copy, say so — name the paths its error block lists — and stop, unless the consuming instruction explicitly declares that its gate is optional when the tool is missing. That exception skips only the named gate; it never substitutes a prose check. A missing validator never
 skips validation: resolve `worker-report-validator.js` on every turn that runs
 a separate `validate` call and stop the same way when unresolvable, never
-interpreting a worker report by reading it (`@sai/policies/worker-report-transport.md`); a progress
+interpreting a worker report by reading it (`@sai/policies/subagent-coordinator.md` § Receive); a progress
 emit, and `subagent-reports.js receive`, load the validator itself and, when it is missing, exit 2 naming the
 tried paths. A missing `sai-state.js` is a store failure: a card that declares
 its own store fallback (the goal-driven coordinators carry on from their static

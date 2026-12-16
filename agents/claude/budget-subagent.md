@@ -7,7 +7,7 @@ tools: {{capabilityTools}}
 ---
 
 Fetch `@skills/fetch/SKILL.md`
-Fetch `@sai/policies/worker-lifecycle.md`, and apply its § Worker side.
+Fetch `@sai/policies/subagent-worker.md`
 Fetch `@sai/policies/budget-agent.md`
 
 <!-- User customizations below this line -->

@@ -75,7 +75,7 @@ The note SHALL keep the generated `sai-state` shell rule matching on both harnes
 - **THEN** the generated `sai-state` shell rule matches the command line on Claude Code and on opencode
 
 ### Requirement: The note is never persisted
-`sai-state` SHALL keep the note out of the event, the report reference, the `.sai-accepted` ledger, the machine state, the session file, and every JSON response.
+`sai-state` SHALL keep the note out of the event, the report file, the machine state, the session file, and every JSON response.
 
 #### Scenario: A noted emit stores no note
 - **WHEN** any `sai-state` verb runs with a note and its response is inspected

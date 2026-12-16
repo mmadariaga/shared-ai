@@ -668,7 +668,7 @@ function globalDepthRecords(opencodeBase) {
   return [{ section, name, severity: 'ok', message: `experimental.subagent_depth valid in ${short}` }];
 }
 
-// Spawns the command that opencode-launcher.js resolves, without a shell, as opencode-dispatch.js and dispose-shells.js
+// Spawns the command that opencode-launcher.js resolves, without a shell, as opencode-dispatch.js and dispose.js
 // do: on Windows that is the .exe behind npm's .cmd shim. A command the launcher cannot resolve is not spawned; the
 // result carries the launcher's cause (and the shim path) so the version record can name it.
 function defaultExecOpencode(args, { resolve = resolveOpencode, spawn = childProcess.spawnSync } = {}) {

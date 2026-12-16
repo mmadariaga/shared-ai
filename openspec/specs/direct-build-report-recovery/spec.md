@@ -1,7 +1,7 @@
 # direct-build-report-recovery Specification
 
 ## Purpose
-Recover full Direct Build report delivery and validation within existing authority and attempt limits while preserving evidence of completed operations.
+Recover an invalid or missing full Direct Build report within existing authority and attempt limits (the invalid-report ladder of `subagent-coordinator.md`) while preserving evidence of completed operations.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ The coordinator SHALL track report delivery, report validity, and independently 
 
 ### Requirement: Unresolved closure preserves evidence and reports limits
 
-At the existing exhausted recovery budget, the coordinator SHALL stop and report completed effects and unresolved checks without extending closing checks indefinitely or restarting completed operations. Reports, draft evidence, returned references, and validation evidence SHALL remain available through validation, recovery, interruption, and exhausted or otherwise unresolved closure for same-conversation resumption. Report and draft directories SHALL be closed only after accepted route closure when no continuation or recovery needs them.
+At the existing exhausted recovery budget, the coordinator SHALL stop and report completed effects and unresolved checks without extending closing checks indefinitely or restarting completed operations. Report files, draft evidence, and validation evidence SHALL remain available through validation, recovery, interruption, and exhausted or otherwise unresolved closure for same-conversation resumption. Report and draft directories SHALL be closed only after accepted route closure when no continuation or recovery needs them.
 
 #### Scenario: Recovery budget is exhausted
 - **WHEN** report verification remains unresolved at the existing attempt limit
@@ -43,8 +43,8 @@ At the existing exhausted recovery budget, the coordinator SHALL stop and report
 
 #### Scenario: Accepted closure permits cleanup
 - **WHEN** route closure is accepted and no continuation or recovery needs the evidence
-- **THEN** the coordinator may close the report directory through the transfer helper and apply the same retention condition to draft cleanup
+- **THEN** the coordinator may close the report directory through `subagent-reports.js close` and apply the same retention condition to draft cleanup
 
-#### Scenario: Interruption preserves references
+#### Scenario: Interruption preserves evidence
 - **WHEN** validation or recovery is interrupted
-- **THEN** reports, drafts, references, and verification evidence remain retained for same-conversation continuation
+- **THEN** reports, drafts, and verification evidence remain retained for same-conversation continuation

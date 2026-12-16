@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 110.1k; with every on-demand file: 179.6k. |
+| Size | Always loaded: 97.4k; with every on-demand file: 126.2k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -24,7 +24,7 @@ merge worker judges by commit intent and writes resolution text through
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 51.0k; with every on-demand file: 51.0k.
+**Prompts:** Always loaded: 50.1k; with every on-demand file: 50.1k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name merge, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["merge/coordinator.md (34.8k) › § Start"]
+    subgraph ST["merge/coordinator.md (33.9k) › § Start"]
         S1{"1. Parse arguments<br/>[&lt;branch&gt;] [--rebase or --squash]"}
         S1 -->|"second branch, unknown option"| E1["Cannot start /sai-merge: … Usage: … (end)"]
         S1 --> S2>"2. merge.js preflight"]
@@ -66,11 +66,11 @@ picker the method is a merge and no autostash is asked.
 
 ## 2. A conflict stop
 
-**Prompts:** Always loaded: 39.2k; with every on-demand file: 42.6k.
+**Prompts:** Always loaded: 38.3k; with every on-demand file: 40.2k.
 
 ```mermaid
 flowchart TD
-    subgraph CS["merge/coordinator.md (34.8k) › § A conflict stop"]
+    subgraph CS["merge/coordinator.md (33.9k) › § A conflict stop"]
         C1>"1. Capture<br/>stop event · merge.js conflicts --record stop-{n}.json"]
         C1 --> C2{"2. Shortcut<br/>stage 3 already contained in stage 2?<br/>(safety check + commit and line indicators)"}
         C2 -->|yes| SC>"git checkout --ours · resolution --phase materialized --partial<br/>stop-{n}-shortcuts.md · git add"]
@@ -81,7 +81,7 @@ flowchart TD
         C3 -->|yes| RU["🔗 Active step: reuse → sai-merge-worker<br/>check --partial · one review, no fix rounds"]
         RU -->|"failed, rejected, or finding"| C4
         RU -->|passed| C7
-        C3 -->|no| C4["🔗 4. Resolve<br/>create sai-merge-worker if none<br/>bindings/merge-worker.md (3.4k)<br/>Active step: resolve"]
+        C3 -->|no| C4["🔗 4. Resolve<br/>create sai-merge-worker if none<br/>bindings/merge-worker.md (1.8k)<br/>Active step: resolve"]
         C4 --> ESC{"Report lists escalations?"}
         ESC -->|yes| C5(["5. Escalation<br/>current behavior / selected behavior / leave in progress / abort"])
         C5 -->|"chosen resolution"| C4
@@ -112,15 +112,15 @@ several, all with the same worker.
 
 ## 3. Final
 
-**Prompts:** Always loaded: 50.4k; with every on-demand file: 50.4k.
+**Prompts:** Always loaded: 49.5k; with every on-demand file: 49.5k.
 
 ```mermaid
 flowchart TD
-    subgraph FN["merge/coordinator.md (34.8k) › § Final"]
+    subgraph FN["merge/coordinator.md (33.9k) › § Final"]
         F1>"1. Final-tree review<br/>diff vs source over every touched file ·<br/>merge.js duplicates → final-review.md"]
         F1 -->|findings| FC["🔗 Active step: final-correction → sai-merge-worker<br/>merge.js correction → resolve with the snapshot"]
         FC --> F1
-        F1 --> F2>"2. Verify<br/>test-execution.md (15.5k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
+        F1 --> F2>"2. Verify<br/>test-execution.md (15.6k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify per group"]
         F2 -->|"new failure"| TC["🔗 Active step: test-correction → sai-merge-worker<br/>merge.js correction → resolve · verify again"]
         TC --> F2
         F2 --> FS{"classify conflicted files:<br/>production or build?"}
@@ -149,7 +149,7 @@ suite. On a rebase the corrections go into one extra local commit.
 
 ## 4. Run state, resuming, and close
 
-**Prompts:** Always loaded: 34.8k; with every on-demand file: 34.8k.
+**Prompts:** Always loaded: 33.9k; with every on-demand file: 33.9k.
 
 ```mermaid
 stateDiagram-v2
@@ -164,7 +164,7 @@ stateDiagram-v2
     escalated --> escalated: close outcome=escalated (dismissed)
     completed --> [*]
     stopped --> [*]
-    note right of running: merge/coordinator.md (34.8k) § Run state · § Resuming
+    note right of running: merge/coordinator.md (33.9k) § Run state · § Resuming
 ```
 
 **§ Resuming:** after a compaction, or when Start finds this branch's run in
@@ -200,15 +200,15 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 110.1k; with every on-demand file: 179.6k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 97.4k; with every on-demand file: 126.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 9 conditional, 3 skills, 0 unresolved, 179.7k chars
+graph: 1 entries, 17 nodes, 6 conditional, 3 skills, 0 unresolved, 126.2k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
-  sai/commands/merge/coordinator.md  (34.8k)
+  sai/commands/merge/coordinator.md  (33.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -217,19 +217,15 @@ commands/sai-merge.md  (0.7k)
       sai/policies/tool-call-notes.md  (2.8k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/incremental-review.md  (4.4k)
-    sai/policies/test-execution.md  (15.5k)
-    sai/policies/worker-report-transport.md  (12.0k)
-      ? sai/policies/worker-report-author.md  (3.2k)
-      ? sai/policies/worker-report-budget.md  (5.4k)
-    sai/policies/chat-language.md  (3.0k)
+    sai/policies/test-execution.md  (15.6k)
+    sai/policies/chat-language.md  (3.1k)
     sai/commands/merge/mechanics.md  (15.5k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/orchestration/workers/bindings/merge-worker.md  (3.4k)
-      ? sai/policies/worker-lifecycle.md  (17.5k)
-      ? sai/policies/worker-report-receiver.md  (20.2k)
+    ? sai/orchestration/workers/bindings/merge-worker.md  (1.8k)
+      ? sai/policies/subagent-coordinator.md  (8.0k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/opencode-dispatch.md  (7.3k)
+      ? sai/policies/opencode-dispatch.md  (6.5k)
 ```
 
 ```mermaid
@@ -237,7 +233,7 @@ flowchart LR
     N0["commands/sai-merge.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/merge/coordinator.md (34.8k)<br/>merge card"]
+        N2["commands/merge/coordinator.md (33.9k)<br/>merge card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
@@ -246,21 +242,17 @@ flowchart LR
         N8["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
-        N11["policies/test-execution.md (15.5k)<br/>choose, run, classify tests"]
-        N12["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N15["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
-        N16["commands/merge/mechanics.md (15.5k)<br/>merge.js evidence"]
+        N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
+        N12["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N13["commands/merge/mechanics.md (15.5k)<br/>merge.js evidence"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N13["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
-        N14["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
-        N17["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N18["🔗 orchestration/workers/bindings/merge-worker.md (3.4k)<br/>binding: creates sai-merge-worker"]
-        N19["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
-        N20["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
-        N21["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N22["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N23["policies/opencode-dispatch.md (7.3k)<br/>opencode-routed agents"]
+        N14["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N15["🔗 orchestration/workers/bindings/merge-worker.md (1.8k)<br/>binding: creates sai-merge-worker"]
+        N16["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N17["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N19["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
     end
     N0 --> N1
     N0 --> N2
@@ -274,19 +266,15 @@ flowchart LR
     N2 --> N10
     N2 --> N11
     N2 --> N12
-    N12 -.->|"saving a report as a routed worker"| N13
-    N12 -.->|"dispatching a budget agent"| N14
-    N2 --> N15
-    N2 --> N16
-    N2 -.->|"before reading a tool result"| N17
-    N2 -.->|"first judgment step needs the worker"| N18
-    N18 --> N19
-    N18 -.->|"subagent operation or report receipt"| N20
-    N20 -.->|"progress report to a step machine"| N21
-    N21 --> N22
-    N18 -.->|"route query answers opencode"| N23
+    N2 --> N13
+    N2 -.->|"before reading a tool result"| N14
+    N2 -.->|"first judgment step needs the worker"| N15
+    N15 --> N16
+    N16 -.->|"progress report to a step machine"| N17
+    N17 --> N18
+    N15 -.->|"route query answers opencode"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N13,N14,N17,N18,N19,N20,N21,N22,N23 lazy
+    class N14,N15,N16,N17,N18,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

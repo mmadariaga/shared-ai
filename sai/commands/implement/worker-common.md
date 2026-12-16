@@ -6,9 +6,7 @@ Fetch `@sai/policies/remember.md`
 Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule. Your role's allowed files below are narrower and prevail.
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
-Fetch `@sai/policies/worker-report-author.md` and follow it for every report.
-Fetch? `@sai/policies/worker-report-transport.md` at your first task unless you are the plan RED. Fix RED, GREEN, and Direct Build keep the shared report transport; the plan RED card supplies its own additional fields.
-Fix RED, GREEN, and Direct Build use the author side only; they dispatch no subagents.
+Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Run `node sai/tools/worker-report-validator.js validate --help` for the report schema; the role fields below are yours. The plan RED card supplies its own additional fields. Fix RED, GREEN, and Direct Build dispatch no subagents.
 
 ## Lifetime
 
@@ -18,7 +16,7 @@ The message that creates you carries your first task, and every later step arriv
 
 ## Step message
 
-The message that creates you opens with the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. A later message that opens with a new `--report-dir` line replaces the directory you kept. Each message then opens with the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, the run directory for scratch, the report name, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
+Each message opens with the envelope lines of `subagent-worker.md`, then the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
 
 1. Run `task-intake` inline: read the brief and the plan references it names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do your role's work for one step.
@@ -28,7 +26,7 @@ An override in the brief takes precedence over the plan. The plan is a plan: whe
 
 ## Report
 
-Save the report as the transport policy says: write it to a unique draft file in the run directory, then run `node <transfer-path> put --note "save the step report" --dir <report-dir> --path <report name>.yaml --exclusive --command implement --input-file <draft>` (`--command direct-build` for the Direct Build implementer). Return only the `{path, sha256}` that `put` prints as your final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you: no raw output, file contents, logs, or inline result. A message that carries the result inline is an invalid report. The coordinator validates the reference and then acts on it, so the report survives a long conversation and a replacement. Every response, a question included, is a new report file under a new report name.
+Save every response, a question included, as `subagent-worker.md` § Save and close says, with `--command implement` (`--command direct-build` for the Direct Build implementer). A message that carries the result inline is no report.
 
 ```yaml
 status: completed | needs_input | failed | cancelled
@@ -53,4 +51,4 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - Run no git command that changes the repository, and create no commit.
 - Leave `tasks.md`, `proposal.md`, `design.md`, `specs/`, the audit reports (`review.md`, `security.md`, `performance.md`, `accessibility.md`), every checkbox, and every fixed mark to the coordinator.
 - Run no `openspec` command and dispatch no subagent.
-- Scratch, the report draft included, lives in the run directory the brief names, outside the repository; list no scratch path in `changed_files`. The saved report in the report directory is your only other write outside the repository.
+- Scratch lives in your report directory, outside the repository; list no scratch path in `changed_files`.

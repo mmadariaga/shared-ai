@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 53.2k; with every on-demand file: 103.9k. |
+| Size | Always loaded: 53.3k; with every on-demand file: 98.1k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -25,7 +25,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 29.3k; with every on-demand file: 36.5k.
+**Prompts:** Always loaded: 29.4k; with every on-demand file: 36.6k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -45,7 +45,7 @@ flowchart TD
         HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
         INV -->|"no (recovery load)"| SP[("sai-state spawn --key &lt;stable-key&gt;")]
         SPR & SP -->|fails| SF["<b>§ Load receipt › ¶ Spawn failure</b><br/>show the store error, stop"]
-        SPR --> LANG["<b>Chat language</b><br/>chat-language.md (3.0k)"]
+        SPR --> LANG["<b>Chat language</b><br/>chat-language.md (3.1k)"]
         SP --> LANG
         LANG --> URL{"<b>Issue URL import</b><br/>invocation turn and arguments_value = one https URL?"}
         URL -->|no| RUN["<b>§ Run</b><br/>handle arguments_value"]
@@ -82,7 +82,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.8k; with every on-demand file: 24.5k.
+**Prompts:** Always loaded: 23.8k; with every on-demand file: 24.6k.
 
 ```mermaid
 flowchart TD
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 47.1k; with every on-demand file: 53.0k.
+**Prompts:** Always loaded: 47.2k; with every on-demand file: 53.0k.
 
 ```mermaid
 flowchart TD
@@ -252,7 +252,7 @@ flowchart TD
         PRE["<b>¶ Reference precheck</b><br/>missing → Creates: / replace / ask"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         PRINT["<b>3. Print</b>"]
-        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (28.4k)"]
+        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (28.5k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -294,11 +294,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 30.9k; with every on-demand file: 45.2k.
+**Prompts:** Always loaded: 30.9k; with every on-demand file: 45.3k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (28.4k) (0k)"]
+    subgraph RSF["steps/route-selector.md (28.5k) (0k)"]
         PE{"<b>¶ Pending execution</b><br/>first pending slice parked?"}
         XC["<b>§ Expert checkpoint</b><br/>pending?"]
         XC -.->|pending| XCF
@@ -339,7 +339,7 @@ flowchart TD
         XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b><br/>§ Document amend procedure per kept correction"]
     end
-    subgraph PEX["direct-build-resume.md (7.2k) (0k)"]
+    subgraph PEX["direct-build-resume.md (7.3k) (0k)"]
         PEQ(["<b>§ Pending execution</b><br/>resume · back to pending · restart · later item · remain stopped"])
     end
     MN -.->|Stored documents| PLAN[["🔗 section 6"]]
@@ -376,7 +376,7 @@ How the batches drive the skills and tools:
 
 ## 6. Plan hand-off
 
-**Prompts:** Always loaded: 28.4k; with every on-demand file: 28.4k.
+**Prompts:** Always loaded: 28.5k; with every on-demand file: 28.5k.
 
 `steps/route-selector.md` § Plan hand-off. Explore prints one `/sai-plan` example
 for the first slice, as `change-document.js plan-handoff` prints it from that slice's own
@@ -384,7 +384,7 @@ published, importable backlog URL or its intro placeholder, and ends the invocat
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (28.4k) (0k) § Plan hand-off
+    participant E as explore session<br/>steps/route-selector.md (28.5k) (0k) § Plan hand-off
     participant U as user
     Note over E: export the first pending slice, run change-document.js plan-handoff
     alt form: url
@@ -401,7 +401,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 54.4k; with every on-demand file: 54.4k.
+**Prompts:** Always loaded: 54.2k; with every on-demand file: 54.2k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card.
@@ -426,7 +426,7 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (2.5k)"]
-        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.5k)"]]
+        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.2k)"]]
         CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
         SME --> CARD
         CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]
@@ -434,7 +434,7 @@ flowchart TD
         SSC -->|auto_continue| AC[("intent=auto-continue")]
         AC --> DSP
         SSC -->|set_complete| EXH["No selector: terminal report and navigation once"]
-        SSC -->|route_choice| PICK[["route-selector.md (28.4k) (0k) § Shared batch"]]
+        SSC -->|route_choice| PICK[["route-selector.md (28.5k) (0k) § Shared batch"]]
     end
 ```
 
@@ -448,12 +448,12 @@ answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.2k; with every on-demand file: 103.9k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.3k; with every on-demand file: 98.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 23 nodes, 13 conditional, 4 skills, 0 unresolved, 103.9k chars
+graph: 1 entries, 24 nodes, 14 conditional, 4 skills, 0 unresolved, 98.1k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.5k)
@@ -474,12 +474,13 @@ commands/sai-explore.md  (0.7k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
     sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/chat-language.md  (3.0k)
+    sai/policies/chat-language.md  (3.1k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-executor
     ? sai/policies/investigation-batch.md  (2.7k)
-    ? sai/policies/worker-lifecycle.md  (17.5k)
+    ? sai/policies/subagent-coordinator.md  (8.0k)
+      ? sai/policies/stage-machine-steps.md  (3.6k)
     ? sai/commands/explore/steps/issue-url-import.md  (2.4k)
 ```
 
@@ -499,7 +500,7 @@ flowchart LR
         N17["🔗 token-efficient-languages skill"]
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N20["policies/chat-language.md (3.0k)<br/>chat language read and hand-off"]
+        N20["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["commands/explore/steps/issue-intake.md (4.8k)<br/>issue intake"]
@@ -513,8 +514,9 @@ flowchart LR
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N23["🔗 budget-executor skill"]
         N24["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N25["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
-        N26["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
+        N25["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N26["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N27["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1
     N0 --> N2
@@ -541,9 +543,10 @@ flowchart LR
     N2 -.->|"on demand"| N23
     N2 -.->|"first command-runner dispatch"| N24
     N2 -.->|"live workers of a parked slice"| N25
-    N2 -.->|"request is one https URL"| N26
+    N25 -.->|"progress report to a step machine"| N26
+    N2 -.->|"request is one https URL"| N27
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N7,N8,N9,N10,N11,N12,N13,N21,N22,N23,N24,N25,N26 lazy
+    class N7,N8,N9,N10,N11,N12,N13,N21,N22,N23,N24,N25,N26,N27 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

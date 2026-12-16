@@ -547,7 +547,7 @@ test('a closed report carries verification receipts that must match the signed e
       verification_receipts: [receipt],
     };
     const designPut = transfer.put(reportDir, 'design-1.json', Buffer.from(JSON.stringify(design)), { exclusive: true });
-    const received = transfer.receive(reportDir, designPut, { kind: 'terminal', command: 'design' });
+    const received = transfer.receive(reportDir, designPut.path, { command: 'design' });
     assert.equal(received.ok, true, JSON.stringify(received.validation));
     assert.equal(received.outcome, 'accepted');
     assert.deepEqual(received.validation.payload.verification_receipts, [receipt]);

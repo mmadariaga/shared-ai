@@ -159,7 +159,7 @@ At the recording step of § Direct Build batch, record a slice set's final `shar
 
 ## Selection and route state
 
-**Single-slice amendment.** To correct one slice without re-crystallizing the set, run § Document amend procedure on the corrected document. A `content` amendment returns that slice to a fresh route picker; of a running slice, it disposes the slice's workers first, per `@sai/policies/worker-lifecycle.md`; a running Direct Build slice re-exports its document for the card's next request.
+**Single-slice amendment.** To correct one slice without re-crystallizing the set, run § Document amend procedure on the corrected document. A `content` amendment returns that slice to a fresh route picker; of a running slice, it disposes the slice's workers first, per `@sai/policies/subagent-coordinator.md` § Dispose; a running Direct Build slice re-exports its document for the card's next request.
 
 **Correcting a slice.** Every correction or shortcut is one `goto` on `explore-slice@1`, per `--help explore-slice@1`. A rejection changes nothing: say in one line which move is available instead. A completed slice reopens only on the user's explicit request.
 
@@ -182,7 +182,7 @@ After `route-choice` is accepted and before the first dispatch, run § Terminal 
 
 ## Terminal close
 
-Dispose every live explorer as `@sai/policies/worker-lifecycle.md` says, close the helper report directory with `subagent-reports.js close` once no live helper uses it, and retire the main-session chain as `@sai/policies/cache-warming.md` § Retire at terminal output says.
+Dispose every live explorer as `@sai/policies/subagent-coordinator.md` § Dispose says, close the helper report directory with `subagent-reports.js close` once no live helper uses it, and retire the main-session chain as `@sai/policies/cache-warming.md` § Retire at terminal output says.
 
 ## Output
 

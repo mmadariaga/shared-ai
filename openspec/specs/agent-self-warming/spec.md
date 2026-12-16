@@ -7,11 +7,11 @@ TBD - created by archiving change subagent-cache-warming-core. Update Purpose af
 
 ### Requirement: Single cache-warming policy
 
-`sai/policies/cache-warming.md` SHALL be the single source of the rules an agent follows for cache warming: the warming switch, `begin`, the foreground arm check, arming, waking, the `max` window, the `warming: true|false` diagnostic, and the hand-off wait. `skills/sai-cache-warmer/wait.js` SHALL own the protocol mechanics: the chain, the timings, the foreground arm check, the owner lease and single live wait of a chain, and the window. The policy SHALL define no `warm-up` order and no "final response" classification. It SHALL NOT define when a worker or helper ends: disposing SHALL belong to `sai/policies/worker-lifecycle.md`, to which `cache-warming.md` SHALL point, and the `warming` diagnostic SHALL gate no stop. Its "Stop your own wait" SHALL end the session's own background wait and then dispose every worker and helper still alive under `worker-lifecycle.md`. Worker binding templates, budget helper skills on both harnesses, helper output contracts, and the coordinator cards that dispatch workers SHALL fetch or point to `cache-warming.md` rather than restate it. The user-invoked `/sai-cache-warmer` SHALL keep its own `prepare` and `wait` behavior.
+`sai/policies/cache-warming.md` SHALL be the single source of the rules an agent follows for cache warming: the warming switch, `begin`, the foreground arm check, arming, waking, the `max` window, and the hand-off wait. `skills/sai-cache-warmer/wait.js` SHALL own the protocol mechanics: the chain, the timings, the foreground arm check, the owner lease and single live wait of a chain, and the window. The policy SHALL define no `warm-up` order and no "final response" classification. It SHALL NOT define when a worker or helper ends: disposing SHALL belong to `sai/policies/subagent-coordinator.md` § Dispose, to which `cache-warming.md` SHALL point. Its "Stop your own wait" SHALL end the session's own background wait and then dispose every worker and helper still alive under that § Dispose. Worker binding templates, budget helper skills on both harnesses, helper output contracts, and the coordinator cards that dispatch workers SHALL fetch or point to `cache-warming.md` rather than restate it. The user-invoked `/sai-cache-warmer` SHALL keep its own `prepare` and `wait` behavior.
 
 #### Scenario: Binding template fetches the policy
 - **WHEN** a Claude Code or opencode standalone worker binding template is rendered
-- **THEN** it carries a `Warm and dispose` section that fetches `@sai/policies/cache-warming.md` and `@sai/policies/worker-lifecycle.md`, states that the coordinator ends every task message and continuation with the warming switch because it disposes the worker, points to the `Warming diagnostic` section, and states that the coordinator disposes the worker whatever the warming setting
+- **THEN** it fetches `@sai/policies/subagent-coordinator.md`, carries a `Warming` section that reads `cache-warming.md` § The switch, and states that the coordinator ends every message to a natively created worker with the warming switch because it disposes the worker
 
 #### Scenario: User-invoked warmer is unchanged
 - **WHEN** a user runs `/sai-cache-warmer`
@@ -19,15 +19,15 @@ TBD - created by archiving change subagent-cache-warming-core. Update Purpose af
 
 #### Scenario: Stopping your own wait disposes live agents
 - **WHEN** a session stops the wait it armed itself through "Stop your own wait"
-- **THEN** it ends its background wait task and disposes every worker and helper still alive under `worker-lifecycle.md`, whatever their `warming` diagnostic
+- **THEN** it ends its background wait task and disposes every worker and helper still alive under `subagent-coordinator.md` § Dispose
 
 ### Requirement: Arm after each response
 
-An agent whose `begin` returned timings SHALL, before ending each turn with its response, run the foreground arm check `node "<wait-path>" arm --chain <chain>`, and SHALL launch one background wait without awaiting it only when the check prints `launch: true`: `node "<wait-path>" warm --chain <chain>`, through Claude Code `Bash` with `run_in_background: true` and the description `cache-warm`, or the opencode background shell, where `<wait-path>` is the installed `sai-cache-warmer/wait.js`. `warm` SHALL take no `--interval` or `--max`. The JSON forms of `warm` (`--input-file <path>` or stdin) SHALL stay accepted but SHALL NOT be prescribed. It SHALL arm after every response, a result, a question (`needs_input`), and a step report alike, until its dispatcher disposes it or its `max` window closes; a main session, which is never disposed, SHALL instead retire its chain at its command's terminal output (see the requirement "Main session retires its chain at terminal output") and SHALL NOT keep arming after it. When the check or the launch fails (no shell, a permission refusal, a missing script, or an earlier installed `wait.js` that does not know `begin` or `arm`), the agent SHALL stop warming without retrying, a subagent SHALL declare `warming: false` in that same message, and its task outcome and report SHALL NOT otherwise change. The same rule SHALL apply on Claude Code and opencode. A completed wait SHALL return `state_token`, the returned state encoded as one base64url token with no brace or quote, beside `status`, `waited_ms`, `state`, and `wake_local`, and a re-arm SHALL pass it unchanged as `--state <state_token>` with no other flag. A hand-off wait (see the requirement "Hand-off wait with a fixed deadline") is the exception for a main session: it arms only at the end of the hand-off close, not after later responses.
+An agent whose `begin` returned timings SHALL, before ending each turn with its response, run the foreground arm check `node "<wait-path>" arm --chain <chain>`, and SHALL launch one background wait without awaiting it only when the check prints `launch: true`: `node "<wait-path>" warm --chain <chain>`, through Claude Code `Bash` with `run_in_background: true` and the description `cache-warm`, or the opencode background shell, where `<wait-path>` is the installed `sai-cache-warmer/wait.js`. `warm` SHALL take no `--interval` or `--max`. The JSON forms of `warm` (`--input-file <path>` or stdin) SHALL stay accepted but SHALL NOT be prescribed. It SHALL arm after every response, a result, a question (`needs_input`), and a step report alike, until its dispatcher disposes it or its `max` window closes; a main session, which is never disposed, SHALL instead retire its chain at its command's terminal output (see the requirement "Main session retires its chain at terminal output") and SHALL NOT keep arming after it. When the check or the launch fails (no shell, a permission refusal, a missing script, or an earlier installed `wait.js` that does not know `begin` or `arm`), the agent SHALL stop warming without retrying, and its task outcome and report SHALL NOT change. The same rule SHALL apply on Claude Code and opencode. A completed wait SHALL return `state_token`, the returned state encoded as one base64url token with no brace or quote, beside `status`, `waited_ms`, `state`, and `wake_local`, and a re-arm SHALL pass it unchanged as `--state <state_token>` with no other flag. A hand-off wait (see the requirement "Hand-off wait with a fixed deadline") is the exception for a main session: it arms only at the end of the hand-off close, not after later responses.
 
 #### Scenario: Worker arms after its report
 - **WHEN** a worker whose `begin` returned timings returns a step report, a `needs_input` question, or a terminal result
-- **THEN** it runs the foreground arm check, launches the one background `warm --chain <chain>` that a `launch: true` answer allows, and ends the turn with its response unchanged except for its `warming: true` line
+- **THEN** it runs the foreground arm check, launches the one background `warm --chain <chain>` that a `launch: true` answer allows, and ends the turn with its response unchanged
 
 #### Scenario: No arm after a final response
 - **WHEN** a `budget-executor` returns its result, or an agent whose `begin` returned `off` returns its final response
@@ -35,7 +35,7 @@ An agent whose `begin` returned timings SHALL, before ending each turn with its 
 
 #### Scenario: Arming fails
 - **WHEN** the arm check or the background wait cannot be run because of a missing script or a permission refusal
-- **THEN** the agent stops warming without retrying, declares `warming: false` in that message, and its report is otherwise unchanged
+- **THEN** the agent stops warming without retrying, and its report is unchanged
 
 #### Scenario: Re-arm with the state token
 - **WHEN** a wait completes with `continue` and returns a `state_token`
@@ -51,29 +51,25 @@ An agent whose `begin` returned timings SHALL, before ending each turn with its 
 
 ### Requirement: Wake performs no work
 
-On a wake, an agent SHALL act on the wait result: on `continue` it SHALL re-arm at once with `warm --state <state_token>` carrying the returned token unchanged; on `finished` it SHALL arm nothing for that wait. A main session SHALL apply the continuation check on arm responses and normal warm results: it SHALL check the current conversation and active command contract for an unhandled user response or actionable authorized work, meaning work permitted now without another response, authorization, or result. It SHALL handle that response or continue that work before ending the turn, and, when the turn was opened only by its own wake (a `continue` or `finished` wake, a hand-off wait included) or by a subagent's wake acknowledgement and there is nothing to handle, SHALL print the main-session literal `➡️ Warming context cache up - <wake_local>.`, with the `wake_local` the wait result carries, as the only text of the turn; a result that carries no `wake_local`, such as one from an earlier installed `wait.js`, SHALL print the no-time form `➡️ Warming context cache up.` with no added call. When there is a response or work to handle, it SHALL handle it and print no literal. One exception to the literal: while the main session waits for the result of a worker, a turn opened only by its own wake with nothing else to handle SHALL run the one-shot `subagent-reports.js status` query for each waited-on worker and SHALL print the activity line of each, naming the worker role, in place of the main-session literal; that line SHALL stay unchanged and carry no time, and a report that the query lists as unreceived SHALL be received in the same turn. The reminder SHALL grant no permission and confirm no decision. The main session SHALL preserve legitimate waits and completed commands, invent no response, repeat no already-answered question, duplicate no running work, and reopen no completed command. A `finished` result SHALL end that wait, not necessarily the command's work; it SHALL NOT revive the finished wait or disturb a newer wait.
+On a wake, an agent SHALL act on the wait result: on `continue` it SHALL re-arm at once with `warm --state <state_token>` carrying the returned token unchanged; on `finished` it SHALL arm nothing for that wait. A main session SHALL apply the continuation check on arm responses and normal warm results: it SHALL check the current conversation and active command contract for an unhandled user response or actionable authorized work, meaning work permitted now without another response, authorization, or result. It SHALL handle that response or continue that work before ending the turn, and, when the turn was opened only by its own wake (a `continue` or `finished` wake, a hand-off wait included) or by a subagent's wake acknowledgement and there is nothing to handle, SHALL print the main-session literal `➡️ Warming context cache up - <wake_local>.`, with the `wake_local` the wait result carries, as the only text of the turn; a result that carries no `wake_local`, such as one from an earlier installed `wait.js`, SHALL print the no-time form `➡️ Warming context cache up.` with no added call. When there is a response or work to handle, it SHALL handle it and print no literal. One exception to the literal: while the main session waits for the result of a worker, a turn opened only by its own wake with nothing else to handle SHALL run the one-shot `subagent-reports.js status` query for each waited-on worker and SHALL print the activity line of each, naming the worker role, in place of the main-session literal; that line SHALL stay unchanged and carry no time. The reminder SHALL grant no permission and confirm no decision. The main session SHALL preserve legitimate waits and completed commands, invent no response, repeat no already-answered question, duplicate no running work, and reopen no completed command. A `finished` result SHALL end that wait, not necessarily the command's work; it SHALL NOT revive the finished wait or disturb a newer wait.
 
-A subagent SHALL reply with the wake literal `warming context cache up` on `continue`, except that a worker whose last real message was a result (a message that carries the reference of a saved report) and that has received no real message since SHALL reply with that last message verbatim (the same reference and the same `warming:` line, and nothing else, with no literal added) instead of the wake literal; on `finished` it SHALL reply with the wake literal and arm nothing, because `finished` also returns when a newer wait superseded the earlier one and the cache is still warm. The repeat SHALL compose nothing new, SHALL NOT be a new real message, and SHALL restart no window. Once the dispatcher sends the worker a real message, the worker's wakes SHALL reply with the wake literal again. `wait.js` SHALL resolve the timings again from the identity in the chain record at every wake: when the setting turned `off`, the wait SHALL return `finished`, and a new `interval` SHALL apply from that wait, with no agent restart. A subagent whose latest real message carried no warming switch SHALL arm nothing after it. A subagent wake SHALL run no tool other than the re-arm, send no report, emit no stage or progress event, and write nothing. A message that is exactly `dispose` SHALL be answered with the stop literal `cache warming stopped`, and from then on the agent SHALL answer every wake with the stop literal and arm nothing. A hand-off wait whose timings came from the user's answers (see the requirement "Hand-off wait with a fixed deadline") keeps those timings at every wake instead of resolving the setting. These rules SHALL apply to Claude Code and opencode alike.
+A subagent SHALL reply with the wake literal `warming context cache up` on `continue` and on `finished`, arming nothing on `finished`, because `finished` also returns when a newer wait superseded the earlier one and the cache is still warm. A wake SHALL never repeat an earlier result. `wait.js` SHALL resolve the timings again from the identity in the chain record at every wake: when the setting turned `off`, the wait SHALL return `finished`, and a new `interval` SHALL apply from that wait, with no agent restart. A subagent whose latest real message carried no warming switch SHALL arm nothing after it. A subagent wake SHALL run no tool other than the re-arm, send no report, emit no stage or progress event, and write nothing. An agent whose `put` or `live` call answered `gone` SHALL end with the stop literal `cache warming stopped`, and from then on SHALL answer every wake with the stop literal and arm nothing. A hand-off wait whose timings came from the user's answers (see the requirement "Hand-off wait with a fixed deadline") keeps those timings at every wake instead of resolving the setting. These rules SHALL apply to Claude Code and opencode alike.
 
 #### Scenario: Continue wake re-arms
-- **WHEN** a wait completes with status `continue` and the agent has no unconfirmed result to repeat or main-session response or authorized work to handle
+- **WHEN** a wait completes with status `continue` and the agent has no main-session response or authorized work to handle
 - **THEN** the agent re-arms with the unchanged state token; a subagent replies only the wake literal `warming context cache up`, and a main session prints only the main-session literal `➡️ Warming context cache up - <wake_local>.`, or its no-time form when the result carries none, or the activity lines of `subagent-reports.js status` while it waits for a worker
 
-#### Scenario: Dispose message ends warming
-- **WHEN** an agent receives the message `dispose`
-- **THEN** it replies with the stop literal `cache warming stopped`, arms no further wait, and answers each later wake of a wait it armed with the stop literal alone
+#### Scenario: A gone answer ends warming
+- **WHEN** a native opencode worker's `put` or `live` call answers `gone`
+- **THEN** it ends with the stop literal `cache warming stopped`, arms no further wait, and answers each later wake of a wait it armed with the stop literal alone
 
 #### Scenario: Setting turned off while warming
 - **WHEN** the `warming` setting turns the agent off while its wait is armed and the agent re-arms after a wake
 - **THEN** the re-armed wait returns `finished` and the agent arms nothing for it; a subagent replies with the wake literal, while a main session checks for a response or actionable authorized work and prints the main-session literal only when there is nothing to handle
 
-#### Scenario: Worker repeats an unconfirmed result on a wake
-- **WHEN** a worker whose last real message carried a report reference has received no real message since and a wait completes with status `continue`
-- **THEN** the worker re-arms and replies with that last message verbatim instead of the wake literal, with no literal added
-
-#### Scenario: A real message ends the repeat
-- **WHEN** the dispatcher has sent the worker a real message after the worker's last result and a wait completes with status `continue`
-- **THEN** the worker re-arms and replies only the wake literal
+#### Scenario: A wake never repeats a result
+- **WHEN** a worker whose last real message was its closing line is woken with status `continue`
+- **THEN** it re-arms and replies only the wake literal
 
 #### Scenario: User response arrives with a notification
 - **WHEN** a user response and a warming notification are available together to the main session
@@ -205,27 +201,27 @@ On every wake, `wait.js` SHALL read the cutoff mark `warming-cutoff.json` under 
 
 ### Requirement: Wake acknowledgement is not a result
 
-A dispatcher SHALL treat a subagent message that is the wake literal `warming context cache up`, the stop literal `cache warming stopped`, or the legacy alias `ok`, compared by normalized recognition (ignoring letter case, surrounding whitespace, and one trailing period), as the reply of a wake or of a `dispose`: it SHALL NOT process it as a report or a step result, SHALL spend no attempt on it, SHALL send no continuation, and SHALL keep waiting for the real result of the task. The acknowledgement SHALL NOT be a real message and SHALL carry no warming field. The stop literal SHALL NOT decide whether an agent has ended; only the stop call of `sai/policies/worker-lifecycle.md` SHALL. Any other text, such as a translation, a paraphrase, or a literal with words added, SHALL NOT be an acknowledgement and SHALL NOT be a result either: the dispatcher SHALL handle it as a reply without a reference under `sai/policies/worker-report-transport.md` § Undelivered reports. Recognition SHALL be an instruction rule for the dispatcher, and no tool SHALL parse the literals. `sai/policies/cache-warming.md` SHALL define this rule for Claude Code and opencode alike.
+A dispatcher SHALL treat a subagent message that is the wake literal `warming context cache up`, the stop literal `cache warming stopped`, or the legacy alias `ok`, compared by normalized recognition (ignoring letter case, surrounding whitespace, and one trailing period), as the reply of a wake or of a `gone` answer: it SHALL NOT process it as a report, a handback, or a step result, SHALL spend no attempt on it, SHALL send no continuation, and SHALL keep waiting for the worker's handback. A wake literal SHALL NOT end a message's work. The acknowledgement SHALL NOT be a real message. The stop literal SHALL NOT decide whether an agent has ended; only the dispose of `sai/policies/subagent-coordinator.md` § Dispose SHALL. Any other text, such as a translation or a paraphrase, SHALL be the agent's closing message, handled under that policy's § Receive. Recognition SHALL be an instruction rule for the dispatcher, and no tool SHALL parse the literals. `sai/policies/cache-warming.md` SHALL define this rule for Claude Code and opencode alike.
 
 #### Scenario: Worker replies ok on a wake
-- **WHEN** a coordinator waiting for a worker's result receives the message `ok` from a worker of an earlier install
-- **THEN** it treats `ok` as the legacy alias, records no result and no attempt, and keeps waiting for the real result
+- **WHEN** a coordinator waiting for a worker's handback receives the message `ok` from a worker of an earlier install
+- **THEN** it treats `ok` as the legacy alias, records no result and no attempt, and keeps waiting
 
 #### Scenario: Worker replies with the wake literal
-- **WHEN** a coordinator waiting for a worker's result receives exactly `warming context cache up`
-- **THEN** it records no result and no attempt, sends no continuation, and keeps waiting for the real result
+- **WHEN** a coordinator waiting for a worker's handback receives exactly `warming context cache up`
+- **THEN** it runs no `receive`, records no attempt, sends no continuation, and keeps waiting
 
-#### Scenario: Stop literal after a dispose
+#### Scenario: Stop literal after a gone answer
 - **WHEN** a coordinator receives exactly `cache warming stopped` from a worker
-- **THEN** it handles the message like the wake literal, and only the stop call decides whether the worker has ended
+- **THEN** it handles the message like the wake literal, and only the dispose decides whether the worker has ended
 
 #### Scenario: Normalized literal
 - **WHEN** a worker replies `Warming context cache up.` with surrounding whitespace
 - **THEN** normalized recognition treats it as the wake literal
 
-#### Scenario: Translated literal is not an acknowledgement
-- **WHEN** a worker replies with a translation or a paraphrase of a literal, or a literal with words added
-- **THEN** the coordinator treats it neither as an acknowledgement nor as a result, and runs the immediate scan of the worker's report directory for a reply without a reference
+#### Scenario: Other text is a closing message
+- **WHEN** a worker replies with a translation or a paraphrase of a literal
+- **THEN** the coordinator treats it as the worker's closing message and receives the expected file
 
 ### Requirement: Hand-off wait with a fixed deadline
 
@@ -317,7 +313,7 @@ A dispatcher SHALL treat a subagent message that is the wake literal `warming co
 
 ### Requirement: Dispatcher sends the warming switch
 
-A dispatcher that disposes an agent SHALL end the task message and every continuation to it with the line `Warming: on, agent {agent}. Fetch @sai/policies/cache-warming.md and follow it as a subagent.`, naming the agent's installed name and carrying no timings. Workers and `budget-explorer` SHALL receive it, and a `budget-subagent` SHALL receive it only on a continuation that a card sends, because its one-shot task message is followed by its dispose. `budget-executor` SHALL never receive it and SHALL never arm. An opencode-routed agent (`sai/policies/opencode-dispatch.md`) SHALL never receive it and SHALL declare `warming: false`. A Claude-routed worker (`sai/policies/claude-dispatch.md`) SHALL never receive it and SHALL declare `warming: false`, because it runs from the Claude Code install and arms no opencode wait. A one-shot helper task and every message of a dispatcher that cannot dispose (a worker that dispatches its own helpers) SHALL carry no switch, so only an agent that disposes another one enables its warming. A message that carries no switch SHALL arm nothing for a subagent and SHALL supersede nothing: an earlier wait of that subagent's chain SHALL keep re-arming at each wake until its window closes or the agent is disposed. The dispatcher SHALL resolve no timings and SHALL keep no state about the agent's warming, except that on opencode it SHALL keep the `warming:` line of each worker's last real message with that worker's handle, which decides only whether a `none` shell listing at dispose still needs the `dispose` message.
+A dispatcher that disposes an agent SHALL end the task message and every continuation to it with the line `Warming: on, agent {agent}. Fetch @sai/policies/cache-warming.md and follow it as a subagent.`, naming the agent's installed name and carrying no timings. Workers and `budget-explorer` SHALL receive it, and a `budget-subagent` SHALL receive it only on a continuation that a card sends, because its one-shot task message is followed by its dispose. `budget-executor` SHALL never receive it and SHALL never arm. An opencode-routed agent (`sai/policies/opencode-dispatch.md`) SHALL never receive it. A Claude-routed worker (`sai/policies/claude-dispatch.md`) SHALL never receive it, because it runs from the Claude Code install and arms no opencode wait. A one-shot helper task and every message of a dispatcher that cannot dispose (a worker that dispatches its own helpers) SHALL carry no switch, so only an agent that disposes another one enables its warming. A message that carries no switch SHALL arm nothing for a subagent and SHALL supersede nothing: an earlier wait of that subagent's chain SHALL keep re-arming at each wake until its window closes or the agent is disposed. The dispatcher SHALL resolve no timings and SHALL keep no state about the agent's warming. No subagent message SHALL carry a `warming:` line.
 
 #### Scenario: Worker continuation carries the switch
 
@@ -347,12 +343,12 @@ A dispatcher that disposes an agent SHALL end the task message and every continu
 #### Scenario: opencode-routed agent receives no switch
 
 - **WHEN** a coordinator sends a task message or continuation to an opencode-routed agent
-- **THEN** the message carries no warming switch and the agent's messages declare `warming: false`
+- **THEN** the message carries no warming switch
 
 #### Scenario: Claude-routed worker receives no switch
 
 - **WHEN** a coordinator sends a task message or continuation to a Claude-routed worker
-- **THEN** the message carries no warming switch and the worker's messages declare `warming: false`
+- **THEN** the message carries no warming switch
 
 ### Requirement: Foreground arm check decides whether to launch
 
@@ -424,7 +420,7 @@ On Claude Code and opencode, `wait.js` SHALL add one textual `reminder` to every
 
 `wait.js` SHALL check the closed marker before any lease, timing, window, or cutoff rule. For a closed chain the arm check SHALL print `launch: false`, `warm --chain` and `warm --state` SHALL return `finished`, a wake SHALL not keep ownership, and the lease renewal of a wait already in flight SHALL fail, so that wait returns `finished` at its next renewal. These decisions SHALL hold even while the lease of a killed wait still looks live and even when the chain's window has not ended. The window, lease, timings, and cutoff rules SHALL stay unchanged for a chain that is not closed. `wait.js` SHALL export `decodeStateToken`, the decoder its `--state` parse uses, which returns `null` for a token that is not the encoding of a state object.
 
-On Claude Code no chain SHALL be closed: `TaskStop` ends the agent and its wait together.
+`sai/tools/dispose.js` SHALL close every chain whose recorded `agent_session` is the disposed worker's session, on Claude Code and opencode alike, whether or not a `wait.js warm` wait of it runs at that moment, so a revived worker's later `begin` and waits are refused.
 
 #### Scenario: Close a subagent chain
 - **WHEN** `wait.js close --chain <id>` runs for a subagent chain that is not closed
@@ -456,7 +452,7 @@ On Claude Code no chain SHALL be closed: `TaskStop` ends the agent and its wait 
 
 ### Requirement: Error wake is treated as a dispose
 
-`sai/policies/cache-warming.md` § Wake SHALL state that a wake that is not the JSON `wait.js` prints (a shell error such as `Shell.NotFoundError`, a non-zero exit, or output that does not parse) means the agent's shell was removed by a dispose, and that the agent SHALL treat it as the `dispose` message: reply with the stop literal `cache warming stopped`, run no tool, arm nothing again, and answer each later wake with the stop literal. The policy SHALL describe this rule as a fallback to the opencode dispose closing the chain. `sai/policies/cache-warming.md` § Dispose SHALL state that the opencode removal closes the chain of each `wait.js warm` shell it removes and that the main session's chain is never closed.
+`sai/policies/cache-warming.md` § Arm, wake, and window SHALL state that a wake that is not the JSON `wait.js` prints (a shell error such as `Shell.NotFoundError`, a non-zero exit, or output that does not parse) means the agent's shell was removed by a dispose: the agent SHALL reply with the stop literal `cache warming stopped`, run no tool, arm nothing again, and answer each later wake with the stop literal. The policy SHALL describe this rule as a fallback to the dispose closing the chain. `sai/policies/cache-warming.md` § Dispose SHALL state that the `dispose.js` call closes every chain of the disposed agent's session and that the main session's chain is never closed.
 
 #### Scenario: Shell error wake
 - **WHEN** a warming subagent is woken by `Shell.NotFoundError` instead of the `wait.js` JSON
@@ -468,7 +464,7 @@ On Claude Code no chain SHALL be closed: `TaskStop` ends the agent and its wait 
 
 ### Requirement: Warming reply literals are fixed protocol text defined once
 
-`sai/policies/cache-warming.md` SHALL be the single source of three reply literals, each defined once in its Terms: the wake literal `warming context cache up`, the subagent reply to a `continue` or `finished` wake; the stop literal `cache warming stopped`, the subagent reply to the `dispose` message, to every wake after it, and to a wake that is not the JSON `wait.js` prints; and the main-session literal, the main-session reply on a turn that only warming opened and that has nothing to handle, which is the template `➡️ Warming context cache up - HH:mm.` whose `HH:mm` is the `wake_local` of the wait result, with its no-time form `➡️ Warming context cache up.` printed when the result carries no `wake_local`. It SHALL also be the single source of normalized recognition (comparison that ignores letter case, surrounding whitespace, and one trailing period) and of the legacy alias, a bare `ok` that an agent from an earlier install still sends. The literals SHALL be fixed English protocol text under `sai/policies/public-chat.md` § Protocol preservation and SHALL never be translated or reworded. The main-session literal SHALL be a template in which its marker, phrase, ` - ` separator, and final period are fixed text and only the `HH:mm` slot is data from the payload, printed verbatim; its no-time form SHALL keep the same fixed text. When a duplicate signal is on, the main-session literal SHALL carry one suffix after its final period, separated by one space: `Discarded duplicate reply from <role>: <count> in this chain.`, in which only `<role>` and `<count>` are data from the duplicate count result; the suffix SHALL appear only on a turn whose signal is on, and the literal without it SHALL stay exact on every other turn. A subagent reply SHALL be plain text without the `➡️` prefix; only the main-session literal SHALL carry it. `budget-executor`, which never arms, and the user-invoked `/sai-cache-warmer` and `/sai-context-cache-ttl-benchmark` commands SHALL keep their own replies. The literals and the recognition rule SHALL be the same on Claude Code and opencode.
+`sai/policies/cache-warming.md` SHALL be the single source of three reply literals, each defined once in its Terms: the wake literal `warming context cache up`, the subagent reply to a `continue` or `finished` wake; the stop literal `cache warming stopped`, the subagent reply once a `put` or `live` call answered `gone`, to every wake after it, and to a wake that is not the JSON `wait.js` prints; and the main-session literal, the main-session reply on a turn that only warming opened and that has nothing to handle, which is the template `➡️ Warming context cache up - HH:mm.` whose `HH:mm` is the `wake_local` of the wait result, with its no-time form `➡️ Warming context cache up.` printed when the result carries no `wake_local`. It SHALL also be the single source of normalized recognition (comparison that ignores letter case, surrounding whitespace, and one trailing period) and of the legacy alias, a bare `ok` that an agent from an earlier install still sends. The literals SHALL be fixed English protocol text under `sai/policies/public-chat.md` § Protocol preservation and SHALL never be translated or reworded. The main-session literal SHALL be a template in which its marker, phrase, ` - ` separator, and final period are fixed text and only the `HH:mm` slot is data from the payload, printed verbatim; its no-time form SHALL keep the same fixed text. A subagent reply SHALL be plain text without the `➡️` prefix; only the main-session literal SHALL carry it. `budget-executor`, which never arms, and the user-invoked `/sai-cache-warmer` and `/sai-context-cache-ttl-benchmark` commands SHALL keep their own replies. The literals and the recognition rule SHALL be the same on Claude Code and opencode.
 
 #### Scenario: Reader looks up a reply literal
 - **WHEN** a reader looks for the text an agent replies on a wake or after a dispose
@@ -573,19 +569,3 @@ Every `warm` result of `skills/sai-cache-warmer/wait.js` SHALL carry a top-level
 #### Scenario: Delayed delivery keeps the production time
 - **WHEN** a wake result reaches the agent later than the minute in which it was produced
 - **THEN** `wake_local` names the production minute, and the delivery time appears only in the harness's own message timestamps
-
-### Requirement: Duplicate repeats are counted and signalled sparingly
-
-The main session SHALL count each repeated worker reference that it classifies as a duplicate, through `wait.js duplicate --chain <chain> --role <role>`, in its own warming chain record, one count per worker role. The count SHALL NOT be kept in the report directory ledger. The signal SHALL be on for the first duplicate of a role in a chain and for every count that is a multiple of five, and off otherwise. A duplicate SHALL spend no attempt and SHALL send no continuation whether or not its signal is on. A reference that finds no main-session chain, or that belongs to a subagent chain, SHALL be discarded with no signal.
-
-#### Scenario: First and every fifth duplicate are signalled
-- **WHEN** the main session classifies six repeated explorer references as duplicates within one chain
-- **THEN** the first and the fifth carry the signal, the other four do not, and the recorded explorer count is six
-
-#### Scenario: Counts are kept per role
-- **WHEN** one duplicate of the `worker` role follows two duplicates of the `explorer` role in the same chain
-- **THEN** the `worker` role's count is one and its signal is on, and the `explorer` count is unchanged
-
-#### Scenario: Duplicate without a main-session chain
-- **WHEN** the count call answers `absent` or `refused`
-- **THEN** the duplicate is discarded with no signal and no attempt is spent

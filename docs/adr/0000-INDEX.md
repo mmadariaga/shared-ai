@@ -611,13 +611,13 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0216 — Main-session warming needs a harness session id, and warming ends as the code says](./0216-main-session-warming-needs-a-session-id.md) — **Amends** 0212
 - [0217 — External processes of the backlog and publication tools run as bounded process groups](./0217-external-processes-run-as-bounded-process-groups.md)
 - [0218 — Cache warming reuses the live wait through a foreground arm check](./0218-cache-warming-reuses-the-live-wait-through-an-arm-check.md) — **Amends** 0212
-- [0219 — Coordinators recover undelivered worker reports with a background watch](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) — Refs 0214, Refs 0218
+- [0219 — Coordinators recover undelivered worker reports with a background watch](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) — Refs 0214, Refs 0218 — Superseded by 0299
 - [0220 — opencode dispose closes the worker's cache-warm chain](./0220-opencode-dispose-closes-the-workers-cache-warm-chain.md) — **Amends** 0213
 - [0221 — Claude Code dispatches opencode-routed agents through the OpenCode CLI](./0221-claude-code-dispatches-opencode-routed-agents-through-the-opencode-cli.md) — **Amends** 0077, **Amends** 0133
 - [0240 — Opencode dispatches Claude-routed workers through the Claude Code CLI](./0240-opencode-dispatches-claude-routed-workers-through-the-claude-code-cli.md) — Pair with 0221
 - [0241 — A Claude-routed worker runs as the Claude Code session agent](./0241-claude-routed-worker-runs-as-claude-code-session-agent.md) — Refs 0221, Refs 0240
 - [0231 — Budget agents deliver results as saved report references](./0231-budget-agents-deliver-results-as-saved-report-references.md)
-- [0234 — Coordinators receive worker reports in one recording call](./0234-coordinators-receive-worker-reports-in-one-recording-call.md) — **Amends** 0219
+- [0234 — Coordinators receive worker reports in one recording call](./0234-coordinators-receive-worker-reports-in-one-recording-call.md) — **Amends** 0219 — Superseded by 0298
 - [0242 — Adversarial expert review is a pinned routed worker](./0242-adversarial-expert-review-pinned-routed-worker.md)
 - [0250 — Install the expert review worker from a self-contained prompt](./0250-install-the-expert-review-worker-from-a-self-contained-prompt.md) — Refs 0242
 - [0256 — Load budget dispatch policies lazily at the first dispatch](./0256-budget-dispatch-policies-load-lazily-at-first-dispatch.md) — **Amends** 0131
@@ -625,8 +625,15 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0268 — Explorers start without a ready handshake](./0268-explore-explorers-start-without-a-ready-handshake.md) — **Amends** 0188, Refs 0202
 - [0294 — Routed workers start with their task](./0294-routed-workers-start-with-their-task.md) — **Amends** 0188, **Amends** 0268, Refs 0221, Refs 0240
 - [0295 — Workers validate their report at save time](./0295-workers-validate-their-report-at-save-time.md) — **Amends** 0214, Refs 0234, Refs 0264
-- [0296 — One report watch per live worker](./0296-one-report-watch-per-live-worker.md) — **Amends** 0219, Refs 0234
+- [0296 — One report watch per live worker](./0296-one-report-watch-per-live-worker.md) — **Amends** 0219, Refs 0234 — Superseded by 0299
 - [0297 — Implement resume disposes recorded worker handles](./0297-implement-resume-disposes-recorded-worker-handles.md) — **Amends** 0210
+- [0298 — Subagent reports are coordinator-named files with no loss recovery](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md) — Supersedes 0234, **Amends** 0214, **Amends** 0231, **Amends** 0295
+- [0299 — Hung workers are detected by directory activity, a ping, and a grace window](./0299-hung-workers-are-detected-by-directory-activity.md) — Supersedes 0219, Supersedes 0296
+- [0300 — Continuations wait for the end of the subagent's turn](./0300-continuations-wait-for-the-end-of-the-subagent-turn.md) — Refs 0294, Refs 0221, Refs 0240
+- [0301 — Dispose renames the worker's report directory; only native opencode workers check liveness](./0301-dispose-renames-the-worker-report-directory.md) — **Amends** 0297, Refs 0213
+- [0302 — One dispose tool call per dispose point, closing warming chains by session](./0302-one-dispose-tool-per-dispose-point.md) — **Amends** 0210, **Amends** 0213, **Amends** 0215, **Amends** 0220
+- [0303 — Subagent warming without the diagnostic line, the wake repeat, or the dispose message](./0303-subagent-warming-without-diagnostic-or-wake-repeat.md) — **Amends** 0202, **Amends** 0212
+- [0304 — The agent ↔ subagent protocol is two policies, with the schema in the validator's help](./0304-the-protocol-is-two-policies.md) — Refs 0214, Refs 0273, Refs 0288
 
 ### Testability routing & RED → GREEN
 
@@ -798,9 +805,25 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0295](./0295-workers-validate-their-report-at-save-time.md) | amends | [0214](./0214-routed-workers-report-through-one-validated-file-transport.md) |
 | [0296](./0296-one-report-watch-per-live-worker.md) | amends | [0219](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) |
 | [0297](./0297-implement-resume-disposes-recorded-worker-handles.md) | amends | [0210](./0210-workers-are-disposed-unconditionally-by-the-worker-lifecycle.md) |
+| [0298](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md) | supersedes | [0234](./0234-coordinators-receive-worker-reports-in-one-recording-call.md) |
+| [0298](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md) | amends | [0214](./0214-routed-workers-report-through-one-validated-file-transport.md) |
+| [0298](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md) | amends | [0231](./0231-budget-agents-deliver-results-as-saved-report-references.md) |
+| [0298](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md) | amends | [0295](./0295-workers-validate-their-report-at-save-time.md) |
+| [0299](./0299-hung-workers-are-detected-by-directory-activity.md) | supersedes | [0219](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) |
+| [0299](./0299-hung-workers-are-detected-by-directory-activity.md) | supersedes | [0296](./0296-one-report-watch-per-live-worker.md) |
+| [0301](./0301-dispose-renames-the-worker-report-directory.md) | amends | [0297](./0297-implement-resume-disposes-recorded-worker-handles.md) |
+| [0302](./0302-one-dispose-tool-per-dispose-point.md) | amends | [0210](./0210-workers-are-disposed-unconditionally-by-the-worker-lifecycle.md) |
+| [0302](./0302-one-dispose-tool-per-dispose-point.md) | amends | [0213](./0213-opencode-dispose-removes-the-workers-shells.md) |
+| [0302](./0302-one-dispose-tool-per-dispose-point.md) | amends | [0215](./0215-opencode-dispose-message-follows-a-warming-none-listing.md) |
+| [0302](./0302-one-dispose-tool-per-dispose-point.md) | amends | [0220](./0220-opencode-dispose-closes-the-workers-cache-warm-chain.md) |
+| [0303](./0303-subagent-warming-without-diagnostic-or-wake-repeat.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
+| [0303](./0303-subagent-warming-without-diagnostic-or-wake-repeat.md) | amends | [0212](./0212-cache-warming-is-tool-owned-and-ends-only-on-dispose.md) |
 
 ## Superseded ADRs (historical)
 
+- [0219 — Coordinators recover undelivered worker reports with a background watch](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) — *Superseded by [0299](./0299-hung-workers-are-detected-by-directory-activity.md)*
+- [0234 — Coordinators receive worker reports in one recording call](./0234-coordinators-receive-worker-reports-in-one-recording-call.md) — *Superseded by [0298](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md)*
+- [0296 — One report watch per live worker](./0296-one-report-watch-per-live-worker.md) — *Superseded by [0299](./0299-hung-workers-are-detected-by-directory-activity.md)*
 - [0038 — Shared unnumbered "Emission gate" subsection at the §4→§5 seam in `explore.md`](./0038-shared-unnumbered-emission-gate-subsection.md) — *Superseded by [0275](./0275-explore-readiness-lives-in-the-closure-rule.md)*
 - [0153a — Overview dispatch names the budget-subagent binding per harness](./archive/0153a-overview-dispatch-names-the-budget-subagent-binding-per-harness.md) — *Premise retired: the change overview was removed by [0227a](./0227a-design-leaves-the-test-oracle-in-code.md)*
 - [0170a — Unopted source edits may leave overview stale; never fake current](./archive/0170a-unopted-source-edits-may-leave-overview-stale.md) — *Premise retired: the change overview and `overview.state` were removed by [0227a](./0227a-design-leaves-the-test-oracle-in-code.md)*

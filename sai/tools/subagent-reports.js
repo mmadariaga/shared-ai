@@ -3,108 +3,20 @@
 'use strict';
 
 /**
- * subagent-reports — worker-to-coordinator transfer files outside the repository.
+ * subagent-reports — the report directories of a coordinator's workers, outside the repository.
  *
- * A worker hands a large document to its coordinator as a reference
- * `{path, sha256, destination}` to a transfer file instead of a message body.
- * This CLI creates, writes, verifies, materializes, and removes those files.
- * Every transfer file lives in one private per-invocation directory under the
- * SAI temp root (`temp-root.js`), never inside the repository.
+ * A coordinator opens one private report directory per worker (`open`), names in each message the file it expects
+ * there, and receives that file when the worker's turn ends (`receive`). The worker saves its answer into that file
+ * (`put`). A watch (`watch`) times a worker out when nothing in its directory changes for a whole window. Every
+ * directory lives under the SAI temp root (`temp-root.js`), never inside the repository. Each sub-command's contract,
+ * flags, and examples live in its `--help`.
  *
- * Sub-commands (JSON on stdout, one object per call):
- *   open --harness <claude|opencode>
- *       Create one unique private directory (mode 0700 on POSIX) under the SAI
- *       temp root and return its absolute path as `dir`.
- *   put --dir <dir> --path <relative> [--exclusive] [--input-file <path>]   (content in the input file, else on stdin)
- *       Write the input file's bytes (else stdin) to `<relative>` inside `<dir>`; return {path, sha256} with
- *       the absolute path. Writing the same path again replaces the file, unless
- *       `--exclusive` is given: then the file is created with an exclusive-create open,
- *       an existing name fails (exit 1) and leaves the existing file and its sha256
- *       unchanged. The bytes are written to a `*.draft.put-*` name first and appear under
- *       the final name complete. Every worker report is saved with `--exclusive`; block export and
- *       backfill drafts keep the replacing default.
- *   verify --dir <dir> --path <absolute> --sha256 <hex>
- *       Confirm the path lies inside `<dir>`, is a regular file reached
- *       through no symbolic link, and matches the sha256.
- *   materialize --dir <dir> --path <absolute> --sha256 <hex> --destination <path> [--cwd <root>]
- *       Verify, then copy the verified bytes to the destination (resolved
- *       against --cwd, default cwd, and required to stay inside it), creating
- *       missing parent directories.
- *   accept --dir <dir> --path <path> --sha256 <hex> [--check]
- *       Record a reference the coordinator has dealt with in the ledger `.sai-accepted`
- *       inside `<dir>`, after verifying it like `verify`. A relative `--path` resolves
- *       against `<dir>` first; the containment and hash checks are unchanged, so a path
- *       that escapes `<dir>` is refused. Recording an already
- *       recorded reference changes nothing. Returns `already` (it was recorded
- *       before) and `recorded` (this call recorded it). With `--check` the call only
- *       looks the reference up in the ledger: it reads no report, records nothing,
- *       and answers `already`.
- *   watch --dir <dir> [--settle <duration>] [--max <duration>] [--poll <duration>]
- *         [--silent-after <minutes>] --input-file <paths> [--cwd <root>]
- *       Poll `<dir>` inside this process (every `--poll`, default 5s) until it holds
- *       a report that is not in the ledger and has been on disk for at least the
- *       settle delay (default 60s), then print those references (`reports`, each
- *       `{path, sha256}` with the hash computed here) in creation order and
- *       exit, or print an empty `reports` list at `--max` (default 30m). A
- *       duration is a whole number followed by ms, s, m, or h. Draft files
- *       (`*.draft.*`), the marker, and the ledger are never reports.
- *       The watch also ends with `ended: silent` (an empty `reports` list and
- *       `silent_for_ms`) when, for `--silent-after` (default 20; a bare number is
- *       minutes, units are accepted), no file of `<dir>` (the marker and the ledger
- *       aside) was created or changed and no file of the paths named by `--input-file`
- *       changed (`mtime`). `--input-file` is required, so a forgotten list fails at launch
- *       (exit 2, naming the flag) instead of producing a false `silent` end; `[]` is valid
- *       and leaves the report directory as the only activity source. The input file is
- *       JSON: an array of strings, or an object with a `paths` array, each path absolute
- *       or relative to `--cwd` (default cwd); a directory counts every file below it, up
- *       to ACTIVITY_WALK_LIMIT entries per listed path. A path that does not exist yet is
- *       never an error: it counts from the moment it appears. The window starts when the
- *       watch starts, so a path untouched before the watch is not silent at once. When
- *       the walk of a listed path stopped at the limit, the result carries `walk_limited`,
- *       the list of those paths, so a `silent` end that may have missed activity is visible.
- *   receive --dir <dir> --path <path> --sha256 <hex> --kind <terminal|progress> [--command <name>]
- *           [--paths-file <paths>] [--cwd <root>]
- *       Receive one worker report reference in one call: look it up in the ledger, validate a terminal
- *       report (`worker-report-validator.js`, the closed shape of `--command`) from the bytes read once, and
- *       record it in the ledger before the caller acts on it. Answers `already: true` for a reference
- *       already in the ledger, validating and recording nothing. A progress report is verified and recorded
- *       without validation (`sai-state emit --progress` validates it). An invalid report and a report whose
- *       claimed hash differs from its bytes are recorded too, so the watch never offers them again; a
- *       reference that names no file inside `<dir>` records nothing. The answer carries `outcome`
- *       (`duplicate`, `accepted`, `recorded`, `report-invalid`, `delivery-failed`), the validator's
- *       `validation` with the parsed `payload` of an accepted report, and `watch`, the command that watches
- *       `<dir>` (`--paths-file` and `--cwd` fill its two placeholders). Exit 1 when the report is not usable.
- *       `accept` stays for the budget agents, which have no validator.
- *   status --dir <dir> --input-file <paths> [--cwd <root>] [--since <time>] [--handle <id>] [--role <name>]
- *       One-shot activity query of a worker the caller waits on: the newest file created or changed in
- *       `<dir>` or below the writable paths of `--input-file` (the measure of `watch`), the reports of
- *       `<dir>` the ledger does not list, and the worker's state (`live`, `retired` for a recorded
- *       `--handle`, `gone` for a missing directory). `--since` is the time the message was sent (ISO 8601 or
- *       epoch milliseconds): older activity does not count. `line` is the activity line to print.
- *   retire-handle --dir <dir> --handle <id>
- *       Record a worker handle (the agent ID on Claude Code, the sessionID on opencode) as retired in the
- *       reserved file `.sai-retired` inside `<dir>`, beside the ledger. Recording a recorded handle changes
- *       nothing. Returns `already` and `recorded`. A coordinator runs it at every replacement and dispose of
- *       a worker that holds the directory.
- *   live --dir <dir> [--harness <claude|opencode>]
- *       Report whether the caller's run is still live: `state` is `gone` when the directory no longer exists,
- *       `retired` when the caller's own harness session (`harness-session.js`) is recorded as retired, and
- *       `live` otherwise, also when the session cannot be read. Exit 0 for every state.
- *   close --dir <dir>
- *       Remove only that transfer directory. A directory already gone is not
- *       an error.
+ * A transfer directory is recognized by its name (`sai-transfer-XXXXXX`), a `.sai-transfer` marker file written by
+ * `open`, and (POSIX) ownership by the current user, so no call needs a harness flag except `open`. A directory renamed
+ * away (a disposed worker's, `dispose.js`) no longer exists under its name: `put` and `live` answer `gone`.
  *
- * A transfer directory is recognized by its name (`sai-transfer-XXXXXX`), a
- * `.sai-transfer` marker file written by `open`, and (POSIX) ownership by the
- * current user, so `verify`, `materialize`, and `close` need no harness flag
- * and refuse any other directory.
- *
- * `put` refuses a write from a handle recorded as retired (exit 1, nothing written); when the caller's session
- * cannot be read, the check is skipped.
- *
- * Exit codes: 0 = success; 1 = check failure (missing, outside, symbolic
- * link, sha256 mismatch, invalid directory); 2 = usage error or IO failure,
- * including a missing Linux harness root (never created or repaired).
+ * Exit codes: 0 = success; 1 = check failure (missing, outside, symbolic link, sha256 mismatch, invalid directory,
+ * invalid report); 2 = usage error or IO failure, including a missing Linux harness root (never created or repaired).
  */
 
 const fs = require('node:fs');
@@ -112,21 +24,19 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { makeTempDir, removeInside, TempRootError } = require('./temp-root');
 const { readInputBytes } = require('./input-reader');
-const { agentSession, SESSION } = require('./harness-session');
 const usageKit = require('./usage');
 
 const MARKER = '.sai-transfer';
-const LEDGER = '.sai-accepted';
-const RETIRED = '.sai-retired';
 const PLAN_OWNER = '.sai-plan-owner';
 const IMPLEMENT_OWNER = '.sai-implement-owner';
-const RESERVED = [MARKER, LEDGER, RETIRED, PLAN_OWNER, IMPLEMENT_OWNER];
-const DEFAULT_SETTLE_MS = 60 * 1000;
-const DEFAULT_MAX_MS = 30 * 60 * 1000;
+const RESERVED = [MARKER, PLAN_OWNER, IMPLEMENT_OWNER];
+/** The file a worker writes `alive` into when its coordinator pings it: never a report. */
+const HEARTBEAT = 'heartbeat';
+/** The suffix `dispose.js` gives a disposed worker's directory. */
+const RETIRED_SUFFIX = '.retired';
+const DEFAULT_WINDOW_MS = 20 * 60 * 1000;
+const GRACE_WINDOW_MS = 5 * 60 * 1000;
 const DEFAULT_POLL_MS = 5 * 1000;
-const DEFAULT_SILENT_MS = 20 * 60 * 1000;
-const ACTIVITY_WALK_LIMIT = 5000;
-const ACTIVITY_SKIPPED_DIRS = new Set(['.git', 'node_modules']);
 const DIR_PREFIX = 'sai-transfer-';
 const DIR_NAME = /^sai-transfer-[A-Za-z0-9]{6}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -135,7 +45,7 @@ const SHA256 = /^[0-9a-f]{64}$/;
 class CheckError extends Error {}
 /** A usage error or IO failure (exit 2). */
 class UsageError extends Error {}
-/** A refusal because the caller's run is over: `state` is `retired` or `gone`, as `live` answers (exit 1). */
+/** A refusal because the worker's directory no longer exists: its coordinator disposed it (exit 1, `state: gone`). */
 class LivenessError extends CheckError {
   constructor(state, message) {
     super(message);
@@ -183,15 +93,8 @@ function checkTransferDir(dir, { io = fs, uid = process.getuid?.() } = {}) {
   return resolved;
 }
 
-/** Create one unique private transfer directory under the SAI temp root. */
-function open(harness, options = {}) {
-  const { io = fs, planRunDir } = options;
-  let dir;
-  try {
-    dir = makeTempDir(harness, DIR_PREFIX, options);
-  } catch (error) {
-    throw error instanceof TempRootError ? new UsageError(error.message) : error;
-  }
+/** Write the marker (and the Plan owner) of a new transfer directory; remove it again when that fails. */
+function markDir(dir, { io, planRunDir, cleanup }) {
   try {
     io.writeFileSync(path.join(dir, MARKER), '', { mode: 0o600, flag: 'wx' });
     if (planRunDir !== undefined) {
@@ -204,11 +107,44 @@ function open(harness, options = {}) {
       io.writeFileSync(path.join(dir, PLAN_OWNER), `${planRunDir}\n`, { mode: 0o600, flag: 'wx' });
     }
   } catch (error) {
-    try { removeInside(harness, dir, options); } catch (cleanupError) {
+    try { cleanup(); } catch (cleanupError) {
       error.message += `; could not remove ${dir}: ${cleanupError.message}`;
     }
     throw error;
   }
+}
+
+/**
+ * Create one unique private transfer directory: under the SAI temp root, or, with `parent`, nested inside an existing
+ * transfer directory (a worker's helper directory, whose writes then count as the worker's activity).
+ */
+function open(harness, options = {}) {
+  const { io = fs, planRunDir, parent, like } = options;
+  if (like !== undefined) {
+    // A sibling of a run's report directory: the same owner records, so the run's open and close recognize it.
+    const sibling = checkTransferDir(like, { io });
+    const opened = open(harness, { ...options, like: undefined });
+    for (const name of [PLAN_OWNER, IMPLEMENT_OWNER]) {
+      const file = path.join(sibling, name);
+      if (lstatOrNull(file, io)?.isFile()) io.writeFileSync(path.join(opened.dir, name), io.readFileSync(file), { mode: 0o600, flag: 'wx' });
+    }
+    return opened;
+  }
+  if (parent !== undefined) {
+    const root = checkTransferDir(parent, { io });
+    const dir = io.mkdtempSync(path.join(root, DIR_PREFIX));
+    io.chmodSync(dir, 0o700);
+    markDir(dir, { io, planRunDir: undefined, cleanup: () => io.rmSync(dir, { recursive: true, force: true }) });
+    return { dir };
+  }
+  if (!harness) throw new UsageError('open requires --harness <claude|opencode>, or --parent <dir> for a helper directory');
+  let dir;
+  try {
+    dir = makeTempDir(harness, DIR_PREFIX, options);
+  } catch (error) {
+    throw error instanceof TempRootError ? new UsageError(error.message) : error;
+  }
+  markDir(dir, { io, planRunDir, cleanup: () => removeInside(harness, dir, options) });
   return { dir };
 }
 
@@ -221,7 +157,7 @@ function assertPlanOwner(dir, planRunDir, { io = fs, allowLegacy = false } = {})
   }
 }
 
-/** Normalize a worker-supplied relative path; reject anything that escapes. */
+/** Normalize a relative path inside a transfer directory; reject anything that escapes or uses a reserved name. */
 function relativeSegments(value) {
   if (typeof value !== 'string' || value === '' || path.isAbsolute(value) || /[\\:\0]/.test(value)) {
     throw new UsageError('put requires --path as a relative path with forward slashes');
@@ -231,34 +167,50 @@ function relativeSegments(value) {
     throw new UsageError('put --path must not contain empty, "." or ".." segments');
   }
   if (RESERVED.includes(segments[0])) throw new UsageError(`put --path must not use the reserved name ${segments[0]}`);
+  const name = segments[segments.length - 1];
+  if (name === HEARTBEAT || name.includes('.draft.')) throw new UsageError(`put --path must not name a heartbeat or a draft: ${name}`);
   return segments;
 }
 
+/** A missing directory is a disposed worker's: answer `gone` before any other check. */
 /**
- * Write bytes to a relative path inside the transfer directory. With `exclusive`
- * the bytes are written to a private `*.draft.put-*` name beside the target and then
- * hard-linked to it, so a scan never reads a partial report and an existing name (a
- * file, a symbolic link, anything) fails atomically and nothing is replaced.
- * The liveness refusal comes first (`gone`, then `retired`), so a worker whose run is over never gets errors to fix.
- * A target named `progress-*` is then validated as a progress report; with `command`, any other target is validated as
- * that command's terminal report. An invalid draft writes nothing. Without `command`, other targets are written as given.
+ * Whether a disposed worker's directory is gone: absent, or present again without its marker (recreated by a revived
+ * worker's own file write after the dispose renamed the original).
  */
-function put(dir, relative, bytes, { io = fs, exclusive = false, session = null, command = null } = {}) {
-  if (typeof dir === 'string' && path.isAbsolute(dir) && !lstatOrNull(path.resolve(dir), io)) {
-    throw new LivenessError('gone', 'The report directory no longer exists: the run is over, so put writes nothing');
+function isGone(dir, io) {
+  if (typeof dir !== 'string' || !path.isAbsolute(dir)) return false;
+  const resolved = path.resolve(dir);
+  const stat = lstatOrNull(resolved, io);
+  if (!stat) return true;
+  return stat.isDirectory() && !stat.isSymbolicLink() && !lstatOrNull(path.join(resolved, MARKER), io);
+}
+
+function assertNotGone(dir, io) {
+  if (isGone(dir, io)) {
+    throw new LivenessError('gone', 'The report directory no longer exists: the worker was disposed, so put writes nothing');
   }
+}
+
+/**
+ * Write bytes to a relative path inside the transfer directory. With `exclusive` the bytes are written to a private
+ * `*.draft.put-*` name beside the target and then hard-linked to it, so a reader never sees a partial report and an
+ * existing name (a file, a symbolic link, anything) fails atomically and nothing is replaced. A missing directory
+ * answers `gone` first. With `command`, the draft is validated before anything is written, its kind read from its
+ * content (`event` → progress, `status` → that command's terminal report); an invalid draft writes nothing. Without
+ * `command` (a budget agent's result, a block export), the bytes are written as given.
+ */
+function put(dir, relative, bytes, { io = fs, exclusive = false, command = null } = {}) {
+  assertNotGone(dir, io);
   const root = checkTransferDir(dir, { io });
-  if (session && readRetired(root, { io }).has(session)) throw new LivenessError('retired', 'The calling worker is retired: its coordinator replaced or ended it, so put writes nothing');
   const segments = relativeSegments(relative);
-  const kind = segments[segments.length - 1].startsWith('progress-') ? 'progress' : command ? 'terminal' : null;
-  if (kind) {
-    // Loaded here, never at the top: the validator loads this module back to verify a report.
+  if (command) {
+    // Loaded here, never at the top: the validator loads this module back to read a report.
     const validator = require('./worker-report-validator');
-    if (kind === 'terminal' && !Object.hasOwn(validator.COMMAND_OUTCOMES, command)) {
+    if (!Object.hasOwn(validator.COMMAND_OUTCOMES, command)) {
       throw new UsageError(`put --command must be one of: ${Object.keys(validator.COMMAND_OUTCOMES).join(', ')}`);
     }
-    const verdict = validator.validateBytes(bytes, kind, { command: kind === 'terminal' ? command : undefined, source: 'the draft' });
-    if (!verdict.ok) throw new ReportInvalidError(kind, verdict.errors);
+    const verdict = validator.validateBytes(bytes, 'auto', { command, source: 'the draft' });
+    if (!verdict.ok) throw new ReportInvalidError(verdict.kind, verdict.errors);
   }
   let current = root;
   for (const segment of segments.slice(0, -1)) {
@@ -348,184 +300,74 @@ function resolveReferencePath(dir, target) {
   return path.resolve(dir, target);
 }
 
-const referenceKey = (target, sha256) => `${path.resolve(target)}\n${sha256}`;
-
-/** The references recorded in the ledger of a transfer directory, as a set of keys. */
-function readLedger(root, { io = fs } = {}) {
-  let text;
-  try {
-    text = io.readFileSync(path.join(root, LEDGER), 'utf8');
-  } catch (error) {
-    if (error.code === 'ENOENT') return new Set();
-    throw error;
-  }
-  const keys = new Set();
-  for (const line of text.split('\n')) {
-    if (line === '') continue;
-    try {
-      const entry = JSON.parse(line);
-      if (typeof entry.path === 'string' && typeof entry.sha256 === 'string') keys.add(referenceKey(entry.path, entry.sha256));
-    } catch (error) { /* a torn line is not a reference */ }
-  }
-  return keys;
-}
-
 /**
- * Record a reference in the ledger of the transfer directory. The reference is verified first
- * (inside the directory, a regular file, matching sha256). With `check` nothing is read or
- * recorded: the call answers whether the reference is already in the ledger.
+ * Read a report file the coordinator named, inside the transfer directory, with no hash: the containment, symbolic-link,
+ * and regular-file checks of `verify`. Returns the bytes read once; the caller uses them and never reads the file again.
  */
-function accept(dir, reference, { io = fs, check = false } = {}) {
+function readReport(dir, target, { io = fs } = {}) {
   const root = checkTransferDir(dir, { io });
-  const { sha256 } = reference;
-  const target = resolveReferencePath(root, reference.path);
-  if (check) {
-    if (typeof target !== 'string' || !path.isAbsolute(target)) throw new CheckError('Reference path must be an absolute path');
-    if (typeof sha256 !== 'string' || !SHA256.test(sha256)) throw new CheckError('Reference sha256 must be 64 lowercase hex characters');
-    return { path: path.resolve(target), sha256, already: readLedger(root, { io }).has(referenceKey(target, sha256)), recorded: false };
+  const resolvedTarget = resolveReferencePath(root, target);
+  if (typeof resolvedTarget !== 'string' || !path.isAbsolute(resolvedTarget)) throw new CheckError('Report path must lie inside the report directory');
+  const resolved = path.resolve(resolvedTarget);
+  if (!within(root, resolved) || RESERVED.includes(path.relative(root, resolved).split(path.sep)[0])) {
+    throw new CheckError('Report path lies outside the report directory');
   }
-  const verified = verify(dir, { path: target, sha256 }, { io });
-  const recorded = recordReference(root, verified.path, sha256, { io });
-  return { path: verified.path, sha256, already: !recorded, recorded };
-}
-
-/** Append one reference to the ledger unless it is there already; whether this call recorded it. */
-function recordReference(root, target, sha256, { io = fs } = {}) {
-  if (readLedger(root, { io }).has(referenceKey(target, sha256))) return false;
-  io.appendFileSync(path.join(root, LEDGER), `${JSON.stringify({ path: path.resolve(target), sha256 })}\n`, { mode: 0o600 });
-  return true;
-}
-
-/**
- * The sha256 of the file a reference names when it is a readable regular file inside the directory reached through
- * no symbolic link and not a reserved name, else `null`. It serves a report whose claimed hash differs from its bytes:
- * only a reference to a file that exists is recorded, under its claimed hash.
- */
-function storedHash(root, target, { io = fs } = {}) {
-  const resolved = path.resolve(target);
-  if (!within(root, resolved) || RESERVED.includes(path.relative(root, resolved).split(path.sep)[0])) return null;
   let current = root;
   for (const segment of path.relative(root, resolved).split(path.sep)) {
     current = path.join(current, segment);
     const stat = lstatOrNull(current, io);
-    if (!stat || stat.isSymbolicLink()) return null;
+    if (!stat) throw new CheckError('The expected report file is missing');
+    if (stat.isSymbolicLink()) throw new CheckError('Report path passes through a symbolic link');
   }
+  if (!io.lstatSync(resolved).isFile()) throw new CheckError('The expected report file is not a regular file');
   try {
-    if (!io.lstatSync(resolved).isFile()) return null;
-    return sha256Of(io.readFileSync(resolved));
+    return { path: resolved, bytes: io.readFileSync(resolved) };
   } catch (error) {
-    return null;
+    throw new CheckError(`The expected report file is unreadable: ${error.code || error.message}`);
   }
-}
-
-/** The command that watches one report directory; the two values only the coordinator knows stay placeholders until it names them. */
-function watchCommand(root, { pathsFile = null, cwd = null } = {}) {
-  const tool = __filename.replace(/\\/g, '/');
-  return `node "${tool}" watch --dir "${root}" --input-file ${pathsFile ? `"${pathsFile}"` : '<paths-file>'} --cwd ${cwd ? `"${cwd}"` : '<project-root>'}`;
 }
 
 /**
- * Receive one worker report reference in one call: the duplicate check, the validation of a terminal report, and the
- * ledger record. A reference already in the ledger answers `already` and changes nothing. Otherwise a terminal report is
- * verified and validated once (`worker-report-validator.js` `validateFile`, the closed shape of `command`), and a progress
- * report is verified and recorded without validation, because `sai-state emit --progress` validates it. The record comes
- * before the caller acts on the report, for every verdict that reached the file: an accepted report, an invalid one
- * (returned to its author, so the watch never offers it again), and a report whose claimed hash differs from its bytes,
- * recorded under the claimed hash only, so a later reference to the bytes on disk is still validated.
- * A reference that names no file inside the directory records nothing, since a later correct delivery must not read as a
- * duplicate. The answer carries `ok` (false when the report is not usable), `outcome` (`duplicate`, `accepted`, `recorded`
- * for a progress report, `report-invalid`, or `delivery-failed`), the validator's `validation` verdict with the parsed
- * `payload` of an accepted report, and the `watch` command of the directory.
+ * Receive the report file a coordinator named for one message, in one call: read it once inside the directory, read its
+ * kind from its content, and validate it (`worker-report-validator.js`, the closed shape of `command` for a terminal
+ * report). A missing or unreadable file, a file outside the directory, and a payload that fails the schema all answer
+ * `outcome: report-invalid`. The answer carries `ok`, `path`, `kind` (`terminal`, `progress`, or `null` when the
+ * content names neither or both), `outcome` (`accepted` or `report-invalid`), and `validation`, the validator's verdict
+ * with the parsed `payload` of an accepted report.
  */
-function receive(dir, reference, { kind, command, pathsFile = null, cwd = null, io = fs } = {}) {
+function receive(dir, target, { command, io = fs } = {}) {
   const root = checkTransferDir(dir, { io });
-  if (kind !== 'terminal' && kind !== 'progress') throw new UsageError('receive requires --kind terminal or progress');
-  if (kind === 'terminal' && !command) throw new UsageError('receive --kind terminal requires --command <name>');
-  // Loaded here, never at the top: the validator loads this module back to verify a report.
+  // Loaded here, never at the top: the validator loads this module back to read a report.
   const validator = require('./worker-report-validator');
-  if (kind === 'terminal' && !Object.hasOwn(validator.COMMAND_OUTCOMES, command)) {
-    throw new UsageError(`receive --command must be one of: ${Object.keys(validator.COMMAND_OUTCOMES).join(', ')}`);
+  if (!command || !Object.hasOwn(validator.COMMAND_OUTCOMES, command)) {
+    throw new UsageError(`receive requires --command with one of: ${Object.keys(validator.COMMAND_OUTCOMES).join(', ')}`);
   }
-  const { sha256 } = reference;
-  const target = resolveReferencePath(root, reference.path);
-  if (typeof target !== 'string' || !path.isAbsolute(target)) throw new CheckError('Reference path must be an absolute path');
-  if (typeof sha256 !== 'string' || !SHA256.test(sha256)) throw new CheckError('Reference sha256 must be 64 lowercase hex characters');
-  const resolved = path.resolve(target);
-  const base = { path: resolved, sha256, kind, watch: watchCommand(root, { pathsFile, cwd }) };
-  if (readLedger(root, { io }).has(referenceKey(resolved, sha256))) {
-    return { ok: true, ...base, already: true, recorded: false, outcome: 'duplicate', validation: null };
-  }
-  let verdict;
-  if (kind === 'terminal') {
-    verdict = validator.validateFile(root, { path: resolved, sha256 }, 'terminal', { command, io });
-  } else {
-    try {
-      verify(root, { path: resolved, sha256 }, { io });
-      verdict = { ok: true, outcome: 'recorded', errors: [] };
-    } catch (error) {
-      if (!(error instanceof CheckError)) throw error;
-      verdict = { ok: false, outcome: 'delivery-failed', errors: [error.message] };
-    }
-  }
-  let recorded = false;
-  if (verdict.outcome === 'delivery-failed') {
-    // Only the claimed hash: the bytes on disk stay unrecorded, so a later reference to them is validated, never a duplicate.
-    if (storedHash(root, resolved, { io }) !== null) recorded = recordReference(root, resolved, sha256, { io });
-  } else {
-    recorded = recordReference(root, resolved, sha256, { io });
-  }
-  return { ok: verdict.ok, ...base, already: false, recorded, outcome: verdict.outcome, validation: kind === 'terminal' ? verdict : null, ...(kind === 'progress' && !verdict.ok ? { errors: verdict.errors } : {}) };
-}
-
-/** The handles recorded as retired in a transfer directory. */
-function readRetired(root, { io = fs } = {}) {
-  let text;
+  let read;
   try {
-    text = io.readFileSync(path.join(root, RETIRED), 'utf8');
+    read = readReport(root, target, { io });
   } catch (error) {
-    if (error.code === 'ENOENT') return new Set();
-    throw error;
+    if (!(error instanceof CheckError)) throw error;
+    const shown = typeof target === 'string' ? resolveReferencePath(root, target) : target;
+    const validation = { ok: false, action: 'validate', kind: null, outcome: 'report-invalid', errors: [error.message] };
+    return { ok: false, path: shown, kind: null, outcome: 'report-invalid', validation };
   }
-  return new Set(text.split('\n').filter(line => line !== ''));
+  const validation = validator.validateBytes(read.bytes, 'auto', { command, source: 'the report file' });
+  const kind = validation.kind === 'auto' ? null : validation.kind;
+  return { ok: validation.ok, path: read.path, kind, outcome: validation.outcome, validation };
 }
 
-/** Record a worker handle as retired. The handle is the id its coordinator captured when it created the worker. */
-function retireHandle(dir, handle, { io = fs } = {}) {
-  const root = checkTransferDir(dir, { io });
-  if (typeof handle !== 'string' || !SESSION.test(handle)) throw new UsageError('retire-handle requires --handle as the agent ID or sessionID of the worker');
-  const already = readRetired(root, { io }).has(handle);
-  if (!already) io.appendFileSync(path.join(root, RETIRED), `${handle}\n`, { mode: 0o600 });
-  return { handle, already, recorded: !already };
+/** The absolute path and sha256 of one file inside a transfer directory, for a hashed shared artifact. */
+function hash(dir, target, { io = fs } = {}) {
+  const read = readReport(dir, target, { io });
+  return { path: read.path, sha256: sha256Of(read.bytes) };
 }
 
-/**
- * Whether the caller's run is live: `gone` when the transfer directory does not exist (or is no longer one), `retired`
- * when the caller's own session is recorded as retired, `live` otherwise (an unreadable session is never refused).
- */
-function live(dir, { io = fs, session = null } = {}) {
-  let root;
-  try {
-    root = checkTransferDir(dir, { io });
-  } catch (error) {
-    if (error instanceof CheckError && typeof dir === 'string' && path.isAbsolute(dir) && !lstatOrNull(path.resolve(dir), io)) return { state: 'gone' };
-    throw error;
-  }
-  return { state: session && readRetired(root, { io }).has(session) ? 'retired' : 'live' };
+/** Whether the worker's directory still exists: `gone` once its coordinator disposed it (renamed or closed, or recreated without its marker), `live` otherwise. */
+function live(dir, { io = fs } = {}) {
+  if (isGone(dir, io)) return { state: 'gone' };
+  checkTransferDir(dir, { io });
+  return { state: 'live' };
 }
-
-/** The harness this tool serves: `--harness` first, else the install root it runs from; `null` when neither names one. */
-function callerHarness(flag) {
-  if (flag !== undefined) return flag;
-  try {
-    const { harnessFromInstalledPath } = require('./temp-root');
-    return harnessFromInstalledPath(__filename);
-  } catch (error) {
-    return null;
-  }
-}
-
-/** The caller's own harness session, or `null` when it cannot be read. */
-const callerSession = (flag, env = process.env) => agentSession(callerHarness(flag), env);
 
 /** Parse a duration written as a whole number and a unit (ms, s, m, h); a bare 0 is 0 ms. */
 function parseDuration(value, flag) {
@@ -535,161 +377,60 @@ function parseDuration(value, flag) {
   return Number(match[1]) * unit;
 }
 
-/**
- * Parse the silence window: a whole number of minutes (a bare number), or a whole number followed by
- * ms, s, m, or h. It must be positive.
- */
-function parseSilentAfter(value, flag = '--silent-after') {
-  const match = /^(\d+)(ms|s|m|h)?$/.exec(String(value));
-  const milliseconds = match ? Number(match[1]) * { ms: 1, s: 1000, m: 60 * 1000, h: 60 * 60 * 1000 }[match[2] || 'm'] : 0;
-  if (!match || milliseconds <= 0) throw new UsageError(`${flag} must be a positive whole number of minutes, or a whole number followed by ms, s, m, or h`);
-  return milliseconds;
-}
-
-/**
- * Read the writable paths of a worker's brief from the bytes of a watch input file: a JSON array of
- * strings, or an object with a `paths` array. Relative paths resolve against `cwd`.
- */
-function parseWritablePaths(bytes, cwd = process.cwd()) {
-  let parsed;
-  try {
-    parsed = JSON.parse(Buffer.from(bytes).toString('utf8'));
-  } catch (error) {
-    throw new UsageError('watch --input-file must hold JSON: an array of paths, or an object with a paths array');
-  }
-  const list = Array.isArray(parsed) ? parsed : parsed && typeof parsed === 'object' && Array.isArray(parsed.paths) ? parsed.paths : null;
-  if (!list || list.some(entry => typeof entry !== 'string' || entry === '' || entry.includes('\0'))) {
-    throw new UsageError('watch --input-file must hold JSON: an array of paths, or an object with a paths array');
-  }
-  return list.map(entry => path.resolve(cwd, entry));
-}
-
-/** Regular files of the directory (any depth) that can be reports, in creation order. */
-function candidateReports(root, io) {
-  const found = [];
-  const walk = current => {
-    for (const entry of io.readdirSync(current, { withFileTypes: true })) {
-      const target = path.join(current, entry.name);
-      if (current === root && RESERVED.includes(entry.name)) continue;
-      if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) walk(target);
-      else if (entry.isFile() && !entry.name.includes('.draft.')) {
-        const stat = lstatOrNull(target, io);
-        if (stat && stat.isFile()) found.push({ target, name: path.relative(root, target), created: stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs, modified: stat.mtimeMs });
-      }
-    }
-  };
-  walk(root);
-  return found.sort((a, b) => a.created - b.created || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-}
-
-/** The references of the reports that are not in the ledger and have been on disk for the settle delay. */
-function undelivered(root, settleMs, io, at) {
-  const ledger = readLedger(root, { io });
-  const references = [];
-  for (const candidate of candidateReports(root, io)) {
-    if (at - candidate.modified < settleMs) continue;
-    let bytes;
-    try {
-      bytes = io.readFileSync(candidate.target);
-    } catch (error) {
-      if (error.code === 'ENOENT') continue;
-      throw error;
-    }
-    const sha256 = sha256Of(bytes);
-    if (!ledger.has(referenceKey(candidate.target, sha256))) references.push({ path: candidate.target, sha256 });
-  }
-  return references;
-}
-
 const defaultSleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
 /**
- * The newest modification time (ms) of a regular file below `start` (0 when none), and whether the
- * walk stopped at ACTIVITY_WALK_LIMIT (`limited`); a path that is gone is skipped.
+ * The newest modification time (ms) of any file or directory below `root`, nested helper directories included, with
+ * its path; the reserved files of the top directory are skipped. A path that disappears mid-walk is skipped.
  */
-function newestMtime(start, io, { top = null } = {}) {
+function latestActivity(root, io) {
   let newest = 0;
   let newestPath = null;
-  let visited = 0;
-  let limited = false;
-  const walk = current => {
-    if (visited++ >= ACTIVITY_WALK_LIMIT) {
-      limited = true;
-      return;
-    }
+  const walk = (current, top) => {
     const stat = lstatOrNull(current, io);
     if (!stat || stat.isSymbolicLink()) return;
-    if (stat.isFile()) {
-      if (stat.mtimeMs >= newest) { newest = stat.mtimeMs; newestPath = current; }
-      return;
-    }
+    if (!top && stat.mtimeMs >= newest) { newest = stat.mtimeMs; newestPath = current; }
     if (!stat.isDirectory()) return;
-    if (current !== top && stat.mtimeMs > newest) { newest = stat.mtimeMs; newestPath = current; }
     let entries;
     try {
-      entries = io.readdirSync(current, { withFileTypes: true });
+      entries = io.readdirSync(current);
     } catch (error) {
       if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return;
       throw error;
     }
-    for (const entry of entries) {
-      if (current === top && RESERVED.includes(entry.name)) continue;
-      if (ACTIVITY_SKIPPED_DIRS.has(entry.name)) continue;
-      walk(path.join(current, entry.name));
+    for (const name of entries) {
+      if (RESERVED.includes(name)) continue;
+      walk(path.join(current, name), false);
     }
   };
-  walk(start);
-  return { newest, limited, path: newestPath };
+  walk(root, true);
+  return { newest, path: newestPath };
 }
 
 /**
- * The newest sign of life of a worker: a file created or changed in the report directory (a draft
- * included, the marker and the ledger aside), or a file changed below one of the writable paths. The
- * writable paths whose walk stopped at ACTIVITY_WALK_LIMIT come back as `limited`, so a `silent` end that
- * may have missed activity can be named.
+ * Time a worker out. The process polls the directory itself, so no model turn runs while nothing happens. Default mode:
+ * any file created or changed under the directory (nested helper directories included) restarts the window, and the
+ * watch ends only with `ended: timeout` once a whole window passes with no activity. `grace` mode (a 5-minute window by
+ * default) ends with `ended: active` at the first activity after its start, and with `ended: timeout` otherwise. A
+ * directory that disappears ends it with `ended: closed`. A stopped watch prints nothing.
  */
-function latestActivity(root, writablePaths, io) {
-  const own = newestMtime(root, io, { top: root });
-  let { newest, path: newestPath } = own;
-  const limited = [];
-  for (const target of writablePaths) {
-    const walked = newestMtime(target, io);
-    if (walked.newest > newest) { newest = walked.newest; newestPath = walked.path; }
-    if (walked.limited) limited.push(target);
-  }
-  return { newest, limited, path: newestPath };
-}
-
-/**
- * Wait until the directory holds an undelivered report, the worker has been silent for `silentMs`,
- * or `maxMs` has passed. The process owns the polling, so the caller spends no model turn while
- * nothing happens. A directory that disappears ends the watch with an empty list. Silence is measured
- * from the later of the watch start and the newest activity (`latestActivity`). A `silent` or `max` result
- * carries `walk_limited`, the writable paths whose walk stopped at ACTIVITY_WALK_LIMIT, when there are any.
- */
-async function watch(dir, { settleMs = DEFAULT_SETTLE_MS, maxMs = DEFAULT_MAX_MS, pollMs = DEFAULT_POLL_MS, silentMs = DEFAULT_SILENT_MS, writablePaths = [], io = fs, now = Date.now, sleep = defaultSleep } = {}) {
+async function watch(dir, { windowMs = DEFAULT_WINDOW_MS, grace = false, pollMs = DEFAULT_POLL_MS, io = fs, now = Date.now, sleep = defaultSleep } = {}) {
   const root = checkTransferDir(dir, { io });
   const started = now();
-  const deadline = started + maxMs;
   for (;;) {
-    let reports;
-    let activity = { newest: 0, limited: [], path: null };
+    let activity;
     try {
-      reports = undelivered(root, settleMs, io, now());
-      if (reports.length === 0) activity = latestActivity(root, writablePaths, io);
+      checkTransferDir(root, { io });
+      activity = latestActivity(root, io);
     } catch (error) {
-      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return { reports: [], ended: 'closed' };
+      if (error instanceof CheckError || error.code === 'ENOENT' || error.code === 'ENOTDIR') return { ended: 'closed' };
       throw error;
     }
-    if (reports.length > 0) return { reports, ended: 'found' };
-    const limited = activity.limited.length > 0 ? { walk_limited: activity.limited } : {};
     const current = now();
-    const silentFor = current - Math.max(started, activity.newest);
-    if (silentFor >= silentMs) return { reports: [], ended: 'silent', silent_for_ms: silentFor, ...limited };
-    const remaining = deadline - current;
-    if (remaining <= 0) return { reports: [], ended: 'max', ...limited };
-    await sleep(Math.min(pollMs, remaining, silentMs - silentFor));
+    if (grace && activity.newest > started) return { ended: 'active', path: activity.path };
+    const quietFor = current - Math.max(started, grace ? started : activity.newest);
+    if (quietFor >= windowMs) return { ended: 'timeout', quiet_for_ms: quietFor };
+    await sleep(Math.min(pollMs, windowMs - quietFor));
   }
 }
 
@@ -712,41 +453,25 @@ function parseInstant(value, flag = '--since') {
 }
 
 /**
- * One-shot answer to "is the worker I wait on still working?": the newest sign of life of its report directory and its
- * writable paths (`latestActivity`, the measure `watch` uses), the reports saved there that the ledger does not list, and
- * the worker's state. `since` is the time the coordinator sent the worker its message: activity older than it does not
- * count, so a worker with no activity since the send reports `active: false`. `handle` is the worker's handle: a handle
- * recorded as retired reports `retired`; a directory that no longer exists reports `gone`. `line` is the activity line the
- * coordinator prints (without the public-chat marker); `role` names the worker in it.
+ * One-shot answer to "is the worker I wait on still working?": the newest activity under its directory (the measure of
+ * `watch`) and its state (`gone` for a directory that no longer exists). `since` is the time its message was sent:
+ * older activity does not count. `line` is the activity line to print; `role` names the worker in it.
  */
-function status(dir, { writablePaths = [], since = null, handle = null, role = null, cwd = process.cwd(), io = fs, now = Date.now } = {}) {
+function status(dir, { since = null, role = null, io = fs, now = Date.now } = {}) {
   const who = role ? `${role} worker` : 'worker';
-  let root;
-  try {
-    root = checkTransferDir(dir, { io });
-  } catch (error) {
-    if (error instanceof CheckError && typeof dir === 'string' && path.isAbsolute(dir) && !lstatOrNull(path.resolve(dir), io)) {
-      return { dir: path.resolve(dir), state: 'gone', active: false, last_activity: null, unledgered: [], line: `${who}: its report directory no longer exists, so the run has ended` };
-    }
-    throw error;
+  if (typeof dir === 'string' && path.isAbsolute(dir) && !lstatOrNull(path.resolve(dir), io)) {
+    return { dir: path.resolve(dir), state: 'gone', active: false, last_activity: null, line: `${who}: its report directory no longer exists, so it was disposed` };
   }
+  const root = checkTransferDir(dir, { io });
   const at = now();
-  const state = handle && readRetired(root, { io }).has(handle) ? 'retired' : 'live';
-  const activity = latestActivity(root, writablePaths, io);
-  const unledgered = undelivered(root, 0, io, at);
+  const activity = latestActivity(root, io);
   const last = activity.newest > 0 ? { at: new Date(activity.newest).toISOString(), path: activity.path, age_ms: Math.max(0, Math.round(at - activity.newest)) } : null;
   const active = last !== null && (since === null || activity.newest >= since);
-  const shown = last === null ? null : path.relative(cwd, last.path).startsWith('..') ? last.path : path.relative(cwd, last.path) || last.path;
   let line;
-  if (state === 'retired') line = `${who}: retired, its coordinator replaced or ended it`;
-  else if (unledgered.length > 0) line = `${who}: ${unledgered.length} saved report${unledgered.length === 1 ? '' : 's'} not yet received, receive ${unledgered.length === 1 ? 'it' : 'them'} now`;
-  else if (active) line = `${who}: active, last activity ${formatAge(last.age_ms)} ago in ${shown}`;
+  if (active) line = `${who}: active, last activity ${formatAge(last.age_ms)} ago in ${path.relative(root, last.path)}`;
   else if (since !== null) line = `${who}: no activity since its message was sent at ${new Date(since).toISOString()}`;
   else line = `${who}: no activity recorded yet`;
-  return {
-    dir: root, state, active, since: since === null ? null : new Date(since).toISOString(), last_activity: last,
-    unledgered, ...(activity.limited.length > 0 ? { walk_limited: activity.limited } : {}), line,
-  };
+  return { dir: root, state: 'live', active, since: since === null ? null : new Date(since).toISOString(), last_activity: last, line };
 }
 
 /** Copy verified bytes to a destination inside `cwd`. */
@@ -767,14 +492,25 @@ function materialize(dir, reference, destination, { io = fs, cwd = process.cwd()
   return { destination: target, sha256: verified.sha256 };
 }
 
-/** Remove only the transfer directory. */
+/**
+ * Remove only the transfer directory, and the `<dir>.retired` copy a dispose left of it. A directory already gone is not
+ * an error.
+ */
 function close(dir, { io = fs } = {}) {
   if (typeof dir !== 'string' || !path.isAbsolute(dir)) throw new CheckError('Transfer directory must be an absolute path');
   const resolved = path.resolve(dir);
-  if (DIR_NAME.test(path.basename(resolved)) && !lstatOrNull(resolved, io)) return { dir: resolved, removed: false };
+  if (!DIR_NAME.test(path.basename(resolved))) throw new CheckError('Not a transfer directory: unexpected name');
+  let removedRetired = false;
+  const retired = `${resolved}${RETIRED_SUFFIX}`;
+  const retiredStat = lstatOrNull(retired, io);
+  if (retiredStat && retiredStat.isDirectory() && !retiredStat.isSymbolicLink() && lstatOrNull(path.join(retired, MARKER), io)) {
+    io.rmSync(retired, { recursive: true, force: true });
+    removedRetired = true;
+  }
+  if (!lstatOrNull(resolved, io)) return { dir: resolved, removed: false, removed_retired: removedRetired };
   const root = checkTransferDir(resolved, { io });
   io.rmSync(root, { recursive: true, force: true });
-  return { dir: root, removed: true };
+  return { dir: root, removed: true, removed_retired: removedRetired };
 }
 
 const TR = 'node sai/tools/subagent-reports.js';
@@ -782,39 +518,87 @@ const ONCE = { once: true };
 const NOTE = { once: true };
 const HARNESS = { values: ['claude', 'opencode'], once: true };
 const SHA256_FLAGS = { '--dir': ONCE, '--path': ONCE, '--sha256': ONCE, '--note': NOTE };
+const REPORT_EXAMPLE = JSON.stringify({ status: 'completed', summary: 'The greeting banner is implemented.', changed_files: ['src/banner.js'], test_command: 'node --test test/banner.test.js', notes: 'None.' }, null, 2);
 
 const USAGE = {
   subcommands: {
     open: {
-      usage: [`${TR} open [--note <text>] --harness <claude|opencode> [--plan-run-dir <dir>]`],
-      notes: ['With --plan-run-dir, bind the new transfer to the named private Plan run for later cleanup.'],
-      examples: [`${TR} open --note "open the report directory" --harness claude`],
-      flags: { '--harness': HARNESS, '--note': NOTE, '--plan-run-dir': ONCE },
-      required: ['--harness'],
+      usage: [`${TR} open [--note <text>] --harness <claude|opencode> [--plan-run-dir <dir>] [--like <dir>]`, `${TR} open [--note <text>] --parent <dir>`],
+      notes: [
+        'Creates one private report directory (mode 0700) and prints its absolute path as dir. A coordinator opens one per worker, and one per replacement.',
+        'With --parent, the directory is created inside an existing report directory: a worker\'s helper directory, whose files count as the worker\'s activity for watch.',
+        'With --plan-run-dir, bind the new directory to the named private Plan run for later cleanup. With --like, copy the run owner records of an existing report directory of the same run (Plan, Implement), so the run\'s own open and close recognize the new one.',
+      ],
+      examples: [`${TR} open --note "open the worker report directory" --harness claude`, `${TR} open --note "open the replacement report directory" --harness claude --like /path/to/sai-transfer-AbC123`, `${TR} open --note "open the helper directory" --parent /path/to/sai-transfer-AbC123`],
+      flags: { '--harness': HARNESS, '--note': NOTE, '--plan-run-dir': ONCE, '--parent': ONCE, '--like': ONCE },
     },
     put: {
-      usage: [`${TR} put [--note <text>] --dir <dir> --path <relative> [--exclusive] [--command <name>] [--input-file <path>] [--harness <claude|opencode>]`],
+      usage: [`${TR} put [--note <text>] --dir <dir> --path <relative> [--exclusive] [--command <name>] [--input-file <path>]`],
       notes: [
-        'The content comes from the input file, else from stdin. --exclusive refuses an existing name. --note is display-only.',
-        'Liveness comes first: a missing directory answers state "gone" and a retired caller answers state "retired", exit 1, nothing written.',
-        'With --command (a command of worker-report-validator.js), the draft is validated as that command\'s terminal report before it is written. A target named progress-* is always validated as a progress report, and --command is then ignored.',
+        'The content comes from the input file, else from stdin. --path is the file the dispatcher named, relative to --dir. --exclusive writes once: an existing name fails and nothing is replaced. --note is display-only.',
+        'A missing directory answers state "gone", exit 1, nothing written: the worker was disposed.',
+        'With --command (a command of worker-report-validator.js), the draft is validated before it is written, its kind read from its content: event makes a progress report, status that command\'s terminal report.',
         'An invalid draft answers outcome "report-invalid" with the validator errors, exit 1, nothing written: correct the draft and run put again with the same --path.',
-        'Without --command, any target not named progress-* is written as given.',
+        'Without --command (a budget agent\'s result), the bytes are written as given. The names heartbeat and *.draft.* are reserved.',
       ],
       examples: [
-        `${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --command implement --input-file report.draft.json`,
-        `${TR} put --note "save a progress report" --dir /path/to/report-dir --path progress-1.json --exclusive --input-file progress.draft.json`,
+        `${TR} put --note "save the worker report" --dir /path/to/report-dir --path implement-1.json --exclusive --command implement --input-file report.draft.json`,
+        `${TR} put --note "save the helper result" --dir /path/to/helper-dir --path explorer-1.md --exclusive --input-file result.draft.md`,
       ],
       content: [{
-        invocation: `${TR} put --note "save the worker report" --dir /path/to/report-dir --path report.json --exclusive --command implement --input-file report.draft.json`,
-        text: JSON.stringify({ status: 'completed', summary: 'The greeting banner is implemented.', changed_files: ['src/banner.js'], test_command: 'node --test test/banner.test.js', notes: 'None.' }, null, 2),
+        invocation: `${TR} put --note "save the worker report" --dir /path/to/report-dir --path implement-1.json --exclusive --command implement --input-file report.draft.json`,
+        text: REPORT_EXAMPLE,
       }],
-      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--exclusive': false, '--command': ONCE, '--input-file': ONCE, '--harness': HARNESS },
+      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--exclusive': false, '--command': ONCE, '--input-file': ONCE },
+      required: ['--dir', '--path'],
+    },
+    receive: {
+      usage: [`${TR} receive [--note <text>] --dir <dir> --path <expected> --command <name>`],
+      notes: [
+        'Reads the file the coordinator named for the message (relative to --dir, or absolute inside it) once, reads its kind from its content, and validates it as worker-report-validator.js does (--command names the command of a terminal report).',
+        'Answers ok, path, kind (terminal, progress, or null), outcome (accepted or report-invalid), and validation with the parsed payload of an accepted report. A missing file is report-invalid. Exit 1 when the report is not usable.',
+      ],
+      examples: [`${TR} receive --note "receive the worker report" --dir /path/to/report-dir --path implement-1.json --command implement`],
+      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--command': ONCE },
+      required: ['--dir', '--path', '--command'],
+    },
+    watch: {
+      usage: [`${TR} watch [--note <text>] --dir <dir> [--grace] [--window <duration>] [--poll <duration>]`],
+      notes: [
+        'Polls the worker\'s directory (nested helper directories included) every --poll (default 5s) and prints one JSON object when it ends. A duration is a whole number followed by ms, s, m, or h.',
+        'Default: any file created or changed under the directory restarts the window (default 20m); ends with ended "timeout" (and quiet_for_ms) only after a whole window with no activity.',
+        'With --grace (window default 5m): ends with ended "active" (and the path) at the first activity after its start, else with ended "timeout".',
+        'A directory that disappears ends it with ended "closed". A stopped watch prints nothing.',
+      ],
+      examples: [`${TR} watch --note "watch the worker" --dir /path/to/report-dir`, `${TR} watch --note "grace for the worker" --dir /path/to/report-dir --grace`],
+      flags: { '--note': NOTE, '--dir': ONCE, '--grace': false, '--window': ONCE, '--poll': ONCE },
+      required: ['--dir'],
+    },
+    status: {
+      usage: [`${TR} status [--note <text>] --dir <dir> [--since <time>] [--role <name>]`],
+      notes: ['One-shot activity of a worker the caller waits on: the newest activity under its directory and its state (live or gone). --since is the time its message was sent (ISO 8601 or epoch milliseconds); line is the activity line to print.'],
+      examples: [`${TR} status --note "show the worker activity" --dir /path/to/report-dir --role design`],
+      flags: { '--note': NOTE, '--dir': ONCE, '--since': ONCE, '--role': ONCE },
+      required: ['--dir'],
+    },
+    live: {
+      usage: [`${TR} live [--note <text>] --dir <dir>`],
+      notes: ['Answers state "gone" when the directory no longer exists (the worker was disposed) and "live" otherwise. Exit 0 for both.'],
+      examples: [`${TR} live --note "check the worker is live" --dir /path/to/report-dir`],
+      flags: { '--note': NOTE, '--dir': ONCE },
+      required: ['--dir'],
+    },
+    hash: {
+      usage: [`${TR} hash [--note <text>] --dir <dir> --path <path>`],
+      notes: ['Prints the absolute path and sha256 of a file inside --dir (relative to it, or absolute inside it), such as a helper result that becomes a hashed shared artifact.'],
+      examples: [`${TR} hash --note "hash the explorer result" --dir /path/to/helper-dir --path explorer-1.md`],
+      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE },
       required: ['--dir', '--path'],
     },
     verify: {
       usage: [`${TR} verify [--note <text>] --dir <dir> --path <absolute> --sha256 <hex>`],
-      examples: [`${TR} verify --note "check a saved report" --dir /path/to/report-dir --path /path/to/report-dir/report.json --sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`],
+      notes: ['For a hashed shared artifact: confirms the path lies inside --dir, is a regular file reached through no symbolic link, and matches the sha256.'],
+      examples: [`${TR} verify --note "check a saved draft" --dir /path/to/transfer-dir --path /path/to/transfer-dir/proposal.md --sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`],
       flags: SHA256_FLAGS,
       required: ['--dir', '--path', '--sha256'],
     },
@@ -824,57 +608,9 @@ const USAGE = {
       flags: { ...SHA256_FLAGS, '--destination': ONCE, '--cwd': ONCE },
       required: ['--dir', '--path', '--sha256', '--destination'],
     },
-    accept: {
-      usage: [`${TR} accept [--note <text>] --dir <dir> --path <path> --sha256 <hex> [--check]`],
-      notes: ['A relative --path resolves against --dir.'],
-      examples: [`${TR} accept --note "accept the helper report" --check --dir /path/to/report-dir --path report.json --sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`],
-      flags: { ...SHA256_FLAGS, '--check': false },
-      required: ['--dir', '--path', '--sha256'],
-    },
-    receive: {
-      usage: [`${TR} receive [--note <text>] --dir <dir> --path <path> --sha256 <hex> --kind <terminal|progress> [--command <name>] [--paths-file <paths>] [--cwd <root>]`],
-      notes: [
-        'Checks the ledger, validates a terminal report, and records the reference in one call. --command is required for --kind terminal and names a command of worker-report-validator.js.',
-        'A relative --path resolves against --dir. The answer names the watch command of --dir; --paths-file and --cwd fill its placeholders.',
-        'Exit 1 when the report is invalid or its delivery failed.',
-      ],
-      examples: [`${TR} receive --note "receive the worker report" --dir /path/to/report-dir --path report.json --sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --kind terminal --command implement`],
-      flags: { ...SHA256_FLAGS, '--kind': { values: ['terminal', 'progress'], once: true }, '--command': ONCE, '--paths-file': ONCE, '--cwd': ONCE },
-      required: ['--dir', '--path', '--sha256', '--kind'],
-    },
-    status: {
-      usage: [`${TR} status [--note <text>] --dir <dir> --input-file <paths> [--cwd <root>] [--since <time>] [--handle <id>] [--role <name>]`],
-      notes: [
-        '--input-file is required, as for watch: a JSON array of the paths the worker may write ([] is valid).',
-        '--since is the time the worker was sent its message (ISO 8601 or epoch milliseconds); `line` is the activity line to print.',
-      ],
-      examples: [`${TR} status --note "show the worker activity" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project --role design`],
-      content: [{ invocation: `${TR} status --note "show the worker activity" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project --role design`, text: JSON.stringify(['src/banner.js'], null, 2) }],
-      flags: { '--note': NOTE, '--dir': ONCE, '--input-file': ONCE, '--cwd': ONCE, '--since': ONCE, '--handle': ONCE, '--role': ONCE },
-      required: ['--dir', '--input-file'],
-    },
-    watch: {
-      usage: [`${TR} watch [--note <text>] --dir <dir> --input-file <paths> [--settle <duration>] [--max <duration>] [--poll <duration>] [--silent-after <minutes>] [--cwd <root>]`],
-      notes: ['--input-file is required: a JSON array of the paths the worker may write ([] is valid).'],
-      examples: [`${TR} watch --note "watch for undelivered reports" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project`],
-      content: [{ invocation: `${TR} watch --note "watch for undelivered reports" --dir /path/to/report-dir --input-file writable-paths.json --cwd /path/to/project`, text: JSON.stringify(['src/banner.js'], null, 2) }],
-      flags: { '--note': NOTE, '--dir': ONCE, '--input-file': ONCE, '--settle': ONCE, '--max': ONCE, '--poll': ONCE, '--silent-after': ONCE, '--cwd': ONCE },
-      required: ['--dir', '--input-file'],
-    },
-    'retire-handle': {
-      usage: [`${TR} retire-handle [--note <text>] --dir <dir> --handle <id>`],
-      examples: [`${TR} retire-handle --note "retire the worker handle" --dir /path/to/report-dir --handle agent-0123456789`],
-      flags: { '--note': NOTE, '--dir': ONCE, '--handle': ONCE },
-      required: ['--dir', '--handle'],
-    },
-    live: {
-      usage: [`${TR} live [--note <text>] --dir <dir> [--harness <claude|opencode>]`],
-      examples: [`${TR} live --note "check the worker is live" --dir /path/to/report-dir`],
-      flags: { '--note': NOTE, '--dir': ONCE, '--harness': HARNESS },
-      required: ['--dir'],
-    },
     close: {
       usage: [`${TR} close [--note <text>] --dir <dir>`],
+      notes: ['Removes the directory and the <dir>.retired copy a dispose left of it. A directory already gone is not an error.'],
       examples: [`${TR} close --note "close the report directory" --dir /path/to/report-dir`],
       flags: { '--note': NOTE, '--dir': ONCE },
       required: ['--dir'],
@@ -890,19 +626,16 @@ function usageResponse(found) {
     : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples, ...content };
 }
 
-const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--handle': 'handle', '--settle': 'settle', '--max': 'max', '--poll': 'poll', '--silent-after': 'silentAfter', '--kind': 'kind', '--command': 'workerCommand', '--paths-file': 'pathsFile', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir' };
+const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--window': 'window', '--poll': 'poll', '--command': 'workerCommand', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir', '--parent': 'parent', '--like': 'like' };
+const SWITCHES = { '--exclusive': 'exclusive', '--grace': 'grace' };
 
 function parseArgs(argv) {
   const opts = { command: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') return { help: true };
-    if (arg === '--exclusive') {
-      opts.exclusive = true;
-      continue;
-    }
-    if (arg === '--check') {
-      opts.check = true;
+    if (SWITCHES[arg]) {
+      opts[SWITCHES[arg]] = true;
       continue;
     }
     if (arg === '--note') {
@@ -939,11 +672,23 @@ function readStdin() {
 function execute(opts) {
   switch (opts.command) {
     case 'open':
-      require_(opts, ['harness']);
-      return open(opts.harness, { planRunDir: opts.planRunDir });
+      return open(opts.harness, { planRunDir: opts.planRunDir, parent: opts.parent, like: opts.like });
     case 'put':
       require_(opts, ['dir', 'path']);
-      return put(opts.dir, opts.path, opts.inputFile ? readInputBytes(opts.inputFile) : readStdin(), { exclusive: opts.exclusive === true, session: callerSession(opts.harness), command: opts.workerCommand || null });
+      assertNotGone(opts.dir, fs);
+      return put(opts.dir, opts.path, opts.inputFile ? readInputBytes(opts.inputFile) : readStdin(), { exclusive: opts.exclusive === true, command: opts.workerCommand || null });
+    case 'receive':
+      require_(opts, ['dir', 'path']);
+      return receive(opts.dir, opts.path, { command: opts.workerCommand });
+    case 'status':
+      require_(opts, ['dir']);
+      return status(opts.dir, { since: parseInstant(opts.since), role: opts.role || null });
+    case 'live':
+      require_(opts, ['dir']);
+      return live(opts.dir);
+    case 'hash':
+      require_(opts, ['dir', 'path']);
+      return hash(opts.dir, opts.path);
     case 'verify': {
       require_(opts, ['dir', 'path', 'sha256']);
       const { path: verified, sha256 } = verify(opts.dir, { path: opts.path, sha256: opts.sha256 });
@@ -952,25 +697,6 @@ function execute(opts) {
     case 'materialize':
       require_(opts, ['dir', 'path', 'sha256', 'destination']);
       return materialize(opts.dir, { path: opts.path, sha256: opts.sha256 }, opts.destination, { cwd: opts.cwd || process.cwd() });
-    case 'accept':
-      require_(opts, ['dir', 'path', 'sha256']);
-      return accept(opts.dir, { path: opts.path, sha256: opts.sha256 }, { check: opts.check === true });
-    case 'receive':
-      require_(opts, ['dir', 'path', 'sha256', 'kind']);
-      return receive(opts.dir, { path: opts.path, sha256: opts.sha256 }, { kind: opts.kind, command: opts.workerCommand, pathsFile: opts.pathsFile, cwd: opts.cwd });
-    case 'status':
-      require_(opts, ['dir']);
-      if (!opts.inputFile) throw new UsageError('status requires --input-file <paths>: a JSON array of the paths the worker may write ([] when the report directory is the only activity source)');
-      return status(opts.dir, {
-        writablePaths: parseWritablePaths(readInputBytes(opts.inputFile), opts.cwd || process.cwd()),
-        since: parseInstant(opts.since), handle: opts.handle || null, role: opts.role || null, cwd: opts.cwd || process.cwd(),
-      });
-    case 'retire-handle':
-      require_(opts, ['dir', 'handle']);
-      return retireHandle(opts.dir, opts.handle);
-    case 'live':
-      require_(opts, ['dir']);
-      return live(opts.dir, { session: callerSession(opts.harness) });
     case 'close':
       require_(opts, ['dir']);
       return close(opts.dir);
@@ -1013,13 +739,11 @@ async function run(argv) {
   };
   try {
     require_(opts, ['dir']);
-    if (!opts.inputFile) throw new UsageError('watch requires --input-file <paths>: a JSON array of the paths the worker may write ([] when the report directory is the only activity source)');
+    const grace = opts.grace === true;
     const result = await watch(opts.dir, {
-      settleMs: opts.settle === undefined ? DEFAULT_SETTLE_MS : parseDuration(opts.settle, '--settle'),
-      maxMs: opts.max === undefined ? DEFAULT_MAX_MS : parseDuration(opts.max, '--max'),
+      grace,
+      windowMs: opts.window === undefined ? (grace ? GRACE_WINDOW_MS : DEFAULT_WINDOW_MS) : Math.max(1, parseDuration(opts.window, '--window')),
       pollMs: opts.poll === undefined ? DEFAULT_POLL_MS : Math.max(1, parseDuration(opts.poll, '--poll')),
-      silentMs: opts.silentAfter === undefined ? DEFAULT_SILENT_MS : parseSilentAfter(opts.silentAfter),
-      writablePaths: parseWritablePaths(readInputBytes(opts.inputFile), opts.cwd || process.cwd()),
     });
     return respond({ ok: true, command: 'watch', ...result }, 0);
   } catch (error) {
@@ -1028,6 +752,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, LEDGER, RETIRED, IMPLEMENT_OWNER, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, put, verify, resolveReferencePath, accept, receive, status, retireHandle, live, watch, parseDuration, parseSilentAfter, parseWritablePaths, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, HEARTBEAT, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, put, verify, readReport, hash, resolveReferencePath, receive, status, live, watch, parseDuration, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

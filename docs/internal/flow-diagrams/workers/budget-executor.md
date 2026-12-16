@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 36.3k; with every on-demand file: 74.6k. |
+| Size | Always loaded: 9.6k; with every on-demand file: 9.6k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -15,15 +15,15 @@ low-output report. It never fixes or retries, and it never arms a warming chain.
 
 ## Flow
 
-**Prompts:** Always loaded: 7.3k; with every on-demand file: 7.3k.
+**Prompts:** Always loaded: 7.0k; with every on-demand file: 7.0k.
 
 ```mermaid
 flowchart TD
-    subgraph BS["budget-executor SKILL.md (3.9k)"]
+    subgraph BS["budget-executor SKILL.md (3.8k)"]
         SP["§ Spawn prompt<br/>--report-dir + exact commands (or a goal)"]
     end
     SP --> CH
-    subgraph EX["policies/executor-agent.md (3.4k)"]
+    subgraph EX["policies/executor-agent.md (3.2k)"]
         CH{"§ Choosing the command<br/>exact command given?"}
         CH -->|yes| RUN["Run verbatim<br/>(independent commands in parallel)"]
         CH -->|"goal only"| NAR["Narrowest low-output command"] --> RUN
@@ -32,7 +32,7 @@ flowchart TD
         T -->|no| BG["Background + log + harness wait"]
         FG & BG --> F{"§ Failure"}
         F -->|"failed"| LEAVE["Leave it: no retry, dependents skipped"]
-        F --> REP["§ Report<br/>Succeeded / Failed / Skipped per command<br/>+ test tallies · warming: false"]
+        F --> REP["§ Report<br/>Succeeded / Failed / Skipped per command<br/>+ test tallies, saved into the named file"]
         LEAVE --> REP
     end
 ```
@@ -52,22 +52,16 @@ verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-rev
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 36.3k; with every on-demand file: 74.6k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 9.6k; with every on-demand file: 9.6k.
 
 Raw `fetch.js` output:
 
 ```text
 agents/budget-executor.md  (0.6k)
   [skill] fetch
-  sai/policies/executor-agent.md  (3.4k)
-    sai/policies/worker-lifecycle.md  (17.5k)
-    sai/policies/worker-report-transport.md  (12.0k)
+  sai/policies/executor-agent.md  (3.2k)
+    sai/policies/subagent-worker.md  (3.0k)
       sai/policies/tool-call-notes.md  (2.8k)
-      ? sai/policies/stage-machine-steps.md  (3.6k)
-        ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/worker-report-author.md  (3.2k)
-      ? sai/policies/worker-report-receiver.md  (20.2k)
-      ? sai/policies/worker-report-budget.md  (5.4k)
 ```
 
 ```mermaid
@@ -75,31 +69,14 @@ flowchart LR
     N0["agents/budget-executor.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/executor-agent.md (3.4k)<br/>executor contract"]
-        N3["policies/worker-lifecycle.md (17.5k)<br/>dispose workers and helpers"]
-        N4["policies/worker-report-transport.md (12.0k)<br/>report file + hash transport"]
-        N5["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
-    end
-    subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/worker-report-author.md (3.2k)<br/>worker side of reports"]
-        N9["policies/worker-report-receiver.md (20.2k)<br/>coordinator side of reports"]
-        N10["policies/worker-report-budget.md (5.4k)<br/>explorer, executor, subagent reports"]
+        N2["policies/executor-agent.md (3.2k)<br/>executor contract"]
+        N3["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
+        N4["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
-    N2 --> N4
-    N4 --> N5
-    N4 -.->|"progress report to a step machine"| N6
-    N6 --> N7
-    N4 -.->|"saving a report as a routed worker"| N8
-    N4 -.->|"subagent operation or report receipt"| N9
-    N4 -.->|"dispatching a budget agent"| N10
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N9,N10 lazy
-    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    N3 --> N4
 ```
 
 > **Links:** [fetch](../skills/fetch.md)
