@@ -21,7 +21,7 @@ Every installable opencode instruction that creates a subagent SHALL use the ope
 - **THEN** it names `subagent(agent: "<agent name>", description: "<agent name>", prompt: <prompt>, background: true)` and no `task` tool call
 
 ### Requirement: opencode continuations reuse the creation agent and the captured sessionID
-Every opencode continuation SHALL be `subagent(agent: <agent used at creation>, description: <role label>, sessionID: <captured sessionID>, prompt: <message>, background: true)` on the `opencode` route, and a new `claude-dispatch.js continue --session <captured sessionID>` turn on the `claude` route. A continuation without `agent` SHALL be treated as invalid. A dispatcher SHALL continue an opencode subagent only after that subagent's completion notification has arrived, and SHALL NOT sleep, poll, or continue a subagent whose last status is `running`, with one exception stated in the opencode standalone worker binding template: a `running` notification whose background-work list holds only `wait.js warm` commands (every entry is the worker's own cache-warm wait) SHALL mark an idle worker, whose message the coordinator SHALL process (a report reference, or a reply without one under `sai/policies/worker-report-transport.md` § Undelivered reports) and which it MAY continue. When the harness refuses such a continuation, the refusal SHALL be one attempt of the step's obstacle: the coordinator SHALL stop the worker's shells with `dispose-shells.js` (which also ends its cache warming) and send the continuation again, and a further failure SHALL follow the replacement and escalation of `sai/policies/obstacle-escalation.md`. A Claude-routed worker is continued only after the dispatch shell of its earlier turn completed, as `sai/policies/claude-dispatch.md` § Continue states, and a `busy` answer of its turn lock is resent once after that shell's completion. The Claude Code worker binding template SHALL NOT carry this `running` exception, because Claude Code has no `running` notification state: it reports a worker waiting on its own cache-warm wait as `completed`, and its continuation timing is that of `sai/policies/worker-lifecycle.md` § Continuation timing.
+Every opencode continuation SHALL be `subagent(agent: <agent used at creation>, description: <role label>, sessionID: <captured sessionID>, prompt: <message>, background: true)` on the `opencode` route, and a new `claude-dispatch.js continue --session <captured sessionID>` turn on the `claude` route. A continuation without `agent` SHALL be treated as invalid. A dispatcher SHALL continue an opencode subagent only after that subagent's turn has ended (its completion notification), and SHALL NOT sleep, poll, or continue a subagent whose last status is `running`, with one exception stated in the opencode standalone worker binding template: a `running` notification whose background work is only the worker's own `wait.js warm` marks an ended turn. The ping of `sai/policies/subagent-coordinator.md` § Watch is the one message sent while a turn may still run. A continuation whose result names another session SHALL make the coordinator stop that session with `dispose.js` and resend once to the captured handle; a second time is an obstacle of the step under `sai/policies/obstacle-escalation.md`. A Claude-routed worker is continued only after the dispatch shell of its earlier turn completed, as `sai/policies/claude-dispatch.md` § Continue states.
 
 #### Scenario: Worker continuation carries agent and sessionID
 - **WHEN** an opencode coordinator sends a task message to a worker it created
@@ -31,13 +31,13 @@ Every opencode continuation SHALL be `subagent(agent: <agent used at creation>, 
 - **WHEN** an opencode subagent's last status is `running` with background work other than its own `wait.js warm`, and its completion notification has not arrived
 - **THEN** the dispatcher sends it no continuation and does not poll it
 
-#### Scenario: A worker running only its cache-warm wait is idle
+#### Scenario: A worker running only its cache-warm wait has ended its turn
 - **WHEN** an opencode worker's `running` notification lists only `wait.js warm` commands as background work
-- **THEN** the coordinator processes the worker's message and may continue it
+- **THEN** the coordinator receives the worker's expected file and may continue it
 
-#### Scenario: A refused continuation is recovered through dispose-shells
-- **WHEN** the harness refuses the continuation of a worker that still reports `running`
-- **THEN** the coordinator counts one obstacle attempt, removes the worker's shells with `dispose-shells.js`, and sends the continuation again
+#### Scenario: A continuation that reaches another session is resent once
+- **WHEN** the result of a continuation names a session other than the captured one
+- **THEN** the coordinator stops that session with `dispose.js` and resends the message once to the captured handle
 
 #### Scenario: Claude-routed worker continuation uses its route
 - **WHEN** the OpenCode coordinator continues a worker whose route query answered `claude`
@@ -54,13 +54,13 @@ An opencode dispatcher SHALL await each background subagent's completion notific
 - **WHEN** the backfill worker dispatches its `budget-explorer` conflict scan in the background
 - **THEN** it waits for the helper's completion notification within its own turn and uses the result only after it has arrived
 
-### Requirement: Disposing or stopping an opencode subagent interrupts its session by sessionID
-Disposing an opencode worker SHALL remove the outstanding shell of its session and then interrupt that session through the session API (`api/session/:sessionID/interrupt`), both with the captured `sessionID`, falling back to the `dispose` message when the API is not reachable. This dispose SHALL apply to every worker at the points of `sai/policies/worker-lifecycle.md`, whatever the warming setting and the worker's latest `warming` declaration. When the user abandons a running explore route, the opencode session SHALL stop a still-running worker through the session interrupt of its captured `sessionID`.
+### Requirement: Disposing or stopping an opencode subagent goes through the dispose tool
+Disposing an opencode-native worker SHALL be one `sai/tools/dispose.js --worker opencode,<sessionID>,<report dir> --cwd <project-root>` call at the points of `sai/policies/subagent-coordinator.md` § Dispose, whatever the warming setting: it renames the worker's report directory, removes the running shells of its session and of its descendants' sessions, and closes its cache-warm chains by session. No `dispose` message is sent. Because opencode cannot abort a child session's in-flight turn, a native opencode worker SHALL check `subagent-reports.js live` before its first file write after a shell command, and SHALL write nothing and end on `gone`. When the user abandons a running explore route, the session SHALL dispose a still-running worker the same way.
 
-#### Scenario: Dispose through the session API
-- **WHEN** an opencode coordinator disposes a worker, whatever its latest `warming` declaration, and the session API is reachable
-- **THEN** it removes the worker session's outstanding shell and interrupts the session at `api/session/:sessionID/interrupt` with the captured `sessionID`
+#### Scenario: Dispose through the dispose tool
+- **WHEN** an opencode coordinator disposes a native worker
+- **THEN** it runs one `dispose.js` call naming the worker's route, captured `sessionID`, and report directory, and sends the worker no message
 
-#### Scenario: Session API unreachable
-- **WHEN** an opencode coordinator disposes a worker and the session API is not reachable
-- **THEN** it sends the worker the `dispose` message
+#### Scenario: A revived turn writes nothing
+- **WHEN** a disposed opencode worker's in-flight turn resumes and is about to write a file after a shell command
+- **THEN** its `live` check answers `gone` and it writes nothing and ends

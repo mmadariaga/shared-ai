@@ -80,7 +80,7 @@ The spec and design segments SHALL run no review round of their own and SHALL ma
 
 ### Requirement: Workers are disposed at their last use
 
-The spec segment SHALL dispose its worker when the segment closes. The design segment SHALL dispose the plan RED worker, when it created one, and the design worker at a successful segment close after the final proof the run requires: under an `expert=no` answer Design supplies that proof before it closes. With an `auto` or `ask` answer, the design worker SHALL be retained through the expert pass and any final verification corrections that need its answers, and SHALL then be disposed; its disposal point SHALL NOT extend past the work that needs its answers. A pending `needs_input` question, a replacement, a dismissal, and a stop SHALL keep their existing rules under `sai/policies/worker-lifecycle.md`.
+The spec segment SHALL dispose its worker when the segment closes. The design segment SHALL dispose the plan RED worker, when it created one, and the design worker at a successful segment close after the final proof the run requires: under an `expert=no` answer Design supplies that proof before it closes. With an `auto` or `ask` answer, the design worker SHALL be retained through the expert pass and any final verification corrections that need its answers, and SHALL then be disposed; its disposal point SHALL NOT extend past the work that needs its answers. A pending `needs_input` question, a replacement, a dismissal, and a stop SHALL keep their existing rules under `sai/policies/subagent-coordinator.md`.
 
 #### Scenario: no expert lets Design and RED close with the segment
 

@@ -445,17 +445,17 @@ test('I11 the policy is the single source and the four dispatch sites point to i
   assert.match(policy, /background: true/);
   assert.match(policy, /subagent` call/);
   assert.match(policy, /needs_input/);
-  assert.match(policy, /`warming: false`/);
-  assert.match(policy, /stop --session/);
-  assert.match(policy, /`--harness opencode` as its second line/);
-  assert.match(policy, /the tool adds nothing to any message/);
+  assert.match(policy, /receives no cache-warming switch/);
+  assert.match(policy, /route `claude-routed`[^.]*`dispose\.js` call, which runs this tool's `stop`/);
+  assert.match(policy, /The tool passes each message file's text unchanged/);
+  assert.match(policy, /sends this route no ping/);
+  assert.doesNotMatch(policy, /--harness opencode` as its second line/);
   // The notice belongs to the opencode fallback; the claude branch never carries one.
   const route = policy.slice(policy.indexOf('## Route'), policy.indexOf('## Create'));
   assert.match(route, /- `opencode`:[^\n]*notice[^\n]*print it once/);
   assert.match(route, /- `claude`: dispatch as below\. This branch carries no `notice`\./);
-  assert.match(read('sai/policies/worker-lifecycle.md'), /Claude-routed worker[\s\S]*claude-dispatch\.js stop/);
-  assert.match(read('sai/policies/cache-warming.md'), /Claude-routed worker \(`@sai\/policies\/claude-dispatch\.md`\) receives no switch/);
-  assert.match(read('sai/policies/worker-report-author.md'), /A Claude-routed worker[\s\S]*`--harness opencode` this way/);
+  assert.match(read('sai/tools/dispose.js'), /claude-routed/);
+  assert.match(read('sai/policies/cache-warming.md'), /a Claude-routed worker \(`@sai\/policies\/claude-dispatch\.md`\) receive no switch/);
   assert.doesNotMatch(read('sai/policies/opencode-dispatch.md'), /the `harness:` key exists only in Claude Code agent files/);
   assert.match(read('sai/orchestration/workers/bindings/opencode/standalone-worker-template.md'), /fetch tool in path mode and read only § Route[\s\S]*?- `claude`: Fetch\? `@sai\/policies\/claude-dispatch\.md`/);
 });

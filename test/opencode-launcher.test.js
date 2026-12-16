@@ -113,7 +113,7 @@ test('on Windows the launcher resolves a real .exe and a real npm .cmd shim from
 });
 
 test('E7 the dispatch turns and the dispose tool launch opencode through the launcher', () => {
-  for (const file of ['sai/tools/opencode-dispatch.js', 'sai/tools/dispose-shells.js']) {
+  for (const file of ['sai/tools/opencode-dispatch.js', 'sai/tools/dispose.js']) {
     assert.match(read(file), /require\('\.\/opencode-launcher'\)/, file);
   }
   assert.match(read('bin/doctor.js'), /require\('\.\.\/sai\/tools\/opencode-launcher'\)/);
@@ -144,7 +144,7 @@ test('E10 every Claude Code dispatch site states the route query as an unconditi
     assert.match(text, /Before every creation of this agent, run the route query of that policy/, file);
     assert.doesNotMatch(text, /When the agent file carries `harness: opencode`/, file);
   }
-  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Before every creation of the worker, a replacement included, run the route query/);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Before every creation, a replacement included, run that route query/);
   // Explore creates its explorers through the budget-explorer binding, whose route query is asserted above.
   assert.match(read('sai/commands/explore/body.md'), /Fetch `@skills\/budget-explorer\/SKILL\.md` and use it/);
   assert.doesNotMatch(read('sai/commands/explore/body.md'), /explorer-dispatch/);

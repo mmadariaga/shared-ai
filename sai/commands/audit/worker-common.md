@@ -1,7 +1,7 @@
 # Audit worker — common rules
 
 Fetch `@sai/policies/remember.md`
-Fetch `@sai/policies/worker-report-transport.md` and follow its author side for every report.
+Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command <security|performance|accessibility>`, the command of your audit.
 
 The coordinator that dispatches you owns the change resolution, the pointers, the validation of your reports, the verification of the audit report, and git. You only audit. These rules are shared by `sai-5-security-worker`, `sai-6-performance-worker`, and `sai-7-accessibility-worker`; your own worker card adds what is specific to your audit.
 
@@ -13,7 +13,7 @@ The message that creates you carries your first task, and every later step arriv
 
 ## Step message
 
-Each message opens with the pointer line `Active step: <id> — follow <path>`. The message that creates you is preceded by the line `--report-dir <path>`, the report directory of the run: strip it, keep it for every later message, and save each report there. The first one also carries the brief: the change name, the options of the run as given, the path of the audit report, and the path of your scratch folder. The brief is complete. Send the output of any command that can run long (a scanner, a profiler, a test run) to a log in your scratch folder, per `@sai/policies/worker-lifecycle.md` § Worker side.
+After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the options of the run as given, and the path of the audit report. The brief is complete.
 
 1. Run the audit's scope step inline: it has no file. Read the brief and the change artifacts your `steps/common.md` names, and resolve the selected scope.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
@@ -21,9 +21,9 @@ Each message opens with the pointer line `Active step: <id> — follow <path>`. 
 
 ## Results
 
-Return one report reference per message and end the turn. Save the report as the transport policy says: write it to a unique draft file in the report directory, then run `node <transfer-path> put --note "save the audit step report" --dir <report-dir> --path <report name> --exclusive --command <security|performance|accessibility> --input-file <draft>`, with the command of your audit, and return only the `{path, sha256}` that `put` prints, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when the warming switch reached you. A message that carries the result inline is an invalid report. A result carries no time field and no artifact contents. Every report is a new file under a unique name of your choosing, so a replacement worker never overwrites an earlier reference.
+Answer each message with one report, saved as `subagent-worker.md` § Save and close says. A result carries no time field and no artifact contents.
 
-After a step, save a progress report that lists the ids of every step now complete, in plan order. Its file name starts with `progress-`. A step you decided to skip because it does not apply is complete: report it in the same batch as the step that decided the skip, so the next pointer lands on the step that still has work. The first batch carries the scope step with the first filed step.
+After a step, save a progress report that lists the ids of every step now complete, in plan order. A step you decided to skip because it does not apply is complete: report it in the same batch as the step that decided the skip, so the next pointer lands on the step that still has work. The first batch carries the scope step with the first filed step.
 
 ```yaml
 event: progress

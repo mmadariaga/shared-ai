@@ -8,10 +8,10 @@ rejections.
 
 ## Verbs
 
-- **Progress emit**: when the worker returned a report reference, pass it
-  unchanged: `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256>`.
-  The CLI verifies and validates the report itself, so run no separate
-  `validate`. A progress payload in an input file travels as
+- **Progress emit**: when the worker saved a progress report, pass its file:
+  `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --report-dir <dir> --report-file <expected file>`.
+  The CLI reads the kind from the content and validates the report itself, so
+  run no separate `validate`. A progress payload in an input file travels as
   `node <sai-state-path> emit --note "advance the step machine" <id> <machineId> --progress --input-file <path>`.
   Exit 1 covers both an invalid report and a machine error: discriminate by
   `validation.ok`; `false` means the report was refused and the machine did not

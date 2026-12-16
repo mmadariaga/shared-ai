@@ -1,102 +1,90 @@
 # silent-worker-detection Specification
 
 ## Purpose
-TBD - created by archiving change detect-silent-workers. Update Purpose after archive.
+Define hang detection for a worker a coordinator waits on: one watch per message over the worker's report directory, a 20-minute window of directory activity, a ping on native routes, a 5-minute grace, and disposal with a replacement when the worker is dead. The harness handback, not the watch, is the completion trigger.
 
 ## Requirements
 
-### Requirement: The report watch SHALL end silent after a window without worker activity
+### Requirement: One watch per message observes the worker's directory
 
-`sai/tools/subagent-reports.js watch` SHALL accept `--silent-after <window>` (default 20 minutes; a bare whole number is minutes, and a whole number followed by `ms`, `s`, `m`, or `h` is accepted) and SHALL end with `ended: silent`, an empty `reports` list, and `silent_for_ms` when, for the whole window, no file of the report directory other than the marker and the ledger was created or changed and no file below the writable paths named by `--input-file` changed its modification time. The window MUST start no earlier than the start of the watch. A settled undelivered report MUST be reported before silence. A non-positive or malformed window MUST be refused as a usage error.
+With each message to a worker, a coordinator SHALL launch `subagent-reports.js watch --dir <report-dir>` in the background (Claude Code `Bash` with `run_in_background: true` and the description `watch-<role>`; opencode shell with `background: true`) and SHALL stop it (Claude Code `TaskStop`, opencode shell removal) in the batch that handles the worker's handback. The watch SHALL end only on its timeout, on a disposed directory (`closed`), or when its coordinator stops it; it SHALL never deliver a report, and a report saved in the expected file SHALL NOT end it. Any file created or changed in the directory, nested helper directories included (a progress report, a draft, a log, a helper's result, the `heartbeat` file), SHALL restart the 20-minute window, so a worker waiting on its own helper or on a wrapped long command counts as alive. A watch that cannot be launched (no shell, a refused permission) SHALL print one notice and the run SHALL go on without it. Claude Code and opencode SHALL behave alike.
 
-#### Scenario: No activity for the whole window ends the watch silent
-- **WHEN** a watch runs with `--silent-after 20` and neither the report directory nor any writable path changes for 20 minutes
-- **THEN** the watch ends with `ended: silent`, an empty `reports` list, and `silent_for_ms` of at least the window
+#### Scenario: Activity restarts the window
+- **WHEN** a worker or its helper writes a file in the report directory during the window
+- **THEN** the watch does not end at that moment and measures quiet time from that activity
 
-#### Scenario: A changed writable path or a new draft counts as activity
-- **WHEN** a file below a writable path changes its modification time, or a draft file appears in the report directory, during the window
-- **THEN** the watch does not end silent at that moment and measures silence from that activity
+#### Scenario: The handback ends the wait
+- **WHEN** the worker's handback arrives
+- **THEN** the coordinator stops that message's watch in the batch that handles the handback and receives the expected file
 
-#### Scenario: An untouched path is not silent at once
-- **WHEN** a watch starts on a writable path whose files were last modified long before the watch started
-- **THEN** the watch does not end silent until the full window has passed since the watch started
+#### Scenario: A saved report does not end the watch
+- **WHEN** the expected report file appears while the worker's turn is still running
+- **THEN** the watch keeps running until the handback or its window passes
 
-#### Scenario: A settled report wins over silence
-- **WHEN** the report directory holds a settled report that is not in the ledger
-- **THEN** the watch ends with that report in `reports` and not with `ended: silent`
+#### Scenario: A watch that cannot start does not stop the run
+- **WHEN** launching the watch fails because no shell is available or the permission is refused
+- **THEN** the coordinator prints one notice and keeps waiting for the worker without the watch
 
-#### Scenario: A bad window is refused
-- **WHEN** the watch is invoked with `--silent-after 0` or a value that is not a whole number with an optional unit
-- **THEN** the call fails with a usage error and does not watch
+### Requirement: A timeout pings a native worker and starts a grace watch
 
-### Requirement: The watch SHALL read the worker's writable paths from an input file
+When a watch ends `timeout` (a 20-minute window with no activity in the directory), a coordinator SHALL, on a native route, send the ping `Write alive to <dir>/heartbeat, then go on with your work.` and launch `watch --grace` in the same response; on a cross route (an opencode-routed worker of a Claude Code coordinator, a Claude-routed worker of an opencode coordinator), whose running turn receives no message, it SHALL send no ping and launch `watch --grace` alone. `--grace` ends `active` on the first activity within 5 minutes, or the worker's closing message arrives first: the worker is alive and the coordinator launches a fresh 20-minute watch. `--grace` ending `timeout` means the worker is dead. The ping is the one message a coordinator sends while a worker's turn may still be running, and the worker answers it by writing `alive` to `<dir>/heartbeat` and going on. A `timeout` with no message outstanding (the coordinator is doing its own work or waiting for the user) SHALL be no obstacle and SHALL launch no grace.
 
-The watch SHALL require `--input-file <path>` holding JSON that is either an array of non-empty strings or an object with a `paths` array of non-empty strings, each resolved against `--cwd` (default the working directory) when relative. A watch invoked without `--input-file` MUST exit 2 with a usage error that names the flag and MUST start no watch. A file that holds `[]` MUST be valid and MUST leave the report directory as the only activity source. A directory path MUST count every file below it, skipping `.git` and `node_modules`. A listed path that does not exist yet MUST NOT be an error and MUST count as activity from the moment it appears. Input that is not such JSON MUST be refused as a usage error.
+#### Scenario: Native route is pinged
+- **WHEN** the watch of a Claude Code subagent or a native opencode worker ends `timeout`
+- **THEN** the coordinator sends the ping and launches the grace watch in the same response
 
-#### Scenario: Relative writable paths resolve against the project root
-- **WHEN** the input file holds `["src/module.js"]` and the watch runs with `--cwd /project`
-- **THEN** the watch treats `/project/src/module.js` as a writable path
+#### Scenario: Cross route is not pinged
+- **WHEN** the watch of a cross-routed worker ends `timeout`
+- **THEN** the coordinator sends no ping and launches `watch --grace` alone
 
-#### Scenario: Malformed input is refused
-- **WHEN** the input file holds invalid JSON or an array with a non-string entry
-- **THEN** the watch fails with a usage error naming the accepted forms
+#### Scenario: Grace ends active
+- **WHEN** a file changes in the directory within the grace window, or the worker's closing message arrives
+- **THEN** the coordinator treats the worker as alive and launches a fresh watch
 
-#### Scenario: A watch without the input file is refused
-- **WHEN** `subagent-reports.js watch` is invoked without `--input-file`
-- **THEN** it exits 2 with a usage error that names `--input-file` and starts no watch
+#### Scenario: No message outstanding is ignored
+- **WHEN** a watch ends `timeout` while no message to that worker is outstanding
+- **THEN** the coordinator records no attempt and launches no grace watch
 
-#### Scenario: An empty list is valid
-- **WHEN** the input file holds `[]`
-- **THEN** the watch runs and only the report directory counts as activity
+### Requirement: A dead worker is an obstacle of the step
 
-#### Scenario: A listed path that does not exist yet
-- **WHEN** the input file lists a path that does not exist when the watch starts
-- **THEN** the watch raises no error and counts a file appearing at that path as activity
+When `--grace` ends `timeout` the coordinator SHALL treat the worker as dead: dispose it (`subagent-coordinator.md` § Dispose) and replace it with a new worker in a new report directory and a coordinator-written hand-over, as an ordinary obstacle of the step under `@sai/policies/obstacle-escalation.md`, with its budget of 3 attempts and no user question of its own. The dead worker counts as one attempt. The 20 + 5 minute windows and the budget SHALL stay unchanged. Claude Code and opencode SHALL behave alike.
 
-### Requirement: A coordinator SHALL treat a silent watch as an obstacle of the step
+#### Scenario: Dead worker is replaced
+- **WHEN** the grace watch of a `/sai-3-implement` RED or GREEN worker ends `timeout`
+- **THEN** the coordinator records one attempt, disposes the worker, and creates a replacement with a hand-over in a new directory, without asking the user
 
-A coordinator that waits for a worker under the undelivered-report recovery of `sai/policies/worker-report-transport.md` SHALL always pass the paths the worker's brief lets it write as the watch's writable paths through the required input file, `[]` when the worker writes nothing outside the report directory, and SHALL handle `ended: silent` while a message to that worker is outstanding as an ordinary obstacle of the step under the existing budget of 3 attempts, with no user question of its own. A `silent` end with no message outstanding (the coordinator is doing its own work or waiting for the user) SHALL be no obstacle and SHALL relaunch no watch. The first `silent` MUST ask the same worker once for its report without repeating work and relaunch the watch; a second consecutive `silent` with no report between them MUST replace the worker with a coordinator-written hand-over. Each counts as one attempt. A `silent` result that names paths in `walk_limited` MUST be handled as the same ordinary obstacle, with that note in the question to the worker. The 20-minute window and the budget MUST stay unchanged. Claude Code and opencode MUST behave alike.
+#### Scenario: A long command keeps its worker alive
+- **WHEN** a worker runs the test suite through `run-logged.js`
+- **THEN** the wrapper's heartbeat keeps the directory active and the worker is not declared dead
 
-#### Scenario: First silent asks the same worker
-- **WHEN** a `/sai-3-implement` coordinator's watch for a RED or GREEN worker ends `silent` for the first time in a run of consecutive silent results
-- **THEN** the coordinator records one attempt of the step's obstacle, asks the same worker once for its result or blocker, and launches the watch again
+### Requirement: Waiting messages name the worker role
 
-#### Scenario: Second consecutive silent replaces the worker
-- **WHEN** the relaunched watch ends `silent` again with no report found between the two
-- **THEN** the coordinator records a second attempt and replaces the worker with a hand-over, without asking the user
+Every message a coordinator prints about a wait SHALL name the role of the worker it waits on (spec, design, plan RED, fix RED, GREEN, review, security, performance, accessibility, commit, archive, backfill, merge, Direct Build implementer, or expert), so a user who sees several workers, or two workers of the same family, can tell which one is meant. `sai/policies/subagent-coordinator.md` SHALL be the only statement of this rule, and the coordinator cards SHALL NOT repeat it.
 
-#### Scenario: A silent end with no message outstanding is ignored
-- **WHEN** a watch ends `silent` while the coordinator has no message outstanding to any worker of that report directory
-- **THEN** the coordinator records no attempt, asks the worker nothing, and relaunches no watch until its next message to that worker
+#### Scenario: Design and plan RED are told apart
+- **WHEN** the design coordinator waits for the plan RED worker
+- **THEN** its wait message names the plan RED role, not only the `sai-2-` agent family
 
-#### Scenario: A report ends the silent run
-- **WHEN** the worker answers the ask, or a report is found, after a first `silent`
-- **THEN** the next `silent` counts as a first silent again
+#### Scenario: Parallel audits each get their own line
+- **WHEN** `/sai-deep-review` waits for several audit workers at once
+- **THEN** the coordinator prints one line per worker, each naming its own audit role
 
-#### Scenario: A silent end with a truncated walk
-- **WHEN** the watch ends `silent` and its result names a path in `walk_limited`
-- **THEN** the coordinator handles it as the ordinary obstacle and notes the truncated walk in its question to the worker
+### Requirement: Activity line on request and on coordinator wakes during a worker wait
 
-### Requirement: The watch SHALL name the writable paths whose activity walk stopped at the entry limit
+To show whether a waited-on worker is still working, the coordinator SHALL run the one-shot `subagent-reports.js status --dir <report-dir> --role <role> [--since <time>]` for each worker it waits on, in one batch, and SHALL print each `line` when the user asks for the status of a wait and on each of its own cache-warm wakes while it waits for a worker. The coordinator SHALL never send the worker a status request. With cache warming off, the line SHALL appear only when the user asks. A wake with no worker being waited on SHALL keep the main-session literal of `cache-warming.md`.
 
-The watch SHALL read at most `ACTIVITY_WALK_LIMIT` (5000) entries below each listed writable path. When the walk of one or more listed paths stopped at that limit, a watch that ends `silent` or at its maximum SHALL carry `walk_limited`, the list of those paths, so that a `silent` end that may have missed activity is visible. A result whose walks all completed SHALL carry no `walk_limited` field.
+#### Scenario: User asks for the status of a wait
+- **WHEN** the user asks whether the waited-on worker is still working
+- **THEN** the coordinator runs `subagent-reports.js status` and prints its activity line without sending the worker any message
 
-#### Scenario: A truncated walk is named in a silent result
-- **WHEN** a listed writable path holds more entries than the walk limit and the watch ends `silent`
-- **THEN** the result carries `walk_limited` naming that path
+#### Scenario: Wake while waiting for a worker
+- **WHEN** a coordinator cache-warm wake opens a turn while it waits for a worker
+- **THEN** it prints the activity line of each waited-on worker instead of the literal
 
-#### Scenario: A complete walk adds no field
-- **WHEN** every listed writable path is walked to the end and the watch ends `silent`
-- **THEN** the result carries no `walk_limited` field
+### Requirement: Coordinator profiles grant the protocol verbs
 
-### Requirement: A command log streamed into a watched scratch folder SHALL count as watch activity
+The shared `coordinator` capability profile in `sai/install-manifest.json` SHALL allow `node {sai}/tools/subagent-reports.js` `open *`, `receive *`, `status *`, `watch *`, and `close *`, and `node {sai}/tools/dispose.js *`; the worker profiles SHALL allow `subagent-reports.js put *` and `run-logged.js *`, and a profile that needs the liveness guard `subagent-reports.js live *`. No profile SHALL grant `accept` or `retire-handle`.
 
-When a worker streams the output of a running command into a log file below a listed writable path, such as its scratch folder, each change of that log's modification time SHALL count as activity, so the watch SHALL NOT end `silent` while output keeps arriving. A command that writes nothing for a whole window SHALL still end the watch `silent`.
-
-#### Scenario: Streaming output keeps the watch alive
-- **WHEN** a log in the worker's watched scratch folder keeps receiving output during the window
-- **THEN** the watch does not end `silent` while the output keeps arriving
-
-#### Scenario: A quiet command still ends the watch silent
-- **WHEN** the logged command writes nothing to the log for a whole window and nothing else changes
-- **THEN** the watch ends `silent`
+#### Scenario: A coordinator may watch and dispose
+- **WHEN** the capability profiles are compiled for a coordinator command
+- **THEN** its shell grants include `subagent-reports.js receive`, `status`, `watch`, `open`, `close`, and `dispose.js`, and none for `accept` or `retire-handle`

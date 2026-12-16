@@ -3,44 +3,37 @@
 'use strict';
 
 /**
- * dispose-shells — the opencode stop of a worker's running shells (sai/policies/worker-lifecycle.md).
+ * dispose — the dispose of every worker of one dispose point, in one call (sai/policies/subagent-coordinator.md § Dispose).
  *
- * Removing the shell of an opencode subagent ends the background command it runs, which is how a disposed worker's
- * armed cache-warm wait ends. The `opencode` CLI discovers the server and authenticates by itself, so no secret passes
- * through here. The tool lists the shells of the project directory, keeps the running ones whose `metadata.sessionID`
- * is the worker's session, removes each, and lists again: a shell counts as removed only when the second listing no
- * longer shows it.
+ * Per worker, named as `--worker <route>,<session>[,<report-dir>]`:
+ *   1. its report directory is renamed to `<report-dir>.retired`, so `subagent-reports.js put` and `live` answer `gone`
+ *      from then on and a revived turn writes nothing (the run's `close` later removes the renamed copy);
+ *   2. its route's stop runs where it is not a native call of the coordinator:
+ *        claude           Claude Code native worker: none here (the coordinator's `TaskStop` in the same batch);
+ *        opencode         opencode native worker: the running shells of its session and of every descendant session are
+ *                         removed (the opencode stop: the `opencode` CLI lists and deletes them, then lists again);
+ *        claude-routed    a worker of an opencode coordinator that runs through Claude Code: `claude-dispatch.js` stop;
+ *        opencode-routed  a worker of a Claude Code coordinator that runs through opencode: the running turn of the
+ *                         session is stopped through `opencode-dispatch.js`'s turn lock (works from the recorded session
+ *                         after a compaction; `TaskStop` on the turn's `Bash` task stays valid while its id is held);
+ *   3. every cache-warm chain whose `agent_session` is the worker's session is closed (`wait.js`), whether or not a wait of
+ *      it runs, and so is the chain of every `wait.js warm` shell the stop removed, descendants' included.
  *
- *   node dispose-shells.js --session <sessionID> [--session <sessionID> ...] --cwd <project-root>
+ * Output: `{ status, results }`, one entry per distinct worker in the order given, each
+ * `{ route, session, dir, stop, chains }`: `dir` `{ status: renamed|gone|none|failed, path?, error? }` (`none` when no
+ * directory was named), `stop` `{ status: native|removed|stopped|none|failed|unavailable, ... }` (the opencode entry also
+ * carries `removed`, `failed`, and `cascade` as below), `chains` `{ closed, close_failed }`. The top `status` is `ok`, or
+ * `failed` when any step of any worker failed (exit 1); a usage error exits 2 and changes nothing.
  *
- * One `--session` prints one JSON object `{ status, removed, failed, closed, close_failed }`, with `status`:
- *   removed      every running shell of the session was removed (and `removed` lists them);
- *   none         the session had no running shell;
- *   failed       a shell is still listed after its removal, or its removal was refused;
- *   unavailable  the `opencode` CLI is absent, or the server did not answer a listing.
- * Exit 0 for `removed` and `none`, 1 for `failed` and `unavailable`, 2 for a usage error.
- *
- * Two or more `--session` flags print the envelope `{ status, results }`: one entry `{ session, status, removed, failed, closed, close_failed }`
- * per distinct session, in the order given, from one running listing and one verifying listing. The top `status` is the
- * worst entry (`unavailable` > `failed` > `removed` > `none`) and sets the exit code. Every argument is validated before
- * any shell is removed; a repeated `--cwd` is a usage error. A session named twice yields one entry.
- *
- * A removed shell that runs `wait.js warm --chain <id>` or `wait.js warm --state <token>` (the launch line of the
- * listing's `command` field) also closes that cache-warm chain once, after the removal and whatever its outcome, so a
- * worker that is woken after its dispose cannot arm another wait (`wait.js close`). Each result carries `closed` (the
- * chain ids closed, `already-closed` included) and `close_failed` (the ones whose close did not succeed); neither
- * changes `status` or the exit code.
- *
- * Descendant sessions (opencode only). A worker's own helpers (the explorers a spec worker dispatches) are child sessions
- * of the worker, and disposing the worker does not stop them. When the listing holds a running shell of a session other
- * than the named ones, the tool reads the session tree (`parent_id` of `session_v2` in `opencode.db`, read-only,
- * through `opencode-db.js`) and removes the running shells of every descendant of each named session from the same
- * listing, closing the cache-warm chain of each `wait.js warm` shell it removes. The calling session
- * (`OPENCODE_SESSION_ID`) and its ancestors are never touched, so the main session's chain stays open. Each entry then
- * carries `cascade`: `{ status, removed, failed, closed, close_failed }`, with `status` `ok`, or `unavailable` and a
- * `reason` when the session tree cannot be read (no database, no `node:sqlite`, an unsupported schema). The cascade
- * never changes the `status` of a named session or the exit code. With no running shell outside the named sessions
- * there is nothing to cascade, the database is not read, and `cascade` is absent.
+ * opencode shells. The tool lists the shells of the project directory (`--cwd`, required for an opencode worker), keeps the
+ * running ones whose `metadata.sessionID` is the worker's session, removes each, and lists again: a shell counts as removed
+ * only when the second listing no longer shows it. `stop.status`: `removed`, `none` (no running shell), `failed` (a shell
+ * still listed), or `unavailable` (no `opencode` CLI, or a listing that did not answer). A worker's own helpers are child
+ * sessions: when the listing holds a running shell of another session, the tool reads the session tree (`parent_id` of
+ * `session_v2` in `opencode.db`, read-only, through `opencode-db.js`) and removes the running shells of every descendant of
+ * each named session from the same listing. The calling session (`OPENCODE_SESSION_ID`) and its ancestors are never
+ * touched, so the main session's chain stays open. The entry then carries `cascade`
+ * `{ status: ok|unavailable, reason?, removed, failed, closed, close_failed }`; it never changes the worker's status.
  *
  * The raw method-and-path form carries the directory in the query. The `--param` form is silently ignored by the
  * server, which would then act on its default directory.
@@ -56,16 +49,25 @@ const usageKit = require('./usage');
 const CHAIN_ID = /^[0-9a-f]{16}$/;
 const SESSION = /^[A-Za-z0-9_-]+$/;
 const SHELL = /^sh_[A-Za-z0-9_-]+$/;
+const ROUTES = ['claude', 'opencode', 'claude-routed', 'opencode-routed'];
 const USAGE = {
   general: {
-    usage: ['node sai/tools/dispose-shells.js --session <sessionID> [--session <sessionID> ...] --cwd <project-root>'],
-    notes: ['Removes the running shells of each worker session (the opencode stop call). Several --session flags share one listing.'],
-    examples: [
-      'node sai/tools/dispose-shells.js --session ses_0123456789abcdef --cwd /path/to/project',
-      'node sai/tools/dispose-shells.js --session ses_0123456789abcdef --session ses_fedcba9876543210 --cwd /path/to/project',
+    usage: ['node sai/tools/dispose.js --worker <route>,<session>[,<report-dir>] [--worker ...] [--cwd <project-root>]'],
+    notes: [
+      `Disposes every worker of one dispose point: renames its report directory to <dir>.retired, runs its route's stop, and closes its cache-warm chains by session. <route> is one of ${ROUTES.join(', ')}.`,
+      'claude workers are stopped by the coordinator\'s own TaskStop in the same batch; opencode workers need --cwd (the project root) for their shells.',
+      'Prints { status: ok|failed, results: [{ route, session, dir, stop, chains }] }, one entry per distinct worker in the order given; exit 1 when a step failed, 2 on a usage error (nothing changed).',
+      'dir.status: renamed (to <dir>.retired), gone (already absent), none (no directory named), or failed. chains: { closed, close_failed }, the warming chains of the session closed whether or not a wait runs.',
+      'stop.status: native (claude: the coordinator\'s TaskStop), removed, none, failed, or unavailable (opencode shells: removed only when a second listing no longer shows them), stopped or none (claude-routed and opencode-routed turns), failed.',
+      'opencode cascade: the running shells of every descendant session are removed too, never the calling session or its ancestors; the entry carries cascade { status: ok|unavailable, reason?, removed, failed, closed, close_failed }, which never changes the worker\'s status.',
     ],
-    flags: { '--session': true, '--cwd': { once: true } },
-    required: ['--session', '--cwd'],
+    examples: [
+      'node sai/tools/dispose.js --worker claude,agent-0123456789,/path/to/sai-transfer-AbC123',
+      'node sai/tools/dispose.js --worker opencode,ses_0123456789abcdef,/path/to/sai-transfer-AbC123 --worker opencode,ses_fedcba9876543210 --cwd /path/to/project',
+      'node sai/tools/dispose.js --worker opencode-routed,ses_0123456789abcdef,/path/to/sai-transfer-AbC123',
+    ],
+    flags: { '--worker': true, '--cwd': { once: true } },
+    required: ['--worker'],
   },
 };
 const WORST_FIRST = ['unavailable', 'failed', 'removed', 'none'];
@@ -159,31 +161,23 @@ function chainsOf(entries, decode) {
  * chain closes when the answer is `closed` or `already-closed`; any other answer, an older `wait.js` without `close`,
  * or a thrown error leaves it in the failed list.
  */
-function defaultWarmer() {
+function defaultWarmer(harness = 'opencode') {
   let loaded;
   const load = () => {
     if (loaded) return loaded;
     const fetchDirectories = ['skills/fetch', 'skills/universal/fetch'].map(directory => path.resolve(__dirname, '..', '..', directory, 'harness-root.js'));
     const harnessRoot = require(fetchDirectories.find(file => fs.existsSync(file)) ?? fetchDirectories[0]);
-    const root = harnessRoot.resolveGlobalRoot('opencode');
+    const root = harnessRoot.resolveGlobalRoot(harness);
     loaded = require(path.join(root, 'skills', 'sai-cache-warmer', 'wait.js'));
     return loaded;
   };
   return {
     decode: token => { try { return load().decodeStateToken?.(token) ?? null; } catch { return null; } },
     close: chain => load().closeChain(chain).status,
+    closeSession: session => load().closeSessionChains(harness, session).closed,
   };
 }
 const CLOSED = ['closed', 'already-closed'];
-
-/** The sessions of one call: validated all at once, in the order given, each once. */
-function checkInput({ sessions, cwd }) {
-  if (!Array.isArray(sessions) || !sessions.length || !sessions.every(session => SESSION.test(session ?? ''))) {
-    throw new UsageError('--session must be the sessionID of the worker');
-  }
-  if (typeof cwd !== 'string' || !cwd) throw new UsageError('--cwd must be the project root');
-  return [...new Set(sessions)];
-}
 
 /** The chains of the entries, closed once each: `{ closed, close_failed }` of one session, from the shared `outcomes`. */
 function closeChains(chains, outcomes, warmer) {
@@ -282,35 +276,98 @@ function disposeSessions(sessions, cwd, run, warmer, tree) {
   });
 }
 
-/** The worst status of the entries, so a caller can gate on one value. */
-const worst = entries => WORST_FIRST.find(status => entries.some(entry => entry.status === status));
-
-/**
- * One `session` yields today's `{ status, removed, failed }`. `sessions` (the number of `--session` flags given is two
- * or more) yields `{ status, results }`, one entry per distinct session in the order given.
- */
-function disposeShells({ session, sessions, cwd }, run = defaultRun, warmer = defaultWarmer(), tree = defaultTree()) {
-  const single = sessions === undefined;
-  const distinct = checkInput({ sessions: single ? [session] : sessions, cwd });
-  const entries = disposeSessions(distinct, cwd, run, warmer, tree);
-  const [first] = entries;
-  if (single) {
-    const { status, removed, failed, closed, close_failed: closeFailed, cascade } = first;
-    return { status, removed, failed, closed, close_failed: closeFailed, ...(cascade ? { cascade } : {}) };
-  }
-  return { status: worst(entries), results: entries };
+/** A misuse of `--worker`: `{ route, session, dir }` or a `UsageError`. */
+function parseWorker(value) {
+  const parts = typeof value === 'string' ? value.split(',') : [];
+  const [route, session, ...rest] = parts;
+  const dir = rest.length ? rest.join(',') : null;
+  if (!ROUTES.includes(route)) throw new UsageError(`--worker must start with a route: one of ${ROUTES.join(', ')}`);
+  if (!SESSION.test(session ?? '')) throw new UsageError('--worker must name the worker\'s session (its captured handle) after the route');
+  if (dir !== null && !path.isAbsolute(dir)) throw new UsageError('--worker must name the report directory as an absolute path');
+  return { route, session, dir };
 }
 
 function parseArguments(args) {
-  const sessions = [];
-  const values = {};
+  const workers = [];
+  let cwd;
   for (let i = 0; i < args.length; i += 2) {
-    if (!['--session', '--cwd'].includes(args[i]) || i + 1 >= args.length) throw new UsageError(`Unexpected argument ${args[i]}`);
-    if (args[i] === '--session') sessions.push(args[i + 1]);
-    else if (values.cwd !== undefined) throw new UsageError('--cwd accepts one value');
-    else values.cwd = args[i + 1];
+    if (!['--worker', '--cwd'].includes(args[i]) || i + 1 >= args.length) throw new UsageError(`Unexpected argument ${args[i]}`);
+    if (args[i] === '--worker') workers.push(parseWorker(args[i + 1]));
+    else if (cwd !== undefined) throw new UsageError('--cwd accepts one value');
+    else cwd = args[i + 1];
   }
-  return sessions.length > 1 ? { sessions, cwd: values.cwd } : { session: sessions[0], cwd: values.cwd };
+  if (!workers.length) throw new UsageError('--worker is required');
+  if (workers.some(worker => worker.route === 'opencode') && (typeof cwd !== 'string' || !cwd)) throw new UsageError('--cwd must be the project root when an opencode worker is disposed');
+  const seen = new Set();
+  return { workers: workers.filter(worker => !seen.has(`${worker.route}:${worker.session}`) && seen.add(`${worker.route}:${worker.session}`)), cwd };
+}
+
+/** Rename a worker's report directory so the original path no longer exists (`gone` for `put` and `live`). */
+function retireDirectory(dir, io = fs) {
+  if (dir === null) return { status: 'none' };
+  const target = `${dir}.retired`;
+  try {
+    const stat = io.lstatSync(dir);
+    if (!stat.isDirectory() || stat.isSymbolicLink() || !io.existsSync(path.join(dir, '.sai-transfer'))) return { status: 'failed', path: dir, error: 'Not a report directory' };
+  } catch (error) {
+    if (error.code === 'ENOENT') return { status: 'gone', path: dir };
+    return { status: 'failed', path: dir, error: error.message };
+  }
+  try {
+    if (io.existsSync(target)) io.rmSync(target, { recursive: true, force: true });
+    io.renameSync(dir, target);
+    return { status: 'renamed', path: target };
+  } catch (error) {
+    return { status: 'failed', path: dir, error: error.message };
+  }
+}
+
+const HARNESS_OF = { claude: 'claude', opencode: 'opencode', 'claude-routed': 'claude', 'opencode-routed': 'opencode' };
+
+/** The default stops of the two cross routes, loaded only when a worker of that route is disposed. */
+const defaultStops = {
+  'claude-routed': session => require('./claude-dispatch').stopSession(session),
+  'opencode-routed': session => require('./opencode-dispatch').stopSession(session),
+};
+
+/**
+ * Dispose every worker of one point. `deps` injects the shell runner, the warmers per harness, the session tree, the
+ * route stops, and the file system, for tests.
+ */
+function dispose({ workers, cwd }, deps = {}) {
+  const run = deps.run ?? defaultRun;
+  const warmers = deps.warmers ?? { claude: defaultWarmer('claude'), opencode: defaultWarmer('opencode') };
+  const tree = deps.tree ?? defaultTree();
+  const stops = deps.stops ?? defaultStops;
+  const io = deps.io ?? fs;
+  const dirs = new Map(workers.map(worker => [worker, retireDirectory(worker.dir, io)]));
+  const native = workers.filter(worker => worker.route === 'opencode');
+  const shellEntries = new Map();
+  if (native.length) {
+    const entries = disposeSessions(native.map(worker => worker.session), cwd, run, warmers.opencode, tree);
+    for (const entry of entries) shellEntries.set(entry.session, entry);
+  }
+  const results = workers.map(worker => {
+    let stop;
+    const closedByShell = [];
+    const failedByShell = [];
+    if (worker.route === 'claude') stop = { status: 'native' };
+    else if (worker.route === 'opencode') {
+      const { session, closed, close_failed: closeFailed, ...rest } = shellEntries.get(worker.session);
+      stop = rest;
+      closedByShell.push(...closed, ...(rest.cascade?.closed ?? []));
+      failedByShell.push(...closeFailed, ...(rest.cascade?.close_failed ?? []));
+    } else {
+      try { stop = { status: stops[worker.route](worker.session).status }; } catch (error) { stop = { status: 'failed', error: error.message }; }
+    }
+    let bySession = [];
+    const closeFailed = [...failedByShell];
+    try { bySession = warmers[HARNESS_OF[worker.route]].closeSession(worker.session) ?? []; } catch (error) { closeFailed.push(`session:${error.message}`); }
+    const chains = { closed: [...new Set([...closedByShell, ...bySession])], close_failed: closeFailed };
+    return { route: worker.route, session: worker.session, dir: dirs.get(worker), stop, chains };
+  });
+  const failed = results.some(entry => entry.dir.status === 'failed' || ['failed', 'unavailable'].includes(entry.stop.status));
+  return { status: failed ? 'failed' : 'ok', results };
 }
 
 function main(argv) {
@@ -319,9 +376,9 @@ function main(argv) {
   });
   if (guarded !== null) return guarded;
   try {
-    const result = disposeShells(parseArguments(argv));
+    const result = dispose(parseArguments(argv));
     process.stdout.write(`${JSON.stringify(result)}\n`);
-    return result.status === 'removed' || result.status === 'none' ? 0 : 1;
+    return result.status === 'ok' ? 0 : 1;
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;
     process.stdout.write(`${JSON.stringify({ status: 'error', message: error.message })}\n`);
@@ -331,4 +388,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { USAGE, UsageError, defaultTree, protectedSessions, disposeShells, parseArguments, splitCommand, warmChain, main };
+module.exports = { USAGE, ROUTES, UsageError, defaultTree, protectedSessions, dispose, disposeSessions, retireDirectory, parseArguments, parseWorker, splitCommand, warmChain, main };

@@ -181,7 +181,7 @@ function sessionDir({ create = true } = {}) {
 }
 
 const EMIT_STDIN_FORM = "node <tool-path> emit <id> <machineId> --input-file <path> (event JSON in the input file; stdin `-` is still accepted)";
-const EMIT_PROGRESS_FORM = "node <tool-path> emit <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256> (the worker's progress report reference, verified and validated here), or --progress --input-file <path> (worker progress payload JSON in the input file; stdin `-` is still accepted)";
+const EMIT_PROGRESS_FORM = "node <tool-path> emit <id> <machineId> --progress --report-dir <dir> --report-file <path> (the progress report the coordinator received, read and validated here), or --progress --input-file <path> (worker progress payload JSON in the input file; stdin `-` is still accepted)";
 const EMIT_DOCUMENTS_FORM = "node <tool-path> emit <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] (one change document file per change; the verdicts file after a document is the JSON array of its hygiene judgment verdicts)";
 
 const EMIT_AMEND_FORM = "node <tool-path> emit <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>] [--change-verdicts-file <path>] (the one amended change document; the change verdicts file judges the hunks a previous answer returned)";
@@ -1008,23 +1008,25 @@ function commandEmit(id, machineIdArg, eventSource, extraArgs, inputFile) {
 // module BEFORE any session, machine, or registry read, then derives the machine
 // event `{ step_ids }` from the valid payload and advances the machine. Two input
 // modes:
-//   - reference mode (`--report-dir`, `--report-file`, `--report-hash`, all three):
-//     the worker's report reference is verified once (directory, path, sha256) and
-//     the machine advances from those same verified bytes, never from a second read
-//     of the file; a coordinator does not validate the report beforehand.
+//   - reference mode (`--report-dir` and `--report-file`): the report file the
+//     coordinator named is read once inside the directory (containment, no symbolic
+//     link) and the machine advances from those same bytes, never from a second read
+//     of the file. `--report-hash`, when given, adds a sha256 check.
 //   - input mode (`--input-file`, or stdin `-`): the raw text goes to the validator
 //     unmodified, with no hash check.
 // Output is always an object carrying `validation` (the verdict); a valid verdict
 // adds the ordinary emit fields unchanged. Exit 1 covers both an invalid verdict
 // and a machine error; callers discriminate by `validation.ok`.
 const PROGRESS_REFERENCE_FLAGS = ['report-dir', 'report-file', 'report-hash'];
+const PROGRESS_REFERENCE_REQUIRED = ['report-dir', 'report-file'];
 
 function commandEmitProgress(id, machineIdArg, eventSource, extraArgs, inputFile, reference = {}) {
   const referenceMode = PROGRESS_REFERENCE_FLAGS.some((flag) => reference[flag] !== undefined);
-  const referenceComplete = PROGRESS_REFERENCE_FLAGS.every((flag) => typeof reference[flag] === 'string' && reference[flag] !== '' && !reference[flag].startsWith('--'));
+  const referenceComplete = PROGRESS_REFERENCE_REQUIRED.every((flag) => typeof reference[flag] === 'string' && reference[flag] !== '' && !reference[flag].startsWith('--'))
+    && (reference['report-hash'] === undefined || (typeof reference['report-hash'] === 'string' && reference['report-hash'] !== '' && !reference['report-hash'].startsWith('--')));
   if (referenceMode) {
     if (!referenceComplete || inputFile || eventSource !== undefined || (extraArgs && extraArgs.length > 0)) {
-      usageFailure('emit', 'emit --progress takes either a report reference (all of --report-dir, --report-file, and --report-hash, with no --input-file) or an input file: ' + EMIT_PROGRESS_FORM);
+      usageFailure('emit', 'emit --progress takes either a report reference (--report-dir and --report-file, with no --input-file) or an input file: ' + EMIT_PROGRESS_FORM);
       process.exitCode = 2;
       return;
     }
@@ -1045,9 +1047,9 @@ function commandEmitProgress(id, machineIdArg, eventSource, extraArgs, inputFile
   let validation;
   let progress;
   if (referenceMode) {
-    // Verified once: the validator reads the bytes through `subagent-reports.js verify`
-    // (report directory, containment, symbolic links, sha256) and validates exactly
-    // those bytes, so the step ids below come from the bytes that were checked.
+    // Read once: the validator reads the bytes through `subagent-reports.js`
+    // (report directory, containment, symbolic links, and the sha256 when given) and
+    // validates exactly those bytes, so the step ids below come from the bytes that were checked.
     const verdict = validator.validateFile(reference['report-dir'], { path: reference['report-file'], sha256: reference['report-hash'] }, 'progress');
     const { payload, ...rest } = verdict;
     validation = rest;
@@ -1865,7 +1867,7 @@ const USAGE = {
       usage: [
         `${SS} emit [--note <text>] <id> <machineId> --input-file <path>`,
         `${SS} emit [--note <text>] <id> <machineId> --set <field>=<id> [--add <field>=<id> ...] [--set-path <field>="<path>"]`,
-        `${SS} emit [--note <text>] <id> <machineId> --progress --report-dir <dir> --report-file <path> --report-hash <sha256>`,
+        `${SS} emit [--note <text>] <id> <machineId> --progress --report-dir <dir> --report-file <path>`,
         `${SS} emit [--note <text>] <id> <machineId> --progress --input-file <path>`,
         `${SS} emit [--note <text>] <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> ...]`,
         `${SS} emit [--note <text>] <id> explore-slice@1 --amend <change-name> --document-file <path> [--verdicts-file <path>] [--change-verdicts-file <path>]`,
@@ -1875,7 +1877,7 @@ const USAGE = {
         'Use the session ID returned by spawn and a payload that matches the selected machine.',
         '  --input-file: the event JSON is in the input file (`-` as a third argument reads stdin).',
         '  --set, --add, --set-path: an identifier event built from flags, with no input file.',
-        '  --progress --report-dir --report-file --report-hash: the worker progress report reference, verified and validated here.',
+        '  --progress --report-dir --report-file: the progress report the coordinator received, read inside the directory and validated here.',
         '  --progress --input-file: the worker progress payload JSON is in the input file.',
         '  --document-file: one change document file per change, each optionally followed by its --verdicts-file.',
         '  --amend: the one amended change document of the named change; --change-verdicts-file (with --amend only) judges its hunks.',
@@ -1900,7 +1902,7 @@ const USAGE = {
       examples: [
         EMIT_EVENT_EXAMPLE,
         `${SS} emit --note "record the green stage" implement-my-change implement-run@1 --set stage=green --add done=step-1`,
-        `${SS} emit --note "advance the review step" review-my-change review-steps@1 --progress --report-dir /path/to/report-dir --report-file progress-1.yaml --report-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`,
+        `${SS} emit --note "advance the review step" review-my-change review-steps@1 --progress --report-dir /path/to/report-dir --report-file review-2.yaml`,
         EMIT_PROGRESS_EXAMPLE,
         `${SS} emit --note "register the change document" explore-session explore-slice@1 --document-file document.md --verdicts-file verdicts.json`,
         `${SS} emit --note "amend the change document" explore-session explore-slice@1 --amend my-change --document-file document.md`,

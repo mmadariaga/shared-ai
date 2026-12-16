@@ -54,7 +54,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { extractInputFile, readInputFile, InputFileError } = require('./input-reader');
 const { resolveOpencode, SHIM_UNRESOLVED } = require('./opencode-launcher');
-const { acquireTurnLock, busyResult, emptyTokens, harnessOf, processAlive, turnLockDirectory: commonLockDirectory, BUSY_EXIT } = require('./dispatch-common');
+const { acquireTurnLock, busyResult, emptyTokens, harnessOf, lockHolder, processAlive, turnLockDirectory: commonLockDirectory, BUSY_EXIT } = require('./dispatch-common');
 const usageKit = require('./usage');
 
 const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -359,6 +359,29 @@ async function guardedTurn(params, { run = defaultRun, lockDirectory = turnLockD
   }
 }
 
+/**
+ * Stop the running turn of `session`, the dispose of an opencode-routed agent (`sai/tools/dispose.js`): the PID its turn
+ * lock holds is ended with its process tree (the tool's signal handlers stop its `opencode run` child) and the lock is
+ * released. A session with no live turn, or a lock whose PID is no longer this tool, answers `none`. Works from the
+ * recorded session alone, so a resumed coordinator that lost the turn's task id still stops it.
+ */
+function stopSession(session, { lockDirectory = turnLockDirectory, alive = processAlive, owns = null, terminate = null } = {}) {
+  const claude = require('./claude-dispatch');
+  const isTool = owns ?? (pid => claude.ownsTurn(pid, { marker: 'opencode-dispatch' }));
+  const end = terminate ?? (pid => claude.terminateTree(pid));
+  const directory = lockDirectory();
+  if (directory === null) return { status: 'none', sessionID: session };
+  const lockFile = path.join(directory, `${session}.lock`);
+  const pid = lockHolder(lockFile);
+  if (pid === null || !alive(pid) || !isTool(pid)) {
+    try { fs.unlinkSync(lockFile); } catch { /* no lock */ }
+    return { status: 'none', sessionID: session };
+  }
+  end(pid);
+  try { fs.unlinkSync(lockFile); } catch { /* the turn released it already */ }
+  return { status: 'stopped', sessionID: session };
+}
+
 /** The command and its options: `{ command, agent, session, inputFile, cwd }`, or a `UsageError`. */
 function parseArguments(argv) {
   const { argv: rest, inputFile } = extractInputFile(argv);
@@ -411,4 +434,4 @@ if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code; });
 }
 
-module.exports = { defaultRun, sessionWatcher, writeSessionFile, messageTooLarge, MAX_MESSAGE_BYTES, MAX_MESSAGE_CHARS_WIN32, route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, acquireTurnLock, busyResult, BUSY_EXIT, readEvents, runArguments, harnessOf, parseArguments, UsageError, USAGE };
+module.exports = { stopSession, defaultRun, sessionWatcher, writeSessionFile, messageTooLarge, MAX_MESSAGE_BYTES, MAX_MESSAGE_CHARS_WIN32, route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, acquireTurnLock, busyResult, BUSY_EXIT, readEvents, runArguments, harnessOf, parseArguments, UsageError, USAGE };

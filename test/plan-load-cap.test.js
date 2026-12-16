@@ -13,10 +13,10 @@ const root = path.join(__dirname, '..');
 // Exact measured startup sizes; opencode also reads the first binding's
 // route section and ships a different fetch skill.
 const cards = [
-  ['plan/coordinator.md', null, { claude: 115216, opencode: 116166 }],
-  ['spec/worker.md', 'sai-1-spec-proposal-worker', { claude: 54388, opencode: 54529 }],
-  ['design/worker.md', 'sai-2-design-worker', { claude: 44638, opencode: 44779 }],
-  ['design/red-worker.md', 'sai-2-red-worker', { claude: 40215, opencode: 40356 }],
+  ['plan/coordinator.md', null, { claude: 41514, opencode: 42464 }],
+  ['spec/worker.md', 'sai-1-spec-proposal-worker', { claude: 48075, opencode: 48216 }],
+  ['design/worker.md', 'sai-2-design-worker', { claude: 38446, opencode: 38587 }],
+  ['design/red-worker.md', 'sai-2-red-worker', { claude: 33607, opencode: 33748 }],
 ];
 
 function project(harness, cwd) {
@@ -60,11 +60,10 @@ function initialLoad(harness, cwd, installed, card, agent) {
       assert.match(body, /Fetch @~\/\.config\/opencode\/skills\/fetch\/SKILL\.md/);
       skills.add('fetch');
     }
-    countSection(body, 'Resolve `sai/policies/worker-lifecycle.md` with the fetch tool in path mode and read § Worker side.', 'Worker side');
   } else if (harness === 'opencode') {
     // The native route query is needed before the first plan worker starts.
     const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/spec-worker.md'), 'utf8');
-    countSection(binding, 'resolve `sai/policies/claude-dispatch.md`', 'Route');
+    countSection(binding, 'Resolve `sai/policies/claude-dispatch.md`', 'Route');
   }
   const result = fetch.evaluate({
     harness, subpaths: [...subpaths, subpaths[0]], cwd, home: cwd,
@@ -78,8 +77,8 @@ function initialLoad(harness, cwd, installed, card, agent) {
     const file = /^\s*((?:[A-Za-z]:)?\/.*?) {2}\([\d.]+k\)(?: \(project\))?$/.exec(line);
     const skill = /^\s*\[skill\] (\S+)$/.exec(line);
     if (file) {
-      assert.doesNotMatch(file[1], /\/worker-report-transport\.md$/);
-      if (!agent) assert.doesNotMatch(file[1], /\/worker-report-author\.md$/);
+      if (!agent) assert.doesNotMatch(file[1], /\/subagent-worker\.md$/);
+      else assert.doesNotMatch(file[1], /\/subagent-coordinator\.md$/);
       total += fs.readFileSync(file[1], 'utf8').length;
     }
     if (skill) skills.add(skill[1]);

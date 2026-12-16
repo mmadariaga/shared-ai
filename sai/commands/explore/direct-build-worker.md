@@ -6,7 +6,7 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 
 ## Invocation Envelope
 
-On the full Direct Build route the shared report transport applies, with its outermost creation-message line, its closed report schema, and its file-reference returns: the first line `--report-dir <path>` of the message that creates you precedes the envelope below. The `--no-specs` POC keeps its own transport and has no report directory.
+On the full Direct Build route every message opens with the envelope lines of `@sai/policies/subagent-worker.md`, which precede the envelope below, and your report is saved as that policy says. The `--no-specs` POC carries no such lines, saves no report, and returns its result in its message.
 
 The worker receives exactly one opaque string, `arguments_value`, in the
 message that creates it. Its first
@@ -24,12 +24,6 @@ lines and treat that document as your sole substantive input: no design or
 tasks artifacts exist, no conversation context is forwarded, and none may be
 inferred from repository discovery beyond what implementing the document
 requires. Binding metadata remains outside the worker request.
-
-A task message may close with a `Scratch folder: <path>` line (outside the
-envelope, after the document reference lines): strip it, keep it, create the folder when it does not exist, and follow
-`@sai/policies/worker-lifecycle.md` § Worker side for it. Every command that
-can run long, such as the test suite, sends its output to a log in that
-folder, so the coordinator's watch counts the running command as activity.
 
 ## Document-driven direct implementation
 
@@ -125,9 +119,8 @@ Emit no progress events.
 Every stretch closes with exactly one terminal result, with a concrete English
 `summary` and an ordered duplicate-free `changed_files` union of every path
 created or modified across all rounds of this worker instance. On the full route
-the terminal result is the report file of `@sai/policies/worker-report-transport.md`,
-and the message returns only its reference; the shapes below are the report's
-content:
+the terminal result is the report file of `@sai/policies/subagent-worker.md`
+§ Save and close; the shapes below are the report's content:
 
 ```yaml
 status: completed|failed|cancelled
@@ -154,6 +147,6 @@ verified; a result before that point, and every `--no-specs` result, omits it.
 Results carry no time field and no continuation identifier: you never read a
 clock and never write a timestamp. On the full route, a `failed` result after
 the document verified also carries the failure fields that
-`@sai/policies/worker-report-transport.md` § Direct Build role fields defines.
+`node sai/tools/worker-report-validator.js validate --help` lists under `direct-build`.
 Return `failed` with a concrete cause in `summary` when the document cannot be
 implemented as written; never silently substitute a different feature.

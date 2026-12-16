@@ -72,7 +72,9 @@ function ownedDir(root, dir, marker, transfer) {
 
 function verifyReportDirectory({ result, marker }, root, transfer) {
   const { run } = result;
-  if (active(run) && !ownedDir(root, run.report_dirs.at(-1), marker, transfer)) {
+  const last = run.report_dirs.at(-1);
+  // A disposed worker leaves its directory as a `.retired` copy (dispose.js); the next worker opens a new one.
+  if (active(run) && !(last && fs.existsSync(`${last}.retired`)) && !ownedDir(root, last, marker, transfer)) {
     throw new Error('The held Implement report directory is missing; rerun the composing command to recover it');
   }
 }
@@ -220,6 +222,7 @@ function discardImplement(context) {
   for (const dir of new Set([...run.report_dirs, runDir, buildDir].filter(Boolean))) {
     try {
       const report = run.report_dirs.includes(dir);
+      if (report && fs.existsSync(`${dir}.retired`)) transfer.close(dir);
       if (!ownedDir(root, dir, marker, report && transfer)) continue;
       tempRoot.removeInside(args.harness, dir);
     } catch (error) {

@@ -31,7 +31,7 @@ The merge worker SHALL NOT repeat a read-only check with a definitive answer whi
 
 ### Requirement: One standalone merge worker serves the run
 
-The merge worker SHALL keep the name `sai-merge-worker` and its worker-matrix key, and `merge` SHALL be listed in `STANDALONE_PHASES` of `bin/worker-matrix.js` so that its binding renders from the standalone worker template on both harnesses. The coordinator SHALL create the worker only at the first step that needs judgment, and once created one worker SHALL serve every later conflict stop, test correction, and renumbering plan of the run; a run with no such step creates none. The message that creates it SHALL carry its first task, and the worker SHALL return no `event: ready`. The worker contract SHALL load only `remember`, `tool-resolution` (for `merge.js` and `subagent-reports.js`), and `worker-report-transport`, and the worker SHALL dispatch no subagent.
+The merge worker SHALL keep the name `sai-merge-worker` and its worker-matrix key, and `merge` SHALL be listed in `STANDALONE_PHASES` of `bin/worker-matrix.js` so that its binding renders from the standalone worker template on both harnesses. The coordinator SHALL create the worker only at the first step that needs judgment, and once created one worker SHALL serve every later conflict stop, test correction, and renumbering plan of the run; a run with no such step creates none. The message that creates it SHALL carry its first task, and the worker SHALL return no `event: ready`. The worker contract SHALL load only `remember`, `tool-resolution` (for `merge.js` and `subagent-reports.js`), and `subagent-worker`, and the worker SHALL dispatch no subagent.
 
 #### Scenario: The task arrives with the creation
 
@@ -64,12 +64,12 @@ The creation message of a merge worker, and that of a replacement, SHALL open wi
 
 ### Requirement: Merge worker reports are run-directory files
 
-The merge worker SHALL save each report as `sai/policies/worker-report-transport.md` says: it SHALL write the report to a unique draft file in the run directory, save it with `subagent-reports.js put --dir <report-dir> --path <report name> --command merge --input-file <draft>` under a unique name of its choosing, correcting the draft and saving it again when `put` answers `outcome: report-invalid`, and return only the `{path, sha256}` that `put` prints as its final message, with the `warming: true|false` line of `@sai/policies/cache-warming.md` beside it when a warming line reached it, and with no raw output, file contents, or logs. Every report SHALL follow the closed schema of the transport policy: `status` `completed`, `failed`, or `cancelled`, with `summary`, `changed_files`, and the role fields its step file names. A report SHALL carry no time field and no `warming` field. When something stops the worker, it SHALL return a `failed` report naming the blocker and the affected path in `summary`, and SHALL ask the user nothing. A report with `status` `done`, `blocked`, or `escalate`, and a message that carries its result inline, SHALL be an invalid report.
+The merge worker SHALL save each report as `sai/policies/subagent-worker.md` says: it SHALL write the report to a draft file, save it with `subagent-reports.js put --exclusive --command merge` into the file the coordinator named for that message, correcting the draft and saving it again when `put` answers `outcome: report-invalid`, and end its turn with a closing line, with no raw output, file contents, or logs. Every report SHALL follow the closed schema of `worker-report-validator.js validate --help`: `status` `completed`, `failed`, or `cancelled`, with `summary`, `changed_files`, and the role fields its step file names. A report SHALL carry no time field and no `warming` field. When something stops the worker, it SHALL return a `failed` report naming the blocker and the affected path in `summary`, and SHALL ask the user nothing. A report with `status` `done`, `blocked`, or `escalate`, and a message that carries its result inline, SHALL be an invalid report.
 
 #### Scenario: Final message is only the path
 
 - **WHEN** the worker finishes a step
-- **THEN** its final message is the `{path, sha256}` reference of the saved report, plus its warming line when one reached it, and the coordinator validates that reference with `--command merge` before it reads any field
+- **THEN** its final message is a closing line, and the coordinator receives the expected file with `--command merge` before it reads any field
 
 #### Scenario: A blocker is a failed report
 

@@ -7,12 +7,12 @@ TBD - created by archiving change sai-2-design-reuses-spec-research. Update Purp
 
 ### Requirement: A budget-explorer task that carries --report-dir is answered with a saved report
 
-The explorer contract `sai/policies/explore-agent.md` SHALL fetch `sai/policies/worker-report-transport.md` and follow its § Budget agents, agent side, for every task that carries a goal, whose first line is `--report-dir <path>`, optionally followed by a `--harness <name>` line. The explorer SHALL strip both lines before reading the goal, compose the complete response of the output contract (`ladder_discards`, `out_of_root_requests`, and `warming` included), write it unchanged to a draft file in that directory, and save it with `subagent-reports.js put --dir <report-dir> --path <unique-name>.md --exclusive --input-file <draft>`, adding `--harness <value>` when the task carried that line. It SHALL reply with only the `{path, sha256}` that `put` printed and its `warming` line. The saved file SHALL be the explorer's verbatim response, and nothing SHALL rewrite it afterwards. The shell restriction SHALL admit the `subagent-reports.js put` call of the saved report.
+The explorer contract `sai/policies/explore-agent.md` SHALL fetch `sai/policies/subagent-worker.md` and follow it for every task that carries a goal, whose first lines are `--report-dir <path>` and `--report-file <name>`. The explorer SHALL strip both lines before reading the goal, compose the complete response of the output contract (`ladder_discards` and `out_of_root_requests` included), write it unchanged to a draft file, and save it with `subagent-reports.js put --dir <report-dir> --path <name> --exclusive --input-file <draft>`, with no `--command`. It SHALL end its turn with a closing line. The saved file SHALL be the explorer's verbatim response, and nothing SHALL rewrite it afterwards. The shell restriction SHALL admit the `subagent-reports.js put` call of the saved report.
 
 #### Scenario: the explorer replies with the reference only
 
 - **WHEN** a budget-explorer receives a task whose first line is `--report-dir <dir>`
-- **THEN** it saves its complete response in `<dir>` with `subagent-reports.js put --exclusive` and replies with only the `{path, sha256}` reference and its `warming` line
+- **THEN** it saves its complete response into the named file with `subagent-reports.js put --exclusive` and ends with a closing line
 
 #### Scenario: an existing name is never overwritten
 
@@ -26,7 +26,7 @@ The explorer contract `sai/policies/explore-agent.md` SHALL fetch `sai/policies/
 
 ### Requirement: Budget-explorer skills document the saved-report line on both harnesses
 
-The Claude Code and opencode `budget-explorer` skills SHALL state that every spawn prompt opens with the line `--report-dir <dir>`, the helper report directory the dispatcher opened with `subagent-reports.js open`, that the explorer saves its complete response there and replies with its `{path, sha256}` reference only, and that there is no text reply. The Claude Code skill SHALL add `--harness claude` as the second line when it dispatches an explorer routed to opencode, so the report lands in the SAI temp root of the main harness. Both skills SHALL point to `sai/policies/worker-report-transport.md` § Budget agents, dispatcher side, for creating the directory, accepting the reference, recovering an undelivered report, and closing the directory. The `budget-explorer` agent descriptions on both harnesses SHALL say that the explorer writes only the report that a `--report-dir` line names.
+The Claude Code and opencode `budget-explorer` skills SHALL state that every message opens with `--report-dir <dir>` and `--report-file <name>`, that the explorer saves its result into that file and ends with a closing line, and that the dispatcher reads the file directly. Both skills SHALL point to `sai/policies/subagent-coordinator.md` § Budget helpers for the directory, the missing-file retry, and the close. The `budget-explorer` agent descriptions on both harnesses SHALL say that the explorer writes only the report that a `--report-dir` line names.
 
 #### Scenario: an explorer routed to opencode saves under the Claude Code temp root
 

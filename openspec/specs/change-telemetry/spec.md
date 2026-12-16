@@ -430,7 +430,7 @@ The collector SHALL count as a wake the turn of an agent that the completion of 
 - **THEN** that turn counts as one wake of the agent
 
 #### Scenario: an ok reply alone is not a wake
-- **WHEN** an agent replies with the stop literal `cache warming stopped`, or the legacy `ok`, to a `dispose` message, or a reply closes a turn that no completed wait opened
+- **WHEN** an agent replies with the stop literal `cache warming stopped`, or the legacy `ok`, or a reply closes a turn that no completed wait opened
 - **THEN** the collector counts no wake for that reply
 
 #### Scenario: a finished wait on opencode is a wake
@@ -463,7 +463,7 @@ Each execution section and each exploration segment SHALL end with a `Cache-warm
 
 ### Requirement: The wake figures are documented
 
-`docs/change-telemetry.md` and the change telemetry setting documentation SHALL describe the wake definition, the `Wakes` column, the wake-cost table, and that wake figures are a subset of the existing figures. They SHALL name the reply literals of `sai/policies/cache-warming.md` instead of a bare `ok`, and SHALL state that a stop literal answering a `dispose` message is never counted as a wake.
+`docs/change-telemetry.md` and the change telemetry setting documentation SHALL describe the wake definition, the `Wakes` column, the wake-cost table, and that wake figures are a subset of the existing figures. They SHALL name the reply literals of `sai/policies/cache-warming.md` instead of a bare `ok`, and SHALL state that a stop literal is never counted as a wake.
 
 #### Scenario: the policy defines a wake
 - **WHEN** a reader opens the `Cache-warming wakes` section of `docs/change-telemetry.md`
