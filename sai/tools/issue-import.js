@@ -84,11 +84,15 @@ function refusal(status, reason, message, extra = {}) {
   return Object.assign({ status, reason, message }, extra);
 }
 
+// The title heading, then the description as Markdown: an HTML description is converted, any other is used as stored.
+// The conversion runs on the description alone, so the heading cannot hide its HTML from the detection.
 function issueMarkdown(item) {
-  return `# ${item.title}\n\n${item.description ?? ''}`;
+  const description = item.description ?? '';
+  const body = changeDocument.isHtmlDescription(description) ? changeDocument.issueToMarkdown(description) : description;
+  return `# ${item.title}\n\n${body}`;
 }
 
-// The stored text of one source: its title and description, then every comment with its author, unchanged.
+// The stored text of one source: its title and description as Markdown, then every comment with its author, unchanged.
 function sourceText(source) {
   const parts = [issueMarkdown(source.item)];
   (source.comments || []).forEach((comment, index) => {
