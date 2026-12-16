@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 81.3k; with every on-demand file: 182.0k. |
+| Size | Always loaded: 81.2k; with every on-demand file: 178.4k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -20,11 +20,11 @@ steps (`Build/Implement` → `Backfill` → `Archive`), and `explore-slice@1`.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 32.9k; with every on-demand file: 40.2k.
+**Prompts:** Always loaded: 32.9k; with every on-demand file: 40.1k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["direct-build-coordinator.md (23.3k) › § Start"]
+    subgraph ST["direct-build-coordinator.md (23.2k) › § Start"]
         N{"<b>1.</b> New slice or<br/>intent=resume-direct-build?"}
         N -->|new| INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> V{"<b>2.</b> Caller verified the pair,<br/>or change-document.js verify-file passes?"}
@@ -49,7 +49,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 23.3k; with every on-demand file: 38.9k.
+**Prompts:** Always loaded: 23.2k; with every on-demand file: 38.9k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -57,7 +57,7 @@ a hand-over.
 
 ```mermaid
 flowchart TD
-    subgraph RUN["direct-build-coordinator.md (23.3k) › § The run"]
+    subgraph RUN["direct-build-coordinator.md (23.2k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>backlog-implementation-start → slice_snapshot, guard snapshot (base_sha),<br/>baseline-dirty.txt → create sai-direct-build-worker (§ Create)"]
         S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
@@ -66,9 +66,9 @@ flowchart TD
         S3{"<b>3. Sibling backfill preparation</b><br/>compose: no-specs eligible?"}
         S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md"]
         S3 -->|no| BF["🔗 sai-backfill-worker prepares drafts"]
-        NSP --> S4N>"<b>4. Spec review</b> (no-specs route)<br/>validate-backfill-drafts.js validate,<br/>no scenario-preservation"]
+        NSP --> S4N>"<b>4. Spec review</b> (no-specs route)<br/>validate-backfill-drafts.js validate<br/>(no spec to compare)"]
         S4N --> S5
-        BF --> S4>"<b>4. Spec review</b><br/>validate-backfill-drafts.js validate, scenario-preservation"]
+        BF --> S4>"<b>4. Spec review</b><br/>validate-backfill-drafts.js validate<br/>(delta headers and scenarios inside)"]
         S4 --> S5{"<b>5. ADR/DDR pass</b><br/>routing test over Decisions"}
         S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> NSQ
         S5 -->|none| NSQ{"No-specs route?"}
@@ -86,7 +86,7 @@ flowchart TD
         SQ --> CF>"<b>¶ Closing footer</b><br/>archive-plan.js footer --amend"]
     end
     CF --> TEL
-    subgraph CLOSE["direct-build-coordinator.md (23.3k) › § Close"]
+    subgraph CLOSE["direct-build-coordinator.md (23.2k) › § Close"]
         TEL["<b>¶ Change telemetry</b> (explore route)"] --> PUB{"<b>¶ Publication</b><br/>run view: publication = yes?"}
         PUB --> REP["Slice transition (explore route) → report:<br/>What you need to know · Execution details"]
     end
@@ -146,14 +146,14 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 68.6k; with every on-demand file: 68.6k.
+**Prompts:** Always loaded: 60.9k; with every on-demand file: 60.9k.
 
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (23.3k)
+    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (23.2k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (9.6k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (13.9k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant E as sai-expert-worker<br/>expert/worker.md (9.8k)
         participant A as sai-archive-worker<br/>archive/worker.md (12.0k)
     end
@@ -193,13 +193,13 @@ correction that would change agreed content) escalates at once. A non-clean end 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 81.3k; with every on-demand file: 182.0k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 81.2k; with every on-demand file: 178.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 21 conditional, 1 skills, 0 unresolved, 181.9k chars
-sai/commands/explore/direct-build-coordinator.md  (23.3k)
+graph: 1 entries, 30 nodes, 20 conditional, 1 skills, 0 unresolved, 178.4k chars
+sai/commands/explore/direct-build-coordinator.md  (23.2k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.6k)
     sai/policies/tool-resolution.md  (7.8k)
@@ -217,10 +217,9 @@ sai/commands/explore/direct-build-coordinator.md  (23.3k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/policies/backlog-implementation-start.md  (11.5k)
   ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
-  ? sai/policies/backfill-draft-validation.md  (4.0k)
-  ? sai/policies/scenario-preservation.md  (3.2k)
-    ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/backfill-draft-validation.md  (3.7k)
   ? sai/policies/issue-origin-preservation.md  (3.7k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/stage-machine-documents.md  (4.3k)
       ? sai/policies/stage-machine.md  (5.9k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
@@ -235,7 +234,7 @@ sai/commands/explore/direct-build-coordinator.md  (23.3k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-coordinator.md (23.3k)<br/>Direct Build run"]
+    N0["commands/explore/direct-build-coordinator.md (23.2k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
         N2["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
@@ -256,20 +255,19 @@ flowchart LR
         N15["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N16["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N17["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
-        N18["policies/backfill-draft-validation.md (4.0k)<br/>draft CLI validation"]
-        N19["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
+        N18["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
+        N19["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N20["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N21["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N22["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N23["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N24["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
-        N25["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
-        N26["commands/explore/direct-build-expert.md (6.5k)<br/>Step 6c expert stage"]
-        N27["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N28["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
-        N29["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
-        N30["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
-        N31["policies/autonomy-audit-log.md (0.9k)"]
+        N21["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N22["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N23["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
+        N24["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N25["commands/explore/direct-build-expert.md (6.5k)<br/>Step 6c expert stage"]
+        N26["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N27["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
+        N28["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
+        N29["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
+        N30["policies/autonomy-audit-log.md (0.9k)"]
     end
     N0 --> N1
     N0 --> N2
@@ -289,21 +287,20 @@ flowchart LR
     N0 -.->|"Step 1"| N16
     N0 -.->|"Step 3, worker route"| N17
     N0 -.->|"Step 4"| N18
-    N0 -.->|"Step 4"| N19
+    N0 -.->|"Step 3"| N19
     N19 -.->|"before reading a tool result"| N20
-    N0 -.->|"Step 3"| N21
-    N21 -.->|"document registration, amendment, or export"| N22
-    N22 --> N23
-    N0 -.->|"Step 5"| N24
-    N0 -.->|"Step 5, a decision qualifies"| N25
-    N0 -.->|"Step 6c"| N26
-    N0 -.->|"first obstacle"| N27
-    N0 -.->|"clean archive"| N28
-    N0 -.->|"set answer yes"| N29
-    N0 -.->|"terminal close"| N30
-    N0 -.->|"on demand"| N31
+    N19 -.->|"document registration, amendment, or export"| N21
+    N21 --> N22
+    N0 -.->|"Step 5"| N23
+    N0 -.->|"Step 5, a decision qualifies"| N24
+    N0 -.->|"Step 6c"| N25
+    N0 -.->|"first obstacle"| N26
+    N0 -.->|"clean archive"| N27
+    N0 -.->|"set answer yes"| N28
+    N0 -.->|"terminal close"| N29
+    N0 -.->|"on demand"| N30
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N8,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31 lazy
+    class N8,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

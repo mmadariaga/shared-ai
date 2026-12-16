@@ -124,7 +124,7 @@ The canonical sample `configs/opencode.jsonc` SHALL NOT define any agent key —
 Every worker-matrix entry whose contract, transitive SAI Fetch closure, or sibling steps load a budget delegation skill SHALL receive Agent in its derived Claude tools and opencode V2 subagent grants for the targets its contract requires. A prose mention without a Fetch SHALL NOT classify a worker as delegating. Skill loading alone SHALL NOT require every Generic Agent target: Backfill and audit/spec workers require budget-explorer, while Design and Implement additionally require budget-subagent. The regression guard SHALL remain one-directional and SHALL NOT independently forbid Agent on non-delegating entries or require budget-executor. It MUST inspect repository sources rather than installed copies, evaluate each entry using its workerContract, and fail for an empty delegating set or one omitting Backfill.
 
 #### Scenario: Backfill worker can dispatch its budget-explorer conflict scan
-- **WHEN** Backfill is materialized from its entry whose worker card loads the budget skill
+- **WHEN** Backfill is materialized from its entry whose worker card loads the `budget-ro` skill
 - **THEN** its derived Claude tools include Agent, Edit, and Write and its opencode permissions grant the budget-explorer subagent target required for conflict scanning
 
 #### Scenario: A delegating worker without dispatch capability fails the guard test

@@ -310,7 +310,8 @@ test('every coordinator card that dispatches a routed worker carries the guard p
     const body = fs.readFileSync(path.join(REPO_ROOT, card), 'utf8');
     assert.ok(body.includes('@sai/policies/no-commit-guard.md'), `${card} must fetch the guard policy`);
     assert.ok(body.includes('guard_base'), `${card} must hold guard_base`);
-    assert.ok(body.includes('snapshot') && body.includes('verify'), `${card} must pair snapshot and verify`);
+    // A card either pairs snapshot and verify itself or defers the verify boundaries to the policy's § Window pairing.
+    assert.ok(body.includes('snapshot') && (body.includes('verify') || body.includes('follow its § Window pairing')), `${card} must pair snapshot and verify`);
     assert.ok(!body.includes('autonomy-audit-log'), `${card} must not restate the guard's incident line`);
   }
   // The implement, review, build, plan-family, audit, deep-review, and merge coordinators run outside the
@@ -337,5 +338,6 @@ test('the allow_commit carrier and the direct-build windows are wired in explore
   const archive = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'archive', 'coordinator.md'), 'utf8');
   assert.match(archive, /--allow-commit/);
   const backfill = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'backfill', 'coordinator.md'), 'utf8');
-  assert.match(backfill, /no backfill window carries `allow_commit`/);
+  // No backfill dispatch adds allow_commit, so every backfill window keeps the default.
+  assert.doesNotMatch(backfill, /allow_commit|--allow-commit/);
 });

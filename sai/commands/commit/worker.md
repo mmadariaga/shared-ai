@@ -16,7 +16,7 @@ There is no change resolution and no prerequisite check: `sai-commit` works in p
 
 ## Result
 
-Run `instructions.md` Steps 1–6. Every question leaves as a `needs_input` report; the coordinator presents it. Each stretch ends with one report, saved as `subagent-worker.md` § Save and close says. The report is exactly one of these shapes, with a concrete English `summary`:
+Run `instructions.md` Steps 1–6. Every question leaves as a `needs_input` report; the coordinator presents it. Each stretch ends with one report, saved as `subagent-worker.md` § Save and close says. The report is exactly one of these shapes, with a concrete `summary`:
 
 ```yaml
 status: needs_input

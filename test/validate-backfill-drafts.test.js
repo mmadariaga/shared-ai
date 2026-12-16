@@ -6,7 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { makeTempDir, removeInside } = require('../sai/tools/temp-root');
 const transfer = require('../sai/tools/subagent-reports');
-const { collect, validate, order, checkStructure, PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, STRUCTURE_REASON } = require('../sai/tools/validate-backfill-drafts');
+const { collect, validate, write, order, checkStructure, parseInputText, PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, STRUCTURE_REASON, DELTA_REASON, DELTA_INCOMPLETE_REASON } = require('../sai/tools/validate-backfill-drafts');
 const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
 const tool = path.resolve(__dirname, '../sai/tools/validate-backfill-drafts.js');
 const requirement = (name, scenarios) => `### Requirement: ${name}\nThe system SHALL perform the requested behavior reliably.\n` + scenarios.map(name => `#### Scenario: ${name}\n- **WHEN** invoked\n- **THEN** the behavior works\n`).join('');
@@ -150,7 +150,7 @@ test('a rejected or incomplete draft set carries no CLI-unavailable reason', rea
 ${requirement('Existing', ['One'])}`);
   const result = f.run();
   assert.equal(result.ok, false);
-  assert.equal(result.reason, undefined);
+  assert.notEqual(result.reason, 'openspec-cli-unavailable');
 });
 test('zero-exit incomplete CLI output cannot authorize writing', { skip: process.platform === 'win32' }, t => {
   const f = fixture(t);
@@ -167,22 +167,23 @@ test('both receivers escalate a missing CLI as force majeure and remove validati
   const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/backfill-draft-validation.md'), 'utf8');
   assert.match(policy, /openspec-cli-unavailable/);
   assert.match(policy, /force majeure/);
+  assert.match(policy, /temp-root.js remove/);
   for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
     const text = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
-    // The force-majeure classification is the policy's; Direct Build carries it by loading the policy.
+    // The force-majeure classification and the project removal are the policy's; both receivers load it.
     assert.match(text, /Fetch\?? `@sai\/policies\/backfill-draft-validation.md`/, file);
-    assert.match(text, /temp-root.js remove/, file);
   }
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/coordinator.md'), 'utf8'), /openspec-cli-unavailable/);
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/coordinator.md'), 'utf8'), /rejection by the OpenSpec CLI validation/);
+  const card = fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/coordinator.md'), 'utf8');
+  assert.match(card, /reason `openspec-cli-unavailable`, from your own run or carried in a worker `failed` report from the worker's own run, is force majeure as `backfill-draft-validation\.md` says/);
+  assert.match(card, /remove the validation projects as `backfill-draft-validation\.md` says/);
 });
 test('both receivers require CLI validation and accepted-input freshness', () => {
   for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
     const text = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
     assert.match(text, /Fetch\?? `@sai\/policies\/backfill-draft-validation.md`/);
-    assert.match(text, /freshness check|accepted-fingerprint `check`|fingerprint `check` of `backfill-draft-validation\.md`/);
+    assert.match(text, /run its `write` with the accepted fingerprint|fingerprint `check` of `backfill-draft-validation\.md`/);
   }
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/worker.md'), 'utf8'), /failed freshness check writes nothing/);
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../sai/commands/backfill/steps/direct-build-execute.md'), 'utf8'), /failed freshness check, or any other failure before the\nfirst write writes nothing/);
 });
 function noSpecsSet(f) {
   f.put('.openspec.yaml', 'schema: sai-workflow\ncreated: 2026-10-25\nbackfilled: true\nskip_specs: true\n');
@@ -214,7 +215,7 @@ test('order prints the closed execute order of the worker route from the accepte
   const refs = f.input.draft_references;
   assert.equal(text, ['--direct-build-execute', 'change_name: example-change', `fingerprint: ${FINGERPRINT}`, 'drafts:',
     ...refs.flatMap(ref => [`- path: ${ref.path}`, `  sha256: ${ref.sha256}`, `  destination: ${ref.destination}`])].join('\n'));
-  assert.match(read('sai/commands/backfill/worker.md'), /--direct-build-execute\nchange_name: <name>\nfingerprint: <accepted validation fingerprint>\ndrafts:\n- path: <absolute transfer file>\n {2}sha256: <hex>\n {2}destination: /);
+  assert.match(read('sai/commands/backfill/steps/direct-build-execute.md'), /--direct-build-execute\nchange_name: <name>\nfingerprint: <accepted validation fingerprint>\ndrafts:\n- path: <absolute transfer file>\n {2}sha256: <hex>\n {2}destination: /);
 });
 test('order produces nothing when the references differ from the latest prepared set or break the allow-list', t => {
   const f = fixture(t);
@@ -308,9 +309,11 @@ test('the proposal needs its exact banner, the required headings once and in ord
   // A later section closes Impact; a heading inside a code fence is not a heading.
   assert.deepEqual(codes(THREE_KEY, `${PROPOSAL}\n## Request Additional Notes\n\n\`\`\`\n## Why\n\`\`\`\n`), []);
 });
-test('the canonical banner and Out-of-scope texts match the backfill instructions and the no-specs composer', () => {
+test('the canonical banner and Out-of-scope texts live in the validator alone and match the no-specs composer', () => {
+  // The instructions point to `validate --help` for the literals instead of copying them.
   const instructions = read('sai/commands/backfill/instructions.md');
-  for (const text of [PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE]) assert.ok(instructions.includes(text), text);
+  for (const text of [PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE]) assert.ok(!instructions.includes(text), text);
+  assert.match(instructions, /`node <tool-path> validate --help` \(`validate-backfill-drafts\.js`/);
   const noSpecs = require('../sai/tools/backfill-no-specs');
   assert.equal(noSpecs.BANNER, INTENT_BANNER);
   assert.equal(noSpecs.OUT_OF_SCOPE, OUT_OF_SCOPE);
@@ -357,4 +360,127 @@ test('the drafts of the validate help example pass the real tool', real, t => {
   f.put('proposal.md', example('Example proposal.md'));
   const result = f.run();
   assert.equal(result.ok, true, JSON.stringify(result));
+});
+
+test('validate reports a misclassified header with the checker report, before the CLI and without a repository write', real, t => {
+  const f = fixture(t, `## ADDED Requirements\n${original}`);
+  const result = f.run();
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, DELTA_REASON);
+  assert.equal(result.diagnostic.exit_code, 1);
+  assert.equal(JSON.parse(result.diagnostic.stdout).violations[0].problem, 'ADDED_DUPLICATE');
+  assert.ok(result.project_dir);
+  assert.equal(fs.existsSync(path.join(f.cwd, 'openspec/changes')), false);
+});
+test('validate reports a MODIFIED scenario loss as a delta-header failure', real, t => {
+  const f = fixture(t, `## MODIFIED Requirements\n${requirement('Existing', ['One'])}`);
+  const result = f.run();
+  assert.equal(result.reason, DELTA_REASON);
+  assert.equal(JSON.parse(result.diagnostic.stdout).violations[0].problem, 'MODIFIED_SCENARIO_MISSING');
+});
+test('a comparison that cannot complete is a tooling failure distinct from a draft failure', real, t => {
+  const f = fixture(t, '## MODIFIED Requirements\n### Requirement: Existing\nThe system SHALL perform the requested behavior reliably.\n');
+  const result = f.run();
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, DELTA_INCOMPLETE_REASON);
+  assert.equal(result.diagnostic.exit_code, 2);
+});
+test('validate skips the delta-header comparison for a no-specs set', real, t => {
+  const f = fixture(t);
+  noSpecsSet(f);
+  // A stray spec file left in the transfer directory is not part of the set and is never compared.
+  transfer.put(f.dir, 'specs/cap/spec.md', Buffer.from(`## ADDED Requirements\n${original}`));
+  const result = f.run();
+  assert.equal(result.ok, true, JSON.stringify(result));
+});
+test('missing CLI reason wins over a delta-header failure', t => {
+  const f = fixture(t, `## ADDED Requirements\n${original}`);
+  const result = spawnSync(process.execPath, [tool, 'validate', '--harness', 'opencode', '--cwd', f.cwd], { input: JSON.stringify(f.input), encoding: 'utf8', env: { ...process.env, PATH: f.dir } });
+  assert.equal(JSON.parse(result.stdout).reason, 'openspec-cli-unavailable');
+});
+test('the validate help states both POST-HOC RECORD blockquotes, the date-only created key, the heading order, and the Out-of-scope line', () => {
+  const notes = JSON.parse(spawnSync(process.execPath, [tool, 'validate', '--help'], { encoding: 'utf8' }).stdout).notes.join('\n');
+  for (const text of [PLAIN_BANNER, INTENT_BANNER, OUT_OF_SCOPE, 'created: <YYYY-MM-DD> date only', '## Why, ## What Changes, ## Capabilities, ### New Capabilities, ### Modified Capabilities, ## Impact', 'three-key form', 'four-key form', DELTA_REASON, DELTA_INCOMPLETE_REASON]) assert.ok(notes.includes(text), text);
+});
+
+const FINGERPRINT_ZERO = '0'.repeat(64);
+test('write materializes every validated draft byte-for-byte and prints the written destinations', real, t => {
+  const f = fixture(t);
+  const validated = f.run();
+  assert.equal(validated.ok, true, JSON.stringify(validated));
+  const result = write(f.input, { cwd: f.cwd, fingerprint: validated.fingerprint });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.deepEqual(result.written, f.input.draft_references.map(ref => ref.destination));
+  for (const ref of f.input.draft_references) assert.deepEqual(fs.readFileSync(path.join(f.cwd, ref.destination)), fs.readFileSync(ref.path));
+});
+test('write checks the fingerprint, every reference, and every destination before its first write', t => {
+  const f = fixture(t);
+  const { fingerprint } = collect(f.input, f.cwd);
+  assert.deepEqual(write(f.input, { cwd: f.cwd, fingerprint: FINGERPRINT_ZERO }).written, []);
+  assert.equal(fs.existsSync(path.join(f.cwd, 'openspec/changes')), false);
+  // A destination that is a directory fails the preflight: the drafts listed before it are not written either.
+  fs.mkdirSync(path.join(f.cwd, 'openspec/changes/example-change/specs/cap/spec.md'), { recursive: true });
+  const blocked = write(f.input, { cwd: f.cwd, fingerprint });
+  assert.equal(blocked.ok, false);
+  assert.deepEqual(blocked.written, []);
+  assert.match(blocked.error, /not a regular file/);
+  assert.equal(fs.existsSync(path.join(f.cwd, 'openspec/changes/example-change/.openspec.yaml')), false);
+  fs.rmSync(path.join(f.cwd, 'openspec/changes'), { recursive: true });
+  // A changed transfer file fails the reference verification before any write.
+  fs.writeFileSync(f.input.draft_references[0].path, 'changed\n');
+  const tampered = write(f.input, { cwd: f.cwd, fingerprint });
+  assert.equal(tampered.ok, false);
+  assert.deepEqual(tampered.written, []);
+  assert.equal(fs.existsSync(path.join(f.cwd, 'openspec/changes')), false);
+});
+test('a file where a parent directory belongs fails the destination check before any write', t => {
+  const f = fixture(t);
+  f.write('openspec/changes/example-change/specs', 'not a directory\n');
+  const result = write(f.input, { cwd: f.cwd, fingerprint: collect(f.input, f.cwd).fingerprint });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.written, []);
+  assert.equal(result.unwritten, undefined);
+  assert.match(result.error, /not a directory/);
+  assert.equal(fs.existsSync(path.join(f.cwd, 'openspec/changes/example-change/proposal.md')), false);
+});
+const unwritable = { skip: process.platform === 'win32' || process.getuid?.() === 0 ? 'permissions are not enforced here' : false };
+test('a failure mid-write names the written and the unwritten destinations', unwritable, t => {
+  const f = fixture(t);
+  // A directory the tool cannot write into passes the destination check and fails at the write itself.
+  const locked = path.join(f.cwd, 'openspec/changes/example-change/specs/cap');
+  fs.mkdirSync(locked, { recursive: true });
+  fs.chmodSync(locked, 0o500);
+  // The fixture's own cleanup runs first and can remove the empty directory; restore the mode only when it remains.
+  t.after(() => { if (fs.existsSync(locked)) fs.chmodSync(locked, 0o700); });
+  const result = write(f.input, { cwd: f.cwd, fingerprint: collect(f.input, f.cwd).fingerprint });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.written, ['openspec/changes/example-change/.openspec.yaml', 'openspec/changes/example-change/proposal.md']);
+  assert.deepEqual(result.unwritten, ['openspec/changes/example-change/specs/cap/spec.md']);
+});
+test('the write help example input passes the real tool on a validated set', real, t => {
+  const help = JSON.parse(spawnSync(process.execPath, [tool, 'write', '--help'], { encoding: 'utf8' }).stdout);
+  const example = parseInputText(help.content[0].text);
+  assert.deepEqual(Object.keys(example).sort(), ['change_name', 'draft_references', 'transfer_dir']);
+  const f = fixture(t);
+  const validated = f.run();
+  const input = path.join(f.dir, 'draft-set.json');
+  fs.writeFileSync(input, JSON.stringify(f.input));
+  const args = help.examples[0].split(' ').slice(2)
+    .map(arg => (arg === 'draft-set.json' ? input : arg === '/path/to/project' ? f.cwd : arg.length === 64 ? validated.fingerprint : arg));
+  const result = spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout);
+  assert.deepEqual(JSON.parse(result.stdout).written, f.input.draft_references.map(ref => ref.destination));
+});
+test('write --only checks the complete set and writes only the named corrected drafts', t => {
+  const f = fixture(t);
+  const { fingerprint } = collect(f.input, f.cwd);
+  const proposal = 'openspec/changes/example-change/proposal.md';
+  assert.equal(write(f.input, { cwd: f.cwd, fingerprint, only: ['openspec/changes/example-change/other.md'] }).ok, false);
+  assert.equal(fs.existsSync(path.join(f.cwd, 'openspec/changes')), false);
+  const result = write(f.input, { cwd: f.cwd, fingerprint, only: [proposal] });
+  assert.deepEqual(result.written, [proposal]);
+  assert.deepEqual(fs.readdirSync(path.join(f.cwd, 'openspec/changes/example-change')), ['proposal.md']);
+  const cli = spawnSync(process.execPath, [tool, 'write', '--fingerprint', FINGERPRINT_ZERO, '--only', proposal, '--cwd', f.cwd], { input: JSON.stringify(f.input), encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.deepEqual(JSON.parse(cli.stdout).written, []);
 });

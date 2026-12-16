@@ -49,12 +49,12 @@ After composing its drafts, the backfill worker SHALL write each draft with `sub
 
 ### Requirement: Coordinator verifies references before any use
 
-Before validating drafts, the coordinator SHALL run `subagent-reports.js verify` for every reference and SHALL reject duplicate destinations and any destination other than `openspec/changes/{name}/.openspec.yaml`, `openspec/changes/{name}/proposal.md`, and `openspec/changes/{name}/specs/{capability}/spec.md`. A verification failure — a missing or unreadable file, a sha256 mismatch, a path outside the transfer directory, a repository path, or a path reached through a symbolic link — SHALL cause no final write and SHALL resume the same worker with the verbatim helper report to request a corrected result with new references. With every reference verified, the coordinator SHALL read each transfer file and apply its existing validation rules unchanged.
+The coordinator's `validate-backfill-drafts.js validate` run SHALL verify every reference through the `subagent-reports.js` verification before any other draft check, and SHALL reject duplicate destinations and any destination other than `openspec/changes/{name}/.openspec.yaml`, `openspec/changes/{name}/proposal.md`, and `openspec/changes/{name}/specs/{capability}/spec.md`. A verification failure — a missing or unreadable file, a sha256 mismatch, a path outside the transfer directory, a repository path, or a path reached through a symbolic link — SHALL cause no final write and SHALL resume the same worker with the verbatim result to request a corrected result with new references. With every reference verified, the tool SHALL read each transfer file and apply the existing validation rules unchanged.
 
 #### Scenario: A mismatched reference is sent back
 
-- **WHEN** a returned reference fails `verify`
-- **THEN** the coordinator writes nothing and resumes the same worker with the verbatim report for corrected references
+- **WHEN** a returned reference fails verification inside `validate`
+- **THEN** the coordinator writes nothing and resumes the same worker with the verbatim result for corrected references
 
 #### Scenario: A duplicate destination is rejected
 
@@ -72,19 +72,19 @@ A corrected worker result SHALL re-`put` every changed draft and return the comp
 
 ### Requirement: Ordinary route materializes validated drafts
 
-Ordinary backfill SHALL require schema and preservation preflight plus successful receiver-side complete-set OpenSpec CLI validation before materialization. Immediately before the first repository write the coordinator SHALL check the accepted fingerprint against the same complete reference set and current specifications, configuration, and schemas, then reverify all references. A mismatch SHALL require repeated validation without writes. Only a fully validated, fresh set SHALL be materialized through subagent-reports.js to its allowed destinations with every realized path added to changed_files.
+Ordinary backfill SHALL require a successful receiver-side `validate-backfill-drafts.js validate` of the complete set (schema, header and preservation preflight, and OpenSpec CLI validation) before any write. The coordinator SHALL write the drafts only through `validate-backfill-drafts.js write` with the accepted fingerprint, which checks that fingerprint against the same complete reference set and current specifications, configuration, and schemas, reverifies all references, and checks every destination before its first write. A mismatch or any other failure before the first write SHALL write nothing and require repeated validation. Only a fully validated, fresh set SHALL be written, byte-for-byte, to its allowed destinations; a failure after the first write SHALL report the written and unwritten destinations.
 
 #### Scenario: Validated drafts reach the change directory byte-for-byte
 - **WHEN** all checks pass and accepted inputs remain unchanged immediately before writing
-- **THEN** the coordinator materializes the verified files to their change destinations byte-for-byte
+- **THEN** `write` copies the verified files to their change destinations byte-for-byte and prints the written destinations
 
 ### Requirement: Direct Build execute order carries references
 
-The Direct Build execute order SHALL contain the confirmed change name, exact latest validated draft references, and the accepted receiver-validation fingerprint, never draft content. The worker SHALL validate marker, name, allow-list, duplicate-free destination set, reference identity, and pending execution state. It SHALL verify every reference, repeat scenario preservation against current main specs without exceptions, and check the accepted fingerprint over the complete draft set and current specifications, configuration, and schemas before its first write. Missing or stale evidence or failed checks SHALL write nothing and return diagnostics for repeated receiver validation. Only all-passing checks SHALL permit byte-for-byte materialization.
+The Direct Build execute order SHALL contain the confirmed change name, exact latest validated draft references, and the accepted receiver-validation fingerprint, never draft content. The worker SHALL validate marker, name, allow-list, duplicate-free destination set, reference identity, and pending execution state. It SHALL then write through `validate-backfill-drafts.js write` with the accepted fingerprint, which checks it over the complete draft set and current specifications, configuration, and schemas, and verifies every reference and destination before its first write; scenario preservation against current main specs is part of the receiver validation that fingerprint binds. Missing or stale evidence or failed checks SHALL write nothing and return diagnostics for repeated receiver validation. Only all-passing checks SHALL permit the byte-for-byte write.
 
 #### Scenario: Execute materializes verified references
 - **WHEN** the worker receives a valid pending order with the accepted fingerprint and exact references
-- **THEN** it verifies references, preservation, and complete-set fingerprint freshness before materializing only the named destinations and reporting realized paths
+- **THEN** `write` verifies references and complete-set fingerprint freshness before writing only the named destinations, and the worker reports the written paths
 
 #### Scenario: An unverifiable reference writes nothing
 - **WHEN** a reference fails verification
@@ -96,7 +96,7 @@ The Direct Build execute order SHALL contain the confirmed change name, exact la
 
 ### Requirement: Transfer helper grants on command profiles
 
-`sai/install-manifest.json` SHALL add the shell grant `node {sai}/tools/subagent-reports.js *` to the `archive-command` and `backfill-command` profiles alongside their existing grants, and SHALL add no new tool for either harness. The `merge-command` profile SHALL carry no `subagent-reports.js` grant of its own: `/sai-merge` uses no draft transfer files and opens its report directory through the `node {sai}/tools/subagent-reports.js open *` grant it inherits from `coordinator`.
+`sai/install-manifest.json` SHALL add the shell grant `node {sai}/tools/subagent-reports.js *` to the `archive-command` and `backfill-command` profiles alongside their existing grants, and the `backfill-command` profile SHALL also carry `node {sai}/tools/validate-backfill-drafts.js *`, the tool that validates and writes its drafts; no new tool is added for either harness. The `merge-command` profile SHALL carry no `subagent-reports.js` grant of its own: `/sai-merge` uses no draft transfer files and opens its report directory through the `node {sai}/tools/subagent-reports.js open *` grant it inherits from `coordinator`.
 
 #### Scenario: Command profiles carry the transfer grant
 
@@ -105,7 +105,7 @@ The Direct Build execute order SHALL contain the confirmed change name, exact la
 
 ### Requirement: Direct Build corrections are verified before rewriting drafts
 
-After an archive failure, the same backfill worker SHALL recompose only named draft sections from existing grounding and diagnostic evidence, put corrected drafts into transfer files, run author preservation checking, and return the complete latest references without repository writes. The receiver SHALL independently verify and validate the complete corrected set with the OpenSpec CLI and check freshness before authorizing exact corrected references with the accepted fingerprint. The worker SHALL reverify references and repeat preservation and full-set freshness checking before rewriting only the named corrected drafts. Correction SHALL complete the pending correction without replaying an initial order or granting commit authority. A repeated defect without progress SHALL end corrections with its verbatim failure.
+After an archive failure, the same backfill worker SHALL recompose only named draft sections from existing grounding and diagnostic evidence, put corrected drafts into transfer files, run its author `validate-backfill-drafts.js validate` (which includes preservation checking), and return the complete latest references without repository writes. The receiver SHALL independently verify and validate the complete corrected set with the OpenSpec CLI and check freshness before authorizing exact corrected references with the accepted fingerprint. The worker SHALL rewrite only the named corrected drafts through `validate-backfill-drafts.js write --only`, which reverifies references and checks full-set freshness against the accepted fingerprint, binding the preservation result of that receiver validation, before its first write. Correction SHALL complete the pending correction without replaying an initial order or granting commit authority. A repeated defect without progress SHALL end corrections with its verbatim failure.
 
 #### Scenario: Correction first returns temporary references
 - **WHEN** archive-failure feedback names sections to correct
@@ -125,4 +125,4 @@ The worker contract SHALL return draft_references to transfer files and never dr
 
 #### Scenario: The worker contract names its content exception
 - **WHEN** the backfill worker contract is read
-- **THEN** Draft transfer returns draft references only, no scenario-exception reference, and Delta header fix remains the sole corrected-content payload, carried in the `corrected_specs` report field
+- **THEN** Draft transfer returns draft references only, no scenario-exception reference, and the delta header fix (`steps/delta-header-fix.md`) remains the sole corrected-content payload, carried in the `corrected_specs` report field
