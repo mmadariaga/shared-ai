@@ -170,7 +170,11 @@ Every routed worker's report save SHALL use `subagent-reports.js put --exclusive
 
 ### Requirement: Open creates one directory per worker and one per helper
 
-`subagent-reports.js open --harness <claude|opencode>` SHALL create one report directory for one worker, and a coordinator SHALL open one for every worker it creates, a replacement included (`--like <dir>` copies the run owner records of an existing directory of the same run). `open --parent <dir>` SHALL create a private directory inside an existing report directory, a worker's helper directory, whose files count as the worker's activity for `watch`. The directory of a disposed worker SHALL be renamed to `<dir>.retired`, and `close` SHALL remove both the directory and that copy.
+`subagent-reports.js open --harness <claude|opencode>` SHALL create one report directory for one worker, and a coordinator SHALL open one for every worker it creates, a replacement included (`--like <dir>` copies the run owner records of an existing directory of the same run). `open --parent <dir>` SHALL create a private directory inside an existing report directory, a worker's helper directory, whose files count as the worker's activity for `watch`. With `--agent <name>` (and `--cwd <project-root>`), `open` SHALL also answer the route of that agent's creation beside `dir`, as `route`, `cause`, and `notice` when present, by running the `route` function imported from the dispatch module of the calling harness (`--harness claude`: `opencode-dispatch.js`; `--harness opencode`: `claude-dispatch.js`), never a copy of it, before the directory is created; `--agent` SHALL require `--harness`, also beside `--parent`, where `--harness` selects the route query alone. The directory of a disposed worker SHALL be renamed to `<dir>.retired`, and `close` SHALL remove both the directory and that copy.
+
+#### Scenario: Open answers the route of the creation
+- **WHEN** a coordinator runs `open --harness opencode --agent <worker> --cwd <project-root>`
+- **THEN** the answer carries `dir` and the `route`, `cause`, and `notice?` that `claude-dispatch.js route` gives for that worker, and `open --agent` without `--harness` is refused with nothing created
 
 #### Scenario: A helper directory nests inside its worker's
 - **WHEN** a worker opens a helper directory with `--parent <its dir>`

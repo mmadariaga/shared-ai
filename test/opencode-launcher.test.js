@@ -138,13 +138,26 @@ test('E9 no file under sai/tools or bin spawns opencode without the opencode lau
   assert.ok(!spawnOfOpencode.test('spawnSync(resolveOpencode().command, args)'));
 });
 
-test('E10 every Claude Code dispatch site states the route query as an unconditional step', () => {
-  for (const file of ['skills/claude/budget-explorer/SKILL.md', 'skills/claude/budget-executor/SKILL.md', 'skills/claude/budget-subagent/SKILL.md']) {
+test('E10 every Claude Code dispatch site asks the route through open --agent as an unconditional step', () => {
+  for (const name of ['budget-explorer', 'budget-executor', 'budget-subagent']) {
+    const file = `skills/claude/${name}/SKILL.md`;
     const text = read(file);
-    assert.match(text, /Before every creation of this agent, run the route query of that policy/, file);
-    assert.doesNotMatch(text, /When the agent file carries `harness: opencode`/, file);
+    assert.match(text, new RegExp(`Before every creation of this agent, open its directory \\(\`subagent-coordinator\\.md\` § Budget helpers\\) with \`--harness claude --agent ${name} --cwd <project-root>\` added`), file);
+    assert.match(text, /never decide the route yourself/, file);
+    assert.doesNotMatch(text, /When the agent file carries `harness: opencode`|run the route query of that policy/, file);
   }
-  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Before every creation, a replacement included, run that route query/);
+  // Cards that open a worker directory their own way ask the route in the same call; a directory another tool opened
+  // (Plan's plan-open, Implement's opening verdict) gets its route from the dispatch tool's route subcommand.
+  for (const file of ['sai/commands/plan/cycle.md', 'sai/commands/implement/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+    assert.match(read(file), /--agent <worker name> --cwd <project-root>/, file);
+  }
+  assert.match(read('sai/policies/subagent-coordinator.md'), /A directory another tool opened \(an opening verdict\) takes its route from `node <dispatch-path> route --agent <worker name> --cwd <project-root>`/);
+  assert.match(read('sai/commands/plan/cycle.md'), /The spec worker uses the directory `plan-open` returned, routed by the `route` call/);
+  assert.match(read('sai/commands/implement/coordinator.md'), /takes the directory of the opening verdict and its route from the `route` call/);
+  // Only the explorer is ever handed a directory (Plan's research directory).
+  assert.match(read('skills/claude/budget-explorer/SKILL.md'), /A dispatcher handed the directory instead \(Plan's research directory\) opens none and asks the same route with `node <dispatch-path> route --agent budget-explorer --cwd <project-root>`/);
+  assert.match(read('sai/policies/subagent-coordinator.md'), /Before creating a worker, a replacement included, open its own directory: `node <transfer-path> open --note "open the <role> report directory" --harness <claude\|opencode> --agent <worker name> --cwd <project-root>`/);
+  assert.match(read('sai/orchestration/workers/bindings/claude/standalone-worker-template.md'), /Create on the route answered for this creation of \{\{workerName\}\} \(`subagent-coordinator\.md` § Directory and expected file\)/);
   // Explore creates its explorers through the budget-explorer binding, whose route query is asserted above.
   assert.match(read('sai/commands/explore/body.md'), /Fetch `@skills\/budget-explorer\/SKILL\.md` and use it/);
   assert.doesNotMatch(read('sai/commands/explore/body.md'), /explorer-dispatch/);

@@ -14,7 +14,7 @@
  * on Windows is the `.exe` behind npm's `.cmd` shim.
  *
  *   node claude-dispatch.js route --agent <name> [--cwd <project-root>]
- *   node claude-dispatch.js start --agent <name> --input-file <path> [--session <uuid>] [--cwd <project-root>]
+ *   node claude-dispatch.js start --agent <name> --input-file <path> [--cwd <project-root>]
  *   node claude-dispatch.js continue --session <sessionID> --agent <name> --input-file <path> [--cwd <project-root>]
  *   node claude-dispatch.js stop --session <sessionID> [--cwd <project-root>]
  *
@@ -26,9 +26,10 @@
  * piece adds a `notice` that names the agent and the cause. Exit 0.
  *
  * `start`, `continue`, and `stop` print `{ status, sessionID, text, tokens, cost, exit_code, error }`, with `status`
- * `ok`, `failed`, or `busy` for a turn and `stopped` or `none` for a stop. `start` creates the session under the UUID
- * of `--session` when given, else one of its own, so a caller that names it can stop the turn while it still runs;
- * `sessionID` is the handle for later turns; `text` is the turn's result text; `tokens` and `cost` are read
+ * `ok`, `failed`, or `busy` for a turn and `stopped` or `none` for a stop. `start` chooses the session UUID itself and
+ * writes it, with a final newline, to `<input-file>.session` beside the message file before it launches `claude -p`, so
+ * the caller holds the handle, and can stop the turn, from launch; a sidecar that cannot be written fails the turn with
+ * `exit_code: null` and nothing sent. `sessionID` is the handle for later turns; `text` is the turn's result text; `tokens` and `cost` are read
  * from the turn's `usage` and `total_cost_usd`. A turn is `failed` on a non-zero exit, an error result, or (for
  * `start`) no `session_id`. Exit 0 for `ok` and for a stop, 1 for `failed`, 2 for a usage error, 3 for `busy`.
  *
@@ -53,57 +54,59 @@ const path = require('node:path');
 const { extractInputFile, readInputFile, InputFileError } = require('./input-reader');
 const { resolveBinary } = require('./opencode-launcher');
 const { resolveTempRoot } = require('./temp-root');
-const { acquireTurnLock, busyResult, emptyTokens, frontmatterValue, harnessOf, lockHolder, processAlive, sleepSync, turnLockDirectory: commonLockDirectory, BUSY_EXIT } = require('./dispatch-common');
+const { acquireTurnLock, busyResult, emptyTokens, frontmatterValue, harnessOf, lockHolder, processAlive, sleepSync, turnLockDirectory: commonLockDirectory, writeSessionFile, BUSY_EXIT } = require('./dispatch-common');
 const usageKit = require('./usage');
 
 const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const SESSION = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CD = 'node sai/tools/claude-dispatch.js';
+
+const TURN_RESULT = 'Prints one JSON object { status, sessionID, text, tokens, cost, exit_code, error }: status ok, failed, or busy; text is the turn\'s result text (the worker\'s reply); tokens and cost come from the turn\'s usage and total_cost_usd. Exit 0 for ok, 1 for failed, 2 for a usage error, 3 for busy.';
+const TURN_FAILED = 'A turn is failed on a non-zero exit, an error result, or no JSON result; exit_code null means claude -p never ran (the CLI could not start, or the session file could not be written), so nothing was sent.';
+const TURN_FLAGS = 'Every turn runs claude -p with --agent <name> (a resumed one included), --allowedTools and --permission-mode from the tools: and permissionMode: of the Claude Code agent file, and --add-dir with the opencode SAI temp root, where the report directories lie; never --model or --effort, which the agent file carries. The message travels on stdin, and no turn can prompt: a tool outside the allowed set is denied within the turn.';
+const TURN_LOCK = 'A turn holds the lock <opencode SAI temp root>/claude-turns/<sessionID>.lock (the PID of this tool) while it runs. A turn of a session whose lock belongs to a live process sends nothing and prints status busy with busy_pid, exit 3: no failed turn. A lock whose process no longer exists is ignored and replaced, after its orphaned claude -p group is ended.';
 
 const USAGE = {
   subcommands: {
     route: {
       usage: [`${CD} route --agent <name> [--cwd <project-root>]`],
-      notes: ['Reads `harness:` from the opencode agent file and checks the `claude` binary, its signed-in session, and a Claude Code agent file of the same name; prints `claude` or `opencode` with the cause.'],
+      notes: [
+        'Reads `harness:` from the opencode agent file and checks the `claude` binary, its signed-in session, and a Claude Code agent file of the same name; prints { route, cause, agent, notice? } with route claude or opencode, exit 0.',
+        'A coordinator asks it through `subagent-reports.js open --agent <name> --harness opencode`, which adds the same route, cause, and notice to the directory it opens.',
+      ],
       examples: [`${CD} route --agent sai-3-green-worker --cwd /path/to/project`],
       flags: { '--agent': { once: true }, '--cwd': { once: true } },
       required: ['--agent'],
     },
-    session: {
-      usage: [`${CD} session`],
-      notes: ['Prints a new session UUID on stdout, for the caller to pass to `start --session` so it can stop the turn while it runs.'],
-      examples: [`${CD} session`],
-      flags: {},
-    },
     start: {
-      usage: [`${CD} start --agent <name> --input-file <path> [--session <uuid>] [--cwd <project-root>]`],
+      usage: [`${CD} start --agent <name> --input-file <path> [--cwd <project-root>]`],
       notes: [
         'Runs one `claude -p` turn that creates the session of the agent; the message is the input file, sent on stdin.',
-        '`--session` names the new session with a UUID the caller chose, so it can stop the turn while it runs; without it the tool picks one.',
+        'Before it launches claude -p, it chooses the session UUID and writes it (one line) to `<input-file>.session`, beside the message file: the handle, held from launch, that continue and stop name.',
+        TURN_RESULT, TURN_FAILED, TURN_FLAGS, TURN_LOCK,
       ],
-      examples: [
-        `${CD} start --agent sai-3-green-worker --input-file message.txt --cwd /path/to/project`,
-        `${CD} start --agent sai-3-green-worker --input-file message.txt --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11 --cwd /path/to/project`,
-      ],
-      content: [{ invocation: `${CD} start --agent sai-3-green-worker --input-file message.txt --cwd /path/to/project`, text: 'Implement step 1 of the change and report the result.\n' }],
-      flags: { '--agent': { once: true }, '--input-file': { once: true }, '--session': { once: true }, '--cwd': { once: true } },
+      examples: [`${CD} start --agent sai-3-green-worker --input-file message-1.txt --cwd /path/to/project`],
+      content: [{ invocation: `${CD} start --agent sai-3-green-worker --input-file message-1.txt --cwd /path/to/project`, text: 'Implement step 1 of the change and report the result.\n' }],
+      flags: { '--agent': { once: true }, '--input-file': { once: true }, '--cwd': { once: true } },
       required: ['--agent', '--input-file'],
     },
     continue: {
       usage: [`${CD} continue --session <sessionID> --agent <name> --input-file <path> [--cwd <project-root>]`],
       notes: [
         'Runs one `claude -p --resume` turn that sends the message of the input file to an existing session.',
-        'Refused with status `busy` and exit 3, sending nothing, while an earlier turn of the same session still runs.',
+        TURN_RESULT, TURN_FAILED, TURN_FLAGS, TURN_LOCK,
       ],
-      examples: [`${CD} continue --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11 --agent sai-3-green-worker --input-file message.txt --cwd /path/to/project`],
-      content: [{ invocation: `${CD} continue --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11 --agent sai-3-green-worker --input-file message.txt --cwd /path/to/project`, text: 'Continue with step 2 of the change and report the result.\n' }],
+      examples: [`${CD} continue --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11 --agent sai-3-green-worker --input-file message-2.txt --cwd /path/to/project`],
+      content: [{ invocation: `${CD} continue --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11 --agent sai-3-green-worker --input-file message-2.txt --cwd /path/to/project`, text: 'Continue with step 2 of the change and report the result.\n' }],
       flags: { '--session': { once: true }, '--agent': { once: true }, '--input-file': { once: true }, '--cwd': { once: true } },
       required: ['--session', '--agent', '--input-file'],
     },
     stop: {
       usage: [`${CD} stop --session <sessionID> [--cwd <project-root>]`],
-      notes: ['Ends the running turn of the session and releases its turn lock; a session with no live turn answers `none`.'],
+      notes: [
+        'Ends the running turn of the session (the process tree of the PID its turn lock holds, or an orphaned claude -p group of that session) and releases its turn lock.',
+        'Prints the turn object with status stopped, or none when the session has no live turn; exit 0 for both. dispose.js runs it for route claude-routed.',
+      ],
       examples: [`${CD} stop --session 4f8a9c2e-0a41-4f6e-9f2b-1c7d8e9a0b11`],
       flags: { '--session': { once: true }, '--cwd': { once: true } },
       required: ['--session'],
@@ -415,6 +418,21 @@ async function guardedTurn(params, { run = defaultRun, lockDirectory = turnLockD
   }
 }
 
+/**
+ * The first turn of a worker: choose its session UUID, publish it to `<input-file>.session` before `claude -p` is launched,
+ * so the caller holds the handle from launch, then run the turn. A sidecar that cannot be written fails the turn with
+ * `exit_code: null` and nothing sent, since a caller without the handle could not stop the turn.
+ */
+async function startTurn({ agent, message, cwd, inputFile }, { session = crypto.randomUUID(), publish = writeSessionFile, guarded = guardedTurn } = {}) {
+  if (publish(inputFile, session) === null) {
+    return {
+      status: 'failed', sessionID: session, text: '', tokens: emptyTokens(), cost: 0, exit_code: null,
+      error: `could not write the session file ${inputFile}.session; nothing was sent`,
+    };
+  }
+  return guarded({ agent, session, message, cwd, create: true });
+}
+
 /** Whether the process group `pgid` still exists. */
 function groupAlive(pgid, kill = process.kill) {
   try {
@@ -532,11 +550,7 @@ function stopSession(session, { lockDirectory = turnLockDirectory, alive = proce
 function parseArguments(argv) {
   const { argv: rest, inputFile } = extractInputFile(argv);
   const [command, ...flags] = rest;
-  if (!['session', 'route', 'start', 'continue', 'stop'].includes(command)) throw new UsageError('The command is session, route, start, continue, or stop');
-  if (command === 'session') {
-    if (flags.length > 0 || inputFile !== null) throw new UsageError('session takes no option');
-    return { command, agent: undefined, session: undefined, inputFile: null, cwd: process.cwd() };
-  }
+  if (!['route', 'start', 'continue', 'stop'].includes(command)) throw new UsageError('The command is route, start, continue, or stop');
   const options = { command, agent: undefined, session: undefined, inputFile, cwd: undefined };
   const names = { '--agent': 'agent', '--session': 'session', '--cwd': 'cwd' };
   for (let i = 0; i < flags.length; i += 2) {
@@ -546,11 +560,8 @@ function parseArguments(argv) {
     if (i + 1 >= flags.length || flags[i + 1].startsWith('--')) throw new UsageError(`${flags[i]} requires a value`);
     options[key] = flags[i + 1];
   }
-  if (command === 'route') {
-    if (options.session !== undefined) throw new UsageError('--session belongs to start, continue, and stop');
-    if (inputFile !== null) throw new UsageError('route takes no --input-file');
-  }
-  if (command === 'start' && options.session !== undefined && !UUID.test(options.session)) throw new UsageError('--session of start must be a UUID');
+  if ((command === 'route' || command === 'start') && options.session !== undefined) throw new UsageError('--session belongs to continue and stop');
+  if (command === 'route' && inputFile !== null) throw new UsageError('route takes no --input-file');
   if (command === 'stop' && inputFile !== null) throw new UsageError('stop takes no --input-file');
   if (command === 'route' || command === 'start') {
     if (!AGENT.test(options.agent ?? '')) throw new UsageError('--agent must be the name of the agent');
@@ -576,10 +587,6 @@ async function main(argv) {
     process.stderr.write(`${usageKit.error(USAGE, usageKit.recognized(USAGE, argv), error.message)}\n`);
     return 2;
   }
-  if (options.command === 'session') {
-    process.stdout.write(`${crypto.randomUUID()}\n`);
-    return 0;
-  }
   if (options.command === 'route') {
     process.stdout.write(`${JSON.stringify(route(options))}\n`);
     return 0;
@@ -588,13 +595,9 @@ async function main(argv) {
     process.stdout.write(`${JSON.stringify(stopSession(options.session))}\n`);
     return 0;
   }
-  const result = await guardedTurn({
-    agent: options.agent,
-    session: options.command === 'start' ? options.session ?? crypto.randomUUID() : options.session,
-    message,
-    cwd: options.cwd,
-    create: options.command === 'start',
-  });
+  const result = options.command === 'start'
+    ? await startTurn({ agent: options.agent, message, cwd: options.cwd, inputFile: options.inputFile })
+    : await guardedTurn({ agent: options.agent, session: options.session, message, cwd: options.cwd, create: false });
   process.stdout.write(`${JSON.stringify(result)}\n`);
   return result.status === 'ok' ? 0 : result.status === 'busy' ? BUSY_EXIT : 1;
 }
@@ -604,6 +607,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, stopSession, terminateTree, ownsTurn, ownsChild, reapOrphanChild, readResult, runArguments,
+  route, checkAgents, FALLBACK_CAUSES, turn, guardedTurn, startTurn, stopSession, terminateTree, ownsTurn, ownsChild, reapOrphanChild, readResult, runArguments,
   agentSettings, childEnvironment, harnessOf, parseArguments, UsageError, USAGE, BUSY_EXIT,
 };

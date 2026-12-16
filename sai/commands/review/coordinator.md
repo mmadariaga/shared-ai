@@ -6,7 +6,7 @@ Fetch `@skills/safe-operations/SKILL.md` and use it.
 Fetch `@sai/policies/tool-resolution.md`
 Fetch `@sai/policies/obstacle-escalation.md`
 Fetch `@sai/policies/finding-state.md`
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, § The switch, and the **Wake acknowledgement** paragraph of § Arm, wake, and window; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
+Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode. Read the opening Terms paragraph, § Begin, and § The switch; read § Arm, wake, and window and § Retire at terminal output too only when `begin` returns a chain.
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 Fetch `@sai/commands/review/options.md`. It declares the options this command accepts and the form of the parent branch.
 

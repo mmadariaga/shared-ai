@@ -127,11 +127,11 @@ For an opencode worker, `dispose.js` SHALL also end the helpers of the disposed 
 
 ### Requirement: One batch per dispose point
 
-At each dispose point a coordinator SHALL issue the `dispose.js` call, the native stops, and the stop of every watch that ends with that point in one response, on Claude Code and opencode alike; at each close point every directory close and removal (`subagent-reports.js close`, `temp-root.js remove`) SHALL go in one response, one call per directory, except where `sai-state plan-close` owns them. A batch SHALL NOT hold a call that needs the result of another call of the same batch. The close sentences of the Direct Build, implement, and merge coordinators SHALL issue their stops and closes in one batch and point to `subagent-coordinator.md` for the rule.
+At each dispose point a coordinator SHALL issue the `dispose.js` call and the native stops in one response, on Claude Code and opencode alike, and SHALL issue no watch stop: a watch still running at that point ends by itself with `ended: closed` once `dispose.js` renames the worker's directory; at each close point every directory close and removal (`subagent-reports.js close`, `temp-root.js remove`) SHALL go in one response, one call per directory, except where `sai-state plan-close` owns them. A batch SHALL NOT hold a call that needs the result of another call of the same batch. The close sentences of the Direct Build, implement, and merge coordinators SHALL issue their stops and closes in one batch and point to `subagent-coordinator.md` for the rule.
 
 #### Scenario: Claude Code disposes several workers at one point
 - **WHEN** a Claude Code coordinator reaches a dispose point with the RED worker, the GREEN worker, and the live explorer still alive
-- **THEN** it issues one `dispose.js` call naming the three, the three `TaskStop` calls, and the stop of their watches in one response
+- **THEN** it issues one `dispose.js` call naming the three and the three `TaskStop` calls in one response, and any of their watches still running ends `closed` once their directories are renamed
 
 #### Scenario: Directory closes in one batch
 - **WHEN** a completed run reaches its close point with a report directory and a run directory to remove

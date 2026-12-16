@@ -16,9 +16,7 @@ metadata:
 
 ## Opencode routing
 
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/opencode-dispatch.md` when the policy is not already in context.
-
-Before every creation of this agent, run the route query of that policy (§ Route). The query reads the agent file, so never decide the route yourself. It answers `claude`, and the `Agent` call above creates the agent, or `opencode`, and the policy creates, continues, and disposes the agent instead of that call.
+Before every creation of this agent, open its directory (`subagent-coordinator.md` § Budget helpers) with `--harness claude --agent budget-subagent --cwd <project-root>` added, beside `--parent <worker dir>` when a worker dispatches it. The call reads the agent file, so never decide the route yourself; print its `notice` once, as one visible message. On `claude`, the `Agent` call above creates the agent; on `opencode`, Fetch? `@sai/policies/opencode-dispatch.md`, which creates, continues, and disposes the agent instead of that call.
 
 ## Model resolution
 
@@ -34,13 +32,11 @@ Give one task per spawn: what to do, the files or area it covers, and, when you 
 
 ## Report delivery
 
-Every message opens with two lines, `--report-dir <dir>` and `--report-file <name>`: the agent saves its result into that file and ends its turn with a closing line, and you read the file directly. The directory, the missing-file retry, and the close follow `@sai/policies/subagent-coordinator.md` § Budget helpers.
-
 Before dispatching, continuing, or disposing this agent, resolve `sai/policies/subagent-coordinator.md` with the fetch tool in path mode and read § Budget helpers, § Continue, and § Dispose, unless that policy is already in context.
 
 ## Warming and dispose
 
-Before dispatching, continuing, or disposing this agent, Fetch? `@sai/policies/cache-warming.md` when the policy is not already in context.
+A dispatcher that disposes this agent (a coordinator or a main session) resolves `sai/policies/cache-warming.md` with the fetch tool in path mode and reads § The switch, as the worker binding does; a worker that dispatches it sends no switch and reads nothing.
 
 A one-shot task message carries no warming switch, because the coordinator disposes the helper after its result, as `@sai/policies/subagent-coordinator.md` § Dispose says. When the card you follow continues the subagent with further messages, end each message with the warming switch of `@sai/policies/cache-warming.md` only when you dispose the subagent (a coordinator or the `/sai-explore` main session), per § The switch of that policy.
 

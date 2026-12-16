@@ -14,16 +14,16 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 41360, opencode: 41360 }],
-  ['implement/coordinator.md', null, { claude: 137509, opencode: 138451 }],
-  ['review/coordinator.md', null, { claude: 68272, opencode: 68854 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 83054, opencode: 84232 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 36670, opencode: 36811 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 35906, opencode: 36047 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 38224, opencode: 38715 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 51464, opencode: 51605 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 103822, opencode: 104574 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 78160, opencode: 78301 }],
+  ['build/coordinator.md', null, { claude: 40254, opencode: 40254 }],
+  ['implement/coordinator.md', null, { claude: 136670, opencode: 137161 }],
+  ['review/coordinator.md', null, { claude: 67540, opencode: 68124 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 83307, opencode: 84489 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33901, opencode: 34042 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 33137, opencode: 33278 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 35631, opencode: 35750 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 48695, opencode: 48836 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 100737, opencode: 100955 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 78078, opencode: 78219 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they
@@ -82,7 +82,6 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     return warming.slice(start, end === -1 ? undefined : end);
   };
   const terms = paragraph('Terms. ');
-  const wakeAcknowledgement = paragraph('**Wake acknowledgement.**');
   if (agent) {
     const body = fs.readFileSync(path.join(installed.agents, `${agent}.md`), 'utf8');
     visitDirectives(body);
@@ -98,13 +97,13 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     // Build reads these sections only after an accepted entry verdict; the start measure still counts them (conservative).
     if (!wrapperStart && !noWarmingAtStart.has(card)) {
       const cardText = loaded.get(`sai/commands/${card}`);
-      assert.match(cardText, /[Rr]esolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, § The switch, and the \*\*Wake acknowledgement\*\* paragraph/, `${card} reads the dispatcher sections`);
+      assert.match(cardText, /[Rr]esolve `sai\/policies\/cache-warming\.md` with the fetch tool in path mode\. Read the opening Terms paragraph, § Begin, and § The switch;/, `${card} reads the dispatcher sections`);
       if (card === 'build/coordinator.md') {
         const read = cardText.indexOf('resolve `sai/policies/cache-warming.md`');
         assert.ok(cardText.indexOf('## Start') < cardText.indexOf('Defer the warming read'), 'Build keeps the warming read out of its preamble');
         assert.ok(cardText.indexOf('Defer the warming read') < read, 'Build reads warming only after an accepted verdict');
       }
-      sectionSize += terms.length + ['Begin', 'The switch'].reduce((sum, heading) => sum + section(heading).length, 0) + wakeAcknowledgement.length;
+      sectionSize += terms.length + ['Begin', 'The switch'].reduce((sum, heading) => sum + section(heading).length, 0);
     }
   }
   if (agent) {
@@ -201,7 +200,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 31314, `wrapper loads ${total} characters`);
+      assert.equal(total, 31241, `wrapper loads ${total} characters`);
       for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }

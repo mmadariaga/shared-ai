@@ -35,7 +35,8 @@ test('the three agent policies save through the worker policy, and the six budge
       const skill = read(`skills/${harness}/budget-${agent}/SKILL.md`);
       const label = `${harness}/${agent}`;
       assert.match(skill, /subagent-coordinator\.md`?( with the fetch tool in path mode and read)? § Budget helpers/, label);
-      assert.doesNotMatch(skill, /worker-report-budget|--harness claude|warming: (true|false)/, label);
+      // `--harness claude` appears only in the route-answering open call of a Claude Code skill, never as an envelope line.
+      assert.doesNotMatch(skill.replace(/`--harness claude --agent budget-[a-z]+ --cwd <project-root>`/, ''), /worker-report-budget|--harness claude|warming: (true|false)/, label);
     }
   }
 });

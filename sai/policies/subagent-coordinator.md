@@ -1,16 +1,19 @@
 # Subagent coordinator
 
-Single source for how a coordinator runs the workers and budget helpers it creates: their report directories, the file each message expects, the watch, receipt, invalid reports and hung workers, continuation, and dispose. Its binding holds the harness calls; `node sai/tools/worker-report-validator.js validate --help` holds the report schema; each tool's `--help` holds its flags and outputs. Claude Code and opencode follow it alike.
+Single source for how a coordinator runs the workers and budget helpers it creates. Its binding holds the harness calls; `node sai/tools/worker-report-validator.js validate --help` holds the report schema; each tool's `--help` holds its flags and outputs. Claude Code and opencode follow it alike.
 
 Fetch `@sai/policies/tool-call-notes.md`
 Fetch? `@sai/policies/stage-machine-steps.md` before passing a progress report to the stage machine.
 
 `<transfer-path>` is `sai/tools/subagent-reports.js` and `<dispose-path>` is `sai/tools/dispose.js`, resolved per `@sai/policies/tool-resolution.md`.
 
+A protocol call (`open`, `watch`, `receive`, `dispose.js`, a native stop) that comes back cancelled is re-issued alone in the next response and spends no attempt.
+
 ## Directory and expected file
 
-- Before creating a worker, a replacement included, open its own directory: `node <transfer-path> open --note "open the <role> report directory" --harness <claude|opencode>`. Record its `dir` with the worker's handle wherever the card keeps run state, so a resumed run disposes the right one. When it cannot be opened, stop before the dispatch with the verbatim error.
-- Every message to a worker, the ping excepted, opens with two lines, `--report-dir <dir>` and `--report-file <role>-<n>.json`, then the card's envelope lines and the task. `<n>` counts the messages sent into that directory from 1, so the name needs no bookkeeping. After a context compaction, when the count is lost, name the next files `<role>-<HHmmss>-<n>.json`, with the current time and a new count from 1, so no earlier name is reused. `heartbeat` and `*.draft.*` are reserved names.
+- Before creating a worker, a replacement included, open its own directory: `node <transfer-path> open --note "open the <role> report directory" --harness <claude|opencode> --agent <worker name> --cwd <project-root>`. Record its `dir` with the worker's handle wherever the card keeps run state, so a resumed run disposes the right one. When it cannot be opened, stop before the dispatch with the verbatim error.
+- Create the worker on the `route` it answers: the call reads the agent file, so never decide the route yourself. A directory another tool opened (an opening verdict) takes its route from `node <dispatch-path> route --agent <worker name> --cwd <project-root>` (`opencode-dispatch.js` on Claude Code, `claude-dispatch.js` on opencode). Print a `notice` once, as one visible message. A continuation keeps its creation route.
+- Every message to a worker, the ping excepted, opens with two lines, `--report-dir <dir>` and `--report-file <role>-<n>.json`, then the card's envelope lines and the task. `<n>` counts the messages sent into that directory from 1, so the name needs no bookkeeping. After a context compaction, when the count is lost, name the next files `<role>-<HHmmss>-<n>.json`, with the current time and a new count from 1, so no earlier name is reused. `heartbeat`, `*.draft.*`, and `message-*` (a cross route's message file, `message-<n>.txt` beside its `<role>-<n>.json`, and its `.session` sidecar) are reserved names.
 - The expected file holds whatever the worker answers to that message: a progress report or a terminal one.
 
 ## Watch
@@ -23,18 +26,17 @@ With each message, launch its watch in the background (Claude Code `Bash` with `
 - `ended: closed`: the directory was disposed; nothing follows.
 - A watch that cannot be launched (no shell, a refused permission) prints one notice, and the run goes on without it.
 
-Every message you print about a wait names the role it waits on (spec, design, plan RED, fix RED, GREEN, review, security, performance, accessibility, commit, archive, backfill, merge, Direct Build implementer, expert), so a user who sees several workers can tell which one is meant.
+Every message you print about a wait names the role it waits on, the same `<role>` its report files carry, so a user who sees several workers can tell which one is meant.
 
 ## Receive
 
 On the worker's handback, stop its running watch (the grace watch included) in the same response and, before reading any field, run `node <transfer-path> receive --note "receive the <role> report" --dir <dir> --path <expected file> --command <command>`. `<command>` is the one the card names for that worker (the validator's `--help` lists them). When the tool cannot be resolved, stop on that obstacle: a report is never interpreted by reading it.
 
 - `accepted` with `kind: terminal`: act on `validation.payload`, never on the file again. Never correct or rewrite a report yourself: corrections come from its author.
-- A `receive` or `watch` call that comes back cancelled is re-issued alone in the next response and spends no attempt.
 - `accepted` with `kind: progress`: run `node <sai-state-path> emit --note "advance the step machine" <id> <machine> --progress --report-dir <dir> --report-file <expected file>`, then send the next `Active step` pointer.
 - `report-invalid`, a missing file included: § Invalid reports and hung workers.
 - A `needs_input` report keeps the worker alive: its answer reaches it as a continuation.
-- A wake literal of `@sai/policies/cache-warming.md` is neither a handback nor a result: keep waiting.
+- A wake or stop literal of `@sai/policies/cache-warming.md`, or the legacy `ok`, read regardless of case, surrounding whitespace, and one trailing period, is neither a handback nor a result: spend no attempt, send nothing, and keep waiting.
 
 ## Invalid reports and hung workers
 
@@ -57,8 +59,8 @@ Dispose every worker and helper you create, whatever the warming setting, at eac
 - **Abandon or stop**: when the user stops the run, abandons the route, or dismisses a question the worker waited on, before any state is reset.
 - **Close**: before the closing report, in every outcome. A segment that ends inside a chain of segments disposes its workers before the next segment, unless their last use comes later.
 
-At each point, issue in one response: one `node <dispose-path> --worker <route>,<handle>,<dir> [--worker ...] [--cwd <project-root>]` naming every worker of the point (route `claude`, `opencode`, `claude-routed`, or `opencode-routed`), the native stops (Claude Code `TaskStop` on each worker's agent ID, or on the `Bash` task of an opencode-routed turn while you hold its id), and the stop of every watch of the point. `TaskStop` answering `No task found` counts as disposed. A call that comes back cancelled is re-issued alone in the next response and spends no attempt. Any failure prints one notice naming the role and the error, and the run keeps its outcome. A handle that neither the conversation nor the run state holds is skipped. Report directories close at run close (`node <transfer-path> close --note "close the report directory" --dir <dir>`, which also removes the `.retired` copy).
+At each point, issue in one response one `node <dispose-path> --worker <route>,<handle>,<dir> [--worker ...] [--cwd <project-root>]` naming every worker of the point (route `claude`, `opencode`, `claude-routed`, or `opencode-routed`) and the native stops (Claude Code `TaskStop` on each worker's agent ID, or on the `Bash` task of an opencode-routed turn while you hold its id). `TaskStop` answering `No task found` counts as disposed. Any failure prints one notice naming the role and the error, and the run keeps its outcome. A handle that neither the conversation nor the run state holds is skipped. Report directories close at run close (`node <transfer-path> close --note "close the report directory" --dir <dir>`, which also removes the `.retired` copy).
 
 ## Budget helpers
 
-A dispatcher of `budget-explorer`, `budget-subagent`, or `budget-executor` gives each helper a directory: a worker opens it inside its own with `open --parent <worker dir>`, so the coordinator's watch on the worker counts the helper's writes; a coordinator or a main session opens a plain one. Every message to the helper opens with `--report-dir <dir>` and `--report-file <name>`. On its handback, read that file directly: no `receive`, no watch, no ping. A missing file is asked for once, as the result of the work already done; a second miss is a failed helper dispatch. A helper directory is not renamed at the helper's dispose: its owner closes it at its own end, and a directory whose files pass to a later phase (Plan's research directory) closes with the run. Dispose a one-shot helper after its result; keep one live explorer for sequential searches and dispose it at the route end, on abandon or stop, and at close.
+A dispatcher of `budget-explorer`, `budget-subagent`, or `budget-executor` gives each helper a directory: a worker opens it inside its own with `open --parent <worker dir>`, so the coordinator's watch on the worker counts the helper's writes; a coordinator or a main session opens a plain one. Every message to the helper opens with `--report-dir <dir>` and `--report-file <name>`. On its handback, read that file directly: no `receive`, no watch, no ping. A wake or stop literal, or the legacy `ok`, is no handback: send nothing and keep waiting. A missing file is asked for once, as the result of the work already done; a second miss is a failed helper dispatch. A helper directory is not renamed at the helper's dispose: its owner closes it at its own end, and a directory whose files pass to a later phase (Plan's research directory) closes with the run. Dispose a one-shot helper after its result; keep one live explorer for sequential searches and dispose it at the route end, on abandon or stop, and at close.

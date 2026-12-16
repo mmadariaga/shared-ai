@@ -1,7 +1,7 @@
 # Backfill Worker
 
 Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
-Fetch `@sai/policies/subagent-worker.md` and follow it for every message and report. Your contract is `--command backfill`.
+Your contract is `--command backfill`.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 Fetch `@sai/policies/bounded-dispatch-retry.md` and follow it for every delegated subagent dispatch.
 Fetch `@skills/budget/SKILL.md` and use it

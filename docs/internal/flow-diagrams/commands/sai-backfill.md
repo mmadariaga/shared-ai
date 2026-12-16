@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 77.6k; with every on-demand file: 102.7k. |
+| Size | Always loaded: 77.9k; with every on-demand file: 101.6k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` → `instructions.md`) |
@@ -122,12 +122,12 @@ replay an executed order.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 77.6k; with every on-demand file: 102.7k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 77.9k; with every on-demand file: 101.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 102.6k chars
+graph: 1 entries, 20 nodes, 6 conditional, 3 skills, 0 unresolved, 101.5k chars
 commands/sai-backfill.md  (0.6k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (18.0k)
@@ -136,15 +136,15 @@ commands/sai-backfill.md  (0.6k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
-      sai/policies/tool-call-notes.md  (2.8k)
+      sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/policies/chat-language.md  (3.1k)
-    sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
-      sai/policies/subagent-coordinator.md  (8.0k)
+    sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
+      sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/opencode-dispatch.md  (6.5k)
+      ? sai/policies/opencode-dispatch.md  (5.1k)
     sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/stage-machine-documents.md  (4.3k)
     sai/policies/backfill-draft-validation.md  (4.0k)
@@ -164,12 +164,12 @@ flowchart LR
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N8["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N12["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
-        N13["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N12["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
+        N13["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N19["policies/backfill-draft-validation.md (4.0k)<br/>draft CLI validation"]
         N20["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
@@ -177,7 +177,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N16["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N18["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N21["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N22["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]

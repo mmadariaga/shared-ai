@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 97.4k; with every on-demand file: 126.2k. |
+| Size | Always loaded: 97.3k; with every on-demand file: 125.1k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/merge/mechanics.md` (what each `merge.js` call gives) |
@@ -66,7 +66,7 @@ picker the method is a merge and no autostash is asked.
 
 ## 2. A conflict stop
 
-**Prompts:** Always loaded: 38.3k; with every on-demand file: 40.2k.
+**Prompts:** Always loaded: 38.3k; with every on-demand file: 40.1k.
 
 ```mermaid
 flowchart TD
@@ -81,7 +81,7 @@ flowchart TD
         C3 -->|yes| RU["🔗 Active step: reuse → sai-merge-worker<br/>check --partial · one review, no fix rounds"]
         RU -->|"failed, rejected, or finding"| C4
         RU -->|passed| C7
-        C3 -->|no| C4["🔗 4. Resolve<br/>create sai-merge-worker if none<br/>bindings/merge-worker.md (1.8k)<br/>Active step: resolve"]
+        C3 -->|no| C4["🔗 4. Resolve<br/>create sai-merge-worker if none<br/>bindings/merge-worker.md (1.7k)<br/>Active step: resolve"]
         C4 --> ESC{"Report lists escalations?"}
         ESC -->|yes| C5(["5. Escalation<br/>current behavior / selected behavior / leave in progress / abort"])
         C5 -->|"chosen resolution"| C4
@@ -200,12 +200,12 @@ finalizing, leaving everything as it is, and aborting the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 97.4k; with every on-demand file: 126.2k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 97.3k; with every on-demand file: 125.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 6 conditional, 3 skills, 0 unresolved, 126.2k chars
+graph: 1 entries, 17 nodes, 6 conditional, 3 skills, 0 unresolved, 125.0k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (33.9k)
@@ -214,18 +214,18 @@ commands/sai-merge.md  (0.7k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
-      sai/policies/tool-call-notes.md  (2.8k)
+      sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/incremental-review.md  (4.4k)
     sai/policies/test-execution.md  (15.6k)
     sai/policies/chat-language.md  (3.1k)
     sai/commands/merge/mechanics.md  (15.5k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/orchestration/workers/bindings/merge-worker.md  (1.8k)
-      ? sai/policies/subagent-coordinator.md  (8.0k)
+    ? sai/orchestration/workers/bindings/merge-worker.md  (1.7k)
+      ? sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
-      ? sai/policies/opencode-dispatch.md  (6.5k)
+      ? sai/policies/opencode-dispatch.md  (5.1k)
 ```
 
 ```mermaid
@@ -239,7 +239,7 @@ flowchart LR
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N8["policies/tool-call-notes.md (2.8k)<br/>--note on tool calls"]
+        N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
         N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
@@ -248,11 +248,11 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N14["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N15["🔗 orchestration/workers/bindings/merge-worker.md (1.8k)<br/>binding: creates sai-merge-worker"]
-        N16["policies/subagent-coordinator.md (8.0k)<br/>run, receive, and dispose workers"]
+        N15["🔗 orchestration/workers/bindings/merge-worker.md (1.7k)<br/>binding: creates sai-merge-worker"]
+        N16["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N17["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N19["policies/opencode-dispatch.md (6.5k)<br/>opencode-routed agents"]
+        N19["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
     end
     N0 --> N1
     N0 --> N2

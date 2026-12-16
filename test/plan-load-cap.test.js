@@ -61,9 +61,9 @@ function initialLoad(harness, cwd, installed, card, agent) {
       skills.add('fetch');
     }
   } else if (harness === 'opencode') {
-    // The native route query is needed before the first plan worker starts.
+    // The route comes from the worker directory's `open --agent` answer: the binding reads no § Route (P.27).
     const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/spec-worker.md'), 'utf8');
-    countSection(binding, 'Resolve `sai/policies/claude-dispatch.md`', 'Route');
+    assert.doesNotMatch(binding, /read only § Route/);
   }
   const result = fetch.evaluate({
     harness, subpaths: [...subpaths, subpaths[0]], cwd, home: cwd,

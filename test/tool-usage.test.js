@@ -52,7 +52,7 @@ const TOOLS = [
   { name: 'no-commit-guard', file: 'sai/tools/no-commit-guard.js', kind: 'text', subcommands: ['snapshot', 'verify'] },
   { name: 'status', file: 'sai/tools/status.js', kind: 'text', subcommands: ['panel', 'bulk'] },
   { name: 'opencode-dispatch', file: 'sai/tools/opencode-dispatch.js', kind: 'text', subcommands: ['route', 'start', 'continue'] },
-  { name: 'claude-dispatch', file: 'sai/tools/claude-dispatch.js', kind: 'text', subcommands: ['route', 'session', 'start', 'continue', 'stop'] },
+  { name: 'claude-dispatch', file: 'sai/tools/claude-dispatch.js', kind: 'text', subcommands: ['route', 'start', 'continue', 'stop'] },
   { name: 'new-change-branch', file: 'sai/tools/new-change-branch.js', kind: 'json', keep: { status: 'failed' }, subcommands: ['inspect', 'name', 'base', 'classify', 'create'] },
   { name: 'retrospective', file: 'sai/tools/retrospective.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['index', 'cost', 'excerpt'] },
   { name: 'sai-state', file: 'bin/sai-state.js', kind: 'text', subcommands: ['spawn', 'emit', 'block', 'reset', 'close', 'plan-open', 'plan-close', 'implement-inspect', 'implement-discard', 'build-open'] },

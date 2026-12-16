@@ -54,9 +54,9 @@ The `executor` capability profile (`budget-executor`) in `sai/install-manifest.j
 
 ### Requirement: Budget skills carry the report-delivery rule on both harnesses
 
-The Claude Code and opencode `budget-explorer`, `budget-subagent`, and `budget-executor` skills SHALL state that every message opens with `--report-dir <dir>` and `--report-file <name>`, that the agent saves its result into that file and ends with a closing line, and that the dispatcher reads the file directly. They SHALL point to `sai/policies/subagent-coordinator.md` § Budget helpers, § Continue, and § Dispose for the directory, the missing-file retry, continuation, and dispose. No skill SHALL name a `--harness` envelope line.
+The Claude Code and opencode `budget-explorer`, `budget-subagent`, and `budget-executor` skills SHALL point to `sai/policies/subagent-coordinator.md` § Budget helpers, § Continue, and § Dispose, read in path mode, as the single source of the envelope lines (`--report-dir <dir>` and `--report-file <name>`), the dispatcher's direct read of the named file, the directory, the missing-file retry, continuation, and dispose, and SHALL NOT restate them. No skill SHALL name a `--harness` envelope line.
 
-#### Scenario: each skill names the envelope lines
+#### Scenario: each skill points to the envelope rule
 
 - **WHEN** any of the six budget skills is read
-- **THEN** it says that every message opens with `--report-dir <dir>` and `--report-file <name>` and that the dispatcher reads the named file
+- **THEN** it sends the dispatcher to `subagent-coordinator.md` § Budget helpers for the envelope lines and the read of the named file, without restating them

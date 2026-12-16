@@ -6,7 +6,7 @@ Fetch `@sai/policies/subagent-coordinator.md`
 
 ## Create
 
-Resolve `sai/policies/opencode-dispatch.md` with the fetch tool in path mode and read only § Route. Before every creation, a replacement included, run that route query: it reads the agent file, so never decide the route yourself. On `opencode`, Fetch? `@sai/policies/opencode-dispatch.md` and create, continue, and stop the worker as it says, with the same messages; on `claude`, use the calls below.
+Create on the route answered for this creation of {{workerName}} (`subagent-coordinator.md` § Directory and expected file). On `opencode`, Fetch? `@sai/policies/opencode-dispatch.md` and create, continue, and stop the worker as it says, with the same messages; on `claude`, use the calls below.
 
 Create the worker with its first message. The returned agent ID is its handle for the whole run.
 
