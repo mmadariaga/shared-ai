@@ -558,7 +558,6 @@ const REQUIRED_DIRECTIVES = {
   'sai/commands/implement/coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
   'sai/commands/merge/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/review/coordinator.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/audit/coordinator.md': ['sai/policies/stage-machine-steps.md'],
   'sai/commands/deep-review/coordinator.md': ['sai/policies/subagent-coordinator.md'],
   'sai/commands/plan/cycle.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/obstacle-escalation.md'],
@@ -569,7 +568,7 @@ const REQUIRED_DIRECTIVES = {
 };
 
 const CONDITIONAL_DIRECTIVES = {
-  'sai/commands/audit/coordinator.md': ['sai/policies/obstacle-escalation.md'],
+  'sai/commands/deep-review/coordinator.md': ['sai/commands/audit/coordinator.md', 'sai/policies/expert.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/coordinator.md', 'sai/commands/build/expert-checkpoint.md'],
   'sai/commands/archive/coordinator.md': ['sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/tool-results.md', 'sai/policies/no-commit-guard.md', 'sai/policies/obstacle-escalation.md'],
   'sai/commands/archive/worker.md': ['sai/commands/archive/steps/commit-message.md', 'sai/commands/archive/steps/direct-build-execute.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/tool-results.md'],
@@ -619,8 +618,8 @@ const CONDITIONAL_DIRECTIVES = {
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
-  assert.equal(required, 17, 'the required classification pins 17 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 90, 'the conditional classification pins 90 directives');
+  assert.equal(required, 16, 'the required classification pins 16 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 94, 'the conditional classification pins 94 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

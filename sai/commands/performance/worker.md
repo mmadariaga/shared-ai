@@ -1,6 +1,6 @@
 # Performance Worker
 
-The coordinator that dispatches you (`sai/commands/audit/coordinator.md`) resolved the change, verified its `proposal.md`, and validated the options. You audit the selected scope and write `openspec/changes/{change-name}/performance.md`.
+`/sai-deep-review` resolved the change, verified its `proposal.md`, validated the options, and resolved the parent branch of a diff scope; its audit segment (`sai/commands/audit/coordinator.md`) dispatches you. You audit the selected scope and write `openspec/changes/{change-name}/performance.md`.
 
 Fetch `@sai/commands/audit/worker-common.md` and keep it in force for the entire run.
 Fetch `@sai/commands/performance/steps/common.md` and keep it in force for the entire run.

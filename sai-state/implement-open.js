@@ -93,12 +93,24 @@ function savedTarget(run, dir, binding) {
   }
 }
 
+const REPORTS = ['review', 'security', 'performance', 'accessibility'];
+
+// The answers each caller resolves at inspection, and the project setting each falls back to.
+const ANSWER_FIELDS = {
+  build: { publication: PUBLICATION, expert: EXPERT },
+  'deep-review': { expert: EXPERT },
+};
+const SETTING_KEYS = {
+  build: { publication: 'pr.publishAfterRun', expert: 'expert.build' },
+  'deep-review': { expert: 'expert.deepReview' },
+};
+
 function resolveAnswers(args, recorded, readSettings, cwd) {
   const questions = [];
   const answers = {};
   const replacements = {};
-  const keys = { publication: 'pr.publishAfterRun', expert: 'expert.build' };
-  for (const [field, values] of Object.entries({ publication: PUBLICATION, expert: EXPERT })) {
+  const keys = SETTING_KEYS[args.caller];
+  for (const [field, values] of Object.entries(ANSWER_FIELDS[args.caller])) {
     const saved = recorded?.[field === 'expert' ? 'expert_answer' : field];
     const flag = args[field];
     if (flag) {
@@ -155,7 +167,7 @@ function inspectImplement({ args, identity, record, state, root, readSettings })
     continuity = ancestor && !checkpointMismatch ? 'retry' : 'start-over';
   }
   const result = { run, budgets, continuity, generation: binding?.invocation ?? null };
-  if (!conflict && args.caller === 'build' && readSettings) {
+  if (!conflict && readSettings) {
     Object.assign(result, resolveAnswers(args, continuity === 'retry' ? run : null, readSettings, identity.owner.worktree));
     if (result.answers.publication?.source === 'recorded') {
       const target = savedTarget(run, buildDir, binding);
@@ -326,7 +338,10 @@ function openImplement(context) {
     if (!buildDir) {
       if (fix) throw new Error('The Deep Review build directory was lost after review started; rerun Deep Review');
       buildDir = make('build');
-      baseline(buildDir, cwd);
+      // Deep Review commits its reports through the build directory: a report that is dirty when the run
+      // binds is the run's own output, never protected foreign work.
+      const prefix = review ? gitResult(args.cwd, ['rev-parse', '--show-prefix']).replace(/\r?\n$/, '') : '';
+      baseline(buildDir, cwd, review ? REPORTS.map(report => `${prefix}openspec/changes/${args.name}/${report}.md`) : []);
       send({ kind: 'build_dir', dir: buildDir });
     } else {
       regular(path.join(buildDir, 'baseline-dirty.txt'));

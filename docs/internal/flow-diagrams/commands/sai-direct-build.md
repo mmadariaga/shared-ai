@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 90.3k; with every on-demand file: 158.4k. |
+| Size | Always loaded: 90.3k; with every on-demand file: 158.3k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -120,12 +120,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 90.3k; with every on-demand file: 158.4k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 90.3k; with every on-demand file: 158.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 16 conditional, 3 skills, 0 unresolved, 158.4k chars
+graph: 1 entries, 31 nodes, 16 conditional, 3 skills, 0 unresolved, 158.3k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (2.5k)
@@ -151,13 +151,13 @@ commands/sai-direct-build.md  (0.7k)
         ? sai/policies/stage-machine-documents.md  (4.3k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/adr-ddr-criteria.md  (1.9k)
-      ? sai/policies/decision-record-creation.md  (5.0k)
+      ? sai/policies/decision-record-creation.md  (5.1k)
       ? sai/commands/explore/direct-build-expert.md  (6.5k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/implementation-closing-report.md  (4.1k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.0k)
-    ? sai/policies/expert.md  (10.6k)
+    ? sai/policies/expert.md  (10.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
 ```
@@ -192,13 +192,13 @@ flowchart LR
         N22["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N23["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N24["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
-        N25["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N25["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N26["commands/explore/direct-build-expert.md (6.5k)<br/>Step 6c expert stage"]
         N27["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N28["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N29["policies/autonomy-audit-log.md (0.9k)"]
         N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N31["policies/expert.md (10.6k)<br/>expert checkpoint"]
+        N31["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N32["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N33["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
     end

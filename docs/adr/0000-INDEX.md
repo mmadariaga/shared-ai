@@ -331,6 +331,12 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 ### `/sai-deep-review`, `/sai-5-security`, `/sai-6-performance`, and `/sai-7-accessibility`
 
 - [0200 — The audits and `/sai-deep-review` leave the shared orchestration, and `composition.md` retires](./0200-audits-and-deep-review-leave-the-shared-orchestration.md) — Supersedes 0187, Refs 0107b, Refs 0194, Refs 0199
+- [0322 — `invocation.js deep-review` parses Start and resolves the shared parent branch](./0322-invocation-deep-review-parses-start-and-the-parent-branch.md) — Refs 0282
+- [0323 — `implement-inspect` resolves the deep-review expert answer](./0323-implement-inspect-resolves-the-deep-review-expert-answer.md) — Refs 0253
+- [0324 — The review and audit cards are segments of `/sai-deep-review`](./0324-review-and-audit-cards-are-deep-review-segments.md) — Refs 0200
+- [0325 — Every `/sai-deep-review` commit goes through `plan-git.js`](./0325-deep-review-commits-through-plan-git.md) — Refs 0292
+- [0326 — Deep-review report checks and finding states live in tools](./0326-report-checks-and-finding-states-live-in-tools.md) — Refs 0260
+- [0327 — The deep-review expert stage follows the checkpoint card](./0327-deep-review-expert-stage-follows-the-checkpoint-card.md) — Refs 0292, Refs 0293
 
 ### `/sai-merge`
 

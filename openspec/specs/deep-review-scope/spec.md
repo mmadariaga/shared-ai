@@ -8,7 +8,7 @@ TBD - created by archiving change deep-review-uniform-scope. Update Purpose afte
 
 ### Requirement: One scope for the review, the triage, and the audits
 
-`/sai-deep-review` SHALL resolve one scope for the whole run from its options. `--full` SHALL be the whole tree of the current branch with no diff. `--path <dir>` without `--parent-branch` SHALL be the whole directory `<dir>` with no diff. `--path <dir>` with `--parent-branch <branch>` SHALL be the diff against that branch limited to `<dir>`. `--parent-branch <branch>` alone SHALL be the diff against that branch. With none of these options the scope SHALL be the diff against the parent branch the run resolves. The review, the triage, and the audits SHALL all use that scope.
+`/sai-deep-review` SHALL resolve one scope for the whole run from its options. `--full` SHALL be the whole tree of the current branch with no diff. `--path <dir>` without `--parent-branch` SHALL be the whole directory `<dir>` with no diff. `--path <dir>` with `--parent-branch <branch>` SHALL be the diff against that branch limited to `<dir>`. `--parent-branch <branch>` alone SHALL be the diff against that branch. With none of these options the scope SHALL be the diff against the parent branch the run resolves. `invocation.js deep-review` SHALL resolve the parent branch of a diff scope once at Start and hand it as `--parent-branch` to the review and to every audit, so no worker detects its own. The review, the triage, and the audits SHALL all use that scope.
 
 #### Scenario: Full scope covers the whole tree
 

@@ -690,3 +690,79 @@ test('restore refuses a non-regular preserved path, completes an interrupted cal
     cleanup(root, dir);
   }
 });
+
+test('Deep Review: report, assessment and decision-record commits chain from the run base and the final squash holds the reports', () => {
+  const root = makeRepo();
+  write(root, '.gitignore', '*.log\naccessibility.md\n');
+  git(root, ['add', '.gitignore']);
+  git(root, ['commit', '-q', '-m', 'ignore the accessibility report']);
+  write(root, 'notes.txt', 'notes, staged by the user\n');
+  git(root, ['add', 'notes.txt']);
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    // Start: the baseline is recorded right after build-open prepare, before any report commit.
+    const recorded = tool(['baseline', '--build-dir', dir, '--base', base, '--adopt-head', '--json', '--cwd', root]);
+    assert.equal(recorded.payload.verdict, 'recorded', recorded.stderr);
+    const review = 'openspec/changes/demo/review.md';
+    write(root, review, '#### C1 — Bug\n\nSummary: Critical=1 High=0 Medium=0 Low=0 Questions=0\n');
+    const first = checkpoint(root, dir, [review], 'chore(deep-review): temporary commit of review');
+    assert.equal(first.payload.verdict, 'committed', first.stderr);
+    const regenerated = checkpoint(root, dir, [review], 'chore(deep-review): temporary commit of review');
+    assert.equal(regenerated.payload.verdict, 'empty', 'an identical regenerated report leaves nothing to commit');
+    const ignored = 'openspec/changes/demo/accessibility.md';
+    write(root, ignored, 'Summary: Critical=0 High=0 Medium=0 Low=0 Informational=0\n');
+    const audit = checkpoint(root, dir, [ignored], 'chore(deep-review): temporary commit of accessibility');
+    assert.equal(audit.payload.verdict, 'empty');
+    assert.deepEqual(audit.payload.skipped.ignored, [ignored]);
+    write(root, review, '#### C1 — Bug (EXCLUDED: not reachable)\n\nSummary: Critical=1 High=0 Medium=0 Low=0 Questions=0\n');
+    const assessment = checkpoint(root, dir, [review], 'chore(deep-review): temporary commit of assessment');
+    assert.equal(assessment.payload.verdict, 'committed');
+    assert.equal(assessment.payload.parent, first.payload.checkpoint);
+    // Implement inside the run: its own baseline call keeps the base recorded at Start.
+    const implement = tool(['baseline', '--build-dir', dir, '--base', head(root), '--dirty-baseline', path.join(dir, 'baseline-dirty.txt'), '--json', '--cwd', root]);
+    assert.equal(implement.payload.verdict, 'existing');
+    assert.equal(implement.payload.base, base);
+    write(root, 'src/cart.js', 'module.exports = { fixed: true };\n');
+    assert.equal(checkpoint(root, dir, ['src/cart.js'], 'fix(cart): handle the bug').payload.verdict, 'committed');
+    write(root, 'docs/adr/0001-demo.md', '# ADR\n');
+    assert.equal(checkpoint(root, dir, ['docs/adr/0001-demo.md'], 'docs(adr): record the demo').payload.verdict, 'committed');
+    // The ratings block lands in review.md after the last temporary commit.
+    write(root, review, '#### C1 — Bug (EXCLUDED: not reachable)\n\nRatings.\n\nSummary: Critical=1 High=0 Medium=0 Low=0 Questions=0\n');
+    const finalPaths = lines(dir, 'final-paths.txt', [review, ignored]);
+    const snapshot = tool(['snapshot', '--build-dir', dir, '--candidate', '--paths-file', finalPaths, '--json', '--cwd', root]);
+    assert.equal(snapshot.payload.verdict, 'recorded', snapshot.stderr);
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--snapshot', snapshot.payload.snapshot, '--paths-file', finalPaths,
+      '--message', 'fix(demo): apply the deep review', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stderr);
+    assert.equal(git(root, ['rev-parse', 'HEAD^']).trim(), base, 'one commit on the run base');
+    assert.deepEqual(git(root, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n').sort(),
+      ['docs/adr/0001-demo.md', review, 'src/cart.js'].sort());
+    assert.match(git(root, ['show', `HEAD:${review}`]), /Ratings\./);
+    assert.equal(git(root, ['diff', '--cached', '--name-only']).trim(), 'notes.txt', 'unrelated staged work stays staged');
+    assert.ok(fs.existsSync(path.join(root, ignored)), 'the ignored report stays on disk, uncommitted');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('Deep Review with no fix: the final squash of the reports alone needs no snapshot', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    tool(['baseline', '--build-dir', dir, '--base', base, '--adopt-head', '--json', '--cwd', root]);
+    const review = 'openspec/changes/demo/review.md';
+    write(root, review, 'Summary: Critical=0 High=0 Medium=0 Low=0 Questions=0\n');
+    checkpoint(root, dir, [review], 'chore(deep-review): temporary commit of review');
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--paths-file', lines(dir, 'final-paths.txt', [review]),
+      '--message', 'docs(review): add the deep review', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stderr);
+    assert.equal(git(root, ['rev-parse', 'HEAD^']).trim(), base);
+    const again = tool(['finalize', '--build-dir', dir, '--base', base, '--paths-file', path.join(dir, 'final-paths.txt'),
+      '--message', 'docs(review): add the deep review', '--json', '--cwd', root]);
+    assert.equal(again.payload.verdict, 'existing', 'an interrupted run never squashes twice');
+  } finally {
+    cleanup(root, dir);
+  }
+});
