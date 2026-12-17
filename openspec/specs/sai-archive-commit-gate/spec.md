@@ -10,7 +10,7 @@ Defines the post-archive commit gate of `/sai-archive`: the three-option selecto
 
 After `openspec archive <name> --yes --json` succeeds — the delta-spec sync, the archive move, and the archive summary — `/sai-archive` SHALL present a closed-choice action-selector gate through the harness-native option-picker with exactly three options, in this order:
 
-1. Create a new commit — stages exactly the archive paths and creates a new commit whose message is composed per `sai/commands/commit/instructions.md` steps 1–5 and `sai/policies/commit-rules.md`, plus the archived change's closing lines.
+1. Create a new commit — stages exactly the archive paths and creates a new commit whose message the `sai-archive-worker` authors under `sai/policies/commit-rules.md`, plus the archived change's closing lines.
 2. Amend the latest commit — stages exactly the archive paths and amends the latest commit, adding any of the archived change's closing lines that its message lacks.
 3. Do nothing — leaves the index untouched; no staging and no commit.
 
@@ -28,7 +28,7 @@ The new-commit option SHALL carry the `Recommended` marker, and no other option 
 
 ### Requirement: The gate asks first and stages only the archive paths
 
-The gate SHALL be presented before any staging. `git add` SHALL run only after the user selects an option, only for options 1 and 2, and SHALL stage exactly the **archive paths**: the `owned_staging_paths` of the archive plan the run computed before the CLI archive moved the change. They are the archived copies of the change files, the originals the move removed from the index (so the commit records the moved directory's removal instead of leaving the original change tracked beside its archived copy), and the main specs the archive wrote, created, or deleted. The plan's `omitted_ignored_paths` SHALL stay out, each reported as `[sai-archive] warning: omitted ignored untracked path: <path>`. Staging SHALL be pathspec-scoped and deletion-aware; the agent SHALL NOT use an unscoped `git add -A`, `-f`, or any broader sweep and SHALL NOT stage any other path. The do-nothing option SHALL stage nothing and SHALL leave the index untouched. Options 1 and 2 SHALL run their commit action only when the shared empty-index guard passes: when the archive-path staging leaves the index with no staged changes, the agent SHALL stage but SHALL NOT run the commit action.
+The gate SHALL be presented before any staging. `git add` SHALL run only after the user selects an option, only for options 1 and 2, and SHALL stage exactly the **archive paths** through `archive-plan.js stage`: the `owned_staging_paths` of the archive plan the run computed and wrote with `plan --output` before the CLI archive moved the change. They are the archived copies of the change files, the originals the move removed from the index (so the commit records the moved directory's removal instead of leaving the original change tracked beside its archived copy), and the main specs the archive wrote, created, or deleted. The plan's `omitted_ignored_paths` SHALL stay out, each reported as `[sai-archive] warning: omitted ignored untracked path: <path>`. Staging SHALL be pathspec-scoped and deletion-aware; the agent SHALL NOT use an unscoped `git add -A`, `-f`, or any broader sweep and SHALL NOT stage any other path. The do-nothing option SHALL stage nothing and SHALL leave the index untouched. Options 1 and 2 SHALL run their commit action only when the shared empty-index guard passes: when the archive-path staging leaves the index with no staged changes, the agent SHALL stage but SHALL NOT run the commit action.
 
 #### Scenario: No staging before selection
 
@@ -100,12 +100,12 @@ For the amend option, the agent SHALL run the pushed-HEAD check before staging w
 
 ### Requirement: Fast-track auto-selects the new-commit option
 
-When `--fast-track` is active for `/sai-archive`, the agent SHALL NOT present the three-option gate; it SHALL auto-select the new-commit option. Because a new commit is never destructive, the pushed-HEAD guard SHALL NOT apply to the fast-track path: there is no pushed-HEAD check, no do-nothing fallback, and no pushed-HEAD explanatory line. The shared empty-index guard SHALL still apply: when staging exactly the archive paths leaves the index with no staged changes, the agent SHALL NOT create a commit and SHALL print the guard's single explanatory line. The empty-index guard SHALL run before `sai/commands/commit/instructions.md` steps 1–5 are applied, so the step-1 "No staged changes" and "Only unstaged changes" stop conditions are never reached. The step-1 secret-file heuristic (for example the `*credentials*` pattern, which a capability named `credentials-rotation` would match) SHALL NOT apply on the fast-track path and SHALL NOT present its confirmation STOP, because the gate fixes the staging scope to exactly the archive paths under `openspec/`, so a matching staged path is a capability or archived-change spec, never a secret. When `git status` shows no changes, the gate and its fast-track auto-selection SHALL be skipped, per the skip rule. No other gate SHALL be affected.
+When `--fast-track` is active for `/sai-archive`, the agent SHALL NOT present the three-option gate; it SHALL auto-select the new-commit option. Because a new commit is never destructive, the pushed-HEAD guard SHALL NOT apply to the fast-track path: there is no pushed-HEAD check, no do-nothing fallback, and no pushed-HEAD explanatory line. The shared empty-index guard SHALL still apply: when staging exactly the archive paths leaves the index with no staged changes, the agent SHALL NOT create a commit and SHALL print the guard's single explanatory line. The empty-index guard SHALL run before the archive worker authors the message. The gate never applies `/sai-commit`'s steps, so no secret-file confirmation stop exists on this path: the staging scope is fixed to exactly the archive paths under `openspec/`. When `git status` shows no changes, the gate and its fast-track auto-selection SHALL be skipped, per the skip rule. No other gate SHALL be affected.
 
 #### Scenario: Fast-track auto-commits via a new commit
 
 - **WHEN** `/sai-archive {name} --fast-track` completes the CLI archive and staging the archive paths leaves a non-empty staged diff
-- **THEN** the agent presents no gate prompt, stages exactly the archive paths, composes the message per `sai/commands/commit/instructions.md` steps 1–5, and creates a new commit
+- **THEN** the agent presents no gate prompt, stages exactly the archive paths, has the archive worker author the message under `sai/policies/commit-rules.md`, and creates a new commit
 
 #### Scenario: Fast-track commits nothing when staging leaves the index empty
 
@@ -114,7 +114,7 @@ When `--fast-track` is active for `/sai-archive`, the agent SHALL NOT present th
 
 ### Requirement: The gate applies a shared empty-index guard after staging
 
-After `git add` of the archive paths for the amend option, the new-commit option, or the fast-track auto-selection, and BEFORE executing `git commit --amend` or creating the new commit, the agent SHALL check whether the index contains staged changes. When the staged diff is empty (the archive-path staging staged nothing), the agent SHALL NOT amend and SHALL NOT create a commit, SHALL print exactly the single line `[sai-archive] no commit: staging left the index empty`, and SHALL leave the index exactly as it was after staging. The guard is shared between the two commit options and between the interactive and fast-track paths: it prevents the amend option from rewriting HEAD with an identical tree (a pointless SHA) and prevents the new-commit option from committing nothing. The guard does not alter the amend path's ordering: the pushed-HEAD guard SHALL still run BEFORE any staging, exactly as the amend requirement specifies, so the sequence remains pushed-HEAD check, then `git add`, then the empty-index check.
+After `git add` of the archive paths for the amend option, the new-commit option, or the fast-track auto-selection, and BEFORE executing `git commit --amend` or creating the new commit, the agent SHALL check whether the index contains staged changes (the `empty` verdict of `archive-plan.js stage`). When the staged diff is empty (the archive-path staging staged nothing), the agent SHALL NOT amend and SHALL NOT create a commit, SHALL print exactly the single line `[sai-archive] no commit: staging left the index empty`, and SHALL leave the index exactly as it was after staging. The guard is shared between the two commit options and between the interactive and fast-track paths: it prevents the amend option from rewriting HEAD with an identical tree (a pointless SHA) and prevents the new-commit option from committing nothing. The guard does not alter the amend path's ordering: the pushed-HEAD guard SHALL still run BEFORE any staging, exactly as the amend requirement specifies, so the sequence remains pushed-HEAD check, then `git add`, then the empty-index check.
 
 #### Scenario: Empty index after staging skips both commit options
 
@@ -149,8 +149,8 @@ gate, the authored message SHALL name every retired capability id on its own lin
 SHALL produce no body line, whether the gate ended through the skip rule, the shared empty-index
 guard, a declined secondary confirmation, or the do-nothing option; and a commit with no
 retirement SHALL produce none either. The line SHALL live in the body only and SHALL NOT enter the
-subject, so the subject remains exactly what `sai/commands/commit/instructions.md` steps 1–5
-derive from the staged state and the Conventional Commits format of `sai/policies/commit-rules.md`
+subject, so the subject remains exactly what the archive worker derives under `commit-rules.md`
+from the staged state and the Conventional Commits format of `sai/policies/commit-rules.md`
 is unchanged. The rule SHALL apply wherever this gate authors a message — the new-commit path and
 the fast-track path alike — and SHALL NOT apply to `git commit --amend --no-edit`, which authors
 no message. It SHALL add no gate, no prompt, and no extra commit, and SHALL change neither the

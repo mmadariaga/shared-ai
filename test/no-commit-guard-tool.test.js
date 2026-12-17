@@ -334,9 +334,10 @@ test('the allow_commit carrier and the direct-build windows are wired in explore
   assert.ok(pipeline.includes('@sai/policies/no-commit-guard.md'));
   assert.ok(!pipeline.includes('--allow-commit'));
   assert.match(pipeline, /No-commit guard windows/);
-  // The Direct Build execute continuation is the system's only allow_commit carrier.
+  // The Direct Build execute window is verified clean by the Direct Build coordinator; the archive card carries no
+  // Direct Build route, so no archive window adds allow_commit.
   const archive = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'archive', 'coordinator.md'), 'utf8');
-  assert.match(archive, /--allow-commit/);
+  assert.doesNotMatch(archive, /allow_commit|--allow-commit/);
   const backfill = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'backfill', 'coordinator.md'), 'utf8');
   // No backfill dispatch adds allow_commit, so every backfill window keeps the default.
   assert.doesNotMatch(backfill, /allow_commit|--allow-commit/);

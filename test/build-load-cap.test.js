@@ -23,7 +23,7 @@ const cards = [
   ['review/worker.md', 'sai-4-review-worker', { claude: 35631, opencode: 35750 }],
   ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 48687, opencode: 48828 }],
   ['backfill/worker.md', 'sai-backfill-worker', { claude: 44614, opencode: 44733 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 78070, opencode: 78211 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 21021, opencode: 21162 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they

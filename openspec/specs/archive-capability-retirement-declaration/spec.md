@@ -146,9 +146,9 @@ Each refusal SHALL be presented and the run SHALL stop without the CLI archive. 
 
 ### Requirement: Every shared retirement rule SHALL be single-sourced
 
-Every retirement-declaration rule — detection, preconditions, the write procedure, and the disclosure — SHALL be stated once, in `sai/commands/archive/retirement-declaration.md`. `sai/commands/archive/worker.md` and `sai/commands/archive/coordinator.md` SHALL fetch that file, and `sai/commands/archive/instructions.md` and `sai/commands/archive/archive-commit-gate.instructions.md` SHALL point to it rather than restate its rules.
+Every retirement-declaration rule — detection, preconditions, the write procedure, and the disclosure — SHALL be stated once, in `sai/tools/archive-plan.js`: `plan` detects the retirement, checks its preconditions, and carries the disclosure in its `report_lines` and `commit_body_lines`; `declare` writes the key (once, every other line kept, re-parsed, and on a broken re-parse stopped with the remedy and not reverted); and `declare --help` carries the definition of a capability-emptying delta and the out-of-scope note. The archive coordinator and the archive worker's Direct Build execute step SHALL call `declare` rather than restate its rules, and no archive card SHALL restate them.
 
 #### Scenario: A restated rule fails the suite
 
-- **WHEN** a retirement-declaration rule clause is restated in another archive card, or a card that performs the declaration does not fetch the single source
+- **WHEN** a retirement-declaration rule clause is restated in an archive card, or a card that performs the declaration does not call `archive-plan.js declare`
 - **THEN** the contract test fails and names the file and the clause

@@ -44,7 +44,8 @@ test('the old pre-flight-before-materialization order reproduces the missing-dir
 
 test('backfill execution completes writes before archive preparation and archive execution', () => {
   const backfill = read('sai/commands/backfill/worker.md');
-  const archive = read('sai/commands/archive/worker.md');
+  const archiveWorker = read('sai/commands/archive/worker.md');
+  const archive = read(ARCHIVE_EXECUTE);
   const explore = readExploreContract();
 
   const backfillPrepare = backfill.indexOf('--direct-build-prepare');
@@ -52,7 +53,8 @@ test('backfill execution completes writes before archive preparation and archive
   assert.ok(backfillPrepare >= 0 && backfillPrepare < backfillExecute,
     'backfill preparation must precede its explicit execution continuation');
   // The archive plan is a tool run: the archive worker has no prepare stretch, only the execute order.
-  assert.equal(archive.includes('--direct-build-prepare'), false, 'the archive worker has no prepare stretch');
+  assert.equal(archiveWorker.includes('--direct-build-prepare'), false, 'the archive worker has no prepare stretch');
+  assert.match(archiveWorker, /`--direct-build-execute`[^\n]*Fetch\? `@sai\/commands\/archive\/steps\/direct-build-execute\.md`/);
   assert.ok(archive.indexOf('--direct-build-execute') >= 0);
   assert.ok(explore.indexOf('archive-plan.js') >= 0 && explore.indexOf('archive-plan.js') < explore.indexOf('8. **Archive execution**'),
     'the plan tool runs before the archive execution step');
@@ -77,8 +79,11 @@ test('backfill execution completes writes before archive preparation and archive
   ]);
 });
 
+// The archive worker's Direct Build execute order lives in the step file its router loads for that marker.
+const ARCHIVE_EXECUTE = 'sai/commands/archive/steps/direct-build-execute.md';
+
 function executionStep(archive, start, end) {
-  const execution = archive.slice(archive.indexOf('## Direct Build (unattended) execute continuation'));
+  const execution = archive.slice(archive.indexOf('## Execution'));
   const from = execution.indexOf(start);
   const to = end ? execution.indexOf(end, from) : execution.length;
   assert.ok(from >= 0 && to > from, `${start} should precede ${end}`);
@@ -95,7 +100,7 @@ function assertInOrder(text, fragments) {
 }
 
 test('direct-build archive staging omits ignored untracked paths but stages mixed eligible paths', () => {
-  const staging = executionStep(read('sai/commands/archive/worker.md'), '2. **Staging**', '3. **No commit**');
+  const staging = executionStep(read(ARCHIVE_EXECUTE), '2. **Staging**', '3. **No commit**');
 
   assert.match(staging, /`git ls-files --error-unmatch -- <path>` succeeds, untracked on its exit 1,\s+and any other error is terminal/);
   assert.match(staging, /For an untracked path, run\s+`git check-ignore --quiet -- <path>`/);
@@ -106,7 +111,7 @@ test('direct-build archive staging omits ignored untracked paths but stages mixe
 });
 
 test('direct-build archive execution keeps the empty-index no-commit result when all paths are ignored', () => {
-  const commit = executionStep(read('sai/commands/archive/worker.md'), '3. **No commit**', 'The summary names every retired capability');
+  const commit = executionStep(read(ARCHIVE_EXECUTE), '3. **No commit**', 'The summary names every retired capability');
 
   assert.match(commit, /never runs `git commit`/);
   assert.match(commit, /When the index is empty \(every\s+approved path was ignored\), report\s+`\[sai-archive\] no commit: staging left the index empty` in the summary/);
@@ -159,7 +164,7 @@ test('slice path scope sends a prepared-plan gap back to the plan owner instead 
 });
 
 test('the archive worker re-runs the plan from the implementer paths of its order and stages the plan\'s owned paths', () => {
-  const archive = read('sai/commands/archive/worker.md');
+  const archive = read(ARCHIVE_EXECUTE);
 
   assert.match(archive, /`--implementer-paths` section carries one repository-relative path per line/);
   assert.match(archive, /one `--implementer-path <path>` per path of the section/);
@@ -170,50 +175,9 @@ test('the archive worker re-runs the plan from the implementer paths of its orde
   assert.match(archive, /Every other staged entry|foreign entries under\s+`foreign-index-preservation\.md`/);
 });
 
-const RETIREMENT_SOURCE = 'sai/commands/archive/retirement-declaration.md';
-
-// The retirement declaration is single-sourced: the definition, the write, and the disclosure live in
-// retirement-declaration.md; the detection and the preconditions run in archive-plan.js; the other archive
-// cards point to them.
-const RETIREMENT_DECLARATION_RULES = [
-  ['an explicit retire_capabilities: false is an author veto', [
-    [/\*\*Author veto\*\*/, 'names the author veto'],
-    [/present with the\s+parsed value `false`/, 'judges the veto on the parsed value `false`'],
-    [/archive_spec_validation_failed/, 'states why the veto cannot be skipped'],
-  ]],
-  ['a non-boolean retire_capabilities refuses the declaration', [
-    [/\*\*Unhonoured value\*\*/, 'names the unhonoured value'],
-    [/parsed value that is not a boolean/, 'defines an unhonoured value'],
-    [/never guesses which boolean/, 'never guesses which boolean it meant'],
-  ]],
-  ['unaccounted content refuses the declaration', [
-    [/\*\*Unaccounted content\*\*/, 'names unaccounted content'],
-    [/has a `##`\s+section other than `## Purpose`/, 'defines unaccounted content'],
-  ]],
-  ['the declaration requires existing, parseable, schema-carrying metadata', [
-    [/has no `schema:` key/, 'requires the schema key'],
-    [/never creates `\.openspec\.yaml`/, 'never creates .openspec.yaml'],
-    [/never authors `schema:`/, 'never authors a schema value'],
-  ]],
-  ['the write judges the parsed YAML value and verifies itself', [
-    [/Act on the plan's `retirement\.declaration`, never on the line's text/, 'acts on the plan, not on the text'],
-    [/replace-in-place/, 'specifies replace-in-place'],
-    [/never a\s+second entry/, 'forbids a second entry'],
-    [/Re-parse the file/, 're-parses the file after writing'],
-    [/The write is not reverted/, 'keeps the written key'],
-    [/git checkout HEAD -- openspec\/changes\/<name>\/\.openspec\.yaml/, 'names the restore command'],
-    [/or\s+by hand otherwise/, 'covers an untracked file'],
-  ]],
-  ['a blocked capability refuses the whole declaration', [
-    [/\*\*All or nothing\*\*/, 'states the all-or-nothing rule'],
-  ]],
-  ['every refusal is a stop, not a question', [
-    [/A refusal is a stop, never a\s+question/, 'states that a refusal is a stop'],
-    [/write nothing, run no CLI\s+archive/, 'writes nothing on a refusal'],
-  ]],
-];
-
-// The way forward of each refusal is printed by the tool.
+// The retirement declaration is single-sourced in archive-plan.js: the detection and the preconditions run in
+// `plan`, the write in `declare`, and the definition and the out-of-scope note live in `declare --help`. The
+// archive cards call the tool and restate none of it.
 const RETIREMENT_TOOL_RULES = [
   [/remove the \\?`retire_capabilities: false\\?` entry, or reshape the delta so it does not empty the capability/, 'states both ways forward of the veto'],
   [/archive never guesses which boolean it meant/, 'never guesses which boolean it meant'],
@@ -221,49 +185,47 @@ const RETIREMENT_TOOL_RULES = [
   [/move that content out of the spec, then rerun archive/, 'states the way forward of unaccounted content'],
   [/has no \\?`schema:\\?` key, and archive never authors it/, 'never authors a schema value'],
   [/is missing, and archive never creates it/, 'never creates .openspec.yaml'],
+  [/archive itself broke \$\{file\}, which parsed before/, 'names a broken re-parse'],
+  [/git checkout HEAD -- \$\{file\}/, 'names the restore command'],
+  [/restore it by hand/, 'covers an untracked file'],
 ];
 
-test('the retirement declaration single source states every rule', () => {
-  const source = read(RETIREMENT_SOURCE);
-  for (const [rule, clauses] of RETIREMENT_DECLARATION_RULES) {
-    for (const [pattern, what] of clauses) {
-      assert.match(source, pattern, `${RETIREMENT_SOURCE} must state that ${rule}: it ${what}`);
-    }
-  }
-  assert.match(source, /does not block the archive/);
-  assert.match(source, /The CLI is the only\s+component that deletes anything under `openspec\/specs\/\*\*`/);
-  assert.match(source, /The retirement adds no question, gate, or per-route branch/);
-  assert.match(source, /`sai\/tools\/archive-plan\.js` is their single source/);
+test('the retirement declaration single source is the archive plan tool', () => {
   const tool = read('sai/tools/archive-plan.js');
   for (const [pattern, what] of RETIREMENT_TOOL_RULES) assert.match(tool, pattern, `archive-plan.js ${what}`);
+  const help = JSON.parse(require('child_process').spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/archive-plan.js'), 'declare', '--help'], { encoding: 'utf8' }).stdout).notes.join(' ');
+  assert.match(help, /A capability-emptying delta is a delta spec whose `## REMOVED Requirements`/);
+  assert.match(help, /the only component that deletes under openspec\/specs\/\*\*/);
+  assert.match(help, /It adds no question, gate, or per-route branch/);
+  assert.match(help, /never a second key/);
+  assert.match(help, /the write is not reverted/);
+  assert.match(help, /Out of scope: cross-capability references/);
+  assert.equal(fs.existsSync(path.join(repoRoot, 'sai/commands/archive/retirement-declaration.md')), false);
 });
 
-test('archive cards point to the retirement declaration instead of restating it', () => {
-  for (const card of ['sai/commands/archive/worker.md', 'sai/commands/archive/coordinator.md']) {
-    assert.match(read(card), /Fetch `@sai\/commands\/archive\/retirement-declaration\.md`/, `${card} must fetch the single source`);
-  }
-  assert.match(read('sai/commands/archive/instructions.md'), /@sai\/commands\/archive\/retirement-declaration\.md/);
-  assert.match(read('sai/commands/archive/archive-commit-gate.instructions.md'), /retirement-declaration\.md` § Disclosure/);
+test('archive cards run declare instead of restating the retirement declaration', () => {
+  assert.match(read('sai/commands/archive/coordinator.md'), /`retirement\.declaration` is `write`, run `archive-plan\.js declare <name> --json --cwd <project-root>`/);
+  assert.match(read(ARCHIVE_EXECUTE), /`retirement\.declaration` is\s+`write`: run `node <tool-path> declare <change-name> --json --cwd <project-root>`/);
   for (const card of [
     'sai/commands/archive/worker.md',
     'sai/commands/archive/coordinator.md',
-    'sai/commands/archive/instructions.md',
     'sai/commands/archive/archive-commit-gate.instructions.md',
+    'sai/commands/archive/steps/commit-message.md',
+    ARCHIVE_EXECUTE,
   ]) {
     const text = read(card);
+    assert.doesNotMatch(text, /retirement-declaration\.md/, `${card} names no retired file`);
     assert.doesNotMatch(text, /archive_spec_validation_failed|replace-in-place|Unhonoured value/,
       `${card} must not restate retirement rules`);
   }
 });
 
 test('the retirement declaration is a named member of the direct-build closed order', () => {
-  const worker = read('sai/commands/archive/worker.md');
-  const coordinator = read('sai/commands/archive/coordinator.md');
+  const worker = read(ARCHIVE_EXECUTE);
 
   assert.match(worker, /holds only these lines, in this order/);
   assert.match(worker, /only when the plan's `retirement\.declaration` is\s+`write`/);
   assert.match(worker, /holds the destination, the owned staging paths, the\s+already staged deletions, the omitted ignored paths, the retirement declaration/);
-  assert.match(coordinator, /The retirement declaration is a named member of the plan the order binds/);
 });
 
 test('the direct-build backfill execution and archive preparation blocks appear exactly once', () => {
