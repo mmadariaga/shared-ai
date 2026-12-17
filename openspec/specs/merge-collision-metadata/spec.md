@@ -7,28 +7,28 @@ Defines the synchronized family-aware metadata the merge collision pass returns 
 
 ### Requirement: Collision plans preserve synchronized ADR and DDR labels
 
-When the coordinator's mechanical collision check returns `needs-judgment`, the merge worker MUST return, in its read-only ADR/DDR renumbering plan, the exact old path, new path, family, assigned identifier, suffix, commit date, old H1, new H1, old index label, new index label, every canonical reference replacement, introduction anchor, introduction path, introduction commit, and full introduction timestamp for each proposed rename. The coordinator MUST record those values before executing the rename and MUST use the same family-aware identifier for filename, H1, index label, relationship token, link, and structured metadata updates.
+When `merge.js collision` returns `repair-required`, its plan MUST give, for each rename, the exact old path, new path, family, assigned identifier, old H1, new H1, old index label, new index label, introduction anchor, introduction commit, and full introduction timestamp, and MUST list every canonical reference replacement as a line update. The coordinator MUST apply exactly that plan with `merge.js renumber`, which edits the working tree only, and then run the `git mv` lines it prints, so the same family-aware identifier is used for filename, H1, index label, relationship token, link, and structured metadata updates.
 
 #### Scenario: Coordinator executes a synchronized family-aware rename
 
-- **WHEN** the worker returns a collision rename proposal with complete family-aware metadata
-- **THEN** the coordinator records the supplied metadata and applies only the worker-supplied canonical replacements before its owned `git mv`.
+- **WHEN** the collision plan holds a rename with complete family-aware metadata
+- **THEN** the coordinator applies only the plan's replacements through `merge.js renumber` before its owned `git mv`.
 
 #### Scenario: Provenance-bearing collision rename is applied
 
-- **WHEN** the worker returns a complete collision proposal with a collision-free family-aware target and introduction provenance
-- **THEN** the coordinator SHALL apply only the supplied synchronized metadata and SHALL never rename to a target occupied by another final-state record.
+- **WHEN** the plan holds a collision-free family-aware target and introduction provenance
+- **THEN** `merge.js renumber` SHALL refuse a plan whose tree changed since it was computed, and SHALL never rename to a target occupied by another final-state record.
 
 ### Requirement: Collision metadata is incomplete
 
-When a proposed rename lacks a required family, identifier, path, H1, index-label, canonical replacement, or introduction event, the coordinator MUST NOT reread artifacts to reconstruct presentation state from a different source. The worker MUST preserve the incomplete finding as an escalation.
+When the plan cannot establish a record's introduction, or a reference cannot be tied to one record, the tool MUST NOT invent a value and the coordinator MUST NOT reread artifacts to reconstruct it: the plan MUST carry the case as an escalation, which is reported and never modified.
 
-#### Scenario: Incomplete collision data blocks reconstruction
+#### Scenario: Ambiguous reference stays unchanged
 
-- **WHEN** a proposed rename lacks one required synchronized value
-- **THEN** the coordinator preserves the incomplete finding as an escalation and does not invent or reconstruct the missing value.
+- **WHEN** a reference names an old identifier that several records of the group shared, and its line neither links one of them nor belongs to one of them
+- **THEN** the plan reports an `ambiguous` escalation and changes nothing on that line for that identifier.
 
 #### Scenario: Unresolvable introduction remains an escalation
 
-- **WHEN** a record's introduction event or surviving identity cannot be established from the captured references and index state
-- **THEN** the worker SHALL report an escalation and SHALL not invent a date, destination, or replacement identifier.
+- **WHEN** a record's introduction event cannot be established from the captured references
+- **THEN** the plan SHALL report an `undated` escalation and SHALL not invent a date, destination, or replacement identifier.

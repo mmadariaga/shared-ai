@@ -329,6 +329,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0173c — Merge collision suffixes ordered by ascending commit date](./0173c-merge-collision-suffix-order-by-commit-date.md) — Refs 0110a, Refs 0113
 - [0175a — Merge renders user-facing output through a coordinator-owned presentation seam](./0175a-merge-renders-through-a-coordinator-owned-presentation-seam.md) — Refs 0075, Refs 0083, Refs 0086 — Superseded by 0201
 - [0201 — `/sai-merge` leaves the shared orchestration, and the presentation seam of ADR 0175a retires](./0201-merge-leaves-the-shared-orchestration.md) — Supersedes 0175a, Refs 0173c, Refs 0194, Refs 0199, Refs 0200
+- [0310 — The merge tool contracts live in the merge tool help](./0310-merge-tool-contracts-live-in-the-merge-tool-help.md) — Refs 0273, Refs 0288
+- [0311 — `sai-state` opens and closes the merge run](./0311-sai-state-opens-and-closes-the-merge-run.md) — Refs 0201
+- [0312 — The collision tool computes the ADR/DDR renumbering plan](./0312-the-collision-tool-computes-the-renumbering-plan.md) — Refs 0173c, Refs 0201
+- [0313 — The merge write records the resolution payload](./0313-the-merge-write-records-the-resolution-payload.md) — Refs 0201
 
 ### `sai-state`
 

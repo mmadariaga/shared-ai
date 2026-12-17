@@ -106,6 +106,7 @@ const OBJECT_LIST = { kind: 'object[]' };
 const BOOLEAN = { kind: 'boolean' };
 const counts = (...keys) => ({ kind: 'counts', keys });
 const records = (...keys) => ({ kind: 'records', keys });
+const object = (...keys) => ({ kind: 'object', keys });
 const oneOf = (...values) => ({ kind: 'enum', values });
 const PLAN_TESTS = { kind: 'plan-tests' };
 const FINDINGS = { kind: 'findings' };
@@ -186,9 +187,8 @@ const COMMAND_FIELDS = Object.freeze({
     escalations: { type: OBJECT_LIST },
     analysis: { type: STRING },
     corrections: { type: OBJECT_LIST },
-    applicability: { type: oneOf('not-applicable', 'no-collision', 'repair-required', 'escalation-required') },
-    renames: { type: OBJECT_LIST },
-    reference_updates: { type: OBJECT_LIST },
+    // The resolution record `merge.js write --resolution` produced: `merge.js resolution` reads it.
+    resolution: { type: object('path', 'sha256'), only: ['completed'] },
     recipe: { type: records('path', 'signature'), only: ['completed'] },
   },
   'direct-build': {
@@ -293,6 +293,14 @@ function checkType(name, value, type) {
       }
       const bad = type.keys.find((k) => !Number.isInteger(value[k]) || value[k] < 0);
       return bad ? `${name}.${bad} must be a non-negative integer` : null;
+    }
+    case 'object': {
+      if (!isRecord(value)) return `${name} must be an object, got ${describe(value)}`;
+      const keys = Object.keys(value);
+      if (keys.length !== type.keys.length || !type.keys.every((k) => keys.includes(k))) {
+        return `${name} must have exactly the keys [${type.keys.join(', ')}]`;
+      }
+      return type.keys.every((k) => typeof value[k] === 'string') ? null : `${name} must have string values`;
     }
     case 'records': {
       if (!Array.isArray(value)) return `${name} must be an array, got ${describe(value)}`;
@@ -696,7 +704,8 @@ const TERMINAL_EXAMPLE_FIELDS = {
   commit: {},
   archive: { resolved_change_name: 'greeting-banner' },
   backfill: { resolved_change_name: 'greeting-banner' },
-  merge: { applicability: 'not-applicable' },
+  merge: { decisions: [{ conflict_id: 'code:src/banner.js#1', decision: 'synthesis' }],
+    resolution: { path: '/path/to/run-dir/stop-1-resolution.json', sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' } },
   'direct-build': { resolved_change_name: 'greeting-banner' },
   expert: {
     findings: [],
@@ -721,6 +730,7 @@ function describeType(type) {
   switch (type.kind) {
     case 'counts': return `counts {${type.keys.join(', ')}} (integers)`;
     case 'records': return `list of {${type.keys.join(', ')}}`;
+    case 'object': return `object {${type.keys.join(', ')}} (strings)`;
     case 'enum': return `one of ${type.values.join('|')}`;
     case 'plan-tests': return 'list of {step, test_command, tests: list of {path, name, regression_guard}}';
     case 'findings': return `list of {${FINDING_REQUIRED_KEYS.join(', ')}} with optional paths (string list); severity ${FINDING_SEVERITIES.join('|')}`;
