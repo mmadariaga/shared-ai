@@ -129,7 +129,7 @@ The issue format definition SHALL live at `sai/policies/issue-format.md`, read b
 
 ### Requirement: The change document is the issue format stored as one file
 
-`sai/policies/issue-format.md` SHALL define the change document: the issue format of one crystallized change stored as one file whose first line is `# <title>` with a non-empty title, followed by the description, with `## Change` last. Section headings and the keys of `## Change` SHALL be English whatever the language of the content. A heading or a `---` line inside a fenced code block SHALL be content, and a `---` outside a fence SHALL separate nothing. A slice set SHALL be several files, never several documents in one file. Problem and Goal SHALL take the place of the block's `Why` and `What` instead of being repeated under a second name.
+`sai/policies/change-document-format.md`, which `sai/policies/issue-format.md` fetches on demand whenever a crystallized change document is composed, amended, or verified, SHALL define the change document: the issue format of one crystallized change stored as one file whose first line is `# <title>` with a non-empty title, followed by the description, with `## Change` last. Section headings and the keys of `## Change` SHALL be English whatever the language of the content. A heading or a `---` line inside a fenced code block SHALL be content, and a `---` outside a fence SHALL separate nothing. A slice set SHALL be several files, never several documents in one file. Problem and Goal SHALL take the place of the block's `Why` and `What` instead of being repeated under a second name.
 
 #### Scenario: One document per file
 

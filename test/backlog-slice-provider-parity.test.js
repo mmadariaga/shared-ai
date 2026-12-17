@@ -584,7 +584,8 @@ test('the start gate offers Skip identically for every provider and keeps step 2
   assert.match(policy, /keep that responsibility and start, explicitly replace it with the authenticated user, or stop/);
   for (const provider of ['github', 'gitlab', 'azuredevops']) {
     const doc = fs.readFileSync(path.join(__dirname, `../skills/universal/to-backlog/providers/${provider}.md`), 'utf8');
-    assert.match(doc, /sai\/policies\/backlog-implementation-start\.md|assignment/i, provider);
+    // Assignment callers run the tool and never load a provider file, so the provider files hold no assignment text.
+    assert.doesNotMatch(doc, /inspect-assignment|propose-assignment|backlog-implementation-start/, provider);
     assert.ok(!/Skip/.test(doc), `${provider} adapter doc must not diverge from the shared gate`);
   }
 });

@@ -23,7 +23,7 @@ validation, the responses, and the rejections of each form.
   route, take document text only from this verb, never from conversation. For
   worker delivery use `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>`,
   which writes the text to a private file and returns `document_file`; the
-  receiving worker runs `verify-file` on it (`@sai/policies/issue-format.md`
+  receiving worker runs `verify-file` on it (`@sai/policies/change-document-format.md`
   § Change document (Transport)). Refresh and retain these references per that
   transport policy.
 
@@ -34,7 +34,7 @@ as files, never as JSON and never through a shell command: write each document
 exactly as it will be displayed to its own file, and its verdicts to a verdicts
 file (`[]`, or no verdicts file, when no line is flagged, each `line` counted in
 the document file), all with the harness-native file-write tool per
-`@sai/policies/issue-format.md` § Change document (Transport), then pass them as
+`@sai/policies/change-document-format.md` § Change document (Transport), then pass them as
 absolute paths. A document emit that cannot be delivered (`DOCUMENT_READ_FAILED`
 or `EVENT_UNPARSEABLE`) falls under `@sai/policies/stage-machine.md`
 § Corrective retry; a validation failure does not, and follows the retry rule of

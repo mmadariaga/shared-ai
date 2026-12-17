@@ -348,6 +348,14 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0312 — The collision tool computes the ADR/DDR renumbering plan](./0312-the-collision-tool-computes-the-renumbering-plan.md) — Refs 0173c, Refs 0201
 - [0313 — The merge write records the resolution payload](./0313-the-merge-write-records-the-resolution-payload.md) — Refs 0201
 
+### `/to-backlog`
+
+- [0328 — `to-backlog.js` reads the provider registry of its own installation](./0328-to-backlog-tool-reads-its-own-provider-registry.md) — Refs 0273
+- [0329 — Backlog recovery folds the single automatic retry into one call](./0329-recovery-folds-the-single-automatic-retry-into-one-call.md) — Refs 0217
+- [0330 — The change-document format is its own policy](./0330-change-document-format-is-its-own-policy.md) — Refs 0252a
+- [0331 — `/to-backlog` reaches its branch files through `Fetch?` overlays](./0331-to-backlog-reaches-its-branch-files-through-fetch-overlays.md) — Refs 0223, Refs 0227b
+- [0332 — Backlog provider files hold only what the model acts on](./0332-backlog-provider-files-hold-only-what-the-model-acts-on.md) — Refs 0273, Refs 0288
+
 ### `sai-state`
 
 - [0178 — Uniform envelope, code registry, pinned, idempotent](./0178-uniform-envelope-code-registry-pinned-idempotent.md)

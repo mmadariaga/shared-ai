@@ -562,7 +562,9 @@ const REQUIRED_DIRECTIVES = {
   'sai/commands/plan/cycle.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md'],
-  'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md'],
+  'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md', 'sai/policies/change-document-format.md'],
+  'sai/commands/spec/coordinator.md': ['sai/policies/issue-format.md', 'sai/policies/change-document-format.md'],
+  'skills/universal/to-backlog/draft.md': ['sai/policies/issue-format.md'],
   'sai/policies/expert.md': ['sai/orchestration/workers/bindings/expert-worker.md'],
   'sai/commands/design/steps/tasks.md': ['sai/policies/tool-resolution.md', 'sai/policies/tool-resolution.md'],
 };
@@ -608,7 +610,10 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/policies/decision-record-creation.md': ['sai/policies/tool-results.md'],
   'sai/policies/explore-agent.md': ['sai/policies/tool-results.md'],
   'sai/policies/inherent-risk.md': ['sai/policies/tool-results.md'],
-  'sai/policies/issue-format.md': ['sai/policies/stage-machine-documents.md', 'sai/policies/tool-results.md'],
+  'sai/policies/issue-format.md': ['sai/policies/change-document-format.md', 'sai/policies/tool-results.md'],
+  'sai/policies/change-document-format.md': ['sai/policies/stage-machine-documents.md', 'sai/policies/block-hygiene-judgment.md'],
+  'skills/universal/to-backlog/SKILL.md': ['skills/to-backlog/caller.md', 'skills/to-backlog/create.md', 'skills/to-backlog/update.md', 'skills/to-backlog/slice-set.md', 'skills/to-backlog/draft.md', 'skills/to-backlog/publication-recovery.md'],
+  'skills/universal/to-backlog/slice-set.md': ['skills/to-backlog/publication-recovery.md'],
   'sai/policies/issue-origin-preservation.md': ['sai/policies/tool-results.md'],
   'sai/policies/scenario-preservation.md': ['sai/policies/tool-results.md'],
   'sai/policies/stage-machine-documents.md': ['sai/policies/tool-results.md'],
@@ -618,8 +623,8 @@ const CONDITIONAL_DIRECTIVES = {
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
-  assert.equal(required, 16, 'the required classification pins 16 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 94, 'the conditional classification pins 94 directives');
+  assert.equal(required, 20, 'the required classification pins 20 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 103, 'the conditional classification pins 103 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

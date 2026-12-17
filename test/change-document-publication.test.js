@@ -307,12 +307,13 @@ test('the publication skill and its providers publish documents, not blocks', ()
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const skill = read('skills/universal/to-backlog/SKILL.md');
   assert.match(skill, /A stored change document is published as it is/);
-  assert.match(skill, /the title line is the issue title and the rest is the description/);
+  assert.match(skill, /pass it as `document`/);
+  assert.match(skill, /draft nothing and rewrite nothing/);
   const slices = read('skills/universal/to-backlog/slice-set.md');
   assert.match(slices, /`documents`/);
   assert.match(slices, /plus the `sai-backlog-slices@1`\s+correspondence marker/);
   assert.doesNotMatch(slices, /Ready to Propose|`blocks`/);
   for (const provider of ['azuredevops', 'gitlab']) assert.doesNotMatch(read(`skills/universal/to-backlog/providers/${provider}.md`), /`blocks`/);
-  assert.match(read('skills/universal/to-backlog/providers/azuredevops.md'), /no code fence wraps it/);
+  assert.match(read('skills/universal/to-backlog/providers/azuredevops.md'), /raw HTML\s+outside code, which Azure rewrites, is refused before any write/);
   assert.doesNotMatch(read('sai/policies/backlog-origin-transport.md'), /ready-to-propose|\*\*Backlog origin\*\*/);
 });

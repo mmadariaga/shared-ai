@@ -26,9 +26,11 @@ const FIELD = {
   origin_baseline: 'baseline that `read-update` returned for the originating issue',
   change_name: 'lowercase hyphenated change name that identifies the slice set',
   receipt: 'new absolute path of the receipt file in an existing directory; the same path serves continuation and recovery',
+  saved_receipt: 'absolute path of the receipt the publication attempt saved',
   confirmation: 'confirmation token of the query step, passed exactly; a continuation passes its continuation token',
   issueUrl: 'URL of the created issue, to choose among recovery candidates',
   automatic_retry: '`true` claims the single automatic retry the receipt allows; read by every provider in `continue-set` and `continue-set-update`, and by GitHub only in `recover`',
+  auto_continue: '`true` verifies, then continues verified pending work in the same call with the single automatic retry when the receipt has not consumed it; the result adds `auto_continue`: `continued` (the result is the continuation result), `failed` (the continuation stopped; its message follows the verification), `exhausted` (the retry was already consumed), `needs-approval` (a `fallback` representation), or `not-applicable` (nothing verified to continue). Never combined with `confirmation` or `automatic_retry`',
   identified: 'array of issue URLs, one per item index, chosen during recovery of a set',
   fallback: '`written`: accept the written parent-child and dependency fallback when native relations fail',
   project: 'GitHub Project URL or `none`, or the Azure DevOps project; read by GitHub and Azure DevOps only, rejected by GitLab',
@@ -46,6 +48,14 @@ const FIELD = {
 
 const PUBLISH_CONTENT = ['title', 'description'];
 const CONTENT_NOTE = 'Content: either `title` and `description`, or `document`, never both.';
+const YAML_NOTE = 'Write a request with model-drafted text as YAML in a `.yaml` file: a quoted `title` and `description: |` as a block scalar holding the Markdown, every line indented consistently under it (a less-indented line is rejected with its line number). JSON is still accepted.';
+const SET_NOTE = 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.';
+const BLOCKED_NOTE = 'With `origin`, `blocked` answers before any write with a `reason`: `origin-already-published` (the origin already carries a `sai-backlog-slices@1` parent marker), `origin-closed`, `origin-unavailable` (unreadable, or not editable by the authenticated user), `origin-destination-mismatch` (another provider or destination than the configured one), or `origin-unsupported` (the provider cannot publish under an originating issue).';
+const RECOVERY = ['recover', 'recover-update', 'recover-set', 'recover-set-update'];
+// The verb that continues each recovery verb's verified pending work. GitHub alone continues an individual creation
+// (a pending Project insertion) through `recover`; Azure DevOps planning continuation always needs an explicit answer.
+const AUTO_CONTINUE = { recover: 'recover', 'recover-set': 'continue-set', 'recover-set-update': 'continue-set-update' };
+const AUTO_CONTINUE_RECOVER = ['github'];
 const PLANNING = ['type', 'team', 'iteration', 'parent', 'assignToMe'];
 const GITHUB_BASELINE = { title: 'Add initial export support', description: 'Describe the current behavior.' };
 const DOCUMENT_EXAMPLE = {
@@ -59,38 +69,52 @@ const ASSIGNMENT_SET_NOTE = [
   'form: `omit-keep` when every document is linked and each document\'s own issue was inspected completely with its actor as its only assignee (a document linked to a parent fails inspection, so it is never omit-keep); the `origin` entry is inspected and listed but never decides omit-keep, unless a document is linked to it; `intent` when no document is linked and no `origin` is given; `concrete` otherwise.',
 ];
 const INPUT = {
-  resolve: { required: [], optional: ['explicit'], example: { explicit: { repository: 'https://github.com/owner/repo' } } },
+  resolve: { required: [], optional: ['explicit'], note: 'Name in `explicit` only what the user supplied. The tool also reads the project\'s `backlog.provider`, `backlog.repository`, `backlog.project`, and `backlog.organization` from `.sai/settings.jsonc` in the working directory, and applies explicit input, then those settings, then the Git remotes; hosting never overrides a backlog choice, and the work-item type has no setting. Print the returned `warnings` and `notices` verbatim, one line each.', example: { explicit: { repository: 'https://github.com/owner/repo' } } },
   'resolve-origin': { required: ['reference'], optional: ['provider'], example: { reference: 'https://github.com/owner/repo/issues/7' } },
-  query: { required: ['provider', 'repository'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING, 'description_format'], note: CONTENT_NOTE, example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
-  publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: CONTENT_NOTE, example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
-  recover: { required: ['provider', 'receipt'], optional: ['issueUrl', 'automatic_retry', 'confirmation', 'approved'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  query: { required: ['provider', 'repository'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING, 'description_format'], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.' } },
+  publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
+  recover: { required: ['provider', 'receipt'], optional: ['issueUrl', 'automatic_retry', 'confirmation', 'approved', 'auto_continue'], note: '`auto_continue` continues a GitHub pending Project insertion only; other providers return the verification.', example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'read-update': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
-  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, title: 'Add export', description: 'Describe the outcome.' } },
-  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: CONTENT_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
+  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, title: 'Add export', description: 'Describe the outcome.' } },
+  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
   'recover-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
-  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
-  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.', example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
-  'recover-set': { required: ['provider', 'receipt'], optional: ['identified', 'fallback'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: [SET_NOTE, BLOCKED_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: [SET_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
+  'recover-set': { required: ['provider', 'receipt'], optional: ['identified', 'fallback', 'auto_continue'], note: 'With `fallback`, `auto_continue` never continues: the changed representation needs an explicit answer.', example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'continue-set': { required: ['provider', 'receipt', 'confirmation'], optional: ['fallback', 'automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
-  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
-  'update-set': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents', 'receipt', 'confirmation'], optional: [], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set-update' } },
-  'recover-set-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
+  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], note: YAML_NOTE, example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'update-set': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents', 'receipt', 'confirmation'], optional: [], note: YAML_NOTE, example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set-update' } },
+  'recover-set-update': { required: ['provider', 'receipt'], optional: ['auto_continue'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'continue-set-update': { required: ['provider', 'receipt', 'confirmation'], optional: ['automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
   'lookup-slice': { required: ['provider', 'repository', 'change_name'], optional: ['project', 'type'], example: { provider: 'github', repository: 'owner/repo', change_name: 'add-export' } },
   'inspect-assignment': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
   'inspect-assignment-set': { required: ['documents'], optional: ['origin'], note: ASSIGNMENT_SET_NOTE, example: { documents: [DOCUMENT_EXAMPLE, { ...DOCUMENT_EXAMPLE, document_file: '/absolute/second-document.md' }], origin: 'https://github.com/owner/repo/issues/7' } },
   'propose-assignment': { required: ['provider', 'reference'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign' } },
-  assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
+  assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], note: 'Changes only the assignee of the proposed item. Result: `complete`; `rejected` when the provider\'s refusal proves no change was applied (Azure DevOps writes the authenticated user\'s unique name, not the identity ID, and refuses before the write without one); `uncertain` after any other failure (a transport error, a timeout, a server error): run `verify-assignment`, never replay `assign`.', example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
   'verify-assignment': { required: ['provider', 'reference', 'expected_parent'], optional: ['choice', 'expected_assignees', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', expected_parent: null, choice: 'keep', expected_assignees: ['octocat'], confirmation: 'token-from-propose-assignment' } },
 };
+
+// The provider registry of the installation this tool belongs to: an installed harness root holds `sai/tools/` beside
+// `skills/to-backlog/`, a source checkout holds it beside `skills/universal/to-backlog/` (the reverse of the lookup in
+// `skills/universal/to-backlog/scripts/prepare-temp.js`). Tool and registry therefore always come from one installation.
+const REGISTRY_NOTE = 'Without `<registry.json>`, the provider registry of this tool\'s own installation is read (`skills/to-backlog/providers/registry.json` beside the installed `sai/tools/`, or `skills/universal/to-backlog/providers/registry.json` in a source checkout).';
+function defaultRegistry(toolDirectory = __dirname, exists = fs.existsSync) {
+  const found = ['../../skills/to-backlog/providers/registry.json', '../../skills/universal/to-backlog/providers/registry.json']
+    .map(relative => path.join(toolDirectory, relative))
+    .find(candidate => exists(candidate));
+  if (!found) throw new Error('Provider registry skills/to-backlog/providers/registry.json not found beside this tool\'s installation; reinstall shared-ai or pass <registry.json>');
+  return found;
+}
 
 // The help lines of one operation: each input field with its requirement and the providers that read it.
 // The example request is the entry's content example, rendered by the shared usage module.
 function inputNotes(operation) {
   const spec = INPUT[operation];
   const lines = ['Input fields of the request:'];
-  for (const name of spec.required) lines.push(`  required ${name}: ${FIELD[name]}`);
-  for (const name of spec.optional) lines.push(`  optional ${name}: ${FIELD[name]}`);
+  // A recovery verb reads the receipt the attempt saved; every other verb names a new one.
+  const describe = name => (name === 'receipt' && RECOVERY.includes(operation) ? FIELD.saved_receipt : FIELD[name]);
+  for (const name of spec.required) lines.push(`  required ${name}: ${describe(name)}`);
+  for (const name of spec.optional) lines.push(`  optional ${name}: ${describe(name)}`);
   if (!spec.required.length && !spec.optional.length) lines.push('  none');
   if (spec.note) lines.push(...[].concat(spec.note));
   return lines;
@@ -98,15 +122,15 @@ function inputNotes(operation) {
 
 const USAGE = {
   subcommands: Object.fromEntries(OPERATIONS.map(operation => [operation, {
-    usage: [`${TB} ${operation} <registry.json> --input-file <path>`],
-    notes: [`The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`, ...inputNotes(operation)],
-    examples: [`${TB} ${operation} providers/registry.json --input-file request.yaml`],
+    usage: [`${TB} ${operation} [<registry.json>] --input-file <path>`],
+    notes: [`The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`, REGISTRY_NOTE, ...inputNotes(operation)],
+    examples: [`${TB} ${operation} --input-file request.yaml`],
     content: [{
-      invocation: `${TB} ${operation} providers/registry.json --input-file request.yaml`,
+      invocation: `${TB} ${operation} --input-file request.yaml`,
       text: JSON.stringify(INPUT[operation].example, null, 2),
     }],
     flags: { '--input-file': { once: true } },
-    positionals: { min: 1, max: 1, names: ['registry.json'] },
+    positionals: { min: 0, max: 1, names: ['registry.json'] },
   }])),
 };
 
@@ -246,6 +270,32 @@ function unsupportedReason(entry) {
   return entry ? 'capability-missing' : 'provider-not-registered';
 }
 
+function retryConsumed(receipt) {
+  try { return JSON.parse(fs.readFileSync(receipt, 'utf8')).automatic_retry_consumed === true; } catch { return false; }
+}
+
+// `auto_continue` folds the fixed recovery sequence into one call: verify read-only first, then, only for verified
+// pending work within the original approval, claim the receipt's single automatic retry through the continuing verb,
+// whose `backlog-publication-retry` gate records it. A changed representation (`fallback`) and a consumed allowance
+// return the verification unchanged, so the next continuation needs an explicit answer and its fresh token.
+async function recoverOperation(operation, request, registry, io) {
+  const { auto_continue: auto, ...verify } = request;
+  if (auto !== undefined && auto !== true && auto !== false) throw new Error('auto_continue must be a boolean');
+  if (auto === true && (verify.confirmation !== undefined || verify.automatic_retry !== undefined)) throw new Error('auto_continue verifies before it continues; pass no confirmation or automatic_retry with it');
+  const verified = await dispatch(operation, verify, registry, io);
+  if (auto !== true) return verified;
+  const pending = verified.status !== 'complete' && typeof verified.continuation === 'string' && !(verified.candidates?.length);
+  if (!pending || (operation === 'recover' && !AUTO_CONTINUE_RECOVER.includes(verify.provider))) return { ...verified, auto_continue: 'not-applicable' };
+  if (verify.fallback !== undefined) return { ...verified, auto_continue: 'needs-approval' };
+  if (retryConsumed(verify.receipt)) return { ...verified, auto_continue: 'exhausted' };
+  try {
+    const continued = await dispatch(AUTO_CONTINUE[operation], { provider: verify.provider, receipt: verify.receipt, confirmation: verified.continuation, automatic_retry: true }, registry, io);
+    return { ...continued, auto_continue: 'continued' };
+  } catch (error) {
+    return { ...verified, auto_continue: 'failed', message: `Automatic continuation failed: ${error.message}; verify again before any other step` };
+  }
+}
+
 async function dispatch(operation, request, registry, io) {
   const entry = registry.providers.find(item => item.id === request.provider);
   if (!entry?.capabilities.includes(operation)) return { status: 'unsupported', provider: request.provider, reason: unsupportedReason(entry) };
@@ -331,12 +381,12 @@ async function main(rawArgv) {
   let warnings = [];
   try {
     const { argv, inputFile } = extractInputFile(rawArgv);
-    const [operation, registryPath] = argv;
-    if (!OPERATIONS.includes(operation) || !registryPath || argv.length !== 2) {
-      throw new Error(`Usage: node to-backlog.js ${OPERATIONS.join('|')} <registry.json>; JSON or YAML request in --input-file <path> (stdin also accepted); JSON result on stdout`);
+    const [operation, registryArgument] = argv;
+    if (!OPERATIONS.includes(operation) || argv.length > 2) {
+      throw new Error(`Usage: node to-backlog.js ${OPERATIONS.join('|')} [<registry.json>]; JSON or YAML request in --input-file <path> (stdin also accepted); JSON result on stdout`);
     }
     const request = normalizeRequestText(readRequest(readInput(inputFile)));
-    const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+    const registry = JSON.parse(fs.readFileSync(registryArgument || defaultRegistry(), 'utf8'));
     const cwd = process.cwd();
     const io = { run: async (command, args, input) => await run(command, args, cwd, input), progress };
     let result;
@@ -363,6 +413,8 @@ async function main(rawArgv) {
       const addressed = detect(request.explicit?.repository, registry);
       const addressProvider = addressed.length === 1 ? addressed[0].provider : undefined;
       result = projectSettings.report(result, { warnings, notices: [...(settings.notices || []), ...projectSettings.notices(config, request.explicit, result, addressProvider)] });
+    } else if (AUTO_CONTINUE[operation]) {
+      result = await recoverOperation(operation, request, registry, withAutoApprove(io, cwd));
     } else {
       result = await dispatch(operation, resolveDocuments(request), registry, withAutoApprove(io, cwd));
     }
@@ -375,4 +427,4 @@ async function main(rawArgv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { run, address, detect, resolve, resolveDocuments, dispatch, originCandidates, validateAssignmentSetRequest, inspectAssignmentSet, withAutoApprove, main, USAGE };
+module.exports = { run, address, detect, resolve, resolveDocuments, dispatch, defaultRegistry, recoverOperation, originCandidates, validateAssignmentSetRequest, inspectAssignmentSet, withAutoApprove, main, USAGE };

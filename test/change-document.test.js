@@ -10,6 +10,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const toolPath = path.join(repoRoot, 'sai', 'tools', 'change-document.js');
 const doc = require(toolPath);
 const policy = fs.readFileSync(path.join(repoRoot, 'sai/policies/issue-format.md'), 'utf8');
+const changePolicy = fs.readFileSync(path.join(repoRoot, 'sai/policies/change-document-format.md'), 'utf8');
 const hygienePolicy = fs.readFileSync(path.join(repoRoot, 'sai/policies/block-hygiene-judgment.md'), 'utf8');
 
 const EXPLORE = 'claude 88a1341a-aab7-4efe-82d8-58de66098f65';
@@ -501,14 +502,15 @@ test('compose rejects an invalid origin, name, Explore origin, and Specs value a
   usage({ backlogOrigin: 'https://github.com/owner/repo/issues/12', changeName: 'greeting-banner', specs: 'Specs: none — documentation only' });
 });
 
-test('issue-format.md defines the change document format the tool enforces', () => {
+test('issue-format.md and change-document-format.md define the change document format the tool enforces', () => {
   const headings = [...policy.matchAll(/^### (.+) — (mandatory|optional)$/gm)].map((match) => match[1]);
   const expected = doc.SECTIONS.filter((section) => section.name !== 'Change').map((section) => section.name);
   assert.deepEqual(headings, expected);
-  for (const key of doc.CHANGE_KEYS) assert.ok(policy.includes(`\`${key}:\``), key);
-  assert.match(policy, /^## Change document/m);
-  assert.match(policy, /sai\/tools\/change-document\.js/);
-  assert.match(policy, /^### Change — required to dispatch$/m);
+  for (const key of doc.CHANGE_KEYS) assert.ok(changePolicy.includes(`\`${key}:\``), key);
+  assert.match(changePolicy, /^## Change document/m);
+  assert.match(changePolicy, /sai\/tools\/change-document\.js/);
+  assert.match(changePolicy, /^## Change — required to dispatch$/m);
+  assert.match(policy, /Fetch\? `@sai\/policies\/change-document-format\.md`/);
   for (const value of doc.MATURITY_VALUES) assert.ok(policy.includes(`- \`${value}\`:`), value);
   for (const name of doc.MANDATORY_SECTIONS) assert.ok(policy.includes(`### ${name} — mandatory`), name);
 });

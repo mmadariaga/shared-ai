@@ -52,11 +52,11 @@ test('E8: a document without the Specs line is valid and keeps today\'s behavior
   const verdict = checkDocument(withSpecs(null));
   assert.equal(verdict.ok, true, JSON.stringify(problems(verdict)));
   assert.equal(verdict.change.skip_specs, false);
-  assert.match(read('sai/policies/issue-format.md'), /A\s+document without the line keeps the rule that every phase requires at least one\s+non-empty spec file/);
+  assert.match(read('sai/policies/change-document-format.md'), /A\s+document without the line keeps the rule that every phase requires at least one\s+non-empty spec file/);
 });
 
 test('the format policy defines the field in the Change section', () => {
-  const policy = read('sai/policies/issue-format.md');
+  const policy = read('sai/policies/change-document-format.md');
   assert.match(policy, /`Specs:` — optional; `none — <reason>` declares that the change has no/);
   assert.match(policy, /files already under `specs\/` win over the line/);
 });
