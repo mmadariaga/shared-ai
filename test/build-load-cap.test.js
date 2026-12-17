@@ -17,12 +17,12 @@ const cards = [
   ['build/coordinator.md', null, { claude: 40254, opencode: 40254 }],
   ['implement/coordinator.md', null, { claude: 136802, opencode: 137293 }],
   ['review/coordinator.md', null, { claude: 67540, opencode: 68124 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 82343, opencode: 83525 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 78857, opencode: 80039 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33901, opencode: 34042 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 33137, opencode: 33278 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 35631, opencode: 35750 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 48687, opencode: 48828 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 44614, opencode: 44733 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 43941, opencode: 44082 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 40930, opencode: 41049 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 21021, opencode: 21162 }],
 ];
 
@@ -146,21 +146,27 @@ test('both callers have one conditional Implement dependency', () => {
 
 test('Direct Build rare branches and first-use policies remain conditional', () => {
   const core = fs.readFileSync(path.join(root, 'sai/commands/explore/direct-build-coordinator.md'), 'utf8');
+  const overlay = fs.readFileSync(path.join(root, 'sai/commands/explore/direct-build-explore.md'), 'utf8');
   const wrapper = fs.readFileSync(path.join(root, 'sai/commands/direct-build/coordinator.md'), 'utf8');
-  for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
-    const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/commands/explore/${file}`);
+  for (const [card, file] of [[overlay, 'direct-build-resume.md'], [core, 'direct-build-expert.md']]) {
+    const directives = fetch.parseDirectives(card).filter(item => item.subpath === `sai/commands/explore/${file}`);
     assert.equal(directives.length, 1);
     assert.equal(directives[0].conditional, true);
     assert.ok(fs.existsSync(path.join(root, 'sai/commands/explore', file)));
   }
-  for (const policy of ['backlog-implementation-start', 'issue-origin-preservation', 'backfill-draft-validation', 'obstacle-escalation', 'implementation-closing-report']) {
+  for (const policy of ['issue-origin-preservation', 'backfill-draft-validation', 'obstacle-escalation', 'implementation-closing-report']) {
     const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/policies/${policy}.md`);
     assert.ok(directives.length && directives.every(item => item.conditional), policy);
+  }
+  for (const policy of ['backlog-implementation-start', 'change-telemetry']) {
+    const directives = fetch.parseDirectives(overlay).filter(item => item.subpath === `sai/policies/${policy}.md`);
+    assert.ok(directives.length && directives.every(item => item.conditional), policy);
+    assert.ok(!fetch.parseDirectives(core).some(item => item.subpath === `sai/policies/${policy}.md`), `${policy} is explore-only`);
   }
   for (const policy of ['cache-warming', 'subagent-coordinator', 'issue-format']) {
     assert.ok(fetch.parseDirectives(wrapper).every(item => item.subpath !== `sai/policies/${policy}.md` || item.conditional), policy);
   }
-  assert.match(wrapper, /read only its § Change document \(Transport\)/);
+  assert.ok(!fetch.parseDirectives(wrapper).some(item => item.subpath === 'sai/commands/explore/direct-build-explore.md'), 'the explore overlay is not loaded by /sai-direct-build');
   // An unresolved conditional fetch is force majeure, with the fetch error shown.
   assert.match(core.slice(core.indexOf('## Obstacles')), /Force majeure also covers:[^\n]*a `Fetch\?` that does not resolve \(show the `fetch\.js` error\)/);
 });
@@ -200,8 +206,8 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 31241, `wrapper loads ${total} characters`);
-      for (const file of ['direct-build-resume.md', 'direct-build-expert.md']) {
+      assert.equal(total, 24080, `wrapper loads ${total} characters`);
+      for (const file of ['direct-build-resume.md', 'direct-build-expert.md', 'direct-build-explore.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }
     });

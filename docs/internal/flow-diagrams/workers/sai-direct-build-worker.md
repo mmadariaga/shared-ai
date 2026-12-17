@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 24.7k; with every on-demand file: 26.5k. |
+| Size | Always loaded: 23.6k; with every on-demand file: 25.4k. |
 | Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -18,13 +18,14 @@ never reviews its own work, never talks to the user.
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 9.6k; with every on-demand file: 9.6k.
+**Prompts:** Always loaded: 8.5k; with every on-demand file: 8.5k.
 
 ```mermaid
 flowchart TD
-    T["Creation message: --report-dir + task envelope<br/>explore/direct-build-worker.md (9.6k)"]
-    T --> M{"First line"}
-    M -->|"--direct-build"| VER{"--document-file + --document-hash<br/>verify?"}
+    T["Creation message: --report-dir + task envelope<br/>explore/direct-build-worker.md (8.5k)"]
+    T --> CL["Strip the chat-language lines;<br/>summary and question in that language"]
+    CL --> M{"First line"}
+    M -->|"--direct-build"| VER>"change-document.js verify-file<br/>--document-file + --document-hash"]
     VER -->|no| F["failed, no changes"]
     VER -->|yes| IMP["🔗 Implement from the document<br/>(section 2)"]
     M -->|"--direct-build --no-specs"| POC["POC: read/write only under --work-root<br/>(isolated worktree), nothing verified"]
@@ -34,7 +35,6 @@ flowchart TD
     W -->|finding list| FIX["Apply exactly the listed corrections<br/>(a failing-test finding: rerun until it passes)"] --> REP
     W -->|expert-change list| VRD["Answer accept / reject per change<br/>(edit nothing)"] --> REP
     W -->|decision-record order| DR["Write the listed ADR/DDR records + index"] --> REP
-    W -->|runtime-repair note| RR["One reversible correction + its check"] --> REP
     W -->|dispose| DISP["Disposed by the coordinator"]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class DR lazy
@@ -44,38 +44,35 @@ flowchart TD
 
 ## 2. Implementation scope
 
-**Prompts:** Always loaded: 9.6k; with every on-demand file: 9.6k.
+**Prompts:** Always loaded: 8.5k; with every on-demand file: 8.5k.
 
 ```mermaid
 flowchart LR
-    DOC["Change document<br/>read as explore/direct-build-worker.md (9.6k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
+    DOC["Change document<br/>read as explore/direct-build-worker.md (8.5k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
     DOC --> CTX["Context only:<br/>Out-of-scope implementation notes,<br/>Research leads, Additional notes,<br/>SAI_LEARNINGS.md"]
     DOC --> NO["Never:<br/>design.md / tasks.md,<br/>anticipatory code for later slices"]
 ```
 
 ## Report
 
-```yaml
-status: completed|failed|cancelled|needs_input
-summary: string
-changed_files: string[]        # union across all rounds of this instance
-resolved_change_name: string   # omitted before verification and on --no-specs
-question: string               # needs_input only
-options: {label, value}[]      # needs_input only
-```
+The report format is the `direct-build` role of
+`node sai/tools/worker-report-validator.js validate --help`: a terminal report
+with the `changed_files` union across all rounds of this instance, and
+`resolved_change_name` once the document verified (omitted before that and on
+`--no-specs`).
 
 On the full route the report is saved into the file the coordinator names under `--report-dir`
 (`sai/policies/subagent-worker.md`); the message ends with a closing line.
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 24.7k; with every on-demand file: 26.5k.
+Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 23.6k; with every on-demand file: 25.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 1 conditional, 1 skills, 0 unresolved, 26.5k chars
-sai/commands/explore/direct-build-worker.md  (9.6k)
+graph: 1 entries, 7 nodes, 1 conditional, 1 skills, 0 unresolved, 25.3k chars
+sai/commands/explore/direct-build-worker.md  (8.5k)
   sai/commands/implement/worker-common.md  (4.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -87,7 +84,7 @@ sai/commands/explore/direct-build-worker.md  (9.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-worker.md (9.6k)"]
+    N0["commands/explore/direct-build-worker.md (8.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (4.7k)<br/>shared worker rules"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]

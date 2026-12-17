@@ -50,3 +50,7 @@ the next restore completes it. Foreign entries stay set aside until then.
 - **Archive** follows the five steps above itself, between the CLI archive and
   the staging of its owned paths, through
   `sai/commands/archive/steps/direct-build-execute.md` § Execution.
+- **Direct Build squash** runs them through `sai/tools/direct-build-commit.js`:
+  `squash-open` sets the foreign entries aside before the soft reset, and
+  `squash-commit` restores them after the final commit
+  (`sai/commands/explore/direct-build-coordinator.md` § Final commit).

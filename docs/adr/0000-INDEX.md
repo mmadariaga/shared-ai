@@ -263,6 +263,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0286 — Plan tools own scoped Git and closure](./0286-plan-tools-own-scoped-git-and-close.md) — Refs 0283, Refs 0281
 - [0288 — Declared notes are part of every tool help](./0288-declared-notes-are-part-of-every-tool-help.md) — Refs 0273
 - [0289 — The invocation parser refuses the retired block flags](./0289-invocation-parser-refuses-the-retired-block-flags.md) — **Amends** 0282
+- [0319 — The Direct Build card is route-neutral; explore state lives in an explore overlay](./0319-the-direct-build-card-is-route-neutral.md) — Refs 0226, Refs 0280
+- [0320 — Direct Build commits run through `direct-build-commit.js`](./0320-direct-build-commits-run-through-a-commit-tool.md) — Refs 0258, Refs 0280
+- [0321 — `invocation.js direct-build` verifies the document reference](./0321-invocation-direct-build-verifies-the-reference.md) — Refs 0282, Refs 0289
 
 ### `/sai-backfill`
 

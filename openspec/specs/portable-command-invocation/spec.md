@@ -31,7 +31,7 @@ The shared `sai/policies/command-execution.md` instruction SHALL use the active 
 
 ### Requirement: Mutation surfaces load the shared command-execution policy
 
-Every affected command-execution mutation surface SHALL load `@sai/policies/command-execution.md` before applying its mutation procedure: `sai/commands/archive/coordinator.md` (which also covers its commit gate), `sai/commands/archive/steps/direct-build-execute.md`, and `sai/commands/explore/steps/pipeline-direct-build.md`. `sai/commands/commit/coordinator.md` loads no message-delivery procedure: `commit.js apply --report` reads the authorized message from the validated worker report. The existing managed `sai-policies` projection SHALL make the policy available to both Claude Code and opencode.
+Every affected command-execution mutation surface SHALL load `@sai/policies/command-execution.md` before applying its mutation procedure: `sai/commands/archive/coordinator.md` (which also covers its commit gate), `sai/commands/archive/steps/direct-build-execute.md`, and `sai/commands/explore/steps/pipeline-direct-build.md`. `sai/commands/commit/coordinator.md` loads no message-delivery procedure: `commit.js apply --report` reads the authorized message from the validated worker report. The Direct Build final commit uses no message-delivery procedure either: `direct-build-commit.js squash-commit --report` reads the message from the archive worker's accepted report. The existing managed `sai-policies` projection SHALL make the policy available to both Claude Code and opencode.
 
 #### Scenario: An affected mutation surface loads the policy
 
@@ -59,5 +59,5 @@ The shared command-execution instruction SHALL require the complete commit messa
 
 #### Scenario: Direct Build performs an authorized Git commit
 
-- **WHEN** an authorized Direct Build archive commit is required
-- **THEN** the complete message is passed on standard input to `git commit -F -` under the shared policy
+- **WHEN** an authorized Direct Build final commit is required
+- **THEN** the coordinator runs `direct-build-commit.js squash-commit --report <accepted message report>`, which passes the complete message on standard input to `git commit -F -`

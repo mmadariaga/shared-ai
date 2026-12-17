@@ -32,19 +32,14 @@ The execution continuation SHALL write only the validated `.openspec.yaml`, `pro
 - **WHEN** the coordinator forwards a valid execution order
 - **THEN** the worker SHALL write the verified transfer-file bytes byte-for-byte to the named destinations through `write` and report an ordered duplicate-free `changed_files` union
 
-### Requirement: Backfill correction feedback after execution
+### Requirement: No backfill continuation after the executed order
 
-The worker SHALL accept same-run correction feedback carrying the verbatim archive failure plus the named draft sections to recompose. The worker SHALL recompose only those named sections from the staged diff, the block grounding, and the CLI error, SHALL rewrite only those draft files, SHALL report every rewritten path in the invocation-scoped changed_files union, and SHALL carry no commit authorization. A defect that repeats without progress after correction SHALL end this worker's corrections: the worker returns `failed` with the verbatim failure.
+The backfill worker's last use SHALL be the completion of Step 6, and the coordinator SHALL dispose it then. An archive failure at Step 8 SHALL be handled under the Execute orders rule of `sai/commands/explore/direct-build-coordinator.md` (the No-effect check, a new archive order after a different correction, a consumed order never renewed), never by continuing the backfill worker with correction feedback.
 
-#### Scenario: Archive failure routes to same-worker correction
+#### Scenario: An archive failure does not reach the backfill worker
 
-- **WHEN** the same run continues this worker with the verbatim archive failure plus named draft sections to recompose
-- **THEN** the worker SHALL recompose only those named sections and rewrite only those draft files with no commit authorization
-
-#### Scenario: A defect repeats after correction
-
-- **WHEN** the same defect is reported without progress after a correction
-- **THEN** the worker SHALL return `failed` with the verbatim failure
+- **WHEN** the archive execute order fails at Step 8
+- **THEN** the coordinator runs the No-effect check and answers it under its Execute orders rule, and no correction continuation is sent to the backfill worker
 
 ### Requirement: Backfill execute orders are one-shot
 

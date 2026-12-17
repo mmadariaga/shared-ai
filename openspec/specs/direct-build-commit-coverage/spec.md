@@ -106,6 +106,8 @@ At Step 7 the Direct Build coordinator SHALL run `sai/tools/archive-plan.js` its
 
 Each Direct Build stage SHALL end with one local temporary commit made by the coordinator, once that stage's feedback rounds have closed. Stage one, the build and backfill stage, SHALL close with a temporary commit after its backfill execute order returns clean. Stage two, the expert stage, SHALL close with a temporary commit only when the expert changed at least one file. After archive, the coordinator SHALL squash the temporary commits and the archive result into one final commit. The archive worker SHALL NOT create any commit.
 
+The coordinator SHALL make these commits through `sai/tools/direct-build-commit.js`, which treats every path as a literal pathspec and runs the project's commit hooks. `stage-commit` SHALL stage and commit exactly the stage's owned paths, pathspec-scoped and deletion-aware, never with an unscoped `-A`, `.`, or `-f`, and SHALL refuse, with nothing staged, a path the run's dirty baseline names. `squash-open` SHALL refuse, changing nothing, when HEAD differs from the expected head (the last temporary commit, or `base_sha` when none was made); otherwise it SHALL derive the owned paths from `git diff --name-only <base> <expect-head>` and the archive plan file (its archive destination, `owned_staging_paths`, and `already_staged_deletions`), set every other staged entry aside under `foreign-index-preservation.md`, and soft-reset to the base. `squash-commit` SHALL commit the message of the archive worker's accepted message report and give the foreign entries back; a failed commit SHALL leave the index and the open squash as they are and name `squash_from`.
+
 #### Scenario: Build stage closes with a temporary commit
 
 - **WHEN** the backfill execute order of a Direct Build run returns a clean result
@@ -120,3 +122,13 @@ Each Direct Build stage SHALL end with one local temporary commit made by the co
 
 - **WHEN** the archive worker returns a clean result for a Direct Build run
 - **THEN** the coordinator squashes the temporary commits and the staged archive result into one final commit
+
+#### Scenario: A moved HEAD stops the squash
+
+- **WHEN** HEAD is not the last temporary commit when the final commit starts
+- **THEN** `squash-open` refuses with `head-moved`, nothing changes, and the run reports the stop
+
+#### Scenario: A dirty-baseline path refuses the temporary commit
+
+- **WHEN** a stage's owned paths include a path that was dirty before the run started
+- **THEN** `stage-commit` refuses with `dirty-baseline`, stages nothing, and the step's obstacle handles it
