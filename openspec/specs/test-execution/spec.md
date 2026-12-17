@@ -12,7 +12,7 @@ The SAI commands that run project tests (`/sai-3-implement`, and through it `/sa
 
 #### Scenario: A test-running command loads the policy
 
-- **WHEN** the implement coordinator, the Direct Build coordinator, or the merge coordinator starts a run
+- **WHEN** the implement coordinator or the Direct Build coordinator starts a run, or the merge coordinator reaches a verification of conflicted or corrected files
 - **THEN** it fetches `sai/policies/test-execution.md` and runs and classifies project tests only as that policy says
 
 #### Scenario: A command outside the policy runs no project tests

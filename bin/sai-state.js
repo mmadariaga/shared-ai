@@ -573,7 +573,7 @@ function persistMachineOutcome(id, record, machineId, nextState, eventId, wire, 
 }
 
 // Flags that never take a value, so a following `-` stays positional.
-const BOOLEAN_FLAGS = new Set(['progress', 'export']);
+const BOOLEAN_FLAGS = new Set(['progress', 'export', 'autostash']);
 
 // Document flags: `--document-file` is repeatable and each `--verdicts-file`
 // belongs to the document file named before it. They are collected in order in
@@ -1664,6 +1664,108 @@ function commandPlanClose({ name, harness, cwd, 'run-dir': runDir, outcome }) {
   }
 }
 
+// The installed copy and the source checkout both put the transfer API beside the document tool;
+// a merge verb run from an installed copy must name the harness that installed it.
+function mergeTools(verb, harness) {
+  const detectorPath = DETECTOR_CANDIDATES.find(candidate => fs.existsSync(candidate));
+  if (!detectorPath) throw new Error('sai-state could not load change-document.js; tried: ' + DETECTOR_CANDIDATES.join(', '));
+  const tempRoot = loadTempRoot();
+  if (detectorPath === DETECTOR_CANDIDATES[0] && tempRoot.harnessFromInstalledPath(__filename) !== harness) {
+    usageFailure(verb, `${verb} --harness must match this installed CLI`);
+    process.exitCode = 2;
+    return null;
+  }
+  return { tempRoot, transfer: require(path.join(path.dirname(detectorPath), 'subagent-reports.js')) };
+}
+
+// The merge-run@1 session of one key: its id, the projected run view, and the revision a write must match.
+function mergeSession(key) {
+  const machine = registry.get('merge-run@1');
+  const id = deriveUuidFromKey(key);
+  const { record } = readSessionRecord(id, { strict: true });
+  const machines = stateByMachineMap(record);
+  const entry = machines[machine.machineId];
+  if ((record?.stateByMachine !== undefined && record.stateByMachine !== machines) ||
+      (Object.hasOwn(machines, machine.machineId) && !['idle', 'running', 'escalated', 'completed', 'stopped'].includes(entry?.state?.stage))) {
+    throw new Error('The saved merge state is unreadable; its file was left in place');
+  }
+  return { id, record, run: machine.project(entry ? entry.state : machine.initialState).run, revision: revisionOf(record) };
+}
+
+function mergeEmit(session, event) {
+  const { payload, code } = runEmit(session.id, 'merge-run@1', () => ({ event }), null, session.revision);
+  if (code !== 0 || payload.rejected) throw Object.assign(new Error(payload.detail || payload.rejected || payload.error), { code: payload.error });
+  session.revision += 1;
+  return payload;
+}
+
+function commandMergeOpen(named) {
+  try {
+    const worktreeId = named['worktree-id'];
+    if (typeof worktreeId !== 'string' || !/^[0-9a-f]{16}$/.test(worktreeId)) {
+      usageFailure('merge-open', 'merge-open requires the --worktree-id of merge.js preflight (16 hex characters)');
+      process.exitCode = 2;
+      return;
+    }
+    const branch = typeof named.branch === 'string' && named.branch.trim() ? named.branch.trim() : null;
+    if (branch && /[\r\n\0]/.test(branch)) {
+      usageFailure('merge-open', 'merge-open --branch must be one line');
+      process.exitCode = 2;
+      return;
+    }
+    const tools = mergeTools('merge-open', named.harness);
+    if (!tools) return;
+    const opened = require('../sai-state/merge-open.js').openMerge({
+      branch, worktreeId, harness: named.harness, cwd: named.cwd, simulation: typeof named.simulation === 'string' ? named.simulation : null,
+      autostash: named.autostash === true, tempRoot: tools.tempRoot,
+      sessionOf: name => mergeSession(`merge-${worktreeId}-${name}`),
+      emit: mergeEmit,
+    });
+    writeResponse({ ok: true, ...opened });
+    process.exitCode = 0;
+  } catch (error) {
+    writeResponse({ ok: false, error: error.code === 'STORE_CONFLICT' ? error.code : 'MERGE_OPEN_FAILED', detail: error.message });
+    process.exitCode = 1;
+  }
+}
+
+function commandMergeClose(named) {
+  try {
+    if (!isSessionId(named.id)) {
+      usageFailure('merge-close', `merge-close: ${new SessionIdError(named.id).message}`);
+      process.exitCode = 2;
+      return;
+    }
+    const tools = mergeTools('merge-close', named.harness);
+    if (!tools) return;
+    const machine = registry.get('merge-run@1');
+    const loaded = readSessionRecord(named.id, { strict: true });
+    if (!loaded.record) throw new Error('No merge session exists under this id: use the run-state.md fallback');
+    const machines = stateByMachineMap(loaded.record);
+    const entry = machines[machine.machineId];
+    if (!entry) throw new Error('The session holds no merge-run@1 state');
+    const session = { id: named.id, revision: revisionOf(loaded.record) };
+    const closed = require('../sai-state/merge-close.js').closeMerge({
+      outcome: named.outcome, harness: named.harness, run: machine.project(entry.state).run,
+      tempRoot: tools.tempRoot, transfer: tools.transfer,
+      emit: event => mergeEmit(session, event),
+      closeSession() {
+        return withSessionClaim(named.id, () => {
+          if (peekRevision(named.id) !== session.revision) throw new StoreConflictError('The session changed during merge closing');
+          fs.unlinkSync(sessionFile(named.id));
+          sessions.delete(named.id);
+          return true;
+        });
+      },
+    });
+    writeResponse({ ok: true, id: named.id, ...closed });
+    process.exitCode = 0;
+  } catch (error) {
+    writeResponse({ ok: false, error: error.code === 'STORE_CONFLICT' ? error.code : 'MERGE_CLOSE_FAILED', detail: error.message });
+    process.exitCode = 1;
+  }
+}
+
 function commandReset(id, machineIdArg) {
   if (!id || !machineIdArg) {
     usageFailure('reset', 'reset requires <id> <machineId>');
@@ -1854,6 +1956,38 @@ const USAGE = {
       required: ['--name', '--harness', '--cwd', '--run-dir', '--outcome'],
       positionals: { max: 0 },
     },
+    'merge-open': {
+      usage: [`${SS} merge-open [--note <text>] --worktree-id <id> --harness <claude|opencode> --cwd <project-root> [--branch <branch>] [--simulation <file>] [--autostash]`],
+      notes: ['Opens the /sai-merge run of the session keyed merge-{worktree_id}-{branch} (worktree_id from merge.js preflight), once per invocation.',
+        'With a merge or rebase in progress it creates nothing: it finds the branches pointing at the integrated commit (MERGE_HEAD, or the rebase onto) and answers',
+        '  resumed {id, branch, store: present, run, run_dir, run_dir_status: present|gone} for a running or escalated run of --branch, owned {owner_branch, id} for another branch\'s run,',
+        '  resumed {store: lost, run_dir} when no session holds it but the newest merge-* run directory of the temp root holds a provenance.json of --branch in this worktree',
+        '  whose source_sha is the integrated commit, and no closed.txt (a run that merge-close or a stale close ended is never resumed), or foreign {branches}.',
+        'Otherwise --branch is required. A running or escalated run is closed stopped (verdict stale-closed {id, run_dir, residue}; its run directory gets closed.txt, the simulation directory is removed).',
+        'Any other stage opens fresh {id, run_dir, baseline, stash_base, simulation}: a temp-root run directory (prefix merge-), start, record simulation when given,',
+        '  stash-base.txt (refs/stash or none) with --autostash, and baseline-dirty.txt (git status --porcelain), the dirty git state.',
+        'It owns the simulation directory: an opening failure removes it and the run directory, closes a started run stopped, and exits 1 with {ok: false, error, detail}.', NOTE_FLAG],
+      examples: [`${SS} merge-open --note "open the merge run" --worktree-id 0123456789abcdef --harness claude --cwd . --branch feature --simulation /tmp/claude-1000/sai/merge-simulation-abc123/simulation.json --autostash`,
+        `${SS} merge-open --worktree-id 0123456789abcdef --harness opencode --cwd .`],
+      flags: { '--note': { once: true }, '--worktree-id': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] }, '--cwd': { once: true },
+        '--branch': { once: true }, '--simulation': { once: true }, '--autostash': false },
+      required: ['--worktree-id', '--harness', '--cwd'],
+      positionals: { max: 0 },
+    },
+    'merge-close': {
+      usage: [`${SS} merge-close [--note <text>] --id <session-id> --outcome <completed|stopped|escalated> --harness <claude|opencode> --cwd <project-root>`],
+      notes: ['Closes the run merge-open opened: emits close with the outcome, then closes the session.',
+        'completed removes the run directory, the directory of each recorded simulation, and each recorded report directory with its .retired copy;',
+        '  stopped and escalated keep them and write the outcome to <run-dir>/closed.txt, so merge-open never resumes the run.',
+        'It removes no other directory of the SAI temp root. Success: {ok, id, outcome, cleanup: {removed, retained, residue}, session_closed}; a failed removal is residue, never a failure.',
+        'A missing or unreadable session, or a refused close, exits 1 with {ok: false, error, detail} and removes nothing.', NOTE_FLAG],
+      examples: [`${SS} merge-close --note "close the merge run" --id ${EXAMPLE_SESSION_ID} --outcome completed --harness claude --cwd .`,
+        `${SS} merge-close --id ${EXAMPLE_SESSION_ID} --outcome escalated --harness opencode --cwd .`],
+      flags: { '--note': { once: true }, '--id': { once: true }, '--outcome': { once: true, values: ['completed', 'stopped', 'escalated'] },
+        '--harness': { once: true, values: ['claude', 'opencode'] }, '--cwd': { once: true } },
+      required: ['--id', '--outcome', '--harness', '--cwd'],
+      positionals: { max: 0 },
+    },
     spawn: {
       usage: [`${SS} spawn [--note <text>] --key <stable-key> [--reset <machineId> ...]`],
       notes: ['Opens (or finds) the store session of the stable key and returns {received_at, id}; the same key always yields the same id.',
@@ -2005,7 +2139,7 @@ function main(argv) {
     return;
   }
   const implementCommands = ['implement-inspect', 'implement-discard', 'build-open'];
-  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open', 'plan-close', ...implementCommands].includes(parsed.command)) {
+  if (['spawn', 'emit', 'reset', 'close', 'block', 'plan-open', 'plan-close', 'merge-open', 'merge-close', ...implementCommands].includes(parsed.command)) {
     const clock = loadReceivedAt();
     if (!clock || typeof clock.generateReceivedAt !== 'function') {
       process.stderr.write('sai-state could not load the received_at clock; tried: ' + RECEIVED_AT_CANDIDATES.join(', ') + '\n');
@@ -2041,6 +2175,14 @@ function main(argv) {
   }
   if (parsed.command === 'plan-close') {
     commandPlanClose(parsed.named);
+    return;
+  }
+  if (parsed.command === 'merge-open') {
+    commandMergeOpen(parsed.named);
+    return;
+  }
+  if (parsed.command === 'merge-close') {
+    commandMergeClose(parsed.named);
     return;
   }
   if (parsed.command === 'emit' && parsed.eventFlags.length > 0) {

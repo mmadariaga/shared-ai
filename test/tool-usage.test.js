@@ -45,7 +45,7 @@ const TOOLS = [
   { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
   { name: 'lint', file: 'sai/tools/lint.js', kind: 'text', subcommands: ['commit-rules', 'pr-title-rules', 'glossary-format', 'change-document', 'artifact-review', 'audit-report', 'sai-learnings-format', 'worker-emission-ownership', 'fetch-directives'] },
-  { name: 'merge', file: 'sai/tools/merge.js', kind: 'json', keep: { outcome: 'failure' }, subcommands: ['preflight', 'provenance', 'simulate', 'conflicts', 'correction', 'bundle', 'write', 'valid', 'resolution', 'verify', 'collision', 'duplicates', 'status'] },
+  { name: 'merge', file: 'sai/tools/merge.js', kind: 'json', keep: { outcome: 'failure' }, subcommands: ['preflight', 'provenance', 'simulate', 'conflicts', 'shortcut', 'correction', 'bundle', 'write', 'valid', 'resolution', 'verify', 'collision', 'renumber', 'duplicates', 'status'] },
   { name: 'worktree', file: 'sai/tools/worktree.js', kind: 'text', subcommands: ['inventory', 'create', 'index', 'remove', 'delete-branch', 'destroy'] },
   { name: 'review-delta', file: 'sai/tools/review-delta.js', kind: 'text', subcommands: ['snapshot', 'delta', 'restore'] },
   { name: 'slice-path-scope', file: 'sai/tools/slice-path-scope.js', kind: 'text', subcommands: ['snapshot', 'verify'] },
@@ -55,7 +55,7 @@ const TOOLS = [
   { name: 'claude-dispatch', file: 'sai/tools/claude-dispatch.js', kind: 'text', subcommands: ['route', 'start', 'continue', 'stop'] },
   { name: 'new-change-branch', file: 'sai/tools/new-change-branch.js', kind: 'json', keep: { status: 'failed' }, subcommands: ['inspect', 'name', 'base', 'classify', 'create'] },
   { name: 'retrospective', file: 'sai/tools/retrospective.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['index', 'cost', 'excerpt'] },
-  { name: 'sai-state', file: 'bin/sai-state.js', kind: 'text', subcommands: ['spawn', 'emit', 'block', 'reset', 'close', 'plan-open', 'plan-close', 'implement-inspect', 'implement-discard', 'build-open'] },
+  { name: 'sai-state', file: 'bin/sai-state.js', kind: 'text', subcommands: ['spawn', 'emit', 'block', 'reset', 'close', 'plan-open', 'plan-close', 'merge-open', 'merge-close', 'implement-inspect', 'implement-discard', 'build-open'] },
 ];
 
 // A tool that `node --test` would discover as a test file does nothing when it runs inside the test context.
@@ -640,13 +640,21 @@ const PRODUCTION_CHECK = {
     }
     if (subcommand === 'collision') merge.provenanceForCollision(input);
     if (subcommand === 'duplicates') merge.provenanceForDuplicates(input);
+    if (subcommand === 'renumber') assert.throws(() => merge.renumber(ROOT, input, ''), /collision record is stale/, 'a well-formed plan reaches the validity check');
+    if (subcommand === 'shortcut') {
+      const snapshot = { data: { files: input.map(item => ({ path: item.path })) } };
+      assert.throws(() => merge.shortcut(ROOT, snapshot, input, '/nonexistent/out.md'), /complete conflict snapshot required/, 'the routes pass the input checks');
+    }
     if (subcommand === 'write') {
-      const snapshot = { data: { correction: true, files: [{
-        path: 'src/banner.js',
-        before: before.toString('base64'),
-        regions: [{ start: 0, end: before.length, conflict_id: 'code:src/banner.js#1' }],
-      }] } };
-      assert.deepEqual(merge.planRegionWrites(ROOT, snapshot, input, {}).errors, []);
+      // The resolution form: the conflict snapshot holds both files, and the payload records completely.
+      const conflict = Buffer.from('<<<<<<< ours\nconst banner = false;\n=======\nconst banner = true;\n>>>>>>> theirs\n');
+      const snapshot = { data: { files: [
+        { path: 'src/banner.js', category: 'code', before: conflict.toString('base64'), regions: merge.regions(conflict).map(region => ({ ...region, conflict_id: 'code:src/banner.js#1' })) },
+        { path: 'src/version.js', category: 'code', before: null, regions: [] },
+      ] } };
+      const { errors, texts } = merge.planRegionWrites(ROOT, snapshot, input.regions, {});
+      assert.deepEqual(errors, []);
+      assert.deepEqual(merge.resolutionPayload(snapshot, input.regions, texts, input.whole_side, input.decisions).errors, []);
     } else if (subcommand === 'valid') {
       const current = {
         repository: '/path/to/project',

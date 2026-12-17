@@ -135,3 +135,42 @@ test('dependency validity invalidates changed paths, not unrelated settled metad
   fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node --test' } }));
   assert.deepEqual(merge.valid(cwd, receipt).changed_dependencies, ['path:package.json']);
 });
+
+test('preflight --arguments parses the invocation: refusals, --squash precedence, origin refs, open questions, autostash, and staged paths', t => {
+  const { cwd } = fixture(t);
+  const args = value => merge.preflight(cwd, value).data.arguments;
+  const usage = 'Usage: /sai-merge [<branch>] [--rebase|--squash]';
+  assert.deepEqual(args('a b'), { verdict: 'refused', message: `Cannot start /sai-merge: more than one branch (a, b). ${usage}` });
+  assert.deepEqual(args('feature --ff'), { verdict: 'refused', message: `Cannot start /sai-merge: unknown option --ff. ${usage}` });
+  const plain = args('');
+  assert.equal(plain.verdict, 'ok');
+  assert.equal(plain.branch, null);
+  assert.equal(plain.source_ref, null);
+  assert.equal(plain.method, null);
+  assert.deepEqual(plain.open_questions.map(item => item.id), ['branch', 'method']);
+  assert.deepEqual(plain.open_questions[0].candidates.map(item => [item.name, item.ref]), [['feature', 'refs/heads/feature']]);
+  assert.deepEqual(plain.open_questions[1].options, ['merge', 'rebase', 'squash']);
+  assert.deepEqual(plain.staged, []);
+  const both = args('--rebase feature --squash');
+  assert.equal(both.method, 'squash', '--squash wins over --rebase');
+  assert.equal(both.source_ref, 'refs/heads/feature');
+  assert.deepEqual(both.open_questions, []);
+  assert.equal(args('origin/release --rebase').source_ref, 'refs/remotes/origin/release');
+
+  // A tracked unstaged change opens the autostash question; an untracked file does not; rebase.autoStash closes it.
+  fs.writeFileSync(path.join(cwd, 'new.txt'), 'untracked\n');
+  assert.deepEqual(args('feature').open_questions.map(item => item.id), ['method']);
+  fs.writeFileSync(path.join(cwd, 'unrelated.txt'), 'edited\n');
+  assert.deepEqual(args('feature').open_questions.map(item => item.id), ['method', 'autostash']);
+  git(cwd, ['config', 'rebase.autoStash', 'true']);
+  assert.deepEqual(args('feature').open_questions.map(item => item.id), ['method']);
+  git(cwd, ['config', '--unset', 'rebase.autoStash']);
+  git(cwd, ['add', 'unrelated.txt']);
+  assert.deepEqual(args('feature --rebase').staged, ['unrelated.txt']);
+
+  // The CLI takes an invocation that starts with an option, and the default is the empty invocation.
+  const cliArgs = cli(cwd, ['preflight', '--arguments', '--squash feature']);
+  assert.equal(cliArgs.status, 0, cliArgs.stdout);
+  assert.equal(cliArgs.payload.data.arguments.method, 'squash');
+  assert.deepEqual(cli(cwd, ['preflight']).payload.data.arguments.open_questions.map(item => item.id), ['branch', 'method'], 'a staged change opens no autostash question');
+});

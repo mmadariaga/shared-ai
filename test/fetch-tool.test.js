@@ -558,14 +558,13 @@ const REQUIRED_DIRECTIVES = {
   'sai/commands/commit/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/archive/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/implement/coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
-  'sai/commands/merge/coordinator.md': ['sai/policies/test-execution.md', 'sai/policies/obstacle-escalation.md'],
+  'sai/commands/merge/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/review/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/audit/coordinator.md': ['sai/policies/stage-machine-steps.md'],
   'sai/commands/deep-review/coordinator.md': ['sai/policies/subagent-coordinator.md'],
   'sai/commands/plan/cycle.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md'],
-  'sai/commands/merge/steps/resolve.md': ['sai/commands/merge/steps/strategy.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md'],
   'sai/policies/expert.md': ['sai/orchestration/workers/bindings/expert-worker.md'],
   'sai/commands/design/steps/tasks.md': ['sai/policies/tool-resolution.md', 'sai/policies/tool-resolution.md'],
@@ -593,8 +592,7 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/implement/coordinator.md': ['sai/orchestration/workers/bindings/red-worker.md', 'sai/policies/inherent-risk.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/decision-record-creation.md', 'sai/policies/tool-results.md'],
   'sai/commands/implement/steps/green-step.md': ['sai/policies/sai-learnings-format.md'],
   'sai/commands/implement/steps/red-step.md': ['sai/policies/sai-learnings-format.md'],
-  'sai/commands/merge/coordinator.md': ['sai/orchestration/workers/bindings/merge-worker.md', 'sai/policies/tool-results.md'],
-  'sai/commands/merge/mechanics.md': ['sai/policies/tool-results.md'],
+  'sai/commands/merge/coordinator.md': ['sai/orchestration/workers/bindings/merge-worker.md', 'sai/policies/tool-results.md', 'sai/policies/incremental-review.md', 'sai/policies/test-execution.md'],
   'sai/commands/merge/steps/resolve.md': ['sai/policies/code-quality-priority-stack.md'],
   'sai/commands/merge/steps/test-correction.md': ['sai/policies/code-quality-priority-stack.md'],
   'sai/commands/plan/coordinator.md': ['sai/policies/expert.md', 'sai/commands/spec/coordinator.md', 'sai/commands/plan/publication.md', 'sai/commands/plan/stage.md'],
@@ -621,8 +619,8 @@ const CONDITIONAL_DIRECTIVES = {
 test('the required directives stay unmarked and the conditional ones keep the marker', () => {
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
-  assert.equal(required, 21, 'the required classification pins 21 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 84, 'the conditional classification pins 84 directives');
+  assert.equal(required, 19, 'the required classification pins 19 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 85, 'the conditional classification pins 85 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

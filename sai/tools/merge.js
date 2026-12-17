@@ -10,6 +10,7 @@ const { spawnSync } = require('node:child_process');
 const { performance } = require('node:perf_hooks');
 const { validateText, parsePayloadText } = require('./worker-report-validator');
 const { makeTempDir, removeInside, harnessFromInstalledPath } = require('./temp-root');
+const { dirtyBaselinePaths } = require('./test-select');
 
 const RECORD = /^docs\/(adr|ddr)\/(\d{4})([a-z]*)-(.+)\.md$/;
 const MARKER = /^(<{7,}|={7,}|>{7,}|\|{7,})(?: .*)?\r?$/m;
@@ -161,7 +162,34 @@ function worktreeId(cwd) {
   return hash(process.platform === 'win32' ? normalized.toLowerCase() : normalized).slice(0, 16);
 }
 
-function preflight(cwd) {
+const USAGE_LINE = 'Usage: /sai-merge [<branch>] [--rebase|--squash]';
+const METHOD_OPTIONS = ['merge', 'rebase', 'squash'];
+
+// The invocation string `[<branch>] [--rebase|--squash]`: the parse verdict, the
+// branch and its full ref, the method a flag gives (`--squash` wins over
+// `--rebase`), and the start questions the arguments leave open, in order.
+function startArguments(cwd, value, dirty, candidates) {
+  const tokens = String(value ?? '').trim().split(/\s+/).filter(Boolean);
+  const branches = tokens.filter(token => !token.startsWith('-'));
+  const unknown = tokens.filter(token => token.startsWith('-') && !['--rebase', '--squash'].includes(token));
+  const refuse = cause => ({ verdict: 'refused', message: `Cannot start /sai-merge: ${cause}. ${USAGE_LINE}` });
+  if (unknown.length) return refuse(`unknown option ${unknown[0]}`);
+  if (branches.length > 1) return refuse(`more than one branch (${branches.join(', ')})`);
+  const branch = branches[0] ?? null;
+  const method = tokens.includes('--squash') ? 'squash' : tokens.includes('--rebase') ? 'rebase' : null;
+  const tracked = dirty.filter(entry => entry.status !== '??' && entry.status !== '!!');
+  const autoStash = (git(cwd, ['config', '--bool', 'rebase.autoStash'], true) ?? '').trim() === 'true';
+  const openQuestions = [];
+  if (!branch) openQuestions.push({ id: 'branch', candidates });
+  if (!method) openQuestions.push({ id: 'method', options: METHOD_OPTIONS });
+  if (!autoStash && tracked.some(entry => entry.status[1] !== ' ')) openQuestions.push({ id: 'autostash' });
+  return { verdict: 'ok', branch,
+    source_ref: branch === null ? null : branch.startsWith('origin/') ? `refs/remotes/${branch}` : `refs/heads/${branch}`,
+    method, open_questions: openQuestions,
+    staged: tracked.filter(entry => ![' ', '?', '!'].includes(entry.status[0])).map(entry => entry.path) };
+}
+
+function preflight(cwd, argumentsValue = '') {
   return fact(cwd, 'preflight', ['head', 'index', 'refs', 'operations', 'tree'], () => {
     const entries = split0(git(cwd, ['status', '--porcelain=v1', '-z']));
     const dirty = [];
@@ -171,7 +199,8 @@ function preflight(cwd) {
         ...(entry.slice(0, 2).match(/[RC]/) ? { original_path: entries[++i] } : {}) });
     }
     const candidates = candidateBranches(cwd);
-    return { worktree_id: worktreeId(cwd), current_branch: git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(), dirty, candidates, ...inProgress(cwd) };
+    return { worktree_id: worktreeId(cwd), current_branch: git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(), dirty, candidates, ...inProgress(cwd),
+      arguments: startArguments(cwd, argumentsValue, dirty, candidates) };
   });
 }
 
@@ -611,6 +640,15 @@ function correctionFile(item, readBefore) {
   return { path: item.path, category: item.category, type: 'file', before: before.toString('base64'), regions: item.regions, stages: [] };
 }
 
+// The `corrections` field of an accepted final-correction or test-correction report.
+function correctionsFromSource(source) {
+  const verdict = validateText(source, 'terminal', { command: 'merge' });
+  if (!verdict.ok) throw new Error(verdict.errors.join('; '));
+  const report = parsePayloadText(source).payload;
+  if (report.status !== 'completed' || !Array.isArray(report.corrections)) throw new Error('correction requires a completed report with corrections');
+  return report.corrections;
+}
+
 function correction(cwd, authorized) {
   const names = correctionPaths(authorized);
   return fact(cwd, 'conflicts', ['head', 'index', 'operations', 'tree', ...names.map(name => `path:${name}`)], () => {
@@ -831,15 +869,87 @@ function planRegionWrites(cwd, snapshot, input, ledger) {
   return { errors, texts, touched };
 }
 
+const DECISIONS = ['ours', 'theirs', 'synthesis'];
+
+// The write input: region entries (one or an array), or the resolution form
+// `{regions, whole_side, decisions}` that also names the whole-side files and
+// the semantic decisions, so the tool can record the complete resolution payload.
+function writeInput(input) {
+  if (input && typeof input === 'object' && !Array.isArray(input) && !Object.hasOwn(input, 'conflict_id')) {
+    const keys = Object.keys(input);
+    if (keys.some(key => !['regions', 'whole_side', 'decisions'].includes(key))) throw new Error('resolution input takes only regions, whole_side, and decisions');
+    for (const key of keys) if (!Array.isArray(input[key])) throw new Error(`${key} must be an array`);
+    return { regions: input.regions || [], wholeSide: input.whole_side || [], decisions: input.decisions || [], resolutionForm: true };
+  }
+  const regions = Array.isArray(input) ? input : [input];
+  if (!regions.length) throw new Error('at least one {conflict_id, text|segments} required');
+  return { regions, wholeSide: [], decisions: [], resolutionForm: false };
+}
+
+// The complete resolution payload of one write: every authored file the ledger
+// holds (each region as sent now, or as the text an earlier call placed), every
+// whole-side file, and the semantic decisions. `merge.js resolution` checks it.
+function resolutionPayload(snapshot, sent, texts, wholeSide, decisions) {
+  const errors = [];
+  const files = [];
+  const byId = new Map(sent.map(item => [item.conflict_id, item]));
+  const authored = snapshot.data.files.filter(file => file.regions.some(region => Object.hasOwn(texts, region.conflict_id)));
+  for (const file of authored) {
+    const pending = file.regions.filter(region => !Object.hasOwn(texts, region.conflict_id)).map(region => region.conflict_id);
+    if (pending.length) errors.push(`unresolved regions in a recorded resolution: ${pending.join(', ')}`);
+    files.push({ path: file.path, category: file.category, source: 'authored',
+      regions: file.regions.map(region => byId.get(region.conflict_id) ?? { conflict_id: region.conflict_id, text: texts[region.conflict_id] }) });
+  }
+  const seen = new Set();
+  for (const item of wholeSide) {
+    const file = snapshot.data.files.find(entry => entry.path === item?.path);
+    if (!file || !['git-ours', 'git-theirs'].includes(item.source) || Object.keys(item).length !== 2) errors.push(`invalid whole-side file: ${item?.path}`);
+    else if (seen.has(file.path) || files.some(entry => entry.path === file.path)) errors.push(`file resolved twice: ${file.path}`);
+    else { seen.add(file.path); files.push({ path: file.path, category: file.category, source: item.source, regions: [] }); }
+  }
+  const ids = new Set();
+  for (const item of decisions) {
+    const owner = files.find(file => file.source === 'authored'
+      ? file.regions.some(region => region.conflict_id === item?.conflict_id) : `${file.category}:${file.path}#1` === item?.conflict_id);
+    if (!owner || !DECISIONS.includes(item.decision) || ids.has(item.conflict_id) || Object.keys(item).length !== 2) errors.push(`invalid decision: ${item?.conflict_id}`);
+    else ids.add(item.conflict_id);
+  }
+  for (const file of files) file.decisions = decisions.filter(item => item?.conflict_id?.startsWith(`${file.category}:${file.path}#`));
+  return { errors, payload: { selected_contextual_decisions: decisions, files } };
+}
+
+// A new record file outside the repository: the run directory holds every record.
+function outsideRepository(cwd, filename) {
+  filename = path.resolve(filename);
+  const root = fs.realpathSync.native(git(cwd, ['rev-parse', '--show-toplevel']).trim());
+  const relative = path.relative(root, fs.realpathSync.native(path.dirname(filename)));
+  if (relative === '' || relative !== '..' && !relative.startsWith('..' + path.sep)) throw new Error('snapshot must be outside repository');
+  return filename;
+}
+
+function writeRecord(cwd, filename, value) {
+  const target = outsideRepository(cwd, filename);
+  fs.writeFileSync(target, JSON.stringify(value), { flag: 'wx', mode: 0o600 });
+  return { path: target, sha256: hash(fs.readFileSync(target)) };
+}
+
 // Tool-owned resolution write. All-or-nothing: a rejection writes nothing. The
 // ledger beside the snapshot record holds every text placed so far, so each
-// call rebuilds the file from the protected pre-write content.
-function write(cwd, snapshot, recordFile, input) {
-  if (Array.isArray(input) && !input.length) throw new Error('at least one {conflict_id, text|segments} required');
+// call rebuilds the file from the protected pre-write content. With a
+// resolution file, the complete resolution payload is recorded there too.
+function write(cwd, snapshot, recordFile, input, resolutionFile = null) {
+  const { regions, wholeSide, decisions, resolutionForm } = writeInput(input);
+  if (resolutionForm && !resolutionFile) throw new Error('whole_side and decisions require --resolution');
+  if (resolutionFile && snapshot.data?.correction) throw new Error('--resolution applies to a conflicts snapshot, not a correction snapshot');
+  if (resolutionFile) {
+    if (fs.existsSync(path.resolve(resolutionFile))) throw new Error(`resolution record exists: ${resolutionFile}`);
+    outsideRepository(cwd, resolutionFile);
+  }
   const stale = snapshotStale(cwd, snapshot);
   const ledgerFile = `${recordFile}.writes.json`;
   const ledger = fs.existsSync(ledgerFile) ? JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) : {};
-  const { errors, texts, touched } = planRegionWrites(cwd, snapshot, input, ledger);
+  const { errors, texts, touched } = regions.length ? planRegionWrites(cwd, snapshot, regions, ledger) : { errors: [], texts: { ...ledger }, touched: new Map() };
+  if (!regions.length && !wholeSide.length) errors.push('at least one region or whole-side file required');
   if (stale) errors.unshift('conflict snapshot HEAD/index/operation is stale');
   const outputs = [];
   for (const [name, ids] of touched) {
@@ -848,12 +958,15 @@ function write(cwd, snapshot, recordFile, input) {
     if (current.type !== 'file' || current.hash !== hash(spliced(file, ledger))) errors.push(`file changed outside the tool: ${name}`);
     else outputs.push({ file, ids, bytes: spliced(file, texts) });
   }
+  const recorded = resolutionFile ? resolutionPayload(snapshot, regions, texts, wholeSide, decisions) : null;
+  if (recorded) errors.push(...recorded.errors);
   if (errors.length) return { version: 1, action: 'write', outcome: 'failure', errors, written: [] };
   for (const output of outputs) fs.writeFileSync(localPath(cwd, output.file.path), output.bytes);
   fs.writeFileSync(ledgerFile, JSON.stringify(texts), { mode: 0o600 });
   return { version: 1, action: 'write', outcome: 'success', errors: [], written: outputs.map(({ file, ids, bytes }) => ({ path: file.path,
     conflict_ids: ids, ...textProfile(Buffer.from(file.before, 'base64')), hash: hash(bytes),
-    pending: file.regions.map(region => region.conflict_id).filter(id => !Object.hasOwn(texts, id)) })) };
+    pending: file.regions.map(region => region.conflict_id).filter(id => !Object.hasOwn(texts, id)) })),
+    ...(recorded ? { resolution: writeRecord(cwd, resolutionFile, recorded.payload) } : {}) };
 }
 
 // Where two byte strings first differ, as the offset and the code point each holds there.
@@ -872,39 +985,27 @@ function firstDifference(expected, actual) {
   return `; first difference at byte ${at}: expected ${point(expected)}, found ${point(actual)}`;
 }
 
-function resolutionFromSource(source) {
+// The accepted worker report names the resolution record `merge.js write --resolution`
+// produced; the record's hash must match. Its `decisions` are the default confirmation.
+function resolutionFromSource(source, sourcePath = null) {
   const verdict = validateText(source, 'terminal', { command: 'merge' });
   if (!verdict.ok) throw new Error(verdict.errors.join('; '));
   const outer = parsePayloadText(source).payload;
   if (outer.status !== 'completed') throw new Error('resolution requires original completed worker result');
-  const marker = '## Complete resolution payload';
-  const start = outer.summary.indexOf(marker);
-  if (start < 0 || outer.summary.indexOf(marker, start + marker.length) >= 0) throw new Error('one resolution payload heading required');
-  let text = outer.summary.slice(start + marker.length).trimStart();
-  if (text.startsWith('```json')) text = text.slice(7).trimStart();
-  else if (text.startsWith('```')) text = text.slice(3).trimStart();
-  if (text[0] !== '{') throw new Error('resolution JSON object required');
-  // Find the object's end without transforming the source or discarding envelope fields.
-  let depth = 0; let quoted = false; let escaped = false; let end = -1;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (escaped) escaped = false;
-      else if (c === '\\') escaped = true;
-      else if (c === '"') quoted = false;
-    } else if (c === '"') quoted = true;
-    else if (c === '{') depth++;
-    else if (c === '}' && --depth === 0) { end = i + 1; break; }
-  }
-  if (end < 0) throw new Error('unterminated resolution object');
-  const tail = text.slice(end).trimStart().replace(/^```\s*/, '');
-  if (tail.trim() && !tail.startsWith('## ')) throw new Error('extra resolution content');
-  return { outer, payload: JSON.parse(text.slice(0, end)), source_hash: hash(source) };
+  if (!outer.resolution) throw new Error('the report names no resolution record (resolution field)');
+  const recordPath = path.resolve(sourcePath ? path.dirname(sourcePath) : process.cwd(), outer.resolution.path);
+  let bytes;
+  try { bytes = fs.readFileSync(recordPath); } catch { throw new Error(`resolution record missing: ${outer.resolution.path}`); }
+  if (hash(bytes) !== outer.resolution.sha256) throw new Error(`resolution record changed: ${outer.resolution.path}`);
+  return { changed_files: outer.changed_files, decisions: Array.isArray(outer.decisions) ? outer.decisions : [],
+    payload: JSON.parse(bytes.toString('utf8')), source_hash: hash(source) };
 }
 
 // `partial` checks only the files the resolution names: a mixed stop resolves its shortcut files first.
-function checkResolution(cwd, snapshot, source, confirmed, phase = 'authored', partial = false) {
-  const { payload, outer, source_hash: sourceHash } = resolutionFromSource(source);
+// `resolved` is `{payload, changed_files, source_hash}`: from a worker report through
+// `resolutionFromSource`, or the synthetic whole-side payload of `shortcut`.
+function checkResolution(cwd, snapshot, resolved, confirmed, phase = 'authored', partial = false) {
+  const { payload, changed_files: changedFiles, source_hash: sourceHash } = resolved;
   const errors = [];
   if (snapshotStale(cwd, snapshot)) errors.push('conflict snapshot HEAD/index/operation is stale');
   const files = snapshot.data.files;
@@ -965,7 +1066,7 @@ function checkResolution(cwd, snapshot, source, confirmed, phase = 'authored', p
         const detail = actual.type === 'file' && hash(expected) !== actual.hash ? firstDifference(expected, fs.readFileSync(localPath(cwd, item.path))) : '';
         errors.push(`content outside regions or resolution differs: ${item.path}${detail}`);
       }
-      if (!outer.changed_files.includes(item.path)) errors.push(`authored path not reported: ${item.path}`);
+      if (!changedFiles.includes(item.path)) errors.push(`authored path not reported: ${item.path}`);
     } else {
       if (item.regions.length) errors.push(`git-sourced regions must be empty: ${item.path}`);
       const chosenDecision = item.source === 'git-ours' ? 'ours' : 'theirs';
@@ -990,10 +1091,207 @@ function checkResolution(cwd, snapshot, source, confirmed, phase = 'authored', p
   return { outcome: errors.length ? 'failure' : 'success', source_hash: sourceHash, errors, checked_files: [...seen] };
 }
 
+// The whole-side shortcut of a conflict stop: the coordinator routes each file of the
+// record (`shortcut` or `worker`, with its reason); the tool checks out the current
+// tip's version (`--ours`, working tree only) of each shortcut file, checks it in the
+// materialized phase against the record, restores the captured bytes of a rejected
+// file so the worker gets its conflict regions back, and writes stop-{n}-shortcuts.md.
+// The index is never touched: staging stays with the coordinator.
+function shortcut(cwd, snapshot, routes, out) {
+  if (snapshot.data?.correction) throw new Error('shortcut requires a conflicts snapshot');
+  if (!Array.isArray(routes) || !routes.length) throw new Error('one {path, route, reason} per file of the stop required');
+  const files = snapshot.data.files;
+  const named = routes.map(item => item?.path);
+  if (routes.some(item => !item || Object.keys(item).length !== 3 || !['shortcut', 'worker'].includes(item.route)
+      || typeof item.reason !== 'string' || !item.reason.trim() || /[\r\n]/.test(item.reason) || !files.some(file => file.path === item.path))
+      || new Set(named).size !== named.length || named.length !== files.length) throw new Error('one {path, route: shortcut|worker, reason} per file of the stop required');
+  if (snapshotStale(cwd, snapshot)) throw new Error('conflict snapshot HEAD/index/operation is stale; recapture');
+  const target = outsideRepository(cwd, out);
+  if (fs.existsSync(target)) throw new Error(`shortcut record exists: ${out}`);
+  const passed = []; const rejected = [];
+  for (const item of routes.filter(entry => entry.route === 'shortcut')) {
+    const file = files.find(entry => entry.path === item.path);
+    const run = spawnSync('git', ['checkout', '--ours', '--', item.path], { cwd, encoding: 'utf8' });
+    const resolved = { changed_files: [], source_hash: null,
+      payload: { selected_contextual_decisions: [], files: [{ path: file.path, category: file.category, source: 'git-ours', regions: [], decisions: [] }] } };
+    const check = run.status === 0 ? checkResolution(cwd, snapshot, resolved, [], 'materialized', true)
+      : { outcome: 'failure', errors: [`git checkout --ours: ${run.stderr.trim()}`] };
+    if (check.outcome === 'success') { passed.push(item.path); continue; }
+    if (file.before !== null) fs.writeFileSync(localPath(cwd, file.path), Buffer.from(file.before, 'base64'));
+    rejected.push({ path: item.path, errors: check.errors });
+  }
+  const lines = routes.map(item => {
+    const failure = rejected.find(entry => entry.path === item.path);
+    if (failure) return `- ${item.path} | worker | ${item.reason}; rejected by the materialized check: ${failure.errors[0]}`;
+    return `- ${item.path} | ${item.route === 'shortcut' ? 'shortcut ours' : 'worker'} | ${item.reason}`;
+  });
+  fs.writeFileSync(target, lines.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
+  return { version: 1, action: 'shortcut', outcome: 'success', data: { passed, rejected,
+    worker: routes.filter(item => !passed.includes(item.path)).map(item => item.path) }, record: target, record_hash: hash(fs.readFileSync(target)) };
+}
+
 function provenanceForCollision(captured) {
   const provenanceData = captured?.data;
-  if (captured?.action !== 'provenance' || !Array.isArray(provenanceData?.source_introduced_records)) throw new Error('captured provenance required');
+  if (captured?.action !== 'provenance' || !Array.isArray(provenanceData?.source_introduced_records)
+      || typeof provenanceData.target_sha !== 'string' || typeof provenanceData.source_sha !== 'string') throw new Error('captured provenance required');
   return provenanceData;
+}
+
+const recordKey = name => { const match = RECORD.exec(name); return `${match[1]}:${match[2]}`; };
+const recordId = name => { const match = RECORD.exec(name); return `${match[2]}${match[3]}`; };
+const suffixOf = index => (index >= 26 ? suffixOf(Math.floor(index / 26) - 1) : '') + String.fromCharCode(97 + index % 26);
+const RELATION = '(?:Supersedes|Pair with|Refs|\\*\\*Amends\\*\\*|\\*\\*Reframes\\*\\*|\\*\\*Reverses\\*\\*|Superseded by)';
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const REFERENCE_MAX_BYTES = 2 * 1024 * 1024;
+
+// The earliest `A` event of a path's history from an anchor commit, following renames back.
+function introduction(cwd, anchor, name) {
+  const log = git(cwd, ['log', '--follow', '--find-renames', '--name-status', '--format=%x01%aI%x00%H', anchor, '--', name], true);
+  let found = null;
+  for (const entry of (log ?? '').split('\x01').filter(Boolean)) {
+    const [header, ...rest] = entry.split('\n');
+    const [timestamp, commit] = header.split('\0');
+    if (rest.some(line => /^A\t/.test(line))) found = { timestamp, commit };
+  }
+  return found;
+}
+
+const exists = (cwd, spec) => git(cwd, ['cat-file', '-e', spec], true) !== null;
+
+// The repair plan of the ADR/DDR namespace on the final tree (ADR 0173c): which
+// records collide under one (family, numeric prefix), their order by introduction,
+// the identifiers they take, and every canonical reference to a renamed record.
+function collisionPlan(cwd, given) {
+  if (!fs.existsSync(path.join(cwd, 'docs/adr')) && !fs.existsSync(path.join(cwd, 'docs/ddr'))) {
+    return { applicability: 'not-applicable', reason: 'no-decision-record-directories', groups: [] };
+  }
+  const names = [...new Set(split0(git(cwd, ['ls-files', '-z', '--', 'docs/adr/', 'docs/ddr/'])))].filter(name => RECORD.test(name) && !/\/0000-INDEX\.md$/.test(name)).sort(compare);
+  const renamed = new Map(nameStatus(cwd, ['--cached', '--find-renames', given.source_sha, '--', 'docs/adr/', 'docs/ddr/'])
+    .filter(item => /^R/.test(item.status)).map(item => [item.original_path, item.path]));
+  const escalations = []; const dropped = []; const survivors = new Map();
+  for (const name of given.source_introduced_records) {
+    const final = names.includes(name) ? name : renamed.has(name) && RECORD.test(renamed.get(name)) ? renamed.get(name) : null;
+    if (final) survivors.set(final, name);
+    else if (fs.existsSync(localPath(cwd, name))) escalations.push({ file: name, kind: 'delete-modify', detail: 'removed from the index but present in the working tree' });
+    else dropped.push(name);
+  }
+  if (!survivors.size) return { applicability: escalations.length ? 'escalation-required' : 'not-applicable', reason: 'no-surviving-source-records', groups: [], dropped, renames: [], reference_updates: [], escalations };
+  const keys = [...new Set([...survivors.keys()].map(recordKey))].sort(compare);
+  const groups = keys.map(key => ({ key, paths: names.filter(name => recordKey(name) === key) }));
+  const plans = [];
+  for (const group of groups.filter(entry => entry.paths.length > 1)) {
+    const dated = group.paths.map(name => {
+      const anchors = survivors.has(name) ? [[given.source_sha, survivors.get(name)]]
+        : [given.target_sha, given.source_sha, given.merge_base].filter(Boolean).filter(sha => exists(cwd, `${sha}:${name}`)).slice(0, 1).map(sha => [sha, name]);
+      const found = anchors.length ? introduction(cwd, anchors[0][0], anchors[0][1]) : null;
+      return { path: name, anchor: anchors[0]?.[0] === given.source_sha ? 'source_sha' : anchors[0]?.[0] === given.target_sha ? 'target_sha' : 'merge_base', ...found };
+    });
+    const undated = dated.filter(item => !item.commit);
+    if (undated.length) {
+      for (const item of undated) escalations.push({ file: item.path, kind: 'undated', detail: `introduction not established; group ${group.key} left unchanged` });
+      continue;
+    }
+    dated.sort((a, b) => (Date.parse(a.timestamp) - Date.parse(b.timestamp)) || compare(a.commit, b.commit) || compare(a.path, b.path));
+    dated.forEach((item, index) => {
+      const [, family, number] = RECORD.exec(item.path);
+      plans.push({ ...item, family, number, oldId: recordId(item.path), newId: `${number}${suffixOf(index)}` });
+    });
+  }
+  const renames = plans.filter(item => item.oldId !== item.newId).map(item => {
+    const base = path.posix.basename(item.path);
+    const newBase = `${item.newId}${base.slice(item.oldId.length)}`;
+    return { ...item, old_path: item.path, new_path: path.posix.join(path.posix.dirname(item.path), newBase), oldBase: base, newBase };
+  });
+  const occupied = renames.find(item => names.includes(item.new_path) && !renames.some(other => other.old_path === item.new_path));
+  if (occupied) throw new Error(`renumbering would rename onto an occupied path: ${occupied.new_path}`);
+  const { updates, references } = referenceUpdates(cwd, plans, renames, names);
+  escalations.push(...references);
+  const label = item => {
+    const index = `docs/${item.family}/0000-INDEX.md`;
+    const line = fs.existsSync(path.join(cwd, index)) ? fs.readFileSync(path.join(cwd, index), 'utf8').split('\n').find(text => text.includes(`./${item.oldBase}`)) : null;
+    const text = line && /\[([^\]]+)\]/.exec(line)?.[1];
+    return text ? [text, text.replace(new RegExp(`^${escapeRegExp(item.oldId)}(?![a-z0-9])`), item.newId)] : [null, null];
+  };
+  const h1 = item => {
+    const line = fs.readFileSync(localPath(cwd, item.old_path), 'utf8').split('\n').find(text => /^# /.test(text))?.replace(/\r$/, '') ?? null;
+    return line === null ? [null, null] : [line, line.replace(new RegExp(`(^|[^0-9A-Za-z])${escapeRegExp(item.oldId)}(?![a-z0-9])`), `$1${item.newId}`)];
+  };
+  return {
+    applicability: renames.length ? 'repair-required' : escalations.length ? 'escalation-required' : 'no-collision', groups, dropped,
+    renames: renames.map(item => {
+      const [oldH1, newH1] = h1(item); const [oldLabel, newLabel] = label(item);
+      return { old_path: item.old_path, new_path: item.new_path, family: item.family, identifier: item.newId, introduction_anchor: item.anchor,
+        introduction_commit: item.commit, introduction_timestamp: item.timestamp, old_h1: oldH1, new_h1: newH1, old_index_label: oldLabel, new_index_label: newLabel };
+    }),
+    reference_updates: updates, escalations,
+  };
+}
+
+// Every line of the repository that names a renamed record canonically: its filename
+// (Markdown links of both families, OpenSpec mentions), a family-aware token
+// (`ADR 0010`, `adr:0010`), and, inside its own family's directory, relationship
+// tokens, index labels, metadata comments, and correction-table cells. A token whose
+// old identifier several records share is resolved only by the record the line links
+// to or the record's own file; otherwise it is an ambiguous escalation. A link to a
+// record of a repaired group that matches no final file is an orphan escalation.
+function referenceUpdates(cwd, plans, renames, names) {
+  const updates = []; const references = [];
+  if (!renames.length) return { updates, references };
+  const finalBases = new Set(names.map(name => `${RECORD.exec(name)[1]}/${path.posix.basename(name)}`));
+  const oldBases = new Set(renames.map(item => `${item.family}/${item.oldBase}`));
+  const repairedKeys = new Set(plans.map(item => `${item.family}:${item.number}`));
+  const identifiers = [...new Set(plans.map(item => `${item.family}:${item.oldId}`))];
+  for (const file of split0(git(cwd, ['ls-files', '-z'])).sort(compare)) {
+    let bytes;
+    try { const stat = fs.lstatSync(localPath(cwd, file)); if (!stat.isFile() || stat.size > REFERENCE_MAX_BYTES) continue; bytes = fs.readFileSync(localPath(cwd, file)); } catch { continue; }
+    if (bytes.includes(0) || decodeUtf8(bytes) === null) continue;
+    const ownFamily = /^docs\/(adr|ddr)\//.exec(file)?.[1] ?? null;
+    const lines = bytes.toString('utf8').split('\n');
+    lines.forEach((raw, index) => {
+      const line = raw.replace(/\r$/, '');
+      const edits = [];
+      for (const item of renames) {
+        const pattern = new RegExp(`(^|[/(\\s\`'"\\[])${escapeRegExp(item.oldBase)}(?![A-Za-z0-9._-])`, 'g');
+        for (const match of line.matchAll(pattern)) edits.push({ start: match.index + match[1].length, end: match.index + match[0].length, text: item.newBase });
+      }
+      for (const key of identifiers) {
+        const [family, oldId] = key.split(':');
+        const candidates = plans.filter(other => other.family === family && other.oldId === oldId);
+        const id = escapeRegExp(oldId); const word = family.toUpperCase();
+        const forms = [new RegExp(`(\\b${word} )${id}(?![a-z0-9])`, 'g'), new RegExp(`(\\b${family}:)${id}(?![a-z0-9])`, 'g')];
+        if (ownFamily === family) {
+          forms.push(new RegExp(`(${RELATION} \\[?)${id}(?![a-z0-9])`, 'g'), new RegExp(`(^\\s*- \\[)${id}(?= — )`, 'g'), new RegExp(`(\\| )${id}(?= \\|)`, 'g'));
+          if (/<!-- (?:adr|ddr)-index:/.test(line)) forms.push(new RegExp(`(^|[\\s,])${id}(?![a-z0-9])`, 'g'));
+        }
+        for (const form of forms) {
+          for (const match of line.matchAll(form)) {
+            const start = match.index + match[1].length; const end = match.index + match[0].length;
+            if (edits.some(edit => start < edit.end && edit.start < end)) continue;
+            let owner = candidates.length === 1 ? candidates[0] : candidates.find(other => other.path === file);
+            if (!owner) {
+              const linked = candidates.filter(other => line.includes(path.posix.basename(other.path)));
+              owner = linked.length === 1 ? linked[0] : null;
+            }
+            if (!owner) references.push({ file, kind: 'ambiguous', detail: `line ${index + 1}: ${oldId} matches ${candidates.map(other => other.path).join(', ')}` });
+            edits.push({ start, end, text: owner && owner.oldId !== owner.newId ? owner.newId : null });
+          }
+        }
+      }
+      for (const match of line.matchAll(/(?:(adr|ddr)\/|(\.\/))?(\d{4})([a-z]*)(-[A-Za-z0-9._-]+\.md)(?![A-Za-z0-9._-])/g)) {
+        const family = match[1] ?? (ownFamily && (match[2] || !line.slice(0, match.index).endsWith('/')) ? ownFamily : null);
+        if (!family || !repairedKeys.has(`${family}:${match[3]}`)) continue;
+        const base = `${match[3]}${match[4]}${match[5]}`;
+        if (!finalBases.has(`${family}/${base}`) && !oldBases.has(`${family}/${base}`)) references.push({ file, kind: 'orphan', detail: `line ${index + 1}: ${base} matches no ${family} record` });
+      }
+      const applied = edits.filter(edit => edit.text !== null).sort((a, b) => a.start - b.start);
+      if (!applied.length) return;
+      let next = ''; let cursor = 0;
+      for (const edit of applied) { if (edit.start < cursor) continue; next += line.slice(cursor, edit.start) + edit.text; cursor = edit.end; }
+      next += line.slice(cursor);
+      if (next !== line) updates.push({ file, line: index + 1, old: line, new: next });
+    });
+  }
+  return { updates, references };
 }
 
 function collision(cwd, captured) {
@@ -1002,15 +1300,55 @@ function collision(cwd, captured) {
     if (operations(cwd)['rebase-merge'] || operations(cwd)['rebase-apply']) return { applicability: 'not-applicable', reason: 'rebase-in-progress; defer until finished' };
     if (split0(git(cwd, ['diff', '--name-only', '--diff-filter=U', '-z'])).length) throw new Error('collision pass requires the final resolved integration state');
     if (!provenanceData.source_introduced_records.length) return { applicability: 'not-applicable', reason: 'no-source-introduced-records', groups: [] };
-    const names = [...new Set(split0(git(cwd, ['ls-files', '-z', '--', 'docs/adr/', 'docs/ddr/'])))].filter(name => RECORD.test(name) && !/\/0000-INDEX\.md$/.test(name));
-    const missing = provenanceData.source_introduced_records.filter(name => !names.includes(name) || fileState(cwd, name).type === 'absent');
-    if (missing.length) return { applicability: 'needs-judgment', reason: 'reconcile-survival-or-rename', paths: missing };
-    const keys = new Set(provenanceData.source_introduced_records.map(name => { const match = RECORD.exec(name); return `${match[1]}:${match[2]}`; }));
-    const groups = [...keys].sort(compare).map(key => ({ key, paths: names.filter(name => { const match = RECORD.exec(name); return `${match[1]}:${match[2]}` === key; }).sort(compare) }));
-    return { applicability: groups.some(group => group.paths.length > 1) ? 'needs-judgment' : 'no-collision', groups };
+    return collisionPlan(cwd, provenanceData);
   });
   if (receipt.data.applicability === 'not-applicable') receipt.outcome = 'not-applicable';
   return receipt;
+}
+
+// Applies a collision plan to the working tree only: every reference update (the
+// line must still read as planned), all or nothing; then prints the `git mv` list in
+// an order where no rename lands on a path another final record still holds. The
+// renames, the staging, and the commit stay with the coordinator. A plan that touches
+// a path of the dirty git state (`git status --porcelain` before the launch) writes
+// nothing: the run never owns, stages, or reverts the user's uncommitted changes.
+function renumber(cwd, captured, dirtyBaseline) {
+  if (typeof dirtyBaseline !== 'string') throw new Error('renumber requires --dirty-baseline <run>/baseline-dirty.txt');
+  if (captured?.action !== 'collision' || !Array.isArray(captured.data?.renames) || !Array.isArray(captured.data?.reference_updates)) throw new Error('collision record required');
+  if (captured.data.applicability !== 'repair-required') throw new Error(`nothing to renumber: ${captured.data.applicability}`);
+  if (valid(cwd, captured).outcome !== 'success') throw new Error('collision record is stale; recapture');
+  const dirty = dirtyBaselinePaths(dirtyBaseline, git(cwd, ['rev-parse', '--show-prefix']).trim());
+  const touched = [...new Set([...captured.data.reference_updates.map(update => update.file),
+    ...captured.data.renames.flatMap(item => [item.old_path, item.new_path])])].sort(compare);
+  const owned = touched.filter(file => dirty.some(entry => entry.endsWith('/') ? file.startsWith(entry) : file === entry));
+  if (owned.length) {
+    return { version: 1, action: 'renumber', outcome: 'failure', errors: owned.map(file => `dirty git state: ${file}`),
+      data: { dirty: owned, edited: [], moves: [], commands: [] } };
+  }
+  const errors = [];
+  const files = new Map();
+  for (const update of captured.data.reference_updates) {
+    if (!files.has(update.file)) {
+      try { files.set(update.file, fs.readFileSync(localPath(cwd, update.file), 'utf8').split('\n')); } catch { errors.push(`unreadable: ${update.file}`); continue; }
+    }
+    const lines = files.get(update.file);
+    const current = lines[update.line - 1];
+    if (current === undefined || current.replace(/\r$/, '') !== update.old) { errors.push(`line changed: ${update.file}:${update.line}`); continue; }
+    lines[update.line - 1] = update.new + (current.endsWith('\r') ? '\r' : '');
+  }
+  const pending = captured.data.renames.map(item => ({ from: item.old_path, to: item.new_path }));
+  const moves = [];
+  while (pending.length) {
+    const ready = pending.findIndex(item => !pending.some(other => other !== item && other.from === item.to));
+    if (ready < 0) { errors.push('the renames form a cycle'); break; }
+    const [move] = pending.splice(ready, 1);
+    if (fs.existsSync(localPath(cwd, move.to)) && !moves.some(done => done.from === move.to)) errors.push(`rename onto an occupied path: ${move.to}`);
+    moves.push(move);
+  }
+  if (errors.length) return { version: 1, action: 'renumber', outcome: 'failure', errors, data: { edited: [], moves: [], commands: [] } };
+  for (const [file, lines] of files) fs.writeFileSync(localPath(cwd, file), lines.join('\n'));
+  return { version: 1, action: 'renumber', outcome: 'success', errors: [],
+    data: { edited: [...files.keys()].sort(compare), moves, commands: moves.map(move => `git mv -- ${move.from} ${move.to}`) } };
 }
 
 // Introduced duplicates: a block of significant lines that the final tree holds twice in one file
@@ -1246,24 +1584,36 @@ function saveSnapshot(cwd, result, filename) {
 // One mechanical action, with its receipt recorded when --record is given.
 function collect(action, cwd, opts, stdin) {
   let result;
-  if (action === 'preflight') result = preflight(cwd);
+  if (action === 'preflight') result = preflight(cwd, opts.arguments ?? '');
   else if (action === 'status') result = status(cwd);
   else if (action === 'provenance') result = provenance(cwd, opts['source-ref'], opts.method, opts.squash);
   else if (action === 'simulate') {
     if (opts.record) throw new Error('simulate writes its own file: --record does not apply');
     result = simulate(cwd, opts['source-ref'], opts.method, opts.harness);
   } else if (action === 'conflicts') result = saveSnapshot(cwd, conflicts(cwd, opts.record ? path.dirname(path.resolve(opts.record)) : null), opts.record);
-  else if (action === 'correction') result = saveSnapshot(cwd, correction(cwd, stdin()), opts.record);
+  else if (action === 'correction') {
+    if (opts.source !== undefined && opts['input-file'] !== undefined) throw new Error('correction takes --source or --input-file, not both');
+    result = saveSnapshot(cwd, correction(cwd, opts.source !== undefined ? correctionsFromSource(fs.readFileSync(opts.source, 'utf8')) : stdin()), opts.record);
+  } else if (action === 'renumber') {
+    if (opts['dirty-baseline'] === undefined) throw new Error('renumber requires --dirty-baseline <run>/baseline-dirty.txt');
+    result = renumber(cwd, stdin(), fs.readFileSync(opts['dirty-baseline'], 'utf8'));
+  }
+  else if (action === 'shortcut') {
+    const record = fs.readFileSync(opts.record);
+    if (!opts['record-hash'] || hash(record) !== opts['record-hash']) throw new Error('missing or changed snapshot hash');
+    return shortcut(cwd, JSON.parse(record), stdin(), opts.out);
+  }
   else if (action === 'valid') result = valid(cwd, stdin());
   else if (action === 'verify') result = verify(cwd, opts.command);
   else if (action === 'collision') result = collision(cwd, stdin());
   else if (action === 'duplicates') result = duplicates(cwd, stdin());
   else if (action === 'bundle' || action === 'write') {
     if (opts.out && action !== 'bundle') throw new Error('--out applies to bundle only');
+    if (opts.resolution && action !== 'write') throw new Error('--resolution applies to write only');
     const record = fs.readFileSync(opts.record);
     if (!opts['record-hash'] || hash(record) !== opts['record-hash']) throw new Error('missing or changed snapshot hash');
     result = action === 'bundle' ? bundle(cwd, JSON.parse(record), opts.context === undefined ? 3 : Number(opts.context))
-      : write(cwd, JSON.parse(record), path.resolve(opts.record), stdin());
+      : write(cwd, JSON.parse(record), path.resolve(opts.record), stdin(), opts.resolution ?? null);
     if (opts.out) {
       const saved = saveReceipt(cwd, result, opts.out);
       result = { ...saved, data: { context_lines: result.data.context_lines, sides: result.data.sides,
@@ -1275,10 +1625,11 @@ function collect(action, cwd, opts, stdin) {
     if (!['authored', 'materialized'].includes(opts.phase || 'authored')) throw new Error('invalid resolution phase');
     const record = fs.readFileSync(opts.record);
     if (!opts['record-hash'] || hash(record) !== opts['record-hash']) throw new Error('missing or changed snapshot hash');
-    result = checkResolution(cwd, JSON.parse(record), fs.readFileSync(opts.source, 'utf8'),
-      JSON.parse(fs.readFileSync(opts.confirmed, 'utf8')), opts.phase || 'authored', Boolean(opts.partial));
+    const resolved = resolutionFromSource(fs.readFileSync(opts.source, 'utf8'), path.resolve(opts.source));
+    result = checkResolution(cwd, JSON.parse(record), resolved,
+      opts.confirmed === undefined ? resolved.decisions : JSON.parse(fs.readFileSync(opts.confirmed, 'utf8')), opts.phase || 'authored', Boolean(opts.partial));
   } else throw new Error(`unknown action: ${action}`);
-  if (opts.record && !['conflicts', 'correction', 'resolution', 'bundle', 'write'].includes(action)) {
+  if (opts.record && !['conflicts', 'correction', 'resolution', 'bundle', 'write', 'shortcut'].includes(action)) {
     result = saveReceipt(cwd, result, opts.record);
     if (action === 'verify') {
       const { stdout, stderr, runs, ...data } = result.data;
@@ -1295,17 +1646,43 @@ const COMMON = { '--cwd': true, '--json': false };
 const RECORD_IN = { '--record': true, '--record-hash': true };
 const STDIN_NOTE = 'The structured input is the UTF-8 JSON file of --input-file (stdin is also accepted).';
 
+const SNAPSHOT_HASH = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const SHORTCUT_EXAMPLE = `${MG} shortcut --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --input-file /path/to/run-dir/stop-1-routes.json --out /path/to/run-dir/stop-1-shortcuts.md --cwd /path/to/project`;
+const WRITE_EXAMPLE = `${MG} write --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --input-file /path/to/run-dir/stop-1-write.json --resolution /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`;
+const CORRECTION_EXAMPLE = `${MG} correction --record /path/to/run-dir/final-correction-1.json --input-file correction-regions.json --cwd /path/to/project`;
+const COLLISION_EXAMPLE = `${MG} collision --input-file /path/to/run-dir/provenance.json --record /path/to/run-dir/collision-1.json --cwd /path/to/project`;
+const RENUMBER_EXAMPLE = `${MG} renumber --input-file /path/to/run-dir/collision-1.json --dirty-baseline /path/to/run-dir/baseline-dirty.txt --record /path/to/run-dir/renumber-1.json --cwd /path/to/project`;
+const PROVENANCE_EXAMPLE = { version: 1, action: 'provenance', dependencies: [], state: {},
+  data: { target_sha: '0123456789abcdef0123456789abcdef01234567', source_sha: '89abcdef0123456789abcdef0123456789abcdef', merge_base: 'fedcba9876543210fedcba9876543210fedcba98',
+    source_introduced_records: ['docs/adr/0001-banner.md'] } };
+
 const USAGE = {
+  notes: [
+    'Mechanical evidence only: the caller owns every decision and every git mutation; only write, shortcut, and renumber change the working tree, and no call changes the index.',
+    'A fact receipt carries version, action, outcome, dependencies, state, and data. outcome success is a collected fact, failure a failed check, not-applicable an explicit skipped operation (never a pass).',
+    'Exit 0 on success or not-applicable, 1 on a failed check, 2 on a usage or collection error. Stop on a missing, malformed, or incomplete receipt rather than infer a result.',
+    'state records the repository, HEAD, index, refs, operation identity, and the file hashes a result depends on; valid tells whether a receipt still holds.',
+    'A record is a new file outside the repository, written exclusively and named by its path and sha256 (record, record_hash). A large output goes to the record and stdout prints its summary: read the summary first.',
+  ],
   subcommands: {
     preflight: {
-      usage: [`${MG} preflight --cwd <root> [--json]`],
-      notes: ['Collects the preflight facts of the repository before an integration.'],
-      examples: [`${MG} preflight --cwd /path/to/project --json`],
-      flags: { ...COMMON, '--record': true },
+      usage: [`${MG} preflight [--arguments <arguments_value>] --cwd <root> [--json]`],
+      notes: [
+        'data: worktree_id (first 16 hex of the sha256 of the real top-level path, / separators, lowercased on Windows), current_branch, dirty ({status, path, original_path?} of git status --porcelain),',
+        'candidates (branches not merged into HEAD, newest first: local branches, the upstream, each remote default; {name, ref, timestamp}), merge_in_progress, rebase_in_progress, and arguments.',
+        'arguments parses the /sai-merge invocation string (absent: empty). verdict refused carries message, the exact refusal: an unknown option or a second branch.',
+        'verdict ok carries branch, source_ref (origin/<rest> is refs/remotes/origin/<rest>, any other name refs/heads/<name>; null without a branch), method (squash wins over rebase; null without a flag),',
+        'open_questions in asking order ({id: branch, candidates}, {id: method, options}, {id: autostash} when a tracked entry has unstaged changes and rebase.autoStash is not true),',
+        'and staged (dirty paths with staged content). Nothing is fetched and no git config changes.',
+      ],
+      examples: [`${MG} preflight --arguments "feature --rebase" --cwd /path/to/project --json`, `${MG} preflight --cwd /path/to/project --json`],
+      flags: { ...COMMON, '--record': true, '--arguments': { dashValue: true } },
     },
     provenance: {
       usage: [`${MG} provenance --source-ref <full-ref> --method <merge|rebase> --squash <yes|no|not-applicable> --cwd <root> [--record <external-new-file>]`],
-      notes: ['Validates the ref, then captures the provenance; records the upstream facts of the current branch.'],
+      notes: ['Validates the ref, then captures target_sha, source_ref, source_sha, merge_base, method, squash, source_introduced_records (the ADR/DDR records the source added),',
+        'target_rules and source_rules (specs, ADRs, and DDRs each side changed), and upstream {ref, rewritten_commits, shared_with_upstream, force_push_needed}.',
+        'After the launch the receipt is immutable historical evidence: never replace its shas with the current HEAD or a moved ref.'],
       examples: [`${MG} provenance --source-ref refs/heads/feature --method merge --squash no --cwd /path/to/project --json`],
       flags: { ...COMMON, '--source-ref': true, '--method': ['merge', 'rebase'], '--squash': ['yes', 'no', 'not-applicable'], '--record': true },
       required: ['--source-ref', '--method'],
@@ -1316,6 +1693,9 @@ const USAGE = {
         'Before the launch: predicts the stops with `git merge-tree --write-tree` (one step per replayed commit for rebase and squash, one for merge),',
         'never touching the working tree, the index, or a ref. Writes the detail to a private file under the SAI temp root and prints the summary,',
         'the repeated files, and the file path and hash; not-applicable with a reason when the prediction cannot run. It writes its own file: --record does not apply.',
+        'A rebase replays <source>...HEAD (right side, no merges, no patch the source holds), oldest first; after a predicted stop the next step starts from the current tip\'s version of each conflicted file.',
+        'Summary: status, method, the three shas, replayed, predicted_stops, repeated_files ({path, stops} with repeated_threshold (3) or more stops, most first), record, record_hash.',
+        'The prediction is advisory: hooks, autostash, and rerere change what git does, and it does not evaluate containment. Unavailable: data.status unavailable with a reason, no file.',
       ],
       examples: [`${MG} simulate --source-ref refs/heads/feature --method rebase --harness claude --cwd /path/to/project`],
       flags: { ...COMMON, '--source-ref': true, '--method': ['merge', 'rebase', 'squash'], '--harness': ['claude', 'opencode'] },
@@ -1323,17 +1703,39 @@ const USAGE = {
     },
     conflicts: {
       usage: [`${MG} conflicts --record <external-new-file> --cwd <root>`],
-      notes: ['The record holds the complete containment indicators of each file; stdout carries their bounded summary and the conflict signature of each file.'],
-      examples: [`${MG} conflicts --record /path/to/run-dir/stop-1-snapshot.json --cwd /path/to/project`],
+      notes: ['The record holds the complete containment indicators of each file; stdout carries their bounded summary and the conflict signature of each file.',
+        'Per file: category (specs, adr-ddr, code), regions with conflict_id <category>:<path>#<n>, stage OIDs, stage_checkout_preserves_combined_content per stage (false admits no whole-side checkout), and the unrelated-content inventory.',
+        'containment answers one question, never deciding it: is the change the stop replays (stage 3) already in the other side (stage 2)? Stop: operation, incoming tip, merge base, commits scanned, truncated past 500.',
+        'Per file: incoming commits {sha, subject, patch_id, same_subject, range_diff {upstream, status} (= identical patch, ! modified, null unpaired)}, upstream_touching, and lines {added, removed, present_on_other_side, missing (≤50), still_on_other_side, still} (null without all three stages).',
+        'The stdout summary keeps at most 5 incoming commits (patch_id and same_subject as booleans, range_diff as its status), the upstream_touching count, and the line counts with at most 3 missing lines.',
+        'signature: path, category, regions, region_lines ([ours_lines, theirs_lines] per region) and id, the sha256 of [path, category, region_lines]. Equal id is the same signature; region text is not part of it.',
+        'During a rebase the upstream side is base..onto, computed once per rebase into history-facts.json beside the record (history_reused says when a stop reused it).',
+      ],
+      examples: [`${MG} conflicts --record /path/to/run-dir/stop-1.json --cwd /path/to/project`],
       flags: { ...COMMON, '--record': true },
       required: ['--record'],
     },
+    shortcut: {
+      usage: [`${MG} shortcut --record <snapshot-file> --record-hash <sha256> --input-file <routes-file> --out <external-new-file> --cwd <root>`],
+      notes: ['The input routes every file of the record: {path, route: shortcut|worker, reason}. Each shortcut file is checked out with git checkout --ours (working tree only) and checked as a git-ours resolution in the materialized phase.',
+        'A rejected file gets its captured bytes back and goes to the worker. --out receives one line per file: `- <path> | shortcut ours | <reason>` or `- <path> | worker | <reason>`.',
+        'data: passed (stage them), rejected ({path, errors}), worker (the files left for the worker). The index is never touched.'],
+      examples: [SHORTCUT_EXAMPLE],
+      content: [{ invocation: SHORTCUT_EXAMPLE, text: JSON.stringify([
+        { path: 'src/banner.js', route: 'shortcut', reason: 'the replayed commit has an identical patch upstream (patch_id)' },
+        { path: 'src/output.js', route: 'worker', reason: 'the replayed commit adds lines the other side lacks' },
+      ], null, 2) }],
+      flags: { ...COMMON, ...RECORD_IN, '--input-file': true, '--out': true },
+      required: ['--record', '--record-hash', '--out'],
+    },
     correction: {
-      usage: [`${MG} correction --record <external-new-file> --input-file <path> --cwd <root>`],
-      notes: ['The authorized region inventory of the correction is the JSON in the input file (stdin is also accepted).'],
-      examples: [`${MG} correction --record /path/to/run-dir/correction-snapshot.json --input-file correction-regions.json --cwd /path/to/project`],
+      usage: [`${MG} correction --record <external-new-file> --input-file <path> --cwd <root>`, `${MG} correction --record <external-new-file> --source <accepted-report> --cwd <root>`],
+      notes: ['The snapshot that authorizes a correction outside the conflict regions. --source reads the corrections field of an accepted final-correction or test-correction report; --input-file takes the same array.',
+        'Per file: path, category (specs|adr-ddr|code), before_hash (sha256 of the current bytes), and regions {start, end, conflict_id}: ordered, disjoint byte offsets, each conflict_id starting with <category>:<path>#.',
+        'The worker then writes each range through write with this snapshot; empty text removes a range.'],
+      examples: [CORRECTION_EXAMPLE, `${MG} correction --record /path/to/run-dir/test-correction-1.json --source /path/to/report-dir/test-correction-1.json --cwd /path/to/project`],
       content: [{
-        invocation: `${MG} correction --record /path/to/run-dir/correction-snapshot.json --input-file correction-regions.json --cwd /path/to/project`,
+        invocation: CORRECTION_EXAMPLE,
         text: JSON.stringify([{
           path: 'src/banner.js',
           category: 'code',
@@ -1341,7 +1743,7 @@ const USAGE = {
           regions: [{ start: 0, end: 10, conflict_id: 'code:src/banner.js#1' }],
         }], null, 2),
       }],
-      flags: { ...COMMON, '--record': true, '--input-file': true },
+      flags: { ...COMMON, '--record': true, '--input-file': true, '--source': true },
       required: ['--record'],
     },
     bundle: {
@@ -1349,51 +1751,61 @@ const USAGE = {
       notes: [
         'Each conflict region with its three versions, bounded context (default 3 lines), the conflict category, and each side\'s commit messages;',
         'with --out the bundle goes to the file and stdout prints its summary and hash.',
+        'Per file: conflict_category (text, binary, deleted-on-one-side, renamed, no-markers, encoding-undetermined; every category but text admits only a whole-side choice), commits.ours and commits.theirs,',
+        'whole_side_preserves_combined_content per stage, and for text its regions: conflict_id, start_line, the decoded ours, base, and theirs, base_from (markers, mapped, unavailable), context_before, context_after.',
       ],
-      examples: [`${MG} bundle --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --out /path/to/run-dir/stop-1-bundle.json --cwd /path/to/project`],
+      examples: [`${MG} bundle --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --out /path/to/run-dir/stop-1-bundle.json --cwd /path/to/project`],
       flags: { ...COMMON, ...RECORD_IN, '--context': true, '--out': true },
       required: ['--record', '--record-hash'],
     },
     write: {
-      usage: [`${MG} write --record <snapshot-file> --record-hash <sha256> [--input-file <payload-file>] --cwd <root>`],
+      usage: [`${MG} write --record <snapshot-file> --record-hash <sha256> [--input-file <payload-file>] [--resolution <external-new-file>] --cwd <root>`],
       notes: [
         'The payload is {"conflict_id", "text"} or {"conflict_id", "segments"} (each segment {"side": "ours"|"theirs"|"base"} or {"text"}), or an array of them,',
         'from the UTF-8 JSON file of --input-file (--input is its alias) or from stdin, never both. It splices the resolved text keeping the encoding, BOM, and line endings of the file;',
         'a rejection writes nothing.',
+        'With --resolution the payload is {regions: [...], whole_side: [{path, source: git-ours|git-theirs}], decisions: [{conflict_id, decision: ours|theirs|synthesis}]}: one decision per semantic region and per whole-side file (<category>:<path>#1).',
+        'It then records the complete resolution payload of the snapshot ({selected_contextual_decisions, files: {path, category, source, regions, decisions}}: every file this snapshot\'s writes resolved, regions as sent) and prints resolution {path, sha256}.',
+        'A recorded resolution leaves no region of its files pending. A correction snapshot takes no --resolution.',
       ],
-      examples: [`${MG} write --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --input-file /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`],
+      examples: [WRITE_EXAMPLE],
       content: [{
-        invocation: `${MG} write --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --input-file /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`,
-        text: JSON.stringify({ conflict_id: 'code:src/banner.js#1', text: 'const banner = true;\n' }, null, 2),
+        invocation: WRITE_EXAMPLE,
+        text: JSON.stringify({ regions: [{ conflict_id: 'code:src/banner.js#1', segments: [{ side: 'ours' }, { text: '\n' }, { side: 'theirs' }] }],
+          whole_side: [{ path: 'src/version.js', source: 'git-theirs' }],
+          decisions: [{ conflict_id: 'code:src/banner.js#1', decision: 'synthesis' }, { conflict_id: 'code:src/version.js#1', decision: 'theirs' }] }, null, 2),
       }],
-      flags: { ...COMMON, ...RECORD_IN, '--input': true, '--input-file': true },
+      flags: { ...COMMON, ...RECORD_IN, '--input': true, '--input-file': true, '--resolution': true },
       required: ['--record', '--record-hash'],
     },
     valid: {
       usage: [`${MG} valid --input-file <path> --cwd <root> [--record <external-new-file>]`],
-      notes: ['Checks the validity of a receipt (JSON in the input file; stdin is also accepted).'],
+      notes: ['Checks the validity of a receipt (JSON in the input file; stdin is also accepted): success only when no dependency changed (changed_dependencies lists them).'],
       examples: [`${MG} valid --input-file receipt.json --cwd /path/to/project`],
       content: [{
         invocation: `${MG} valid --input-file receipt.json --cwd /path/to/project`,
         text: JSON.stringify({
           version: 1, action: 'preflight', outcome: 'success', dependencies: ['head', 'index'],
-          state: { repository: '/path/to/project', head: '0123456789abcdef0123456789abcdef01234567', index: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' },
+          state: { repository: '/path/to/project', head: '0123456789abcdef0123456789abcdef01234567', index: SNAPSHOT_HASH },
         }, null, 2),
       }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
     },
     resolution: {
-      usage: [`${MG} resolution --record <snapshot-file> --record-hash <sha256> --source <original-worker-result-file> --confirmed <decision-json-file> [--phase <authored|materialized>] [--partial] --cwd <root>`],
-      notes: ['--partial checks only the files the resolution names.'],
-      examples: [`${MG} resolution --record /path/to/run-dir/stop-1-snapshot.json --record-hash 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --source worker-result.json --confirmed decisions.json --phase materialized --partial --cwd /path/to/project`],
+      usage: [`${MG} resolution --record <snapshot-file> --record-hash <sha256> --source <accepted-report> [--confirmed <decision-json-file>] [--phase <authored|materialized>] [--partial] --cwd <root>`],
+      notes: ['Checks a written resolution against the snapshot: the complete file inventory, decisions that match the confirmation, text only inside the regions, unrelated content untouched,',
+        'and, in materialized, whole-side checkouts equal to their captured stage. The source is a completed merge report whose resolution field names the record write --resolution produced (hash-checked).',
+        '--confirmed defaults to the report\'s decisions. --partial checks only the files the resolution names.'],
+      examples: [`${MG} resolution --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --source /path/to/report-dir/stop-1-resolve.json --phase materialized --cwd /path/to/project`],
       flags: { ...COMMON, ...RECORD_IN, '--source': true, '--confirmed': true, '--phase': ['authored', 'materialized'], '--partial': false },
-      required: ['--record', '--record-hash', '--source', '--confirmed'],
+      required: ['--record', '--record-hash', '--source'],
     },
     verify: {
       usage: [`${MG} verify --command <test-command-line> [--command <test-command-line> ...] --cwd <root> [--record <external-new-file>]`],
       notes: [
         'Runs every exact command line the coordinator built from `test-select.js command` and `select`, one per workspace package group; this tool never discovers a suite.',
         'The verification fails when any line fails; failing tests are named in `failing` when the output allows it.',
+        'verification_result is passed, failed, or unavailable (with unavailable_reason when a command cannot start: not a failing test and not a pass). With --record the output goes to the record and stdout keeps its hashes.',
       ],
       examples: [`${MG} verify --command "npm test" --cwd /path/to/project`,
         `${MG} verify --command "npm test -- src/a.test.js" --command "npm test -- src/b.test.js" --cwd /path/to/project`],
@@ -1402,20 +1814,41 @@ const USAGE = {
       messages: { required: { '--command': 'verify requires --command' } },
     },
     collision: {
-      usage: [`${MG} collision --input-file <path> --cwd <root> [--record <external-new-file>]`],
-      notes: [STDIN_NOTE],
-      examples: [`${MG} collision --input-file collision-request.json --cwd /path/to/project`],
-      content: [{
-        invocation: `${MG} collision --input-file collision-request.json --cwd /path/to/project`,
-        text: JSON.stringify({ version: 1, action: 'provenance', dependencies: [], state: {}, data: { source_introduced_records: ['docs/adr/0001-banner.md'] } }, null, 2),
-      }],
+      usage: [`${MG} collision --input-file <provenance-file> --cwd <root> [--record <external-new-file>]`],
+      notes: [STDIN_NOTE,
+        'The ADR/DDR repair plan of the final tree (no unmerged path; not-applicable while a rebase runs). It reconciles each source-introduced record (kept, renamed by the resolution, or dropped),',
+        'groups the final records by (family, numeric prefix) that a surviving one holds, dates each from the provenance shas (earliest add, following renames), orders a group by',
+        '(introduction_timestamp, introduction_commit, path), and gives it suffixes a, b, c in that order (ADR 0173c), the whole group as one plan.',
+        'applicability: not-applicable, no-collision, repair-required, or escalation-required. data: groups, dropped, renames {old_path, new_path, family, identifier, introduction_anchor,',
+        'introduction_commit, introduction_timestamp, old_h1, new_h1, old_index_label, new_index_label}, reference_updates {file, line, old, new} (filenames, ADR/DDR tokens, index labels, relationship tokens, metadata),',
+        'and escalations {file, kind: ambiguous|orphan|delete-modify|undated, detail}: reported, never changed.',
+      ],
+      examples: [COLLISION_EXAMPLE],
+      content: [{ invocation: COLLISION_EXAMPLE, text: JSON.stringify(PROVENANCE_EXAMPLE, null, 2) }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
+    },
+    renumber: {
+      usage: [`${MG} renumber --input-file <collision-record> --dirty-baseline <run-dir>/baseline-dirty.txt --cwd <root> [--record <external-new-file>]`],
+      notes: ['Applies a repair-required collision record that still holds (valid) to the working tree: every reference update, all or nothing, refusing a changed line.',
+        'data: edited (files), moves {from, to}, and commands, the git mv lines in an order that never renames onto a path another final record holds. The renames and the staging stay with the caller.',
+        '--dirty-baseline is the git status --porcelain taken before the launch: a reference update or rename touching one of its paths fails the call with nothing written,',
+        '  outcome failure with data.dirty (the paths); report each as a collision escalation, never edit, stage, or revert it.'],
+      examples: [RENUMBER_EXAMPLE],
+      content: [{ invocation: RENUMBER_EXAMPLE, text: JSON.stringify({ version: 1, action: 'collision', outcome: 'success', dependencies: ['head'],
+        state: { repository: '/path/to/project', head: '0123456789abcdef0123456789abcdef01234567' },
+        data: { applicability: 'repair-required', renames: [{ old_path: 'docs/adr/0001-banner.md', new_path: 'docs/adr/0001b-banner.md' }],
+          reference_updates: [{ file: 'docs/adr/0001-banner.md', line: 1, old: '# ADR 0001: Banner', new: '# ADR 0001b: Banner' }] } }, null, 2) }],
+      flags: { ...COMMON, '--input-file': true, '--dirty-baseline': true, '--record': true },
+      required: ['--dirty-baseline'],
     },
     duplicates: {
       usage: [`${MG} duplicates --input-file <path> --cwd <root> [--record <external-new-file>]`],
       notes: [
         'The input holds the captured provenance. Reports the blocks of 4 or more significant lines (blank and punctuation-only lines excluded) that the final tree',
         '(the index) holds twice in one file while each side holds them at most once there, with the path:line and byte range of every occurrence.',
+        'Only files that differ from both sides; lines compare trimmed; occurrences never overlap and consecutive windows that repeat together are one block. It flags and never decides.',
+        'data: blocks (at most 100; total_blocks and truncated) with significant_lines, preview, target_count, source_count, occurrences {location, path, line, end_line, start, end, before_hash}; skipped (binary, not-utf-8, too-large).',
+        'The ranges and before_hash are correction inputs while the file still equals the index.',
       ],
       examples: [`${MG} duplicates --input-file provenance.json --cwd /path/to/project --record /path/to/run-dir/duplicates-receipt.json`],
       content: [{
@@ -1426,7 +1859,7 @@ const USAGE = {
     },
     status: {
       usage: [`${MG} status --cwd <root> [--record <external-new-file>]`],
-      notes: ['Reports the state of the integration in progress.'],
+      notes: ['Reports HEAD, its subject, the current branch, the staged and unmerged paths, and whether a merge or rebase is in progress.'],
       examples: [`${MG} status --cwd /path/to/project --json`],
       flags: { ...COMMON, '--record': true },
     },
@@ -1446,14 +1879,15 @@ function main(argv) {
   const guarded = usageKit.handle(USAGE, argv, { json: usageObject });
   if (guarded !== null) return guarded;
   const opts = { cwd: process.cwd() }; let action;
-  const flags = ['cwd', 'source-ref', 'method', 'squash', 'record', 'record-hash', 'source', 'confirmed', 'phase', 'command', 'context', 'input', 'input-file', 'out', 'harness'];
+  const flags = ['cwd', 'source-ref', 'method', 'squash', 'record', 'record-hash', 'source', 'confirmed', 'phase', 'command', 'context', 'input', 'input-file', 'out', 'harness', 'resolution', 'arguments', 'dirty-baseline'];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') continue;
     if (arg === '--partial') { opts.partial = true; continue; }
     if (arg.startsWith('--')) {
       const name = arg.slice(2);
-      if (!flags.includes(name) || !argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(`invalid flag: ${arg}`);
+      // The invocation string of /sai-merge may be empty or start with an option.
+      if (!flags.includes(name) || argv[i + 1] === undefined || name !== 'arguments' && (!argv[i + 1] || argv[i + 1].startsWith('--'))) throw new Error(`invalid flag: ${arg}`);
       const value = argv[++i];
       // `verify` takes one command line per workspace package group: a repeated --command keeps them in order.
       if (name === 'command' && Object.hasOwn(opts, 'command')) opts.command = [].concat(opts.command, value);
@@ -1498,4 +1932,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (error) { process.stdout.write(JSON.stringify({ outcome: 'failure', error: error.message }) + '\n'); process.exitCode = 2; }
 }
-module.exports = { preflight, provenance, simulate, repeatedFiles, conflicts, correction, correctionPaths, correctionFile, bundle, write, planRegionWrites, valid, regions, checkResolution, verify, failingTests, collision, provenanceForCollision, duplicates, provenanceForDuplicates, status, state, parseInputBytes, main, USAGE };
+module.exports = { preflight, startArguments, shortcut, renumber, resolutionPayload, resolutionFromSource, correctionsFromSource, provenance, simulate, repeatedFiles, conflicts, correction, correctionPaths, correctionFile, bundle, write, planRegionWrites, valid, regions, checkResolution, verify, failingTests, collision, provenanceForCollision, duplicates, provenanceForDuplicates, status, state, parseInputBytes, main, USAGE };
