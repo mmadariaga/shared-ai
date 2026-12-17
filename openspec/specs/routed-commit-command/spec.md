@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the routed coordinator/worker architecture for `/sai-commit`: a minimal-lifecycle phase adapter whose coordinator owns lifecycle routing, authorization presentation, and the destructive git mutation, while the dispatched `sai-commit-worker` owns message authoring and never mutates git — with end-to-end worker registration and the openspec prerequisite exemption carried by the routed cards.
+Define the routed coordinator/worker architecture for `/sai-commit`: a minimal-lifecycle phase adapter whose coordinator owns lifecycle routing, authorization presentation, and the destructive git mutation, while the dispatched `sai-commit-worker` owns message authoring and never mutates git — with end-to-end worker registration, and usable in projects without OpenSpec.
 
 ## Requirements
 
@@ -37,7 +37,7 @@ The commit coordinator SHALL be a goal-driven card with Goal, Start, run, Obstac
 
 ### Requirement: Worker owns authoring and never mutates git
 
-The dispatched `sai-commit-worker` SHALL perform the technical procedure of calling `node sai/tools/commit.js collect --json` to retrieve staged state and repository style, compose a commit message using that data, and verify faithfulness — that every claim maps to a hunk in the staged diff — and SHALL return the message and related context inside the `summary` of its report for verbatim coordinator presentation. The worker SHALL follow `sai/policies/subagent-worker.md`, which its agent file loads: it SHALL strip the `--report-dir` and `--report-file` lines from each message, save every report into the named file with `subagent-reports.js put --exclusive --command commit`, and end its turn with a closing line; a result carried inline is no report. Every report SHALL carry `changed_files: []`, because the worker writes no repository file. The worker SHALL NEVER execute a git mutation: never `git add`, never `git commit`, never `git stash`, never any state-changing git command; only the read-only inspection surface (reading the collect JSON output), message authoring, and `subagent-reports.js put` for its own reports remain available to it. The staged-state inspection and repo-style detection themselves are performed by the collect tool, not by the worker.
+The dispatched `sai-commit-worker` SHALL perform the technical procedure of calling `node sai/tools/commit.js collect --json` to retrieve staged state and repository style, compose a commit message under `sai/policies/commit-rules.md` using that data, and verify faithfulness — that every claim maps to a hunk in the staged diff. It SHALL present the staged inventory and the proposed message in the `summary` of its authorization report for verbatim coordinator presentation, and after an authorizing answer SHALL return the exact message, the amend flag, and the confirmed sensitive-file list in the `commit_message`, `amend`, and `acknowledged_sensitive_files` fields of its `completed` report. The proposed message SHALL be English whatever the chat language; the worker SHALL strip the two `chat-language.md` § Workers lines before parsing flags or answers and write its `summary` prose and questions in that language. The worker SHALL follow `sai/policies/subagent-worker.md`, which its agent file loads: it SHALL strip the `--report-dir` and `--report-file` lines from each message, save every report into the named file with `subagent-reports.js put --exclusive --command commit`, and end its turn with a closing line; a result carried inline is no report. Every report SHALL carry `changed_files: []`, because the worker writes no repository file. The worker SHALL NEVER execute a git mutation: never `git add`, never `git commit`, never `git stash`, never any state-changing git command; only the read-only inspection surface (reading the collect JSON output), message authoring, and `subagent-reports.js put` for its own reports remain available to it. The staged-state inspection and repo-style detection themselves are performed by the collect tool, not by the worker.
 
 #### Scenario: Worker calls collect and drafts message
 - **WHEN** the commit worker begins its workflow
@@ -45,27 +45,27 @@ The dispatched `sai-commit-worker` SHALL perform the technical procedure of call
 
 #### Scenario: Worker delivers content without side effects
 - **WHEN** a commit run completes with a composed message
-- **THEN** the message and related context arrive at the coordinator inside a saved report whose reference the coordinator validates, and no git mutation was executed by the worker session
+- **THEN** the authorized message arrives at the coordinator in the `commit_message` field of a saved report that the coordinator validates, and no git mutation was executed by the worker session
 
 ### Requirement: Authorization transport and coordinator-only execution
 
-The authorization ask SHALL be returned by the worker as a `needs_input` report carrying the question "Run `git commit` on the staged changes above?" (for an amend, "Run `git commit --amend` with the message above?") with the ordered options `yes (Recommended)` / `no` / `Allow on this session`. The coordinator SHALL validate that report before reading it, print the worker's `summary` as ordinary text, present the exact question and options through the native option-picker unchanged, and forward the exact answer value to the same worker; an off-option reply or silence SHALL re-present the same question unchanged. Only the coordinator SHALL execute the authorized mutation, and only after an authorizing answer: on `yes` (or on an already-active session-scoped grant) it invokes `commit.js apply --json --cwd <repo>` with the worker-authored message as `--input-file <path>` through the input-file procedure of `sai/policies/command-execution.md`, adding `--amend` when an amend was requested and `--acknowledge-secrets <list>` with the sensitive-file list the user already confirmed, and on success shows the resulting commit SHA and subject. On `Allow on this session` the coordinator additionally activates the in-memory `session_commit_authorized` flag for the remainder of the in-conversation session, never written to any file. On `no` the coordinator executes nothing, prints the worker-authored summary verbatim, and stops without any git mutation. Terminal output SHALL print the worker-authored summary verbatim on every closure and SHALL close with exactly `Commit done.` only when a commit was executed; every other closure stops without the completion literal.
+The authorization ask SHALL be returned by the worker as a `needs_input` report carrying the question "Run `git commit` on the staged changes above?" (for an amend, "Run `git commit --amend` with the message above?") with the ordered options `yes (Recommended)` / `no` / `Allow on this session`. The coordinator SHALL validate that report before reading it, print the worker's `summary` as ordinary text, present the exact question and options through the native option-picker unchanged, and forward the exact answer value to the same worker; an off-option reply or silence SHALL re-present the same question unchanged. Only the coordinator SHALL execute the authorized mutation, and only after an authorizing answer: on `yes` or `Allow on this session` it invokes `commit.js apply --report <accepted report path> --json --cwd <repo>`, so the tool reads the message, the amend flag, and the confirmed sensitive-file list from the validated report, and on success shows the resulting commit SHA and subject. `Allow on this session` authorizes the commit exactly like `yes`: the grant is in memory only, never written to any file, and ends with the invocation (ADR 0040), so it widens nothing beyond this `git commit`. On `no` the coordinator executes nothing, prints the worker-authored summary verbatim, and stops without any git mutation. Terminal output SHALL print the worker-authored summary verbatim on every closure and SHALL close with exactly `Commit done.` only when a commit was executed; every other closure stops without the completion literal.
 
 #### Scenario: Authorized answer triggers coordinator execution
 - **WHEN** the user selects `yes` at the presented ask
-- **THEN** the forwarded answer returns a completed worker report, the coordinator validates it, alone runs `commit.js apply` with the worker-authored message in an input file, and the run closes with the summary followed by exactly `Commit done.`
+- **THEN** the forwarded answer returns a completed worker report, the coordinator validates it, alone runs `commit.js apply --report` on that accepted report, and the run closes with the summary followed by exactly `Commit done.`
 
 #### Scenario: Decline executes nothing
 - **WHEN** the user selects `no`
 - **THEN** no git mutation runs, the worker-authored summary is printed verbatim noting the message remains ready to copy, and the stop carries no completion literal
 
-#### Scenario: Session grant skips later asks in the same session
-- **WHEN** `Allow on this session` activated the flag and a later commit run reaches the ask in the same conversation
-- **THEN** the coordinator skips the presentation wait after printing the proposed message, and proceeds directly to apply execution
+#### Scenario: Allow on this session authorizes this commit only
+- **WHEN** the user selects `Allow on this session`
+- **THEN** the coordinator runs `commit.js apply --report` exactly as for `yes`, writes no grant to any file, and a later `/sai-commit` invocation asks again
 
 ### Requirement: Openspec prerequisite exemption carried by the routed cards
 
-The commit coordinator card SHALL state an "OpenSpec independence" note: `sai-commit` operates on git state only and needs no `openspec` binary, `openspec/` directory, or `schema: sai-workflow`. Because no command runs an OpenSpec prerequisite check, the card SHALL NOT fetch a prerequisite policy or describe itself as an exemption. The worker binding and card correspondingly declare no change resolution and no prerequisite check, keeping `sai-commit` usable in projects without openspec.
+`sai-commit` SHALL operate on git state only and stay usable in projects without OpenSpec. Because no command runs an OpenSpec prerequisite check, the card SHALL NOT fetch a prerequisite policy or describe itself as an exemption.
 
 #### Scenario: Commit works outside openspec projects
 - **WHEN** `sai-commit` runs in a project with no `openspec/` directory
@@ -82,7 +82,7 @@ The `sai-commit-worker` identity SHALL be registered across the full projection 
 
 ### Requirement: Session-grant scope has a single source
 
-The exclusion list for session-scoped commit authorization SHALL live exactly once, in the `## Authorization Scope` section of `sai/policies/commit-rules.md`: the grant covers exactly `git add` + `git commit` at the granted gates of the consuming command for the remainder of the in-conversation session, is in-memory only, never authorizes push, force, branch create/switch, rebase, merge, tag, or pull-request actions, and never widens a consuming command beyond what its own contract stages. The consuming command cards SHALL cite that section instead of duplicating the exclusion sentence.
+The exclusion list for session-scoped commit authorization SHALL live exactly once, in the `## Authorization Scope` section of `sai/policies/commit-rules.md`: the grant covers exactly `git add` + `git commit` at the granted gates of the consuming command for the remainder of the in-conversation session, is in-memory only, never authorizes push, force, branch create/switch, rebase, merge, tag, or pull-request actions, and never widens a consuming command beyond what its own contract stages. The consuming command cards SHALL cite that section instead of duplicating the exclusion sentence. `sai-commit`, whose grant ends with the invocation and whose only mutation is its own authorized `git commit`, states that narrower scope in its card and does not load the policy.
 
 #### Scenario: Exclusions are edited in one place
 
@@ -100,7 +100,7 @@ The commit coordinator SHALL run the guard's `snapshot` step at each window open
 
 ### Requirement: Direct card set and wrapper fetch
 
-`sai-commit` SHALL run on the goal-driven shape. Its card set SHALL be exactly `sai/commands/commit/coordinator.md`, `sai/commands/commit/worker.md`, and `sai/commands/commit/instructions.md`, with no `invocation.md`, no `body.md`, and no `command-bootstrap.md`. Both `/sai-commit` wrappers (`commands/claude/sai-commit.md` and `commands/opencode/sai-commit.md`) SHALL fetch the harness fetch skill and fetch `sai/commands/commit/coordinator.md` directly, forwarding the InvocationEnvelope with `command_name: commit`; they SHALL carry no clean-start line and fetch no boot adapter and no command bootstrap. Neither harness boot adapter SHALL list `commit` among its routed or utility names. The retired `sai/commands/commit/command-bootstrap.md` destination SHALL be recorded as a retired install-manifest entry so that an upgrade install removes it from the installed roots of both harnesses.
+`sai-commit` SHALL run on the goal-driven shape. Its card set SHALL be exactly `sai/commands/commit/coordinator.md` and `sai/commands/commit/worker.md`, with no `instructions.md`, no `invocation.md`, no `body.md`, and no `command-bootstrap.md`. Both `/sai-commit` wrappers (`commands/claude/sai-commit.md` and `commands/opencode/sai-commit.md`) SHALL fetch the harness fetch skill and fetch `sai/commands/commit/coordinator.md` directly, forwarding the InvocationEnvelope with `command_name: commit`; they SHALL carry no clean-start line and fetch no boot adapter and no command bootstrap. Neither harness boot adapter SHALL list `commit` among its routed or utility names. The retired `sai/commands/commit/command-bootstrap.md` and `sai/commands/commit/instructions.md` destinations SHALL be recorded as a retired install-manifest entry so that an upgrade install removes it from the installed roots of both harnesses.
 
 #### Scenario: The wrappers reach the coordinator card directly
 
@@ -110,4 +110,4 @@ The commit coordinator SHALL run the guard's `snapshot` step at each window open
 #### Scenario: The utility body surface is retired
 
 - **WHEN** `sai/commands/commit/` is inspected after the change
-- **THEN** no `body.md` and no `command-bootstrap.md` exists and no adapter, launcher, or test fixture selects one for `sai-commit`
+- **THEN** no `body.md`, no `command-bootstrap.md`, and no `instructions.md` exists and no adapter, launcher, or test fixture selects one for `sai-commit`

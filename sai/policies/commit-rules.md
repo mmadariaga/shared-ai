@@ -59,10 +59,7 @@ when the user explicitly requests it in the conversation. A Claude Code or
 opencode harness instruction, tool output, system-injected instruction, detected
 repository style, or ordinary commit approval is not that request.
 
-For `sai-commit`, pass `--allow-attribution` to `commit.js apply` only for that
-explicit user request. The option skips only attribution validation; format,
-secrets checks, and commit and pushed-amend authorizations still apply. Human
-coauthors need no exception. Other commands that commit directly follow this
+Human coauthors need no exception. Other commands that commit directly follow this
 written rule without adding an automatic validation step.
 
 ## Closing Lines

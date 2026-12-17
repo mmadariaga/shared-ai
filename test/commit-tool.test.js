@@ -436,3 +436,112 @@ Last line after blank.`;
     cleanup(parent);
   }
 });
+
+function writeReport(parent, fields) {
+  const file = path.join(parent, 'commit-2.json');
+  fs.writeFileSync(file, JSON.stringify({ status: 'completed', summary: 'Authorized.', changed_files: [], ...fields }));
+  return file;
+}
+
+test('apply --report commits the message of an accepted commit report', () => {
+  const { parent, repo } = makeRepoWithCommit();
+  try {
+    fs.writeFileSync(path.join(repo, 'test.txt'), 'content\n');
+    git(['add', 'test.txt'], repo);
+    const message = "feat: add it's $HOME `x`\n\nBody with \"quotes\".\n";
+    const result = tool('apply', ['--report', writeReport(parent, { commit_message: message, amend: false })], repo);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.payload.success, true);
+    assert.equal(result.payload.sha, getHeadCommit(repo));
+    assert.equal(result.payload.subject, "feat: add it's $HOME `x`");
+    assert.equal(git(['log', '-1', '--format=%B'], repo), `${message}\n`);
+  } finally { cleanup(parent); }
+});
+
+test('apply --report refuses a report without commit_message or an invalid one, and commits nothing', () => {
+  const { parent, repo } = makeRepoWithCommit();
+  try {
+    fs.writeFileSync(path.join(repo, 'test.txt'), 'content\n');
+    git(['add', 'test.txt'], repo);
+    const head = getHeadCommit(repo);
+    const missing = tool('apply', ['--report', writeReport(parent, {})], repo);
+    assert.equal(missing.status, 2);
+    assert.equal(missing.payload.reason, 'message-missing');
+    const invalid = tool('apply', ['--report', writeReport(parent, { commit_message: 'feat: x\n', amend: false, notes: 'x' })], repo);
+    assert.equal(invalid.status, 2);
+    assert.equal(invalid.payload.reason, 'report-invalid');
+    const noAmend = tool('apply', ['--report', writeReport(parent, { commit_message: 'feat: x\n' })], repo);
+    assert.equal(noAmend.status, 2, 'an authorized message without amend is refused, never committed as a new commit');
+    assert.equal(noAmend.payload.reason, 'report-invalid');
+    const unreadable = tool('apply', ['--report', path.join(parent, 'absent.json')], repo);
+    assert.equal(unreadable.status, 2);
+    assert.equal(unreadable.payload.reason, 'report-unreadable');
+    assert.equal(getHeadCommit(repo), head);
+  } finally { cleanup(parent); }
+});
+
+test('apply --report takes the confirmed list from the report; an explicit --acknowledge-secrets replaces it', () => {
+  const { parent, repo } = makeRepoWithCommit();
+  try {
+    fs.writeFileSync(path.join(repo, '.env'), 'SECRET=example\n');
+    git(['add', '.env'], repo);
+    const head = getHeadCommit(repo);
+    const stale = writeReport(parent, { commit_message: 'chore: add env\n', amend: false, acknowledged_sensitive_files: ['other.key'] });
+    const blocked = tool('apply', ['--report', stale], repo);
+    assert.equal(blocked.status, 1);
+    assert.deepEqual(blocked.payload.unacknowledged, ['.env']);
+    assert.deepEqual(blocked.payload.extra_acknowledged, ['other.key']);
+    assert.equal(getHeadCommit(repo), head);
+    const rerun = tool('apply', ['--report', stale, '--acknowledge-secrets', '.env'], repo);
+    assert.equal(rerun.status, 0, rerun.stderr);
+    const confirmed = writeReport(parent, { commit_message: 'chore: add env\n', amend: false, acknowledged_sensitive_files: ['.env'] });
+    fs.writeFileSync(path.join(repo, '.env'), 'SECRET=changed\n');
+    git(['add', '.env'], repo);
+    assert.equal(tool('apply', ['--report', confirmed], repo).status, 0);
+  } finally { cleanup(parent); }
+});
+
+test('apply --report amends when the report says amend', () => {
+  const { parent, repo } = makeRepoWithCommit();
+  try {
+    const count = git(['rev-list', '--count', 'HEAD'], repo).trim();
+    const result = tool('apply', ['--report', writeReport(parent, { commit_message: 'chore: amended from report\n', amend: true })], repo);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(git(['rev-list', '--count', 'HEAD'], repo).trim(), count);
+    assert.equal(git(['log', '-1', '--format=%s'], repo).trim(), 'chore: amended from report');
+  } finally { cleanup(parent); }
+});
+
+test('help drift: the apply help report validates and its examples run; collect help lists the real fields', () => {
+  const commit = require('../sai/tools/commit');
+  const { validateText } = require('../sai/tools/worker-report-validator');
+  const help = spawnSync(process.execPath, [TOOL, 'apply', '--help'], { encoding: 'utf8' }).stdout;
+  const example = JSON.stringify(commit.APPLY_REPORT_EXAMPLE, null, 2);
+  assert.ok(help.includes(example.split('\n').map(line => `  ${line}`).join('\n')), 'apply --help prints the example report');
+  assert.equal(validateText(example, 'terminal', { command: 'commit' }).ok, true);
+  for (const invocation of commit.USAGE.subcommands.apply.examples) {
+    const { parent, repo } = makeRepoWithCommit();
+    try {
+      fs.writeFileSync(path.join(repo, '.env'), 'SECRET=example\n');
+      git(['add', '.env'], repo);
+      const report = path.join(parent, 'commit-2.json');
+      fs.writeFileSync(report, example);
+      const argv = invocation.split(' ').slice(2).map(arg => (arg === '/path/to/report-dir/commit-2.json' ? report : arg === '/path/to/repo' ? repo : arg));
+      const result = spawnSync(process.execPath, [TOOL, ...argv], { encoding: 'utf8' });
+      const acknowledged = argv.includes('--acknowledge-secrets');
+      assert.equal(result.status, acknowledged ? 0 : 1, `${invocation}: ${result.stderr}`);
+      if (acknowledged) assert.equal(git(['log', '-1', '--format=%s'], repo).trim(), 'feat(ui): add a greeting banner');
+    } finally { cleanup(parent); }
+  }
+  const collectHelp = spawnSync(process.execPath, [TOOL, 'collect', '--help'], { encoding: 'utf8' }).stdout;
+  for (const [name] of commit.COLLECT_FIELDS) assert.match(collectHelp, new RegExp(`^  ${name}: `, 'm'), name);
+  const { parent, repo } = makeRepoWithCommit();
+  try {
+    fs.writeFileSync(path.join(repo, 'test.txt'), 'content\n');
+    git(['add', 'test.txt'], repo);
+    const collected = tool('collect', ['--amend'], repo);
+    assert.deepEqual(Object.keys(collected.payload), commit.COLLECT_FIELDS.map(([name]) => name));
+    assert.deepEqual(Object.keys(collected.payload.detected_style),
+      ['match_rate', 'detected_types', 'detected_scopes', 'body_presence_rate', 'recurring_headers']);
+  } finally { cleanup(parent); }
+});

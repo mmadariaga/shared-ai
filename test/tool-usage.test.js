@@ -290,7 +290,7 @@ test('E4 a usage error has no side effect: nothing is created and no input file 
 
     const commit = TOOLS.find(tool => tool.name === 'commit');
     const unreadable = path.join(directory, 'does-not-exist.txt');
-    const result = run(commit, ['apply', '--input-file', unreadable, '--bogus'], { cwd: repo });
+    const result = run(commit, ['apply', '--report', unreadable, '--bogus'], { cwd: repo });
     assert.equal(result.status, 2);
     assert.match(result.stderr, /unknown flag: --bogus/);
     assert.doesNotMatch(result.stderr, /does-not-exist|ENOENT/);
@@ -525,8 +525,7 @@ const PRODUCTION_CHECK = {
     const commit = require('../sai/tools/commit');
     const { opts } = commit.parseArgs(argv);
     assert.ok(opts?.inputFile, 'the CLI accepts the input-file argument');
-    if (subcommand === 'apply') commit.validateMessage(
-      inputReader.readInputFile(opts.inputFile, { io: { readFileSync: () => Buffer.from(text) } }), opts);
+    assert.equal(subcommand, 'collect', 'only collect declares an input file; apply reads --report');
     // collect accepts the compatibility flag, but never reads its file.
   },
   'to-pr': ({ subcommand, options, text }) => {
