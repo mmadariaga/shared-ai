@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 34.2k; with every on-demand file: 214.6k. |
+| Size | Always loaded: 34.2k; with every on-demand file: 214.7k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -88,7 +88,7 @@ flowchart TD
         A -.->|yes| PA[["🔗 ¶ Publication answer<br/>publication-answer.md (2.9k)<br/>to-pr.js authorization-target for fresh positives and pending questions"]]
         A -->|no| Q
         PA --> Q{"Any question outstanding?"}
-        Q -.->|yes| ROUND(["¶ Answer round<br/>question-rounds.md (2.2k) · question-context.md (2.0k) · remember.md (2.8k)<br/>publication, then expert.md (10.5k)<br/>native picker round or interactive text"])
+        Q -.->|yes| ROUND(["¶ Answer round<br/>question-rounds.md (2.2k) · question-context.md (2.0k) · remember.md (2.8k)<br/>publication, then expert.md (10.6k)<br/>native picker round or interactive text"])
         ROUND -->|unavailable| END
     end
     Q -.->|no| RUN
@@ -157,7 +157,7 @@ sequenceDiagram
             C->>C: review_base recorded when absent
             opt expert stage not closed
                 C->>T: snapshot
-                C->>X: expert stage (expert.md (10.5k) § Worker pass)
+                C->>X: expert stage (expert.md (10.6k) § Worker pass)
                 loop ≤ 3 feedback rounds, while a pass changes files
                     X-->>C: changes
                     C->>T: scope over the product
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.2k; with every on-demand file: 214.6k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.2k; with every on-demand file: 214.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 214.6k chars
+graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 214.7k chars
 commands/sai-build.md  (0.6k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.6k)
@@ -225,7 +225,7 @@ commands/sai-build.md  (0.6k)
     ? sai/policies/implement-ownership.md  (1.1k)
       ? [skill] safe-operations
     ? sai/policies/publication-answer.md  (2.9k)
-    ? sai/policies/expert.md  (10.5k)
+    ? sai/policies/expert.md  (10.6k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
         ? sai/policies/subagent-coordinator.md  (8.5k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -271,7 +271,7 @@ flowchart LR
         N8["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N9["🔗 safe-operations skill"]
         N10["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N11["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N11["policies/expert.md (10.6k)<br/>expert checkpoint"]
         N12["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N13["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

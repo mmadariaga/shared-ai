@@ -84,9 +84,9 @@ test('the usage declaration lints clean and every help example runs through the 
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
   assert.equal(buildExample.code, 0);
   assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, parent_branch: 'main' });
+  // The direct-build example names a file that does not exist: it passes classification and stops at verification.
   const directExample = runMain(usage.exampleArguments(invocation.USAGE.subcommands['direct-build'].examples[0])).json;
-  assert.equal(directExample.ok, true);
-  assert.equal(directExample.expert, 'ask');
+  assert.match(directExample.message, /^Cannot start \/sai-direct-build: the document file does not verify against --document-hash \(/);
 });
 
 test('plan classifies the four input forms with their own fields', () => {
@@ -338,11 +338,44 @@ test('the Build CLI takes shell-quoted project roots and arguments as separate w
 });
 
 test('direct-build takes only --expert and exactly one file and hash pair', () => {
-  assert.deepEqual(directBuild('--document-hash', 'h', '--document-file', '/f'), { ok: true, document_file: '/f', hash: 'h', expert: null });
-  assert.equal(directBuild('--document-file', '/f', '--document-hash', 'h', '--expert').expert, 'auto');
+  const stored = storedDocument(DOCUMENT);
+  try {
+    assert.deepEqual(directBuild('--document-hash', stored.hash, '--document-file', stored.file),
+      { ok: true, document_file: stored.file, hash: stored.hash, change_name: 'plan-demo', expert: null });
+    assert.equal(directBuild('--document-file', stored.file, '--document-hash', stored.hash, '--expert').expert, 'auto');
+  } finally {
+    fs.rmSync(stored.dir, { recursive: true, force: true });
+  }
   assert.deepEqual(directBuild('--expert', 'maybe', '--document-file', '/f', '--document-hash', 'h'), { ok: false, message: 'Cannot start /sai-direct-build: --expert takes no, auto or ask.' });
   for (const extra of [['x'], ['--publish'], ['--document-file', '/g']]) {
     assert.deepEqual(directBuild('--document-file', '/f', '--document-hash', 'h', ...extra), { ok: false, message: invocation.DIRECT_BUILD_REFERENCE }, extra.join(' '));
+  }
+});
+
+test('direct-build verifies the document and reads its kebab-case change name before it answers', () => {
+  const verifyLine = /^Cannot start \/sai-direct-build: the document file does not verify against --document-hash \((.+)\)\.$/;
+  const missing = directBuild('--document-file', '/nowhere/document.md', '--document-hash', 'a'.repeat(64));
+  assert.equal(missing.ok, false);
+  assert.match(missing.message, verifyLine);
+  const stored = storedDocument(DOCUMENT);
+  const retired = storedDocument('## Ready to Propose\n\n- Change name: plan-demo\n', { name: 'retired.md' });
+  const unnamed = storedDocument('# Demo\n\n## Goal\nDemo.\n\n## Change\n- Scope: x\n', { name: 'unnamed.md' });
+  const camel = storedDocument('# Demo\n\n## Goal\nDemo.\n\n## Change\n- Change name: PlanDemo\n', { name: 'camel.md' });
+  try {
+    const mismatch = directBuild('--document-file', stored.file, '--document-hash', 'b'.repeat(64));
+    assert.equal(mismatch.ok, false);
+    assert.equal(mismatch.message, 'Cannot start /sai-direct-build: the document file does not verify against --document-hash (Document file does not match its hash).');
+    const block = directBuild('--document-file', retired.file, '--document-hash', retired.hash);
+    assert.equal(block.ok, false);
+    assert.match(block.message, verifyLine);
+    assert.ok(block.message.includes(changeDocument.RETIRED_FORMAT_DETAIL));
+    for (const document of [unnamed, camel]) {
+      const result = directBuild('--document-file', document.file, '--document-hash', document.hash);
+      assert.equal(result.ok, false);
+      assert.match(result.message, /^Cannot start \/sai-direct-build: the change document needs exactly one kebab-case "Change name:" line in "## Change" \(line \d+: .+\)\.$/);
+    }
+  } finally {
+    for (const document of [stored, retired, unnamed, camel]) fs.rmSync(document.dir, { recursive: true, force: true });
   }
 });
 

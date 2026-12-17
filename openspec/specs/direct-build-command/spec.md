@@ -30,21 +30,26 @@ The command SHALL take `--expert [no|auto|ask]` out, in the separate or the atta
 
 ### Requirement: Block verification before any work
 
-Before any dispatch or write, the command SHALL verify the document file against the hash with `change-document.js verify-file --document-file <path> --document-hash <hash>`. A file that is missing, unreadable, unsafe, is a retired `Ready to Propose` block, or does not match the hash SHALL end the run with `Cannot start /sai-direct-build: the document file does not verify against --document-hash ({problem}).`, naming the tool's problem, writing nothing and dispatching nothing. The command SHALL never rebuild the document from chat. A verified document without a `Change name:` line in its `## Change` section SHALL end the run the same way, naming the missing line. The verified document file SHALL be the only substantive input of the run.
+Before any dispatch or write, the command SHALL verify the document file against the hash in the same tool call that parses its arguments: `invocation.js direct-build` verifies the file and reads its change name, returning `{ok: true, document_file, hash, change_name, expert}`. A file that is missing, unreadable, unsafe, is a retired `Ready to Propose` block, or does not match the hash SHALL end the run with `Cannot start /sai-direct-build: the document file does not verify against --document-hash ({problem}).`, naming the tool's problem, writing nothing and dispatching nothing. The command SHALL never rebuild the document from chat. A verified document without exactly one kebab-case `Change name:` line in its `## Change` section SHALL end the run with `Cannot start /sai-direct-build: the change document needs exactly one kebab-case "Change name:" line in "## Change" (line {n}: {detail}).`. The verified document file SHALL be the only substantive input of the run.
 
 #### Scenario: Mismatched hash writes nothing
 
 - **WHEN** `/sai-direct-build` receives a `--document-file` whose content does not match `--document-hash`
 - **THEN** it prints the verification stop line with the problem, writes nothing, and starts no worker
 
+#### Scenario: A change name that is not kebab-case stops at Start
+
+- **WHEN** `/sai-direct-build` receives a verified document whose `Change name:` is not kebab-case
+- **THEN** `invocation.js direct-build` refuses it with the change-name stop line, and the run writes nothing and starts no worker
+
 ### Requirement: Explore Direct Build card as the run
 
-After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch of the card, the backfill preparation and any replacement worker included, and the command SHALL neither export a document nor close or remove the document file. The card's `sai-state` store, route steps, slice machine, intent events, and Resume SHALL NOT apply; a new invocation starts from the beginning, and the active change is the document's change name. The command SHALL skip the backlog implementation start and perform no remote operation, keeping the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
+After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch of the card, the backfill preparation and any replacement worker included, and the command SHALL neither export a document nor close or remove the document file. The command SHALL NOT load the explore route's additions (`sai/commands/explore/direct-build-explore.md`: the `sai-state` store, its resume, the document export, the backlog implementation start, the change telemetry, the publication, and the slice transition); a new invocation starts from the beginning, the run state stays in the conversation, and the active change is the document's change name. The command SHALL perform no remote operation, keeping the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
 
 #### Scenario: Explore route unchanged
 
 - **WHEN** the Direct Build route runs from `/sai-explore`
-- **THEN** it still exports the change document from the `sai-state` store and keeps its grant of one temporary commit per stage and one final commit
+- **THEN** it loads `direct-build-explore.md` beside the card, still exports the change document from the `sai-state` store, and keeps its grant of one temporary commit per stage and one final commit
 
 ### Requirement: Single local commit authorization
 
@@ -57,7 +62,7 @@ Invoking the command SHALL consent to the delegated writes of the Direct Build r
 
 ### Requirement: Closing literal only on completion
 
-The command SHALL dispose every worker and helper still alive before its closing report, in every outcome, and close with the card's terminal report. It SHALL print `Direct build done.` as the last line of the output, alone on its line, only when the archive worker returned a clean `completed` result, the archive commit is confirmed, and the closing-footer check left the archive plan's `closing_line` as the last non-empty line of that commit. An escalation SHALL go through the native picker; a stopped, cancelled, or unanswered run, or one whose escalation was dismissed, or a run whose closing-footer amendment failed, SHALL print its report and end without the closing literal, so a headless caller reads the missing line as an escalation.
+The card's run SHALL dispose every worker and helper still alive before its closing report, in every outcome, and close with the card's terminal report. It SHALL print `Direct build done.` as the last line of the output, alone on its line, only when the archive worker returned a clean `completed` result, the archive commit is confirmed, and the closing-footer check left the archive plan's `closing_line` as the last non-empty line of that commit. An escalation SHALL go through the native picker; a stopped, cancelled, or unanswered run, or one whose escalation was dismissed, or a run whose closing-footer amendment failed, SHALL print its report and end without the closing literal, so a headless caller reads the missing line as an escalation.
 
 #### Scenario: Unanswered escalation omits the literal
 

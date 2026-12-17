@@ -144,7 +144,7 @@ as its `summary`.
 
 ## 4. The run: worker exchange
 
-**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
+**Prompts:** Always loaded: 18.2k; with every on-demand file: 18.2k.
 
 ```mermaid
 sequenceDiagram
@@ -152,7 +152,7 @@ sequenceDiagram
     participant C as /sai-archive<br/>archive/coordinator.md (10.6k)
     box rgba(37,99,235,0.12) Subagents
         participant A as sai-archive-worker<br/>archive/worker.md (1.4k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (6.2k)
     end
     opt content failure with a cited header (once)
         C->>C: subagent-reports.js open (its own dir) · guard snapshot

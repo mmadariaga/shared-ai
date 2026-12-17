@@ -67,7 +67,7 @@ test('backfill execution completes writes before archive preparation and archive
   assertInOrder(archive, [
     '0. **Retirement declaration**',
     '1. **CLI archive** — `openspec archive <name> --yes --json`',
-    '2. **Staging** — classify every approved path before staging any',
+    '2. **Staging** — first set aside the foreign entries',
     '3. **No commit**',
   ]);
   assert.match(archive, /the archive worker never runs `git commit`/);
@@ -99,22 +99,19 @@ function assertInOrder(text, fragments) {
   }
 }
 
-test('direct-build archive staging omits ignored untracked paths but stages mixed eligible paths', () => {
+test('direct-build archive staging sets the foreign entries aside, then stages through archive-plan.js stage', () => {
   const staging = executionStep(read(ARCHIVE_EXECUTE), '2. **Staging**', '3. **No commit**');
 
-  assert.match(staging, /`git ls-files --error-unmatch -- <path>` succeeds, untracked on its exit 1,\s+and any other error is terminal/);
-  assert.match(staging, /For an untracked path, run\s+`git check-ignore --quiet -- <path>`/);
-  assert.match(staging, /exit 0 means ignored, so omit it and\s+append `\[sai-archive\] warning: omitted ignored untracked path: <path>` to\s+the summary/);
-  assert.match(staging, /exit 1 means eligible; anything else is terminal/);
-  assert.match(staging, /stage\s+every eligible path with the exact allowlist, deletion-aware/);
-  assert.match(staging, /never with\s+`-A`, `\.`, or `-f`/);
+  assertInOrder(staging, ['foreign-index-preservation.md', 'restored first', 'stage --plan-file <report dir>/archive-plan.json', '`warning_lines`']);
+  assert.match(staging, /with the plan's `owned_staging_paths` and\s+`already_staged_deletions` as the owned paths/);
+  assert.match(staging, /Exit 2 stops the order with\s+the exact completed state/);
 });
 
-test('direct-build archive execution keeps the empty-index no-commit result when all paths are ignored', () => {
+test('direct-build archive execution keeps the empty-index no-commit result from the stage notice', () => {
   const commit = executionStep(read(ARCHIVE_EXECUTE), '3. **No commit**', 'The summary names every retired capability');
 
   assert.match(commit, /never runs `git commit`/);
-  assert.match(commit, /When the index is empty \(every\s+approved path was ignored\), report\s+`\[sai-archive\] no commit: staging left the index empty` in the summary/);
+  assert.match(commit, /When `stage` answered `empty`, report its `notice` in the summary/);
   assert.match(commit, /Never\s+push\.\s+Finish by restoring the foreign entries/);
 });
 
@@ -150,7 +147,7 @@ test('the coverage check runs before any execute order and a gap sends no order'
   assert.match(coverage, /`verify` check of `slice-path-scope\.md` § Commit coverage with `slice_snapshot`[\s\S]*?plan's `covering_paths`/);
   assert.match(coverage, /non-empty `uncovered` sends no order/);
   assert.match(coverage, /compute the plan again, spending one `step-7` attempt/);
-  assert.match(execute, /a `plan_fingerprint` that differs from Step 7's repeats Step 7b/);
+  assert.match(execute, /a `plan_fingerprint` that differs from Step 7's runs Step 7 again, so the plan file holds the new plan, and repeats Step 7b/);
 });
 
 test('slice path scope sends a prepared-plan gap back to the plan owner instead of extending the order', () => {
@@ -169,9 +166,8 @@ test('the archive worker re-runs the plan from the implementer paths of its orde
   assert.match(archive, /`--implementer-paths` section carries one repository-relative path per line/);
   assert.match(archive, /one `--implementer-path <path>` per path of the section/);
   assert.match(archive, /valid only when that plan\s+is not a refusal and its `plan_fingerprint` equals the order's/);
-  assert.match(archive, /the approved\s+paths are the plan's `owned_staging_paths`/);
-  assert.match(archive, /A path\s+the plan lists in `already_staged_deletions` is already staged: never add it\s+again, and it stays staged for the coordinator's final commit/);
-  assert.match(archive, /with the owned staging paths and the already\s+staged deletions as the owned paths/);
+  assert.match(archive, /stage --plan-file <report dir>\/archive-plan\.json/);
+  assert.match(archive, /with the plan's `owned_staging_paths` and\s+`already_staged_deletions` as the owned paths/);
   assert.match(archive, /Every other staged entry|foreign entries under\s+`foreign-index-preservation\.md`/);
 });
 

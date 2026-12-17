@@ -294,7 +294,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 30.9k; with every on-demand file: 45.3k.
+**Prompts:** Always loaded: 31.1k; with every on-demand file: 45.7k.
 
 ```mermaid
 flowchart TD
@@ -325,7 +325,7 @@ flowchart TD
         REC --> RC[("explore-slice@1 intent=route-choice")]
         RC --> RST["<b>§ Route start</b><br/>§ Terminal close without the chain retirement"]
         RST --> DB[("explore-slice@1 intent=direct-build")]
-        DB --> SEL[["🔗 steps/pipeline-direct-build.md (2.5k) (0k) (section 7)"]]
+        DB --> SEL[["🔗 steps/pipeline-direct-build.md (2.7k) (0k) (section 7)"]]
         PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · subagent-reports.js close · retire chain"]
         MN --> TC
     end
@@ -339,7 +339,7 @@ flowchart TD
         XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b><br/>§ Document amend procedure per kept correction"]
     end
-    subgraph PEX["direct-build-resume.md (7.3k) (0k)"]
+    subgraph PEX["direct-build-resume.md (7.5k) (0k)"]
         PEQ(["<b>§ Pending execution</b><br/>resume · back to pending · restart · later item · remain stopped"])
     end
     MN -.->|Stored documents| PLAN[["🔗 section 6"]]
@@ -401,10 +401,11 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 54.2k; with every on-demand file: 54.2k.
+**Prompts:** Always loaded: 55.9k; with every on-demand file: 55.9k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
-[Direct Build coordinator](../coordinators/explore-direct-build.md) card.
+[Direct Build coordinator](../coordinators/explore-direct-build.md) card, with
+the explore route's additions of `direct-build-explore.md` beside it.
 
 ```mermaid
 stateDiagram-v2
@@ -425,8 +426,9 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    subgraph PDB["steps/pipeline-direct-build.md (2.5k)"]
-        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> CARD[["🔗 direct-build-coordinator.md (23.2k)"]]
+    subgraph PDB["steps/pipeline-direct-build.md (2.7k)"]
+        DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> OVL["direct-build-explore.md (5.0k)<br/>store, resume, export, backlog start,<br/>telemetry, publication, transition"]
+        OVL --> CARD[["🔗 direct-build-coordinator.md (19.8k)"]]
         CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
         SME --> CARD
         CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]
@@ -438,9 +440,10 @@ flowchart TD
     end
 ```
 
-Inside the card, Step 1 assigns the linked issue (`backlog-implementation-start.md`,
-[to-backlog](../skills/to-backlog.md) tool) and § Close publishes when the set's
-answer is `yes` (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr.md) § 5).
+Beside the card, `direct-build-explore.md` assigns the linked issue at Step 1
+(`backlog-implementation-start.md`, [to-backlog](../skills/to-backlog.md) tool) and
+its § Close publishes when the set's answer is `yes`
+(`sai/commands/build/publication.md` → [to-pr](../skills/to-pr.md) § 5).
 
 > **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
 > [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·

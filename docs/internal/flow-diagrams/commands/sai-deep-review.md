@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 144.0k; with every on-demand file: 262.4k. |
+| Size | Always loaded: 144.1k; with every on-demand file: 262.5k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -139,12 +139,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 144.0k; with every on-demand file: 262.4k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 144.1k; with every on-demand file: 262.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 19 conditional, 5 skills, 0 unresolved, 262.3k chars
+graph: 1 entries, 37 nodes, 19 conditional, 5 skills, 0 unresolved, 262.4k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (36.6k)
@@ -158,7 +158,7 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/stage-machine-steps.md  (3.6k)
       sai/policies/stage-machine.md  (5.9k)
     sai/policies/subagent-coordinator.md  (8.5k)
-    sai/policies/expert.md  (10.5k)
+    sai/policies/expert.md  (10.6k)
       sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
     sai/commands/review/coordinator.md  (10.0k)
       sai/policies/obstacle-escalation.md  (6.4k)
@@ -205,7 +205,7 @@ flowchart LR
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
-        N13["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N13["policies/expert.md (10.6k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N15["🔗 commands/review/coordinator.md (10.0k)<br/>review segment"]
         N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
