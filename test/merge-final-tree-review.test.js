@@ -216,13 +216,12 @@ test('I5, I8, E13, E14, E15: the coordinator reviews the final tree before the s
   assert.match(final, /a clean launch/);
   assert.match(final, /`merge\.js duplicates --record <run>\/duplicates-\{k\}\.json --input-file <run>\/provenance\.json`/);
   assert.match(final, /an intentional repetition stays/);
-  assert.match(final, /create the worker when none exists/);
   assert.match(final, /final-correction\.md/);
-  assert.match(final, /`merge\.js correction --record <run>\/final-correction-\{k\}\.json`/);
+  assert.match(final, /`merge\.js correction --record <run>\/final-correction-\{k\}\.json --source <the accepted report's path>`/);
   assert.match(final, /You write no repository file yourself/);
   assert.match(final, /On a merge the corrections join the merge commit/);
   assert.match(final, /one additional local commit on top of the rebased branch/);
-  assert.match(card, /A run whose stops all take the shortcut and need no final-tree correction, test correction, or renumbering plan creates no worker/);
+  assert.match(card, /One worker serves the whole run, created at the first step that needs judgment \(resolve, reuse, final-tree correction, or test correction\)/);
   assert.match(card.slice(card.indexOf('## Close')), /each introduced duplicate block[^.]*what was done about it/);
   assert.match(card.slice(card.indexOf('## Close')), /shortcut file with its one-line reason/);
   assert.match(card, /`final-review`/);
@@ -234,9 +233,29 @@ test('the final-correction step, the duplicates mechanics, and the transport tab
   assert.doesNotMatch(step, /status: done|\| blocked|`blocked`/);
   assert.match(step, /Fetch `@sai\/commands\/merge\/steps\/common\.md`/);
   assert.match(step, /`merge\.js duplicates`/);
-  const mechanics = read('sai/commands/merge/mechanics.md');
-  for (const text of ['## Introduced duplicates', '`duplicates`', 'min_lines', 'before_hash', 'blank, brace-only, punctuation-only']) {
-    assert.ok(mechanics.includes(text), `mechanics documents ${text}`);
+  const help = require('../sai/tools/merge').USAGE.subcommands.duplicates.notes.join(' ');
+  for (const text of ['4 or more significant lines', 'before_hash', 'blank and punctuation-only lines excluded', 'flags and never decides']) {
+    assert.ok(help.includes(text), `duplicates --help documents ${text}`);
   }
+  assert.match(step, /run `node <merge-tool> correction --help` for the range format/);
   assert.match(read('sai/commands/merge/coordinator.md'), /final-correction/);
+});
+
+test('correction --source reads the corrections field of the accepted report', t => {
+  const { cwd, parent } = require('./helpers/merge-efficiency').fixture(t);
+  const bytes = fs.readFileSync(path.join(cwd, 'unrelated.txt'));
+  const corrections = [{ path: 'unrelated.txt', category: 'code', before_hash: require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
+    regions: [{ start: 0, end: bytes.length, conflict_id: 'code:unrelated.txt#1' }] }];
+  const report = path.join(parent, 'final-correction-1-report.json');
+  fs.writeFileSync(report, JSON.stringify({ status: 'completed', summary: 'One range.', changed_files: [], analysis: 'a', corrections }));
+  const { cli } = require('./helpers/merge-efficiency');
+  const fromReport = cli(cwd, ['correction', '--record', path.join(parent, 'final-correction-1.json'), '--source', report]);
+  assert.equal(fromReport.status, 0, fromReport.stdout);
+  assert.deepEqual(fromReport.payload.data.files[0].regions, corrections[0].regions);
+  const input = path.join(parent, 'regions.json');
+  fs.writeFileSync(input, JSON.stringify(corrections));
+  assert.equal(cli(cwd, ['correction', '--record', path.join(parent, 'final-correction-2.json'), '--input-file', input]).status, 0, '--input-file stays accepted');
+  assert.equal(cli(cwd, ['correction', '--record', path.join(parent, 'final-correction-3.json'), '--source', report, '--input-file', input]).status, 2);
+  fs.writeFileSync(report, JSON.stringify({ status: 'failed', summary: 'No fix.', changed_files: [] }));
+  assert.match(cli(cwd, ['correction', '--record', path.join(parent, 'final-correction-4.json'), '--source', report]).payload.error, /completed report with corrections/);
 });

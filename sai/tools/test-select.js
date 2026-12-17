@@ -187,6 +187,11 @@ const USAGE = {
     },
     command: {
       usage: ['node sai/tools/test-select.js command [--change <name>] [--cwd <project-root>]'],
+      notes: [
+        'Resolves the project test command once. verdict: found, none (no test runner), or ambiguous (with candidates); command: the runnable command or null;',
+        'scoping_idiom: how to append test files, or null when the command takes none; cache_bypass: the option that skips a runner cache (--force for turbo, --skip-nx-cache for nx) or null;',
+        'build_command: the build line a degraded set runs first, or null; source: where the command came from.',
+      ],
       examples: ['node sai/tools/test-select.js command --change my-change --cwd /path/to/project'],
       flags: { '--change': true, '--cwd': true },
     },

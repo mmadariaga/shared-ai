@@ -1154,3 +1154,14 @@ test('I1: command is read-only and takes no input file', (t) => {
   assert.deepEqual(fs.readdirSync(f.root).sort(), before);
   assert.equal(f.run('--input-file', path.join(f.root, 'package.json')).status, 2);
 });
+
+test('command --help names every field its answer carries', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-test-select-help-'));
+  try {
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts: { test: 'node --test', build: 'tsc' } }));
+    const answer = JSON.parse(spawnSync(process.execPath, [tool, 'command', '--cwd', root], { encoding: 'utf8' }).stdout);
+    const help = spawnSync(process.execPath, [tool, 'command', '--help'], { encoding: 'utf8' }).stdout;
+    for (const field of Object.keys(answer).filter(key => key !== 'candidates')) assert.match(help, new RegExp(`\\b${field}:`), `command --help documents ${field}`);
+    assert.match(help, /ambiguous \(with candidates\)/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

@@ -162,8 +162,7 @@ test('I3: --partial checks only the shortcut files of a mixed stop against the m
   const snapshot = merge.conflicts(cwd);
   assert.deepEqual(snapshot.data.files.map(file => file.path), ['f.txt', 'g.txt']);
   const payload = { selected_contextual_decisions: [], files: [{ path: 'f.txt', category: 'code', source: 'git-ours', regions: [], decisions: [] }] };
-  const source = JSON.stringify({ status: 'completed', changed_files: [],
-    summary: `Whole side for f.txt.\n\n## Complete resolution payload\n\`\`\`json\n${JSON.stringify(payload)}\n\`\`\`\n` });
+  const source = { payload, changed_files: [], source_hash: null };
   git(cwd, ['checkout', '--ours', '--', 'f.txt']);
   assert.equal(merge.checkResolution(cwd, snapshot, source, [], 'materialized').outcome, 'failure', 'a complete check still wants every file');
   assert.match(merge.checkResolution(cwd, snapshot, source, [], 'materialized').errors.join('\n'), /incomplete affected file inventory/);
@@ -175,20 +174,57 @@ test('I3: --partial checks only the shortcut files of a mixed stop against the m
   assert.equal(merge.checkResolution(cwd, snapshot, source, [], 'materialized', true).outcome, 'failure', 'a file that differs from the captured stage fails');
 });
 
-test('the resolution CLI accepts --partial', t => {
-  const { parent, cwd } = rebaseStop(t, { upstream: lines('a', 'X', 'Y', 'b'), replayed: lines('a', 'X', 'b') });
+test('I3: merge.js shortcut checks out and checks the shortcut files, writes the decisions, and leaves the index alone', t => {
+  const { cwd, parent } = repository(t);
+  commit(cwd, 'base', { 'f.txt': lines('a', 'b'), 'g.txt': lines('c', 'd') });
+  git(cwd, ['checkout', '-b', 'feature']);
+  commit(cwd, 'feat: add x', { 'f.txt': lines('a', 'X', 'b'), 'g.txt': lines('c', 'G1', 'd') });
+  git(cwd, ['checkout', 'main']);
+  commit(cwd, 'feat: add x', { 'f.txt': lines('a', 'X', 'Y', 'b'), 'g.txt': lines('c', 'G2', 'd') });
+  git(cwd, ['checkout', 'feature']);
+  assert.equal(git(cwd, ['rebase', 'main'], true).status, 1);
   const record = path.join(parent, 'stop-1.json');
   const recordHash = cli(cwd, ['conflicts', '--record', record]).payload.record_hash;
-  const payload = { selected_contextual_decisions: [], files: [{ path: 'f.txt', category: 'code', source: 'git-ours', regions: [], decisions: [] }] };
-  const source = path.join(parent, 'source.json');
-  const confirmed = path.join(parent, 'confirmed.json');
-  fs.writeFileSync(source, JSON.stringify({ status: 'completed', changed_files: [],
-    summary: `Whole side.\n\n## Complete resolution payload\n\`\`\`json\n${JSON.stringify(payload)}\n\`\`\`\n` }));
-  fs.writeFileSync(confirmed, '[]');
-  git(cwd, ['checkout', '--ours', '--', 'f.txt']);
-  const result = cli(cwd, ['resolution', '--record', record, '--record-hash', recordHash, '--source', source, '--confirmed', confirmed, '--phase', 'materialized', '--partial']);
+  const index = git(cwd, ['ls-files', '--stage']).stdout;
+  const routes = path.join(parent, 'stop-1-routes.json');
+  fs.writeFileSync(routes, JSON.stringify([{ path: 'f.txt', route: 'shortcut', reason: 'same subject upstream holds X' },
+    { path: 'g.txt', route: 'worker', reason: 'the replayed commit adds G1, which the other side lacks' }]));
+  const out = path.join(parent, 'stop-1-shortcuts.md');
+  const result = cli(cwd, ['shortcut', '--record', record, '--record-hash', recordHash, '--input-file', routes, '--out', out]);
   assert.equal(result.status, 0, JSON.stringify(result.payload));
-  assert.deepEqual(result.payload.checked_files, ['f.txt']);
+  assert.deepEqual(result.payload.data, { passed: ['f.txt'], rejected: [], worker: ['g.txt'] });
+  assert.equal(result.payload.record_hash, hash(fs.readFileSync(out)));
+  assert.equal(fs.readFileSync(out, 'utf8'), '- f.txt | shortcut ours | same subject upstream holds X\n- g.txt | worker | the replayed commit adds G1, which the other side lacks\n');
+  assert.equal(fs.readFileSync(path.join(cwd, 'f.txt'), 'utf8'), lines('a', 'X', 'Y', 'b'));
+  assert.equal(git(cwd, ['ls-files', '--stage']).stdout, index, 'the index is untouched');
+  assert.equal(cli(cwd, ['shortcut', '--record', record, '--record-hash', recordHash, '--input-file', routes, '--out', out]).status, 2, 'never overwrites');
+  fs.writeFileSync(routes, JSON.stringify([{ path: 'f.txt', route: 'shortcut', reason: 'x' }]));
+  assert.equal(cli(cwd, ['shortcut', '--record', record, '--record-hash', recordHash, '--input-file', routes, '--out', path.join(parent, 'other.md')]).status, 2,
+    'every file of the stop is routed');
+});
+
+test('I3: a shortcut file that fails the materialized check gets its conflict back and goes to the worker', t => {
+  const { cwd, parent } = repository(t);
+  commit(cwd, 'base', { 'f.txt': lines('top', 'a', 'mid', 'b', 'end') });
+  git(cwd, ['checkout', '-b', 'feature']);
+  commit(cwd, 'feat: edit', { 'f.txt': lines('top', 'A1', 'mid', 'b', 'SOURCE-END') });
+  git(cwd, ['checkout', 'main']);
+  commit(cwd, 'feat: other', { 'f.txt': lines('TARGET-TOP', 'A2', 'mid', 'b', 'end') });
+  assert.equal(git(cwd, ['merge', '--no-ff', '--no-commit', 'refs/heads/feature'], true).status, 1);
+  const record = path.join(parent, 'stop-1.json');
+  const captured = cli(cwd, ['conflicts', '--record', record]).payload;
+  assert.equal(captured.data.files[0].stage_checkout_preserves_combined_content[2], false);
+  const before = fs.readFileSync(path.join(cwd, 'f.txt'));
+  const routes = path.join(parent, 'routes.json');
+  fs.writeFileSync(routes, JSON.stringify([{ path: 'f.txt', route: 'shortcut', reason: 'looked contained' }]));
+  const out = path.join(parent, 'stop-1-shortcuts.md');
+  const result = cli(cwd, ['shortcut', '--record', record, '--record-hash', captured.record_hash, '--input-file', routes, '--out', out]);
+  assert.equal(result.status, 0, JSON.stringify(result.payload));
+  assert.deepEqual(result.payload.data.passed, []);
+  assert.deepEqual(result.payload.data.worker, ['f.txt']);
+  assert.match(result.payload.data.rejected[0].errors.join('\n'), /discards Git-combined content/);
+  assert.deepEqual(fs.readFileSync(path.join(cwd, 'f.txt')), before, 'the conflict regions are back for the worker');
+  assert.match(fs.readFileSync(out, 'utf8'), /^- f\.txt \| worker \| looked contained; rejected by the materialized check: /);
 });
 
 test('I10: bundle --out writes the bundle to a record file and prints a summary with its hash', t => {
@@ -221,22 +257,24 @@ test('I3, I5, I10: the coordinator card decides the shortcut once per stop and c
   const stop = card.slice(card.indexOf('## A conflict stop'), card.indexOf('## Final'));
   assert.match(stop, /\*\*Shortcut\.\*\*/);
   assert.match(stop, /stop-\{n\}-shortcuts\.md/);
-  assert.match(stop, /`merge\.js resolution[^`]*--phase materialized --partial`/);
+  assert.match(stop, /`merge\.js shortcut`/);
   assert.match(stop, /`record` \(`shortcut`\)/);
-  assert.match(stop, /stage_checkout_preserves_combined_content/);
+  assert.match(stop, /evidence and never decide by themselves/);
+  assert.match(stop, /the safety check must hold/);
   assert.match(section(card, '## Resuming', '## Close'), /lists as a shortcut is not decided again/);
   assert.ok(stop.indexOf('**Shortcut.**') < stop.indexOf('**Resolve.**'), 'the shortcut precedes the worker');
-  assert.match(card, /A run whose stops all take the shortcut and need no final-tree correction, test correction, or renumbering plan creates no worker/);
-  assert.match(card, /Create the worker when none exists, at the first step that needs judgment/);
+  const worker = section(card, '## The worker', '## A conflict stop');
+  assert.match(worker, /created at the first step that needs judgment/);
+  assert.match(worker, /a run whose stops all take the shortcut and need no correction, creates none/);
 });
 
-test('I10: mechanics documents the indicators, the shortcut record formats, and the record-and-summary rule', () => {
-  const mechanics = read('sai/commands/merge/mechanics.md');
-  for (const text of ['Complete resolution payload', 'stop-{n}-confirmed.json', 'stop-{n}-shortcuts.md', '`--partial`', '`--out`',
-    'patch_id', 'same_subject', 'range_diff', 'present_on_other_side']) {
-    assert.ok(mechanics.includes(text), `mechanics documents ${text}`);
-  }
-  assert.match(mechanics, /output is large writes it to a record file[\s\S]*JSON summary/);
+test('I10: the tool help documents the indicators, the shortcut record format, and the record-and-summary rule', () => {
+  const help = sub => JSON.stringify(merge.USAGE.subcommands[sub]);
+  for (const text of ['patch_id', 'same_subject', 'range_diff', 'present_on_other_side', 'signature']) assert.ok(help('conflicts').includes(text), `conflicts --help documents ${text}`);
+  assert.ok(help('shortcut').includes('- <path> | shortcut ours | <reason>'));
+  assert.ok(help('resolution').includes('--partial'));
+  assert.ok(help('bundle').includes('--out'));
+  assert.match(merge.USAGE.notes.join(' '), /large output goes to the record and stdout prints its summary/);
 });
 
 // A rebase of two `feature` commits with the same subject onto `main`: the first replays cleanly, the second stops on

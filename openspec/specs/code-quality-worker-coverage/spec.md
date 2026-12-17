@@ -57,7 +57,7 @@ Tests SHALL verify the intended Fetch-reference holders, merge stage disclosure,
 
 #### Scenario: Merge discloses conditional loads only to code-authoring stages
 
-- **WHEN** the tests read the merge `common`, `strategy`, `resolve`, `reuse`, `test-correction`, and `renumbering-plan` step files
+- **WHEN** the tests read the merge `common`, `resolve`, `reuse`, `final-correction`, and `test-correction` step files
 - **THEN** the policy Fetch appears in `resolve` and `test-correction` and in no other merge step file
 
 #### Scenario: Both harnesses receive the same shared instructions

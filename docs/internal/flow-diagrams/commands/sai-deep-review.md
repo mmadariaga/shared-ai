@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 144.0k; with every on-demand file: 262.3k. |
+| Size | Always loaded: 144.0k; with every on-demand file: 262.4k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -139,12 +139,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 144.0k; with every on-demand file: 262.3k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 144.0k; with every on-demand file: 262.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 19 conditional, 5 skills, 0 unresolved, 262.2k chars
+graph: 1 entries, 37 nodes, 19 conditional, 5 skills, 0 unresolved, 262.3k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (36.6k)
@@ -179,7 +179,7 @@ commands/sai-deep-review.md  (1.0k)
       ? [skill] budget-explorer
       ? sai/policies/test-execution.md  (15.6k)
         ? sai/policies/tool-results.md  (3.0k)
-      ? sai/policies/incremental-review.md  (4.4k)
+      ? sai/policies/incremental-review.md  (4.5k)
       ? sai/policies/artifact-review-contract.md  (4.8k)
       ? sai/orchestration/workers/bindings/green-worker.md  (1.7k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -228,7 +228,7 @@ flowchart LR
         N31["🔗 budget-explorer skill"]
         N32["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N33["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N34["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
+        N34["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N35["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
         N36["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
         N37["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

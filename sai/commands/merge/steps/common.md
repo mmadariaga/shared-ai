@@ -15,7 +15,7 @@ Stage `:1:` is the common ancestor (`merge_base`). The decision values `ours` an
 
 ## Provenance
 
-The brief names the provenance file the coordinator captured before the launch. Read it; never recompute its values from the current `HEAD`. It holds `target_sha`, `source_ref`, `source_sha`, `merge_base`, `method`, `squash`, the source-introduced ADR/DDR records, the governing rules of each side (`target_rules`, `source_rules`), and the upstream facts.
+The brief names the provenance file the coordinator captured before the launch. Read it; never recompute its values from the current `HEAD`.
 
 ## Commit intent
 
@@ -29,16 +29,12 @@ A region is **obvious** when a declared rule or a simple textual pattern settles
 
 ## Conflict bundle
 
-One call returns every affected file prepared:
+One call returns every affected file prepared; `merge.js bundle --help` describes its fields:
 
 ```text
 node <merge-tool> bundle --record <snapshot> --record-hash <sha256> --json --cwd <project-root>
 ```
 
-Each file carries its `conflict_category`, its `commits.ours` and `commits.theirs`, and, for a `text` file, its `regions`: the `conflict_id`, the decoded `ours`, `base`, and `theirs` versions, and a few lines of context (`--context <0-20>` widens it). Every other category (`binary`, `deleted-on-one-side`, `renamed`, `no-markers`, `encoding-undetermined`) admits only a whole-side choice, `git-ours` or `git-theirs`. `whole_side_preserves_combined_content` says whether a whole-side checkout keeps what Git already combined outside the conflict: when it is false for a side, write that side's choice as `authored` region text instead.
+A file whose `conflict_category` is not `text` admits only a whole-side choice, `git-ours` or `git-theirs`. When `whole_side_preserves_combined_content` is false for a side, a whole-side checkout would drop what Git already combined outside the conflict: write that side's choice as `authored` region text instead.
 
-Read more of a file, a governing rule, or a related change when a region's intent needs it. Resolve `merge.js` per `tool-resolution.md`.
-
-## Reports
-
-Save the report as `sai/commands/merge/worker.md` says. Never put file contents, raw output, or logs in the closing line.
+Read more of a file, a governing rule, or a related change when a region's intent needs it.

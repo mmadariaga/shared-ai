@@ -18,7 +18,7 @@ const ROOT = path.join(__dirname, '..');
 const TOOL = path.join(ROOT, 'sai/tools/merge.js');
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 
-const { git, fixture, launch, resolution, writeAuthored, cli } = require('./helpers/merge-efficiency');
+const { git, fixture, launch, resolution, reportFor, writeAuthored, cli } = require('./helpers/merge-efficiency');
 
 test('provenance is immutable historical evidence and collision absence is mechanical', t => {
   const { cwd } = fixture(t);
@@ -34,27 +34,46 @@ test('provenance is immutable historical evidence and collision absence is mecha
   assert.equal(git(cwd, ['rev-parse', 'HEAD']).stdout.trim(), provenance.data.target_sha);
 });
 
-test('collision frontier groups all suffixes in one family and escalates uncertain survival', t => {
+test('collision plans the whole group by introduction order and keeps the other family apart', t => {
   const { cwd } = fixture(t);
   fs.mkdirSync(path.join(cwd, 'docs/adr'), { recursive: true });
   fs.mkdirSync(path.join(cwd, 'docs/ddr'), { recursive: true });
-  for (const name of ['docs/adr/0010-target.md', 'docs/adr/0010a-older.md', 'docs/ddr/0010-other-family.md', 'docs/adr/0011-old-a.md', 'docs/adr/0011-old-b.md']) {
-    fs.writeFileSync(path.join(cwd, name), '# Existing ' + name + '\n');
-  }
-  git(cwd, ['add', 'docs']); git(cwd, ['commit', '-m', 'target records']);
+  for (const name of ['docs/adr/0010-target.md', 'docs/ddr/0010-other-family.md']) fs.writeFileSync(path.join(cwd, name), '# Existing ' + name + '\n');
+  git(cwd, ['add', 'docs']); git(cwd, ['commit', '-m', 'target records', '--date', '2026-01-01T00:00:00Z']);
   git(cwd, ['checkout', 'feature']);
   fs.mkdirSync(path.join(cwd, 'docs/adr'), { recursive: true });
-  fs.writeFileSync(path.join(cwd, 'docs/adr/0010-source.md'), '# New source decision\n');
-  git(cwd, ['add', 'docs']); git(cwd, ['commit', '-m', 'source record']); git(cwd, ['checkout', 'main']);
+  fs.writeFileSync(path.join(cwd, 'docs/adr/0010-source.md'), '# ADR 0010: New source decision\n');
+  git(cwd, ['add', 'docs']); git(cwd, ['commit', '-m', 'source record', '--date', '2026-02-01T00:00:00Z']); git(cwd, ['checkout', 'main']);
   const { provenance, snapshot } = launch(cwd);
   assert.deepEqual(provenance.data.source_introduced_records, ['docs/adr/0010-source.md']);
   assert.throws(() => merge.collision(cwd, provenance), /final resolved integration/);
   writeAuthored(cwd, snapshot); git(cwd, ['add', 'f.txt']);
   const result = merge.collision(cwd, provenance);
-  assert.equal(result.data.applicability, 'needs-judgment');
-  assert.deepEqual(result.data.groups, [{ key: 'adr:0010', paths: ['docs/adr/0010-source.md', 'docs/adr/0010-target.md', 'docs/adr/0010a-older.md'] }]);
-  fs.renameSync(path.join(cwd, 'docs/adr/0010-source.md'), path.join(cwd, 'docs/adr/0010-renamed.md'));
-  assert.equal(merge.collision(cwd, provenance).data.reason, 'reconcile-survival-or-rename');
+  assert.equal(result.data.applicability, 'repair-required');
+  assert.deepEqual(result.data.groups, [{ key: 'adr:0010', paths: ['docs/adr/0010-source.md', 'docs/adr/0010-target.md'] }]);
+  assert.deepEqual(result.data.renames.map(item => [item.old_path, item.new_path, item.introduction_anchor]),
+    [['docs/adr/0010-target.md', 'docs/adr/0010a-target.md', 'target_sha'], ['docs/adr/0010-source.md', 'docs/adr/0010b-source.md', 'source_sha']]);
+  assert.equal(result.data.renames[1].new_h1, '# ADR 0010b: New source decision');
+});
+
+test('a record the resolution renamed survives at its resolved path, and one it deleted drops out', t => {
+  const { cwd } = fixture(t);
+  fs.mkdirSync(path.join(cwd, 'docs/adr'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'docs/adr/0010-target.md'), '# Existing target decision\n');
+  git(cwd, ['add', 'docs']); git(cwd, ['commit', '-m', 'target record']);
+  git(cwd, ['checkout', 'feature']);
+  fs.mkdirSync(path.join(cwd, 'docs/adr'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'docs/adr/0010-source.md'), '# A long enough source decision body\nwith several lines\nso rename detection pairs it\n');
+  fs.writeFileSync(path.join(cwd, 'docs/adr/0012-dropped.md'), '# Dropped\n');
+  git(cwd, ['add', 'docs']); git(cwd, ['commit', '-m', 'source records']); git(cwd, ['checkout', 'main']);
+  const { provenance, snapshot } = launch(cwd);
+  writeAuthored(cwd, snapshot); git(cwd, ['add', 'f.txt']);
+  git(cwd, ['mv', 'docs/adr/0010-source.md', 'docs/adr/0011-source.md']);
+  git(cwd, ['rm', '-qf', 'docs/adr/0012-dropped.md']);
+  const result = merge.collision(cwd, provenance);
+  assert.equal(result.data.applicability, 'no-collision');
+  assert.deepEqual(result.data.groups, [{ key: 'adr:0011', paths: ['docs/adr/0011-source.md'] }]);
+  assert.deepEqual(result.data.dropped, ['docs/adr/0012-dropped.md']);
 });
 
 test('operation detection follows git-path in linked worktrees instead of assuming a .git directory', t => {
@@ -99,24 +118,26 @@ test('whole-stage selection that discards automatically combined content is reje
   assert.match(merge.checkResolution(cwd, snapshot, result.original, []).errors.join('\n'), /discards Git-combined content/);
 });
 
-test('original envelopes, exact inventories and semantic confirmations are validated', t => {
-  const { cwd } = fixture(t);
+test('the report names its resolution record, whose hash, inventory, and decisions are validated', t => {
+  const { cwd, parent } = fixture(t);
   const { snapshot } = launch(cwd);
   const result = resolution(snapshot);
   writeAuthored(cwd, snapshot);
-  const check = original => merge.checkResolution(cwd, snapshot, original, result.decisions);
+  const check = (resolved, confirmed = result.decisions) => merge.checkResolution(cwd, snapshot, resolved, confirmed);
   assert.equal(check(result.original).outcome, 'success');
-  const changed = JSON.parse(result.original);
-  delete changed.changed_files;
-  assert.throws(() => check(JSON.stringify(changed)), /changed_files/);
-  assert.throws(() => check(JSON.stringify(result.payload)), /status|summary/);
-  assert.equal(merge.checkResolution(cwd, snapshot, result.original, [{ ...result.decisions[0], decision: 'ours' }]).outcome, 'failure');
-  const missing = { ...result.payload, files: [] };
-  changed.changed_files = ['f.txt']; changed.summary = '## Complete resolution payload\n' + JSON.stringify(missing);
-  assert.match(check(JSON.stringify(changed)).errors.join('\n'), /incomplete affected/);
-  const duplicate = { ...result.payload, files: [...result.payload.files, ...result.payload.files] };
-  changed.summary = '## Complete resolution payload\n' + JSON.stringify(duplicate);
-  assert.match(check(JSON.stringify(changed)).errors.join('\n'), /duplicate file/);
+  const reportPath = reportFor(result, parent);
+  const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  assert.deepEqual(merge.resolutionFromSource(JSON.stringify(report), reportPath).payload, result.payload);
+  assert.deepEqual(merge.resolutionFromSource(JSON.stringify(report), reportPath).decisions, result.decisions);
+  const { changed_files: _, ...noFiles } = report;
+  assert.throws(() => merge.resolutionFromSource(JSON.stringify(noFiles), reportPath), /changed_files/);
+  const { resolution: __, ...noRecord } = report;
+  assert.throws(() => merge.resolutionFromSource(JSON.stringify(noRecord), reportPath), /names no resolution record/);
+  assert.throws(() => merge.resolutionFromSource(JSON.stringify({ ...report, resolution: { ...report.resolution, sha256: '0'.repeat(64) } }), reportPath), /record changed/);
+  assert.throws(() => merge.resolutionFromSource(JSON.stringify({ ...report, summary: '## Complete resolution payload' }).replace('"resolution"', '"payload"'), reportPath), /payload/);
+  assert.equal(check(result.original, [{ ...result.decisions[0], decision: 'ours' }]).outcome, 'failure');
+  assert.match(check({ ...result.original, payload: { ...result.payload, files: [] } }).errors.join('\n'), /incomplete affected/);
+  assert.match(check({ ...result.original, payload: { ...result.payload, files: [...result.payload.files, ...result.payload.files] } }).errors.join('\n'), /duplicate file/);
 });
 
 test('unexpected writes and index changes reject a resolution without mutating Git', t => {
@@ -154,10 +175,12 @@ test('snapshot CLI uses exact external references, refuses overwrite and verifie
   const snapshot = JSON.parse(fs.readFileSync(filename));
   const result = resolution(snapshot);
   writeAuthored(cwd, snapshot);
-  const source = path.join(parent, 'worker.json'); const confirmed = path.join(parent, 'decisions.json');
-  fs.writeFileSync(source, result.original); fs.writeFileSync(confirmed, JSON.stringify(result.decisions));
-  const args = ['resolution', '--record', filename, '--record-hash', captured.payload.record_hash, '--source', source, '--confirmed', confirmed];
-  assert.equal(cli(cwd, args).status, 0);
+  const source = reportFor(result, parent);
+  const args = ['resolution', '--record', filename, '--record-hash', captured.payload.record_hash, '--source', source];
+  assert.equal(cli(cwd, args).status, 0, 'the confirmation defaults to the report decisions');
+  const confirmed = path.join(parent, 'decisions.json');
+  fs.writeFileSync(confirmed, JSON.stringify([{ ...result.decisions[0], decision: 'ours' }]));
+  assert.equal(cli(cwd, [...args, '--confirmed', confirmed]).status, 1, 'an explicit confirmation still wins');
   fs.appendFileSync(filename, '\n');
   assert.match(cli(cwd, args).payload.error, /changed snapshot hash/);
 });
