@@ -7,20 +7,12 @@ TBD - created by archiving change simplify-existing-implementation. Update Purpo
 
 ### Requirement: Review and audit completion stop messages SHALL NOT include a change path suffix
 
-The completion message in `sai/commands/review/coordinator.md` and in the shared audit coordinator `sai/commands/audit/coordinator.md`, which serves the security, performance, and accessibility audits, SHALL end with the command result noun only (e.g., `"Review done."`, `"{Audit} audit done."`) and SHALL NOT append `in openspec/changes/{name}/` or any path reference.
+`sai/commands/review/coordinator.md` and `sai/commands/audit/coordinator.md` are segments of `/sai-deep-review` and SHALL print no completion message of their own; the `/sai-deep-review` close SHALL end with exactly `Deep review done.` and SHALL NOT append `in openspec/changes/{name}/` or any path reference.
 
 #### Scenario: review completion message
 - **WHEN** the command catalog is read
-- **THEN** no `/sai-5-review` command exists, and `/sai-4-review` prints exactly: `"Review done."` — no path suffix
+- **THEN** no `/sai-5-review` or `/sai-4-review` command exists, and the review segment prints no `"Review done."` line
 
-#### Scenario: sai-5-security completion message
-- **WHEN** the security audit completes standalone
-- **THEN** the agent prints exactly: `"Security audit done."` — no path suffix
-
-#### Scenario: sai-6-performance completion message
-- **WHEN** the performance audit completes standalone
-- **THEN** the agent prints exactly: `"Performance audit done."` — no path suffix
-
-#### Scenario: sai-7-accessibility completion message
-- **WHEN** the accessibility audit completes standalone
-- **THEN** the agent prints exactly: `"Accessibility audit done."` — no path suffix
+#### Scenario: audit completion message
+- **WHEN** an audit cycle of `/sai-deep-review` completes
+- **THEN** the segment prints no `"{Audit} audit done."` line, and the run's close ends with exactly `"Deep review done."` — no path suffix

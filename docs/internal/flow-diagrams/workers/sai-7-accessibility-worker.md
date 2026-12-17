@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 16.7k; with every on-demand file: 16.7k. |
+| Size | Always loaded: 12.0k; with every on-demand file: 12.0k. |
 | Card | `sai/commands/accessibility/worker.md` → `sai/commands/audit/worker-common.md`, `sai/commands/accessibility/steps/common.md` |
 | Step files | `sai/commands/accessibility/steps/*.md` (pointers from `accessibility-steps@1`) |
 | Report template | `sai/commands/accessibility/accessibility-report.template.md` |
@@ -23,10 +23,10 @@ A missing tool or scanner is recorded as unavailable, never an obstacle.
 
 ```mermaid
 flowchart TD
-    M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow &lt;path&gt; · brief"]
+    M["Step message (the first is the creation message)<br/>envelope (protocol lines + Chat language lines, stripped) ·<br/>Active step: … — follow &lt;path&gt; · brief"]
     M --> S0
     subgraph STEPS["accessibility/worker.md (2.1k) › § Steps (next.follow order)"]
-        S0["resolve-accessibility-scope<br/>no file: scope filtered to UI files, runtime mode, dev-server URL"]
+        S0["resolve-accessibility-scope<br/>no file: scope filtered to UI files, runtime mode, dev-server URL, parent branch from the brief"]
         S1["map-ui-framework<br/>UI files, frameworks, tokens · no UI file → Not applicable, batch skips to close"]
         S0 --> S1
         S2["resolve-static-audit<br/>static phases 2–8 · without --runtime also carries resolve-runtime-audit"]
@@ -37,7 +37,7 @@ flowchart TD
         S3 --> S4
     end
     S0 & S1 & S2 & S3 -.->|"progress report: step_ids done (skipped ones included)"| M
-    S4 --> REP["completed: report_path, counts {critical, high, medium, low, informational}"]
+    S4 --> REP["completed: report_path, counts {critical, high, medium, low, informational} (validator shapes)"]
     M -.->|"answer would change the report"| NI["needs_input (question, options)"]
     STEPS -.->|"lookups, adversary challenge"| BE["🔗 budget-explorer (≤ 8 dispatches per audit)"]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -65,42 +65,32 @@ counts: {critical, high, medium, low, informational}   # all zero for Not Applic
 
 ## Load tree
 
-Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 16.7k; with every on-demand file: 16.7k.
+Root: `sai/commands/accessibility/worker.md`, installed as `sai/commands/accessibility/worker.md`. Always loaded: 12.0k; with every on-demand file: 12.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 0 conditional, 2 skills, 0 unresolved, 16.6k chars
+graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 12.0k chars
 sai/commands/accessibility/worker.md  (2.1k)
-  sai/commands/audit/worker-common.md  (4.8k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-  sai/commands/accessibility/steps/common.md  (6.0k)
+  sai/commands/audit/worker-common.md  (4.2k)
+  sai/commands/accessibility/steps/common.md  (5.7k)
     [skill] budget-ro
-    sai/commands/accessibility/options.md  (1.0k)
 ```
 
 ```mermaid
 flowchart LR
     N0["commands/accessibility/worker.md (2.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/audit/worker-common.md (4.8k)<br/>audit worker rules"]
-        N2["policies/remember.md (2.8k)<br/>standing session rules"]
-        N3["🔗 token-efficient-languages skill"]
-        N4["commands/accessibility/steps/common.md (6.0k)<br/>accessibility step rules"]
-        N5["🔗 budget-ro skill"]
-        N6["commands/accessibility/options.md (1.0k)<br/>accessibility options"]
+        N1["commands/audit/worker-common.md (4.2k)<br/>audit worker rules"]
+        N2["commands/accessibility/steps/common.md (5.7k)<br/>accessibility step rules"]
+        N3["🔗 budget-ro skill"]
     end
     N0 --> N1
-    N1 --> N2
+    N0 --> N2
     N2 --> N3
-    N0 --> N4
-    N4 --> N5
-    N4 --> N6
 ```
 
-> **Links:** [budget](../skills/budget.md) ·
-> [token-efficient-languages](../skills/token-efficient-languages.md)
+> **Links:** [budget](../skills/budget.md)
 
 ## Links
 

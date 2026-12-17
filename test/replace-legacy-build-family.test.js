@@ -53,7 +53,7 @@ test('the legacy cards, machines, tool, wrappers, pages, and plan template are g
 
 test('the files shared with surviving commands stay in the promoted directories', () => {
   for (const kept of [
-    'sai/commands/review/review-report.template.md', 'sai/commands/review/options.md',
+    'sai/commands/review/review-report.template.md',
     'sai/commands/implement/coordinator.md', 'sai/commands/implement/red-worker.md',
     'sai/commands/implement/green-worker.md', 'sai/commands/implement/worker-common.md',
     'sai/commands/review/coordinator.md', 'sai/commands/review/worker.md',
@@ -77,7 +77,7 @@ test('no file, worker, machine, or session key keeps the -new suffix', () => {
     assert.doesNotMatch(text, /sai-(?:red|green|review)-new-worker|(?:red|green|review)-new-steps|implement-new-run|\bimplement-new\b|\breview-new\b|\bbuild-new\b/,
       `${file} keeps a -new identity`);
   }
-  assert.match(read('sai/commands/review/coordinator.md'), /key: `review-\{name\}`/);
+  assert.match(read('sai/commands/review/coordinator.md'), /session key is `review-\{name\}`/);
 });
 
 test('the manifest retires every removed or renamed wrapper and agent for both harnesses with hash evidence', () => {
@@ -144,23 +144,24 @@ test('sai-archive and file-manifest no longer depend on implementation.md or app
 
 test('the deep review reviews, audits, assesses, and fixes through the implement segment with no human selection', () => {
   const coordinator = read('sai/commands/deep-review/coordinator.md');
-  assert.match(coordinator, /Fetch `@sai\/commands\/review\/coordinator\.md` and follow it exactly as the first segment/);
-  assert.match(coordinator, /follow `sai\/commands\/implement\/coordinator\.md` exactly as the fix segment/i);
-  assert.match(coordinator, /Read `sai\/commands\/audit\/coordinator\.md` by section/);
+  assert.match(coordinator, /Review segment: Fetch `@sai\/commands\/review\/coordinator\.md`/);
+  assert.match(coordinator, /Fetch\? `@sai\/commands\/implement\/coordinator\.md` as segment 5/);
+  assert.match(coordinator, /Fetch\? `@sai\/commands\/audit\/coordinator\.md` and run one cycle per activated audit/);
   assert.match(coordinator, /Assessment pass/);
   assert.match(coordinator, /Only a diff scope yields that outcome \(E8\)/);
   assert.match(coordinator, /`no-changes`|found no changes against the parent branch/);
   assert.match(coordinator, /` \(EXCLUDED: <reason>\)`/);
   assert.match(coordinator, /Never mark a Question/);
   assert.match(coordinator, /Composition reports/);
-  assert.match(coordinator, /@sai\/commands\/review\/options\.md/);
+  assert.match(coordinator, /invocation\.js deep-review --help/);
   assert.match(coordinator, /End with exactly `Deep review done\.`/);
   assert.doesNotMatch(coordinator, /direct-build-close|review-fix-worker|sai-5-review-worker|findings-selection|findings round|not selected in the/);
   assert.match(read('sai/commands/implement/coordinator.md'), /\*\*Composition reports\.\*\*/);
-  assert.match(read('sai/commands/review/coordinator.md'), /Inside `\/sai-build` and `\/sai-deep-review` the line of that command replaces this one/);
+  assert.match(coordinator, /Each segment's own closing line is replaced by this command's Close/);
+  assert.doesNotMatch(read('sai/commands/review/coordinator.md'), /Review done\./);
   const finding = read('sai/policies/finding-state.md');
   assert.doesNotMatch(finding, /does not honor the mark/);
-  assert.match(finding, /skips it, standalone or inside `\/sai-build` or `\/sai-deep-review`/);
+  assert.match(finding, /skips it, inside `\/sai-build` or `\/sai-deep-review`/);
 });
 
 test('Direct Build inlines its terminal suite gate and cites no apply command', () => {

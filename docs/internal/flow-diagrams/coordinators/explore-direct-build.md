@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 76.8k; with every on-demand file: 144.9k. |
+| Size | Always loaded: 76.8k; with every on-demand file: 144.8k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-explore.md` (explore route only), `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -131,7 +131,7 @@ issue at Step 1 through the
 
 ## 3. Expert agent stage (Step 6c)
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 17.1k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
@@ -144,7 +144,7 @@ flowchart TD
         NR -->|no| CLS["<b>5. Close</b>"]
         CLS --> ASK(["Under ask: keep or revert the expert's final corrections"])
         ASK --> FV["<b>§ Final verification</b><br/>failures → same expert"]
-        FV --> RP["<b>§ Report</b>: findings, expert.md (10.6k) closing lines"]
+        FV --> RP["<b>§ Report</b>: findings, expert.md (10.4k) closing lines"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style ER stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -214,12 +214,12 @@ once. On the explore route a non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 76.8k; with every on-demand file: 144.9k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 76.8k; with every on-demand file: 144.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 145.0k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 144.9k chars
 sai/commands/explore/direct-build-coordinator.md  (19.8k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.6k)
@@ -232,7 +232,7 @@ sai/commands/explore/direct-build-coordinator.md  (19.8k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
   sai/policies/slice-path-scope.md  (3.9k)
   sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
-  ? sai/policies/expert.md  (10.6k)
+  ? sai/policies/expert.md  (10.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
@@ -242,7 +242,7 @@ sai/commands/explore/direct-build-coordinator.md  (19.8k)
     ? sai/policies/stage-machine-documents.md  (4.3k)
       ? sai/policies/stage-machine.md  (5.9k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
-  ? sai/policies/decision-record-creation.md  (5.0k)
+  ? sai/policies/decision-record-creation.md  (5.1k)
   ? sai/commands/explore/direct-build-expert.md  (6.5k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
   ? sai/policies/implementation-closing-report.md  (4.1k)
@@ -266,7 +266,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N12["policies/expert.md (10.6k)<br/>expert checkpoint"]
+        N12["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N13["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N15["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
@@ -276,7 +276,7 @@ flowchart LR
         N19["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N20["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N21["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
-        N22["policies/decision-record-creation.md (5.0k)<br/>write ADR and DDR"]
+        N22["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N23["commands/explore/direct-build-expert.md (6.5k)<br/>Step 6c expert stage"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N25["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]

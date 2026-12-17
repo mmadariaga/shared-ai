@@ -3,8 +3,6 @@
 This file is fetched at worker dispatch and stays in force for the entire run. It carries the boundaries that outlive any single step: input paths, scope, communication mode, severity taxonomy, operating principles, and hard rules. `resolve-performance-scope` has no step file of its own and runs from the brief plus this file.
 
 Fetch `@skills/budget-ro/SKILL.md` and use it
-Fetch `@sai/policies/remember.md`
-Fetch `@sai/commands/performance/options.md`
 
 ## Input
 
@@ -22,10 +20,7 @@ Optional, default = diff vs parent branch:
 
 - `--full` audits the whole repository; `--path` audits that path; `--tier` keeps a single tier.
 - `--runtime` authorizes the diagnostics of `resolve-diagnostics` and nothing more is asked; without it no diagnostic runs.
-- Otherwise: diff vs parent branch. Detection order:
-    - If `--parent-branch` was given, use it.
-    - Else read the repo default from `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix).
-    - If unset, try `master`, then `main` — verify each with `git rev-parse --verify <branch>`.
+- Otherwise: diff vs the brief's `--parent-branch`, which `/sai-deep-review` resolved and verified at its Start.
 
 The **selected scope** is what this section resolves, with the tier filter applied, and every step refers to it by that name. Audit only the selected scope; out-of-scope risks get a one-line note, not a full audit.
 

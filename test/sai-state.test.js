@@ -1334,3 +1334,17 @@ test('session id (E4): emit, reset, close, and block refuse any id that is not a
     fs.rmSync(outsideFile, { force: true });
   }
 });
+
+test('implement-inspect takes --expert for Deep Review and refuses its publication flag before touching state', () => {
+  const usage = require('../bin/sai-state.js').USAGE;
+  const usageKit = require('../sai/tools/usage');
+  const entry = usage.subcommands['implement-inspect'];
+  const deep = entry.examples.find(example => example.includes('--caller deep-review'));
+  assert.ok(deep, 'the help carries a Deep Review example');
+  assert.equal(usageKit.check(usage, usageKit.exampleArguments(deep)), null);
+  assert.ok(entry.notes.some(note => note.includes('expert.deepReview')));
+  const refused = spawnSync(process.execPath, [SAI_STATE_TOOL, 'implement-inspect', '--name', 'my-change', '--harness', 'claude',
+    '--cwd', '.', '--caller', 'deep-review', '--publication', 'no'], { encoding: 'utf8' });
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr + refused.stdout, /Deep Review takes no publication answer/);
+});

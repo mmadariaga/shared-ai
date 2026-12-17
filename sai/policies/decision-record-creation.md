@@ -9,7 +9,7 @@ Single source for creating the ADR and DDR records that design classified. The d
 The outermost command is the one the user invoked directly. A segment that another command runs creates none.
 
 - **`/sai-build`.** Its implement segments create none. `/sai-build` creates them at its own Close, only when every segment it ran completed, from the final code and the deviations both segments reported.
-- **`/sai-deep-review`.** The completed Close of its fix segment creates them. A run whose fix segment did not run creates none.
+- **`/sai-deep-review`.** It creates them after its expert stage, or after its fix segment under `no`, before its final verification. A run whose fix segment did not run creates none.
 - **Direct Build - Unattended.** Its ADR/DDR pass creates them, inside the route's single pre-authorized local commit.
 
 A stopped, blocked, or unanswered run creates none. Invoking the command authorizes this one local commit; nothing is pushed.

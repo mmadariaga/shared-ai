@@ -56,16 +56,15 @@ replaces its findings together with their marks.
 The **excluded mark** is the literal ` (EXCLUDED: <reason>)` appended to the end
 of the finding's heading line, for example
 `#### M2 — Rename helper (EXCLUDED: cosmetic, outside the change's behavior)`.
-The `/sai-build` and `/sai-deep-review` coordinators write it after their
-Assessment pass, for a fixable finding they decide not to fix; a user may also
-write it by hand. The
+The `/sai-deep-review` Assessment pass writes it (ADR 0260), for a fixable
+finding it decides not to fix; a user may also write it by hand. The
 reason is concrete and fits on the heading line. Only the heading line changes,
 as with the fixed mark: the body, the identifier, the severity, and the closing
 `Summary:` tally stay exactly as the report wrote them. A Question never
 carries it.
 
 An excluded finding stays open for every consumer except the implement segment,
-which skips it, standalone or inside `/sai-build` or `/sai-deep-review`. Removing
+which skips it, inside `/sai-build` or `/sai-deep-review`. Removing
 the mark reopens the finding for the implement segment, which then fixes it and writes
 the fixed mark. Regenerating a report replaces its excluded marks together with
 its fixed marks, so no exclusion carries over to a new report.

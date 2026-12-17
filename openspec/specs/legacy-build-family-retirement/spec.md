@@ -16,7 +16,7 @@ The repository SHALL NOT ship `/sai-4-apply`, `/sai-5-review`, `/sai-review`, `/
 
 ### Requirement: The new family answers to the stable names
 
-`/sai-3-implement` SHALL run the implement contract formerly named `/sai-3-implement-new` from `sai/commands/implement/coordinator.md`, `/sai-4-review` SHALL run the review contract formerly named `/sai-4-review-new` from `sai/commands/review/coordinator.md`, and `/sai-build` SHALL run the composition formerly named `/sai-build-new` from `sai/commands/build/coordinator.md`. The promoted review directory SHALL keep `review-report.template.md` and `options.md`.
+`/sai-3-implement` SHALL run the implement contract formerly named `/sai-3-implement-new` from `sai/commands/implement/coordinator.md`, `/sai-4-review` SHALL run the review contract formerly named `/sai-4-review-new` from `sai/commands/review/coordinator.md`, and `/sai-build` SHALL run the composition formerly named `/sai-build-new` from `sai/commands/build/coordinator.md`. The promoted review directory SHALL keep `review-report.template.md`; its `options.md` retired when `invocation.js deep-review` took over the option grammar.
 
 #### Scenario: Stable name runs the promoted contract
 

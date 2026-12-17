@@ -165,7 +165,6 @@ const COMMAND_FIELDS = Object.freeze({
   review: {
     review_path: { type: STRING, required: ['completed'] },
     counts: { type: counts('critical', 'high', 'medium', 'low', 'questions'), required: ['completed'] },
-    recommended_audits: { type: STRING, required: ['completed'] },
   },
   security: auditFields('critical', 'high', 'medium', 'low'),
   performance: auditFields('critical', 'high', 'medium', 'low', 'informational'),
@@ -706,7 +705,7 @@ const TERMINAL_EXAMPLE_FIELDS = {
     }],
   },
   implement: { test_command: 'node --test test/banner.test.js', notes: 'None.' },
-  review: { review_path: 'review.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 }, recommended_audits: 'None.' },
+  review: { review_path: 'review.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 } },
   security: { report_path: 'security.md', counts: { critical: 0, high: 0, medium: 0, low: 0 } },
   performance: { report_path: 'performance.md', counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } },
   accessibility: { report_path: 'accessibility.md', counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } },

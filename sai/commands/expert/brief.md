@@ -59,4 +59,4 @@ Impact, the cost of the correction, and the risk of the correction are things yo
 
 To exclude a finding, append the literal ` (EXCLUDED: <reason>)` to the end of its heading line in the report that holds it, and change nothing else in the report: not its body, identifier, severity, or `Summary:` tally. Edit no file other than those reports and write no code.
 
-Report one finding per exclusion, as the brief's report shape requires for an assessment: `identifier` the source-qualified identifier, `severity` the finding's severity mapped to the report's closed set (`Critical` and `High` as `High`, `Medium` as `Medium`, `Low` as `Low`), `location` the report path and the heading, `issue` the finding's title, `correction` the reason, and `paths` the one report file the mark is in. An assessment that excludes nothing is `completed` with an empty `findings` list.
+Report one finding per exclusion, in the assessment shape of your § Findings, with the heading in its `location` and the finding's title as its `issue`. An assessment that excludes nothing is `completed` with an empty `findings` list.

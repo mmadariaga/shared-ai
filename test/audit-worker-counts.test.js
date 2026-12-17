@@ -10,20 +10,17 @@ const { COMMAND_FIELDS } = require('../sai/tools/worker-report-validator.js');
 const AUDITS = ['security', 'performance', 'accessibility'];
 const card = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'audit', 'worker-common.md'), 'utf8');
 
-/** The fenced `completed` shape that follows the line naming the audit. */
-function completedShape(audit) {
-  const match = new RegExp(`The \`completed\` report of the ${audit} audit:\n\n\`\`\`yaml\n([\\s\\S]*?)\`\`\``).exec(card);
-  assert.ok(match, `worker-common.md shows one completed shape for the ${audit} audit`);
-  return match[1];
-}
+test('audit worker card: the report shapes live in the validator, not in the card', () => {
+  assert.doesNotMatch(card, /```yaml/);
+  assert.match(card, /`subagent-reports\.js put --command <audit>` validates it against your audit's shapes in `worker-report-validator\.js validate --help`/);
+});
 
 for (const audit of AUDITS) {
-  test(`audit worker card: the ${audit} completed shape carries the counts keys its validator accepts`, () => {
-    const shape = completedShape(audit);
-    const counts = /^counts: \{(.*)\}$/m.exec(shape);
-    assert.ok(counts, 'the shape has a counts line');
-    const cardKeys = counts[1].split(',').map((entry) => entry.split(':')[0].trim());
-    assert.deepEqual(cardKeys, COMMAND_FIELDS[audit].counts.type.keys);
-    assert.match(shape, /^report_path: string$/m);
+  test(`audit worker card: the ${audit} counts rule matches the keys its validator accepts`, () => {
+    const keys = COMMAND_FIELDS[audit].counts.type.keys;
+    assert.deepEqual(keys.slice(0, 4), ['critical', 'high', 'medium', 'low']);
+    // The card names the one key that differs between the audits.
+    assert.match(card, /`counts` carries exactly the keys of your audit \(`informational` for performance and accessibility only\)/);
+    assert.equal(keys.includes('informational'), audit !== 'security');
   });
 }

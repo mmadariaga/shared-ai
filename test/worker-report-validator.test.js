@@ -435,7 +435,7 @@ test('the retired status vocabularies are rejected by the terminal kind', () => 
   }
 });
 
-const REVIEW_FIELDS = { review_path: 'openspec/changes/x/review.md', counts: { critical: 0, high: 1, medium: 0, low: 0, questions: 0 }, recommended_audits: 'Security: No' };
+const REVIEW_FIELDS = { review_path: 'openspec/changes/x/review.md', counts: { critical: 0, high: 1, medium: 0, low: 0, questions: 0 } };
 
 test('--command selects the outcome values a completed report may carry', () => {
   const completed = (extra = {}) => JSON.stringify({ status: 'completed', summary: 'ok', changed_files: [], ...extra });
@@ -756,4 +756,11 @@ test('a report with a UTF-8 byte order mark validates from stdin, an input file,
     transfer.close(dir);
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+test('a review report carries no recommended_audits field: the deep-review Close states the audits itself', () => {
+  const completed = JSON.stringify({ status: 'completed', summary: 'ok', changed_files: [], ...REVIEW_FIELDS, recommended_audits: 'Security: No' });
+  const result = tool(completed, ['validate', '--kind', 'terminal', '--command', 'review', '--json']);
+  assertInvalidNoSidecar(result);
+  assert.ok(result.payload.errors.some((e) => e.includes('recommended_audits')), JSON.stringify(result.payload.errors));
 });
