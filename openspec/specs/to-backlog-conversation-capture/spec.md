@@ -133,7 +133,7 @@ The to-backlog skill, whether the user invokes it explicitly or the model invoke
 
 ### Requirement: Confirmed Linux publication preparation
 
-For a separately confirmed new creation or update on every platform, the common to-backlog skill SHALL load `prepare-temp.md` beside the selected installed skill and invoke that skill's `scripts/prepare-temp.js` with the matching harness argument from the target repository directory before publication. It SHALL require exit code zero and JSON containing an absolute `directory`, use `receipt.json` within that directory, and retain the exact receipt path in conversation state. The GitHub, GitHub update, and Azure DevOps provider workflows SHALL use that prepared receipt path instead of a provider-specific or Windows-specific temporary directory. This preparation SHALL NOT replace explicit approval of the current publication proposal.
+For a separately confirmed new creation or update on every platform, the common to-backlog skill SHALL, in its section 4, invoke the installed skill's `scripts/prepare-temp.js` with the matching harness argument from the target repository directory before publication. It SHALL require exit code zero and JSON containing an absolute `directory`, use `receipt.json` within that directory, and retain the exact receipt path in conversation state. The GitHub, GitHub update, and Azure DevOps provider workflows SHALL use that prepared receipt path instead of a provider-specific or Windows-specific temporary directory. This preparation SHALL NOT replace explicit approval of the current publication proposal.
 
 #### Scenario: Approved Linux creation
 

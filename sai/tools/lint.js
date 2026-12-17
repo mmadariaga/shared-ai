@@ -245,7 +245,8 @@ function checkGlossaryFormat(content) {
 /**
  * Check change document format.
  * Delegates to the deterministic checks of sai/tools/change-document.js, the
- * single definition of the format of sai/policies/issue-format.md; no section
+ * single definition of the format of sai/policies/issue-format.md and
+ * sai/policies/change-document-format.md; no section
  * list lives here. The hygiene pre-filter and its judgment are not lint
  * findings.
  */

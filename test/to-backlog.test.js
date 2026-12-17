@@ -562,16 +562,16 @@ test('pagination failures are errors rather than empty destinations', async () =
 
 test('common instructions retain conversation, confirmation and cancellation boundaries in both wrappers', () => {
   const skill = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/SKILL.md'), 'utf8');
-  assert.match(skill, /prioritizing recent messages/);
-  assert.match(skill, /retaining earlier/);
+  const draft = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/draft.md'), 'utf8');
+  assert.match(draft, /prioritizing recent messages/);
+  assert.match(draft, /retaining earlier/);
   assert.match(skill, /Cancel ends without publication/);
   assert.match(skill, /new full confirmation/);
   assert.match(skill, /explicit approval/);
   assert.match(skill, /If public, explicitly warn/);
   const provider = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/providers/github.md'), 'utf8');
-  assert.match(provider, /`publish`, `publish-set`, and `continue-set`/);
-  assert.match(provider, /Only confirmed membership in the requested\nProject counts as success/);
-  assert.match(provider, /both Claude Code and opencode/);
+  // Membership verification and the `Content already exists` handling are tool internals (`to-backlog-github.js`).
+  assert.match(provider, /a concurrent matching issue is not proof/);
   assert.doesNotMatch(skill, /provider ===|provider: "github"/);
   for (const harness of ['claude', 'opencode']) {
     const wrapper = fs.readFileSync(path.join(root, `commands/${harness}/to-backlog.md`), 'utf8');
@@ -586,8 +586,12 @@ test('both harness projections install references, registry, wrappers, skill and
     const destination = temp();
     const destinationRoot = Object.fromEntries(['root', 'sai', 'commands', 'skills', 'agents', 'config'].map(key => [key, path.join(destination, key)]));
     const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true });
-    for (const suffix of ['skills/to-backlog/SKILL.md', 'skills/to-backlog/providers/github.md', 'skills/to-backlog/providers/registry.json', 'skills/to-backlog/providers/resolution.md', 'commands/to-backlog.md', 'sai/tools/to-backlog.js', 'sai/tools/to-backlog-github.js']) {
+    for (const suffix of ['skills/to-backlog/SKILL.md', 'skills/to-backlog/providers/github.md', 'skills/to-backlog/providers/registry.json', 'skills/to-backlog/draft.md', 'skills/to-backlog/caller.md', 'commands/to-backlog.md', 'sai/tools/to-backlog.js', 'sai/tools/to-backlog-github.js']) {
       assert.ok(projections.some(item => item.destinationPath.endsWith(path.join(...suffix.split('/')))), `${harness}: ${suffix}`);
+    }
+    // The provider extension contract is a repository-only contributor page.
+    for (const retired of ['skills/to-backlog/providers/resolution.md', 'skills/to-backlog/providers/azuredevops-transport.md', 'skills/to-backlog/prepare-temp.md']) {
+      assert.ok(!projections.some(item => item.destinationPath.endsWith(path.join(...retired.split('/')))), `${harness}: ${retired}`);
     }
     const profile = translate(manifest.capabilities, 'to-backlog-command', harness).profile;
     assert.ok(profile.question);

@@ -94,7 +94,7 @@ The issue description HTML detection of `sai/tools/change-document.js` SHALL set
 
 ### Requirement: The Ready to Propose block tool and policy are retired
 
-`sai/tools/ready-to-propose.js` and `sai/policies/ready-to-propose-format.md` SHALL NOT exist. `sai/tools/change-document.js` SHALL be the only tool of the crystallized change format and `sai/policies/issue-format.md` its only definition; every consumer that read the block tool, including the backlog slice-set publishers, the Azure DevOps import, and `lint.js`, SHALL require `change-document.js` instead. `sai/install-manifest.json` SHALL declare both retired paths, for Claude Code and opencode, so an installation removes the installed copies. A reference to either retired path outside the manifest's retirement declarations and historical records SHALL NOT remain in the installable surfaces.
+`sai/tools/ready-to-propose.js` and `sai/policies/ready-to-propose-format.md` SHALL NOT exist. `sai/tools/change-document.js` SHALL be the only tool of the crystallized change format and `sai/policies/issue-format.md` with `sai/policies/change-document-format.md` its only definition; every consumer that read the block tool, including the backlog slice-set publishers, the Azure DevOps import, and `lint.js`, SHALL require `change-document.js` instead. `sai/install-manifest.json` SHALL declare both retired paths, for Claude Code and opencode, so an installation removes the installed copies. A reference to either retired path outside the manifest's retirement declarations and historical records SHALL NOT remain in the installable surfaces.
 
 #### Scenario: No retired block tool or policy remains
 

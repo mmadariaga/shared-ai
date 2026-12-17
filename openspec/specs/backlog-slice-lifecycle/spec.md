@@ -621,7 +621,7 @@ When `continue-set` receives no verified continuation token, or a token that dif
 
 ### Requirement: Set publication runs in the background and is never interrupted
 
-The `to-backlog` skill SHALL state, for Claude Code and opencode alike, that `publish-set` and `continue-set` run in the background with no shell timeout (Claude Code `Bash` with `run_in_background: true`, opencode shell with `background: true`) with their output sent to a log file, that the result is the final JSON object on stdout, that the progress of a provider that reports its steps (Azure DevOps; GitHub and GitLab report none) is read from its stderr progress lines in that log, that a run is never interrupted or ended by a timeout of the caller's own, and that after an interruption `recover-set` runs first with the saved receipt before any other call.
+The `to-backlog` skill SHALL state, for Claude Code and opencode alike, that `publish-set`, `continue-set`, `continue-set-update`, and a `recover-set` or `recover-set-update` with `auto_continue` run in the background with no shell timeout (Claude Code `Bash` with `run_in_background: true`, opencode shell with `background: true`) with their output sent to a log file, that the result is the final JSON object on stdout, that the progress of a provider that reports its steps (Azure DevOps; GitHub and GitLab report none) is read from its stderr progress lines in that log, that a run is never interrupted or ended by a timeout of the caller's own, and that after an interruption `recover-set` runs first with the saved receipt before any other call.
 
 #### Scenario: An agent starts a set publication
 

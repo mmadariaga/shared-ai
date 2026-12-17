@@ -7,6 +7,7 @@ Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool resul
 Fetch `@sai/commands/explore/steps/slicing-assessment.md`
 Fetch `@sai/commands/explore/steps/crystallization-language-gates.md`
 Fetch `@sai/policies/issue-format.md`
+Fetch `@sai/policies/change-document-format.md`
 Fetch `@sai/policies/stage-machine-documents.md` for the document emit and its delivery.
 
 **Order.** Run the slicing assessment, then the **No-specs question**, then the crystallization language gate; then compose the **Single change** or the **Sliced set**.
