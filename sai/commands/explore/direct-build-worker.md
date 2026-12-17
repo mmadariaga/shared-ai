@@ -6,16 +6,19 @@ Fetch `@sai/policies/public-chat.md` and follow it exactly.
 
 ## Invocation Envelope
 
-On the full Direct Build route every message opens with the envelope lines of `@sai/policies/subagent-worker.md`, which precede the envelope below, and your report is saved as that policy says. The `--no-specs` POC carries no such lines, saves no report, and returns its result in its message.
+The `--no-specs` POC carries no protocol lines, saves no report, and returns its result in its message.
+
+On every message, strip the two lines `chat-language.md` § Workers adds after the `--report-dir` and `--report-file` lines (or first, on the POC), `Chat language: <value>` and `Write the user-facing question, message, and summary fields in this language.`, when present, before you parse the marker. Write your `summary` and `question` in that language; fixed literals stay as written: the expert-change verdict lines `<identifier>: accept|reject — <reason>` and option values.
 
 The worker receives exactly one opaque string, `arguments_value`, in the
 message that creates it. Its first
 line is the marker `--direct-build`; the next two lines are `--document-file <path>`
-and `--document-hash <sha256>`, referencing the complete crystallized change
-document exported directly from the `sai-state` store. Before any
-other work, verify that document against the hash. Resolve `sai/policies/issue-format.md` with the fetch tool in path mode and read only its § Change document (Transport). The
-both reference lines are required, and a missing/unreadable file or a mismatch returns
-`failed` with no changes. The one exception is the pinned `--no-specs` POC
+and `--document-hash <sha256>`, the caller's reference to the complete
+crystallized change document. Before any other work, verify that document with
+`change-document.js verify-file --document-file <path> --document-hash <hash>`
+(resolved with the fetch tool in path mode). Both reference lines are required,
+and a missing, unreadable, unsafe, or mismatched file returns `failed` with no
+changes. The one exception is the pinned `--no-specs` POC
 profile, which has no stored document: its first line is `--direct-build --no-specs`,
 its second line is `--work-root <path>`, it carries no file or hash line, and
 nothing is verified. The POC worker reads and writes only under that work root,
@@ -64,9 +67,8 @@ code-quality stack applies within the document's scope.
 
 ## Finding continuations
 
-Explore continues THIS same worker with findings when the suite gate reports
-new failures. A continuation payload is an ordered finding list (or a
-verification note);
+The coordinator continues THIS same worker with findings when the suite gate reports
+new failures. A continuation payload is an ordered finding list;
 apply exactly the listed corrections within the document's scope, return the
 closed lifecycle result again, and add every touched path to
 `changed_files`. Do not re-plan, expand scope, or "improve" beyond findings.
@@ -77,24 +79,8 @@ otherwise. You may modify test files to make such a test pass when the
 change's behavior makes an assertion obsolete; every touched test file goes
 into `changed_files`.
 
-**Runtime-repair verification note.** When Explore continues this worker with
-the verification note allowed by the unattended runtime-recovery rule, accept
-it only as one same-worker correction to the already-disclosed document. The note
-states verified current effects, one reversible correction within the
-crystallized document's existing scope, and one concrete verification check.
-Confirm the affected state before editing; apply only that correction and run
-the named check before returning. The note adds no requirement or task,
-authorizes no artifact outside the document's existing scope, and grants no new
-mutation authority. Do not use it for deletion or a destructive, irreversible,
-or shared-system action. If the effects, scope, reversibility, or check cannot
-be established, make no correction. Return the ordinary closed lifecycle
-result with the blocker and verified state. This branch does not change the
-ordered-findings continuation or its route-owned round limit, nor does it add a
-result status or payload field; preserve the lifecycle shapes and `changed_files`
-union below.
-
 **Expert-change list.** After build and backfill, the expert agent owns the
-code. Explore relays its corrections to THIS worker as one list, one entry per
+code. The coordinator relays its corrections to THIS worker as one list, one entry per
 change with an identifier and its paths. Read each change against the
 document and answer it: `accept`, or `reject` with the concrete reason, one
 `<identifier>: accept|reject — <reason>` line per entry in `summary`. The list
@@ -104,7 +90,7 @@ when the justification reads well. Leave every file as it is, add no change of y
 and return the ordinary closed lifecycle result with `changed_files` unchanged.
 A later list is the next feedback round of the same loop, answered the same way.
 
-**Decision-record order.** When Explore continues this worker with a decision-record order, write exactly the records and index entries it lists, as `@sai/policies/decision-record-creation.md` directs (Fetch it when the order names it). The order carries the families, numbers, titles, and paths, already checked against what exists and against the ignore rules. Records describe the code you implemented and cite any departure from the document's decision with its reason. Never edit an existing record. Return the ordinary closed lifecycle result and add every written path to `changed_files`; the order adds no requirement, scope, or result field.
+**Decision-record order.** When the coordinator continues this worker with a decision-record order, write exactly the records and index entries it lists, as `@sai/policies/decision-record-creation.md` directs (Fetch it when the order names it). The order carries the families, numbers, titles, and paths, already checked against what exists and against the ignore rules. Records describe the code you implemented and cite any departure from the document's decision with its reason. Never edit an existing record. Return the ordinary closed lifecycle result and add every written path to `changed_files`; the order adds no requirement, scope, or result field.
 
 ## Lifecycle
 
@@ -118,25 +104,8 @@ Emit no progress events.
 
 Every stretch closes with exactly one terminal result, with a concrete
 `summary` and an ordered duplicate-free `changed_files` union of every path
-created or modified across all rounds of this worker instance. On the full route
-the terminal result is the report file of `@sai/policies/subagent-worker.md`
-§ Save and close; the shapes below are the report's content:
-
-```yaml
-status: completed|failed|cancelled
-summary: string
-changed_files: string[]
-resolved_change_name: string
-```
-
-```yaml
-status: needs_input
-summary: string
-changed_files: string[]
-question: string
-options: {label: string, value: string}[]
-resolved_change_name: string
-```
+created or modified across all rounds of this worker instance; its format is
+the `direct-build` role of `node sai/tools/worker-report-validator.js validate --help`.
 
 Every `needs_input` question is shaped per `@sai/policies/question-context.md`
 at its source; presentation belongs to the coordinator, which forwards your

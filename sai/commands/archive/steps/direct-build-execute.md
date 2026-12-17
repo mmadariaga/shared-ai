@@ -90,30 +90,19 @@ Execute exactly this order:
    `warning_lines` to the summary; a lost or unverifiable origin never stops the
    order, and neither does an `origin` call that fails (exit 2): name its error in
    the summary and go on to step 2.
-2. **Staging** — classify every approved path before staging any; the approved
-   paths are the plan's `owned_staging_paths`. A path is
-   tracked (including a tracked deletion) when
-   `git ls-files --error-unmatch -- <path>` succeeds, untracked on its exit 1,
-   and any other error is terminal. For an untracked path, run
-   `git check-ignore --quiet -- <path>`: exit 0 means ignored, so omit it and
-   append `[sai-archive] warning: omitted ignored untracked path: <path>` to
-   the summary; exit 1 means eligible; anything else is terminal. The plan's
-   `omitted_ignored_paths` stay omitted and are reported the same way. A path
-   the plan lists in `already_staged_deletions` is already staged: never add it
-   again, and it stays staged for the coordinator's final commit. Before
-   staging, set aside the foreign entries under
-   `foreign-index-preservation.md`, with the owned staging paths and the already
-   staged deletions as the owned paths; a pending record from an earlier order
-   is restored first, and a restore that stops ends the order. Then stage
-   every eligible path with the exact allowlist, deletion-aware, never with
-   `-A`, `.`, or `-f`, and never an unrelated path. A classification or staging
-   error stops the order with the exact completed state.
+2. **Staging** — first set aside the foreign entries under
+   `foreign-index-preservation.md`, with the plan's `owned_staging_paths` and
+   `already_staged_deletions` as the owned paths; a pending record from an
+   earlier order is restored first, and a restore that stops ends the order.
+   Then run `node <tool-path> stage --plan-file <report dir>/archive-plan.json
+   --json --cwd <project-root>`, which stages exactly the plan's owned paths,
+   and append its `warning_lines` to the summary. Exit 2 stops the order with
+   the exact completed state.
 3. **No commit** — the archive worker never runs `git commit`, `git commit --amend`,
    or any other command that creates or rewrites a commit. The archive result
    stays staged for the coordinator, which squashes the run's temporary commits
    and this result into the one final commit (Direct Build coordinator, Step 8).
-   When the index is empty (every approved path was ignored), report
-   `[sai-archive] no commit: staging left the index empty` in the summary. Never
+   When `stage` answered `empty`, report its `notice` in the summary. Never
    push. Finish by restoring the foreign entries under
    `foreign-index-preservation.md`; a restore that stops is reported in the
    summary with its exact paths, and the record stays for recovery.

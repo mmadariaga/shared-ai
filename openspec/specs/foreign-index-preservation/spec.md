@@ -53,12 +53,12 @@ A record on disk SHALL mean that a restore is pending. Any run that finds one SH
 
 ### Requirement: Apply and archive each realize the shared rule
 
-The archive worker SHALL follow the rule's steps itself in its Direct Build (unattended) execute continuation, between the CLI archive and the staging of its owned paths, setting aside its foreign entries and restoring them under `sai/policies/foreign-index-preservation.md`. No other command realizes the rule, and no second copy of the rule exists.
+The archive worker SHALL follow the rule's steps itself in its Direct Build (unattended) execute continuation, between the CLI archive and the staging of its owned paths, setting aside its foreign entries and restoring them under `sai/policies/foreign-index-preservation.md`. The Direct Build final commit SHALL realize it through `sai/tools/direct-build-commit.js`: `squash-open` sets the foreign entries aside before the soft reset and `squash-commit` restores them after the commit, both as the policy's § Realizations names. No other command realizes the rule, and no second prose copy of the rule exists.
 
 #### Scenario: Both commands reference one rule
 
 - **WHEN** the command catalog is read for an apply coordinator that restores unrelated index entries
-- **THEN** no `/sai-4-apply` coordinator exists, so only the archive worker sets aside and restores foreign entries, under `sai/policies/foreign-index-preservation.md`, and no second copy of the rule exists
+- **THEN** no `/sai-4-apply` coordinator exists, so only the archive worker and the Direct Build squash tool set aside and restore foreign entries, under `sai/policies/foreign-index-preservation.md`, and no second prose copy of the rule exists
 
 #### Scenario: The archive worker reads one rule
 

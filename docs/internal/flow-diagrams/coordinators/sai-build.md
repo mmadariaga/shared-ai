@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.6k; with every on-demand file: 214.0k. |
+| Size | Always loaded: 33.6k; with every on-demand file: 214.1k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -91,7 +91,7 @@ dispatches the review worker directly, in patch mode.
 
 ## 3. Expert and review stages
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 22.9k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 23.0k.
 
 `expert-checkpoint.md` runs only when the answer is `auto` or `ask` and the
 recorded `expert_checkpoint` is absent or `expert`. The **product** is fixed
@@ -115,8 +115,8 @@ flowchart TD
     P2 -->|"checkpoint expert"| V1
     P2 -->|"no checkpoint"| X1
     subgraph XS["expert-checkpoint.md (12.4k) › § Expert stage"]
-        X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (10.5k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
-        X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (10.5k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit; restore-uncertain stops)"]
+        X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (10.6k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
+        X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (10.6k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit; restore-uncertain stops)"]
         X2 --> X3>"3. Run the attribution<br/>plan-git.js scope over product.txt"]
         X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over as its creation message"]
         X4 --> X5["5. Continue the expert with the answers<br/>(¶ Feedback round)"]
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 214.0k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 214.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 214.0k chars
+graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 214.1k chars
 sai/commands/build/coordinator.md  (15.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -218,7 +218,7 @@ sai/commands/build/coordinator.md  (15.6k)
   ? sai/policies/implement-ownership.md  (1.1k)
     ? [skill] safe-operations
   ? sai/policies/publication-answer.md  (2.9k)
-  ? sai/policies/expert.md  (10.5k)
+  ? sai/policies/expert.md  (10.6k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
       ? sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -262,7 +262,7 @@ flowchart LR
         N6["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N7["🔗 safe-operations skill"]
         N8["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N9["policies/expert.md (10.5k)<br/>expert checkpoint"]
+        N9["policies/expert.md (10.6k)<br/>expert checkpoint"]
         N10["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N11["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N12["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

@@ -148,9 +148,13 @@ test('E10 every Claude Code dispatch site asks the route through open --agent as
   }
   // Cards that open a worker directory their own way ask the route in the same call; a directory another tool opened
   // (Plan's plan-open, Implement's opening verdict) gets its route from the dispatch tool's route subcommand.
-  for (const file of ['sai/commands/plan/cycle.md', 'sai/commands/implement/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+  for (const file of ['sai/commands/plan/cycle.md', 'sai/commands/implement/coordinator.md']) {
     assert.match(read(file), /--agent <worker name> --cwd <project-root>/, file);
   }
+  // The Direct Build card opens each worker's directory as the protocol it loads says, with no restatement.
+  const directBuild = read('sai/commands/explore/direct-build-coordinator.md');
+  assert.match(directBuild, /^Fetch `@sai\/policies\/subagent-coordinator\.md` and follow it for every implementation, backfill, archive, and expert worker\.$/m);
+  assert.doesNotMatch(directBuild, /--like/);
   assert.match(read('sai/policies/subagent-coordinator.md'), /A directory another tool opened \(an opening verdict\) takes its route from `node <dispatch-path> route --agent <worker name> --cwd <project-root>`/);
   assert.match(read('sai/commands/plan/cycle.md'), /The spec worker uses the directory `plan-open` returned, routed by the `route` call/);
   assert.match(read('sai/commands/implement/coordinator.md'), /takes the directory of the opening verdict and its route from the `route` call/);
