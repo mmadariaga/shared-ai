@@ -3,11 +3,12 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 91.6k; with every on-demand file: 121.4k. |
+| Size | Always loaded: 51.9k; with every on-demand file: 93.6k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
-| Satellites | `sai/commands/archive/instructions.md`, `retirement-declaration.md`, `archive-commit-gate.instructions.md` |
+| Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
 | Workers | [`sai-archive-worker`](../workers/sai-archive-worker.md) (commit message), [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (delta header fix, once per run) |
+| Tool | `sai/tools/archive-plan.js` (`args`, `plan`, `push`, `declare`, `correct`, `stage`, `origin`; each contract in its `--help`) |
 | State | conversation only: no `sai-state` session; `fast_track_active`, the push answer, `archive_content_fix_attempted`, and the attempts per obstacle (`worker`, `plan`) kept in the conversation |
 | User page | [`docs/commands/sai-archive.md`](../../../commands/sai-archive.md) |
 
@@ -15,17 +16,18 @@
 
 Archives one completed change. `archive-plan.js` computes the whole plan (CORE
 gate, delta-sync summary, retired capabilities, destination, owned staging
-paths, commit lines) and the coordinator runs it itself: no worker computes a
-plan. On the ordinary route the coordinator owns every mutation (retirement
-declaration, `openspec archive <name> --yes --json`, staging, commit, push) and
-creates a worker only for a commit message the gate needs, or for one delta
-header fix. The Direct Build (unattended) route of the same card belongs to the
-Direct Build coordinator, which validates the plan and has the archive worker
-execute it.
+paths, commit lines) and runs the fixed sequences around it (argument parse,
+push decision, retirement declaration, content correction, staging, origin
+check); the coordinator runs every call itself, and no worker computes a plan.
+The coordinator owns every mutation (retirement declaration,
+`openspec archive <name> --yes --json`, staging, commit, push) and creates a
+worker only for a commit message the gate needs, or for one delta header fix.
+The Direct Build coordinator drives the archive worker from its own Steps 7–8
+and never loads this card.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 25.5k; with every on-demand file: 25.5k.
+**Prompts:** Always loaded: 15.8k; with every on-demand file: 15.8k.
 
 ```mermaid
 flowchart TD
@@ -33,61 +35,56 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name archive, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["archive/coordinator.md (17.8k)"]
+    subgraph ST["archive/coordinator.md (10.6k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
-        CL --> S1{"§ Start › 1. Argument parse<br/>--push yes or no · --fast-track"}
-        S1 -->|"bad --push value"| E1["Cannot start /sai-archive: --push takes yes or no. (end)"]
-        S1 -->|"--fast-track"| FT["&gt; FAST-TRACK MODE ACTIVE<br/>fast_track_active = true"]
-        S1 --> S2
+        CL --> S1>"§ Start › 1. Argument parse<br/>archive-plan.js args --arguments '…'"]
+        S1 -->|"exit 1: push-value"| E1["Cannot start /sai-archive: --push takes yes or no. (end)"]
+        S1 -->|"exit 0"| FT["Print notice_lines (&gt; FAST-TRACK MODE ACTIVE when --fast-track)<br/>hold push · fast_track_active · request"]
         FT --> S2["2. Change resolution<br/>change-picker.md (4.6k) (on its stops: stop text, end)"]
-        S2 --> S3>"3. Plan<br/>archive-plan.js plan &lt;name&gt; --json"]
+        S2 --> S3>"3. Plan<br/>archive-plan.js plan &lt;name&gt; --json --output &lt;temp plan file&gt;"]
+        S3 -->|"exit 1: refusal"| E2["Print summary verbatim<br/>(core-missing, collision, scenario-dropped, …) end"]
+        S3 -->|"exit 2"| OB["Obstacle plan (3 attempts)"]
+        S3 -->|"exit 0: plan"| RL["Print report_lines verbatim"]
     end
-    S3 --> PI
-    subgraph IN["archive/instructions.md (2.5k)"]
-        PI{"§ Refusal / § The plan"}
-    end
-    PI -->|"exit 1: refusal"| E2["Print summary verbatim<br/>(core-missing, collision, scenario-dropped, …) end"]
-    PI -->|"exit 2"| OB["Obstacle plan (3 attempts)"]
-    PI -->|"exit 0: plan"| RL["Print report_lines verbatim"]
     RL --> OR[["🔗 § Ordinary route (section 2)"]]
 ```
 
-Start steps 4 and 5 (report directory, guard window, worker creation) run only
-when the first worker is about to be created: the commit-message worker of the
-gate or the correction `sai-backfill-worker`. A run whose gate commits nothing
-and whose CLI archive succeeds at once creates no worker.
+The refusal reasons are listed in `archive-plan.js plan --help`. Start steps 4
+and 5 (guard window, report directory, worker creation) run only when the first
+worker is about to be created: the commit-message worker of the gate or the
+correction `sai-backfill-worker`; `no-commit-guard.md` loads then. A run whose
+gate commits nothing and whose CLI archive succeeds at once creates no worker
+and never loads the guard policy. `obstacle-escalation.md` loads at the first
+obstacle, permission denial, or force majeure.
 
 > **Links:** [fetch](../skills/fetch.md) ·
 > [section 2](#2-ordinary-route)
 
 ## 2. Ordinary route
 
-**Prompts:** Always loaded: 23.4k; with every on-demand file: 27.9k.
+**Prompts:** Always loaded: 10.6k; with every on-demand file: 13.7k.
 
 ```mermaid
 flowchart TD
-    subgraph ORD["archive/coordinator.md (17.8k) › § The run › § Ordinary route"]
-        PA{"¶ Push answer<br/>push destination?"}
-        PA -->|"none: detached HEAD, no upstream and no origin"| PN["Ask nothing, push nothing (reason kept)"]
-        PA -->|"destination, no --push"| SET{"archive.pushAfterRun"}
-        SET -->|"no"| NO["answer no"]
-        SET -->|"yes (upstream or change branch)"| YES["answer yes"]
-        SET -->|"ask, absent, invalid, or yes on a<br/>non-change branch with no upstream"| PQ(["Push {branch} to {destination} when this archive ends?<br/>Push the branch / Do not push"])
-        PA -->|"--push yes or no"| HELD["answer held"]
-        PN & NO & YES & PQ & HELD --> RD{"¶ Retirement declaration<br/>retirement.declaration = write?"}
-        RD -->|yes| WR["retirement-declaration.md (5.7k) § Write<br/>(a failed re-parse stops before the CLI archive)"]
+    subgraph ORD["archive/coordinator.md (10.6k) › § The run › § Ordinary route"]
+        PA>"¶ Push answer<br/>archive-plan.js push [--push yes|no]"]
+        PA -->|"answer none: detached HEAD, no upstream and no origin"| PN["Ask nothing, push nothing (reason kept)"]
+        PA -->|"answer yes or no"| HELD["answer settled (--push or archive.pushAfterRun)"]
+        PA -->|"answer ask"| PQ(["Context, then: Push {branch} to {destination} when this archive ends?<br/>Push the branch / Do not push"])
+        PN & HELD & PQ --> RD{"¶ Retirement declaration<br/>retirement.declaration = write?"}
+        RD -->|yes| WR>"archive-plan.js declare &lt;name&gt;<br/>(exit 1 stops before the CLI archive)"]
         RD -->|no| CLI
         WR --> CLI>"¶ CLI archive<br/>openspec archive &lt;name&gt; --yes --json"]
         CLI -->|failure| CF{"Classify"}
         CF -->|"¶ Every other failure"| STOP["Report the exact error, stop"]
         CF -->|"¶ Content failure with a cited header<br/>(once per run)"| FIX["🔗 Create sai-backfill-worker (backfill-worker binding)<br/>--fix-delta-headers &lt;name&gt; + CLI error + cited headers"]
-        FIX --> CHK>"receive --command backfill → corrected_specs<br/>check-delta-headers.js on an OS-temp copy"]
-        CHK -->|pass| RE["Write the corrected specs<br/>plan again · retry the CLI archive once"]
-        CHK -->|"second failure"| STOP
+        FIX --> CHK>"receive --command backfill<br/>archive-plan.js correct &lt;name&gt; --report &lt;report&gt;<br/>(temp-copy check, write, plan again)"]
+        CHK -->|"exit 0"| RE["Retry the CLI archive once"]
+        CHK -->|"exit 1, or a second failure"| STOP
         RE --> CLI
-        CLI -->|success| GATE[["🔗 ¶ Post-archive commit gate (section 3)<br/>archive-commit-gate.instructions.md (4.4k)"]]
+        CLI -->|success| GATE[["🔗 ¶ Post-archive commit gate (section 3)<br/>archive-commit-gate.instructions.md (3.2k)"]]
         GATE --> PUSH{"¶ Push<br/>answer yes, destination, and a commit executed?"}
-        PUSH -->|yes| GP>"git push, or git push -u origin &lt;branch&gt;<br/>(never --force or --no-verify)"]
+        PUSH -->|yes| GP>"push_argv: git push, or git push -u origin &lt;branch&gt;<br/>(never --force or --no-verify)"]
         PUSH -->|no| SKIP["Push nothing (outcome kept for the summary)"]
     end
     GP & SKIP --> CLOSE[["🔗 § Close (section 5)"]]
@@ -97,7 +94,8 @@ flowchart TD
     class GATE lazy
 ```
 
-The plan runs again after every content correction and before the retry: a new
+The plan's `scenario-dropped` refusal is the archive boundary of scenario
+preservation: `correct` computes the plan again after the correction, and a new
 refusal prints and stops. A failed push is a planned stop of the push alone: the
 archive and the commit stand, and the summary carries the error and the command
 to retry. `--fast-track` neither skips the push question nor answers it.
@@ -108,27 +106,26 @@ to retry. `--fast-track` neither skips the push question nor answers it.
 
 ## 3. Post-archive commit gate
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 4.4k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 3.2k.
 
 ```mermaid
 flowchart TD
-    subgraph GT["archive/archive-commit-gate.instructions.md (4.4k)"]
+    subgraph GT["archive/archive-commit-gate.instructions.md (3.2k)"]
         SK{"§ Skip rule<br/>git status shows changes?"}
         SK -->|no| NONE["Skip the gate: no question, no staging, no commit"]
         SK -->|"yes, fast_track_active"| C1
         SK -->|yes| SEL(["§ Selector<br/>Create a new commit (Recommended) / Amend the latest commit / Do nothing"])
-        SEL -->|create| C1["§ Create a new commit<br/>1. git add -A -- &lt;owned_staging_paths&gt;"]
-        C1 --> G1{"§ Empty-index guard<br/>git diff --cached --quiet"}
-        G1 -->|"exit 0"| EMPTY["[sai-archive] no commit: staging left the index empty"]
-        G1 -->|"exit 1"| MSG["🔗 3. Author the message: sai-archive-worker<br/>--archive-commit-message + commit_body_lines + closing_line"]
-        MSG --> ORI["4. issue-origin-preservation check (warns, never blocks)"]
-        ORI --> CM>"5. git commit -F - with the worker's summary"]
+        SEL -->|create| C1>"§ Create a new commit<br/>1. archive-plan.js stage --plan-file (§ Archive paths)"]
+        C1 -->|"empty: true"| EMPTY["[sai-archive] no commit: staging left the index empty"]
+        C1 -->|"empty: false"| MSG["🔗 2. Author the message: sai-archive-worker<br/>--archive-commit-message + commit_body_lines + closing_line"]
+        MSG --> ORI>"3. archive-plan.js origin --plan-file<br/>(warns, never blocks)"]
+        ORI --> CM>"4. git commit -F - with the worker's summary"]
         SEL -->|amend| A1{"§ Amend the latest commit<br/>1. HEAD pushed? git log @{push}..HEAD"}
         A1 -->|"pushed"| AQ(["Warning + secondary confirmation"])
         AQ -->|decline| ADEC["Nothing staged, nothing committed"]
         A1 -->|unpushed| A2
-        AQ -->|confirm| A2["2. Stage the archive paths · 3. empty-index guard"]
-        A2 --> A4>"4. git commit --amend (adds the missing closing_line)<br/>no worker"]
+        AQ -->|confirm| A2>"2. archive-plan.js stage --plan-file (empty: as above)"]
+        A2 --> A4>"3. git commit --amend (adds the missing closing_line)<br/>no worker"]
         SEL -->|"do nothing"| DN["§ Do nothing"]
     end
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -137,30 +134,31 @@ flowchart TD
 ```
 
 The gate file is a `Fetch?` of the ordinary route, loaded after the CLI archive
-succeeded. The selection is this invocation's commit authorization; no other
+succeeded. `stage` and `origin` read the plan file `plan --output` wrote before
+the move. The selection is this invocation's commit authorization; no other
 question follows. The worker is created here (Start steps 4 and 5) only when
-none is alive; it reads `git diff --cached` and returns the full message as its
-`summary`.
+none is alive; it reads `git diff --cached` and returns the full English message
+as its `summary`.
 
 > **Links:** [sai-archive-worker](../workers/sai-archive-worker.md)
 
-## 4. The run: worker exchange and Direct Build route
+## 4. The run: worker exchange
 
-**Prompts:** Always loaded: 36.1k; with every on-demand file: 36.1k.
+**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-archive<br/>archive/coordinator.md (17.8k)
+    participant C as /sai-archive<br/>archive/coordinator.md (10.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant A as sai-archive-worker<br/>archive/worker.md (12.0k)
+        participant A as sai-archive-worker<br/>archive/worker.md (1.4k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
     end
     opt content failure with a cited header (once)
         C->>C: subagent-reports.js open (its own dir) · guard snapshot
         C->>B: create: --report-dir, --report-file, --fix-delta-headers <name>, CLI error, headers · watch launched
         B-->>C: closing line (corrected_specs in the expected file)
-        C->>C: guard verify · receive --command backfill · check · retry CLI
+        C->>C: guard verify · receive --command backfill · archive-plan.js correct · retry CLI
     end
     opt gate creates a commit
         C->>A: create (when none is alive): --report-dir, --report-file, --archive-commit-message <name>, message lines
@@ -172,13 +170,15 @@ sequenceDiagram
 ```
 
 The coordinator policy's **§ Watch** (one watch per message on the worker's
-directory, stopped when its handback is handled) and **¶ Guard** apply to every worker stretch: the
-coordinator's own CLI archive, staging, and commit run between guard windows,
-never inside one. **§ Direct Build (unattended) route** is not run by this
-command: the [Direct Build coordinator](../coordinators/explore-direct-build.md)
-(its Steps 7 and 8) runs the plan, validates it, and creates the
-`sai-archive-worker` with a closed `--direct-build-execute` order; that route
-gets neither the push question nor `--push`.
+directory, stopped when its handback is handled) and the guard's **§ Window
+pairing** apply to every worker stretch: the coordinator's own CLI archive,
+staging, and commit run between guard windows, never inside one. The creation
+message carries no `fast_track_active`: it stays coordinator state. Neither
+worker returns `needs_input` on this route. The archive card carries no Direct
+Build route: the [Direct Build coordinator](../coordinators/explore-direct-build.md)
+drives the archive worker from its own Steps 7–8 (plan, coverage, a closed
+`--direct-build-execute` order) and never loads this card; that route gets
+neither the push question nor `--push`.
 
 > **Links:** [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
@@ -186,14 +186,16 @@ gets neither the push question nor `--push`.
 
 ## 5. Obstacles and close
 
-Obstacles follow `obstacle-escalation.md` with a budget of 3 attempts, kept in
-the conversation: `worker` (an invalid or missing report, a hung worker, drift)
-and `plan` (`archive-plan.js` exit 2). A first invalid report goes back to the
-same worker; a second consecutive one replaces it with a hand-over that never
-replays an executed order. The correction backfill worker is never replaced: its
-second failure stops the run. A plan refusal, every CLI archive stop, the gate
-outcomes, a failed push, and the change-picker stops are planned stops, not
-obstacles.
+Obstacles follow `obstacle-escalation.md`, loaded at the first obstacle,
+permission denial, or force majeure, with a budget of 3 attempts kept in the
+conversation: `worker` and `plan` (`archive-plan.js` exit 2 of any subcommand).
+Invalid reports follow `subagent-coordinator.md`; a replacement archive worker
+gets a hand-over with the change name, the message lines, and the symptom. The
+correction backfill worker is never replaced: its second failure stops the run.
+A plan refusal, the `--push` value refusal, a `declare` or `correct` refusal,
+every CLI archive stop, the gate outcomes, a failed push, and the change-picker
+stops are planned stops, not obstacles. Every live worker is disposed before the
+closing text (`subagent-coordinator.md` § Dispose).
 
 | Outcome | Last lines |
 |---|---|
@@ -202,40 +204,35 @@ obstacles.
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 91.6k; with every on-demand file: 121.4k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 51.9k; with every on-demand file: 93.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 25 nodes, 8 conditional, 3 skills, 0 unresolved, 121.3k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.6k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
-  sai/commands/archive/coordinator.md  (17.8k)
+  sai/commands/archive/coordinator.md  (10.6k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/obstacle-escalation.md  (6.4k)
-    sai/commands/archive/instructions.md  (2.5k)
-      sai/policies/issue-origin-preservation.md  (3.7k)
-        ? sai/policies/stage-machine-documents.md  (4.3k)
-          ? sai/policies/stage-machine.md  (5.9k)
-    sai/commands/archive/retirement-declaration.md  (5.7k)
-      sai/policies/command-execution.md  (5.1k)
-    sai/policies/scenario-preservation.md  (3.2k)
-    sai/policies/no-commit-guard.md  (11.0k)
+    sai/policies/command-execution.md  (5.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/change-picker.md  (4.6k)
     sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
       sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
+          ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/no-commit-guard.md  (11.0k)
     ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
-    ? sai/commands/archive/archive-commit-gate.instructions.md  (4.4k)
+    ? sai/commands/archive/archive-commit-gate.instructions.md  (3.2k)
+    ? sai/policies/obstacle-escalation.md  (6.4k)
 ```
 
 ```mermaid
@@ -243,34 +240,29 @@ flowchart LR
     N0["commands/sai-archive.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/archive/coordinator.md (17.8k)<br/>archive card"]
+        N2["commands/archive/coordinator.md (10.6k)<br/>archive card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
-        N11["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N14["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
-        N15["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N16["policies/scenario-preservation.md (3.2k)<br/>MODIFIED scenario completeness"]
-        N17["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N18["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N19["policies/change-picker.md (4.6k)<br/>resolve the change name"]
-        N20["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
-        N21["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N9["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N11["policies/change-picker.md (4.6k)<br/>resolve the change name"]
+        N12["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
+        N13["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N12["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N22["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N23["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N24["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N25["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
-        N26["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N27["commands/archive/archive-commit-gate.instructions.md (4.4k)<br/>post-archive commit gate"]
+        N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N17["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N18["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N19["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
+        N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N21["commands/archive/archive-commit-gate.instructions.md (3.2k)<br/>post-archive commit gate"]
+        N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
     N0 --> N2
@@ -282,25 +274,20 @@ flowchart LR
     N7 --> N8
     N2 --> N9
     N2 --> N10
-    N10 --> N11
-    N11 -.->|"document registration, amendment, or export"| N12
+    N2 --> N11
+    N2 --> N12
     N12 --> N13
-    N2 --> N14
+    N13 -.->|"progress report to a step machine"| N14
     N14 --> N15
-    N2 --> N16
-    N2 --> N17
-    N2 --> N18
-    N2 --> N19
-    N2 --> N20
-    N20 --> N21
-    N21 -.->|"progress report to a step machine"| N22
-    N2 -.->|"before an improvised hand-back"| N23
-    N2 -.->|"before reading a tool result"| N24
-    N2 -.->|"CLI content failure with a cited header"| N25
-    N25 -.->|"route query answers opencode"| N26
-    N2 -.->|"CLI archive succeeded"| N27
+    N2 -.->|"before an improvised hand-back"| N16
+    N2 -.->|"before reading a tool result"| N17
+    N2 -.->|"first worker about to be created"| N18
+    N2 -.->|"CLI content failure with a cited header"| N19
+    N19 -.->|"route query answers opencode"| N20
+    N2 -.->|"CLI archive succeeded"| N21
+    N2 -.->|"first obstacle, permission denial, or force majeure"| N22
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N12,N13,N22,N23,N24,N25,N26,N27 lazy
+    class N14,N15,N16,N17,N18,N19,N20,N21,N22 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -316,9 +303,8 @@ flowchart LR
 |---|---|
 | `sai-archive-worker` | [workers/sai-archive-worker.md](../workers/sai-archive-worker.md) |
 | `sai-backfill-worker` (delta header fix) | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
-| Direct Build coordinator (the unattended route) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator (drives the archive worker itself) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
 | `/sai-backfill` (hands off to this command) | [commands/sai-backfill.md](sai-backfill.md) |
 | `/sai-build` (hands off to this command) | [commands/sai-build.md](sai-build.md) |
-| `/sai-commit` (its Step 1 sensitive-file heuristic, cited by the gate's fast-track) | [commands/sai-commit.md](sai-commit.md) |

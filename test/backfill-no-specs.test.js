@@ -243,7 +243,7 @@ test('the coordinator and both workers describe the no-specs route', () => {
   assert.match(card, /`backfill-no-specs\.js`/);
   assert.match(card, /validate-backfill-drafts\.js/);
   assert.match(card, /`archive-plan\.js`/);
-  const archive = read('sai/commands/archive/worker.md');
+  const archive = read('sai/commands/archive/steps/direct-build-execute.md');
   assert.match(archive, /\*\*Draft materialization\*\*/);
   assert.ok(archive.indexOf('**Draft materialization**') < archive.indexOf('0. **Retirement declaration**'));
 });

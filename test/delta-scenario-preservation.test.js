@@ -182,7 +182,10 @@ test('shared contracts enforce separate author, receiver, and archive checks on 
   assert.match(policy, /distinct, non-colliding requirement name/);
   assert.doesNotMatch(policy, /scenario_exception_reference|--scenario-exceptions/);
   // The archive boundary runs on on-disk deltas; the author and receiver boundaries run inside validate-backfill-drafts.js.
-  assert.match(read('sai/commands/archive/coordinator.md'), /Fetch `@sai\/policies\/scenario-preservation\.md`/);
+  // The plan's `scenario-dropped` refusal is the archive boundary, computed again before every CLI retry.
+  const archive = read('sai/commands/archive/coordinator.md');
+  assert.match(archive, /The plan's `scenario-dropped` refusal is the archive boundary of scenario preservation; compute the plan again after every content correction and before retrying the CLI/);
+  assert.doesNotMatch(archive, /@sai\/policies\/scenario-preservation\.md/);
   assert.match(policy, /\*\*Author boundary:\*\*[^]*validate-backfill-drafts\.js validate/);
   assert.match(policy, /\*\*Receiver boundary:\*\*[^]*backfill-draft-validation\.md/);
   assert.match(read('sai/commands/backfill/worker.md'), /validate --harness <claude\|opencode> --cwd <project-root>/);

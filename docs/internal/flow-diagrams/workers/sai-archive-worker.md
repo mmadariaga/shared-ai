@@ -3,48 +3,62 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 56.7k; with every on-demand file: 71.7k. |
-| Card | `sai/commands/archive/worker.md` (+ `instructions.md`, `retirement-declaration.md`) |
+| Size | Always loaded: 1.4k; with every on-demand file: 29.0k. |
+| Card | `sai/commands/archive/worker.md` (router) + `steps/commit-message.md` or `steps/direct-build-execute.md`, one per marker |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
-| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
+| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order) and Final commit (message); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
 
 ## Role
 
-Never computes the archive plan: the coordinator runs `archive-plan.js` itself.
-The worker authors the commit message from the staged diff and, on the Direct
-Build route, executes the archive order the coordinator validated. It never
-commits.
+Never computes the archive plan for a coordinator: the coordinator runs
+`archive-plan.js` itself. The worker routes by the marker line and loads only
+that route's step: it authors the commit message from the staged diff, or, on
+the Direct Build route, executes the archive order the coordinator validated.
+It never asks, never commits, and never pushes.
 
 ## Flow
 
-**Prompts:** Always loaded: 12.0k; with every on-demand file: 12.0k.
+**Prompts:** Always loaded: 1.4k; with every on-demand file: 11.1k.
 
 ```mermaid
 flowchart TD
-    R["Creation message: --report-dir + envelope"] --> LC
-    subgraph AW["archive/worker.md (12.0k)"]
-        LC["§ Lifecycle<br/>strip --report-dir, keep it for every report"]
-        LC --> ENV{"§ Invocation<br/>first line?"}
-        ENV -->|"--archive-commit-message"| MS["🔗 § Message stretch (/sai-archive commit gate)<br/>read-only: git diff --cached → message under commit-rules<br/>(given body lines, given closing line last, no Closes of its own)"]
-        MS --> MD{"Staged diff supports a message?"}
-        MD -->|no| F
-        ENV -->|"--direct-build-execute"| EX["§ Direct Build (unattended) execute continuation"]
+    R["Creation message: --report-dir + --report-file + chat-language lines + envelope"] --> MSG
+    subgraph AW["archive/worker.md (1.4k)"]
+        MSG["§ Messages<br/>strip the chat-language lines, keep the value"]
+        MSG --> ENV{"first remaining line?"}
         ENV -->|other| F["failed (altered envelope)"]
-        EX --> VO{"Order complete, pending,<br/>drafts only for the 2 no-specs destinations?"}
-        VO -->|no| F
-        VO -->|yes| PL>"Re-run archive-plan.js plan (read-only)<br/>fingerprint must match"]
-        PL --> RUN["Sync specs, move to archive, stage owned paths<br/>(foreign-index-preservation)"]
     end
-    MD -->|yes| REP1["completed: summary = the full message, changed_files empty"]
-    RUN --> REP2["completed: staged paths"]
+    ENV -->|"--archive-commit-message"| MS
+    ENV -->|"--direct-build-execute"| VO
+    subgraph CMF["archive/steps/commit-message.md (1.2k)"]
+        MS["read-only: git diff --cached → message under commit-rules<br/>(given body lines, given closing line last, no Closes of its own)"]
+        MS --> MD{"Staged diff supports a message?"}
+    end
+    MD -->|no| F
+    MD -->|yes| REP1["completed: summary = the full English message, no prefix, changed_files empty"]
+    subgraph DBE["archive/steps/direct-build-execute.md (8.5k)"]
+        VO{"§ Validation<br/>order complete, pending, drafts only for the 2 no-specs destinations?"}
+        VO -->|yes| PL>"archive-plan.js plan --output &lt;report dir&gt;/archive-plan.json<br/>(read-only) fingerprint must match"]
+        PL --> RUN>"§ Execution: draft materialization · 0. declare · 1. CLI archive + origin<br/>2. stage owned paths (foreign-index-preservation) · 3. no commit"]
+    end
+    VO -->|no| F
+    PL -->|"refusal or other fingerprint"| F
+    RUN --> REP2["completed: realized paths, summary in the chat language"]
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    style CMF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    style DBE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
 On the ordinary route the [`/sai-archive`](../commands/sai-archive.md)
 coordinator creates the worker at its post-archive commit gate (**§ Create a
-new commit**, step 3), only when none is alive, after it staged the plan's paths
-and the empty-index guard passed. The worker writes nothing and runs no git
-mutation there; the coordinator commits the returned `summary` with
-`git commit -F -`. An amend, a `Do nothing`, or a skipped gate creates no worker.
+new commit**, step 2), only when none is alive, after `archive-plan.js stage`
+staged the plan's paths and found the index not empty. The worker writes
+nothing and runs no git mutation there; the coordinator commits the returned
+`summary` with `git commit -F -`. An amend, a `Do nothing`, or a skipped gate
+creates no worker. The message `summary` is a persistent artifact: English,
+whatever the chat-language line said. The Direct Build execute order writes its
+summary in the chat language; its declaration and origin check run through
+`archive-plan.js declare` and `origin`.
 
 > **Links:** [`/sai-archive`](../commands/sai-archive.md) ·
 > [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
@@ -52,66 +66,40 @@ mutation there; the coordinator commits the returned `summary` with
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 56.7k; with every on-demand file: 71.7k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 1.4k; with every on-demand file: 29.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 14 nodes, 4 conditional, 1 skills, 0 unresolved, 71.5k chars
-sai/commands/archive/worker.md  (12.0k)
-  sai/policies/public-chat.md  (4.4k)
-  sai/commands/archive/instructions.md  (2.5k)
-    sai/policies/tool-resolution.md  (7.8k)
-      sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/issue-origin-preservation.md  (3.7k)
-      ? sai/policies/stage-machine-documents.md  (4.3k)
-        ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/tool-results.md  (3.0k)
-  sai/commands/archive/retirement-declaration.md  (5.7k)
-    sai/policies/command-execution.md  (5.1k)
-  [skill] safe-operations
-  sai/policies/commit-rules.md  (10.2k)
-  sai/policies/foreign-index-preservation.md  (2.6k)
-  ? sai/policies/verified-precondition-handback.md  (1.8k)
+graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 28.9k chars
+sai/commands/archive/worker.md  (1.4k)
+  ? sai/commands/archive/steps/commit-message.md  (1.2k)
+    ? sai/policies/commit-rules.md  (10.2k)
+  ? sai/commands/archive/steps/direct-build-execute.md  (8.5k)
+    ? sai/policies/command-execution.md  (5.1k)
+    ? [skill] safe-operations
+    ? sai/policies/foreign-index-preservation.md  (2.6k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/archive/worker.md (12.0k)"]
-    subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["commands/archive/instructions.md (2.5k)<br/>archive plan tool"]
-        N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N9["commands/archive/retirement-declaration.md (5.7k)<br/>retirement declaration"]
-        N10["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N11["🔗 safe-operations skill"]
-        N12["policies/commit-rules.md (10.2k)<br/>commit message rules"]
-        N13["policies/foreign-index-preservation.md (2.6k)<br/>keep foreign staged entries"]
-    end
+    N0["commands/archive/worker.md (1.4k)"]
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N7["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N8["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N14["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N1["commands/archive/steps/commit-message.md (1.2k)<br/>archive commit message"]
+        N2["policies/commit-rules.md (10.2k)<br/>commit message rules"]
+        N3["commands/archive/steps/direct-build-execute.md (8.5k)<br/>Direct Build archive order"]
+        N4["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N5["🔗 safe-operations skill"]
+        N6["policies/foreign-index-preservation.md (2.6k)<br/>keep foreign staged entries"]
     end
-    N0 --> N1
-    N0 --> N2
-    N2 --> N3
+    N0 -.->|"--archive-commit-message"| N1
+    N1 --> N2
+    N0 -.->|"--direct-build-execute"| N3
     N3 --> N4
-    N2 --> N5
-    N5 -.->|"document registration, amendment, or export"| N6
-    N6 --> N7
-    N2 -.->|"before reading a tool result"| N8
-    N0 --> N9
-    N9 --> N10
-    N0 --> N11
-    N0 --> N12
-    N0 --> N13
-    N0 -.->|"before an improvised hand-back"| N14
+    N3 --> N5
+    N3 --> N6
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N14 lazy
+    class N1,N2,N3,N4,N5,N6 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -220,4 +220,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { execute, validateExample, fetchEnvironment, USAGE, CHANGE_BRANCH_TYPES };
+module.exports = { execute, validateExample, fetchEnvironment, classify, USAGE, CHANGE_BRANCH_TYPES };

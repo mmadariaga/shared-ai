@@ -25,5 +25,5 @@ The archive contract SHALL continue to state that `openspec validate <capability
 
 #### Scenario: The refusal text neutralizes the false hint
 
-- **WHEN** a reader consults the archive instructions about a capability-emptying delta
-- **THEN** the instructions state that `openspec validate <capability>` is not evidence and that the pre-flight detects the delta shape directly
+- **WHEN** a reader consults the archive contract (`archive-plan.js declare --help`) about a capability-emptying delta
+- **THEN** it states that `openspec validate <capability>` is not evidence and that the pre-flight detects the delta shape directly

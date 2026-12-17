@@ -22,7 +22,7 @@ The `sai-archive` command SHALL run its classification check before archive muta
 
 ### Requirement: No new flags and no upstream modifications
 
-The AUDIT soft-warning behavior SHALL live in the archive plan tool (`sai/tools/archive-plan.js`, described by `sai/commands/archive/instructions.md`) and SHALL NOT introduce any new CLI flag, environment variable, or argument to `sai-archive`. It SHALL NOT modify OpenSpec-generated skill files or the `sai-workflow` schema (`openspec/schemas/sai-workflow/schema.yaml`).
+The AUDIT soft-warning behavior SHALL live in the archive plan tool (`sai/tools/archive-plan.js`, described by its `plan --help`) and SHALL NOT introduce any new CLI flag, environment variable, or argument to `sai-archive`. It SHALL NOT modify OpenSpec-generated skill files or the `sai-workflow` schema (`openspec/schemas/sai-workflow/schema.yaml`).
 
 #### Scenario: Non-interactive archive run with AUDIT-only gaps
 
@@ -87,7 +87,7 @@ The `sai-archive` command SHALL classify the eight artifacts defined by the `sai
 - **CORE** (blocking): `proposal`, `specs`, `design`, `tasks`.
 - **AUDIT** (informational only): `review`, `security`, `performance`, `accessibility`.
 
-The classification SHALL be computed by the archive plan tool `sai/tools/archive-plan.js`, which reports it in the plan's `report_lines`, and `sai/commands/archive/instructions.md` SHALL describe that plan, whose field list `archive-plan.js --help` documents (no CLI flags, no environment variables, no schema changes). The tool SHALL classify eight artifacts in total, and neither the tool nor the instruction file SHALL refer to "ten", "eleven", `interfaces`, or `change-overview`.
+The classification SHALL be computed by the archive plan tool `sai/tools/archive-plan.js`, which reports it in the plan's `report_lines`, and `archive-plan.js plan --help` SHALL describe that plan and its field list (no CLI flags, no environment variables, no schema changes). The tool SHALL classify eight artifacts in total, and neither the tool nor the instruction file SHALL refer to "ten", "eleven", `interfaces`, or `change-overview`.
 
 The `sai-archive` Classification Check SHALL evaluate the four CORE artifacts and the four AUDIT artifacts only. No artifact id outside those two groups SHALL appear in the "Missing CORE artifact(s)" halt message or the "informational: missing AUDIT artifact(s)" message under any input condition, and no third classification group exists.
 
@@ -147,7 +147,7 @@ The `sai-archive` Classification Check SHALL evaluate the four CORE artifacts an
 
 ### Requirement: Backfilled changes explicitly skip the design CORE artifacts
 
-When the `backfilled` field in `openspec/changes/<name>/.openspec.yaml` resolves to `true` (per the existing resolution rules in `sai/commands/archive/instructions.md`), the `sai-archive` Classification Check MUST treat `design` and `tasks` as if they were `done` for the purposes of the CORE check. This is a robustness rule: a backfilled change is reconstructed from a change document and produces no design phase, so the explicit treatment prevents the backfill path from depending on a transitive absence.
+When the `backfilled` field in `openspec/changes/<name>/.openspec.yaml` resolves to `true` (per the existing resolution rules of `archive-plan.js`), the `sai-archive` Classification Check MUST treat `design` and `tasks` as if they were `done` for the purposes of the CORE check. This is a robustness rule: a backfilled change is reconstructed from a change document and produces no design phase, so the explicit treatment prevents the backfill path from depending on a transitive absence.
 
 The requirement is at the behavior level, not the implementation level. The implementation MAY satisfy it by naming `design` and `tasks` in the backfill skip list, OR by structuring the CORE check so that both are excluded under the backfilled condition. Both implementations are conformant.
 
