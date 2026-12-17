@@ -70,9 +70,9 @@ const USAGE = {
       usage: [`${IM} direct-build -- <arguments...>`],
       notes: [
         'Takes --expert no|auto|ask (bare: auto, at the end or before another option) and exactly one --document-file and one --document-hash out of the '
-          + '/sai-direct-build arguments; anything else is refused. It does not verify the document. '
+          + '/sai-direct-build arguments; anything else is refused. The file is verified against the hash and its Change name line validated (kebab-case). '
           + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
-        'Prints {ok:true, document_file, hash, expert} (exit 0) or {ok:false, message} (exit 1).',
+        'Prints {ok:true, document_file, hash, change_name, expert} (exit 0) or {ok:false, message} (exit 1). expert is null when the flag is absent.',
       ],
       examples: [`${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --expert ask`],
       positionals: { min: 0, max: null },
@@ -173,11 +173,11 @@ function refuseRetiredBlock(tokens, command) {
   if (retired) refuse(`Cannot start /sai-${command}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`);
 }
 
-function documentName(text) {
+function documentName(text, command) {
   const { name, violations } = changeDocument.readChangeName(text);
   if (name) return name;
   const first = violations[0];
-  return refuse(`Cannot start /sai-plan: the change document needs exactly one kebab-case "Change name:" line in "## Change" (line ${first.line}: ${first.detail}).`);
+  return refuse(`Cannot start /sai-${command}: the change document needs exactly one kebab-case "Change name:" line in "## Change" (line ${first.line}: ${first.detail}).`);
 }
 
 function parsePlan(tokens, { pasted, changeNames }) {
@@ -203,7 +203,7 @@ function parsePlan(tokens, { pasted, changeNames }) {
     } catch (error) {
       refuse(`Cannot start /sai-plan: the document file does not verify against --document-hash (${error.message}).`);
     }
-    const name = documentName(text);
+    const name = documentName(text, 'plan');
     return { ok: true, form: 'reference', change_name: name, document_file: found.documentFile[0], hash: found.documentHash[0], ...answers, unclassified: found.words };
   }
 
@@ -256,7 +256,14 @@ function parseDirectBuild(tokens) {
   if (found.words.length || found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) {
     refuse(DIRECT_BUILD_REFERENCE);
   }
-  return { ok: true, document_file: found.documentFile[0], hash: found.documentHash[0], expert: found.expert };
+  let text;
+  try {
+    text = changeDocument.verifyDocumentFile(found.documentFile[0], found.documentHash[0]);
+  } catch (error) {
+    refuse(`Cannot start /sai-direct-build: the document file does not verify against --document-hash (${error.message}).`);
+  }
+  const name = documentName(text, 'direct-build');
+  return { ok: true, document_file: found.documentFile[0], hash: found.documentHash[0], change_name: name, expert: found.expert };
 }
 
 /** Parses one call: the internal options before `--`, the external arguments after it. Throws a usage error. */

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 15.3k; with every on-demand file: 68.4k. |
+| Size | Always loaded: 15.2k; with every on-demand file: 67.2k. |
 | Card | `sai/commands/backfill/worker.md` (router) → `instructions.md`, `steps/delta-header-fix.md`, or `steps/direct-build-execute.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -17,17 +17,17 @@ the repository only on an explicit execute order.
 
 ## Flow
 
-**Prompts:** Always loaded: 38.0k; with every on-demand file: 38.0k.
+**Prompts:** Always loaded: 36.8k; with every on-demand file: 36.8k.
 
 ```mermaid
 flowchart TD
     R["Message: --report-dir · --report-file · chat-language lines<br/>(+ --transfer-dir) + envelope"] --> ENV
-    subgraph BW["backfill/worker.md (6.3k)"]
+    subgraph BW["backfill/worker.md (6.2k)"]
         ENV{"§ Invocation Envelope<br/>strip chat-language and --transfer-dir lines;<br/>first remaining line?"}
-        ENV -->|"--direct-build-prepare (creation)"| DBP["Verify document hash"]
+        ENV -->|"--direct-build-prepare (creation)"| DBP>"change-document.js verify-file<br/>(document hash)"]
         ENV -->|"no marker (/sai-backfill)"| ORD["ordinary route"]
         ENV -->|"--fix-delta-headers (creation, /sai-archive)"| FDH[["steps/delta-header-fix.md (2.2k)<br/>reclassify cited headers → corrected_specs"]]
-        ENV -->|"--direct-build-execute (continuation)"| EX[["steps/direct-build-execute.md (4.4k)<br/>order checks → validate-backfill-drafts.js write<br/>(and the correction continuation, write --only)"]]
+        ENV -->|"--direct-build-execute (continuation)"| EX[["steps/direct-build-execute.md (3.3k)<br/>order checks → validate-backfill-drafts.js write"]]
         DBP & ORD --> TP["Fetch? instructions.md (25.1k)"]
     end
     TP --> PH
@@ -36,7 +36,7 @@ flowchart TD
         PH --> P6["§ Phase 6: Draft Composition<br/>6a .openspec.yaml · 6b proposal.md · 6c capability specs<br/>(literals: validate --help)"]
     end
     P6 --> DT
-    subgraph BW2["backfill/worker.md (6.3k)"]
+    subgraph BW2["backfill/worker.md (6.2k)"]
         DT["§ Draft transfer<br/>subagent-reports.js put → validate-backfill-drafts.js validate<br/>(author check, until ok) → draft_references"]
         DT --> C1["completed report (no draft content)"]
     end
@@ -54,13 +54,13 @@ and the helper's diff file.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 15.3k; with every on-demand file: 68.4k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 15.2k; with every on-demand file: 67.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 9 conditional, 2 skills, 0 unresolved, 68.4k chars
-sai/commands/backfill/worker.md  (6.3k)
+graph: 1 entries, 13 nodes, 9 conditional, 2 skills, 0 unresolved, 67.2k chars
+sai/commands/backfill/worker.md  (6.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
   [skill] budget-ro
@@ -74,12 +74,12 @@ sai/commands/backfill/worker.md  (6.3k)
         ? sai/policies/stage-machine.md  (5.9k)
           ? sai/policies/tool-call-notes.md  (2.7k)
   ? sai/commands/backfill/steps/delta-header-fix.md  (2.2k)
-  ? sai/commands/backfill/steps/direct-build-execute.md  (4.4k)
+  ? sai/commands/backfill/steps/direct-build-execute.md  (3.3k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/backfill/worker.md (6.3k)"]
+    N0["commands/backfill/worker.md (6.2k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
@@ -96,7 +96,7 @@ flowchart LR
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N12["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N13["commands/backfill/steps/delta-header-fix.md (2.2k)<br/>archive header fix"]
-        N14["commands/backfill/steps/direct-build-execute.md (4.4k)<br/>Direct Build execute order"]
+        N14["commands/backfill/steps/direct-build-execute.md (3.3k)<br/>Direct Build execute order"]
     end
     N0 --> N1
     N0 --> N2

@@ -48,18 +48,3 @@ repeated receiver validation. Report every `written` destination in
 `implementation.md`, an unlisted capability, or any other file.
 
 After a successful execution, a repeated execute continuation carrying the same closed order is rejected without another write. A `write` that fails after its first write returns a closed `failed` result with its `written` and `unwritten` destinations as the exact completed and uncompleted state, sets `unrecoverable: true` only when the evidence establishes that continuation is unsafe, and ends the order there: the worker leaves the state as it is for the coordinator to verify. A new execute order is accepted only after an order that failed before its first write; the coordinator issues one under the **Execute orders** rule of `sai/commands/explore/direct-build-coordinator.md`.
-
-Correction feedback is the other accepted continuation after execution: the same
-run may continue this worker with the verbatim archive failure plus the named
-draft sections to recompose. Recompose only those sections from the staged diff,
-the block grounding, and the CLI error. Put corrected drafts into transfer
-files, run the author `validate` of `backfill/worker.md` § Draft transfer, and
-return the complete latest references without rewriting repository files.
-After the coordinator independently validates them, it may continue this
-correction with explicit authorization of those exact corrected references and
-the accepted fingerprint. Run `write` on the complete latest set with that
-fingerprint and `--only` the named corrected destinations; report every
-rewritten path in `changed_files`. This completes the pending correction, not a
-replay of the consumed initial execute order. Corrections carry no commit
-authorization. A defect that repeats without progress after correction ends
-this worker's corrections: return `failed` with the verbatim failure.

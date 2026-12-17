@@ -1,0 +1,40 @@
+# Direct Build - explore route
+
+Run the Direct Build card (`direct-build-coordinator.md`) as one slice of `/sai-explore`. This file adds only what that route has: the store and its resume, the document export, the backlog start, the change telemetry, the publication, and the slice transition; the card owns everything else. Done when the card's run has closed with every fact it recorded mirrored in `direct-build-run@1` (or a store failure was reported) and, after a clean close, the slice transition has run.
+
+## Start
+
+- **Start 1.** On `{intent: resume-direct-build}`, Fetch? `@sai/commands/explore/direct-build-resume.md` and follow it instead of the card's Start 1.
+- **Start 2.** Before the card's Start 3, run `change-document.js verify-file --document-file <path> --document-hash <hash>` on the exported pair; a failure is force majeure under the card's § Obstacles.
+
+## Store
+
+Emit the run state to `direct-build-run@1` beside `explore-slice@1`, under the same session `<id>`, per `stage-machine.md`; `node <sai-state-path> --help direct-build-run@1` gives each event's fields and values. Emit each event right after the card records its fact, before the next dispatch:
+- `start` at Start 3, then a `record` for every path as it appears (the report directory first) and for every worker handle;
+- `field` for `base_sha` and `slice_snapshot` at Step 1, `route` at Step 3, and every other field where its step records it (`gate_rounds`, `temp_head`, `squash_from`, `full_suite_tree`, `verify_rounds`); `step` whenever `pending_step` changes;
+- `expert_answer` at Start 3b and `expert_checkpoint` at Step 6c;
+- `checkpoint` `build-implement` once Step 1's references are stored, `backfill` when `Build/Implement` converges, and `archive` when Step 6d passes;
+- `order` before each execute order, `order-result` once its outcome is read, and `consume` for each confirmed commit;
+- `attempt`, `escalate`, and `answer` for obstacles, and `close` when the run closes.
+
+**Store failure.** This route declares its own fallback to `stage-machine.md` § Degraded mode: a failed write or an unreachable store prints one line naming the failure, and the run continues with its whole state in the conversation, without asking the user.
+
+## Document provider
+
+The card's current pair is a fresh export through the Block verb's worker delivery (Fetch? `@sai/policies/stage-machine-documents.md` before the first export): before each dispatch that consumes the document, run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>` and send the returned `document_file` and `hash`. `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED` is force majeure under the card's § Obstacles: dispatch nothing, and the options offer retrying the export and re-emitting the document with `--amend`.
+
+## Steps
+
+- **Step 1.** Before the implementer dispatch, Fetch? `@sai/policies/backlog-implementation-start.md` and complete it for this slice.
+- **Step 2b.** When `Build/Implement` converges, complete that route item (`pipeline-direct-build.md`).
+- **Step 6d retry (I5).** A retry of a stop at `step-6d` resumes there with the stored `base_sha` and `temp_head`, treats a HEAD other than `temp_head` as force majeure, emits `verify_rounds` `0`, and creates a new expert, and a new implementer when the old handle no longer answers, with the hand-over of the card's § Obstacles.
+
+## Close
+
+Run these in order before the card's terminal report:
+
+1. **Change telemetry.** After the archive worker's clean `completed` and before the card's **Final commit**, Fetch? `@sai/policies/change-telemetry.md` and follow its Direct Build entry; its outcome changes neither the route outcome nor the transition.
+2. **Publication.** After the final commit and its closing footer are confirmed, read the answer: `node <sai-state-path> emit --note "read the publication answer" <id> explore-slice@1 --set intent=publication` returns the run view, whose `publication` is the answer and whose `publish_pr_as_draft` and `pending_other` give the request state. Only on `yes`, Fetch? `@sai/commands/build/publication.md` and follow it with the archived change's name, the plan's `closing_line`, and that `publish_pr_as_draft`: the recorded answer is its held confirmation, so nothing is asked. Its failures and refusals are reported and never stop the slice, the transition, or the chain.
+3. **Slice transition.** Only after the archive worker's clean `completed` and the confirmed final commit, apply the slice transition of `pipeline-direct-build.md`.
+
+In the report's **What you need to know**, state the publication outcome: the request URL and the state it was published in (ready for review, or a draft with the `pending_other` count; when the last slice could not mark it ready, that it stays a draft, why, and that it can be marked ready by hand); the reason when a `yes` publication was skipped, refused, or incomplete, with any confirmed push; and `Nothing was pushed.` otherwise.

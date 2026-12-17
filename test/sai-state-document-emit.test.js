@@ -209,13 +209,17 @@ test('both harness routes and all consuming workers use document file/hash refer
   for (const name of ['sai/commands/explore/direct-build-worker.md', 'sai/commands/backfill/worker.md', 'sai/commands/spec/coordinator.md']) {
     assert.match(read(name), /--document-file/);
     assert.match(read(name), /--document-hash/);
-    assert.match(read(name), /Change document \(Transport\)/);
   }
-  for (const name of ['sai/commands/explore/direct-build-coordinator.md']) {
-    assert.match(read(name), /--export --harness <claude\|opencode>/);
-    assert.match(read(name), /--document-file/);
+  // The Direct Build workers verify the reference with the tool instead of reading the policy paragraph.
+  for (const name of ['sai/commands/explore/direct-build-worker.md', 'sai/commands/backfill/worker.md']) {
+    assert.match(read(name), /`change-document\.js verify-file --document-file <path> --document-hash <hash>`/);
+  }
+  assert.match(read('sai/commands/spec/coordinator.md'), /Change document \(Transport\)/);
+  assert.match(read('sai/commands/explore/direct-build-explore.md'), /--export --harness <claude\|opencode>/);
+  for (const name of ['sai/commands/explore/direct-build-coordinator.md', 'sai/commands/explore/direct-build-explore.md']) {
     assert.doesNotMatch(read(name), /--block-file|--block-hash/);
   }
+  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /--document-file/);
 });
 
 test('document emit: a valid single document records its name and returns the route-selector pointer', () => {
