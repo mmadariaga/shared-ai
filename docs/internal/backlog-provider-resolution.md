@@ -1,5 +1,9 @@
 # Provider-owned destination resolution
 
+Contributor page for adding or changing a `/to-backlog` provider adapter
+(`sai/tools/to-backlog-<id>.js`) and its entry in
+`skills/universal/to-backlog/providers/registry.json`. Nothing installed reads it.
+
 The registry's default is host-based selection and shared destination resolution.
 Keep existing entries unchanged to retain that behavior.
 

@@ -35,7 +35,7 @@ On request from any workflow, `to-backlog` SHALL run its inspection and review s
 
 ### Requirement: Backlog skill files stay caller-agnostic
 
-`skills/universal/to-backlog/SKILL.md` and `skills/universal/to-backlog/slice-set.md` SHALL contain no reference to `sai-explore` or Explore. The slice-set correspondence hand-off to `backlog-origin-transport.md` SHALL apply whenever the caller stores the change documents for later planning dispatch.
+`skills/universal/to-backlog/SKILL.md`, `slice-set.md`, `caller.md`, and `draft.md` SHALL contain no reference to `sai-explore` or Explore. In caller mode, `caller.md` SHALL return the verified publication result to the caller as the tool returned it, including `issue.url` or the complete `correspondence`; the caller's own origin transport (`backlog-origin-transport.md`) SHALL apply whenever it stores the change documents for later planning dispatch.
 
 #### Scenario: Caller references are absent
 
@@ -44,7 +44,7 @@ On request from any workflow, `to-backlog` SHALL run its inspection and review s
 
 ### Requirement: Shared bounded recovery of approved new-issue publication
 
-For failed new-issue publication, individual or sliced sets, to-backlog SHALL follow one shared recovery sequence identically in Claude Code and opencode. Before recovery it SHALL warn with completed work, pending work, known issue links and the private receipt path. It SHALL verify directly using the existing recovery operation without asking permission for read-only queries, including partial outcomes. Verification MAY update the local receipt but SHALL NOT modify remote state. Verified complete publication SHALL be reported as success without another write. When all pending actions are verifiable and remain within the original approval, the workflow SHALL retry them once using the returned continuation token as confirmation and `automatic_retry: true`. After a failed retry it SHALL verify again and consult the user with completed and pending state.
+For failed new-issue publication, individual or sliced sets, to-backlog SHALL follow one shared recovery sequence identically in Claude Code and opencode. Before recovery it SHALL warn with completed work, pending work, known issue links and the private receipt path. It SHALL verify directly using the existing recovery operation without asking permission for read-only queries, including partial outcomes. Verification MAY update the local receipt but SHALL NOT modify remote state. Verified complete publication SHALL be reported as success without another write. When all pending actions are verifiable and remain within the original approval, the workflow SHALL retry them once using the returned continuation token as confirmation and `automatic_retry: true`, which the recovery verb performs in the same call when it receives `auto_continue: true`. After a failed retry it SHALL verify again and consult the user with completed and pending state.
 
 #### Scenario: Partial publication has verifiable pending work
 

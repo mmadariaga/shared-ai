@@ -173,7 +173,7 @@ test('L2 update-only review requires the user-facing race note before approval',
   const update = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/update.md'), 'utf8');
   const provider = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/providers/github-update.md'), 'utf8');
   const create = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/create.md'), 'utf8');
-  assert.match(skill, /selected branch's review requirements before asking for approval/);
+  assert.match(skill, /Apply the selected branch's review requirements and ask its confirmation\s+question/);
   assert.match(update, /Review — before common confirmation/);
   assert.match(update, /Present the provider's required update limitation note before asking for approval/);
   assert.match(provider, /Before asking the user to approve an update, say once/);
@@ -183,7 +183,10 @@ test('L2 update-only review requires the user-facing race note before approval',
 
 test('E1/E3 instruction selection preserves manual creation and explicit origin provenance', () => {
   const skill = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/SKILL.md'), 'utf8');
-  for (const pattern of [/not a link cited later/, /Using from-backlog is\nnot mandatory/, /several origins/, /With no\norigin, select/, /preserving unrelated description content\nverbatim/, /baseline version/, /new explicit approval/, /read `create.md`/, /read `update.md`/]) assert.match(skill, pattern);
+  for (const pattern of [/not a link cited later/, /Using from-backlog is\nnot mandatory/, /several origins/, /With no\norigin, select/, /baseline version/, /Fetch\? `@skills\/to-backlog\/create\.md`/, /Fetch\? `@skills\/to-backlog\/update\.md`/]) assert.match(skill, pattern);
+  // Drafting, with its update preservation boundary, is the draft.md overlay of a request without a stored document.
+  const draft = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/draft.md'), 'utf8');
+  assert.match(draft, /preserving\s+unrelated description content verbatim/);
   const update = fs.readFileSync(path.join(root, 'skills/universal/to-backlog/update.md'), 'utf8');
   assert.match(update, /without creating a replacement/);
   assert.match(update, /Pending\ncontent requires fresh review and explicit approval/);

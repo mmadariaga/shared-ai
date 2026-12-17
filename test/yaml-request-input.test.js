@@ -155,8 +155,10 @@ test('the instructions write the request as YAML and the policy names both tools
   const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
   assert.match(read('skills/universal/to-pr/SKILL.md'), /description: \|/);
   assert.match(read('skills/universal/to-pr/description-format.md'), /description: \|/);
-  for (const file of ['github', 'gitlab', 'azuredevops']) {
-    assert.match(read('skills/universal/to-backlog/providers', `${file}.md`), /description: \|/);
+  // The YAML guidance of to-backlog is one note in the --help of its content verbs.
+  const { USAGE } = require('../sai/tools/to-backlog');
+  for (const verb of ['query', 'publish', 'query-update', 'update', 'query-set', 'publish-set', 'query-set-update', 'update-set']) {
+    assert.ok(USAGE.subcommands[verb].notes.some(line => /description: \|/.test(line)), verb);
   }
   assert.match(read('sai/policies/tool-resolution.md'), /`to-pr\.js` and `to-backlog\.js`, may be written as YAML/);
 });

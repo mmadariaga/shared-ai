@@ -224,7 +224,14 @@ const ROLES = {
   'policies/bounded-dispatch-retry.md': 'subagent dispatch retries',
   'policies/glossary-format.md': 'GLOSSARY.md format',
   'policies/code-quality-priority-stack.md': 'quality rule priority',
-  'policies/issue-format.md': 'change document format',
+  'policies/issue-format.md': 'backlog issue format',
+  'policies/change-document-format.md': 'change document format',
+  'skills/to-backlog/caller.md': 'caller mode',
+  'skills/to-backlog/create.md': 'creation branch',
+  'skills/to-backlog/update.md': 'origin-issue update branch',
+  'skills/to-backlog/slice-set.md': 'slice-set branch',
+  'skills/to-backlog/draft.md': 'drafting overlay',
+  'skills/to-backlog/publication-recovery.md': 'verify and retry once',
   'policies/block-hygiene-judgment.md': 'flagged-line verdicts',
   'policies/commit-rules.md': 'commit message rules',
   'policies/foreign-index-preservation.md': 'keep foreign staged entries',
@@ -379,6 +386,15 @@ const TRIGGERS = {
   'commands/retrospective/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/worktree/body.md|policies/tool-resolution.md': 'chat language read',
   'commands/retire-docs/body.md|policies/tool-resolution.md': 'chat language read',
+  'skills/to-backlog/SKILL.md|skills/to-backlog/caller.md': 'a workflow prepares or hands an answer',
+  'skills/to-backlog/SKILL.md|skills/to-backlog/create.md': 'no originating issue',
+  'skills/to-backlog/SKILL.md|skills/to-backlog/update.md': 'one originating issue',
+  'skills/to-backlog/SKILL.md|skills/to-backlog/slice-set.md': 'crystallized slice set',
+  'skills/to-backlog/SKILL.md|skills/to-backlog/draft.md': 'no stored change document',
+  'skills/to-backlog/SKILL.md|skills/to-backlog/publication-recovery.md': 'failed or uncertain creation',
+  'skills/to-backlog/slice-set.md|skills/to-backlog/publication-recovery.md': 'partial, uncertain, or interrupted set',
+  'policies/issue-format.md|policies/change-document-format.md': 'compose, amend, or verify a change document',
+  'policies/change-document-format.md|policies/block-hygiene-judgment.md': 'a check flags a line',
 };
 
 // --- installed mirror -------------------------------------------------------------------------------
@@ -481,8 +497,16 @@ function loadTree(repoRoot) {
       for (const file of files) lines.push(`  ${file}  (${fileSize(file)})`);
       return { summary: null, lines };
     }
+    // An entry the root reaches only through Fetch? directives is conditional with its whole subtree, as
+    // fetch.js marks a node reached only through marked edges.
+    const marked = new Set(files.filter((file) => directives.filter((d) => d.subpath === file).every((d) => d.conditional)));
+    let entryMarked = false;
     for (const line of out.slice(2)) {
-      if (line.trim() && !line.includes('(already listed)')) lines.push(`  ${line}`);
+      if (!line.trim() || line.includes('(already listed)')) continue;
+      const indent = line.match(/^ */)[0];
+      const body = line.slice(indent.length);
+      if (!indent) entryMarked = marked.has(body.replace(/^\? /, '').split(/\s+/)[0]);
+      lines.push(`  ${indent}${entryMarked && !body.startsWith('? ') ? '? ' : ''}${body}`);
     }
   }
   return { summary: null, lines };

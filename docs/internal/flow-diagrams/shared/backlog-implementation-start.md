@@ -6,7 +6,7 @@
 | Size | Always loaded: 11.5k; with every on-demand file: 11.5k. |
 | Source | `sai/policies/backlog-implementation-start.md` |
 | Runs | in the user-facing coordinator, before the first planning or implementation worker, depending on the caller |
-| Tool | `to-backlog.js` with the installed `to-backlog/providers/registry.json` ([to-backlog](../skills/to-backlog.md), tool only, no skill flow) |
+| Tool | `to-backlog.js`, which reads its own installation's `to-backlog/providers/registry.json` ([to-backlog](../skills/to-backlog.md), tool only, no skill flow) |
 | Guardrail | [safe-operations](../skills/safe-operations.md) before a remote mutation |
 | Callers | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 1 (with the set-level answer of [`/sai-explore`](../commands/sai-explore.md)); [`/sai-plan`](../commands/sai-plan.md) `issue-import.md` ¶ Assignment (¶ Advance approval) |
 | Not a caller | [`/sai-direct-build`](../commands/sai-direct-build.md): its card skips it (¶ No assignment); `/sai-build`: never loads it |

@@ -21,7 +21,7 @@ The repository SHALL provide a single runnable validator at `sai/tools/lint.js` 
 
 #### Scenario: ready-to-propose check validates crystallized block structure
 - **WHEN** the change-document check, which replaces the retired ready-to-propose check, is invoked on a crystallized change document
-- **THEN** it validates the document with the structural checks of `sai/tools/change-document.js`, the single definition of `sai/policies/issue-format.md`
+- **THEN** it validates the document with the structural checks of `sai/tools/change-document.js`, the single definition of `sai/policies/issue-format.md` and `sai/policies/change-document-format.md`
 - **AND** exit 0 when the document conforms, exit 1 with findings when sections or `## Change` lines are missing, misordered, or malformed
 
 #### Scenario: artifact-review check validates finding format and severity

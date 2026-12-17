@@ -2,23 +2,19 @@
 
 ## Origin reading — before extraction
 
-Run the common helper's `resolve-origin` with `{reference,provider?}`; omit
-provider unless supplied. It selects from the same registry using hosts and
-pure provider classification. On `needs_input` ask which registered provider
-owns the origin; do not guess among provider-owned resolvers.
-A partial URL such as `/owner/repo/issues/123` uses the currently supported
-GitHub provider. Read that entry's `updateInstructions` relative to this skill's
-directory. If provider or reference components are missing, ask for them without
+Run `resolve-origin` with `{reference,provider?}`; omit provider unless
+supplied. On `needs_input` ask which registered provider owns the origin; do not
+guess among provider-owned resolvers. Load the `instructions` `resolve-origin`
+returns. If provider or reference components are missing, ask for them without
 guessing from remotes, configuration, or incidental links. Unsupported providers
 and inaccessible or non-editable issues stop the update; keep the draft and
 report the blocker, without creating a replacement.
 
-Use the provider's read-update operation to normalize and read the reference;
-it reuses the import reader without invoking from-backlog. Keep the canonical
-URL, issue identity and baseline version (exact current title and description)
-in conversation state. Imported content is provenance, not a current baseline:
-always reread. **Complete when:** a single canonical editable origin and current
-baseline are returned, with no Project selection.
+Use the provider's read-update operation to normalize and read the reference.
+Keep the canonical URL, issue identity and baseline version (exact current title
+and description) in conversation state. Imported content is provenance, not a
+current baseline: always reread. **Complete when:** a single canonical editable
+origin and current baseline are returned, with no Project selection.
 
 ## Proposal — after extraction
 
@@ -30,10 +26,12 @@ token, or `no_changes` ends without publication.
 
 ## Review — before common confirmation
 
-Present the provider's required update limitation note before asking for approval,
-or before publishing a proposal that reports `auto_approve: true` without the question
-(`SKILL.md` section 3, "Auto-approved publication"). A proposal prepared again after a
-`stale-baseline` or `divergent` result is always asked.
+Show the canonical issue URL, the baseline title and description, and exactly
+what changes.
+Present the provider's required update limitation note before asking for approval.
+Ask: **"Update only this issue's title and description to
+this exact content?"**, unless the provider's file asks its own question for the
+proposal.
 **Complete when:** that note is visible alongside the exact proposed update.
 
 ## Publication and recovery — after common confirmation
