@@ -436,9 +436,10 @@ test('the policy is the single source of the invocation and the coverage rule', 
   for (const field of ['`foreign`', '`uncovered`', '`clean`', '`mismatch`', '`n/a`']) {
     assert.ok(policy.includes(field), `the policy must name ${field}`);
   }
+  // The archive card carries no Direct Build route: the Direct Build coordinator alone runs the coverage check.
+  assert.ok(!fs.readFileSync(path.join(REPO_ROOT, 'sai/commands/archive/coordinator.md'), 'utf8').includes('slice-path-scope'));
   for (const card of [
     'sai/commands/explore/direct-build-coordinator.md',
-    'sai/commands/archive/coordinator.md',
   ]) {
     const body = fs.readFileSync(path.join(REPO_ROOT, card), 'utf8');
     assert.match(body, /slice-path-scope\.md` § Commit coverage/, `${card} must reference the coverage rule`);

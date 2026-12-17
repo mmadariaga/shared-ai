@@ -568,7 +568,7 @@ test('I1: the sai-tools projection installs the tool for both harnesses and the 
   assert.ok(projection, 'the sai-tools projection exists');
   assert.deepEqual(projection.harnesses, ['claude', 'opencode']);
   const read = (relative) => fs.readFileSync(path.join(__dirname, '..', relative), 'utf8');
-  for (const card of ['sai/commands/archive/coordinator.md', 'sai/commands/archive/instructions.md', 'sai/commands/archive/worker.md', 'sai/commands/explore/direct-build-coordinator.md', 'AGENTS.md', 'docs/commands/sai-archive.md']) {
+  for (const card of ['sai/commands/archive/coordinator.md', 'sai/commands/archive/archive-commit-gate.instructions.md', 'sai/commands/archive/steps/direct-build-execute.md', 'sai/commands/explore/direct-build-coordinator.md', 'AGENTS.md', 'docs/commands/sai-archive.md']) {
     assert.match(read(card), /archive-plan\.js/, `${card} names the tool`);
   }
 });
@@ -625,7 +625,8 @@ function noSpecsProject(t) {
 }
 
 test('the plan help documents exactly the top-level fields of a real plan', (t) => {
-  const documented = helpOf('plan').notes.map((line) => /^ {2}([a-z_]+): \S/.exec(line)).filter(Boolean).map((match) => match[1]);
+  const notes = helpOf('plan').notes;
+  const documented = notes.slice(notes.indexOf('Fields of a plan (ok: true):')).map((line) => /^ {2}([a-z_]+): \S/.exec(line)).filter(Boolean).map((match) => match[1]);
   assert.equal(new Set(documented).size, documented.length, 'each field is documented once');
   const root = project(t, { files: { 'src/a.js': 'a\n' } });
   const result = plan(root, 'demo', ['--implementer-paths-file', outside(t, 'src/a.js\n')]);
@@ -803,4 +804,307 @@ test('footer --amend amends HEAD only', (t) => {
   const result = run(['footer', '--commit', 'HEAD~1', '--closing-line', 'Closes owner/repo#12', '--output', path.join(root, 'm.txt'), '--amend', '--json', '--cwd', root]);
   assert.equal(result.status, 2);
   assert.match(JSON.parse(result.stdout).error, /amends HEAD only/);
+});
+
+// ---------------------------------------------------------------------------
+// the /sai-archive sequences the tool runs: args, push, declare, correct, stage, origin, plan --output
+// ---------------------------------------------------------------------------
+
+const json = (args, options) => {
+  const result = run(args, options);
+  return { status: result.status, json: JSON.parse(result.stdout) };
+};
+
+/** Run every example of a verb's help, with the placeholders mapped; returns the results in example order. */
+function runExamples(verb, mapping) {
+  return helpOf(verb).examples.map((example) => {
+    // A double-quoted example argument is one argument, as the shell reads it.
+    const tokens = [...example.matchAll(/"([^"]*)"|(\S+)/g)].map((match) => match[1] ?? match[2]);
+    const args = tokens.slice(2).map((token) => mapping[token] ?? token);
+    return { example, ...json(args) };
+  });
+}
+
+test('args parses the invocation string: the push answer, the fast-track notice, and the cleaned request', () => {
+  const parse = (value) => json(value === null ? ['args', '--json'] : ['args', '--arguments', value, '--json']);
+  const cases = [
+    [null, { push: null, fast_track: false, request: '', notice_lines: [] }],
+    ['my-change', { push: null, fast_track: false, request: 'my-change', notice_lines: [] }],
+    ['--fast-track my-change', { push: null, fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['my-change --fast-track', { push: null, fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['my-change --push yes', { push: 'yes', fast_track: false, request: 'my-change', notice_lines: [] }],
+    ['--push no my-change', { push: 'no', fast_track: false, request: 'my-change', notice_lines: [] }],
+    ['  --push   yes   --fast-track    my-change  ', { push: 'yes', fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['--fast-track', { push: null, fast_track: true, request: '', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+  ];
+  for (const [value, expected] of cases) {
+    const result = parse(value);
+    assert.equal(result.status, 0, `${value}: ${JSON.stringify(result.json)}`);
+    assert.deepEqual(result.json, { ok: true, ...expected }, String(value));
+  }
+  for (const value of ['my-change --push', '--push maybe my-change', '--push YES', '--push yes --push no']) {
+    const result = parse(value);
+    assert.equal(result.status, 1, value);
+    assert.deepEqual(result.json, { ok: false, refused: true, reason: 'push-value', summary: 'Cannot start /sai-archive: --push takes yes or no.' }, value);
+  }
+  for (const example of runExamples('args', {})) {
+    assert.equal(example.status, 0, example.example);
+    assert.equal(example.json.ok, true);
+  }
+  assert.deepEqual(runExamples('args', {})[0].json, { ok: true, push: 'yes', fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] });
+});
+
+/** A repository on `branch`, with an optional bare `origin` and an optional upstream, and an optional pushAfterRun value. */
+function pushRepo(t, { branch = 'feat/demo', origin = false, upstream = false, setting = undefined, detached = false } = {}) {
+  const root = project(t, { change: null, main: null, files: { 'README.md': 'readme\n' } });
+  git(root, ['checkout', '-q', '-b', branch]);
+  if (origin || upstream) {
+    const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-archive-remote-'));
+    t.after(() => fs.rmSync(remote, { recursive: true, force: true }));
+    git(remote, ['init', '-q', '--bare']);
+    git(root, ['remote', 'add', 'origin', remote]);
+    if (upstream) git(root, ['push', '-q', '-u', 'origin', branch]);
+  }
+  if (setting !== undefined) put(root, '.sai/settings.jsonc', `{ "archive": { "pushAfterRun": ${setting} } }\n`);
+  if (detached) git(root, ['checkout', '-q', '--detach']);
+  return root;
+}
+
+test('push settles the destination and the answer from --push, the setting, and the change-branch test', (t) => {
+  const decide = (root, extra = []) => {
+    const result = json(['push', ...extra, '--json', '--cwd', root]);
+    assert.equal(result.status, 0, JSON.stringify(result.json));
+    return result.json;
+  };
+  const detached = decide(pushRepo(t, { detached: true, origin: true, setting: '"yes"' }));
+  assert.equal(detached.answer, 'none');
+  assert.equal(detached.destination, null);
+  assert.equal(detached.push_argv, null);
+  assert.match(detached.reason, /detached/);
+  const nowhere = decide(pushRepo(t, { setting: '"yes"' }), ['--push', 'yes']);
+  assert.equal(nowhere.answer, 'none');
+  assert.match(nowhere.reason, /no upstream and the repository has no origin remote/);
+
+  const tracked = decide(pushRepo(t, { upstream: true, setting: '"yes"' }));
+  assert.deepEqual([tracked.branch, tracked.upstream, tracked.destination, tracked.answer], ['feat/demo', 'origin/feat/demo', 'origin/feat/demo', 'yes']);
+  assert.deepEqual(tracked.push_argv, ['git', 'push']);
+  const untracked = decide(pushRepo(t, { origin: true, setting: '"yes"' }));
+  assert.deepEqual([untracked.upstream, untracked.destination, untracked.answer], [null, 'origin/feat/demo', 'yes'], 'a change branch with no upstream');
+  assert.deepEqual(untracked.push_argv, ['git', 'push', '-u', 'origin', 'feat/demo']);
+  const plain = decide(pushRepo(t, { branch: 'topic', origin: true, setting: '"yes"' }));
+  assert.equal(plain.answer, 'ask', 'yes on a branch with no upstream that is not a change branch keeps the question');
+  assert.equal(decide(pushRepo(t, { branch: 'topic', upstream: true, setting: '"yes"' })).answer, 'yes');
+
+  assert.equal(decide(pushRepo(t, { origin: true, setting: '"no"' })).answer, 'no');
+  assert.equal(decide(pushRepo(t, { origin: true, setting: '"ask"' })).answer, 'ask');
+  assert.equal(decide(pushRepo(t, { origin: true })).answer, 'ask', 'an absent key asks');
+  const invalid = decide(pushRepo(t, { origin: true, setting: '"later"' }));
+  assert.equal(invalid.answer, 'ask');
+  assert.deepEqual(invalid.warnings, ['Setting archive.pushAfterRun in .sai/settings.jsonc must be yes, no, or ask; its question stays normal.']);
+  for (const value of ['yes', 'no']) {
+    const given = decide(pushRepo(t, { branch: 'topic', origin: true, setting: '"later"' }), ['--push', value]);
+    assert.equal(given.answer, value, '--push wins');
+    assert.deepEqual(given.warnings, [], '--push leaves the setting unread');
+  }
+  assert.equal(run(['push', '--push', 'maybe', '--json']).status, 2);
+
+  const root = pushRepo(t, { upstream: true, setting: '"no"' });
+  const examples = runExamples('push', { '/path/to/project': root });
+  assert.deepEqual(examples.map((item) => [item.status, item.json.answer]), [[0, 'no'], [0, 'no']]);
+});
+
+const DECLARE_META = '# the change metadata\nschema: spec-driven   # kept as written\ncreated: 2026-01-01\n';
+
+test('declare writes the retirement key once on write, and writes nothing for none, present, or a refusal', (t) => {
+  const none = project(t);
+  const unchanged = fs.readFileSync(path.join(none, 'openspec/changes/demo/.openspec.yaml'), 'utf8');
+  assert.deepEqual(json(['declare', 'demo', '--json', '--cwd', none]).json, { ok: true, change: 'demo', declaration: 'none', written: false });
+  assert.equal(fs.readFileSync(path.join(none, 'openspec/changes/demo/.openspec.yaml'), 'utf8'), unchanged);
+
+  const root = project(t, { delta: DELTA_REMOVE_ALL, meta: DECLARE_META });
+  const file = 'openspec/changes/demo/.openspec.yaml';
+  const written = json(['declare', 'demo', '--json', '--cwd', root]);
+  assert.equal(written.status, 0, JSON.stringify(written.json));
+  assert.deepEqual(written.json, { ok: true, change: 'demo', declaration: 'write', written: true, file });
+  assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), `${DECLARE_META}retire_capabilities: true\n`, 'one key appended, every other line kept');
+  const again = json(['declare', 'demo', '--json', '--cwd', root]);
+  assert.deepEqual(again.json, { ok: true, change: 'demo', declaration: 'present', written: false });
+  assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), `${DECLARE_META}retire_capabilities: true\n`, 'never a second key');
+
+  const veto = project(t, { delta: DELTA_REMOVE_ALL, meta: `${META}retire_capabilities: false\n` });
+  const refused = json(['declare', 'demo', '--json', '--cwd', veto]);
+  assert.equal(refused.status, 1);
+  assert.equal(refused.json.reason, 'retire-veto');
+  assert.equal(fs.readFileSync(path.join(veto, file), 'utf8'), `${META}retire_capabilities: false\n`);
+  for (const [meta, reason] of [[`${META}retire_capabilities: "yes"\n`, 'retire-unhonoured'], ['created: 2026-01-01\n', 'retire-metadata']]) {
+    const blocked = project(t, { delta: DELTA_REMOVE_ALL, meta });
+    assert.equal(json(['declare', 'demo', '--json', '--cwd', blocked]).json.reason, reason);
+    assert.equal(fs.readFileSync(path.join(blocked, file), 'utf8'), meta);
+  }
+
+  const examples = runExamples('declare', { 'my-change': 'demo', '/path/to/project': project(t, { delta: DELTA_REMOVE_ALL }) });
+  assert.deepEqual(examples.map((item) => [item.status, item.json.written]), [[0, true]]);
+});
+
+test('declare stops with the remedy and keeps the write when the file no longer parses', (t) => {
+  const { declare } = require(TOOL);
+  const root = project(t, { delta: DELTA_REMOVE_ALL });
+  const file = path.join(root, 'openspec/changes/demo/.openspec.yaml');
+  const original = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (target, data, ...rest) => original(target, target === file ? `${data}\tbroken: yes\n` : data, ...rest));
+  assert.throws(() => declare(root, 'demo'), (error) => {
+    assert.equal(error.reason, 'declaration-broke-file');
+    assert.match(error.message, /archive itself broke openspec\/changes\/demo\/\.openspec\.yaml, which parsed before/);
+    assert.match(error.message, /git checkout HEAD -- openspec\/changes\/demo\/\.openspec\.yaml/);
+    assert.match(error.message, /the write is not reverted/);
+    return true;
+  });
+  assert.match(fs.readFileSync(file, 'utf8'), /retire_capabilities: true\n\tbroken: yes\n$/);
+});
+
+const DELTA_MODIFIED_NEW = `## MODIFIED Requirements
+
+### Requirement: New thing
+The system SHALL do the new thing.
+
+#### Scenario: New works
+- **WHEN** the new trigger happens
+- **THEN** the new result follows
+`;
+
+/** A backfill report file, outside the project, carrying `corrected_specs`. */
+function correctionReport(t, corrected, status = 'completed') {
+  return outside(t, JSON.stringify({ status, summary: 'corrected', changed_files: [], resolved_change_name: 'demo', ...(corrected ? { corrected_specs: corrected } : {}) }));
+}
+
+test('correct checks the corrected deltas in a temp copy, then writes them and computes the plan again', (t) => {
+  const root = project(t, { delta: DELTA_MODIFIED_NEW });
+  const destination = 'openspec/changes/demo/specs/alpha/spec.md';
+  const planFile = path.join(path.dirname(outside(t, '')), 'archive-plan.json');
+  const result = json(['correct', 'demo', '--report', correctionReport(t, [{ destination, content: DELTA_ADD }]), '--output', planFile, '--json', '--cwd', root]);
+  assert.equal(result.status, 0, JSON.stringify(result.json));
+  assert.deepEqual(result.json.written, [destination]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(planFile, 'utf8')), result.json.plan, '--output holds the corrected plan');
+  assert.equal(result.json.plan.ok, true);
+  assert.equal(result.json.plan.warnings.length, 0, 'the re-plan no longer warns about the header');
+  assert.equal(fs.readFileSync(path.join(root, destination), 'utf8'), DELTA_ADD);
+
+  const examples = runExamples('correct', {
+    'my-change': 'demo',
+    '/path/to/project': project(t, { delta: DELTA_MODIFIED_NEW }),
+    '/path/to/report-dir/report.json': correctionReport(t, [{ destination, content: DELTA_ADD }]),
+    '/path/to/temp/archive-plan.json': path.join(path.dirname(outside(t, '')), 'archive-plan.json'),
+  });
+  assert.deepEqual(examples.map((item) => [item.status, item.json.ok]), [[0, true]]);
+});
+
+test('correct writes nothing for a failing comparison, a foreign or repeated destination, an empty list, or a report that is not completed', (t) => {
+  const destination = 'openspec/changes/demo/specs/alpha/spec.md';
+  const cases = [
+    ['correction-check', [{ destination, content: DELTA_MODIFIED_NEW }]],
+    ['correction-destination', [{ destination: 'openspec/specs/alpha/spec.md', content: DELTA_ADD }]],
+    ['correction-destination', [{ destination: 'openspec/changes/other/specs/alpha/spec.md', content: DELTA_ADD }]],
+    ['correction-destination', [{ destination: 'openspec/changes/demo/specs/../../x/spec.md', content: DELTA_ADD }]],
+    ['correction-destination', [{ destination, content: DELTA_ADD }, { destination, content: DELTA_ADD }]],
+    ['correction-empty', []],
+    ['correction-empty', null],
+  ];
+  for (const [reason, corrected] of cases) {
+    const root = project(t, { delta: DELTA_MODIFIED_NEW });
+    const result = json(['correct', 'demo', '--report', correctionReport(t, corrected), '--json', '--cwd', root]);
+    assert.equal(result.status, 1, `${reason}: ${JSON.stringify(result.json)}`);
+    assert.equal(result.json.reason, reason, JSON.stringify(corrected));
+    assert.match(result.json.summary, /Nothing was written\.$/);
+    assert.equal(fs.readFileSync(path.join(root, destination), 'utf8'), DELTA_MODIFIED_NEW);
+    assert.equal(git(root, ['status', '--porcelain']), '');
+  }
+  const root = project(t, { delta: DELTA_MODIFIED_NEW });
+  const failed = json(['correct', 'demo', '--report', correctionReport(t, null, 'failed'), '--json', '--cwd', root]);
+  assert.equal(failed.status, 1);
+  assert.equal(failed.json.reason, 'correction-report');
+  assert.equal(run(['correct', 'demo', '--json', '--cwd', root]).status, 2, '--report is required');
+});
+
+test('plan --output writes the plan it prints, and a refusal writes no file', (t) => {
+  const root = project(t);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-archive-output-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'nested', 'archive-plan.json');
+  const result = plan(root, 'demo', ['--output', file]);
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), result.json);
+  const missing = path.join(dir, 'refused.json');
+  assert.equal(plan(root, 'absent', ['--output', missing]).status, 1);
+  assert.equal(fs.existsSync(missing), false);
+  assert.equal(git(root, ['status', '--porcelain']), '', 'the plan file lives outside the project');
+});
+
+test('the plan help lists exactly the refusal reasons the plan raises', () => {
+  const { REFUSAL_REASONS, computePlan } = require(TOOL);
+  const source = fs.readFileSync(TOOL, 'utf8');
+  const body = source.slice(source.indexOf('function runHeaderCheck'), source.indexOf('function composeOrder'));
+  const raised = new Set([...body.matchAll(/(?:new Refusal|refuse)\(\s*'([a-z-]+)'/g)].map((match) => match[1]));
+  assert.ok(typeof computePlan === 'function');
+  assert.deepEqual(REFUSAL_REASONS.map(([name]) => name).sort(), [...raised].sort());
+  const notes = helpOf('plan').notes;
+  for (const [name] of REFUSAL_REASONS) assert.ok(notes.some((line) => line.startsWith(`  ${name}: `)), name);
+  assert.ok(notes.some((line) => line.includes('`Missing CORE artifact(s): <ids>. Archive blocked.`')));
+});
+
+/** A plan file for `origin`, with the archived metadata written at its destination. */
+function originCase(t, known, archivedMeta) {
+  const root = project(t, { change: null, main: null, files: { 'README.md': 'readme\n' } });
+  const destination = 'openspec/changes/archive/2026-01-01-demo';
+  if (archivedMeta !== null) put(root, `${destination}/.openspec.yaml`, archivedMeta);
+  const planFile = outside(t, JSON.stringify({ ok: true, archive_destination: destination, owned_staging_paths: [], origin: { backlog_origin: known, status: known ? 'known' : 'absent' } }));
+  return json(['origin', '--plan-file', planFile, '--json', '--cwd', root]);
+}
+
+test('origin compares the known pre-move origin with the archived metadata and warns without blocking', (t) => {
+  const url = 'https://github.com/owner/repo/issues/12';
+  const kept = originCase(t, url, `${META}backlog_origin: ${url}\n`);
+  assert.deepEqual([kept.status, kept.json.status, kept.json.warning_lines], [0, 'kept', []]);
+  const lost = originCase(t, url, META);
+  assert.deepEqual([lost.status, lost.json.status], [0, 'lost']);
+  assert.match(lost.json.warning_lines[0], /^\[sai-archive\] warning: backlog_origin https:\/\/github\.com\/owner\/repo\/issues\/12 was lost in openspec\/changes\/archive\/2026-01-01-demo\/\.openspec\.yaml/);
+  const changed = originCase(t, url, `${META}backlog_origin: https://github.com/owner/repo/issues/13\n`);
+  assert.equal(changed.json.status, 'lost');
+  const missing = originCase(t, url, null);
+  assert.deepEqual([missing.status, missing.json.status, missing.json.warning_lines.length], [0, 'unverifiable', 1]);
+  const unreadable = originCase(t, url, '\tbroken\n');
+  assert.equal(unreadable.json.status, 'unverifiable');
+  const absent = originCase(t, null, META);
+  assert.deepEqual([absent.json.status, absent.json.warning_lines], ['absent', []]);
+});
+
+fixture('stage stages the plan paths after the CLI archive, reports ignored paths, and finds the empty index; origin reads the archived copy', (t) => {
+  const url = 'https://github.com/owner/repo/issues/12';
+  const root = project(t, { meta: `${META}backlog_origin: ${url}\n`, ignore: 'openspec/changes/archive/*/notes.txt\n' });
+  put(root, 'openspec/changes/demo/notes.txt', 'ignored once archived\n');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-archive-planfile-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const planFile = path.join(dir, 'archive-plan.json');
+  const planned = plan(root, 'demo', ['--output', planFile]);
+  assert.equal(planned.status, 0, JSON.stringify(planned.json));
+  assert.equal(archive(root).status, 0);
+  const staged = json(['stage', '--plan-file', planFile, '--json', '--cwd', root]);
+  assert.equal(staged.status, 0, JSON.stringify(staged.json));
+  assert.equal(staged.json.empty, false);
+  assert.deepEqual(staged.json.staged, planned.json.owned_staging_paths);
+  assert.deepEqual(staged.json.warning_lines, planned.json.omitted_ignored_paths.map((target) => `[sai-archive] warning: omitted ignored untracked path: ${target}`));
+  assert.ok(staged.json.warning_lines.length >= 1, 'the ignored archived copy is reported');
+  const cached = git(root, ['diff', '--cached', '--name-status', '--no-renames']);
+  assert.match(cached, /^D\topenspec\/changes\/demo\/proposal\.md$/m, 'the move is staged deletion-aware');
+  assert.match(cached, new RegExp(`^A\\t${planned.json.archive_destination}/proposal\\.md$`, 'm'));
+  assert.equal(git(root, ['status', '--porcelain']).split('\n').filter((line) => line.startsWith('??')).length, 0);
+  assert.deepEqual(json(['origin', '--plan-file', planFile, '--json', '--cwd', root]).json.status, 'kept');
+  git(root, ['commit', '-q', '-m', 'archive']);
+  const empty = json(['stage', '--plan-file', planFile, '--json', '--cwd', root]);
+  assert.deepEqual([empty.status, empty.json.empty, empty.json.notice], [0, true, '[sai-archive] no commit: staging left the index empty']);
+  for (const verb of ['stage', 'origin']) {
+    const [example] = runExamples(verb, { '/path/to/temp/archive-plan.json': planFile, '/path/to/project': root });
+    assert.equal(example.status, 0, example.example);
+  }
+  assert.equal(run(['stage', '--json', '--cwd', root]).status, 2, '--plan-file is required');
+  assert.equal(run(['stage', '--plan-file', outside(t, '{"ok": false}'), '--json', '--cwd', root]).status, 2);
 });

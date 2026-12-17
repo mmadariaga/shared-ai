@@ -87,7 +87,7 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 68.6k; with every on-demand file: 68.6k.
+**Prompts:** Always loaded: 67.8k; with every on-demand file: 67.8k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
@@ -99,7 +99,7 @@ sequenceDiagram
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (9.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant X as expert agenter<br/>expert/worker.md (9.8k)
-        participant A as sai-archive-worker<br/>archive/worker.md (12.0k)
+        participant A as sai-archive-worker<br/>archive/worker.md (1.4k) → archive/steps/direct-build-execute.md (8.5k), archive/steps/commit-message.md (1.2k)
     end
     U->>C: --document-file, --document-hash [--expert]
     C->>C: verify document · resolve the answer

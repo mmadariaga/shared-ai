@@ -45,7 +45,7 @@ Maintained literal-string tests that assert instruction, template, index, fetch-
 #### Scenario: archive literal paths cover both instruction files
 
 - **WHEN** the archive command fetch-path assertions are read
-- **THEN** they assert the ordered pair `@sai/commands/archive/instructions.md` and `@sai/commands/archive/archive-commit-gate.instructions.md`, with no stale archive instruction paths
+- **THEN** they assert `@sai/commands/archive/archive-commit-gate.instructions.md`, with no stale archive instruction paths
 
 #### Scenario: installation and parity tests assert folded destinations
 
