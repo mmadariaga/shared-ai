@@ -11,7 +11,11 @@ The `sai/tools/commit.js apply` subcommand SHALL read a commit message from stdi
 
 #### Scenario: apply validates and commits a message
 - **WHEN** `node sai/tools/commit.js apply --json --cwd <repo>` is invoked with a valid message on stdin
-- **THEN** it exits with code 0, returns JSON with `{"success": true, "message": "<git-output>"}` where message contains git's commit output, and the commit exists in git history
+- **THEN** it exits with code 0, returns JSON with `{"success": true, "sha": "<commit sha>", "subject": "<subject>", "message": "<git-output>"}` where message contains git's commit output, and the commit exists in git history
+
+#### Scenario: apply documents its outputs in its help
+- **WHEN** `node sai/tools/commit.js apply --help` runs
+- **THEN** it lists every output and exit code — success, validation violations, the sensitive-file block with `detected_sensitive_files`, `unacknowledged`, and `extra_acknowledged`, and each `--report` refusal reason — and an example report that the commit role of `worker-report-validator.js` accepts, pinned by a help-drift test
 
 #### Scenario: apply blocks on validation failure
 - **WHEN** a commit message violates rules (subject too long, invalid format, etc.)
@@ -31,32 +35,27 @@ The `sai/tools/commit.js apply` subcommand SHALL read a commit message from stdi
 
 ### Requirement: apply reads message from stdin
 
-The commit message SHALL be passed to `sai/tools/commit.js apply` as an input file using the procedure in `sai/policies/command-execution.md` § Deliver literal commit messages: the complete message written as UTF-8 with the harness-native file-write tool to a unique file in a directory returned by `subagent-reports.js open --harness <claude|opencode>`, outside the repository, and passed as `--input-file <path>`; the directory SHALL be closed with `subagent-reports.js close` once the commit has run. The message SHALL never pass through a command-line argument, a command string, a stdin pipe, or a heredoc in the prescribed procedure. `apply` SHALL still read the message from standard input when no `--input-file` is given, so earlier instructions keep working. Both channels SHALL preserve multiline and shell-sensitive content byte-for-byte including the final-LF state, and SHALL keep validation, sensitive-file handling, and commit authorization unchanged. A missing, unreadable, or empty input file SHALL fail with an error naming the path and SHALL create no commit.
+The `/sai-commit` coordinator SHALL pass the authorized message to `sai/tools/commit.js apply` as `--report <path>`, the accepted `completed` commit report the coordinator received: `apply` validates the file as a `commit` report with `worker-report-validator.js` and reads the message from `commit_message`, the amend flag from `amend`, and the acknowledged sensitive-file list from `acknowledged_sensitive_files`; a report that carries `commit_message` SHALL also carry `amend`. An explicit `--acknowledge-secrets <list>` SHALL replace the report's list. The message SHALL never pass through a command-line argument, a command string, a stdin pipe, or a heredoc in the prescribed procedure. A report that cannot be read, that is not an accepted `completed` commit report, or that carries no `commit_message` SHALL be refused with exit 2 and the reason `report-unreadable`, `report-invalid`, or `message-missing`, creating no commit. `apply` SHALL still read the message from standard input when no `--report` is given. Both channels SHALL preserve multiline and shell-sensitive content byte-for-byte including the final-LF state, and SHALL keep validation, sensitive-file handling, and commit authorization unchanged. `apply` no longer accepts `--input-file`.
 
 #### Scenario: apply consumes stdin message
 
-- **WHEN** `node sai/tools/commit.js apply --json --cwd <repo>` runs without `--input-file` and receives a valid message on standard input
+- **WHEN** `node sai/tools/commit.js apply --json --cwd <repo>` runs without `--report` and receives a valid message on standard input
 - **THEN** apply reads the message from standard input, validates it, and uses it for the commit
-
-#### Scenario: apply consumes a PowerShell 7-transported stdin message
-
-- **WHEN** `node sai/tools/commit.js apply --json --cwd <repo>` runs from PowerShell 7 without `--input-file` and receives a valid message on standard input
-- **THEN** apply still accepts the stdin message, validates it, and uses it for the commit, while the prescribed PowerShell 7 delivery is the same `--input-file <path>` invocation as in Bash
 
 #### Scenario: stdin message is not written to a temporary file
 
 - **WHEN** apply executes
-- **THEN** apply itself creates no temporary message file; the only message file is the caller's input file inside the SAI temp root, outside the repository
+- **THEN** apply itself creates no temporary message file
 
-#### Scenario: apply consumes an input-file message
+#### Scenario: apply consumes the message of an accepted report
 
-- **WHEN** `node sai/tools/commit.js apply --json --cwd <repo> --input-file <path>` names a file holding a valid message
-- **THEN** apply reads the message from that file byte-for-byte, validates it, and uses it for the commit
+- **WHEN** `node sai/tools/commit.js apply --report <path> --json --cwd <repo>` names an accepted `completed` commit report
+- **THEN** apply commits its `commit_message` byte-for-byte, amends when its `amend` is true, and acknowledges its `acknowledged_sensitive_files` unless `--acknowledge-secrets` replaces them
 
-#### Scenario: Missing message file creates no commit
+#### Scenario: A refused report creates no commit
 
-- **WHEN** `--input-file` names a missing or empty file
-- **THEN** apply fails with an error naming the path and no commit is created
+- **WHEN** `--report` names a missing file, a report that does not validate as a `completed` commit report, or one without `commit_message`
+- **THEN** apply exits 2 with the reason `report-unreadable`, `report-invalid`, or `message-missing` and no commit is created
 
 ### Requirement: apply validates by importing lint functions
 

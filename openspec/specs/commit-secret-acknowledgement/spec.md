@@ -5,7 +5,7 @@ TBD - created by archiving change commit-deterministic-extraction. Update Purpos
 ## Requirements
 ### Requirement: sensitive-file acknowledgement via exact file list
 
-When `apply` detects sensitive-looking files and blocks, the coordinator SHALL present the exact list to the user for confirmation, then re-invoke `apply` with `--acknowledge-secrets <comma-separated-list>` carrying the exact detected filenames.
+When `apply` detects sensitive-looking files and blocks, the coordinator SHALL present the exact list to the user for confirmation, then re-invoke `apply` with `--acknowledge-secrets <comma-separated-list>` carrying the exact detected filenames. On the first call, `apply --report` takes the acknowledged list from the report's `acknowledged_sensitive_files`, the list the user confirmed at the worker's sensitive-file question; the explicit `--acknowledge-secrets` of the rerun replaces it.
 
 #### Scenario: coordinator presents detected files to user
 - **WHEN** apply returns `{"success": false, "detected_sensitive_files": [...]}` with exit code 1

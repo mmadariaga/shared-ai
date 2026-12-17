@@ -31,11 +31,11 @@ The shared `sai/policies/command-execution.md` instruction SHALL use the active 
 
 ### Requirement: Mutation surfaces load the shared command-execution policy
 
-Every affected command-execution mutation surface SHALL load `@sai/policies/command-execution.md` before applying its mutation procedure: `sai/commands/archive/coordinator.md` (which also covers its commit gate), `sai/commands/archive/steps/direct-build-execute.md`, `sai/commands/commit/coordinator.md`, and `sai/commands/explore/steps/pipeline-direct-build.md`. The existing managed `sai-policies` projection SHALL make the policy available to both Claude Code and opencode.
+Every affected command-execution mutation surface SHALL load `@sai/policies/command-execution.md` before applying its mutation procedure: `sai/commands/archive/coordinator.md` (which also covers its commit gate), `sai/commands/archive/steps/direct-build-execute.md`, and `sai/commands/explore/steps/pipeline-direct-build.md`. `sai/commands/commit/coordinator.md` loads no message-delivery procedure: `commit.js apply --report` reads the authorized message from the validated worker report. The existing managed `sai-policies` projection SHALL make the policy available to both Claude Code and opencode.
 
 #### Scenario: An affected mutation surface loads the policy
 
-- **WHEN** an affected archive, commit, or Explore mutation surface is executed
+- **WHEN** an affected archive or Explore mutation surface is executed
 - **THEN** it loads the shared command-execution policy before its command-execution mutation
 
 #### Scenario: Both harnesses receive the policy
