@@ -614,6 +614,21 @@ test('E2: an unknown key and a cross-kind key are rejected, for every command', 
   assert.ok(verdict({ ...CONTRACT_REPORTS.commit, question: 'q' }, 'commit').errors.includes('question is allowed only on a needs_input report'));
 });
 
+test('the commit role carries the authorized message, amend flag, and confirmed list on completed only', () => {
+  const fields = { commit_message: 'feat: add a banner\n', amend: true, acknowledged_sensitive_files: ['.env'] };
+  assert.deepEqual(verdict(base(fields), 'commit').errors, []);
+  assert.deepEqual(verdict(base(), 'commit').errors, [], 'a declined run carries none of them');
+  const asking = { status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [{ label: 'yes', value: 'yes' }] };
+  for (const key of Object.keys(fields)) {
+    assert.ok(verdict({ ...asking, [key]: fields[key] }, 'commit').errors.includes(`${key} is allowed only on a completed report`), key);
+  }
+  assert.deepEqual(verdict(base({ commit_message: 'feat: x\n' }), 'commit').errors,
+    ['amend is missing (required on a completed report that carries commit_message)']);
+  assert.ok(verdict(base({ commit_message: 3, amend: false }), 'commit').errors.some((e) => e.includes('commit_message')));
+  assert.ok(verdict(base({ amend: 'yes' }), 'commit').errors.some((e) => e.includes('amend')));
+  assert.ok(verdict(base({ acknowledged_sensitive_files: '.env' }), 'commit').errors.some((e) => e.includes('acknowledged_sensitive_files')));
+});
+
 test('the failure fields exist only on the failed reports of archive, backfill, and direct-build', () => {
   const failed = (extra) => ({ status: 'failed', summary: 'x', changed_files: [], ...extra });
   for (const command of ['archive', 'backfill', 'direct-build']) {

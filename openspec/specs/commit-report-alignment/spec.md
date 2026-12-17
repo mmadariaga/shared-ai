@@ -8,7 +8,7 @@ Keep the pre-commit file report a user sees in `sai-commit` structurally identic
 
 ### Requirement: sai-commit Step 6 emits the same pre-commit file report structure
 
-The sai-commit flow's authorization step SHALL emit the structured pre-commit file report defined by this requirement. In the routed architecture the worker authors the report in its Step 6 (Present and Authorize) from `git status` + `git diff --cached --stat`, returns it as payload content inside the terminal summary, and the coordinator presents it verbatim alongside the ask. The report contains only sections derivable from `git status` and `git diff --cached --stat` alone.
+The sai-commit flow's authorization step SHALL emit the structured pre-commit file report defined by this requirement. In the routed architecture the worker authors the report in its Step 6 (Present and Authorize) from `git status` + `git diff --cached --stat`, returns it as payload content inside the `summary` of its authorization `needs_input` report, and the coordinator presents it verbatim before the ask. The report contains only sections derivable from `git status` and `git diff --cached --stat` alone.
 
 The sections emitted by sai-commit SHALL be, in this order:
 
@@ -18,7 +18,7 @@ The sections emitted by sai-commit SHALL be, in this order:
     4. A `Totals` line in the format `Totals: <N> files, +<ins> -<del>` summing insertions and deletions across staged files.
     5. An `Unstaged (will NOT be committed)` block listing any unstaged, untracked, or otherwise-not-staged paths from `git status`, one per line. If there are none, the block is omitted entirely.
 
-The sections `Plan cross-check` and `Subagent ↔ git` SHALL NOT appear in `sai-commit`'s report — both require inputs the command does not have. The status letter SHALL be `WARN` if the `Unstaged` block is non-empty, and `OK` otherwise. Presentation moves with the ask: on an active session grant skipping the presentation wait, the coordinator still prints the report before executing.
+The sections `Plan cross-check` and `Subagent ↔ git` SHALL NOT appear in `sai-commit`'s report — both require inputs the command does not have. The status letter SHALL be `WARN` if the `Unstaged` block is non-empty, and `OK` otherwise. Presentation moves with the ask: the coordinator prints the report before the picker.
 
 #### Scenario: sai-commit with only staged changes
 - **WHEN** the worker authors its Step 6 report and `git status` shows only staged files, no unstaged or untracked files

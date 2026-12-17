@@ -1,7 +1,7 @@
 # Portable Command Execution
 
-Use this policy at the command-execution mutation points in commit,
-archive, and Direct Build close flows.
+Use this policy at the command-execution mutation points in archive and
+Direct Build close flows.
 Tool paths remain owned by `@sai/policies/tool-resolution.md`; this policy
 governs how to invoke a resolved path and deliver its input.
 
@@ -27,19 +27,9 @@ governs how to invoke a resolved path and deliver its input.
 
 ## Deliver literal commit messages
 
-`commit.js apply` takes the message as an input file. Open a private directory
-with `node <transfer-path> open --note "open the message directory" --harness <claude|opencode>` (`<tool-path>` per
-`@sai/policies/tool-resolution.md`), write the complete message as UTF-8 to a
-unique file in the returned `dir` with the harness-native file-write tool
-(`Write` on Claude Code, `write` on opencode), and run `commit.js apply
---input-file <dir>/<file>` with the other arguments. The file keeps every
-character and the exact final-LF state; no message text passes through a shell
-command, so no quoting or shell form applies. Use its own file per call; close
-the directory with `node <transfer-path> close --note "close the message directory" --dir <dir>` once the commit has run.
-
-A direct Git commit (`git commit -F -`) has no input-file form.
-Pass the complete message on standard input. Do not put message text in a
-command string or a `git commit -m` argument.
+A direct Git commit (`git commit -F -`) takes the complete message on standard
+input. Do not put message text in a command string or a `git commit -m`
+argument.
 
 ### Bash
 
@@ -101,6 +91,3 @@ Do not pipe a PowerShell string to a native process for this use: that pipeline
 can change line endings and add a final newline. Keep standard output and error
 visible to the command-execution tool. Set the process working directory to the
 repository when the invocation requires it.
-
-`commit.js apply` remains the `/sai-commit` execution path because it validates
-that route's message and sensitive-file authorization.

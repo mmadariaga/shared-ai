@@ -47,7 +47,7 @@ The reader SHALL read the input file as raw bytes and decode them as UTF-8 witho
 
 ### Requirement: Unusable input file fails without state change
 
-A missing, unreadable, or empty input file SHALL make the tool fail with a usage error whose message names the path, and the tool SHALL change no state. `sai-state emit` SHALL exit 2 and report that no transition occurred; `commit.js apply` SHALL create no commit.
+A missing, unreadable, or empty input file SHALL make the tool fail with a usage error whose message names the path, and the tool SHALL change no state. `sai-state emit` SHALL exit 2 and report that no transition occurred. `commit.js apply` takes its message from `--report` instead, and an unreadable report SHALL create no commit.
 
 #### Scenario: Missing input file for an emit
 - **WHEN** `sai-state emit <id> <machineId> --input-file <path>` names a file that does not exist
@@ -57,9 +57,9 @@ A missing, unreadable, or empty input file SHALL make the tool fail with a usage
 - **WHEN** the input file exists but is empty
 - **THEN** the reader fails with an error that names the path and says the file is empty
 
-#### Scenario: Missing commit message file
-- **WHEN** `commit.js apply --input-file <path>` names a missing file
-- **THEN** no commit is created
+#### Scenario: Missing commit report
+- **WHEN** `commit.js apply --report <path>` names a missing file
+- **THEN** it exits 2 with the reason `report-unreadable` naming the path, and no commit is created
 
 ### Requirement: Instructions prescribe the input-file form
 

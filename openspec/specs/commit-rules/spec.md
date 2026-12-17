@@ -182,7 +182,7 @@ Archive commits SHALL be the only commits that carry a closing line. An archive 
 
 ### Requirement: Attribution exception is limited to its validation
 
-The sai-commit coordinator SHALL independently verify the user's explicit conversation request before passing --allow-attribution to commit.js apply. The exception SHALL skip only AI-attribution validation and SHALL preserve format, sensitive-file, commit-approval, and pushed-amend safeguards. Commands that commit directly SHALL follow the written attribution rule without adding automatic validation.
+The sai-commit coordinator SHALL independently verify the user's explicit conversation request before passing --allow-attribution to commit.js apply. That `sai-commit`-only rule SHALL live in the commit coordinator card, which does not load `commit-rules.md`; the policy keeps the general attribution rule for every consumer. The exception SHALL skip only AI-attribution validation and SHALL preserve format, sensitive-file, commit-approval, and pushed-amend safeguards. Commands that commit directly SHALL follow the written attribution rule without adding automatic validation.
 
 #### Scenario: Ordinary approval does not authorize attribution
 - **WHEN** the user approves a commit but does not explicitly request AI credit

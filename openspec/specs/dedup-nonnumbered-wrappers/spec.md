@@ -25,5 +25,5 @@ The Context Isolation block (no write commands, crystallization protocol) SHALL 
 Non-numbered instruction files (the files backing sai-explore, sai-archive, and sai-commit) SHALL NOT receive a STOP+print handoff block as part of this deduplication.
 
 #### Scenario: no handoff in commit instruction
-- **WHEN** `sai/commands/commit/instructions.md` is read
+- **WHEN** `sai/commands/commit/worker.md` is read
 - **THEN** it contains no STOP+print handoff block of the form used in sai-1 through sai-8

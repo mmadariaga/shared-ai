@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 51.9k; with every on-demand file: 93.6k. |
+| Size | Always loaded: 50.9k; with every on-demand file: 92.6k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ closing text (`subagent-coordinator.md` § Dispose).
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 51.9k; with every on-demand file: 93.6k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 50.9k; with every on-demand file: 92.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.6k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 92.6k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (10.6k)
@@ -219,7 +219,7 @@ commands/sai-archive.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/command-execution.md  (5.1k)
+    sai/policies/command-execution.md  (4.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/change-picker.md  (4.6k)
     sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
@@ -247,7 +247,7 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N9["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N11["policies/change-picker.md (4.6k)<br/>resolve the change name"]
         N12["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
