@@ -40,6 +40,15 @@ function buildProject(t) {
   return { root, changes, write, ready, build };
 }
 
+function gitInit(root, branch = 'main') {
+  const run = args => {
+    const result = spawnSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=test', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  run(['init', '-q', '-b', branch]);
+  run(['commit', '-q', '--allow-empty', '-m', 'base']);
+}
+
 // A stored change document in a real transfer directory, so verifyDocumentFile accepts its location.
 function storedDocument(text, { name = 'document.md' } = {}) {
   const { dir } = transfer.open('claude');
@@ -63,6 +72,7 @@ test('the usage declaration lints clean and every help example runs through the 
   assert.deepEqual(usage.lint(invocation.USAGE), []);
   const { root, ready } = buildProject(t);
   ready('add-dark-mode');
+  gitInit(root);
   const outcomes = {};
   for (const [name, entry] of Object.entries(invocation.USAGE.subcommands)) {
     for (const example of entry.examples) {
@@ -84,6 +94,17 @@ test('the usage declaration lints clean and every help example runs through the 
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
   assert.equal(buildExample.code, 0);
   assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, parent_branch: 'main' });
+  const deepExample = outcomes[invocation.USAGE.subcommands['deep-review'].examples[0]];
+  assert.equal(deepExample.code, 0);
+  assert.deepEqual(deepExample.json, {
+    ok: true, change_name: 'add-dark-mode', expert: 'ask', unattended: false, parent_branch: 'main', url_pending: true,
+    options_for: {
+      review: ['--parent-branch', 'main'],
+      security: ['--parent-branch', 'main'],
+      performance: ['--parent-branch', 'main', '--tier', 'backend', '--runtime'],
+      accessibility: ['--parent-branch', 'main', '--runtime'],
+    },
+  });
   // The direct-build example names a file that does not exist: it passes classification and stops at verification.
   const directExample = runMain(usage.exampleArguments(invocation.USAGE.subcommands['direct-build'].examples[0])).json;
   assert.match(directExample.message, /^Cannot start \/sai-direct-build: the document file does not verify against --document-hash \(/);
@@ -415,4 +436,111 @@ test('the CLI exits 0 on a parse, 1 on a refusal, and 2 on a usage error, writin
   // --help after `--` belongs to the user's arguments, not to the tool.
   assert.equal(runMain(['plan', '--', '--help']).json.ok, false);
   assert.equal(runMain(['plan', '--help']).code, 0);
+});
+
+const DEEP_MALFORMED = token => `Cannot start /sai-deep-review: unknown or malformed argument '${token}'. The parent branch is passed as --parent-branch <branch>.`;
+
+function deepProject(t, { git = true } = {}) {
+  const project = buildProject(t);
+  if (git) gitInit(project.root);
+  const deep = (...external) => runMain(['deep-review', '--cwd', project.root, '--', ...external]);
+  return { ...project, deep };
+}
+
+test('deep-review keeps its own --expert rule: attached value, or the next word only when it is a value', t => {
+  const { ready, deep } = deepProject(t);
+  ready('add-dark-mode');
+  assert.equal(deep('add-dark-mode', '--expert', 'no').json.expert, 'no');
+  assert.equal(deep('add-dark-mode', '--expert=ask').json.expert, 'ask');
+  // A bare --expert leaves the next word in place: here it is the change name.
+  const bare = deep('--expert', 'add-dark-mode').json;
+  assert.equal(bare.expert, 'auto');
+  assert.equal(bare.change_name, 'add-dark-mode');
+  assert.equal(deep('add-dark-mode', '--expert').json.expert, 'auto');
+  assert.equal(deep('add-dark-mode').json.expert, null);
+  const EXPERT_LINE = 'Cannot start /sai-deep-review: --expert takes no, auto or ask.';
+  assert.deepEqual(deep('add-dark-mode', '--expert=maybe').json, { ok: false, message: EXPERT_LINE });
+  assert.deepEqual(deep('add-dark-mode', '--expert', 'no', '--expert').json, { ok: false, message: EXPERT_LINE });
+});
+
+test('deep-review refuses with the exact Start lines, writing nothing', t => {
+  const { ready, deep, root } = deepProject(t);
+  ready('add-dark-mode');
+  const before = fs.readdirSync(root).sort();
+  const cases = [
+    [['add-dark-mode', '--full', '--parent-branch', 'main'], 'Cannot start /sai-deep-review: --full takes no --parent-branch.'],
+    [['--parent-branch=main', 'add-dark-mode', '--full'], 'Cannot start /sai-deep-review: --full takes no --parent-branch.'],
+    [['add-dark-mode', '--unattended', '--expert', 'ask'], 'Cannot start /sai-deep-review: --unattended takes no --expert ask.'],
+    [['add-dark-mode', '--expert=ask', '--unattended'], 'Cannot start /sai-deep-review: --unattended takes no --expert ask.'],
+    [['add-dark-mode', '--bogus'], DEEP_MALFORMED('--bogus')],
+    [['add-dark-mode', '--unattended', '--unattended'], DEEP_MALFORMED('--unattended')],
+    [['add-dark-mode', 'main'], DEEP_MALFORMED('main')],
+    [['add-dark-mode', '--path'], DEEP_MALFORMED('--path')],
+    [['add-dark-mode', '--path', '--full'], DEEP_MALFORMED('--path')],
+    [['add-dark-mode', '--tier', 'cache'], DEEP_MALFORMED('cache')],
+    [['add-dark-mode', '--tier=cache'], DEEP_MALFORMED('--tier=cache')],
+    [['add-dark-mode', '--full=yes'], DEEP_MALFORMED('--full=yes')],
+    [['add-dark-mode', '--path', 'a', '--path', 'b'], DEEP_MALFORMED('--path')],
+    [['../escape'], DEEP_MALFORMED('../escape')],
+    [['missing-change'], 'Cannot start /sai-deep-review for missing-change: missing proposal.md.'],
+  ];
+  for (const [args, message] of cases) {
+    const result = deep(...args);
+    assert.equal(result.code, 1, args.join(' '));
+    assert.deepEqual(result.json, { ok: false, message }, args.join(' '));
+  }
+  // An unattended run takes an expert answer other than an explicit ask.
+  assert.equal(deep('add-dark-mode', '--unattended', '--expert', 'auto').json.unattended, true);
+  assert.deepEqual(fs.readdirSync(root).sort(), before);
+});
+
+test('deep-review selects the only change with proposal.md, archive excluded', t => {
+  const { changes, write, deep } = deepProject(t);
+  assert.deepEqual(deep().json, { ok: false, message: 'Cannot start /sai-deep-review: name the change (none).' });
+  write('archive', 'proposal.md', '# old');
+  write('plan-only', 'tasks.md', '- [ ] 1');
+  write('first-change', 'proposal.md', '# one');
+  assert.equal(deep().json.change_name, 'first-change');
+  write('second-change', 'proposal.md', '# two');
+  assert.deepEqual(deep().json, { ok: false, message: 'Cannot start /sai-deep-review: name the change (first-change, second-change).' });
+  assert.equal(deep('second-change').json.change_name, 'second-change');
+  assert.ok(fs.existsSync(changes));
+});
+
+test('deep-review resolves the parent branch once for a diff scope and hands it to every segment', t => {
+  const { ready, deep } = deepProject(t);
+  ready('add-dark-mode');
+  const detected = deep('add-dark-mode', '--path', 'src', '--tier', 'db', '--url', 'http://localhost:3000').json;
+  assert.equal(detected.parent_branch, null, '--path alone is a scope with no diff');
+  assert.equal(detected.url_pending, false);
+  assert.deepEqual(detected.options_for, {
+    review: ['--path', 'src'],
+    security: ['--path', 'src'],
+    performance: ['--path', 'src', '--tier', 'db'],
+    accessibility: ['--path', 'src', '--url', 'http://localhost:3000'],
+  });
+  const full = deep('add-dark-mode', '--full', '--runtime').json;
+  assert.equal(full.parent_branch, null);
+  assert.equal(full.url_pending, true);
+  assert.deepEqual(full.options_for.review, ['--full']);
+  const diff = deep('add-dark-mode', '--unattended').json;
+  assert.equal(diff.parent_branch, 'main', 'the default chain reaches main');
+  assert.equal(diff.unattended, true);
+  for (const list of Object.values(diff.options_for)) assert.deepEqual(list, ['--parent-branch', 'main']);
+  const limited = deep('--path=src', '--parent-branch=main', 'add-dark-mode').json;
+  assert.deepEqual(limited.options_for.review, ['--path', 'src', '--parent-branch', 'main']);
+});
+
+test('deep-review refuses an explicit parent branch that does not verify, and a diff scope with no parent branch', t => {
+  const { ready, deep } = deepProject(t);
+  ready('add-dark-mode');
+  assert.deepEqual(deep('add-dark-mode', '--parent-branch', 'mian').json,
+    { ok: false, message: 'Cannot start /sai-deep-review: --parent-branch mian does not verify as a commit.' });
+  const other = deepProject(t, { git: false });
+  other.ready('add-dark-mode');
+  gitInit(other.root, 'trunk');
+  assert.deepEqual(other.deep('add-dark-mode').json,
+    { ok: false, message: 'Cannot start /sai-deep-review: no parent branch verifies (tried master, main).' });
+  // A scope with no diff needs no parent branch.
+  assert.equal(other.deep('add-dark-mode', '--full').json.ok, true);
 });

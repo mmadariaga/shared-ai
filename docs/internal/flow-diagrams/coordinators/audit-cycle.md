@@ -2,42 +2,38 @@
 
 | | |
 |---|---|
-| Kind | Coordinator card (one cycle per audit), read by section by the `/sai-deep-review` main session |
-| Size | Always loaded: 42.6k; with every on-demand file: 49.0k. |
-| Card | `sai/commands/audit/coordinator.md` (+ `sai/commands/{audit}/options.md`) |
-| Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Audits, which reads its Start steps 5–6, § The worker, § Close, and § Obstacles in path mode and replaces Start steps 1–4 |
+| Kind | Coordinator card (segment, one cycle per audit), loaded on demand by the `/sai-deep-review` main session |
+| Size | Always loaded: 4.6k; with every on-demand file: 4.6k. |
+| Card | `sai/commands/audit/coordinator.md` |
+| Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Audits, with `Fetch?` when its triage activates at least one audit |
 | Workers | [`sai-5-security-worker`](../workers/sai-5-security-worker.md), [`sai-6-performance-worker`](../workers/sai-6-performance-worker.md), [`sai-7-accessibility-worker`](../workers/sai-7-accessibility-worker.md), one per cycle |
 | State machine | `{audit}-steps@1` (session key `{audit}-{name}`), one per cycle |
 
 ## Role
 
-One audit of a change in a fresh worker, ending in a verified and committed
-`openspec/changes/{name}/{audit}.md`, or its Not Applicable form. The cycle
-holds no state outside its own `sai-state` session, so `/sai-deep-review` drives
-several cycles in parallel and serializes only the `sai-state` calls and the
-commits. It fixes nothing.
+The audit segment of `/sai-deep-review`, its only caller: one cycle per
+activated audit, each in a fresh worker, ending in a verified and committed
+`openspec/changes/{name}/{audit}.md`, or its Not Applicable form. Each cycle
+holds no state outside its own `sai-state` session, so the cycles run in
+parallel and only the `sai-state` calls and the commits are serialized. It fixes
+nothing and prints no report of its own.
 
-## 1. Start and dispatch
+## 1. Parallel cycles
 
-**Prompts:** Always loaded: 11.9k; with every on-demand file: 11.9k.
+**Prompts:** Always loaded: 8.2k; with every on-demand file: 8.2k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (11.9k) › § Start"]
-        S14["1–4. Options, change, proposal.md, dev-server URL<br/>(done by the deep-review coordinator in its place)"]
-        S14 --> S5[("5. spawn {audit}-{name} · reset {audit}-steps@1")]
-    end
-    S5 --> OP
-    subgraph WK["coordinator.md (11.9k) › § The worker"]
-        OP>"subagent-reports.js open: the worker's report dir<br/>(§ Directory and expected file)"] --> W1
-        W1["Create the {audit} worker through its binding's § Create<br/>(security / performance / accessibility-worker.md)<br/>creation message: --report-dir · --report-file · Active step: … ·<br/>change, options as given, report path"]
-        W1 --> W3
-        W2["Continue: Active step: next pointer"] --> W3>"receive (kind progress) → emit --progress {audit}-steps@1<br/>(several ids = skipped stages)"]
-        W3 -->|"next.follow"| W2
-        W2 -->|needs_input| NI{"Artifacts answer it?"}
+    subgraph PC["coordinator.md (4.6k) › § Parallel cycles"]
+        S5[("{audit}-{name} · {audit}-steps@1 per cycle<br/>per stage-machine-steps.md (3.6k)")]
+        S5 --> W1["Create every activated worker through its binding, one same-turn batch<br/>(security / performance / accessibility-worker.md)<br/>creation message: Active step: … · change, options, report path"]
+        W1 --> W3>"receive --command {audit} → progress emit {audit}-steps@1<br/>(several ids = skipped stages) · fixed order"]
+        W3 -->|"next.follow"| W2["Continue: Active step: next pointer"]
+        W2 --> W3
+        W2 -->|needs_input| NI{"¶ Questions<br/>artifacts answer it?"}
         NI -->|yes| ASM["Answer + keep as an assumption"] --> W2
-        NI -->|"no, changes the report"| ESC(["Escalate through the native picker"])
-        W3 --> W4["Terminal report (--command {audit})"]
+        NI -->|"no, changes the report"| ESC(["Ask through the native picker (only that cycle waits)<br/>--unattended: best reading"])
+        W3 --> W4["Terminal report"]
     end
     W4 --> CL[["🔗 § Close (section 2)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
@@ -51,87 +47,43 @@ flowchart TD
 
 ## 2. Close and obstacles
 
-**Prompts:** Always loaded: 11.9k; with every on-demand file: 11.9k.
+**Prompts:** Always loaded: 8.7k; with every on-demand file: 8.7k.
 
 ```mermaid
 flowchart TD
-    subgraph CL["coordinator.md (11.9k) › § Close"]
+    subgraph CL["coordinator.md (4.6k) › § Close"]
         R{"Report"}
-        R -->|failed| FL["Dispose · print summary · nothing committed"]
+        R -->|failed| FL["Dispose · record failed · nothing committed"]
         R -->|completed| D["Dispose the worker (last use)"]
         D --> V>"¶ Verify<br/>lint.js audit-report · check-cited-paths.js · counts = tally"]
-        V --> CM["¶ Commit<br/>git check-ignore → commit {audit}.md alone"]
-        CM --> RP["¶ Report<br/>summary · assumptions · {Audit} audit done."]
+        V --> CM>"¶ Commit<br/>plan-git.js checkpoint: temporary commit of {audit}"]
     end
     V -->|fails| OB
-    subgraph OBS["coordinator.md (11.9k) › § Obstacles"]
-        OB["audit-report: new worker or mechanical repair<br/>(the disposed worker gets no message)"]
+    subgraph OBS["coordinator.md (4.6k) › § Obstacles"]
+        OB["🔗 review/coordinator.md (4.1k) § Obstacles, per audit<br/>(the disposed worker gets no message)"]
+        OB --> FAIL["3 attempts spent → audit recorded failed, others finish"]
     end
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class OB subagent
 ```
 
-Inside `/sai-deep-review`: the commit subject is `chore(deep-review): temporary
-commit of {audit}`, followed by `build_head`; an exhausted budget records the
-audit as `failed` instead of escalating, and the other audits finish.
-
-> **Links:** [`/sai-deep-review` coordinator](sai-deep-review.md)
+> **Links:** [`/sai-deep-review` coordinator](sai-deep-review.md) ·
+> [review segment](review-segment.md)
 
 ## Load tree
 
-Root: `sai/commands/audit/coordinator.md`, installed as `sai/commands/audit/coordinator.md`. Always loaded: 42.6k; with every on-demand file: 49.0k.
+Root: `sai/commands/audit/coordinator.md`, installed as `sai/commands/audit/coordinator.md`. Always loaded: 4.6k; with every on-demand file: 4.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 9 nodes, 1 conditional, 2 skills, 0 unresolved, 49.0k chars
-sai/commands/audit/coordinator.md  (11.9k)
-  sai/policies/public-chat.md  (4.4k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  [skill] safe-operations
-  sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/tool-call-notes.md  (2.7k)
-  sai/policies/finding-state.md  (3.5k)
-  sai/policies/stage-machine-steps.md  (3.6k)
-    sai/policies/stage-machine.md  (5.9k)
-  ? sai/policies/obstacle-escalation.md  (6.4k)
+sai/commands/audit/coordinator.md  (4.6k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/audit/coordinator.md (11.9k)<br/>audit cycle"]
-    subgraph ALWAYS["Always loaded"]
-        N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["policies/remember.md (2.8k)<br/>standing session rules"]
-        N3["🔗 token-efficient-languages skill"]
-        N4["🔗 safe-operations skill"]
-        N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N7["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N9["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-    end
-    subgraph ONDEMAND["On demand (Fetch?)"]
-        N10["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-    end
-    N0 --> N1
-    N0 --> N2
-    N2 --> N3
-    N0 --> N4
-    N0 --> N5
-    N5 --> N6
-    N0 --> N7
-    N0 --> N8
-    N8 --> N9
-    N0 -.->|"an obstacle occurs"| N10
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N10 lazy
-    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    N0["commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
 ```
-
-> **Links:** [safe-operations](../skills/safe-operations.md) ·
-> [token-efficient-languages](../skills/token-efficient-languages.md)
 
 ## Links
 

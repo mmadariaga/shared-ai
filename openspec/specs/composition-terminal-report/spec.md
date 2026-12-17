@@ -8,7 +8,7 @@ Defines the combined terminal report format of `/sai-deep-review`, including per
 
 ### Requirement: Combined terminal report on the final segment
 
-After the last segment that ran, `/sai-deep-review` SHALL print one close for the whole run. When the review segment completed, the close SHALL carry the finding counts of the re-read `review.md` and its `## Recommended Audits` block, and one line per audit that ran with its status (`completed` with the counts of its `Summary:` tally and its report path, or `failed` with its reason) and whether its report was committed or left uncommitted because the project ignores it, and SHALL end with exactly `Deep review done.`. The closing lines of the segments (`Review done.`, `{Audit} audit done.`, `Implement done.`) SHALL NOT be printed.
+After the last segment that ran, `/sai-deep-review` SHALL print one close for the whole run. When the review segment completed, the close SHALL carry the finding counts that `lint.js review-report` reads from the final `review.md`, with no `## Recommended Audits` block, and one line per audit that ran with its status (`completed` with the counts of its `Summary:` tally and its report path, or `failed` with its reason) and whether its report was committed or left uncommitted because the project ignores it, and SHALL end with exactly `Deep review done.`. The review and audit segments SHALL print no report of their own; the closing lines of the segments (`Review done.`, `{Audit} audit done.`, `Implement done.`) SHALL NOT be printed.
 
 #### Scenario: Combined report lists every activated audit
 - **WHEN** a run activates security and accessibility and both complete

@@ -16,7 +16,7 @@ TBD - created by archiving change trim-design-contracts. Update Purpose after ar
 
 ### Requirement: The outermost implementing command creates the records at its completed close
 
-The records SHALL be created by the outermost implementing command, the command the user invoked directly, only when its run completes, so each record describes the code that was built. A directly invoked `/sai-3-implement` SHALL create them at its completed close, in its own local commit. Inside `/sai-build`, neither implement segment SHALL create records; `/sai-build` SHALL create them at its own close, only when every segment it ran completed (a review segment that found no changes counts as completed), from the final code and the deviations both implement segments reported. Inside `/sai-deep-review`, the completed close of its fix segment SHALL create them, and a run whose fix segment did not run SHALL create none. A stopped, blocked, or unanswered run SHALL create none. Invoking the command SHALL authorize this one local commit, and nothing SHALL be pushed.
+The records SHALL be created by the outermost implementing command, the command the user invoked directly, only when its run completes, so each record describes the code that was built. A directly invoked `/sai-3-implement` SHALL create them at its completed close, in its own local commit. Inside `/sai-build`, neither implement segment SHALL create records; `/sai-build` SHALL create them at its own close, only when every segment it ran completed (a review segment that found no changes counts as completed), from the final code and the deviations both implement segments reported. `/sai-deep-review` SHALL create them after its expert stage, or after its fix segment under `no`, before its final verification, committing them as a temporary commit through `plan-git.js checkpoint` that its final commit squashes; a run whose fix segment did not run SHALL create none. A stopped, blocked, or unanswered run SHALL create none. Invoking the command SHALL authorize this one local commit, and nothing SHALL be pushed.
 
 #### Scenario: A directly invoked implement run completes
 
@@ -38,10 +38,10 @@ The records SHALL be created by the outermost implementing command, the command 
 - **WHEN** a `/sai-build` segment fails, is stopped, or ends blocked
 - **THEN** `/sai-build` creates no decision record
 
-#### Scenario: Deep review creates the records in its fix segment
+#### Scenario: Deep review creates the records after its fix segment
 
-- **WHEN** the fix segment of `/sai-deep-review` completes
-- **THEN** that segment's close creates the records, and a `/sai-deep-review` run whose fix segment did not run creates none
+- **WHEN** the fix segment of `/sai-deep-review` completes and its expert stage closes
+- **THEN** `/sai-deep-review` creates the records before its final verification, and a `/sai-deep-review` run whose fix segment did not run creates none
 
 ### Requirement: Direct Build creates the records inside its single commit
 

@@ -1377,7 +1377,7 @@ function implementInput(verb, args, readInput = file => loadInputReader().readIn
     throw new Error('A generation check takes no answer flags');
   }
   if (verb !== 'build-open') {
-    if (caller === 'deep-review' && (expert || publication)) throw new Error('Deep Review resolves its own answers');
+    if (caller === 'deep-review' && publication) throw new Error('Deep Review takes no publication answer');
     return {};
   }
   const build = caller === 'build';
@@ -1890,9 +1890,10 @@ const USAGE = {
     'implement-inspect': {
       usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--generation <held-generation>]`],
       notes: ['Read-only. Returns the stable implement-{name} id, inspection token, run, budgets, generation and continuity (new, retry, start-over or conflict). An absent session gives the initial view; invalid or foreign state is left in place, and the refusal detail names the preserved session file.',
-        'Build only: forward parsed answer flags when present. For a non-conflict it returns answers keyed by publication/expert with value and source (flag, recorded or setting; setting includes key), questions in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
+        'Forward parsed answer flags when present: Build takes --publication and --expert, Deep Review takes --expert only. For a non-conflict it returns answers with value and source (flag, recorded on a retry, or setting; setting includes key: pr.publishAfterRun and expert.build for Build, expert.deepReview for Deep Review), the questions still pending in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
         'Use --generation without answer flags to verify the held run on resumption; this skips answer resolution.', NOTE_FLAG],
-      examples: [`${SS} implement-inspect --note "inspect build ownership" --name my-change --harness claude --cwd . --caller build --publication no`],
+      examples: [`${SS} implement-inspect --note "inspect build ownership" --name my-change --harness claude --cwd . --caller build --publication no`,
+        `${SS} implement-inspect --note "inspect the deep review run" --name my-change --harness opencode --cwd . --caller deep-review --expert ask`],
       flags: { ...IMPLEMENT_FLAGS, ...IMPLEMENT_ANSWERS, '--generation': { once: true } },
       required: IMPLEMENT_REQUIRED, positionals: { max: 0 },
     },

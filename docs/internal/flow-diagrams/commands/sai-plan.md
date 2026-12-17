@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.2k; with every on-demand file: 162.2k. |
+| Size | Always loaded: 42.2k; with every on-demand file: 162.0k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 17.1k; with every on-demand file: 38.9k.
+**Prompts:** Always loaded: 17.1k; with every on-demand file: 38.7k.
 
 Every start question comes before the first worker. URL start-up questions
 require a successful import and a fresh run; feedback after the URL preserves
@@ -95,7 +95,7 @@ flowchart TD
     V[["🔗 spec/coordinator.md (5.3k) Start: validate the document before dispatch"]]
     V --> ER
     subgraph ANS["plan/coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.6k) § The answer"]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.4k) § The answer"]
         ER -.-> PUB[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed<br/>Publish draft plan / Do not publish"]]
         PUB --> REC[("Record resolved answer in plan-run@1")]
     end
@@ -119,7 +119,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 123.6k; with every on-demand file: 123.6k.
+**Prompts:** Always loaded: 123.4k; with every on-demand file: 123.4k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -161,7 +161,7 @@ sequenceDiagram
         C->>D: Integrated validation after applicable write-back
         D-->>C: Final proof, then dispose Design and RED at Design close
     else Expert auto or ask
-        Note over C: auto or ask: policies/expert.md (10.6k), bindings/expert-worker.md (1.7k)
+        Note over C: auto or ask: policies/expert.md (10.4k), bindings/expert-worker.md (1.7k)
         C->>C: Dispose RED at Design close, then T1 if needed
         C->>X: Review whole plan, then use allowed delta from T1
         X-->>C: Corrections and proof
@@ -205,12 +205,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.2k; with every on-demand file: 162.2k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.2k; with every on-demand file: 162.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 162.2k chars
+graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 162.1k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.8k)
@@ -224,7 +224,7 @@ commands/sai-plan.md  (0.7k)
     ? sai/commands/plan/issue-import.md  (2.9k)
       ? sai/policies/backlog-implementation-start.md  (11.5k)
       ? [skill] safe-operations
-    ? sai/policies/expert.md  (10.6k)
+    ? sai/policies/expert.md  (10.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
         ? sai/policies/subagent-coordinator.md  (8.5k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -266,7 +266,7 @@ flowchart LR
         N10["commands/plan/issue-import.md (2.9k)<br/>issue URL import"]
         N11["🔗 policies/backlog-implementation-start.md (11.5k)<br/>assignment at implementation start"]
         N12["🔗 safe-operations skill"]
-        N13["policies/expert.md (10.6k)<br/>expert checkpoint"]
+        N13["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N15["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

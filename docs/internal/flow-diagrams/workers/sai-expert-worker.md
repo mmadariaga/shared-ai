@@ -18,7 +18,7 @@ procedure.
 
 ## Flow
 
-**Prompts:** Always loaded: 16.4k; with every on-demand file: 16.4k.
+**Prompts:** Always loaded: 16.1k; with every on-demand file: 16.1k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         MISS -->|yes| NI["needs_input naming the field"]
         MISS -->|no| MODE{"Mode"}
     end
-    subgraph B["brief.md (6.6k)"]
+    subgraph B["brief.md (6.4k)"]
         MODE -->|document| DOC["§ Procedure for document mode<br/>verify hashes → corrected copies →<br/>change-document.js check-set --slice --cwd"]
         MODE -->|mutations| MUT["§ Procedure for mutations mode<br/>edit product files in place, within allowed paths"]
         MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
@@ -50,7 +50,7 @@ flowchart TD
 | [`/sai-plan` coordinator](../coordinators/sai-plan.md) § Plan stage | mutations | [`sai-2-design-worker`](sai-2-design-worker.md) answers one contrast; expert produces final proof, including after fixes and reverts |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 6c | mutations | [`sai-direct-build-worker`](sai-direct-build-worker.md) answers accept / reject |
 | [`/sai-build` coordinator](../coordinators/sai-build.md) § Expert stage, § Review stage, final verification | mutations | [`sai-3-green-worker`](sai-3-green-worker.md) answers accept / reject; the expert answers [`sai-4-review-worker`](sai-4-review-worker.md) patches accept / retire |
-| [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) § Assessment pass, § Expert stage | assessment (EXCLUDED marks on report headings), then mutations | the coordinator checks the marks; [`sai-3-green-worker`](sai-3-green-worker.md) answers the expert stage |
+| [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) § Assessment pass, § Expert stage | assessment (EXCLUDED marks on report headings, report in the assessment shape of its § Findings), then mutations | `finding-marks.js verify` checks the marks; [`sai-3-green-worker`](sai-3-green-worker.md) answers the expert stage |
 
 > **Links:** see the table above.
 

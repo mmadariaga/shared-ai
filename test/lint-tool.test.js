@@ -851,3 +851,114 @@ test('the manifest projects sai tools to both harnesses includes lint.js', () =>
   assert.ok(rule, 'sai-tools projection exists');
   assert.deepEqual(rule.destination, { class: 'sai', path: 'tools' });
 });
+
+// ============================================================================
+// review-report checks
+// ============================================================================
+
+const REVIEW_REPORT = ({ security = 'Yes', performance = 'No', accessibility = 'No', summary = 'Summary: Critical=1 High=0 Medium=1 Low=0 Questions=1', medium = '#### M1 — Rename helper (EXCLUDED: cosmetic)' } = {}) => `# Code Review — Demo
+
+**Reviewed:** \`main\` abc..def · 2026-12-17
+
+**Scope:** diff against \`main\`
+
+## Security Surface Triage
+
+- **Surface touched:** ${security}
+
+---
+
+## Performance Surface Triage
+
+- **Surface touched:** ${performance}
+
+---
+
+## Accessibility Surface Triage
+
+- **Surface touched:** ${accessibility}
+
+---
+
+## Findings
+
+### Critical
+
+#### C1 — Missing null check (FIXED)
+- **Location:** \`src/a.js:3\`
+
+### High
+
+None.
+
+### Medium
+
+${medium}
+- **Location:** \`src/b.js:9\`
+
+### Low
+
+None.
+
+### Questions
+
+#### Q1 — Which limit applies?
+- **Location:** general
+
+---
+
+${summary}
+`;
+
+function reviewReport(text) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-review-'));
+  const relative = 'openspec/changes/my-change/review.md';
+  fs.mkdirSync(path.join(dir, path.dirname(relative)), { recursive: true });
+  fs.writeFileSync(path.join(dir, relative), text);
+  const result = spawnSync(process.execPath, [TOOL, 'review-report', relative, '--json', '--cwd', dir], { encoding: 'utf8' });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return { status: result.status, payload: result.stdout ? JSON.parse(result.stdout) : null, stderr: result.stderr };
+}
+
+test('lint.js review-report: the help example passes a valid report and returns its counts and triage values', () => {
+  const { USAGE } = require('../sai/tools/lint.js');
+  const usageKit = require('../sai/tools/usage');
+  const [example] = USAGE.subcommands['review-report'].examples;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-review-example-'));
+  try {
+    const args = usageKit.exampleArguments(example);
+    fs.mkdirSync(path.join(dir, path.dirname(args[1])), { recursive: true });
+    fs.writeFileSync(path.join(dir, args[1]), REVIEW_REPORT());
+    const result = spawnSync(process.execPath, [TOOL, ...args, '--cwd', dir], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stdout);
+    const payload = JSON.parse(result.stdout);
+    assert.equal(payload.ok, true);
+    assert.deepEqual(payload.counts, { critical: 1, high: 0, medium: 1, low: 0, questions: 1 });
+    assert.deepEqual(payload.surface_touched, { security: 'Yes', performance: 'No', accessibility: 'No' });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('lint.js review-report: an illegible triage value passes the check and comes back illegible', () => {
+  const result = reviewReport(REVIEW_REPORT({ performance: 'Maybe' }));
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.payload.surface_touched, { security: 'Yes', performance: 'illegible', accessibility: 'No' });
+});
+
+test('lint.js review-report: a missing triage line, a wrong identifier, and a wrong tally fail', () => {
+  const missing = reviewReport(REVIEW_REPORT().replace('- **Surface touched:** No\n\n---\n\n## Accessibility', '\n---\n\n## Accessibility'));
+  assert.equal(missing.status, 1);
+  assert.deepEqual(missing.payload.violations.map(v => v.problem), ['MISSING_SURFACE_TOUCHED']);
+  assert.equal(missing.payload.surface_touched.performance, 'illegible');
+  const wrong = reviewReport(REVIEW_REPORT({ medium: '#### H2 — Rename helper' }));
+  assert.deepEqual(wrong.payload.violations.map(v => v.problem), ['SEVERITY_IDENTIFIER_MISMATCH']);
+  const unnamed = reviewReport(REVIEW_REPORT({ medium: '#### Rename helper' }));
+  assert.deepEqual(unnamed.payload.violations.map(v => v.problem), ['FINDING_WITHOUT_IDENTIFIER']);
+  const tally = reviewReport(REVIEW_REPORT({ summary: 'Summary: Critical=0 High=0 Medium=1 Low=0 Questions=1' }));
+  assert.deepEqual(tally.payload.violations.map(v => v.problem), ['SUMMARY_TALLY_MISMATCH']);
+  const form = reviewReport(REVIEW_REPORT({ summary: 'Summary: Critical=1' }));
+  assert.deepEqual(form.payload.violations.map(v => v.problem), ['INVALID_SUMMARY_FORMAT']);
+  const empty = reviewReport('\n');
+  assert.deepEqual(empty.payload.violations.map(v => v.problem), ['EMPTY_REPORT']);
+});

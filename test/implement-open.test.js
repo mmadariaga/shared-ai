@@ -450,3 +450,46 @@ test('Deep Review binds before review commits and excludes only Fix reports from
   assert.match(dirty, /openspec\/changes\/my-change\/security\.md/);
   assert.doesNotMatch(dirty, /review\.md/);
 });
+
+test('Deep Review resolves its expert answer from the flag, the record of a retry, or expert.deepReview', t => {
+  const f = fixture(t);
+  const log = path.join(f.dir, 'settings.log');
+  const opts = { env: { SETTINGS_LOG: log } };
+  const settings = path.join(f.cwd, '.sai');
+  fs.mkdirSync(settings);
+  const pending = f.inspect('deep-review', [], opts);
+  assert.deepEqual(pending.answers, {});
+  assert.deepEqual(pending.questions, ['expert']);
+  fs.writeFileSync(path.join(settings, 'settings.jsonc'), '{"expert":{"build":"no","deepReview":"invalid"}}');
+  const invalid = f.inspect('deep-review', [], opts);
+  assert.deepEqual(invalid.questions, ['expert'], 'an invalid setting leaves the question pending');
+  assert.equal(invalid.warnings.length, 1);
+  fs.writeFileSync(path.join(settings, 'settings.jsonc'), '{"expert":{"build":"no","deepReview":"ask"}}');
+  const setting = f.inspect('deep-review', [], opts);
+  assert.deepEqual(setting.answers, { expert: { value: 'ask', source: 'setting', key: 'expert.deepReview' } });
+  assert.deepEqual(setting.questions, []);
+  const flagged = f.inspect('deep-review', ['--expert', 'no'], opts);
+  assert.deepEqual(flagged.answers, { expert: { value: 'no', source: 'flag' } });
+  assert.equal(fs.readFileSync(log, 'utf8'), 'read\nread\nread\n', 'a flag needs no settings read');
+  f.run(['implement-inspect', '--name', f.name, '--harness', 'claude', '--cwd', f.cwd, '--caller', 'deep-review', '--publication', 'no'], { code: 2, raw: true });
+
+  const prepared = f.prepare(f.inspect('deep-review', ['--expert', 'auto']), 'auto');
+  const retry = f.inspect('deep-review', [], opts);
+  assert.equal(retry.continuity, 'retry');
+  assert.deepEqual(retry.answers, { expert: { value: 'auto', source: 'recorded' } });
+  const replaced = f.inspect('deep-review', ['--expert', 'no'], opts);
+  assert.deepEqual(replaced.replacements, { expert: { previous: 'auto', value: 'no' } });
+  assert.equal(prepared.run.expert_answer, 'auto');
+});
+
+test('Deep Review prepare leaves a dirty report of the change out of the build directory baseline', t => {
+  const f = fixture(t);
+  const change = path.join(f.cwd, 'openspec', 'changes', f.name);
+  fs.mkdirSync(change, { recursive: true });
+  fs.writeFileSync(path.join(change, 'review.md'), 'an earlier, uncommitted review');
+  fs.writeFileSync(path.join(f.cwd, 'user.txt'), 'user');
+  const prepared = f.prepare(f.inspect('deep-review'));
+  const dirty = fs.readFileSync(path.join(prepared.run.build_dir, 'baseline-dirty.txt'), 'utf8');
+  assert.match(dirty, /user\.txt/);
+  assert.doesNotMatch(dirty, /review\.md/);
+});

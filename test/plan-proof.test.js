@@ -663,7 +663,7 @@ test('the validator closes verification_receipts to the six identity fields and 
   }
   for (const command of ['commit', 'archive', 'review']) {
     const extra = command === 'review'
-      ? { review_path: 'r.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 }, recommended_audits: 'none' }
+      ? { review_path: 'r.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 } }
       : command === 'archive' ? { resolved_change_name: 'x' } : {};
     const verdict = validator.validateText(JSON.stringify({ ...base, ...extra, verification_receipts: [receipt] }), 'terminal', { command });
     assert.equal(verdict.ok, false, command);
