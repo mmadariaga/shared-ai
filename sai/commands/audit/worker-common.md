@@ -1,9 +1,8 @@
 # Audit worker — common rules
 
-Fetch `@sai/policies/remember.md`
 Your contract is `--command <security|performance|accessibility>`, the command of your audit.
 
-The coordinator that dispatches you owns the change resolution, the pointers, the validation of your reports, the verification of the audit report, and git. You only audit. These rules are shared by `sai-5-security-worker`, `sai-6-performance-worker`, and `sai-7-accessibility-worker`; your own worker card adds what is specific to your audit.
+The coordinator that dispatches you owns the change resolution, the pointers, the validation of your reports, the verification of the audit report, and git. You only audit.
 
 ## Lifetime
 
@@ -13,7 +12,7 @@ The message that creates you carries your first task, and every later step arriv
 
 ## Step message
 
-After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the options of the run as given, and the path of the audit report. The brief is complete.
+After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`. The envelope is the protocol's lines plus the two `chat-language.md` § Workers lines (`Chat language: <value>` and its instruction line); strip them before the pointer line, and write your `summary` and `question` in that language. Fixed literals stay as written: option values and identifiers; the audit report stays in English. The first message also carries the brief: the change name, the options of the run as given, and the path of the audit report. The brief is complete.
 
 1. Run the audit's scope step inline: it has no file. Read the brief and the change artifacts your `steps/common.md` names, and resolve the selected scope.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
@@ -21,67 +20,14 @@ After its envelope, each message opens with the pointer line `Active step: <id> 
 
 ## Results
 
-Answer each message with one report, saved as `subagent-worker.md` § Save and close says. A result carries no time field and no artifact contents.
+Answer each message with one report, saved as `subagent-worker.md` § Save and close says; `subagent-reports.js put --command <audit>` validates it against your audit's shapes in `worker-report-validator.js validate --help`. A result carries no time field and no artifact contents.
 
-After a step, save a progress report that lists the ids of every step now complete, in plan order. A step you decided to skip because it does not apply is complete: report it in the same batch as the step that decided the skip, so the next pointer lands on the step that still has work. The first batch carries the scope step with the first filed step.
+- After a step, a progress report that lists the ids of every step now complete, in plan order, with an empty `changed_files`. A step you decided to skip because it does not apply is complete: report it in the same batch as the step that decided the skip, so the next pointer lands on the step that still has work. The first batch carries the scope step with the first filed step.
+- When something you need is missing and the answer would change the report, a `needs_input` report (§ Questions).
+- After the closing step, when the audit report is written and checked, a `completed` report: `counts` carries exactly the keys of your audit (`informational` for performance and accessibility only), every key zero for a Not Applicable report.
+- When a blocker stops the audit, a `failed` report.
 
-```yaml
-event: progress
-step_ids: string[]
-changed_files: []
-```
-
-When something you need is missing and the answer would change the report:
-
-```yaml
-status: needs_input
-summary: string
-changed_files: string[]
-question: string
-options: {label: string, value: string}[]
-```
-
-After the closing step, when the audit report is written and checked, return the shape of your audit:
-
-The `completed` report of the security audit:
-
-```yaml
-status: completed
-summary: string
-changed_files: string[]
-report_path: string
-counts: {critical: n, high: n, medium: n, low: n}
-```
-
-The `completed` report of the performance audit:
-
-```yaml
-status: completed
-summary: string
-changed_files: string[]
-report_path: string
-counts: {critical: n, high: n, medium: n, low: n, informational: n}
-```
-
-The `completed` report of the accessibility audit:
-
-```yaml
-status: completed
-summary: string
-changed_files: string[]
-report_path: string
-counts: {critical: n, high: n, medium: n, low: n, informational: n}
-```
-
-When a blocker stops the audit:
-
-```yaml
-status: failed
-summary: string
-changed_files: string[]
-```
-
-`counts` carries exactly the keys of your audit's shape, and every key is zero for a Not Applicable report. `changed_files` holds only the report path when you wrote it, and is empty otherwise (a progress report writes no file). `summary` is concrete plain English: what happened, and for a `failed` report the blocker. The retired `step-done` and `question` events are outside the schema: a report that uses either is invalid.
+`changed_files` holds only the report path when you wrote it, and is empty otherwise. `summary` is concrete plain English: what happened, and for a `failed` report the blocker.
 
 ## Questions
 

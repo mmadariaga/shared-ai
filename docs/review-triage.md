@@ -15,8 +15,11 @@ the fixes it judges justified. The same options work in Claude Code and opencode
 | `--url <url>` | No | No | No | Dev-server URL | Accessibility |
 
 The default scope is the committed branch diff against the parent branch. If
-you omit `--parent-branch`, the commands use the repository's default branch
-when available, otherwise try `master`, then `main`. Write the branch with the
+you omit `--parent-branch`, the command uses the repository's default branch
+when available, otherwise tries `master`, then `main`. The branch is resolved
+once at Start and shared by the review and every audit; a `--parent-branch` that
+does not resolve, or a diff scope with no candidate that resolves, stops the
+command before anything runs. Write the branch with the
 flag, not as a second positional argument. Without a change name, the commands
 use the only active change that has a `proposal.md`; with none or several, they
 print the candidates and stop so you can name one. Scope options do not remove
@@ -49,7 +52,7 @@ Those recommendations are the three `**Surface touched:**` fields in `review.md`
 
 The review, the triage, and the audits of one `/sai-deep-review` run share one scope. The default is the diff against the parent branch. Pass `--full` for the whole tree of the branch, or `--path {dir}` for that directory, with no diff; `--path` with `--parent-branch` limits the diff to the directory. `--full` with `--parent-branch` is an argument error. Performance also accepts `--tier` and `--runtime`, accessibility also accepts `--runtime` and `--url`. The parent branch is accepted only as `--parent-branch <branch>`.
 
-`/sai-deep-review` accepts the union of those options and passes each segment only the options its own command declares (in `sai/commands/{review,security,performance,accessibility}/options.md`). The triage runs on every scope and reads the same `Surface touched` values. An empty diff (`No changes detected`) ends the run with no audits and no fix, and only a diff scope can be empty. An option aimed at an audit that did not run has no effect, and the summary says so. An option no segment accepts stops the command before any dispatch.
+`/sai-deep-review` accepts the union of those options and passes each segment only the options that segment accepts. The triage runs on every scope and reads the same `Surface touched` values. An empty diff (`No changes detected`) ends the run with no audits and no fix, and only a diff scope can be empty. An option aimed at an audit that did not run has no effect, and the summary says so. An option no segment accepts stops the command before any dispatch.
 
 Audits run concurrently after review. A failed audit, or one that runs out of
 attempts, does not stop the others; the final summary reports each outcome, and
@@ -109,7 +112,8 @@ report the Assessment pass marked, each fix step, and the expert stage, and
 creates the design's qualifying ADR/DDR records when any are needed. At the end,
 one final local commit squashes every commit of the run and carries the reports,
 the inherent-risk ratings in `review.md`, and the decision records. A report your
-project ignores stays on disk uncommitted. A rerun of an interrupted run (one that
+project ignores stays on disk uncommitted, and a change you had staged that the run
+did not make stays staged and out of the final commit. A rerun of an interrupted run (one that
 stopped before its final commit) reuses a `review.md` whose three triage fields are
 legible, keeps the existing report of each activated audit, and judges only the
 findings that carry no mark, so the earlier marks stand; delete `review.md` to

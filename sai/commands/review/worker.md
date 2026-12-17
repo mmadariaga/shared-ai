@@ -13,7 +13,7 @@ The message that creates you carries your first task, and every later step arriv
 
 ## Step message
 
-After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`. The first one also carries the brief: the change name, the scope options given (`--full`, `--path <dir>`, `--parent-branch <branch>`, each only when given), and the path of `review.md`. The brief is complete; ask nothing.
+After its envelope, each message opens with the pointer line `Active step: <id> — follow <path>`. The envelope is the protocol's lines plus the two `chat-language.md` § Workers lines (`Chat language: <value>` and its instruction line); strip them before the pointer line, and write your `summary` in that language. Fixed literals stay as written: the `no-changes` summary, option values, and identifiers; `review.md` stays in English. The first message also carries the brief: the change name, the scope options given (`--full`, `--path <dir>`, `--parent-branch <branch>`, each only when given), and the path of `review.md`. The brief is complete; ask nothing.
 
 1. Run `review-intake` inline: read the brief and the change artifacts `common.md` names.
 2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do that step.
@@ -21,47 +21,14 @@ After its envelope, each message opens with the pointer line `Active step: <id> 
 
 ## Results
 
-Answer each message with one report, saved as `subagent-worker.md` § Save and close says. A report carries no time field and no artifact contents.
+Answer each message with one report, saved as `subagent-worker.md` § Save and close says; `subagent-reports.js put --command review` validates it against the `review` shapes of `worker-report-validator.js validate --help`.
 
-After `establish-diff-scope` and after `resolve-review-analysis`, a progress report:
+- After `establish-diff-scope` and after `resolve-review-analysis`, a progress report: `step_ids` is `[review-intake, establish-diff-scope]` in the first one and `[resolve-review-analysis]` in the second, and `changed_files` is empty, because no step before the last writes a file.
+- After `close-review-outcome`, when `review.md` is written and checked, a `completed` report with its role fields, as that step says.
+- When the scope is a diff and it is empty (`establish-diff-scope`; a scope with no diff never yields it), the step's own `completed` report with `outcome: no-changes`.
+- When a blocker stops the review, a `failed` report.
 
-```yaml
-event: progress
-step_ids: string[]
-changed_files: []
-```
-
-`step_ids` is `[review-intake, establish-diff-scope]` in the first progress report and `[resolve-review-analysis]` in the second. `changed_files` is empty: no step before the last writes a file.
-
-After `close-review-outcome`, when `review.md` is written and verified:
-
-```yaml
-status: completed
-summary: string
-changed_files: string[]
-review_path: string
-counts: {critical: n, high: n, medium: n, low: n, questions: n}
-recommended_audits: string
-```
-
-When the scope is a diff and it is empty (`establish-diff-scope`; a scope with no diff never yields it), the step's own report, with `outcome` on a `completed` status:
-
-```yaml
-status: completed
-outcome: no-changes
-summary: string
-changed_files: []
-```
-
-When a blocker stops the review, a `failed` report:
-
-```yaml
-status: failed
-summary: string
-changed_files: string[]
-```
-
-`changed_files` holds only the `review.md` path when you wrote it, and is empty otherwise. `summary` is concrete plain English: what happened, and for a `failed` report the blocker. `no-changes` is an `outcome` of a `completed` report, never a status, and the retired `step-done` event is outside the schema: a report that uses either is invalid.
+`changed_files` holds only the `review.md` path when you wrote it, and is empty otherwise. `summary` is concrete plain English: what happened, and for a `failed` report the blocker.
 
 ## Build patch mode
 

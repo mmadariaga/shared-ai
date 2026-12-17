@@ -2,7 +2,8 @@
 
 'use strict';
 
-// invocation — the read-only parser of the external arguments of /sai-plan, /sai-build, and /sai-direct-build.
+// invocation — the read-only parser of the external arguments of /sai-plan, /sai-build, /sai-direct-build, and
+// /sai-deep-review.
 //
 // The caller passes its internal options, then `--`, then the apparent external arguments of the invocation, one
 // argument per shell word, in their order. The parser classifies them, validates the flags and the input, and prints
@@ -76,6 +77,28 @@ const USAGE = {
       ],
       examples: [`${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --expert ask`],
       positionals: { min: 0, max: null },
+    },
+    'deep-review': {
+      usage: [`${IM} deep-review [--cwd <project-root>] -- [<arguments...>]`],
+      notes: [
+        'Options: --full, --path <dir>, --parent-branch <branch>, --tier backend|frontend|db|queue, --runtime, --url <url>, --expert [no|auto|ask], '
+          + 'and --unattended. A value option takes the next word, or its attached --option=<value> form. --expert takes the attached --expert=<value>, '
+          + 'or the next word only when it is exactly no, auto or ask; otherwise it is bare, means auto, and leaves the next word in place. '
+          + 'The one word left over is the change name; without one, the sole non-archive change directory with proposal.md is selected. '
+          + 'The named change must have proposal.md. --cwd defaults to the current directory.',
+        'Refusals, in the order found: a bad --expert value or a second --expert; an unknown option, a repeated option, a missing value, a --tier value '
+          + 'outside its set, or a second leftover word; --full with --parent-branch; --unattended with an explicit --expert ask; the change name; '
+          + 'proposal.md; the parent branch. A diff scope (no --full, and no --path without --parent-branch) resolves its parent branch once, '
+          + 'as change-base.js does: an explicit --parent-branch must verify, else the first of the origin/HEAD default, master and main that verifies.',
+        'Prints {ok:true, change_name, expert, unattended, parent_branch, url_pending, options_for:{review, security, performance, accessibility}} (exit 0) '
+          + 'or {ok:false, message} (exit 1). expert is null when the flag is absent; parent_branch is null for a scope with no diff. '
+          + 'Each options_for list holds the options that segment accepts, as separate words in the order written, with the resolved '
+          + '--parent-branch <branch> for a diff scope (appended when it was not written); --expert and --unattended reach no list. '
+          + 'url_pending is true when --runtime came without --url. Usage errors exit 2.',
+      ],
+      examples: [`${IM} deep-review --cwd "/path/to/project root" -- add-dark-mode --parent-branch main --tier backend --runtime --expert ask`],
+      flags: { '--cwd': { once: true } },
+      positionals: { min: 0, max: 0 },
     },
   },
 };
@@ -266,6 +289,139 @@ function parseDirectBuild(tokens) {
   return { ok: true, document_file: found.documentFile[0], hash: found.documentHash[0], change_name: name, expert: found.expert };
 }
 
+const DEEP = 'Cannot start /sai-deep-review';
+const DEEP_VALUE_OPTIONS = { '--path': null, '--parent-branch': null, '--tier': ['backend', 'frontend', 'db', 'queue'], '--url': null };
+const DEEP_BARE_OPTIONS = ['--full', '--runtime', '--unattended'];
+/** The options each segment of /sai-deep-review accepts. */
+const DEEP_AUDIENCE = {
+  review: ['--full', '--path', '--parent-branch'],
+  security: ['--full', '--path', '--parent-branch'],
+  performance: ['--full', '--path', '--tier', '--runtime', '--parent-branch'],
+  accessibility: ['--full', '--path', '--runtime', '--url', '--parent-branch'],
+};
+
+function deepMalformed(token) {
+  return refuse(`${DEEP}: unknown or malformed argument '${token}'. The parent branch is passed as --parent-branch <branch>.`);
+}
+
+function selectDeepReviewChange(name, cwd) {
+  const dir = path.join(cwd, 'openspec', 'changes');
+  const hasProposal = candidate => fs.statSync(path.join(dir, candidate, 'proposal.md'), { throwIfNoEntry: false })?.isFile() === true;
+  if (name !== undefined) {
+    if (!hasProposal(name)) refuse(`${DEEP} for ${name}: missing proposal.md.`);
+    return name;
+  }
+  let candidates;
+  try {
+    candidates = fs.readdirSync(dir, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && entry.name !== 'archive')
+      .map(entry => entry.name)
+      .filter(hasProposal)
+      .sort();
+  } catch (error) {
+    if (error.code !== 'ENOENT') refuse(`${DEEP}: cannot list changes (${error.message}).`);
+    candidates = [];
+  }
+  if (candidates.length !== 1) refuse(`${DEEP}: name the change (${candidates.join(', ') || 'none'}).`);
+  return candidates[0];
+}
+
+function parseDeepReview(tokens, cwd) {
+  const expertLine = `${DEEP}: --expert takes no, auto or ask.`;
+  const written = [];
+  const seen = new Set();
+  const words = [];
+  let expert = null;
+  let explicitAsk = false;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    const next = tokens[i + 1];
+    if (token === '--expert' || attached(token, '--expert') !== null) {
+      if (expert !== null) refuse(expertLine);
+      const value = attached(token, '--expert');
+      if (value !== null) {
+        if (!EXPERT.includes(value)) refuse(expertLine);
+        expert = value;
+      } else if (EXPERT.includes(next)) {
+        expert = next;
+        i += 1;
+      } else {
+        expert = 'auto';
+      }
+      explicitAsk = expert === 'ask';
+      continue;
+    }
+    if (!isOption(token)) {
+      if (token.trim() === '') deepMalformed(token);
+      words.push(token);
+      if (words.length > 1) deepMalformed(token);
+      continue;
+    }
+    const equals = token.indexOf('=');
+    const flag = equals === -1 ? token : token.slice(0, equals);
+    if (Object.hasOwn(DEEP_VALUE_OPTIONS, flag)) {
+      if (seen.has(flag)) deepMalformed(token);
+      seen.add(flag);
+      let value = equals === -1 ? next : token.slice(equals + 1);
+      if (equals === -1) {
+        if (value === undefined || isOption(value)) deepMalformed(token);
+        i += 1;
+      }
+      if (value.trim() === '') deepMalformed(token);
+      const allowed = DEEP_VALUE_OPTIONS[flag];
+      if (allowed && !allowed.includes(value)) deepMalformed(equals === -1 ? value : token);
+      written.push([flag, value]);
+      continue;
+    }
+    if (equals === -1 && DEEP_BARE_OPTIONS.includes(flag)) {
+      if (seen.has(flag)) deepMalformed(token);
+      seen.add(flag);
+      if (flag !== '--unattended') written.push([flag]);
+      continue;
+    }
+    deepMalformed(token);
+  }
+  if (seen.has('--full') && seen.has('--parent-branch')) refuse(`${DEEP}: --full takes no --parent-branch.`);
+  const unattended = seen.has('--unattended');
+  if (unattended && explicitAsk) refuse(`${DEEP}: --unattended takes no --expert ask.`);
+  const name = words[0];
+  if (name !== undefined && (name === '.' || name === '..' || /[/\\]/.test(name))) deepMalformed(name);
+  const changeName = selectDeepReviewChange(name, cwd);
+
+  // One scope for the review, the triage, and the audits (E7): a diff scope resolves its parent branch once.
+  const diffScope = !seen.has('--full') && !(seen.has('--path') && !seen.has('--parent-branch'));
+  let parentBranch = null;
+  if (diffScope) {
+    const given = written.find(([flag]) => flag === '--parent-branch')?.[1];
+    let resolved;
+    try {
+      resolved = require('./change-base').resolveParentBranch(cwd, given);
+    } catch (error) {
+      refuse(`${DEEP}: cannot resolve the parent branch (${error.message}).`);
+    }
+    if (!resolved.parent_branch) {
+      refuse(given
+        ? `${DEEP}: --parent-branch ${given} does not verify as a commit.`
+        : `${DEEP}: no parent branch verifies (tried ${resolved.candidates.join(', ')}).`);
+    }
+    parentBranch = resolved.parent_branch;
+    if (!given) written.push(['--parent-branch', parentBranch]);
+  }
+  const optionsFor = {};
+  for (const [segment, accepted] of Object.entries(DEEP_AUDIENCE)) {
+    optionsFor[segment] = written.filter(([flag]) => accepted.includes(flag)).flat();
+  }
+  return {
+    ok: true,
+    change_name: changeName,
+    expert,
+    unattended,
+    parent_branch: parentBranch,
+    url_pending: seen.has('--runtime') && !seen.has('--url'),
+    options_for: optionsFor,
+  };
+}
+
 /** Parses one call: the internal options before `--`, the external arguments after it. Throws a usage error. */
 function parse(argv) {
   const separator = argv.indexOf('--');
@@ -283,6 +439,7 @@ function parse(argv) {
   try {
     if (subcommand === 'plan') return parsePlan(external, { pasted, changeNames });
     if (subcommand === 'build') return parseBuild(external, path.resolve(options.cwd ?? process.cwd()));
+    if (subcommand === 'deep-review') return parseDeepReview(external, path.resolve(options.cwd ?? process.cwd()));
     return parseDirectBuild(external);
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };

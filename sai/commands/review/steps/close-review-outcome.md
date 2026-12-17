@@ -4,7 +4,7 @@ Active step: close-review-outcome. The step is done when `review.md` is saved, p
 
 Fetch `@sai/commands/review/review-report.template.md`
 
-The template is the single source of the report format, read in place: the implement segment consumes the reports of both review commands, so no copy of it exists here.
+The template is the single source of the report format, read in place.
 
 ## 1. Classify
 
@@ -26,13 +26,6 @@ You have the last word: accept or reject each verdict on its own. The report sho
 
 ## 4. Save and return
 
-Save the report to `openspec/changes/{change-name}/review.md`, with the closing `Summary:` tally counted over the kept findings at final severity. Before returning `completed`, verify that `review.md` exists, is non-empty, and carries an identifier on every finding, the three `Surface touched` lines, and a closing `Summary:` tally whose counts match its findings. Then save the `completed` report and return its reference, as `worker.md` § Results says: `review_path` is the report path, `counts` the severity counts of the `Summary:` tally, `changed_files` the report path alone, and `summary` carries the severity counts, the top three Critical findings when present, the report path, and the parent-branch statement. `recommended_audits` carries this block verbatim, with every line resolved from the triage passes:
-
-```
-## Recommended Audits
-Security     → { ⚠️  Run `/sai-deep-review {change-name}` (security audit) | ✅ Not required }
-Performance  → { ⚠️  Run `/sai-deep-review {change-name}` (performance audit) | ✅ Not required }
-Accessibility→ { ⚠️  Run `/sai-deep-review {change-name}` (accessibility audit) | ✅ Not required }
-```
+Save the report to `openspec/changes/{change-name}/review.md`, with the closing `Summary:` tally counted over the kept findings at final severity. Before returning `completed`, run `node <tool-path> review-report openspec/changes/{change-name}/review.md --json --cwd <project-root>` (`lint.js`, resolved per `@sai/policies/tool-resolution.md`) and correct the report until it exits 0. Then save the `completed` report and return its reference, as `worker.md` § Results says: `review_path` is the report path, `counts` the tool's `counts`, `changed_files` the report path alone, and `summary` carries the severity counts, the top three Critical findings when present, the report path, and the parent-branch statement.
 
 The coordinator verifies the report again, commits it, and owns everything the user sees after that return. You fix none of these findings: the implement segment applies them.

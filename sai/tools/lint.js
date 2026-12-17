@@ -20,6 +20,9 @@
  *   audit-report <file> --audit <name>   Check that a security, performance, or accessibility
  *                                        report keeps its template structure, its audit's severity
  *                                        subset and Summary form, and a tally matching its findings.
+ *   review-report <file>                 Check that review.md carries its identifiers, its three
+ *                                        Surface touched lines, and a tally matching its findings;
+ *                                        --json adds its counts and triage values.
  *   sai-learnings-format <file>          Check that SAI_LEARNINGS.md follows learnings format.
  *   worker-emission-ownership <file>     Check that a worker card does not reference emit or sai-state.
  *
@@ -30,6 +33,7 @@
  *   node sai/tools/lint.js change-document <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js artifact-review <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js audit-report <file> --audit <security|performance|accessibility> [--json] [--cwd <dir>]
+ *   node sai/tools/lint.js review-report <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js sai-learnings-format <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js worker-emission-ownership <file> [--json] [--cwd <dir>]
  *
@@ -544,6 +548,100 @@ function checkAuditReport(content, audit) {
   return violations;
 }
 
+const REVIEW_SEVERITIES = Object.freeze({ Critical: 'C', High: 'H', Medium: 'M', Low: 'L', Questions: 'Q' });
+const REVIEW_TRIAGE = Object.freeze({ security: 'Security Surface Triage', performance: 'Performance Surface Triage', accessibility: 'Accessibility Surface Triage' });
+
+/**
+ * Check `review.md` against sai/commands/review/review-report.template.md:
+ *   - the file is not empty
+ *   - every finding heading (`####` under a severity heading of `## Findings`) leads with an identifier
+ *     whose letter matches that heading (C, H, M, L, or Q followed by a number)
+ *   - each of the three triage sections carries its `**Surface touched:**` line
+ *   - one closing `Summary:` tally whose counts match the findings per severity
+ * Returns the violations, the finding counts, and each triage value: the literal `Yes` or `No`, or
+ * `illegible` for a line that is present with any other value (legibility is the caller's triage
+ * result, not a violation) or missing (a violation).
+ */
+function checkReviewReport(content) {
+  const violations = [];
+  const add = (line, problem, detail) => violations.push({ file: 'review-report', line, problem, detail });
+  const text = String(content ?? '').replace(/\r\n?/g, '\n');
+  const lines = text.split('\n');
+  const counts = { critical: 0, high: 0, medium: 0, low: 0, questions: 0 };
+  const surface = { security: 'illegible', performance: 'illegible', accessibility: 'illegible' };
+  if (text.trim() === '') {
+    add(1, 'EMPTY_REPORT', 'review.md must not be empty');
+    return { violations, counts, surface_touched: surface };
+  }
+  const triageLines = {};
+  let fence = null;
+  let section = null;
+  let severity = null;
+  let lastNonEmpty = null;
+  const summaries = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trimEnd();
+    const fenceMatch = line.match(/^\s*(```|~~~)/);
+    if (fenceMatch) {
+      if (fence === null) fence = fenceMatch[1];
+      else if (fence === fenceMatch[1]) fence = null;
+      continue;
+    }
+    if (fence !== null || line.trim() === '') continue;
+    lastNonEmpty = i + 1;
+    const h2 = line.match(/^## (.+)$/);
+    if (h2) {
+      section = h2[1].trim();
+      severity = null;
+      continue;
+    }
+    const h3 = line.match(/^### (.+)$/);
+    if (h3) {
+      severity = section === 'Findings' && Object.hasOwn(REVIEW_SEVERITIES, h3[1].trim()) ? h3[1].trim() : null;
+      continue;
+    }
+    const triage = Object.keys(REVIEW_TRIAGE).find(name => REVIEW_TRIAGE[name] === section);
+    const surfaceLine = line.match(/^(?:[-*]\s+)?\*\*Surface touched:\*\*\s*(.*)$/);
+    if (triage && surfaceLine && !Object.hasOwn(triageLines, triage)) {
+      triageLines[triage] = i + 1;
+      const value = surfaceLine[1].trim();
+      if (value === 'Yes' || value === 'No') surface[triage] = value;
+      continue;
+    }
+    const h4 = line.match(/^#### (.+)$/);
+    if (h4 && severity) {
+      const letter = REVIEW_SEVERITIES[severity];
+      const id = h4[1].match(/^([A-Z])(\d+)(?:\s|$)/);
+      if (!id) add(i + 1, 'FINDING_WITHOUT_IDENTIFIER', `a ${severity} finding heading must lead with an identifier ${letter} followed by a number`);
+      else if (id[1] !== letter) add(i + 1, 'SEVERITY_IDENTIFIER_MISMATCH', `identifier ${id[1]}${id[2]} sits under ### ${severity}, whose identifiers start with ${letter}`);
+      counts[severity.toLowerCase()] += 1;
+      continue;
+    }
+    if (line.startsWith('Summary:')) summaries.push({ line: i + 1, text: line });
+  }
+  for (const [triage, title] of Object.entries(REVIEW_TRIAGE)) {
+    if (!Object.hasOwn(triageLines, triage)) add(1, 'MISSING_SURFACE_TOUCHED', `the section "## ${title}" must carry its **Surface touched:** line`);
+  }
+  const form = 'Summary: Critical=<n> High=<n> Medium=<n> Low=<n> Questions=<n>';
+  if (summaries.length === 0) {
+    add(lines.length, 'MISSING_SUMMARY', `the report must close with: ${form}`);
+    return { violations, counts, surface_touched: surface };
+  }
+  if (summaries.length > 1) add(summaries[1].line, 'DUPLICATE_SUMMARY', 'the report carries exactly one Summary line');
+  const summary = summaries[summaries.length - 1];
+  const match = summary.text.match(/^Summary: Critical=(\d+) High=(\d+) Medium=(\d+) Low=(\d+) Questions=(\d+)$/);
+  if (!match) {
+    add(summary.line, 'INVALID_SUMMARY_FORMAT', `Summary line must be: ${form}`);
+    return { violations, counts, surface_touched: surface };
+  }
+  if (summary.line !== lastNonEmpty) add(summary.line, 'SUMMARY_NOT_LAST', 'the Summary line closes the report');
+  const tally = { critical: Number(match[1]), high: Number(match[2]), medium: Number(match[3]), low: Number(match[4]), questions: Number(match[5]) };
+  if (Object.keys(counts).some(key => tally[key] !== counts[key])) {
+    add(summary.line, 'SUMMARY_TALLY_MISMATCH', `Summary counts must match the findings (found Critical=${counts.critical} High=${counts.high} Medium=${counts.medium} Low=${counts.low} Questions=${counts.questions})`);
+  }
+  return { violations, counts, surface_touched: surface };
+}
+
 /**
  * Check SAI_LEARNINGS.md format.
  * Validates per sai/policies/sai-learnings-format.md:
@@ -871,6 +969,9 @@ const USAGE = {
       required: ['--audit'],
       messages: { required: { '--audit': `audit-report needs --audit <${Object.keys(AUDIT_LEVELS).join('|')}>.` } },
     },
+    'review-report': {
+      ...FILE_CHECK('review-report', 'Validates review.md against the review template: an identifier on every finding heading that matches its severity heading, the three **Surface touched:** lines, and a closing Summary tally that matches the findings. --json adds counts {critical, high, medium, low, questions} and surface_touched {security, performance, accessibility}, each Yes, No, or illegible; an illegible value is not a violation.', { example: 'openspec/changes/my-change/review.md' }),
+    },
     'sai-learnings-format': FILE_CHECK('sai-learnings-format', 'Validates the format of SAI_LEARNINGS.md.', { example: 'SAI_LEARNINGS.md' }),
     'worker-emission-ownership': FILE_CHECK('worker-emission-ownership', 'Validates the emission ownership of a worker card.', { example: 'sai/commands/spec/worker.md' }),
     'fetch-directives': FILE_CHECK('fetch-directives', 'Validates the form of Fetch @ directives: the verb and the marker, and the path alone in its code span; a template path and a fenced directive are payload. Takes a file or a directory.', { example: 'sai/policies' }),
@@ -941,6 +1042,7 @@ function main(argv) {
   }
 
   let violations = [];
+  let extra = {};
   let relPath;
   let content;
 
@@ -1009,6 +1111,9 @@ function main(argv) {
         }
         violations = checkAuditReport(content, opts.audit);
         break;
+      case 'review-report':
+        ({ violations, ...extra } = checkReviewReport(content));
+        break;
       case 'sai-learnings-format':
         violations = checkSaiLearningsFormat(content);
         break;
@@ -1028,6 +1133,7 @@ function main(argv) {
       check: opts.check,
       file: relPath,
       violations,
+      ...extra,
     }, null, 2)}\n`);
   } else if (ok) {
     process.stdout.write(`${opts.check} check passed for ${relPath}: no format violations.\n`);
@@ -1054,6 +1160,7 @@ module.exports = {
   checkChangeDocument,
   checkArtifactReview,
   checkAuditReport,
+  checkReviewReport,
   checkSaiLearningsFormat,
   checkWorkerEmissionOwnership,
   checkFetchDirectives,

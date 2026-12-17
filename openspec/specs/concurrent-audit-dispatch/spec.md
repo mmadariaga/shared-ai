@@ -32,7 +32,7 @@ An audit that returns `failed`, or whose obstacle budget of 3 attempts is exhaus
 
 ### Requirement: Verified audit reports are committed one at a time
 
-While the audit workers run in parallel, the coordinator SHALL issue every `sai-state` call and every commit itself, one at a time, in the fixed order security, performance, accessibility, among the results that are ready, and SHALL commit each verified report alone, with only its own path, under the Commit rule of `sai/commands/audit/coordinator.md`. Each cycle SHALL keep its own `sai-state` session, keyed `{audit}-{name}`, which SHALL be closed when that cycle ends.
+While the audit workers run in parallel, the coordinator SHALL issue every `sai-state` call and every commit itself, one at a time, in the fixed order security, performance, accessibility, among the results that are ready, and SHALL commit each verified report alone, with only its own path, as a `plan-git.js checkpoint` temporary commit (`sai/commands/audit/coordinator.md` § Close). Each cycle SHALL keep its own `sai-state` session, keyed `{audit}-{name}`, which SHALL be closed when that cycle ends.
 
 #### Scenario: Two reports verified in the same turn
 - **WHEN** the security and performance reports both pass verification while their workers ran in parallel

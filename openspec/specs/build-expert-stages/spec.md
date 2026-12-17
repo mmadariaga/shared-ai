@@ -152,7 +152,7 @@ The coordinator SHALL record the run base, the last temporary commit, the build 
 #### Scenario: Deep review binds its build state before its implement segment starts
 
 - **WHEN** `/sai-deep-review` calls `build-open` in phase `prepare`
-- **THEN** the machine records `expert_answer`, `build_base`, `build_dir`, and `build_owner` without opening Implement, and the build fields survive the later `start`
+- **THEN** the machine records `expert_answer`, `build_base`, `build_dir`, and `build_owner` without opening Implement, and the build fields survive the later `start`, and the build directory's dirty baseline leaves out the change's review and audit report paths, which the run commits itself
 
 #### Scenario: Start-over reports unsquashed commits
 

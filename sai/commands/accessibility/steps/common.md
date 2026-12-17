@@ -3,8 +3,6 @@
 This file is fetched at worker dispatch and stays in force for the entire run. It carries the boundaries that outlive any single step: input paths, scope, communication mode, severity taxonomy, operating principles, hard rules, and standing reminders. Step delivery follows `sai/commands/audit/worker-common.md`; `resolve-accessibility-scope` has no step file of its own and runs from the brief plus this file. The first pointer arrives as the first line of the task message: run `resolve-accessibility-scope` inline, then follow that pointer, and report `resolve-accessibility-scope` and `map-ui-framework` together in the first progress report.
 
 Fetch `@skills/budget-ro/SKILL.md` and use it
-Fetch `@sai/policies/remember.md`
-Fetch `@sai/commands/accessibility/options.md`
 
 ## Input
 
@@ -21,11 +19,7 @@ Your only writable artifact is `openspec/changes/{change-name}/accessibility.md`
 Optional, default = diff vs parent branch:
 
 - `--full` audits all UI files in the repo; `--path` audits that path.
-- Otherwise: diff vs parent branch. Detection order:
-    - If `--parent-branch` was given, use it.
-    - Else read the repo default from `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix).
-    - If unset, try `master`, then `main` — verify each with `git rev-parse --verify <branch>`.
-    - Name the selected parent branch in the terminal summary.
+- Otherwise: diff vs the brief's `--parent-branch`, which `/sai-deep-review` resolved and verified at its Start. Name it in the terminal summary.
 
 **Runtime mode** (optional): `--runtime` authorizes the browser-based axe/pa11y/Lighthouse scanners of `resolve-runtime-audit` by itself, against the dev server at `--url`. Default: static-only. A scanner that is not installed, or a URL that does not respond, makes the runtime part unavailable, never a blocker: the static audit goes on.
 

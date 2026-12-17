@@ -99,7 +99,7 @@ Every open fixable finding goes through the step cycle above: one finding per st
 
 A finding whose fix touches only plan artifacts (`proposal.md`, `specs/`, `design.md`, or `tasks.md`) is applied by you, with no GREEN dispatch: the finding's step keeps its review and its commit, and the commit carries the fix with the finding's fixed mark. GREEN and the fix RED are created when the first step needs production code or a test.
 
-A finding whose heading carries the excluded mark (` (EXCLUDED: …)`, as `finding-state.md` defines it, written by `/sai-build`, by `/sai-deep-review`, or by the user) is skipped: it is not applied, not marked, not a pending finding, and not an obstacle. Wherever this command says open fixable finding, it leaves excluded findings out. A finding the user reopened by removing the mark is open again and goes through the step cycle like any other.
+A finding whose heading carries the excluded mark (` (EXCLUDED: …)`, as `finding-state.md` defines it, written by `/sai-deep-review` or by the user) is skipped: it is not applied, not marked, not a pending finding, and not an obstacle. Wherever this command says open fixable finding, it leaves excluded findings out. A finding the user reopened by removing the mark is open again and goes through the step cycle like any other.
 
 A fixed finding stays as it is, and so does a checked task: neither is done again. A Question stays open and goes to the closing report, because only the user can answer it. A finding you judge mistaken, or whose fix contradicts the plan, stays open with a deviation that says why; a fix that would change `proposal.md`'s What or Why is force majeure.
 

@@ -149,9 +149,9 @@ test('the stage-machine policy states the first filed pointer rule and the activ
 
 test('the audit coordinator sends the first filed pointer with the task disclosure', () => {
   const coordinator = readRepo('sai/commands/audit/coordinator.md');
-  assert.match(coordinator, /`reset` `\{audit\}-steps@1`/);
-  assert.match(coordinator, /The `reset` response names the first pointer/);
-  assert.match(coordinator, /The envelope of every message is the policy's[^\n]*The creation message then carries the first pointer line, `Active step: <stage> — follow <pointer>`/);
+  // The reset and its first pointer are stage-machine-steps.md's; the card names the machine and the creation message.
+  assert.match(coordinator, /drives its own step machine per `stage-machine-steps\.md`[^\n]*`\{audit\}-steps@1`/);
+  assert.match(coordinator, /its creation message: the first pointer line, then the change/);
   for (const audit of ['security', 'performance', 'accessibility']) {
     const second = registry.get(`${audit}-steps@1`).firstFiled().stage;
     assert.ok(fs.existsSync(path.join(__dirname, '..', `sai/commands/${audit}/steps/${second}.md`)), `${audit} first filed step ${second} has its step file`);
