@@ -273,8 +273,7 @@ test('planning H1 M1: instruction completion follows the full proposal and provi
   assert.doesNotMatch(prepare, /If content already matches/);
   const update = fs.readFileSync('skills/universal/to-backlog/providers/azuredevops-update.md', 'utf8');
   assert.match(update, /`recover-update`\s+takes the saved receipt for read-only verification/);
-  assert.match(update, /provider-owned\s+planning recovery contract in `azuredevops\.md` for explicitly approved\s+pending-only continuation/);
-  assert.match(update, /`complete` and `no_changes` require the intended\s+content and all requested planning fields to match/);
+  assert.match(update, /planning recovery of `azuredevops\.md` for\s+explicitly approved pending-only continuation/);
   assert.doesNotMatch(update, /only queries|`complete` requires equal content/);
   const commonUpdate = fs.readFileSync('skills/universal/to-backlog/update.md', 'utf8');
   assert.match(commonUpdate, /`complete` means\s+the complete intended content and planning result is verified/);
@@ -729,8 +728,10 @@ test('I2 I10: references are branch-specific, approval limitations precede appro
       assert.ok(projection, `${harness} installs ${file}`);
       assert.equal(projection.ownership, 'managed'); assert.equal(projection.drift, 'content');
     }
-    for (const [name, references] of [['to-pr', ['azuredevops.md']], ['to-backlog', ['azuredevops.md', 'azuredevops-update.md', 'azuredevops-content.md', 'azuredevops-transport.md']]]) {
+    for (const [name, references] of [['to-pr', ['azuredevops.md']], ['to-backlog', ['azuredevops.md', 'azuredevops-update.md', 'azuredevops-content.md']]]) {
       for (const file of references) assert.ok(files.some(row => row.destinationPath === path.join(roots.skills, name, 'providers', file)));
+      // The transport contract lives in the code comments of azure-publication.js, not in an installed reference.
+      assert.ok(!files.some(row => row.destinationPath === path.join(roots.skills, name, 'providers', 'azuredevops-transport.md')));
       const access = manifest.capabilities.profiles[`${name}-command`];
       assert.ok(access.shell.every(command => !/^az |^git /.test(command)), 'Only helper access, no independent az/push grant');
     }

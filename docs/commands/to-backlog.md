@@ -72,7 +72,8 @@ Before approving an update, GitHub and GitLab show that their content check and
 write cannot be made atomic, so a concurrent edit in between can be overwritten.
 Azure's write is guarded by the confirmed revision.
 For ordinary Azure Boards publication, approval covers the content and every
-planning change, including automatic parent linkage. The tool publishes content
+planning change, including automatic parent linkage, and the question reads
+"Apply this exact work-item content and these planning changes?". The tool publishes content
 first, then applies approved planning fields in a separate revision-tested
 request. Recovery verifies both steps and completes only pending authorized
 changes after explicit continuation approval; it does not recreate the item.
@@ -85,5 +86,5 @@ the token. The question is still asked when the update baseline is stale or reco
 divergent remote content, and when you ask in the conversation to review before publishing.
 
 Publication runs once. Keep the reported receipt and existing item link after a
-partial or uncertain result: recovery verifies outcomes, never recreates an item
-automatically. See [publication and recovery](../backlog.md#capture-or-update-work).
+partial or uncertain result: recovery verifies outcomes and, in the same step,
+retries verified pending work once; it never recreates an item automatically. See [publication and recovery](../backlog.md#capture-or-update-work).

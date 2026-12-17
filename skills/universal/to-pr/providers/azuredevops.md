@@ -5,8 +5,7 @@ Services only; require the existing Azure CLI, azure-devops extension,
 authentication and repository permission. Access failures stop without tool
 installation, credential changes or global-default changes. PR descriptions
 remain Markdown; Boards conversion does not apply.
-Read `to-backlog/providers/azuredevops-transport.md` from the installed skills
-root for the shared installed-launcher requirement and protocol boundary.
+A missing Azure CLI or azure-devops extension is reported, never installed.
 
 `resolve` accepts explicit organization/project/repository, then `.to-pr.json`,
 then cloud HTTPS/SSH remotes. Ask only for missing destination fields;

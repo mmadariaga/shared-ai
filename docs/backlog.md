@@ -46,9 +46,9 @@ closed, is not editable, or lies in another destination stops the publication
 before any write. Native hierarchy/dependencies are used when supported;
 unavailable relationships are disclosed as written links. Partial publication
 preserves created issues and a receipt. In both Claude Code and opencode,
-`/to-backlog` warns with completed and pending work, verifies without asking for
-additional permission, and retries verified pending actions once within the
-original publication approval. This covers individual GitHub Project insertion
+`/to-backlog` warns with completed and pending work, then verifies without asking
+for additional permission and, in the same step, retries verified pending actions
+once within the original publication approval. This covers individual GitHub Project insertion
 and sets' pending creation, membership and relationships, never a blind replay.
 The receipt records the retry before execution; recovery and re-entry do not
 reset it. Already-completed work is reported without another write. An uncertain
@@ -173,7 +173,8 @@ result, recovery verifies the existing item and offers an exact continuation for
 pending planning changes, requiring explicit approval without recreating content.
 
 Before publication, you see the exact destination and full outgoing content and
-can confirm, edit, or cancel. Azure Boards work items are created in Markdown
+can confirm, edit, or cancel; Azure Boards asks "Apply this exact work-item
+content and these planning changes?". Azure Boards work items are created in Markdown
 format and receive your Markdown (a change document included) as written; raw HTML outside code blocks is
 rejected before approval. An update follows the format of the work item itself:
 a Markdown item receives Markdown, and an existing HTML item keeps receiving HTML

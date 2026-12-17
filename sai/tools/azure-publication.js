@@ -74,6 +74,23 @@ async function api(target, area, resource, route, io, method = 'GET', body, quer
   // invoke picks a location by area and resource name, which is ambiguous for
   // these resources (two WorkItems locations; project-scoped, GET-only
   // pull requests), so each goes through the SDK with its fixed location id.
+  // The bridge (`from-backlog.js` runAzureSdk) runs the installed Azure CLI
+  // interpreter and its installed azure-devops extension, which supply the
+  // authentication: every process overrides AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no,
+  // a built-in `az extension show --name azure-devops` preflight must pass first,
+  // and the global configuration and credentials are never modified. It accepts
+  // the standard Windows MSI interpreter and absolute Python-shebang launchers;
+  // other packaging stops with a launcher blocker before publication. Route
+  // values are percent-encoded once before SDK template expansion; the create
+  // template supplies the literal `$` of `{project}/_apis/wit/workitems/${type}`.
+  // Other unambiguous resources (`git/repositories`) keep invoke, whose temporary
+  // input files are removed in `finally`; recovery receipts are separate.
+  // Grounding: the official azure-devops CLI extension (`dev/boards/work_item.py`,
+  // `dev/team/invoke.py`, `dev/common/services.py`, `devops_sdk/client.py`) and the
+  // location ids of azure-devops-python-api `v7_1/work_item_tracking_client.py` and
+  // the extension's `devops_sdk/v5_0/location/location_client.py`. The protocol
+  // tests check the expanded URLs and runner environment with offline doubles;
+  // they are not live Azure validation.
    if ((area === 'wit' && ['workitems', 'classificationnodes'].includes(resource)) || (area === 'work' && resource === 'iterations') || (area === 'location' && resource === 'connectionData') || (area === 'git' && ['pullrequests', 'pullRequestThreads', 'pullRequestThreadComments'].includes(resource))) {
     const location = area === 'location' ? '00d9565f-ed9c-4a06-9a50-00e7896ccab4'
         : area === 'git' ? ({ pullrequests: '9946fd70-0d40-406e-b686-b4744cbbcc37', pullRequestThreads: 'ab9e40f9-4de4-4271-baf8-0a97fbc7e7f1', pullRequestThreadComments: 'c817c469-cee2-4f6e-9167-27d812472a76' })[resource]

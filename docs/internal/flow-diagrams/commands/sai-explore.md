@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 53.2k; with every on-demand file: 98.5k. |
+| Size | Always loaded: 53.3k; with every on-demand file: 98.6k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -39,7 +39,7 @@ flowchart TD
     F --> BH
     subgraph BODY["sai/commands/explore/body.md (4.5k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the route starts"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.5k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.8k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.6k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.8k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| HOW["Dispose live workers of a parked Direct Build slice"]
         HOW --> SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1<br/>--reset direct-build-run@1")]
@@ -96,7 +96,7 @@ flowchart TD
     NX -.->|resume-explore| RES[["steps/resume.md (0.7k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (8.5k)"]
+    subgraph INS["instructions.md (8.6k)"]
         H["Handle the message"] --> R3{"<b>2. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>3. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 53.0k.
+**Prompts:** Always loaded: 47.2k; with every on-demand file: 53.1k.
 
 ```mermaid
 flowchart TD
@@ -294,7 +294,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 31.1k; with every on-demand file: 45.7k.
+**Prompts:** Always loaded: 31.2k; with every on-demand file: 45.7k.
 
 ```mermaid
 flowchart TD
@@ -361,7 +361,7 @@ How the batches drive the skills and tools:
   the assignment question's form; `change-document.js compare-set` decides the
   backlog omission against the published state, with typographic verdicts.
 - **Shared batch backlog question:** [to-backlog](../skills/to-backlog.md)
-  *Prepare for a caller* builds the proposal from the stored documents.
+  *Prepare for a caller* (the skill's `caller.md`) builds the proposal from the stored documents.
 - **Publication approval:** the answer goes back as *Act on a supplied answer*; then
   `backlog-origin-transport.md` writes the issue URLs into the stored documents.
 - **Direct Build batch PR/MR question:** `to-pr.js target` names the branch and remote;
@@ -451,7 +451,7 @@ its § Close publishes when the set's answer is `yes`
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.2k; with every on-demand file: 98.5k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 53.3k; with every on-demand file: 98.6k.
 
 Raw `fetch.js` output:
 
@@ -462,7 +462,7 @@ commands/sai-explore.md  (0.7k)
   sai/commands/explore/body.md  (4.5k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
-    sai/commands/explore/instructions.md  (8.5k)
+    sai/commands/explore/instructions.md  (8.6k)
       sai/commands/explore/steps/common.md  (10.8k)
         ? sai/commands/explore/steps/issue-intake.md  (4.8k)
           ? sai/policies/tool-results.md  (3.0k)
@@ -495,7 +495,7 @@ flowchart LR
         N2["commands/explore/body.md (4.5k)<br/>explore card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
-        N5["commands/explore/instructions.md (8.5k)<br/>explore contract, step loading"]
+        N5["commands/explore/instructions.md (8.6k)<br/>explore contract, step loading"]
         N6["commands/explore/steps/common.md (10.8k)<br/>stage rules"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]

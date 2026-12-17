@@ -6,7 +6,8 @@
  * change-document — the deterministic tool of the change document.
  *
  * A change document is the issue format of sai/policies/issue-format.md of one
- * crystallized change, stored as one file: the first line is `# <title>`, the
+ * crystallized change (its `## Change` section and file form are in
+ * sai/policies/change-document-format.md), stored as one file: the first line is `# <title>`, the
  * description follows, and the last section is `## Change`, the metadata of the
  * change as visible `Key: value` lines. This tool owns the format: it parses a
  * document into its sections (fenced code is skipped, so a heading or a `---`

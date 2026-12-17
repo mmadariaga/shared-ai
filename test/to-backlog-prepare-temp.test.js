@@ -125,11 +125,13 @@ test('absent-root CLI failure names the prerequisite and returns no usable path 
   assert.match(error.error, /before retrying/);
   assert.doesNotMatch(error.error, /Forbidden fallback/);
   // Wrapped Markdown prose: normalize whitespace before matching sentences.
+  // Receipt preparation is SKILL.md section 4: the script's error names the root, the skill stops with no fallback.
   const instructions = fs
-    .readFileSync(path.join(repoRoot, 'skills/universal/to-backlog/prepare-temp.md'), 'utf8')
+    .readFileSync(path.join(repoRoot, 'skills/universal/to-backlog/SKILL.md'), 'utf8')
+    .split('## 4. Publish and report')[1]
     .replace(/\s+/g, ' ');
-  assert.match(instructions, /If the root is missing, stop publication/);
-  assert.match(instructions, /do not create the shared root or choose another location as a fallback/);
+  assert.match(instructions, /On failure, stop before publication, report the error, keep the approved draft, and choose no other location/);
+  assert.match(instructions, /recovery reuses the original receipt and prepares no other directory/);
 });
 
 test('both harnesses install the same skill-owned script and declare only its concrete invocation', () => {
@@ -142,7 +144,7 @@ test('both harnesses install the same skill-owned script and declare only its co
     const installed = projections.find(item => item.destinationPath === path.join(destinationRoot.skills, 'to-backlog/scripts/prepare-temp.js'));
     assert.ok(installed);
     assert.equal(fs.readFileSync(installed.sourcePath, 'utf8'), fs.readFileSync(script, 'utf8'));
-    assert.ok(projections.some(item => item.destinationPath === path.join(destinationRoot.skills, 'to-backlog/prepare-temp.md')));
+    assert.ok(!projections.some(item => item.destinationPath === path.join(destinationRoot.skills, 'to-backlog/prepare-temp.md')));
     for (const profile of ['explore-command']) {
       const grants = translate(manifest.capabilities, profile, harness);
       const root = harness === 'claude' ? '~/.claude' : '~/.config/opencode';
