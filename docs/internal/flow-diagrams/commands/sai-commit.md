@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 72.2k; with every on-demand file: 88.6k. |
+| Size | Always loaded: 47.7k; with every on-demand file: 70.5k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
-| Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md` → `instructions.md`) |
-| Tool | `sai/tools/commit.js` (`collect` by the worker, `apply` by the coordinator) |
-| State | conversation only: no `sai-state` session; `session_commit_authorized` (in memory) and the attempts per obstacle (`worker`, `commit-tool`) |
+| Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md`) |
+| Tool | `sai/tools/commit.js` (`collect` by the worker, `apply --report` by the coordinator) |
+| State | conversation only: no `sai-state` session; the attempts per obstacle (`worker`, `commit-tool`). `Allow on this session` authorizes this commit like `yes`; the grant ends with the invocation |
 | User page | [`docs/commands/sai-commit.md`](../../../commands/sai-commit.md) |
 
 ## Role
@@ -21,7 +21,7 @@ never stages, unstages, pushes, or bypasses hooks, and needs no OpenSpec.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 8.5k; with every on-demand file: 8.5k.
+**Prompts:** Always loaded: 5.7k; with every on-demand file: 5.7k.
 
 ```mermaid
 flowchart TD
@@ -29,17 +29,16 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name commit, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["commit/coordinator.md (7.9k)"]
+    subgraph ST["commit/coordinator.md (5.1k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1["§ Start › 1. Keep arguments_value byte for byte<br/>(read only whether --allow-attribution was typed)"]
-        S1 --> S2>"2. subagent-reports.js open → report directory"]
-        S2 -->|"cannot open"| E1["Print the error, end (staged changes untouched)"]
-        S2 --> S3>"3. Open the guard window<br/>no-commit-guard snapshot → guard_base"]
-        S3 --> S4["🔗 4. Create the worker<br/>sai-commit-worker (commit-worker binding, § Create)<br/>creation message: --report-dir · --report-file, then arguments_value · watch launched"]
+        S1 --> S2>"2. Open the guard window<br/>no-commit-guard snapshot → guard_base"]
+        S2 --> S3["🔗 3. Create the worker<br/>commit-worker binding: subagent-reports.js open → report directory,<br/>then sai-commit-worker with --report-dir · --report-file, then arguments_value · watch launched"]
+        S3 -->|"directory cannot open"| E1["Stop before the dispatch with the error<br/>(subagent-coordinator § Directory)"]
     end
-    S4 --> RUN[["🔗 § The run (section 2)"]]
+    S3 --> RUN[["🔗 § The run (section 2)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class S4 subagent
+    class S3 subagent
 ```
 
 > **Links:** [fetch](../skills/fetch.md) ·
@@ -48,25 +47,21 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 7.9k; with every on-demand file: 7.9k.
+**Prompts:** Always loaded: 5.1k; with every on-demand file: 5.1k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["commit/coordinator.md (7.9k) › § The run"]
+    subgraph TR["commit/coordinator.md (5.1k) › § The run"]
         RC>"receive --path &lt;expected file&gt; --command commit"]
         RC --> ST{"Report status"}
-        ST -->|needs_input| G1>"¶ Guard: verify the window"]
-        G1 --> NI(["¶ Needs input<br/>print summary, then the picker:<br/>pushed amend · sensitive files · authorization (yes / no / Allow on this session)"])
-        NI -->|"session_commit_authorized"| AUTO["Answer yes after printing the summary"]
-        NI --> FW["Forward the exact answer to the same worker<br/>(new guard window)"]
-        AUTO --> FW
+        ST -->|needs_input| NI(["¶ Needs input<br/>print summary, then the picker:<br/>pushed amend · sensitive files · authorization (yes / no / Allow on this session)"])
+        NI --> FW["Forward the chosen value to the same worker"]
         FW --> RC
         ST -->|"completed after no"| NO["Print the summary (message ready to copy), close"]
-        ST -->|"completed after yes or Allow on this session"| G2>"Guard: verify"]
-        G2 --> AP>"¶ Execution<br/>commit.js apply --input-file &lt;message&gt;<br/>[--amend] [--allow-attribution] [--acknowledge-secrets]"]
+        ST -->|"completed after yes or Allow on this session"| AP>"¶ Execution<br/>commit.js apply --report &lt;accepted report&gt;<br/>[--allow-attribution]"]
         AP -->|"success"| OK["Show SHA and subject"]
         AP -->|"sensitive-file block"| SQ(["Confirm detected_sensitive_files"])
-        SQ -->|yes| AP2>"apply once more with that list"]
+        SQ -->|yes| AP2>"apply once more with --acknowledge-secrets &lt;that list&gt;"]
         AP -->|"validation violations"| VV["Print them with the summary, no commit"]
     end
     OK & AP2 --> CL[["🔗 § Close (section 3)"]]
@@ -74,52 +69,53 @@ flowchart TD
     class FW subagent
 ```
 
+`apply --report` reads the message, the amend flag, and the confirmed
+sensitive-file list from the accepted report; no message file is written.
 `--allow-attribution` passes to `apply` only when the user typed it in this
 invocation or asked for AI credit in a reply during the run; the coordinator
-verifies that itself (`commit-rules.md` § Attribution). The commit runs after
-the verify of the result that carried the authorization, outside every guard
+verifies that itself, with the rule stated in its card. The guard window wraps
+every worker stretch under `no-commit-guard.md` § Window pairing, and the commit
+runs after the verify of the result that carried the authorization, outside every
 window.
 
 > **Links:** [section 3](#3-obstacles-and-close)
 
 ## 3. Obstacles and close
 
-Obstacles follow `obstacle-escalation.md`, 3 attempts each, kept in the
-conversation: `worker` (an invalid or missing report, a hung worker, drift)
-and `commit-tool` (`commit.js` failing outside the planned stops). A first
-invalid report goes back to the same worker; a second consecutive one replaces
-it with a hand-over (original `arguments_value`, answers so far, symptom). The
-questions, a declined answer, and validation violations are planned stops.
+At the first obstacle the coordinator loads `obstacle-escalation.md` (3 attempts
+each, kept in the conversation): `worker` (a worker report or a worker failure)
+and `commit-tool` (`commit.js` failing outside the planned stops). Invalid
+reports follow `subagent-coordinator.md`; a replacement worker receives a
+hand-over in its creation message (original `arguments_value`, answers so far,
+symptom). The questions, a declined answer, and validation violations are
+planned stops.
 
-The worker is disposed at its last use, then the report directory closes
+The worker is disposed before the closing text, then the report directory closes
 (unless an unresolved obstacle keeps it).
 
 | Outcome | Last lines |
 |---|---|
-| Commit executed | Worker summary verbatim, then `Commit done.` |
+| Commit executed | Worker summary verbatim, SHA and subject, then `Commit done.` |
 | Declined, nothing staged, validation violations, stop | Worker summary or stop text, no completion literal, no git mutation |
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 72.2k; with every on-demand file: 88.6k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 47.7k; with every on-demand file: 70.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 4 conditional, 3 skills, 0 unresolved, 88.4k chars
+graph: 1 entries, 15 nodes, 5 conditional, 3 skills, 0 unresolved, 70.5k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
-  sai/commands/commit/coordinator.md  (7.9k)
+  sai/commands/commit/coordinator.md  (5.1k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
-    sai/policies/obstacle-escalation.md  (6.4k)
-    sai/policies/command-execution.md  (5.1k)
     sai/policies/no-commit-guard.md  (11.0k)
-    sai/policies/commit-rules.md  (10.2k)
     sai/policies/chat-language.md  (3.1k)
     sai/orchestration/workers/bindings/commit-worker.md  (1.7k)
       sai/policies/subagent-coordinator.md  (8.5k)
@@ -127,6 +123,7 @@ commands/sai-commit.md  (0.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
+    ? sai/policies/obstacle-escalation.md  (6.4k)
 ```
 
 ```mermaid
@@ -134,26 +131,24 @@ flowchart LR
     N0["commands/sai-commit.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/commit/coordinator.md (7.9k)<br/>commit card"]
+        N2["commands/commit/coordinator.md (5.1k)<br/>commit card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["policies/command-execution.md (5.1k)<br/>command mutation points"]
-        N11["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N12["policies/commit-rules.md (10.2k)<br/>commit message rules"]
-        N13["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N14["🔗 orchestration/workers/bindings/commit-worker.md (1.7k)<br/>binding: creates sai-commit-worker"]
-        N15["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N11["🔗 orchestration/workers/bindings/commit-worker.md (1.7k)<br/>binding: creates sai-commit-worker"]
+        N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N19["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N15["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N17["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
     N0 --> N2
@@ -166,16 +161,14 @@ flowchart LR
     N2 --> N9
     N2 --> N10
     N2 --> N11
-    N2 --> N12
-    N2 --> N13
-    N2 --> N14
-    N14 --> N15
-    N15 -.->|"progress report to a step machine"| N16
-    N16 --> N17
-    N14 -.->|"route query answers opencode"| N18
-    N2 -.->|"before an improvised hand-back"| N19
+    N11 --> N12
+    N12 -.->|"progress report to a step machine"| N13
+    N13 --> N14
+    N11 -.->|"route query answers opencode"| N15
+    N2 -.->|"before an improvised hand-back"| N16
+    N2 -.->|"first obstacle, permission denial, or force majeure"| N17
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N16,N17,N18,N19 lazy
+    class N13,N14,N15,N16,N17 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -191,4 +184,3 @@ flowchart LR
 | `sai-commit-worker` | [workers/sai-commit-worker.md](../workers/sai-commit-worker.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
-| `/sai-archive` (reuses the sensitive-file heuristic in its gate) | [commands/sai-archive.md](sai-archive.md) |

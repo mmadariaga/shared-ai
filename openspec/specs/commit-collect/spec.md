@@ -11,6 +11,10 @@ The `sai/tools/commit.js collect` subcommand SHALL read git staged state, reposi
 - **WHEN** `node sai/tools/commit.js collect --json` is called with an empty staging area
 - **THEN** it exits with code 1 and returns `{"has_staged": false}`
 
+#### Scenario: collect documents its fields in its help
+- **WHEN** `node sai/tools/commit.js collect --help` runs
+- **THEN** it lists every JSON field with its meaning and exit codes, and a help-drift test compares that list with the keys of a real run
+
 #### Scenario: collect with staged files reports inventory
 - **WHEN** `node sai/tools/commit.js collect --json` is called with staged files present
 - **THEN** it exits with code 0 and returns an object with `has_staged: true`, `file_count`, `total_insertions`, `total_deletions`, and a `files` array containing objects with `path`, `insertions`, and `deletions` for each staged file

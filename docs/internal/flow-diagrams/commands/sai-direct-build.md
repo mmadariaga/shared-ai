@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 99.9k; with every on-demand file: 197.1k. |
+| Size | Always loaded: 98.9k; with every on-demand file: 196.1k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -123,12 +123,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 99.9k; with every on-demand file: 197.1k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 98.9k; with every on-demand file: 196.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 197.1k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 196.1k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.7k)
@@ -141,7 +141,7 @@ commands/sai-direct-build.md  (0.7k)
     sai/commands/explore/direct-build-coordinator.md  (23.2k)
       [skill] safe-operations
       sai/policies/test-execution.md  (15.6k)
-      sai/policies/command-execution.md  (5.1k)
+      sai/policies/command-execution.md  (4.1k)
       sai/policies/no-commit-guard.md  (11.0k)
       sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -184,7 +184,7 @@ flowchart LR
         N9["🔗 commands/explore/direct-build-coordinator.md (23.2k)<br/>Direct Build run"]
         N10["🔗 safe-operations skill"]
         N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
-        N12["policies/command-execution.md (5.1k)<br/>command mutation points"]
+        N12["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N13["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N14["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N16["🔗 orchestration/workers/bindings/direct-build-worker.md (1.7k)<br/>binding: creates sai-direct-build-worker"]

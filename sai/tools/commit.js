@@ -9,7 +9,8 @@
  * importable tools. The workflow is split:
  *   1. collect: inspect staged state, infer scope, detect repo style, detect
  *      sensitive files; report as JSON for the model to draft the message
- *   2. apply: read message from the input file (or stdin), validate, block on secrets, execute commit
+ *   2. apply: read the authorized message from a validated commit report (or stdin), validate, block on
+ *      secrets, execute commit
  *
  * The model sits between collect and apply: collect produces facts, the model
  * drafts a message, apply validates and executes.
@@ -17,24 +18,23 @@
  * Sub-commands:
  *   collect                    Report staged state, diff inventory, inferred
  *                              scope, detected style, and sensitive files.
- *   apply                      Read message from --input-file (or stdin), validate it, block on
+ *   apply                      Read the message from --report (or stdin), validate it, block on
  *                              detected sensitive files, and execute the commit.
  *
  * Usage:
  *   node sai/tools/commit.js collect [--json] [--cwd <dir>]
- *   node sai/tools/commit.js apply [--acknowledge-secrets <file-list>] [--cwd <dir>]
+ *   node sai/tools/commit.js apply [--report <path>] [--acknowledge-secrets <file-list>] [--cwd <dir>]
  *
  * Exit codes:
  *   0 = success (collect reports, apply commits successfully)
  *   1 = validation failed (apply reports violations or secret-file block)
- *   2 = usage error or I/O failure
+ *   2 = usage error, I/O failure, or a refused --report
  */
 
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { checkCommitRules, ToolError: LintToolError } = require('./lint');
-const { readInput } = require('./input-reader');
 const usageKit = require('./usage');
 
 /** Usage error / tooling failure. Carries the exit code the caller sees. */
@@ -50,6 +50,15 @@ class ValidationFailure extends Error {
   constructor(violations) {
     super('commit message validation failed');
     this.violations = violations;
+  }
+}
+
+/** A refused --report: nothing is executed. Exit 2 with a closed reason. */
+class ReportRefusal extends Error {
+  constructor(reason, message, details = {}) {
+    super(message);
+    this.reason = reason;
+    this.details = details;
   }
 }
 
@@ -446,13 +455,45 @@ function validateMessage(message, { allowAttribution = false } = {}) {
 }
 
 /**
- * Validate commit message and execute the commit.
- * Message is read from the input file, or from stdin when none is given.
- * With --amend, uses git commit --amend instead of git commit.
+ * Read the authorized commit fields from an accepted `completed` commit report: the message,
+ * the amend flag, and the sensitive-file list the user confirmed.
  */
-function applyCommit(cwd, acknowledgeSecretsArg, amend = false, allowAttribution = false, inputFile = null) {
-  // Read the message from the input file, or from stdin when no file is given
-  const message = inputFile ? readInput(inputFile) : fs.readFileSync(0, 'utf8');
+function readCommitReport(reportFile) {
+  let bytes;
+  try { bytes = fs.readFileSync(path.resolve(reportFile)); } catch (error) {
+    throw new ReportRefusal('report-unreadable', `the report cannot be read: ${error.message}`);
+  }
+  const validation = require('./worker-report-validator.js').validateBytes(bytes, 'auto', { command: 'commit', source: 'the report file' });
+  if (!validation.ok || !validation.payload || validation.payload.status !== 'completed') {
+    throw new ReportRefusal('report-invalid', 'the report is not an accepted `completed` commit report', { errors: validation.errors || [] });
+  }
+  const { payload } = validation;
+  if (typeof payload.commit_message !== 'string' || !payload.commit_message.trim()) {
+    throw new ReportRefusal('message-missing', 'the report carries no commit_message');
+  }
+  return {
+    message: payload.commit_message,
+    amend: payload.amend === true,
+    acknowledged: Array.isArray(payload.acknowledged_sensitive_files) ? payload.acknowledged_sensitive_files : [],
+  };
+}
+
+/**
+ * Validate commit message and execute the commit.
+ * With a report, the message, amend flag, and acknowledged list come from it; an explicit
+ * --acknowledge-secrets replaces the report's list. Without one, the message is read from stdin.
+ */
+function applyCommit(cwd, acknowledgeSecretsArg, amend = false, allowAttribution = false, reportFile = null) {
+  let message;
+  let acknowledged = acknowledgeSecretsArg ? acknowledgeSecretsArg.split(',').map(s => s.trim()) : [];
+  if (reportFile) {
+    const report = readCommitReport(reportFile);
+    message = report.message;
+    amend = amend || report.amend;
+    if (!acknowledgeSecretsArg) acknowledged = report.acknowledged;
+  } else {
+    message = fs.readFileSync(0, 'utf8');
+  }
 
   // Validate message format
   validateMessage(message, { allowAttribution });
@@ -461,11 +502,6 @@ function applyCommit(cwd, acknowledgeSecretsArg, amend = false, allowAttribution
   const sensitiveFiles = detectSensitiveFiles(cwd);
 
   if (sensitiveFiles.length > 0) {
-    // Parse acknowledged secrets
-    const acknowledged = acknowledgeSecretsArg
-      ? acknowledgeSecretsArg.split(',').map(s => s.trim())
-      : [];
-
     // Compare: must match exactly
     const acknowledgedSet = new Set(acknowledged);
     const sensitiveSet = new Set(sensitiveFiles);
@@ -492,48 +528,95 @@ function applyCommit(cwd, acknowledgeSecretsArg, amend = false, allowAttribution
   if (result.status !== 0) {
     throw new ToolError(`git commit failed: ${result.stderr || result.stdout}`);
   }
+  const head = run('git', ['log', '-1', '--format=%H%n%s'], cwd);
+  const [sha = '', subject = ''] = head.status === 0 ? head.stdout.split('\n') : [];
 
   return {
     success: true,
+    sha: sha.trim(),
+    subject: subject.trim(),
     message: result.stdout,
   };
 }
 
-const COMMIT_FLAGS = {
+const COLLECT_FLAGS = {
+  '--json': false,
+  '--cwd': true,
+  '--amend': false,
+  '--input-file': true,
+};
+const APPLY_FLAGS = {
   '--json': false,
   '--cwd': true,
   '--amend': false,
   '--allow-attribution': false,
   '--acknowledge-secrets': true,
-  '--input-file': true,
+  '--report': true,
 };
 const COLLECT_COMPAT_EXAMPLE = 'node sai/tools/commit.js collect --json --input-file message.txt';
-const APPLY_EXAMPLE = 'node sai/tools/commit.js apply --input-file message.txt --cwd /path/to/repo';
+const APPLY_EXAMPLE = 'node sai/tools/commit.js apply --report /path/to/report-dir/commit-2.json --json --cwd /path/to/repo';
+// The accepted `completed` commit report the apply example reads: the help-drift test validates it and runs it.
+const APPLY_REPORT_EXAMPLE = Object.freeze({
+  status: 'completed',
+  summary: 'The authorized message is ready to commit.',
+  changed_files: [],
+  commit_message: 'feat(ui): add a greeting banner\n\nHighlight the greeting in the page header.\n',
+  amend: false,
+  acknowledged_sensitive_files: [],
+});
+// The fields of collect --json, in output order: the help-drift test compares them with a real run.
+const COLLECT_FIELDS = Object.freeze([
+  ['has_staged', 'true when changes are staged. Exit 0 when staged or amending; exit 1, with only has_staged and message, when there is nothing staged and no --amend, or when --amend finds no commit (message "No commits to amend").'],
+  ['file_count', 'number of staged files.'],
+  ['total_insertions', 'sum of the staged insertions.'],
+  ['total_deletions', 'sum of the staged deletions.'],
+  ['files', 'list of {path, insertions, deletions}, one per staged file.'],
+  ['inferred_scope', 'the staged files\' common path prefix, or null.'],
+  ['detected_style', '{match_rate, detected_types, detected_scopes, body_presence_rate, recurring_headers}, measured over the last 20 commits (match_rate and body_presence_rate in percent).'],
+  ['sensitive_files', 'staged paths that match a sensitive-file pattern.'],
+  ['amend_target', 'with --amend only: {sha, subject, already_pushed} of the commit being amended.'],
+]);
 
 const USAGE = {
   subcommands: {
     collect: {
       usage: ['node sai/tools/commit.js collect [--amend] [--json] [--cwd <dir>]'],
-      notes: ['For compatibility, collect accepts --input-file but ignores the file. Use apply to read a commit message.'],
+      notes: [
+        'Read-only. Output fields (--json):',
+        ...COLLECT_FIELDS.map(([name, text]) => `  ${name}: ${text}`),
+        'For compatibility, collect accepts --input-file but ignores the file. Use apply to commit a message.',
+      ],
       examples: [
         'node sai/tools/commit.js collect --json',
         'node sai/tools/commit.js collect --amend --json',
         COLLECT_COMPAT_EXAMPLE,
       ],
       content: [{ invocation: COLLECT_COMPAT_EXAMPLE, text: 'Ignored by collect.\n' }],
-      flags: COMMIT_FLAGS,
+      flags: COLLECT_FLAGS,
     },
     apply: {
-      usage: ['node sai/tools/commit.js apply [--input-file <path>] [--amend] [--allow-attribution] [--acknowledge-secrets <list>] [--json] [--cwd <dir>]'],
+      usage: ['node sai/tools/commit.js apply [--report <path>] [--amend] [--allow-attribution] [--acknowledge-secrets <list>] [--json] [--cwd <dir>]'],
+      notes: [
+        '--report reads an accepted `completed` commit report (worker-report-validator.js --command commit): the message from',
+        'commit_message, --amend from amend, and the acknowledged list from acknowledged_sensitive_files. An explicit',
+        '--acknowledge-secrets <comma-separated list> replaces the report\'s list. Without --report the message is read from stdin.',
+        '--allow-attribution skips only the AI-attribution check; format, secrets, and amend checks still apply.',
+        'Outputs (--json):',
+        '  exit 0: {success: true, sha, subject, message}, the commit ran.',
+        '  exit 1: {ok: false, violations: [{file, line, problem, detail}]}, the message breaks the commit rules; nothing ran.',
+        '  exit 1: {ok: false, reason: "sensitive files not acknowledged", detected_sensitive_files, unacknowledged, extra_acknowledged};',
+        '          the acknowledged list must equal detected_sensitive_files exactly; nothing ran.',
+        '  exit 2: {ok: false, reason, detail}, a refused --report with nothing run: report-unreadable (the file cannot be read),',
+        '          report-invalid (not an accepted completed commit report), or message-missing (no commit_message).',
+        '  exit 2: other usage errors and git failures, on stderr.',
+        'Example report (the file the first example reads; amend is required beside commit_message):',
+        ...JSON.stringify(APPLY_REPORT_EXAMPLE, null, 2).split('\n').map(line => `  ${line}`),
+      ],
       examples: [
         APPLY_EXAMPLE,
-        'node sai/tools/commit.js apply --amend --input-file message.txt --cwd /path/to/repo',
+        'node sai/tools/commit.js apply --report /path/to/report-dir/commit-2.json --acknowledge-secrets .env --json --cwd /path/to/repo',
       ],
-      content: [{
-        invocation: APPLY_EXAMPLE,
-        text: 'feat(ui): add a greeting banner\n\nHighlight the greeting in the page header.\n',
-      }],
-      flags: COMMIT_FLAGS,
+      flags: APPLY_FLAGS,
     },
   },
 };
@@ -568,6 +651,8 @@ function parseArgs(argv) {
       opts.acknowledgeSecrets = argv[++i];
     } else if (arg === '--input-file') {
       opts.inputFile = argv[++i];
+    } else if (arg === '--report') {
+      opts.report = argv[++i];
     } else if (arg.startsWith('--')) {
       return { error: `unknown flag: ${arg}` };
     } else if (opts.subcommand === null) {
@@ -627,7 +712,7 @@ function main(argv) {
       }
       return (result.has_staged || result.amend_target) ? 0 : 1;
     } else if (opts.subcommand === 'apply') {
-      const result = applyCommit(opts.cwd, opts.acknowledgeSecrets, opts.amend, opts.allowAttribution, opts.inputFile);
+      const result = applyCommit(opts.cwd, opts.acknowledgeSecrets, opts.amend, opts.allowAttribution, opts.report);
       if (opts.json) {
         process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
       } else {
@@ -639,7 +724,12 @@ function main(argv) {
       return 2;
     }
   } catch (err) {
-    if (err instanceof ValidationFailure) {
+    if (err instanceof ReportRefusal) {
+      const report = { ok: false, reason: err.reason, detail: err.message, ...err.details };
+      if (opts.json) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      else process.stderr.write(`${err.reason}: ${err.message}\n`);
+      return 2;
+    } else if (err instanceof ValidationFailure) {
       const report = {
         ok: false,
         violations: err.violations,
@@ -682,4 +772,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { main, parseArgs, validateMessage, USAGE };
+module.exports = { main, parseArgs, validateMessage, readCommitReport, USAGE, APPLY_EXAMPLE, APPLY_REPORT_EXAMPLE, COLLECT_FIELDS };

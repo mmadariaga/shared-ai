@@ -122,6 +122,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0020 — Ephemeral in-context technical-learnings memory for the apply coordinator](./0020-ephemeral-in-context-technical-learnings-memory.md) — Refs 0019
 - [0025 — Blind test-writer receives injected context; implementation dispatch is barred from test files](./0025-blind-test-writer-impl-test-prohibition.md)
 - [0040 — Session-scoped commit authorization lives in in-conversation working memory only](./0040-session-auth-in-memory-only.md)
+- [0317 — The commit tool reads the authorized message from the worker report](./0317-the-commit-tool-reads-the-authorized-message-from-the-worker-report.md) — Refs 0209a, Refs 0273, Refs 0288
+- [0318 — The commit card carries its own attribution rule](./0318-the-commit-card-carries-its-own-attribution-rule.md) — Refs 0005, Refs 0006
 - [0044 — Preview committed-files block from intended add-list instead of git index](./0044-preview-committed-block-from-add-list-not-index.md)
 - [0045 — Pin staged file set to previewed add-list with deferred timing preserved](./0045-pin-staged-set-to-previewed-add-list.md) — Pair with 0044
 - [0059 — The fast-track branch auto-stay rule lives in `apply.md`, not in the `implement.md` Prerequisites template](./0059-fast-track-auto-stay-branch-rule-in-apply.md) — Pair with 0052

@@ -170,7 +170,14 @@ const COMMAND_FIELDS = Object.freeze({
   security: auditFields('critical', 'high', 'medium', 'low'),
   performance: auditFields('critical', 'high', 'medium', 'low', 'informational'),
   accessibility: auditFields('critical', 'high', 'medium', 'low', 'informational'),
-  commit: {},
+  commit: {
+    // The authorized commit that `commit.js apply --report` reads: the exact message, the amend
+    // flag, and the sensitive-file list the user confirmed. Optional: a declined run is also completed;
+    // `amend` is required beside `commit_message`, so an authorized amend is never silently dropped.
+    commit_message: { type: STRING, only: ['completed'] },
+    amend: { type: BOOLEAN, only: ['completed'], requiredWith: { status: 'completed', key: 'commit_message' } },
+    acknowledged_sensitive_files: { type: STRING_LIST, only: ['completed'] },
+  },
   archive: {
     resolved_change_name: { type: STRING, required: ['completed', 'needs_input'] },
     ...FAILURE_FIELDS,
@@ -467,7 +474,9 @@ function validateTerminal(payload, options = {}) {
     if (spec.required && spec.required.includes(reading)) {
       errors.push(`${key} is missing`);
     } else if (spec.requiredWith && status === spec.requiredWith.status && spec.requiredWith.key in payload) {
-      errors.push(`${key} is missing (required for post-resolution failed)`);
+      errors.push(status === 'failed'
+        ? `${key} is missing (required for post-resolution failed)`
+        : `${key} is missing (required on a ${status} report that carries ${spec.requiredWith.key})`);
     }
   }
   // An optional pair arrives whole or not at all: one member alone states half a fact.
@@ -701,7 +710,7 @@ const TERMINAL_EXAMPLE_FIELDS = {
   security: { report_path: 'security.md', counts: { critical: 0, high: 0, medium: 0, low: 0 } },
   performance: { report_path: 'performance.md', counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } },
   accessibility: { report_path: 'accessibility.md', counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } },
-  commit: {},
+  commit: { commit_message: 'feat(ui): add a greeting banner\n', amend: false, acknowledged_sensitive_files: [] },
   archive: { resolved_change_name: 'greeting-banner' },
   backfill: { resolved_change_name: 'greeting-banner' },
   merge: { decisions: [{ conflict_id: 'code:src/banner.js#1', decision: 'synthesis' }],

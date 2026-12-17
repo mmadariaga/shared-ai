@@ -11,7 +11,7 @@ The `sai/commands/commit/coordinator.md` and `sai/commands/commit/worker.md` SHA
 
 #### Scenario: coordinator owns mutation execution via apply
 - **WHEN** the commit lifecycle reaches authorization
-- **THEN** the coordinator invokes `node sai/tools/commit.js apply` with the authorized message on stdin and handles the result
+- **THEN** the coordinator invokes `node sai/tools/commit.js apply --report <accepted report path>`, which reads the authorized message from the validated report, and handles the result
 
 #### Scenario: worker owns message authoring and calls collect
 - **WHEN** the worker begins message composition
@@ -23,10 +23,10 @@ The `sai/commands/commit/coordinator.md` and `sai/commands/commit/worker.md` SHA
 
 ### Requirement: instructions.md simplified to tool-based workflow
 
-The `sai/commands/commit/instructions.md` SHALL be updated to describe the worker workflow using the tools: call collect, draft message, request authorization.
+The worker card `sai/commands/commit/worker.md`, which absorbed the retired `instructions.md`, SHALL to describe the worker workflow using the tools: call collect, draft message, request authorization.
 
 #### Scenario: Step 1 replaced with collect invocation
-- **WHEN** the worker instructions describe Step 1 (Inspect Staged State)
+- **WHEN** the worker card describes its collect step
 - **THEN** it directs calling `node sai/tools/commit.js collect --json` rather than running individual git commands
 
 #### Scenario: message composition uses collect output
@@ -39,7 +39,7 @@ The `sai/commands/commit/instructions.md` SHALL be updated to describe the worke
 
 ### Requirement: No hard-coded validation logic in prose
 
-Validation rules (subject length, type format, body wrapping, sensitive-file patterns) SHALL live only in `sai/tools/lint.js` and the commit-rules policy, never inlined in `coordinator.md`, `worker.md`, or `instructions.md`.
+Validation rules (subject length, type format, body wrapping, sensitive-file patterns) SHALL live only in `sai/tools/lint.js` and the commit-rules policy, never inlined in `coordinator.md` or `worker.md`.
 
 #### Scenario: prose contains no inline rule checks
 - **WHEN** the commit cards are audited post-implementation
@@ -47,7 +47,7 @@ Validation rules (subject length, type format, body wrapping, sensitive-file pat
 
 ### Requirement: Authorization transport unchanged
 
-The authorization ask, options, and answer forwarding SHALL remain exactly as before; only the execution mechanism moves from prose invocation to tool invocation, with the authorized message delivered to the tool as an input file.
+The authorization ask, options, and answer forwarding SHALL remain exactly as before; only the execution mechanism moves from prose invocation to tool invocation, with the authorized message read by the tool from the validated worker report.
 
 #### Scenario: authorization options are unchanged
 - **WHEN** the coordinator presents the authorization question
@@ -55,4 +55,4 @@ The authorization ask, options, and answer forwarding SHALL remain exactly as be
 
 #### Scenario: coordinator uses answer to invoke apply
 - **WHEN** the user selects `yes` or `Allow on this session`
-- **THEN** the coordinator writes the message to an input file with the native file-write tool and invokes the commit tool with `--input-file <path>`
+- **THEN** the coordinator invokes the commit tool with `--report <accepted report path>`, writing no message file

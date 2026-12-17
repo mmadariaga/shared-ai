@@ -110,12 +110,13 @@ test('E1 change-document, from-next-backlog-item and the cache warmer take the i
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('E1 commit apply reads its message from the input file and changes nothing when it is missing', () => {
+test('E1 commit apply reads its message from the report and changes nothing when it is missing', () => {
   const dir = scratch();
   try {
-    const missing = run(tool('sai', 'tools', 'commit.js'), ['apply', '--json', '--cwd', dir, '--input-file', path.join(dir, 'msg.txt')]);
+    const missing = run(tool('sai', 'tools', 'commit.js'), ['apply', '--json', '--cwd', dir, '--report', path.join(dir, 'commit-2.json')]);
     assert.equal(missing.status, 2);
-    assert.match(missing.stderr, /msg\.txt/);
+    assert.match(missing.stdout, /commit-2\.json/);
+    assert.match(missing.stdout, /report-unreadable/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
