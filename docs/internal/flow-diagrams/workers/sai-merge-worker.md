@@ -3,61 +3,62 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 16.6k; with every on-demand file: 16.6k. |
+| Size | Always loaded: 2.6k; with every on-demand file: 2.6k. |
 | Card | `sai/commands/merge/worker.md` (+ the step file each `Active step` pointer names, under `sai/commands/merge/steps/`) |
 | Binding | `sai/orchestration/workers/bindings/merge-worker.md` |
-| Dispatched by | [`/sai-merge`](../commands/sai-merge.md): conflict stop steps 3–4 and review fix rounds, Final steps 1–3 |
+| Dispatched by | [`/sai-merge`](../commands/sai-merge.md): conflict stop steps 3–4 and review fix rounds, Final steps 1–2 |
 
 ## Role
 
-The judge of one `/sai-merge` run: it serves every conflict stop of a rebase,
-every final-tree and test correction, and the ADR/DDR renumbering plan, and its
-history is its memory across them. It decides by commit intent and writes only
-resolution text through `merge.js write`, which places the bytes; every git
-mutation, test run, staging, and review belongs to the coordinator. It asks the
-user nothing and dispatches no subagent.
+The judge of one `/sai-merge` run: it serves every conflict stop of a rebase
+and every final-tree and test correction, and its history is its memory across
+them. It decides by commit intent and writes only resolution text through
+`merge.js write`, which places the bytes and records the resolution payload;
+every git mutation, test run, staging, review, and the ADR/DDR renumbering
+belongs to the coordinator and the tool. It asks the user nothing and
+dispatches no subagent.
 
 ## Flow
 
-**Prompts:** Always loaded: 27.0k; with every on-demand file: 28.7k.
+**Prompts:** Always loaded: 18.5k; with every on-demand file: 20.2k.
 
 ```mermaid
 flowchart TD
-    R["§ Lifetime<br/>first task in the creation message"] --> MSG
-    subgraph WK["merge/worker.md (3.3k)"]
-        MSG["§ Messages<br/>creation message: strip --report-dir · a replacement reads its hand-over first"]
+    R["§ Lifetime<br/>a replacement reads its hand-over first"] --> MSG
+    subgraph WK["merge/worker.md (2.6k)"]
+        MSG["§ Messages<br/>strip the Chat language lines · summary in that language"]
         MSG --> PT{"Active step: &lt;id&gt; — follow &lt;path&gt;?"}
         PT -->|"no pointer"| FIXR["Fix round or answer: the active step stays"]
         PT -->|"pointer: fetch the step file once per session"| STEP
     end
     subgraph SP["merge/steps/"]
         STEP{"Active step"}
-        STEP -->|resolve| RS["steps/resolve.md (7.2k)<br/>+ steps/strategy.md (2.8k)"]
-        STEP -->|reuse| RU["steps/reuse.md (1.4k)<br/>apply the recipe, no new recipe"]
-        STEP -->|final-correction| FC["steps/final-correction.md (2.3k)<br/>propose ranges for the findings"]
-        STEP -->|test-correction| TC["steps/test-correction.md (2.1k)<br/>propose ranges from the failure record"]
-        STEP -->|renumbering-plan| RP["steps/renumbering-plan.md (4.7k)<br/>repair-required plan: old_h1 → new_h1, references"]
+        STEP -->|resolve| RS["steps/resolve.md (7.9k)<br/>§ Decide by commit intent"]
+        STEP -->|reuse| RU["steps/reuse.md (1.5k)<br/>apply the recipe, no new recipe"]
+        STEP -->|final-correction| FC["steps/final-correction.md (2.0k)<br/>propose ranges for the findings"]
+        STEP -->|test-correction| TC["steps/test-correction.md (1.9k)<br/>propose ranges from the failure record"]
         RS --> ES{"Escalation?"}
-        ES -->|yes| SR["strategy report: decisions + escalations, nothing written"]
-        ES -->|no| WR>"merge.js write --record --input payload<br/>(authored regions or a correction snapshot)"]
-        WR --> RR["Result: decisions, payload, optional recipe"]
+        ES -->|yes| SR["escalation report: decisions + escalations, nothing written"]
+        ES -->|no| WR>"merge.js write --record --input-file payload --resolution record<br/>(or a correction snapshot, no --resolution)"]
+        WR --> RR["Result: decisions, resolution {path, sha256}, optional recipe"]
         RU --> WR
     end
     FIXR --> STEP
-    RS & RU & FC & TC & RP -.- CM["steps/common.md (3.3k)<br/>Sides · Provenance · Commit intent · Conflict bundle · Reports"]
+    RS & RU & FC & TC -.- CM["steps/common.md (2.6k)<br/>Sides · Provenance · Commit intent · Conflict bundle"]
     RS & TC -.->|"authoring code"| CQ["code-quality-priority-stack.md (1.7k)"]
-    SR & RR & FC & TC & RP --> PUT>"§ Reports<br/>subagent-reports.js put --exclusive --command merge<br/>(validates first) into the named file → closing line"]
+    SR & RR & FC & TC --> PUT>"subagent-reports.js put --exclusive --command merge<br/>(validates first) into the named file → closing line"]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class CQ lazy
 ```
 
 The step files are not in this worker's Load tree: the coordinator's pointer
 line names them, and the worker fetches each one once per session. Every step
-fetches `steps/common.md`; `resolve` also fetches `steps/strategy.md`, and
-`reuse` fetches `steps/resolve.md`. `resolve` and `test-correction` load
-`code-quality-priority-stack.md` (`Fetch?`) only before authoring code. A
-correction snapshot authorizes byte ranges only; a correction has no payload and
-no `decisions`.
+fetches `steps/common.md`, and `reuse` fetches `steps/resolve.md`. `resolve`
+and `test-correction` load `code-quality-priority-stack.md` (`Fetch?`) only
+before authoring code. A correction snapshot authorizes byte ranges only; a
+correction has no resolution record and no `decisions`. `merge.js` is resolved
+with the fetch tool in path mode; the worker loads no `remember.md` or
+`tool-resolution.md`.
 
 **§ Boundaries:** read-only git commands only, no rename, no staging, no test
 run (it reads the coordinator's failure record), no subagent; every path
@@ -68,35 +69,18 @@ in the step's schema is a `failed` report naming it and the path.
 
 ## Load tree
 
-Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 16.6k; with every on-demand file: 16.6k.
+Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 2.6k; with every on-demand file: 2.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 4 nodes, 0 conditional, 1 skills, 0 unresolved, 16.5k chars
-sai/commands/merge/worker.md  (3.3k)
-  sai/policies/remember.md  (2.8k)
-    [skill] token-efficient-languages
-  sai/policies/tool-resolution.md  (7.8k)
-    sai/policies/tool-call-notes.md  (2.7k)
+sai/commands/merge/worker.md  (2.6k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/merge/worker.md (3.3k)"]
-    subgraph ALWAYS["Always loaded"]
-        N1["policies/remember.md (2.8k)<br/>standing session rules"]
-        N2["🔗 token-efficient-languages skill"]
-        N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-    end
-    N0 --> N1
-    N1 --> N2
-    N0 --> N3
-    N3 --> N4
+    N0["commands/merge/worker.md (2.6k)"]
 ```
-
-> **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)
 
 ## Links
 

@@ -164,8 +164,7 @@ test('the write keeps the file\'s BOM, encoding and line endings whatever the te
   // The existing resolution check validates the tool's write from the same text.
   const payload = { selected_contextual_decisions: [], files: [{ path: 'bom.txt', category: 'code', source: 'authored',
     regions: [{ conflict_id: id, text }], decisions: [] }] };
-  const source = JSON.stringify({ status: 'completed', changed_files: ['bom.txt'],
-    summary: `Applied.\n## Complete resolution payload\n\`\`\`json\n${JSON.stringify(payload)}\n\`\`\`\n` });
+  const source = { payload, changed_files: ['bom.txt'], source_hash: null };
   assert.equal(merge.checkResolution(fixture.cwd, fixture.snapshot, source, []).outcome, 'success');
 
   const lf = conflicted(t, { 'f.txt': [lines('base'), lines('source'), lines('target')] });
@@ -239,9 +238,8 @@ test('the write serves coordinator-named correction ranges after staging', t => 
   assert.throws(() => merge.bundle(fixture.cwd, JSON.parse(fs.readFileSync(record, 'utf8'))), /not a correction snapshot/);
 });
 
-const resolutionSource = (path_, regions) => JSON.stringify({ status: 'completed', changed_files: [path_],
-  summary: `Applied.\n## Complete resolution payload\n\`\`\`json\n${JSON.stringify({ selected_contextual_decisions: [],
-    files: [{ path: path_, category: 'code', source: 'authored', regions, decisions: [] }] })}\n\`\`\`\n` });
+const resolutionSource = (path_, regions) => ({ changed_files: [path_], source_hash: null,
+  payload: { selected_contextual_decisions: [], files: [{ path: path_, category: 'code', source: 'authored', regions, decisions: [] }] } });
 
 test('a region is composed from named conflict sides and literal pieces, and the resolution check composes it again', t => {
   const dash = value => lines(`${value} — ${value}`);
@@ -384,8 +382,45 @@ test('the worker steps name the bundle and the tool-owned write', () => {
   const apply = read('resolve');
   assert.match(common, /merge-tool> bundle --record/);
   assert.match(apply, /merge-tool> write --record/);
-  assert.match(apply, /--input <payload-file>/);
-  assert.match(apply, /\{"side": "ours"\}/);
-  assert.match(apply, /never pipe the payload through a shell/);
-  assert.doesNotMatch(common + apply + read('strategy'), /git cat-file blob/);
+  assert.match(apply, /--input-file <payload-file> --resolution <resolution-file>/);
+  assert.match(apply, /`\{"side": "ours"\}`/);
+  assert.match(apply, /never through a shell/);
+  assert.doesNotMatch(common + apply, /git cat-file blob/);
+});
+
+test('write --resolution records the complete resolution payload that the resolution check reads back', t => {
+  const two = (a, b) => `${lines(a)}${lines(b)}`;
+  const fixture = conflicted(t, { 'f.txt': [two('base', 'base'), two('source', 'source'), two('target', 'target')], 'g.txt': [lines('base'), lines('source'), lines('target')] });
+  const files = fixture.snapshot.data.files;
+  const [first, second] = files.find(file => file.path === 'f.txt').regions.map(region => region.conflict_id);
+  const input = path.join(fixture.parent, 'write.json');
+  const record = path.join(fixture.parent, 'resolution-1.json');
+  const decisions = [{ conflict_id: first, decision: 'synthesis' }, { conflict_id: 'code:g.txt#1', decision: 'ours' }];
+  fs.writeFileSync(input, JSON.stringify({ regions: [{ conflict_id: first, segments: [{ side: 'ours' }, { side: 'theirs' }] }, { conflict_id: second, text: 'value=two\n' }],
+    whole_side: [{ path: 'g.txt', source: 'git-ours' }], decisions }));
+  // The resolution form needs --resolution, and a pending region refuses the record.
+  assert.equal(cli(fixture.cwd, ['write', ...reference(fixture), '--input-file', input]).status, 2);
+  const partial = path.join(fixture.parent, 'partial.json');
+  fs.writeFileSync(partial, JSON.stringify({ regions: [{ conflict_id: second, text: 'value=two\n' }], whole_side: [], decisions: [] }));
+  const pending = cli(fixture.cwd, ['write', ...reference(fixture), '--input-file', partial, '--resolution', path.join(fixture.parent, 'pending.json')]);
+  assert.equal(pending.status, 1);
+  assert.match(pending.payload.errors.join('\n'), /unresolved regions in a recorded resolution/);
+  assert.ok(!fs.existsSync(path.join(fixture.parent, 'pending.json')));
+
+  const written = cli(fixture.cwd, ['write', ...reference(fixture), '--input-file', input, '--resolution', record]);
+  assert.equal(written.status, 0, JSON.stringify(written.payload));
+  assert.deepEqual(written.payload.resolution, { path: record, sha256: hash(fs.readFileSync(record)) });
+  const payload = JSON.parse(fs.readFileSync(record, 'utf8'));
+  assert.deepEqual(payload.selected_contextual_decisions, decisions);
+  assert.deepEqual(payload.files.map(file => [file.path, file.source, file.regions.length, file.decisions.length]), [['f.txt', 'authored', 2, 1], ['g.txt', 'git-ours', 0, 1]]);
+  assert.equal(cli(fixture.cwd, ['write', ...reference(fixture), '--input-file', input, '--resolution', record]).status, 2, 'a record is never overwritten');
+
+  const report = path.join(fixture.parent, 'report.json');
+  fs.writeFileSync(report, JSON.stringify({ status: 'completed', summary: 'Resolved.', changed_files: ['f.txt'], decisions, resolution: written.payload.resolution }));
+  const check = phase => cli(fixture.cwd, ['resolution', ...reference(fixture), '--source', report, '--phase', phase]);
+  assert.equal(check('authored').status, 0, JSON.stringify(check('authored').payload));
+  git(fixture.cwd, ['checkout', '--ours', '--', 'g.txt']);
+  assert.equal(check('materialized').status, 0, JSON.stringify(check('materialized').payload));
+  fs.appendFileSync(record, ' ');
+  assert.match(check('materialized').payload.error, /resolution record changed/);
 });

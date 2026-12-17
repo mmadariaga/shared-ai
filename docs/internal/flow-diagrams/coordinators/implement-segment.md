@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 119.1k; with every on-demand file: 150.3k. |
+| Size | Always loaded: 119.2k; with every on-demand file: 150.4k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -195,12 +195,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 119.1k; with every on-demand file: 150.3k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 119.2k; with every on-demand file: 150.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 150.2k chars
+graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 150.4k chars
 sai/commands/implement/coordinator.md  (47.0k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -213,7 +213,7 @@ sai/commands/implement/coordinator.md  (47.0k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/test-execution.md  (15.6k)
   sai/policies/finding-state.md  (3.5k)
-  sai/policies/incremental-review.md  (4.4k)
+  sai/policies/incremental-review.md  (4.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
   sai/policies/subagent-coordinator.md  (8.5k)
@@ -243,7 +243,7 @@ flowchart LR
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N11["policies/finding-state.md (3.5k)<br/>open, fixed, excluded findings"]
-        N12["policies/incremental-review.md (4.4k)<br/>review passes and deltas"]
+        N12["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N15["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]

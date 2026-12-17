@@ -65,13 +65,25 @@ function launch(cwd) {
   return { provenance, snapshot: merge.conflicts(cwd) };
 }
 
+// A resolution as `merge.js resolution` checks it: the payload `write --resolution` records, the
+// report's changed files and decisions. `original` is that checked object; `reportFor` saves the
+// record and a worker report naming it, as the CLI reads them.
 function resolution(snapshot, source = 'authored', text = 'value=resolved\n', semantic = true) {
   const file = snapshot.data.files[0];
   const decisions = semantic ? [{ conflict_id: file.regions[0].conflict_id, decision: 'synthesis' }] : [];
   const payload = { selected_contextual_decisions: decisions, files: [{ path: file.path, category: file.category,
     source, regions: source === 'authored' ? file.regions.map(region => ({ conflict_id: region.conflict_id, text })) : [], decisions }] };
-  return { decisions, payload, original: JSON.stringify({ status: 'completed', changed_files: source === 'authored' ? [file.path] : [],
-    summary: `Applied strategy 1.\n## Complete resolution payload\n\`\`\`json\n${JSON.stringify(payload)}\n\`\`\`\n` }) };
+  const changedFiles = source === 'authored' ? [file.path] : [];
+  return { decisions, payload, original: { payload, changed_files: changedFiles, decisions, source_hash: null } };
+}
+
+function reportFor(result, dir, name = 'stop-1') {
+  const record = path.join(dir, `${name}-resolution.json`);
+  fs.writeFileSync(record, JSON.stringify(result.payload));
+  const report = path.join(dir, `${name}-report.json`);
+  fs.writeFileSync(report, JSON.stringify({ status: 'completed', summary: 'Applied strategy 1.', changed_files: result.original.changed_files,
+    decisions: result.decisions, resolution: { path: record, sha256: require('node:crypto').createHash('sha256').update(fs.readFileSync(record)).digest('hex') } }));
+  return report;
 }
 
 function writeAuthored(cwd, snapshot, text = 'value=resolved\n') {
@@ -88,4 +100,4 @@ function cli(cwd, args, input = '') {
   return { ...run, payload: JSON.parse(run.stdout) };
 }
 
-module.exports = { git, fixture, launch, resolution, writeAuthored, cli };
+module.exports = { git, fixture, launch, resolution, reportFor, writeAuthored, cli };

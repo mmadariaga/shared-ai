@@ -21,7 +21,7 @@ corrections: {path: string, category: specs|adr-ddr|code, before_hash: string, r
 ```
 
 - `analysis`: the cause of each new failure and why each correction fixes it.
-- `corrections`: the edit as byte ranges the coordinator can protect before you write. `before_hash` is the sha256 of the file's current bytes, `start` and `end` are ordered, disjoint byte offsets in that file, and each `conflict_id` starts with `<category>:<path>#`. The coordinator captures these ranges with `merge.js correction` and sends you the correction snapshot; you then apply the text through `merge.js write` as the `resolve` step says, and write nothing before that.
+- `corrections`: the edit as byte ranges, one entry per file; run `node <merge-tool> correction --help` for the range format. You write nothing here: the coordinator captures the ranges first and then sends the `resolve` step with the snapshot.
 - `failed`: the failure is not caused by the integration or no correction within the changed files fixes it; say which, with the evidence.
 
 When a correction would change what the strategy decided, report that instead of correcting: the coordinator returns to the strategy.

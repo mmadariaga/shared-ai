@@ -24,6 +24,20 @@ The merge tool SHALL provide a `write` action that takes the snapshot's `--recor
 - **WHEN** the worker sends a region as `segments` naming `ours`, a separator `text` piece, and `theirs`, and the sides hold non-ASCII characters such as U+2014
 - **THEN** the region holds the two sides' bytes joined by the separator, unchanged, and the `resolution` check accepts an apply report carrying the same `segments`
 
+### Requirement: Write records the complete resolution payload
+
+With `--resolution <file>` (a new file outside the repository), the `write` action SHALL also take the resolution form `{regions, whole_side, decisions}`: the region entries, the whole-side files as `{path, source: git-ours|git-theirs}`, and the semantic decisions, one per semantic region and per whole-side file. It SHALL write the regions as without the option and record, exclusively in that file, the complete resolution payload (`selected_contextual_decisions` and `files`, each with its category, source, regions as sent or as an earlier call placed them, and per-file decisions), and SHALL print the file's path and sha256 as `resolution`. A recorded resolution SHALL leave no region of its files pending, SHALL refuse an existing file, and SHALL NOT apply to a correction snapshot. The merge report SHALL name that record in its `resolution` field, and `merge.js resolution --source <report>` SHALL read the payload from it after checking its hash, with the report's `decisions` as the default confirmation.
+
+#### Scenario: Recorded payload is the checked payload
+
+- **WHEN** the worker writes every region of a stop and names the whole-side files and decisions with `--resolution`
+- **THEN** the record holds the complete payload, and `merge.js resolution --source` on the report that names it succeeds in the authored phase and, after the coordinator's checkout, in the materialized phase
+
+#### Scenario: Changed record is refused
+
+- **WHEN** the resolution record's bytes no longer match the sha256 the report names
+- **THEN** `merge.js resolution` fails with a collection error
+
 ### Requirement: Encoding, BOM, and line endings come from the pre-write snapshot
 
 The `write` action SHALL store resolved text with the encoding, byte-order mark, and line endings of the pre-write snapshot, whatever the text arrives with. It SHALL convert the text's line endings to the file's dominant line ending, SHALL drop a byte-order mark carried by the text, and SHALL keep the file's own byte-order mark at the start of a file that has one. The `resolution` check SHALL compute its expected bytes with the same conversion.

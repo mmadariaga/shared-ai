@@ -1,6 +1,6 @@
 # Incremental Review
 
-The pass rules for step review in the implement segment. The review segment, Plan's expert stage, the Direct Build suite-gate rounds (Step 2b), and every other review loop keep their own behavior and do not load this file.
+The pass rules for step review in the implement segment and for the conflict-stop review of `/sai-merge`. The review segment, Plan's expert stage, the Direct Build suite-gate rounds (Step 2b), and every other review loop keep their own behavior and do not load this file.
 
 Fetch `@sai/policies/tool-resolution.md`
 
@@ -8,7 +8,7 @@ The goal is that a loop converges: unchanged code is read once, a fixed finding 
 
 ## Terms
 
-- **starting point**: the commit a loop compares against: `base_sha` in Direct Build, HEAD before the step in the implement segment (HEAD does not move until the step's commit, so it is `HEAD` throughout the step's review).
+- **starting point**: the commit a loop compares against: `base_sha` in Direct Build, HEAD before the step in the implement segment (HEAD does not move until the step's commit, so it is `HEAD` throughout the step's review), and in a `/sai-merge` stop the snapshot taken before the stop's first review pass.
 - **snapshot**: a Git tree object of the working tree at one moment, written through a temporary index.
 - **delta**: the difference between the snapshot taken before a fix round and the one taken after it.
 - **Pre-existing**: a finding whose problem also exists at the starting point.

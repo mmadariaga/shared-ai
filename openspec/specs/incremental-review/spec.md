@@ -7,7 +7,7 @@ Defines the shared pass, findings-ledger, and Pre-existing rules that let the co
 
 ### Requirement: One shared policy governs the coordinator review-fix loop
 
-The pass rules of the `/sai-3-implement` step review SHALL live in `sai/policies/incremental-review.md`, which that loop SHALL fetch. `/sai-4-review`, the Direct Build suite-gate rounds (Step 2b), the plan stage's whole-plan expert pass, and every other review loop SHALL NOT load the policy and SHALL keep their own behavior. The starting point of the loop SHALL be HEAD before the step in `/sai-3-implement`.
+The pass rules of the `/sai-3-implement` step review SHALL live in `sai/policies/incremental-review.md`, which that loop SHALL fetch, and the `/sai-merge` conflict-stop review SHALL fetch it before its first pass, starting from the snapshot taken before that pass. `/sai-4-review`, the Direct Build suite-gate rounds (Step 2b), the plan stage's whole-plan expert pass, and every other review loop SHALL NOT load the policy and SHALL keep their own behavior. The starting point of the loop SHALL be HEAD before the step in `/sai-3-implement`.
 
 #### Scenario: The review command stays a full review
 - **WHEN** `/sai-4-review` runs
