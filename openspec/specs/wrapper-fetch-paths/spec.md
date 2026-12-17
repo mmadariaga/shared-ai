@@ -31,12 +31,12 @@ All maintained `sai-*` wrapper files at `commands/claude/` and `commands/opencod
 ### Requirement: command-body-instruction-fetch-paths
 
 All maintained SAI command cards that load command-owned instructions SHALL use `Fetch @sai/commands/<name>/instructions.md`, and cards that load command-owned templates SHALL use the matching neighboring `Fetch @sai/commands/<name>/<artifact>.template.md` path. The index templates SHALL be loaded from their owning command folder: `@sai/commands/implement/adr-index.template.md` or `@sai/commands/implement/ddr-index.template.md` as applicable. The obsolete `@sai/instructions/` namespace SHALL NOT appear in active command cards, invocation cores, or maintained instruction/template fetch directives.
-When a command has additional instruction files, each additional file SHALL use its own distinct neighboring `@sai/commands/<name>/<secondary>.instructions.md` path; the archive secondary instruction SHALL use `@sai/commands/archive/archive-commit-gate.instructions.md` and SHALL be fetched after the primary archive instruction.
+When a command has additional instruction files, each additional file SHALL use its own distinct neighboring `@sai/commands/<name>/<secondary>.instructions.md` path; the archive commit gate SHALL use `@sai/commands/archive/archive-commit-gate.instructions.md`; the archive command keeps no primary `instructions.md`, because its plan contract lives in `archive-plan.js plan --help`.
 
 #### Scenario: archive invocation preserves ordered multi-instruction fetches
 
 - **WHEN** the archive command card loads its instructions
-- **THEN** it fetches `@sai/commands/archive/instructions.md` followed by `@sai/commands/archive/archive-commit-gate.instructions.md`, with neither path colliding with the other
+- **THEN** it fetches `@sai/commands/archive/archive-commit-gate.instructions.md` and no `@sai/commands/archive/instructions.md`
 
 #### Scenario: command-local template fetches use neighbors
 

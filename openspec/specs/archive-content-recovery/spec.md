@@ -24,11 +24,11 @@ On a qualifying first content failure the coordinator SHALL dispatch exactly one
 - **THEN** the worker moves that complete requirement block with scenarios and returns the corrected content in its report's `corrected_specs` field without repository writes
 
 ### Requirement: Fixed specs revalidated and archive retried exactly once
-The coordinator SHALL validate returned fix content against the delta format, verify it by staging the corrected specs to OS-temp and running the deterministic header script exactly like the backfill preflight, write the corrected specs only on pass, and retry the CLI archive exactly once. Any second failure from the retry, the validation, or the fix continuation itself SHALL stop with the literal error and no further retry, and the coordinator SHALL never replace the worker and never send a second fix.
+The coordinator SHALL apply the returned fix content with `archive-plan.js correct`, which refuses a destination outside the change's delta specs, a repeated destination, or an empty list, verifies the corrected specs in an OS-temp copy with the deterministic header script exactly like the backfill preflight, writes them only on pass, and computes the plan again; the coordinator SHALL then retry the CLI archive exactly once. Any second failure from the retry, `correct`, or the fix continuation itself SHALL stop with the literal error and no further retry, and the coordinator SHALL never replace the worker and never send a second fix.
 
 #### Scenario: Verified fix retries archive once
-- **WHEN** corrected specs pass format validation and the header preflight
-- **THEN** the coordinator writes them and retries the archive CLI exactly once
+- **WHEN** corrected specs pass the header preflight of `archive-plan.js correct`
+- **THEN** the tool writes them and the coordinator retries the archive CLI exactly once
 
 #### Scenario: Retry budget exhausted stops without further retry
 - **WHEN** the single archive retry or its fix validation fails again

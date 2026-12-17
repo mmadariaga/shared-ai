@@ -273,6 +273,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 ### `/sai-archive`
 
 - [0228 — Compute the archive plan with a deterministic tool run by the coordinator](./0228-archive-plan-computed-by-a-deterministic-tool.md)
+- [0314 — The archive plan tool runs the archive sequences](./0314-the-archive-plan-tool-runs-the-archive-sequences.md) — Refs 0228, Refs 0273, Refs 0288
+- [0315 — The archive worker routes by marker and loads one route](./0315-the-archive-worker-routes-by-marker-and-loads-one-route.md) — Refs 0309
+- [0316 — The archive card carries no Direct Build route](./0316-the-archive-card-carries-no-direct-build-route.md) — Refs 0228
 
 ### `/sai-commit`
 

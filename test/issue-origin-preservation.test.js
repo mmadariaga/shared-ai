@@ -39,10 +39,13 @@ test('known loss warns, no issue stays silent, and all handoff owners apply the 
     // Explore crystallization carries the intake reading's origin itself and no longer loads the policy.
     'sai/commands/spec/worker.md',
     'sai/commands/backfill/instructions.md',
-    'sai/commands/archive/instructions.md',
-    'sai/commands/archive/worker.md',
-    'sai/commands/archive/archive-commit-gate.instructions.md',
   ]) assert.match(read(file), /issue-origin-preservation\.md/, file);
+  // Archive needs one comparison of the known pre-move origin with the archived copy: `archive-plan.js origin` makes it,
+  // on the ordinary route (the commit gate) and on the Direct Build execute order alike.
+  for (const file of ['sai/commands/archive/archive-commit-gate.instructions.md', 'sai/commands/archive/steps/direct-build-execute.md']) {
+    assert.match(read(file), /origin --plan-file <(?:plan file|report\s+dir>\/archive-plan\.json)>?/, file);
+    assert.doesNotMatch(read(file), /issue-origin-preservation\.md/, file);
+  }
 });
 
 for (const priorIntent of [false, true]) test(`sai-workflow ${priorIntent ? 'usable-intent' : 'no-intent'} child origins survive normal archive sync and closing-reference query`, async t => {

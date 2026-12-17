@@ -133,7 +133,9 @@ test('sai-status routes by the checked tasks of tasks.md and never reads impleme
 });
 
 test('sai-archive and file-manifest no longer depend on implementation.md or apply-step.js', () => {
-  assert.doesNotMatch(read('sai/commands/archive/instructions.md'), /implementation/);
+  for (const card of ['sai/commands/archive/coordinator.md', 'sai/commands/archive/worker.md', 'sai/commands/archive/steps/direct-build-execute.md']) {
+    assert.doesNotMatch(read(card), /implementation\.md|apply-step/);
+  }
   assert.doesNotMatch(read('sai/tools/file-manifest.js'), /apply-step/);
   assert.deepEqual(fileManifest.parseDeclaration('M x/a.md — note'), { token: 'M', path: 'x/a.md' });
   assert.equal(fileManifest.declarationsOverlap(
