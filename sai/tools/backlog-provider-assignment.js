@@ -1,6 +1,7 @@
 'use strict';
 
 const { digest } = require('./to-backlog-github');
+const { withApply } = require('./backlog-apply-assignment');
 function bind(platform, mechanics) {
   async function inspect(request, io) {
     const state = await mechanics.inspect(request, io);
@@ -47,6 +48,6 @@ function bind(platform, mechanics) {
       return { status: 'uncertain', issue: ready.proposal.issue, message: error.message, next_operation: 'verify-assignment' };
     }
   }
-  return { 'inspect-assignment': inspect, 'propose-assignment': propose, assign, 'verify-assignment': verify };
+  return withApply({ 'inspect-assignment': inspect, 'propose-assignment': propose, assign, 'verify-assignment': verify });
 }
 module.exports = { bind };

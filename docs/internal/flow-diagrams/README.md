@@ -259,7 +259,6 @@ when:
 - [build publication](shared/build-publication.md)
 - [publication answer](shared/publication-answer.md)
 - [shared Implement ownership conflict](shared/implement-ownership.md)
-- [backlog implementation start](shared/backlog-implementation-start.md)
 
 A budget agent and its binding skill (`skills/{harness}/budget-*/SKILL.md`) share
 one page under `workers/`: the skill is the dispatcher side, the agent file the
