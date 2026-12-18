@@ -69,7 +69,7 @@ Without the unattended mode, the action SHALL require explicit approval of the e
 
 ### Requirement: Keep inclusion distinct from remote publication
 
-After inclusion, the workflow SHALL recollect the same branch and destination through `/to-pr` with an explicit draft request and SHALL run `push --unattended`, `prepare`, and `publish --unattended`. The recorded `yes` answer SHALL be the only authorization of the push and the request mutation. A refusal, a rejected push, or any failure SHALL skip the rest of the publication without a question, without a retry, and without force. Failure SHALL preserve confirmed commits and pushes, report the local inclusion, the push, and the request outcome separately, and use read-only recovery for uncertainty without automatic rollback or implementation.
+After inclusion, the workflow SHALL recollect the same branch and destination through `/to-pr` with an explicit draft request and SHALL run `push --unattended` and `publish --unattended`. The recorded `yes` answer SHALL be the only authorization of the push and the request mutation. A refusal, a rejected push, or any failure SHALL skip the rest of the publication without a question, without a retry, and without force. Failure SHALL preserve confirmed commits and pushes, report the local inclusion, the push, and the request outcome separately, and use read-only recovery for uncertainty without automatic rollback or implementation.
 
 #### Scenario: Local inclusion completes before remote approval
 - **WHEN** plan inclusion created a commit but the push or the publication is refused or fails

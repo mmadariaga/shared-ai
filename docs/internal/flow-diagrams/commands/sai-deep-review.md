@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 80.6k; with every on-demand file: 248.8k. |
+| Size | Always loaded: 80.6k; with every on-demand file: 248.5k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -34,7 +34,7 @@ flowchart TD
         S1 --> S2>"2. sai-state implement-inspect --caller deep-review [--expert]<br/>ownership · expert answer (flag → recorded → expert.deepReview)"]
         S2 --> S3[["🔗 3. Start round (section 2)"]]
         S3 --> S4>"4. Bind the review run<br/>build-open prepare · plan-git.js baseline --adopt-head"]
-        S4 -->|retry| RE[["🔗 § Re-entry (sai-deep-review coordinator § 5)"]]
+        S4 -->|retry| RE[["🔗 § Re-entry (sai-deep-review coordinator)"]]
         S4 --> S5[["🔗 5. Review segment<br/>review/coordinator.md (4.1k) with options_for.review"]]
     end
 ```
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 248.8k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 248.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 248.8k chars
+graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 248.5k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)
@@ -200,7 +200,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/question-rounds.md  (2.2k)
       ? sai/policies/question-context.md  (2.0k)
       ? sai/policies/change-telemetry.md  (4.8k)
-      ? sai/commands/build/publication.md  (5.6k)
+      ? sai/commands/build/publication.md  (5.3k)
 ```
 
 ```mermaid
@@ -249,7 +249,7 @@ flowchart LR
         N38["policies/question-rounds.md (2.2k)"]
         N39["policies/question-context.md (2.0k)<br/>question shape"]
         N40["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
-        N41["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
+        N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2

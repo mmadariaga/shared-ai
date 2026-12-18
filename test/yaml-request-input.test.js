@@ -153,8 +153,14 @@ test('to-pr.js rejects a wrong-typed title and a malformed YAML request before a
 
 test('the instructions write the request as YAML and the policy names both tools', () => {
   const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
-  assert.match(read('skills/universal/to-pr/SKILL.md'), /description: \|/);
-  assert.match(read('skills/universal/to-pr/description-format.md'), /description: \|/);
+  // The YAML request shape of to-pr is one note and the content example in the --help of query and publish.
+  assert.match(read('skills/universal/to-pr/SKILL.md'), /is YAML in a `\.yaml`\s+file, as `--help` shows/);
+  assert.equal(fs.existsSync(path.join(root, 'skills/universal/to-pr/description-format.md')), false);
+  const pr = require('../sai/tools/to-pr').USAGE;
+  for (const verb of ['query', 'publish']) {
+    assert.ok(pr.subcommands[verb].notes.some(line => /description: \|/.test(line)), verb);
+    assert.match(pr.subcommands[verb].content[0].text, /^description: \|$/m, verb);
+  }
   // The YAML guidance of to-backlog is one note in the --help of its content verbs.
   const { USAGE } = require('../sai/tools/to-backlog');
   for (const verb of ['query', 'publish', 'query-update', 'update', 'query-set', 'publish-set', 'query-set-update', 'update-set']) {
