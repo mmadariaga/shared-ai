@@ -45,8 +45,8 @@ test('every linked issue assigned only to its actor gives omit-keep, in one call
   assert.equal(result.form, 'omit-keep');
   assert.deepEqual(result.unlinked, []);
   assert.deepEqual(result.issues, [
-    { change_name: 'one', reference: ISSUE(2), status: 'complete', actor: 'me', assignees: ['me'], parent: ISSUE(1), error: null },
-    { change_name: 'two', reference: ISSUE(3), status: 'complete', actor: 'me', assignees: ['me'], parent: ISSUE(1), error: null },
+    { change_name: 'one', reference: ISSUE(2), provider: 'github', status: 'complete', actor: 'me', assignees: ['me'], parent: ISSUE(1), error: null },
+    { change_name: 'two', reference: ISSUE(3), provider: 'github', status: 'complete', actor: 'me', assignees: ['me'], parent: ISSUE(1), error: null },
   ]);
   assert.deepEqual(calls.map(call => [call.provider, call.reference]), [['github', ISSUE(2)], ['github', ISSUE(3)]]);
 });
@@ -81,7 +81,7 @@ test('a failed inspection of a document issue gives concrete; a failing parent o
   const documents = [put('one.md', document('one', { origin: ISSUE(2) })), put('two.md', document('two', { origin: ISSUE(3) }))];
   const result = await backlog.inspectAssignmentSet({ documents, origin: ISSUE(1) }, registry, io);
   assert.equal(result.form, 'omit-keep');
-  assert.deepEqual(result.issues[2], { change_name: null, reference: ISSUE(1), status: 'failed', actor: null, assignees: null, parent: null, error: 'Assignment requires a verified child and parent; parent responsibility is preserved' });
+  assert.deepEqual(result.issues[2], { change_name: null, reference: ISSUE(1), provider: 'github', status: 'failed', actor: null, assignees: null, parent: null, error: 'Assignment requires a verified child and parent; parent responsibility is preserved' });
   assert.deepEqual(calls.map(call => call.reference), [ISSUE(2), ISSUE(3), ISSUE(1)]);
 });
 
@@ -105,6 +105,7 @@ test('a reference no single registered provider owns fails on its issue; an empt
   assert.equal(result.form, 'concrete');
   assert.equal(result.issues[0].status, 'failed');
   assert.match(result.issues[0].error, /^origin-provider-ambiguous/);
+  assert.equal(result.issues[0].provider, null);
   assert.equal(calls.length, 0);
   await assert.rejects(backlog.inspectAssignmentSet({ documents: [] }, registry, io), /at least one/);
 });

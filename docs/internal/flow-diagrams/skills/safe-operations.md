@@ -41,7 +41,7 @@ The
 [`/sai-commit`](../commands/sai-commit.md),
 [`/sai-worktree`](../commands/sai-worktree.md),
 [`/sai-retire-docs`](../commands/sai-retire-docs.md),
-the [backlog implementation start](../shared/backlog-implementation-start.md) flow,
+the backlog assignment step of the [Direct Build coordinator](../coordinators/explore-direct-build.md),
 [to-backlog](to-backlog.md), [to-pr](to-pr.md),
 [new-change-branch](new-change-branch.md).
 

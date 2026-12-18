@@ -406,11 +406,11 @@ test('both harnesses install canonical tooling and retain read-only importer and
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['sai', 'skills', 'agents', 'commands', 'root', 'config'].map(name => [name, path.join(os.tmpdir(), 'sai-slice-projection', harness, name)]));
     const projected = expandInstallManifest(manifest, { harness, repoRoot: path.join(__dirname, '..'), destinationRoot });
-    for (const suffix of ['tools/backlog-set-github.js', 'tools/backlog-assignment-github.js', 'tools/backlog-slice-identity.js', 'policies/backlog-implementation-start.md', 'policies/backlog-origin-transport.md', 'to-backlog/slice-set.md']) {
+    for (const suffix of ['tools/backlog-set-github.js', 'tools/backlog-assignment-github.js', 'tools/backlog-slice-identity.js', 'tools/backlog-apply-assignment.js', 'commands/explore/steps/backlog-assignment.md', 'policies/backlog-origin-transport.md', 'to-backlog/slice-set.md']) {
       assert.ok(projected.some(row => row.destinationPath.replace(/\\/g, '/').endsWith(suffix)), `${harness}: ${suffix}`);
     }
   }
-  assert.match(fs.readFileSync(path.join(__dirname, '../sai/policies/backlog-implementation-start.md'), 'utf8'), /Fast-track and unattended route\nconsent do not approve assignment/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/backlog-assignment.md'), 'utf8'), /Selecting Direct Build, its unattended run, and a continuation `yes` never approve an assignment or choose Skip/);
 });
 
 for (const assignees of [['existing'], ['existing', 'another'], ['actor']]) test(`H1 keeping exact existing responsibility: ${assignees.join(', ')}`, async t => {
@@ -868,4 +868,25 @@ test('a sole-self-assignee keep is a read-only no-op advance approval', async t 
   const verified = await assignment.verify({ ...request, choice: 'keep', expected_assignees: keep.proposal.target, expected_parent: keep.proposal.parent, confirmation: keep.confirmation }, fixture.io);
   assert.equal(verified.verified, true);
   assert.ok(fixture.state.calls.slice(before).every(call => call.args.includes('GET')));
+});
+
+test('github: apply-assignment matches, writes once, asks on a change, and never writes under verify_only', async t => {
+  const fixture = fake(); await publish(t, fixture);
+  const issue = fixture.state.issues[1];
+  const apply = request => github['apply-assignment']({ provider: 'github', reference: issue.url, ...request }, fixture.io);
+  const patches = () => fixture.state.calls.filter(call => call.args.includes('PATCH')).length;
+  issue.assignees = ['someone'];
+  const asked = await apply({ answer: 'assign', expected_actor: 'actor', expected_assignees: [] });
+  assert.equal(asked.outcome, 'ask'); assert.deepEqual(asked.assignees, ['someone']); assert.equal(patches(), 0);
+  const replaced = await apply({ answer: 'replace', expected_actor: 'actor', expected_assignees: ['someone'] });
+  assert.equal(replaced.outcome, 'started'); assert.equal(replaced.verified, true); assert.deepEqual(issue.assignees, ['actor']); assert.equal(patches(), 1);
+  const again = await apply({ answer: 'assign', expected_actor: 'actor', expected_assignees: [] });
+  assert.equal(again.outcome, 'started'); assert.equal(patches(), 1, 'the actor already alone is a read-only keep');
+  const verified = await apply({ answer: 'replace', expected_actor: 'actor', expected_assignees: ['someone'], verify_only: true });
+  assert.equal(verified.outcome, 'started'); assert.equal(patches(), 1);
+  issue.assignees = [];
+  const unverified = await apply({ answer: 'assign', expected_actor: 'actor', expected_assignees: [], verify_only: true });
+  assert.equal(unverified.outcome, 'uncertain'); assert.equal(patches(), 1);
+  const parent = await github['apply-assignment']({ provider: 'github', reference: fixture.state.issues[0].url, answer: 'assign', expected_assignees: [] }, fixture.io);
+  assert.equal(parent.outcome, 'rejected'); assert.equal(patches(), 1);
 });

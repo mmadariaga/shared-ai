@@ -51,7 +51,7 @@ test('the card follows the Direct Build card as its run and keeps its closing li
   assert.match(card, /The caller owns the document file: leave it in place/);
   // The explore-only rules (backlog start, telemetry, publication) live in the explore overlay, which this card never loads.
   const overlay = read('sai/commands/explore/direct-build-explore.md');
-  assert.match(overlay, /Fetch\? `@sai\/policies\/backlog-implementation-start\.md`/);
+  assert.match(overlay, /Fetch\? `@sai\/commands\/explore\/steps\/backlog-assignment\.md`/);
   assert.doesNotMatch(card, /direct-build-explore\.md/);
   const run = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(run, /the `\/sai-direct-build` invocation\) consents to the delegated writes and pre-authorizes this slice's local commits/);

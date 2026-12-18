@@ -48,7 +48,6 @@ const PAGE_NAMES = [
   [/build\/publication\.md|build publication/, 'shared/build-publication.md'],
   [/publication-answer\.md/, 'shared/publication-answer.md'],
   [/implement-ownership\.md/, 'shared/implement-ownership.md'],
-  [/backlog-implementation-start/, 'shared/backlog-implementation-start.md'],
   [/fetch skill/, 'skills/fetch.md'],
   [/from-backlog/, 'skills/from-backlog.md'],
   [/to-backlog/, 'skills/to-backlog.md'],
@@ -132,7 +131,6 @@ const PAGE_ROOTS = {
   'shared/build-publication.md': 'sai/commands/build/publication.md',
   'shared/publication-answer.md': 'sai/policies/publication-answer.md',
   'shared/implement-ownership.md': 'sai/policies/implement-ownership.md',
-  'shared/backlog-implementation-start.md': 'sai/policies/backlog-implementation-start.md',
 };
 
 // Pages of architecture/ draw a cross-cutting contract, not a node: they have no Load tree root, and the
@@ -218,7 +216,7 @@ const ROLES = {
   'policies/decision-record-creation.md': 'write ADR and DDR',
   'policies/change-telemetry.md': 'telemetry.md',
   'policies/cache-warming.md': 'prompt-cache warming',
-  'policies/backlog-implementation-start.md': 'assignment at implementation start',
+  'commands/explore/steps/backlog-assignment.md': 'backlog assignment at slice start',
   'policies/publication-answer.md': 'publication choice and target authorization',
   'policies/implement-ownership.md': 'verified Build and Deep Review ownership conflict',
   'policies/bounded-dispatch-retry.md': 'subagent dispatch retries',
@@ -329,7 +327,7 @@ const TRIGGERS = {
   'commands/explore/direct-build-explore.md|policies/stage-machine-documents.md': 'first export',
   'commands/explore/direct-build-coordinator.md|policies/expert.md': 'Start 3b answer',
   'commands/explore/direct-build-coordinator.md|policies/obstacle-escalation.md': 'first obstacle',
-  'commands/explore/direct-build-explore.md|policies/backlog-implementation-start.md': 'Step 1',
+  'commands/explore/direct-build-explore.md|commands/explore/steps/backlog-assignment.md': 'Step 1',
   'commands/explore/direct-build-coordinator.md|policies/issue-origin-preservation.md': 'Step 3',
   'commands/explore/direct-build-coordinator.md|orchestration/workers/bindings/backfill-worker.md': 'Step 3, worker route',
   'commands/explore/direct-build-coordinator.md|policies/backfill-draft-validation.md': 'Step 4',
@@ -349,7 +347,6 @@ const TRIGGERS = {
   '*|commands/plan/validation.md': 'prepare or accept Plan proof',
   'commands/plan/coordinator.md|policies/change-telemetry.md': 'close',
   'commands/plan/coordinator.md|commands/plan/publication.md': 'answer yes, both segments done',
-  'commands/plan/issue-import.md|policies/backlog-implementation-start.md': 'yes to assignment or replacement',
   'commands/spec/coordinator.md|policies/block-hygiene-judgment.md': 'check flags lines',
   'commands/build/coordinator.md|policies/expert.md': 'expert agent answer',
   'commands/build/coordinator.md|commands/implement/coordinator.md': 'accepted verdict, ownership and answers',

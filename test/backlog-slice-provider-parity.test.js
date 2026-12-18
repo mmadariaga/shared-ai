@@ -573,20 +573,19 @@ test('all providers: a definite rejection maps to rejected and an unmarked failu
     }
   }
 });
-test('the start gate offers Skip identically for every provider and keeps step 2 and consent rules', () => {
-  const policy = fs.readFileSync(path.join(__dirname, '../sai/policies/backlog-implementation-start.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(policy, /\*\*Approve \/ Stop \/ Skip\*\*/);
-  assert.match(policy, /\*\*Retry \/ Skip \/ Stop\*\*/);
-  assert.match(policy, /After `rejected`, Skip is the recommended option/);
-  assert.match(policy, /Skip performs no remote operation and holds for the whole implementation stretch/);
-  assert.match(policy, /never choose Skip/);
-  assert.match(policy, /stayed unassigned by user choice and lists the assignees last verified/);
-  assert.match(policy, /keep that responsibility and start, explicitly replace it with the authenticated user, or stop/);
+test('the assignment step offers Skip identically for every provider and keeps the consent rule', () => {
+  const step = fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/backlog-assignment.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(step, /\*\*Keep\*\* \/ \*\*Replace with \{actor\}\*\* \/ \*\*Skip\*\* \/ \*\*Stop\*\*/);
+  assert.match(step, /\*\*Assign \{actor\}\*\* \/ \*\*Skip\*\* \/ \*\*Stop\*\*/);
+  assert.match(step, /\*\*Retry\*\* \/ \*\*Skip\*\* \/ \*\*Stop\*\*/);
+  assert.match(step, /Skip as the recommended option/);
+  assert.match(step, /never approve an assignment or choose Skip/);
+  assert.match(step, /stayed unassigned by user choice and the assignees last verified/);
   for (const provider of ['github', 'gitlab', 'azuredevops']) {
     const doc = fs.readFileSync(path.join(__dirname, `../skills/universal/to-backlog/providers/${provider}.md`), 'utf8');
     // Assignment callers run the tool and never load a provider file, so the provider files hold no assignment text.
-    assert.doesNotMatch(doc, /inspect-assignment|propose-assignment|backlog-implementation-start/, provider);
-    assert.ok(!/Skip/.test(doc), `${provider} adapter doc must not diverge from the shared gate`);
+    assert.doesNotMatch(doc, /inspect-assignment|propose-assignment|apply-assignment|backlog-assignment/, provider);
+    assert.ok(!/Skip/.test(doc), `${provider} adapter doc must not diverge from the shared gate`);
   }
 });
 
@@ -900,4 +899,36 @@ test('sole-self-assignee keep is a read-only no-op advance approval on every pro
     assert.equal(verified.verified, true);
     assert.equal(f.state.writes.length, before);
   }
+});
+
+for (const platform of ['gitlab', 'azuredevops']) {
+  test(`${platform}: apply-assignment assigns once, keeps read-only, asks on a change, and verifies without writing`, async t => {
+    const f = fixture(platform); await publish(t, f);
+    const reference = await f.url(2);
+    const apply = request => f.adapter['apply-assignment']({ provider: platform, reference, ...request }, f.io);
+    const before = f.state.writes.length;
+    const changed = await apply({ answer: 'keep', expected_assignees: [f.actor] });
+    assert.equal(changed.outcome, 'ask'); assert.deepEqual(changed.assignees, []); assert.equal(f.state.writes.length, before);
+    const started = await apply({ answer: 'assign', expected_actor: f.actor, expected_assignees: [] });
+    assert.equal(started.outcome, 'started', JSON.stringify(started)); assert.equal(started.verified, true);
+    const written = f.state.writes.length;
+    assert.equal(written, before + 1);
+    for (const request of [{ answer: 'assign', expected_actor: f.actor, expected_assignees: [] }, { answer: 'keep', expected_assignees: [f.actor] }, { answer: 'assign', expected_assignees: [], verify_only: true }]) {
+      const result = await apply(request);
+      assert.equal(result.outcome, 'started', JSON.stringify(request)); assert.equal(result.verified, true);
+    }
+    assert.equal(f.state.writes.length, written, 'keep, the no-op assign, and verify_only never write');
+  });
+}
+test('azuredevops: apply-assignment reports uncertain and rejected without replaying', async t => {
+  const f = fixture('azuredevops'); await publish(t, f);
+  const reference = await f.url(2), apply = request => f.adapter['apply-assignment']({ provider: 'azuredevops', reference, answer: 'assign', expected_assignees: [], ...request }, f.io);
+  f.state.assignmentFailure = { thrown: 'socket hang up' };
+  assert.equal((await apply({})).outcome, 'uncertain');
+  const writes = f.state.writes.length;
+  assert.equal((await apply({ verify_only: true })).outcome, 'uncertain');
+  assert.equal(f.state.writes.length, writes, 'verify_only never replays the write');
+  f.state.assignmentFailure = { payload: { sdk_error: 'VS402625: The identity is an unknown identity', status_code: 400 } };
+  const rejected = await apply({});
+  assert.equal(rejected.outcome, 'rejected'); assert.match(rejected.reason, /No change was applied/);
 });
