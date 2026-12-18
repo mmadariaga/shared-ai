@@ -80,7 +80,7 @@ flowchart TD
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 6.8k; with every on-demand file: 28.7k.
+**Prompts:** Always loaded: 6.8k; with every on-demand file: 29.9k.
 
 ```mermaid
 flowchart TD
@@ -117,7 +117,7 @@ flowchart TD
     SEND --> CL
     subgraph CLOSE["coordinator.md (6.8k) › § Close"]
         CL["Telemetry with the run's outcome"] --> PUB{"¶ Publication<br/>Completed with held exact-target authorization?"}
-        PUB -.->|authorized| PP[["🔗 plan/publication.md (3.0k) → to-pr § 5 (draft)"]]
+        PUB -.->|authorized| PP[["🔗 plan/publication.md (3.0k) → to-pr unattended.md (1.3k) (draft)"]]
         PUB -->|no| RC>"¶ Closing the run: plan-close"]
         PP --> RC
         RC --> LINE["🔗 One report; bare /sai-build hint only on success"]

@@ -121,7 +121,7 @@ issue at Step 1 through the
 [backlog implementation start](../shared/backlog-implementation-start.md) flow
 (the [to-backlog](../skills/to-backlog.md) tool, no skill flow), and its § Close ›
 **Publication** runs the [build publication](../shared/build-publication.md) →
-[to-pr](../skills/to-pr.md) § 5 when the set's answer is `yes`.
+[to-pr](../skills/to-pr.md) with its `unattended.md` overlay when the set's answer is `yes`.
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
 > [to-backlog](../skills/to-backlog.md) · [to-pr](../skills/to-pr.md) ·
@@ -326,7 +326,7 @@ flowchart LR
 | `/sai-explore` (caller, document provider) | [commands/sai-explore.md](../commands/sai-explore.md) |
 | `sai-direct-build-worker` | [workers/sai-direct-build-worker.md](../workers/sai-direct-build-worker.md) |
 | to-backlog skill (tool only, assignment) | [skills/to-backlog.md](../skills/to-backlog.md) |
-| to-pr skill (§ 5, publication) | [skills/to-pr.md](../skills/to-pr.md) |
+| to-pr skill (`unattended.md`, publication) | [skills/to-pr.md](../skills/to-pr.md) |
 | `sai-backfill-worker` | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
 | `sai-archive-worker` | [workers/sai-archive-worker.md](../workers/sai-archive-worker.md) |
 | `sai-expert-worker` | [workers/sai-expert-worker.md](../workers/sai-expert-worker.md) |

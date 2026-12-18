@@ -14,8 +14,8 @@ The to-pr skill SHALL prepare titles and descriptions primarily from committed b
 - **THEN** preparation uses committed Git evidence and continues without an OpenSpec prerequisite.
 
 #### Scenario: Pending files are present
-- **WHEN** collection finds staged, unstaged, or untracked files
-- **THEN** it reports pending state separately and does not incorporate those files or commit them automatically.
+- **WHEN** the working tree holds staged, unstaged, or untracked files
+- **THEN** `resolve` reports them in its `pending` field, the skill tells the user they stay out of the request, and those files are neither incorporated nor committed automatically.
 
 #### Scenario: The target ref is unavailable
 - **WHEN** the selected target has no usable local or remote-tracking ref for collection
@@ -121,7 +121,7 @@ A publication `query` result of `no_changes` SHALL end the flow without mutation
 
 #### Scenario: Push is approved
 - **WHEN** the exact combined proposal receives approval and a push is needed
-- **THEN** the system pushes without force, verifies the remote branch contains the approved HEAD, prepares the publication receipt, and only then publishes.
+- **THEN** the system pushes without force, verifies the remote branch contains the approved HEAD, and only then publishes, creating its publication receipt.
 
 #### Scenario: Identical publication content ends the flow
 - **WHEN** publication `query` returns `no_changes`, even if the source branch contains unpushed commits
@@ -129,22 +129,22 @@ A publication `query` result of `no_changes` SHALL end the flow without mutation
 
 ### Requirement: Private publication receipts and safe preparation
 
-Publication SHALL record its proposal in a new receipt outside the repository before the remote mutation. Receipt paths SHALL reject repository containment, symlinked paths, and existing files that are not regular single-link files; POSIX receipt directories and files SHALL be private and owned by the current user. Preparation SHALL create a private `to-pr-` child directory of the SAI temp root that `sai/tools/temp-root.js` resolves for the request's harness, with that resolver's root checks: `/tmp/claude-{uid}/sai` for Claude Code and `/tmp/opencode/sai` for OpenCode on Linux, and `<os.tmpdir()>/<harness>/sai` on Windows and macOS. A missing Linux harness root SHALL produce a concrete blocker without root creation or repair.
+Publication SHALL record its proposal in a new receipt outside the repository before the remote mutation. Receipt paths SHALL reject repository containment, symlinked paths, and existing files that are not regular single-link files; POSIX receipt directories and files SHALL be private and owned by the current user. `publish` SHALL take the active `harness` (`claude` or `opencode`) and SHALL create, on every call, its receipt in a new private `to-pr-` child directory of the SAI temp root that `sai/tools/temp-root.js` resolves for that harness, with that resolver's root checks: `/tmp/claude-{uid}/sai` for Claude Code and `/tmp/opencode/sai` for OpenCode on Linux, and `<os.tmpdir()>/<harness>/sai` on Windows and macOS. A missing Linux harness root SHALL produce a concrete blocker without root creation or repair. `publish` SHALL reject a `receipt` field, naming `harness`; `recover` and `resume` SHALL keep taking the receipt that `publish` returned. `to-pr.js` SHALL have no `prepare` operation.
 
 #### Scenario: Unsafe receipt path
-- **WHEN** publication or recovery receives an unsafe receipt path
-- **THEN** receipt validation rejects it before publication mutation or recovery provider contact.
+- **WHEN** recovery receives an unsafe receipt path, or `publish` receives a `receipt` field
+- **THEN** recovery rejects the path before provider contact, and `publish` rejects the field before any mutation.
 
 #### Scenario: Required temporary root is missing
-- **WHEN** preparation cannot find its required harness temporary root
+- **WHEN** `publish` cannot find its required harness temporary root
 - **THEN** it reports the missing root and restoration guidance without creating, replacing, or repairing that root.
 
 #### Scenario: Existing receipt would be reused
 - **WHEN** publication attempts to create a receipt at an existing file
 - **THEN** exclusive receipt creation prevents overwriting it and no publication mutation follows.
 
-#### Scenario: Prepared receipt lies under the SAI temp root
-- **WHEN** preparation succeeds
+#### Scenario: Publication receipt lies under the SAI temp root
+- **WHEN** `publish` creates its receipt
 - **THEN** the returned receipt path lies in a `to-pr-` child directly inside the harness SAI temp root.
 
 ### Requirement: Verified publication and read-only uncertain-outcome recovery

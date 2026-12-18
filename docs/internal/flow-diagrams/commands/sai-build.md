@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 34.2k; with every on-demand file: 214.5k. |
+| Size | Always loaded: 34.2k; with every on-demand file: 214.2k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.2k; with every on-demand file: 214.5k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.2k; with every on-demand file: 214.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 214.5k chars
+graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 214.2k chars
 commands/sai-build.md  (0.6k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.6k)
@@ -252,7 +252,7 @@ commands/sai-build.md  (0.6k)
     ? sai/commands/build/expert-checkpoint.md  (12.4k)
       ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
     ? sai/policies/change-telemetry.md  (4.8k)
-    ? sai/commands/build/publication.md  (5.6k)
+    ? sai/commands/build/publication.md  (5.3k)
 ```
 
 ```mermaid
@@ -298,7 +298,7 @@ flowchart LR
         N35["🔗 commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
         N36["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N37["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
-        N38["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
+        N38["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
