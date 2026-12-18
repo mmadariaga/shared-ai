@@ -1,5 +1,5 @@
 ---
-description: Create or update a GitHub PR or GitLab MR after confirmation
+description: Create or update a GitHub or Azure Repos PR, or a GitLab MR, after confirmation
 subtask: false
 ---
 

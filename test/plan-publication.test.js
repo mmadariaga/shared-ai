@@ -77,12 +77,16 @@ test('I6: the publication continuation is unattended and asks neither the inclus
   const publication = fs.readFileSync('sai/commands/plan/publication.md', 'utf8');
   assert.doesNotMatch(publication, /AskUserQuestion|Commit listed plan documents|Cancel`/);
   assert.match(publication, /never marks a request ready, and never stops the run/);
-  assert.match(publication, /follow its destination, content and recovery workflow with its § Unattended publication/);
+  assert.match(publication, /follow its destination, content and recovery workflow with its `unattended\.md` overlay/);
   assert.match(publication, /`plan-commit --unattended`/);
   assert.match(publication, /`push --unattended`/);
   assert.match(publication, /`publish --unattended`/);
-  // The to-pr skill owns the unattended rules (no force, no question); the card defers to it.
+  // The to-pr skill owns the no-force rule and its unattended overlay the no-question rule; the card defers to both.
   assert.match(fs.readFileSync('skills/universal/to-pr/SKILL.md', 'utf8'), /No force push/);
+  const overlay = fs.readFileSync('skills/universal/to-pr/unattended.md', 'utf8');
+  assert.match(overlay, /^Ask nothing\./m);
+  assert.match(overlay, /never retry a refused or rejected push with force/);
+  assert.doesNotMatch(publication, /`prepare`|`collect`, `resolve`/);
 });
 test('both harnesses can reach the accepted publication workflow through manifest-declared profiles', () => {
   const { translate } = require('../bin/capabilities');

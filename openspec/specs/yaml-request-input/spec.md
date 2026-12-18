@@ -73,12 +73,12 @@ The YAML subset parser SHALL live in the shared module `sai/tools/yaml-subset.js
 
 ### Requirement: Instructions write requests as YAML
 
-The `to-pr` skill (`skills/universal/to-pr/SKILL.md` and `description-format.md`) and the `to-backlog` provider instructions (`skills/universal/to-backlog/providers/*.md`) SHALL show a request that carries a title and a description as YAML in a `.yaml` file, with a quoted `title` and `description: |` as a block scalar, and SHALL state that JSON is still accepted. `sai/policies/tool-resolution.md` § Invocation SHALL state that a request carrying model-written free text may use the YAML subset, naming `to-pr.js` and `to-backlog.js`. Claude Code and opencode SHALL install the same files.
+The `--help` of `to-pr.js` `query` and `publish`, and of the `to-backlog.js` operations that carry a title and a description, SHALL state in a note that such a request is written as YAML in a `.yaml` file, with a quoted `title` and `description: |` as a block scalar, and that JSON is still accepted; the `to-pr.js` `query` and `publish` help SHALL show a YAML content example. The `to-pr` and `to-backlog` skills SHALL point to that help instead of copying the shape. `sai/policies/tool-resolution.md` § Invocation SHALL state that a request carrying model-written free text may use the YAML subset, naming `to-pr.js` and `to-backlog.js`. Claude Code and opencode SHALL install the same files.
 
-#### Scenario: The to-pr skill shows a YAML query request
+#### Scenario: The to-pr help shows a YAML query request
 
-- **WHEN** an agent reads `skills/universal/to-pr/SKILL.md` to run `query`
-- **THEN** the example request is YAML with a quoted `title` and a `description: |` block scalar
+- **WHEN** an agent reads `to-pr.js query --help` to run `query`
+- **THEN** the content example is YAML with a quoted `title` and a `description: |` block scalar
 
 #### Scenario: The tool-resolution policy names both tools
 

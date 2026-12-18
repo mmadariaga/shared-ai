@@ -8,7 +8,7 @@ Provide independently loadable SAI output templates — the four review and audi
 
 ### Requirement: Dedicated template files
 
-The instruction library SHALL contain four independently loadable Markdown report-template files next to their owning command folders under `sai/commands/`, with these mappings: `sai/commands/review/review-report.template.md`, `sai/commands/security/security-report.template.md`, `sai/commands/performance/performance-report.template.md`, and `sai/commands/accessibility/accessibility-report.template.md`. No PR body template exists: `/sai-pr` is retired and the `to-pr` skill formats its description from `skills/universal/to-pr/description-format.md`. The former `sai/instructions/_templates/` destinations SHALL be absent for these command-owned templates.
+The instruction library SHALL contain four independently loadable Markdown report-template files next to their owning command folders under `sai/commands/`, with these mappings: `sai/commands/review/review-report.template.md`, `sai/commands/security/security-report.template.md`, `sai/commands/performance/performance-report.template.md`, and `sai/commands/accessibility/accessibility-report.template.md`. No PR body template exists: `/sai-pr` is retired and the `to-pr` skill formats its description from the format stated in its own `SKILL.md` § 2. The former `sai/instructions/_templates/` destinations SHALL be absent for these command-owned templates.
 
 #### Scenario: all command templates are independently available
 

@@ -356,6 +356,13 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0331 — `/to-backlog` reaches its branch files through `Fetch?` overlays](./0331-to-backlog-reaches-its-branch-files-through-fetch-overlays.md) — Refs 0223, Refs 0227b
 - [0332 — Backlog provider files hold only what the model acts on](./0332-backlog-provider-files-hold-only-what-the-model-acts-on.md) — Refs 0273, Refs 0288
 
+### `/to-pr`
+
+- [0333 — `to-pr.js` reads the provider registry of its own installation](./0333-to-pr-tool-reads-its-own-provider-registry.md) — Refs 0328
+- [0334 — `to-pr.js publish` owns its receipt and `resolve` reports pending files](./0334-to-pr-publish-owns-its-receipt-and-resolve-reports-pending-files.md) — Refs 0217
+- [0335 — The `to-pr` unattended mode is an overlay only its callers load](./0335-to-pr-unattended-mode-is-an-overlay-only-callers-load.md) — Refs 0222, Refs 0284, Refs 0291
+- [0336 — The `/to-pr` description format joins the skill; the ratings overflow is a conditional file](./0336-to-pr-description-format-joins-the-skill.md) — Refs 0331
+
 ### `sai-state`
 
 - [0178 — Uniform envelope, code registry, pinned, idempotent](./0178-uniform-envelope-code-registry-pinned-idempotent.md)

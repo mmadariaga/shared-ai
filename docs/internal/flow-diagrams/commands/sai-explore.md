@@ -366,7 +366,7 @@ How the batches drive the skills and tools:
   `backlog-origin-transport.md` writes the issue URLs into the stored documents.
 - **Direct Build batch PR/MR question:** `to-pr.js target` names the branch and remote;
   the set's answer (or its withhold) lives in `explore-slice@1` and the route later
-  hands it to [to-pr](../skills/to-pr.md) § 5 (section 7).
+  hands it to [to-pr](../skills/to-pr.md) with its `unattended.md` overlay (section 7).
 
 > **Links:** [to-backlog](../skills/to-backlog.md) ·
 > [to-pr](../skills/to-pr.md) · [sai-expert-worker](../workers/sai-expert-worker.md) ·
@@ -443,7 +443,7 @@ flowchart TD
 Beside the card, `direct-build-explore.md` assigns the linked issue at Step 1
 (`backlog-implementation-start.md`, [to-backlog](../skills/to-backlog.md) tool) and
 its § Close publishes when the set's answer is `yes`
-(`sai/commands/build/publication.md` → [to-pr](../skills/to-pr.md) § 5).
+(`sai/commands/build/publication.md` → [to-pr](../skills/to-pr.md) `unattended.md`).
 
 > **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
 > [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·

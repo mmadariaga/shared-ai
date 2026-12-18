@@ -73,6 +73,8 @@ function receipt(t) {
   const directory = temporaryDirectory(t, 'to-pr-test-');
   return path.join(directory, 'receipt.json');
 }
+// publish creates its own receipt; the tests hand it the directory of a known receipt path instead.
+const withReceipt = (io, file) => ({ ...io, makeTempDir: () => path.dirname(file) });
 
 test('a Plan or Build target restricts existing publication operations to one push URL and base', async t => {
   const { request, io, state } = fixture('github');
@@ -101,7 +103,7 @@ test('a Plan or Build target restricts existing publication operations to one pu
     pushUrls = urls;
     defaultBranch = branch;
     await assert.rejects(() => tool.push(input, io), { refusal: 'target-changed' });
-    await assert.rejects(() => tool.publish({ ...input, receipt: receipt(t) }, io), { refusal: 'target-changed' });
+    await assert.rejects(() => tool.publish({ ...input, harness: 'claude' }, withReceipt(io, receipt(t))), { refusal: 'target-changed' });
     assert.deepEqual(state.mutations, []);
   }
   defaultBranch = 'main';
@@ -117,9 +119,9 @@ for (const provider of ['github', 'gitlab']) {
       const input = { ...request, publish_pr_as_draft: true };
       const ready = await tool.query(input, io);
       assert.equal(ready.proposal.publish_pr_as_draft, true);
-      await assert.rejects(async () => await tool.publish({ ...input, approved: true, confirmation: (await tool.query({ ...request, publish_pr_as_draft: false }, io)).confirmation, receipt: receipt(t) }, io), /approval/);
+      await assert.rejects(async () => await tool.publish({ ...input, approved: true, confirmation: (await tool.query({ ...request, publish_pr_as_draft: false }, io)).confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
       assert.equal(state.mutations.length, 0);
-      const result = await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+      const result = await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
       assert.equal(result.status, 'complete');
       assert.deepEqual(result.publish_pr_as_draft, { value: true, status: 'complete' });
       assert.equal(Object.hasOwn(result, 'draft'), false);
@@ -137,7 +139,7 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = fixture(provider);
     const ready = await tool.query(request, io);
     assert.equal(ready.proposal.publish_pr_as_draft, true);
-    const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.deepEqual(result.publish_pr_as_draft, { value: true, status: 'complete' });
     assert.equal(result.request.isDraft, true);
@@ -148,7 +150,7 @@ for (const provider of ['github', 'gitlab']) {
     const created = fixture(provider);
     const queried = await tool.query({ ...created.request, publish_pr_as_draft: false }, created.io);
     assert.equal(queried.proposal.publish_pr_as_draft, false);
-    const first = await tool.publish({ ...created.request, publish_pr_as_draft: false, approved: true, confirmation: queried.confirmation, receipt: receipt(t) }, created.io);
+    const first = await tool.publish({ ...created.request, publish_pr_as_draft: false, approved: true, confirmation: queried.confirmation, harness: 'claude' }, withReceipt(created.io, receipt(t)));
     assert.equal(first.status, 'complete');
     assert.deepEqual(first.publish_pr_as_draft, { value: false, status: 'complete' });
     assert.equal(first.request.isDraft, false);
@@ -158,7 +160,7 @@ for (const provider of ['github', 'gitlab']) {
     state.rows[0].draft = true;
     if (provider === 'gitlab') state.rows[0].title = 'Draft: feat: old content';
     const ready = await tool.query({ ...request, publish_pr_as_draft: false }, io);
-    const result = await tool.publish({ ...request, publish_pr_as_draft: false, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...request, publish_pr_as_draft: false, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.equal(result.request.isDraft, false);
     assert.equal(state.mutations.some(row => row.endpoint === 'graphql' && /markPullRequestReadyForReview/.test(row.body.query)), provider === 'github');
@@ -174,7 +176,7 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = fixture(provider);
     const input = { ...request, publish_pr_as_draft: true }, ready = await tool.query(input, io), file = receipt(t);
     state.dropDraft = true;
-    assert.equal((await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'uncertain');
+    assert.equal((await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'uncertain');
     const count = state.mutations.length;
     const pending = await tool.recover({ receipt: file }, io);
     assert.equal(pending.status, 'uncertain');
@@ -188,7 +190,7 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = fixture(provider);
     const input = { ...request, publish_pr_as_draft: true }, ready = await tool.query(input, io), file = receipt(t);
     state.loseResponse = true;
-    assert.equal((await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'uncertain');
+    assert.equal((await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'uncertain');
     const count = state.mutations.length;
     assert.equal((await tool.recover({ receipt: file }, io)).status, 'complete');
     assert.equal(state.mutations.length, count);
@@ -197,9 +199,9 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = fixture(provider, true);
     state.rows[0].draft = true;
     const input = { ...request, publish_pr_as_draft: true }, ready = await tool.query(input, io);
-    await assert.rejects(async () => await tool.publish({ ...input, approved: false, confirmation: ready.confirmation, receipt: receipt(t) }, io), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...input, approved: false, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
     assert.equal(state.mutations.length, 0);
-    assert.equal((await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...input, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.equal(state.mutations.some(row => row.endpoint === 'graphql'), false);
     state.rows.push({ ...state.rows[0], number: 8, iid: 8 });
     await assert.rejects(async () => await tool.query(input, io), /Multiple matching/);
@@ -208,7 +210,7 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = fixture(provider, true);
     state.rows[0].draft = true;
     const ready = await tool.query(request, io);
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.equal(state.rows[0].draft, true);
     assert.equal(state.mutations.some(row => row.endpoint === 'graphql'), false);
   });
@@ -272,10 +274,10 @@ for (const provider of ['github', 'gitlab']) {
     for (const evidence of [{ length: 3081, limit: 2800 }, { length: 3080, limit: 2801 }]) {
       const changed = { ...chosen, description_overflow: evidence };
       assert.notEqual((await tool.query(changed, io)).confirmation, ready.confirmation);
-      await assert.rejects(async () => await tool.publish({ ...changed, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /approval/);
+      await assert.rejects(async () => await tool.publish({ ...changed, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
     }
     assert.equal(state.mutations.length, 0);
-    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.equal(state.comments[0].body, `<!-- sai-to-pr:inherent-risk -->\n${block}`);
   });
   test(`${provider} risk comment creation, idempotent update and full allocation approval`, async t => {
@@ -283,9 +285,9 @@ for (const provider of ['github', 'gitlab']) {
     const ready = await tool.query(request, io), file = receipt(t);
     assert.equal(ready.proposal.inherent_risk.placement, 'comment');
     assert.equal(ready.proposal.inherent_risk.body, `<!-- sai-to-pr:inherent-risk -->\n${riskBlock}`);
-    await assert.rejects(async () => await tool.publish({ ...request, risk_block: riskBlock.replace('ratings', 'changed'), approved: true, confirmation: ready.confirmation, receipt: file }, io), /approval/);
-    await assert.rejects(async () => await tool.publish({ ...request, risk_placement: 'description', description: `${request.description}\n${riskBlock}`, approved: true, confirmation: ready.confirmation, receipt: file }, io), /approval/);
-    const published = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io);
+    await assert.rejects(async () => await tool.publish({ ...request, risk_block: riskBlock.replace('ratings', 'changed'), approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file)), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, risk_placement: 'description', description: `${request.description}\n${riskBlock}`, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file)), /approval/);
+    const published = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file));
     assert.equal(published.status, 'complete');
     assert.equal(published.pr.status, 'complete'); assert.equal(published.comment.status, 'complete');
     assert.equal(state.comments.length, 1);
@@ -296,11 +298,11 @@ for (const provider of ['github', 'gitlab']) {
     state.comments.push({ id: 12, body: 'Unrelated comment', actor: 'someone-else' });
     const updated = { ...request, risk_block: riskBlock.replace('ratings', 'new ratings') };
     const next = await tool.query(updated, io);
-    assert.equal((await tool.publish({ ...updated, approved: true, confirmation: next.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...updated, approved: true, confirmation: next.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.equal(state.comments.length, 2); assert.equal(state.comments[1].body, 'Unrelated comment');
     assert.match(state.comments[0].body, /new ratings/);
     const restored = { ...request, description: `${request.description}\n${riskBlock}`, risk_placement: 'description' };
-    assert.equal((await tool.publish({ ...restored, approved: true, confirmation: (await tool.query(restored, io)).confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...restored, approved: true, confirmation: (await tool.query(restored, io)).confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.doesNotMatch(state.comments[0].body, /sai-inherent-risk:start/);
     assert.match(state.rows[0].body ?? state.rows[0].description, /sai-inherent-risk:start/);
   });
@@ -308,7 +310,7 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = commentFixture(provider);
     state.commentRejected = true;
     const file = receipt(t), ready = await tool.query(request, io);
-    const partial = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io);
+    const partial = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file));
     assert.equal(partial.status, 'partial_failure'); assert.equal(partial.pr.status, 'complete');
     const count = state.mutations.length;
     const recovered = await tool.recover({ receipt: file }, io);
@@ -323,7 +325,7 @@ for (const provider of ['github', 'gitlab']) {
     const { io, request, state } = commentFixture(provider);
     state.commentLost = true;
     const file = receipt(t), ready = await tool.query(request, io);
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'complete');
     assert.equal(state.comments.length, 1);
     state.commentReadFails = true;
     const count = state.mutations.length, uncertain = await tool.recover({ receipt: file }, io);
@@ -397,7 +399,7 @@ for (const provider of ['github', 'gitlab']) {
     await assert.rejects(async () => await tool.query({ ...described, risk_block: `${riskBlock.replace('Complete ratings', 'Other ratings')}\n` }, io), /Keep exactly one complete risk block/);
     // E2/E5: publish accepts the same unnormalized request and writes the normalized managed comment.
     const ready = await tool.query({ ...request, risk_block: `${riskBlock}\n` }, io);
-    const published = await tool.publish({ ...request, risk_block: `${riskBlock}\r\n`, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+    const published = await tool.publish({ ...request, risk_block: `${riskBlock}\r\n`, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(published.status, 'complete');
     assert.equal(published.comment.status, 'complete');
     assert.equal(state.comments[0].body, `<!-- sai-to-pr:inherent-risk -->\n${riskBlock}`);
@@ -408,7 +410,7 @@ for (const provider of ['github', 'gitlab']) {
     state.comments = [{ id: 11, body: '<!-- sai-to-pr:inherent-risk -->\nold block', actor: 'octo' }];
     const before = await tool.query(request, io);
     state.comments[0].body += '\nconcurrent edit';
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: before.confirmation, receipt: receipt(t) }, io), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: before.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
     assert.equal(state.mutations.length, 0);
     state.comments = [];
     const run = io.run;
@@ -420,7 +422,7 @@ for (const provider of ['github', 'gitlab']) {
       return run(command, args, input);
     };
     const file = receipt(t);
-    const result = await tool.publish({ ...request, approved: true, confirmation: (await tool.query(request, io)).confirmation, receipt: file }, io);
+    const result = await tool.publish({ ...request, approved: true, confirmation: (await tool.query(request, io)).confirmation, harness: 'claude' }, withReceipt(io, file));
     assert.equal(result.pr.status, 'complete'); assert.equal(result.comment.status, 'uncertain');
     assert.equal(result.continuation, undefined);
     const count = state.mutations.length;
@@ -439,22 +441,22 @@ for (const provider of ['github', 'gitlab']) {
       const allowed = { ...request, allow_attribution: true };
       const ready = await tool.query(allowed, io);
       const file = receipt(t);
-      await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io), /AI_ATTRIBUTION/);
+      await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file)), /AI_ATTRIBUTION/);
       assert.equal(fs.existsSync(file), false);
       assert.equal(state.mutations.length, 0);
       await assert.rejects(async () => await tool.query({ ...allowed, title: 'invalid title' }, io), /title/);
-      await assert.rejects(async () => await tool.publish({ ...allowed, confirmation: ready.confirmation, receipt: file }, io), /approval/);
+      await assert.rejects(async () => await tool.publish({ ...allowed, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file)), /approval/);
       state.remoteHead = null;
-      await assert.rejects(async () => await tool.publish({ ...allowed, approved: true, confirmation: ready.confirmation, receipt: file }, io), /push approval/);
+      await assert.rejects(async () => await tool.publish({ ...allowed, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file)), /push approval/);
       assert.equal(state.mutations.length, 0);
       state.remoteHead = state.head;
-      assert.equal((await tool.publish({ ...allowed, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'complete');
+      assert.equal((await tool.publish({ ...allowed, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'complete');
     });
     test(`${provider} ${existing ? 'update' : 'create'} allows a human coauthor without an exception`, async t => {
       const { request, io } = fixture(provider, existing);
       request.description += '\n\nCo-Authored-By: Alice Smith <alice@example.com>';
       const ready = await tool.query(request, io);
-      assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+      assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     });
   }
 }
@@ -467,7 +469,7 @@ for (const provider of ['github', 'gitlab']) {
     const { request, io, state } = fixture(provider, existing);
     const ready = await tool.query(request, io);
     assert.equal(Boolean(ready.proposal.existing), existing);
-    const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     // GitHub sets the assignee on the created pull request with a second call on its issue.
     assert.equal(state.mutations.length, provider === 'github' && !existing ? 2 : 1);
@@ -481,7 +483,7 @@ for (const provider of ['github', 'gitlab']) {
     await assert.rejects(async () => await tool.publish({ ...request, confirmation: ready.confirmation }, io), /approval/);
     await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, description: 'Changed' }, io), /approval/);
     state.remoteHead = null;
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /push approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /push approval/);
     await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: ready.confirmation }, io), /push approval/);
     assert.equal(state.mutations.length, 0);
     const pushReady = await tool.pushQuery(request, io);
@@ -489,17 +491,17 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal((await tool.push({ ...request, approved: true, confirmation: pushReady.confirmation }, io)).status, 'complete');
     assert.equal(state.mutations[0].command, 'git');
     assert.ok(!state.mutations[0].args.some(arg => /force/.test(arg)));
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
   });
   test(`${provider} uncertain creation uses read-only recovery and never creates duplicates`, async t => {
     const { request, io, state } = fixture(provider);
     const ready = await tool.query(request, io), file = receipt(t);
     state.loseResponse = true;
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'uncertain');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'uncertain');
     assert.equal((await tool.recover({ receipt: file }, io)).status, 'complete');
     assert.equal(state.mutations.length, 1);
     assert.equal((await tool.query(request, io)).status, 'no_changes');
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
     assert.equal(state.mutations.length, 1);
   });
   test(`${provider} stale baseline, moved HEAD, duplicate matches and tool errors block`, async () => {
@@ -610,7 +612,7 @@ test('I1 / I10: registry metadata selects hosts, adapter and instructions withou
   await assert.rejects(async () => await tool.publish({ ...request, confirmation: ready.confirmation }, io), /approval/);
   assert.equal(state.mutations.length, 0);
   const file = receipt(t);
-  assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'complete');
+  assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'complete');
   assert.equal((await tool.recover({ receipt: file }, io)).status, 'complete');
   assert.equal(state.mutations.length, 2, 'Recovery must not publish');
   assert.equal((await tool.query(request, io)).status, 'no_changes');
@@ -666,13 +668,20 @@ test('I1 / I10: CLI operations honor the supplied registry rather than a fixed a
   assert.deepEqual(JSON.parse(result.stdout), { status: 'blocked', message: 'Unsupported provider' });
 });
 
-test('temporary preparation returns a private receipt path under the SAI temp root and rejects an unknown harness', async t => {
-  await assert.rejects(async () => await tool.prepare({ harness: 'unknown' }), /Expected harness/);
-  const result = await tool.prepare({ harness: 'claude' });
+test('publish creates a new private receipt under the SAI temp root, needs a harness, and rejects a receipt field', async t => {
+  const { request, io, state } = fixture('github');
+  const ready = await tool.query(request, io);
+  const approved = { ...request, approved: true, confirmation: ready.confirmation };
+  await assert.rejects(async () => await tool.publish({ ...approved, receipt: receipt(t) }, io), /send harness .* instead of receipt/);
+  await assert.rejects(async () => await tool.publish({ ...approved, harness: 'unknown' }, io), /publish requires harness/);
+  assert.equal(state.mutations.length, 0);
+  const result = await tool.publish({ ...approved, harness: 'claude' }, io);
   const directory = path.dirname(result.receipt);
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  assert.equal(result.status, 'ready');
+  assert.equal(result.status, 'complete');
   assert.ok(path.isAbsolute(result.receipt));
+  assert.equal(path.basename(result.receipt), 'receipt.json');
+  if (process.platform !== 'win32') assert.equal(fs.statSync(result.receipt).mode & 0o777, 0o600);
   assert.equal(path.dirname(directory), fs.realpathSync.native(resolveTempRoot('claude')));
   assert.match(path.basename(directory), /^to-pr-/);
   if (process.platform !== 'win32') assert.equal(fs.statSync(directory).mode & 0o777, 0o700);
@@ -680,7 +689,10 @@ test('temporary preparation returns a private receipt path under the SAI temp ro
 
 test('missing required OpenCode temporary root gives a concrete blocker without repairing or replacing it', async () => {
   const reads = [];
-  await assert.rejects(async () => await tool.prepare({ harness: 'opencode' }, {
+  const { request, io, state } = fixture('github');
+  const ready = await tool.query(request, io);
+  const { makeTempDir } = require('../sai/tools/temp-root');
+  await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'opencode' }, { ...io, makeTempDir: (harness, prefix) => makeTempDir(harness, prefix, {
     platform: 'linux',
     uid: 1000,
     io: {
@@ -690,8 +702,9 @@ test('missing required OpenCode temporary root gives a concrete blocker without 
       mkdtempSync() { assert.fail('Must not create a replacement temporary directory'); },
       chmodSync() { assert.fail('Must not repair the shared root'); },
     },
-  }), /Required harness temporary root \/tmp\/opencode is missing/);
+  }) }), /Required harness temporary root \/tmp\/opencode is missing/);
   assert.deepEqual(reads, ['/tmp/opencode']);
+  assert.equal(state.mutations.length, 0);
 });
 
 for (const provider of ['github', 'gitlab']) test(`${provider} rejects repository, symlink and unsafe receipts before publication or recovery`, async t => {
@@ -705,7 +718,8 @@ for (const provider of ['github', 'gitlab']) test(`${provider} rejects repositor
   const rejects = (name, error, prepare) => t.test(name, async st => {
     const file = prepare(st);
     if (!file) return;
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io), error);
+    // publish never takes a receipt path: it creates its own, so only recovery reads a supplied one.
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io), /instead of receipt/);
     const calls = state.calls.length;
     await assert.rejects(async () => await tool.recover({ receipt: file }, io), error);
     assert.equal(state.calls.length, calls, 'Recovery must validate the file before trusting content or contacting the provider');
@@ -740,7 +754,7 @@ for (const provider of ['github', 'gitlab']) test(`${provider} rejects repositor
   assert.equal(fs.readFileSync(valid, 'utf8'), '{}');
 });
 
-test('blocked CLI recovery retains the supplied prepared receipt path', t => {
+test('blocked CLI recovery retains the supplied receipt path', t => {
   const result = { receipt: receipt(t) };
   const run = spawnSync(process.execPath, ['sai/tools/to-pr.js', 'recover', 'skills/universal/to-pr/providers/registry.json'], {
     encoding: 'utf8', input: JSON.stringify({ receipt: result.receipt }),
@@ -759,7 +773,9 @@ test('I2 / I10: skill presents full content before one combined approval, covers
   assert.match(text, /returned `instructions` reference/);
   assert.doesNotMatch(text, /providers\/(?:github|gitlab|azuredevops)\.md/);
   assert.doesNotMatch(text, /disable-model-invocation: true/);
-  assert.match(text, /user requests PR\/MR publication, or when a SAI coordinator holds a recorded yes answer to its publication question/);
+  assert.match(text, /^description: Use when the user requests PR\/MR publication\. Creates or updates a GitHub, GitLab, or Azure Repos request from committed changes after confirmation\.$/m);
+  // The unattended overlay is a conditional load of the preamble, reached only by a coordinator's recorded answer.
+  assert.match(text, /recorded publication answer:\nFetch\? `@skills\/to-pr\/unattended\.md`/);
   assert.ok(text.replace(/\s+/g, ' ').includes('Push this commit to this remote branch without force and publish the title and description above?'));
   assert.match(text, /"Approve PR message and push branch", "Edit", "Cancel"/);
   assert.match(text, /"Approve PR message", "Edit", "Cancel"/);
@@ -783,10 +799,10 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal(pushReady.status, 'ready');
     assert.notEqual(ready.confirmation, pushReady.confirmation);
     await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: ready.confirmation }, io), /push approval/);
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: pushReady.confirmation, receipt: receipt(t) }, io), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: pushReady.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
     assert.equal(state.mutations.length, 0);
     assert.equal((await tool.push({ ...request, approved: true, confirmation: pushReady.confirmation }, io)).status, 'complete');
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.equal(state.mutations[0].command, 'git');
     assert.ok(!state.mutations[0].args.some(arg => /force/.test(arg)));
     assert.equal(state.mutations.length, provider === 'github' ? 3 : 2);
@@ -795,7 +811,7 @@ for (const provider of ['github', 'gitlab']) {
     const { request, io, state } = fixture(provider);
     const ready = await tool.query(request, io);
     assert.equal((await tool.pushQuery(request, io)).status, 'no_changes');
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.ok(state.mutations.every(mutation => mutation.command !== 'git'));
   });
   test(`${provider} failed push skips publication and leaves the remote history untouched`, async t => {
@@ -807,7 +823,7 @@ for (const provider of ['github', 'gitlab']) {
       return run(command, args, input);
     };
     await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: pushReady.confirmation }, io), /Push rejected/);
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /push approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /push approval/);
     assert.equal(state.mutations.length, 0);
     assert.equal(state.remoteHead, null);
   });
@@ -820,7 +836,7 @@ for (const provider of ['github', 'gitlab']) {
       return run(command, args, input);
     };
     await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: pushReady.confirmation }, io), /could not be verified/);
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /push approval/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /push approval/);
     assert.equal(state.mutations.length, 1);
   });
   test(`${provider} E7 I4: a push that reaches the process limit is read back and reported as uncertain, never blocked or repeated`, async () => {
@@ -852,7 +868,7 @@ for (const provider of ['github', 'gitlab']) {
     const ready = await tool.query(request, io), pushReady = await tool.pushQuery(request, io), file = receipt(t);
     assert.equal((await tool.push({ ...request, approved: true, confirmation: pushReady.confirmation }, io)).status, 'complete');
     state.loseResponse = true;
-    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'uncertain');
+    assert.equal((await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'uncertain');
     assert.equal(state.remoteHead, state.head);
     assert.equal((await tool.pushQuery(request, io)).status, 'no_changes');
     const mutations = state.mutations.length;
@@ -892,10 +908,11 @@ test('E9 / I1 / I2 / I10: both harnesses install to-pr and delete retired sai-pr
     fs.writeFileSync(path.join(directory, 'pr.md'), 'User document');
     if (harness === 'claude') flow.installClaude(directory); else flow.installOpencode(directory);
     assert.equal(fs.existsSync(file), false);
-    for (const relative of ['skills/to-pr/SKILL.md', 'skills/to-pr/providers/registry.json', 'skills/to-pr/providers/github.md', 'skills/to-pr/providers/gitlab.md', 'skills/to-pr/description-format.md', 'sai/tools/to-pr.js', 'sai/tools/to-pr-comments.js', 'sai/tools/to-pr-github.js', 'sai/tools/to-pr-gitlab.js', 'sai/tools/to-pr-azuredevops.js']) assert.ok(fs.existsSync(path.join(directory, relative)), relative);
+    for (const relative of ['skills/to-pr/SKILL.md', 'skills/to-pr/providers/registry.json', 'skills/to-pr/providers/github.md', 'skills/to-pr/providers/gitlab.md', 'skills/to-pr/risk-overflow.md', 'skills/to-pr/unattended.md', 'sai/tools/to-pr.js', 'sai/tools/to-pr-comments.js', 'sai/tools/to-pr-github.js', 'sai/tools/to-pr-gitlab.js', 'sai/tools/to-pr-azuredevops.js']) assert.ok(fs.existsSync(path.join(directory, relative)), relative);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, 'skills/to-pr/providers/registry.json'), 'utf8')), registry);
     assert.equal(fs.readFileSync(path.join(directory, 'sai/tools/to-pr.js'), 'utf8'), fs.readFileSync('sai/tools/to-pr.js', 'utf8'));
     assert.match(fs.readFileSync(path.join(directory, 'skills/to-pr/SKILL.md'), 'utf8'), /returned `instructions` reference/);
+    assert.equal(fs.existsSync(path.join(directory, 'skills/to-pr/description-format.md')), false);
     assert.equal(fs.readFileSync(path.join(directory, 'pr.md'), 'utf8'), 'User document');
     fs.writeFileSync(file, 'User override');
     flow.cleanupRetiredProjections(harness, { base: directory });
@@ -1032,7 +1049,7 @@ test('I3: the archive closing-line rule names the GitLab work-item form', () => 
 test('I3: publication writes the block into the created request exactly as approved', async t => {
   const { request, io, state } = closingFixture('github', { log: 'Closes #5\n' });
   const ready = await tool.query(request, io);
-  const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+  const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
   assert.equal(result.status, 'complete');
   assert.equal(state.mutations[0].body.body, `## Summary\nCommitted feature\n\n${block('Closes #5')}`);
 });
@@ -1121,9 +1138,9 @@ test('E4: a same-host explicit closing_line still closes', async t => {
 test('E5 / I4: the closing fields enter the query proposal and its approval digest', async t => {
   const { request, io, state } = originFixture(t, 'github', { active: META(githubIssue(7)) });
   const ready = await tool.query({ ...request, closing_change: 'demo' }, io);
-  await assert.rejects(async () => await tool.publish({ ...request, closing_change: 'demo', closing_line: 'Closes team/repo#99', approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /approval/);
+  await assert.rejects(async () => await tool.publish({ ...request, closing_change: 'demo', closing_line: 'Closes team/repo#99', approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
   assert.equal(state.mutations.length, 0);
-  const result = await tool.publish({ ...request, closing_change: 'demo', approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+  const result = await tool.publish({ ...request, closing_change: 'demo', approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
   assert.equal(result.status, 'complete');
   assert.equal(state.mutations[0].body.body, `## Summary\nCommitted feature\n\n${block('Closes #7')}`);
 });
@@ -1146,7 +1163,7 @@ for (const provider of ['github', 'gitlab']) {
     assert.match(ready.warnings.join('\n'), /dropped: invented/);
     assert.notEqual((await tool.query({ ...request, labels: ['bug'] }, io)).confirmation, ready.confirmation, 'I2: labels enter the digest');
     const chosen = { ...request, labels: ['bug', 'performance', 'label-3'] };
-    const result = await tool.publish({ ...chosen, approved: true, confirmation: (await tool.query(chosen, io)).confirmation, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...chosen, approved: true, confirmation: (await tool.query(chosen, io)).confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.equal(result.warnings, undefined);
     assert.deepEqual([...result.request.labels].sort(), ['bug', 'label-3', 'performance']);
@@ -1165,7 +1182,7 @@ for (const provider of ['github', 'gitlab']) {
     const chosen = { ...request, labels: ['bug'] };
     const ready = await tool.query(chosen, io);
     assert.deepEqual(ready.proposal.labels, []);
-    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.ok(!state.mutations.some(item => item.body.labels));
   });
   test(`${provider} labelling: unreadable user or labels warn and never stop publication`, async t => {
@@ -1180,7 +1197,7 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal(ready.warnings.length, 3, 'E3: user, labels and the dropped request are named');
     assert.equal(ready.proposal.assignee, undefined);
     assert.deepEqual(ready.proposal.labels, []);
-    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.equal(state.mutations.length, 1);
   });
   test(`${provider} labelling: an update reads and sends no assignee or labels`, async t => {
@@ -1191,7 +1208,7 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal(ready.proposal.assignee, undefined);
     assert.equal(ready.proposal.labels, undefined);
     assert.equal(ready.proposal.existing.labels, undefined);
-    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io)).status, 'complete');
+    assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)))).status, 'complete');
     assert.deepEqual(Object.keys(state.mutations[0].body).sort(), provider === 'github' ? ['body', 'title'] : ['description', 'title']);
   });
   test(`${provider} labelling: an assignee or label the provider silently drops is reported as a difference`, async t => {
@@ -1205,7 +1222,7 @@ for (const provider of ['github', 'gitlab']) {
     };
     const chosen = { ...request, labels: ['bug'] };
     const ready = await tool.query(chosen, io);
-    const result = await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete', 'E10: the request counts as published');
     assert.equal(result.warnings.length, 2);
     assert.match(result.warnings.join('\n'), /missing the approved assignee: octo/);
@@ -1217,7 +1234,7 @@ test('labelling: a failed second GitHub call keeps the created request and warns
   state.labelCallFails = true;
   const chosen = { ...request, labels: ['bug'] };
   const ready = await tool.query(chosen, io);
-  const result = await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io);
+  const result = await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
   assert.equal(result.status, 'complete', 'E1: never uncertain');
   assert.equal(result.warnings.length, 1);
   assert.match(result.warnings[0], /https:\/\/github\.com\/team\/repo\/pull\/7 was created.*assignee and labels could not be applied: Labelling refused/);
@@ -1228,7 +1245,7 @@ test('labelling: recovery of an uncertain creation reports the actual assignee a
   const chosen = { ...request, labels: ['bug'] };
   const ready = await tool.query(chosen, io), file = receipt(t);
   state.loseResponse = true;
-  assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'uncertain');
+  assert.equal((await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'uncertain');
   const recovered = await tool.recover({ receipt: file }, io);
   assert.equal(recovered.status, 'complete');
   assert.deepEqual(recovered.request.labels, ['bug']);
@@ -1249,11 +1266,11 @@ for (const provider of ['github', 'gitlab']) {
     };
     const approved = { ...chosen, assignee: ready.proposal.assignee, approved: true, confirmation: ready.confirmation };
     // Without the approved values echoed back, or with different ones, the digest still rejects.
-    await assert.rejects(async () => await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, receipt: receipt(t) }, io), /approval/);
-    await assert.rejects(async () => await tool.publish({ ...approved, labels: ['bug', 'wontfix'], receipt: receipt(t) }, io), /approval/);
-    await assert.rejects(async () => await tool.publish({ ...approved, assignee: { ...ready.proposal.assignee, login: 'someone-else' }, receipt: receipt(t) }, io), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...chosen, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...approved, labels: ['bug', 'wontfix'], harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
+    await assert.rejects(async () => await tool.publish({ ...approved, assignee: { ...ready.proposal.assignee, login: 'someone-else' }, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
     assert.equal(state.mutations.length, 0);
-    const result = await tool.publish({ ...approved, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...approved, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete', 'the request counts as published');
     assert.match(result.warnings.join('\n'), /could not be re-read at publication/);
     assert.deepEqual([...result.request.labels].sort(), ['bug', 'performance']);
@@ -1377,7 +1394,7 @@ for (const provider of ['github', 'gitlab']) {
     const { request, io, state } = fixture(provider);
     state.remoteHead = null;
     const input = { ...request, publish_pr_as_draft: true, unattended: true };
-    await assert.rejects(async () => await tool.publish({ ...input, receipt: receipt(t) }, io), refusal('not-published'));
+    await assert.rejects(async () => await tool.publish({ ...input, harness: 'claude' }, withReceipt(io, receipt(t))), refusal('not-published'));
     assert.equal(state.mutations.length, 0);
     await assert.rejects(async () => await tool.push({ ...request, publish_pr_as_draft: true }, io), /push approval/);
     assert.equal((await tool.push(input, io)).status, 'complete');
@@ -1385,8 +1402,8 @@ for (const provider of ['github', 'gitlab']) {
     assert.deepEqual(state.mutations[0].args, ['push', 'origin', `${state.head}:refs/heads/feature`]);
     assert.ok(!state.mutations[0].args.some(arg => /force|^\+|--/.test(arg)));
     assert.equal((await tool.push(input, io)).status, 'no_changes');
-    await assert.rejects(async () => await tool.publish({ ...request, publish_pr_as_draft: true, receipt: receipt(t) }, io), /approval/);
-    const result = await tool.publish({ ...input, approved: false, confirmation: 'stale', receipt: receipt(t) }, io);
+    await assert.rejects(async () => await tool.publish({ ...request, publish_pr_as_draft: true, harness: 'claude' }, withReceipt(io, receipt(t))), /approval/);
+    const result = await tool.publish({ ...input, approved: false, confirmation: 'stale', harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.equal(result.request.isDraft, true);
     assert.equal(state.rows.length, 1);
@@ -1394,7 +1411,8 @@ for (const provider of ['github', 'gitlab']) {
   test(`${provider} unattended publication refuses a force push, a detached HEAD and the default branch before any write`, async t => {
     const { request, io, state } = fixture(provider);
     state.remoteHead = null;
-    const input = { ...request, publish_pr_as_draft: true, unattended: true, receipt: receipt(t) };
+    const input = { ...request, publish_pr_as_draft: true, unattended: true, harness: 'claude' };
+    io.makeTempDir = () => assert.fail('A refusal creates no receipt');
     for (const operation of [tool.push, tool.publish]) {
       await assert.rejects(async () => await operation({ ...input, force: true }, io), refusal('force-push'));
     }
@@ -1404,13 +1422,13 @@ for (const provider of ['github', 'gitlab']) {
     io.run = (command, args, body) => command === 'git' && args[0] === 'symbolic-ref' ? 'main\n' : run(command, args, body);
     for (const operation of [tool.push, tool.publish]) await assert.rejects(async () => await operation({ ...input, base: 'develop' }, io), refusal('default-branch'));
     assert.equal(state.mutations.length, 0);
-    assert.equal(fs.existsSync(input.receipt), false);
   });
   for (const closedState of ['merged', 'closed']) {
     test(`${provider} unattended publication never reopens a ${closedState} request and names it`, async t => {
       const { request, io, state } = closedFixture(provider, false, [{ number: 3, state: closedState }]);
       state.remoteHead = null;
-      const input = { ...request, publish_pr_as_draft: true, unattended: true, receipt: receipt(t) };
+      const input = { ...request, publish_pr_as_draft: true, unattended: true, harness: 'claude' };
+      io.makeTempDir = () => assert.fail('A refusal creates no receipt');
       for (const operation of [tool.push, tool.publish]) {
         await assert.rejects(async () => await operation(input, io), error => error.refusal === `request-${closedState}` && error.request.number === 3 && error.request.state === closedState && /\/3 of branch feature/.test(error.message));
       }
@@ -1420,14 +1438,14 @@ for (const provider of ['github', 'gitlab']) {
   }
   test(`${provider} unattended publication updates an open request even when an earlier one was merged, and keeps its ready state`, async t => {
     const { request, io, state } = closedFixture(provider, true, [{ number: 3, state: 'merged' }]);
-    const result = await tool.publish({ ...request, publish_pr_as_draft: true, unattended: true, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...request, publish_pr_as_draft: true, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.equal(result.request.number, 7);
     assert.equal(result.request.isDraft, false);
     assert.equal(state.mutations.some(row => row.endpoint === 'graphql'), false);
     assert.equal(state.closedQueries.length, 0, 'an open request ends the search before the closed ones are read');
     state.rows[0].draft = true;
-    const again = await tool.publish({ ...request, title: 'feat: add feature again', publish_pr_as_draft: true, unattended: true, receipt: receipt(t) }, io);
+    const again = await tool.publish({ ...request, title: 'feat: add feature again', publish_pr_as_draft: true, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(again.status, 'complete');
     assert.equal(again.request.isDraft, true);
   });
@@ -1438,7 +1456,7 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal(queried.proposal.publish_pr_as_draft, false);
     assert.equal(Object.hasOwn(queried.proposal, 'draft'), false);
     assert.equal(Object.hasOwn(queried.proposal, 'ready'), false);
-    const first = await tool.publish({ ...input, receipt: receipt(t) }, created.io);
+    const first = await tool.publish({ ...input, harness: 'claude' }, withReceipt(created.io, receipt(t)));
     assert.equal(first.status, 'complete');
     assert.equal(first.request.isDraft, false);
     const creation = created.state.mutations.find(row => row.method === 'POST');
@@ -1447,7 +1465,7 @@ for (const provider of ['github', 'gitlab']) {
     const { request, io, state } = fixture(provider, true);
     state.rows[0].draft = true;
     if (provider === 'gitlab') state.rows[0].title = 'Draft: feat: old content';
-    const result = await tool.publish({ ...request, publish_pr_as_draft: false, unattended: true, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...request, publish_pr_as_draft: false, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.equal(result.request.isDraft, false);
     assert.equal(state.rows[0].draft, false);
@@ -1458,7 +1476,7 @@ for (const provider of ['github', 'gitlab']) {
   });
   test(`${provider} unattended publish_pr_as_draft:false on a ready request updates it without marking anything`, async t => {
     const { request, io, state } = fixture(provider, true);
-    const result = await tool.publish({ ...request, publish_pr_as_draft: false, unattended: true, receipt: receipt(t) }, io);
+    const result = await tool.publish({ ...request, publish_pr_as_draft: false, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete');
     assert.equal(result.request.isDraft, false);
     assert.equal(state.mutations.some(row => row.endpoint === 'graphql'), false);
@@ -1468,7 +1486,8 @@ for (const provider of ['github', 'gitlab']) {
     state.rows[0].draft = true;
     state.keepDraft = true;
     const file = receipt(t);
-    const input = { ...request, publish_pr_as_draft: false, unattended: true, receipt: file };
+    const input = { ...request, publish_pr_as_draft: false, unattended: true, harness: 'claude' };
+    io.makeTempDir = () => path.dirname(file);
     if (provider === 'gitlab') {
       // GitLab's draft flag follows the title; a title that keeps its prefix keeps the request a draft.
       const run = io.run;
@@ -1491,7 +1510,7 @@ for (const provider of ['github', 'gitlab']) {
     state.rows[0].draft = true;
     state.markReadyFails = true;
     const file = receipt(t);
-    const result = await tool.publish({ ...request, publish_pr_as_draft: false, unattended: true, receipt: file }, io);
+    const result = await tool.publish({ ...request, publish_pr_as_draft: false, unattended: true, harness: 'claude' }, withReceipt(io, file));
     assert.equal(result.status, 'uncertain');
     assert.match(result.message, /content was updated, but marking it ready for review failed: GraphQL refused/);
     assert.equal(state.rows[0].title, 'feat: add feature');
@@ -1505,8 +1524,8 @@ for (const provider of ['github', 'gitlab']) {
   test(`${provider} the retired draft and ready fields are rejected in an unattended publication and false is accepted in an interactive one`, async t => {
     const { request, io, state } = fixture(provider, true);
     await assert.rejects(async () => await tool.query({ ...request, ready: true, draft: true }, io), /publish_pr_as_draft/);
-    await assert.rejects(async () => await tool.publish({ ...request, ready: true, unattended: true, receipt: receipt(t) }, io), /publish_pr_as_draft/);
-    await assert.rejects(async () => await tool.publish({ ...request, draft: true, unattended: true, receipt: receipt(t) }, io), /publish_pr_as_draft/);
+    await assert.rejects(async () => await tool.publish({ ...request, ready: true, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t))), /publish_pr_as_draft/);
+    await assert.rejects(async () => await tool.publish({ ...request, draft: true, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t))), /publish_pr_as_draft/);
     await assert.rejects(async () => await tool.query({ ...request, publish_pr_as_draft: 'no' }, io), /must be a boolean/);
     const ready = await tool.query({ ...request, publish_pr_as_draft: false }, io);
     assert.equal(ready.proposal.publish_pr_as_draft, false);
@@ -1516,16 +1535,18 @@ for (const provider of ['github', 'gitlab']) {
     const { request, io, state } = fixture(provider);
     const run = io.run;
     io.run = (command, args, body) => { if (command !== 'git' && /state=(closed|merged)/.test(args[1] || '')) throw new Error('Closed list unavailable'); return run(command, args, body); };
-    await assert.rejects(async () => await tool.publish({ ...request, unattended: true, receipt: receipt(t) }, io), /Closed list unavailable/);
+    await assert.rejects(async () => await tool.publish({ ...request, unattended: true, harness: 'claude' }, withReceipt(io, receipt(t))), /Closed list unavailable/);
     assert.equal(state.mutations.length, 0);
   });
 }
 test('I1: the unattended flag applies to plan-commit, push and publish only, and a field of the input never enables it', () => {
   const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, '../sai/tools/to-pr.js'), ...args], { encoding: 'utf8' });
-  for (const operation of ['query', 'push-query', 'collect', 'recover', 'prepare']) {
-    const result = run(operation, '--unattended', path.join(__dirname, '../skills/universal/to-pr/providers/registry.json'));
-    assert.equal(result.status, 2, operation);
-    assert.match(JSON.parse(result.stdout).message, /--unattended applies only to plan-commit, push, publish/);
+  for (const operation of ['query', 'push-query', 'collect', 'recover', 'resolve']) {
+    for (const registryArgument of [[path.join(__dirname, '../skills/universal/to-pr/providers/registry.json')], []]) {
+      const result = run(operation, '--unattended', ...registryArgument);
+      assert.equal(result.status, 2, operation);
+      assert.match(JSON.parse(result.stdout).message, /--unattended applies only to plan-commit, push, publish/);
+    }
   }
   const source = fs.readFileSync(path.join(__dirname, '../sai/tools/to-pr.js'), 'utf8');
   assert.match(source, /if \(unattended\) request\.unattended = true; else delete request\.unattended;/);
@@ -1579,7 +1600,7 @@ for (const provider of ['github', 'gitlab']) {
     const pushed = await tool.push({ ...request, approved: true, confirmation: pushQuery.confirmation }, io);
     assert.equal(pushed.status, 'complete');
     assert.deepEqual(state.mutations[0].args, ['push', 'origin', `${state.head}:refs/heads/feature`]);
-    const published = await tool.publish({ ...request, approved: true, confirmation: query.confirmation, receipt: receipt(t) }, io);
+    const published = await tool.publish({ ...request, approved: true, confirmation: query.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(published.status, 'complete');
     assert.equal(state.rows.length, 1);
   });
@@ -1589,14 +1610,15 @@ for (const provider of ['github', 'gitlab']) {
     const pushQuery = await tool.pushQuery(request, io), query = await tool.query(request, io);
     fs.writeFileSync(path.join(io.cwd, '.sai', 'settings.jsonc'), '{ "publication": { "autoApprove": true } }');
     await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: pushQuery.confirmation }, io), /push approval/);
-    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: query.confirmation, receipt: receipt(t) }, io), /approval|published at the approved commit/);
+    await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: query.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), /approval|published at the approved commit/);
     assert.equal(state.mutations.length, 0);
   });
   test(`${provider} E3: with the key true push and publish keep their tokens and add the unattended refusals`, async t => {
     const { io, request, state } = autoApproving(t, fixture(provider));
     state.remoteHead = null;
     const pushQuery = await tool.pushQuery(request, io), query = await tool.query(request, io);
-    const input = { ...request, approved: true, confirmation: pushQuery.confirmation, receipt: receipt(t) };
+    const input = { ...request, approved: true, confirmation: pushQuery.confirmation, harness: 'claude' };
+    io.makeTempDir = () => assert.fail('A refusal creates no receipt');
     const publishInput = { ...input, confirmation: query.confirmation };
     await assert.rejects(async () => await tool.push({ ...input, force: true }, io), refusal('force-push'));
     await assert.rejects(async () => await tool.publish({ ...publishInput, force: true }, io), refusal('force-push'));
@@ -1609,7 +1631,6 @@ for (const provider of ['github', 'gitlab']) {
     await assert.rejects(async () => await tool.publish({ ...publishInput, base: 'develop' }, io), refusal('default-branch'));
     io.run = run;
     assert.equal(state.mutations.length, 0);
-    assert.equal(fs.existsSync(input.receipt), false);
   });
   test(`${provider} E3: with the key true a merged or closed request stops the publication`, async t => {
     for (const closedState of ['merged', 'closed']) {
@@ -1617,7 +1638,7 @@ for (const provider of ['github', 'gitlab']) {
       state.remoteHead = null;
       const pushQuery = await tool.pushQuery(request, io), query = await tool.query(request, io);
       await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: pushQuery.confirmation }, io), error => error.refusal === `request-${closedState}` && error.request.number === 3);
-      await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: query.confirmation, receipt: receipt(t) }, io), error => error.refusal === `request-${closedState}`);
+      await assert.rejects(async () => await tool.publish({ ...request, approved: true, confirmation: query.confirmation, harness: 'claude' }, withReceipt(io, receipt(t))), error => error.refusal === `request-${closedState}`);
       assert.equal(state.mutations.length, 0);
     }
   });
@@ -1639,4 +1660,81 @@ test('E3: a provider that cannot report closed requests refuses an auto-approved
   const pushQuery = await tool.pushQuery(request, io);
   await assert.rejects(async () => await tool.push({ ...request, approved: true, confirmation: pushQuery.confirmation }, io), refusal('provider-unsupported'));
   assert.equal(state.mutations.length, 0);
+});
+
+// A neutral scratch root: an ancestor named `opencode` would change harness detection.
+function neutralScratch(t) {
+  const directory = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'tp-registry-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+test('TP.6: without a registry argument the tool reads the registry of its own installation, installed or checkout', t => {
+  const place = (rootDirectory, relative) => {
+    const file = path.join(rootDirectory, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"providers":[]}');
+    return file;
+  };
+  const installed = neutralScratch(t);
+  const installedRegistry = place(installed, 'skills/to-pr/providers/registry.json');
+  assert.equal(tool.bundledRegistryPath(path.join(installed, 'sai/tools')), installedRegistry);
+  const checkout = neutralScratch(t);
+  const checkoutRegistry = place(checkout, 'skills/universal/to-pr/providers/registry.json');
+  assert.equal(tool.bundledRegistryPath(path.join(checkout, 'sai/tools')), checkoutRegistry);
+  assert.throws(() => tool.bundledRegistryPath(path.join(neutralScratch(t), 'sai/tools')), /registry was not found .* pass <registry.json>/);
+});
+test('TP.6 / TP.17: the resolve help example runs without a registry, matches the explicit registry, and reports pending files', t => {
+  const repository = neutralScratch(t);
+  const git = (...args) => execFileSync('git', ['-C', repository, ...args], { encoding: 'utf8' });
+  git('init', '-q', '-b', 'feature');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'init');
+  git('remote', 'add', 'origin', 'https://github.com/example-owner/example-repo.git');
+  fs.writeFileSync(path.join(repository, 'pending.txt'), 'not committed\n');
+  const help = JSON.parse(spawnSync(process.execPath, [path.join(__dirname, '../sai/tools/to-pr.js'), 'resolve', '--help'], { encoding: 'utf8' }).stdout);
+  assert.deepEqual(help.examples, ['node sai/tools/to-pr.js resolve --input-file request.json']);
+  assert.ok(help.notes.some(line => /backlog\.\* never chooses the destination/.test(line) && /pr\.provider resolves a self-hosted host/.test(line)));
+  assert.ok(help.notes.some(line => /`pending`/.test(line)));
+  const input = path.join(repository, '..', `${path.basename(repository)}-request.json`);
+  fs.writeFileSync(input, help.content[0].text);
+  t.after(() => fs.rmSync(input, { force: true }));
+  const cli = path.join(__dirname, '../sai/tools/to-pr.js');
+  const implicit = spawnSync(process.execPath, [cli, 'resolve', '--input-file', input], { encoding: 'utf8', cwd: repository });
+  const explicit = spawnSync(process.execPath, [cli, 'resolve', path.join(__dirname, '../skills/universal/to-pr/providers/registry.json'), '--input-file', input], { encoding: 'utf8', cwd: repository });
+  assert.equal(implicit.status, 0, implicit.stdout + implicit.stderr);
+  assert.equal(implicit.stdout, explicit.stdout);
+  const result = JSON.parse(implicit.stdout);
+  assert.equal(result.status, 'resolved');
+  assert.equal(result.provider, 'github');
+  assert.match(result.pending, /\?\? pending\.txt/);
+});
+test('TP.9 / TP.11 / TP.13 / TP.14: the help carries the YAML shape, refusals, closing rule and harness of publish; prepare is retired', () => {
+  const { subcommands } = tool.USAGE;
+  assert.equal(subcommands.prepare, undefined);
+  for (const verb of ['query', 'publish']) {
+    assert.match(subcommands[verb].content[0].invocation, /--input-file request\.yaml$/, verb);
+    assert.match(subcommands[verb].content[0].text, /^title: "feat: add export"$/m, verb);
+    assert.match(subcommands[verb].content[0].text, /^description: \|$/m, verb);
+    assert.ok(subcommands[verb].notes.some(line => /description: \|/.test(line) && /line number/.test(line)), verb);
+    assert.ok(subcommands[verb].notes.some(line => /only a canonical GitHub or GitLab origin on the destination host/.test(line)), verb);
+  }
+  for (const verb of ['push', 'publish', 'plan-commit']) {
+    const notes = subcommands[verb].notes.join('\n');
+    for (const refusal of ['force-push', 'detached-head', 'default-branch', 'provider-unsupported', 'request-merged', 'request-closed', 'target-changed']) assert.match(notes, new RegExp(refusal), `${verb} ${refusal}`);
+    assert.equal(/not-published/.test(notes), verb === 'publish', verb);
+    assert.match(notes, /a request field named `unattended` never does/, verb);
+  }
+  assert.ok(subcommands.publish.notes.some(line => /harness \("claude" or "opencode"\)/.test(line) && /a `receipt` field is rejected/.test(line)));
+  assert.equal(tool.USAGE.subcommands.publish.content.every(item => !/"receipt"|^receipt:/m.test(item.text)), true);
+  for (const verb of Object.keys(subcommands).filter(name => !['target', 'authorization-target'].includes(name))) {
+    assert.match(subcommands[verb].usage[0], /\[<registry\.json>\]/, verb);
+    assert.ok(subcommands[verb].examples.every(example => !/registry\.json/.test(example)), verb);
+  }
+});
+test('TP.6: a positional that is not a provider registry is a usage error', t => {
+  const directory = neutralScratch(t);
+  const input = path.join(directory, 'request.json');
+  fs.writeFileSync(input, '{}');
+  const run = spawnSync(process.execPath, [path.join(__dirname, '../sai/tools/to-pr.js'), 'collect', input, '--input-file', input], { encoding: 'utf8', cwd: directory });
+  assert.equal(run.status, 2);
+  assert.match(JSON.parse(run.stdout).message, /is not a provider registry; omit <registry\.json>/);
 });

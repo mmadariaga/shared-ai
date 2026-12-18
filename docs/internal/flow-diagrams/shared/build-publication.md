@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Kind | Shared satellite flow (no command, coordinator, worker, or skill of its own) |
-| Size | Always loaded: 5.6k; with every on-demand file: 5.6k. |
+| Size | Always loaded: 5.3k; with every on-demand file: 5.3k. |
 | Source | `sai/commands/build/publication.md` |
 | Runs | in the caller's session, unattended: it asks nothing and never stops the run |
-| Skill | [to-pr](../skills/to-pr.md) § 5 Unattended publication, through `sai/tools/to-pr.js` |
+| Skill | [to-pr](../skills/to-pr.md) with its `unattended.md` overlay, through `sai/tools/to-pr.js` |
 | Callers | [`/sai-build` coordinator](../coordinators/sai-build.md) § Close › ¶ Publication; [Direct Build coordinator](../coordinators/explore-direct-build.md) § Close › ¶ Publication |
 
 ## Role
@@ -25,18 +25,18 @@ publication reported in one paragraph; the build stays completed.
 
 ## Flow
 
-**Prompts:** Always loaded: 5.6k; with every on-demand file: 5.6k.
+**Prompts:** Always loaded: 6.6k; with every on-demand file: 6.6k.
 
 ```mermaid
 flowchart TD
     IN["Caller: change name, publish_pr_as_draft,<br/>closing_line (optional), pending findings"] --> L
-    subgraph PUB["build/publication.md (5.6k)"]
-        L["🔗 Load the to-pr skill<br/>§ 5. Unattended publication"]
-        L --> D1>"1. Destination<br/>collect → resolve → destination"]
+    subgraph PUB["build/publication.md (5.3k)"]
+        L["🔗 Load the to-pr skill<br/>with its unattended.md (1.3k) overlay"]
+        L --> D1>"1. Destination<br/>resolve → destination"]
         D1 -->|"unresolved provider, ambiguous remote,<br/>detached HEAD, no access"| SKIP["Skip, name the missing fact"]
         D1 --> D2>"2. Request content<br/>title, description (+ ## Pending findings),<br/>ratings, query with closing_change / closing_line, push-query"]
         D2 -->|"multiple matching requests"| SKIP
-        D2 --> D3>"🔗 3. Push and publish, sequenced by to-pr<br/>push --unattended → prepare → publish --unattended"]
+        D2 --> D3>"🔗 3. Push and publish, sequenced by to-pr<br/>push --unattended → publish --unattended (harness)"]
         D3 -->|"refusal: default-branch, detached-head,<br/>not-published, request-merged, request-closed"| SKIP
         D3 -->|"push uncertain or failed"| SKIP
         D3 -->|"publish uncertain / partial_failure"| REC>"🔗 recover once with the receipt (read-only), per to-pr"]
@@ -54,17 +54,17 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/build/publication.md`, installed as `sai/commands/build/publication.md`. Always loaded: 5.6k; with every on-demand file: 5.6k.
+Root: `sai/commands/build/publication.md`, installed as `sai/commands/build/publication.md`. Always loaded: 5.3k; with every on-demand file: 5.3k.
 
 Raw `fetch.js` output:
 
 ```text
-sai/commands/build/publication.md  (5.6k)
+sai/commands/build/publication.md  (5.3k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/build/publication.md (5.6k)<br/>PR publication"]
+    N0["commands/build/publication.md (5.3k)<br/>PR publication"]
 ```
 
 ## Links
