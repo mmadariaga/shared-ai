@@ -18,9 +18,10 @@ const planPublication = require('./plan-publication');
 const { closingLineOf, parseMetadata } = require('./archive-plan');
 const { readBacklog } = projectSettings;
 const digest = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
-function prepare(request, options = {}) {
-  const directory = makeTempDir(request.harness, 'to-pr-', options);
-  return { status: 'ready', receipt: path.join(directory, 'receipt.json') };
+// Each publication attempt gets a new private directory and receipt; `io.makeTempDir` replaces the directory maker in tests.
+function newReceipt(harness, io) {
+  if (!['claude', 'opencode'].includes(harness)) throw new Error('publish requires harness: "claude" or "opencode"');
+  return path.join((io.makeTempDir ?? makeTempDir)(harness, 'to-pr-'), 'receipt.json');
 }
 function receiptPath(file) {
   const canonical = backlogReceiptPath(file);
@@ -447,6 +448,7 @@ function labellingOutcome(outcome, proposal, result, notices = []) {
   return warnings.length ? { ...outcome, warnings } : outcome;
 }
 async function publish(request, io) {
+  if (request.receipt !== undefined) throw new Error('publish creates its own receipt: send harness ("claude" or "opencode") instead of receipt');
   const unattended = request.unattended === true;
   if (unattended || autoApproved(io)) await unattendedGuard(request, io);
   const prepared = await prepareQuery(request, io);
@@ -458,7 +460,7 @@ async function publish(request, io) {
     if (unattended) throw refuse('not-published', 'Branch is not published at the commit to publish; push it first');
     throw new Error('Branch is not published at the approved commit; obtain independent push approval');
   }
-  request = { ...request, receipt: receiptPath(request.receipt) };
+  request = { ...request, receipt: receiptPath(newReceipt(request.harness, io)) };
   const provider = adapter(request.provider, io);
   const receipt = { proposal: ready.proposal, pr: { status: prepared.prMatches ? 'complete' : 'pending' }, comment: { status: ready.proposal.inherent_risk?.required ? 'pending' : 'not_required', attempted: false }, ...(provider.publicationEvidence ? { evidence: await provider.publicationEvidence(ready.proposal, io) } : {}) };
   fs.writeFileSync(request.receipt, JSON.stringify(receipt), { flag: 'wx', mode: 0o600 });
@@ -544,11 +546,10 @@ async function resume(request, io) {
   return await writeComment(receiptPath(request.receipt), io);
 }
 const TP = 'node sai/tools/to-pr.js';
-const PR_OPERATIONS = ['prepare', 'collect', 'resolve', 'destination', 'query', 'push-query', 'push', 'publish', 'recover', 'resume', 'plan-query', 'plan-commit'];
+const PR_OPERATIONS = ['collect', 'resolve', 'destination', 'query', 'push-query', 'push', 'publish', 'recover', 'resume', 'plan-query', 'plan-commit'];
 const DESTINATION_EXAMPLE = { provider: 'github', repository: 'https://github.com/example-owner/example-repo', base: 'main', remote: 'origin' };
 const QUERY_EXAMPLE = { ...DESTINATION_EXAMPLE, title: 'feat: add export', description: 'Describe the outcome.', publish_pr_as_draft: false };
 const REQUEST_EXAMPLES = {
-  prepare: { harness: 'claude' },
   collect: { base: 'main', change: 'add-export' },
   resolve: { explicit: { provider: 'github', repository: DESTINATION_EXAMPLE.repository } },
   destination: DESTINATION_EXAMPLE,
@@ -558,7 +559,7 @@ const REQUEST_EXAMPLES = {
     ...DESTINATION_EXAMPLE, approved: true, confirmation: 'confirmation-from-push-query',
   },
   publish: {
-    ...QUERY_EXAMPLE, receipt: '/path/to/receipt.json', approved: true, confirmation: 'confirmation-from-query',
+    ...QUERY_EXAMPLE, harness: 'claude', approved: true, confirmation: 'confirmation-from-query',
   },
   recover: { receipt: '/path/to/receipt.json' },
   resume: {
@@ -599,13 +600,15 @@ function target({ cwd, pendingBranch }) {
   const reason = configured ? `branch.${branch}.remote names ${configured}, which is not a listed remote,` : `branch ${branch} has no configured remote`;
   return shape(branch, onlyRemote(reason));
 }
-function bundledRegistryPath() {
+// The provider registry of the installation this tool belongs to: an installed harness root holds `sai/tools/` beside
+// `skills/to-pr/`, a source checkout holds it beside `skills/universal/to-pr/`. Tool and registry come from one installation.
+function bundledRegistryPath(toolDirectory = __dirname, exists = fs.existsSync) {
   const candidates = [
-    path.join(__dirname, '..', '..', 'skills', 'to-pr', 'providers', 'registry.json'),
-    path.join(__dirname, '..', '..', 'skills', 'universal', 'to-pr', 'providers', 'registry.json'),
+    path.join(toolDirectory, '..', '..', 'skills', 'to-pr', 'providers', 'registry.json'),
+    path.join(toolDirectory, '..', '..', 'skills', 'universal', 'to-pr', 'providers', 'registry.json'),
   ];
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  if (!found) throw new Error('The to-pr provider registry was not found beside the installed tool');
+  const found = candidates.find(candidate => exists(candidate));
+  if (!found) throw new Error('The to-pr provider registry was not found beside the installed tool; reinstall shared-ai or pass <registry.json>');
   return found;
 }
 function resolutionReason(result) {
@@ -698,33 +701,53 @@ const AUTHORIZATION_TARGET_USAGE = {
   positionals: { min: 0, max: 0 },
 };
 
+// The provider registry of the installation this tool belongs to (`bundledRegistryPath`), unless the call names one.
+const REGISTRY_NOTE = 'Without `<registry.json>`, the provider registry of this tool\'s own installation is read (`skills/to-pr/providers/registry.json` beside the installed `sai/tools/`, or `skills/universal/to-pr/providers/registry.json` in a source checkout).';
+const YAML_NOTE = 'Write this request as YAML in a `.yaml` file: a quoted `title` and `description: |` as a block scalar holding the Markdown, every line indented by the same step under it (a less-indented line is rejected with its line number). JSON is still accepted.';
+const CLOSING_NOTE = 'closing_change (a change name whose backlog_origin supplies the closing reference) and closing_line (a complete `Closes owner/repo#N` line that wins over it) enter the proposal; only a canonical GitHub or GitLab origin on the destination host produces a closing line.';
+const UNATTENDED_FIELD_NOTE = 'Only the --unattended flag enables the unattended mode: a request field named `unattended` never does.';
+const REFUSAL_NOTE = operation => `${operation === 'plan-commit' ? 'With --unattended' : 'With --unattended, or when the proposal reports auto_approve: true'}, a refused call returns status blocked with a \`refusal\`: force-push (a force push was requested), detached-head (HEAD is not a branch), default-branch (the source is the provider's default branch), provider-unsupported (the provider cannot report merged or closed requests), request-merged or request-closed (the branch's last request was merged or closed and none is open; \`request\` names it)${operation === 'publish' ? ', not-published (the remote branch is not at the commit to publish)' : ''}. With authorized_target, a destination that differs from it returns the refusal target-changed. A refusal is never retried.`;
+const RESOLVE_NOTES = [
+  'Resolution follows explicit input, then the pr.* keys of .sai/settings.jsonc, then the deprecated .to-pr.json, then the Git remotes; backlog.* never chooses the destination. A configured pr.provider resolves a self-hosted host without asking for the provider.',
+  'The result also carries `pending`: the porcelain status of the staged, unstaged and untracked files, which stay out of the request.',
+];
+const YAML_EXAMPLES = {
+  query: 'provider: github\nrepository: https://github.com/example-owner/example-repo\nremote: origin\nbase: main\ntitle: "feat: add export"\ndescription: |\n  ## Summary\n  - Describe the outcome.\npublish_pr_as_draft: false\n',
+  publish: 'provider: github\nrepository: https://github.com/example-owner/example-repo\nremote: origin\nbase: main\ntitle: "feat: add export"\ndescription: |\n  ## Summary\n  - Describe the outcome.\npublish_pr_as_draft: false\nharness: claude\napproved: true\nconfirmation: confirmation-from-query\n',
+};
+
 const USAGE = {
   subcommands: { ...Object.fromEntries(PR_OPERATIONS.map(operation => {
     const unattended = UNATTENDED_OPERATIONS.includes(operation);
-    const example = `${TP} ${operation} providers/registry.json --input-file request.json`;
+    const yaml = YAML_EXAMPLES[operation];
+    const example = `${TP} ${operation} --input-file request.${yaml ? 'yaml' : 'json'}`;
     const request = REQUEST_EXAMPLES[operation];
     const { approved, confirmation, ...withoutApproval } = request;
-    const content = [{ invocation: example, text: JSON.stringify(request, null, 2) }];
+    const content = [{ invocation: example, text: yaml ?? JSON.stringify(request, null, 2) }];
     if (unattended) content.push({
-      invocation: `${example} --unattended`,
+      invocation: `${TP} ${operation} --input-file request.json --unattended`,
       text: JSON.stringify({ ...DESTINATION_EXAMPLE, ...withoutApproval }, null, 2),
     });
     return [operation, {
-      usage: [`${TP} ${operation} <registry.json> --input-file <path>${unattended ? ' [--unattended]' : ''}`],
+      usage: [`${TP} ${operation} [<registry.json>] --input-file <path>${unattended ? ' [--unattended]' : ''}`],
       notes: [
         `The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`,
-        ...(unattended ? ['--unattended is for a SAI coordinator that holds a recorded publication answer of `yes`: it replaces the approval and confirmation tokens and keeps every other check.'] : []),
+        REGISTRY_NOTE,
+        ...(operation === 'resolve' ? RESOLVE_NOTES : []),
+        ...(yaml ? [YAML_NOTE, CLOSING_NOTE] : []),
+        ...(unattended ? ['--unattended is for a SAI coordinator that holds a recorded publication answer of `yes`: it replaces the approval and confirmation tokens and keeps every other check.', UNATTENDED_FIELD_NOTE, REFUSAL_NOTE(operation)] : []),
         ...(['destination', 'plan-commit', 'query', 'push-query', 'push', 'publish'].includes(operation) ? [
           'Plan and Build may restrict this operation with authorized_target: {provider, host, repository_id, source, base, remote, push_url}.',
           'Copy these values from the authorized destination (host and repository_id come from target.host and target.id; push_url comes from pushUrl). The remote must still have only that push URL.',
         ] : []),
+        ...(operation === 'publish' ? ['harness ("claude" or "opencode") names the active harness: publish creates a new private temporary directory and receipt for each call and returns its path as `receipt`; a `receipt` field is rejected. Keep the returned receipt for recover and resume.'] : []),
         ...(confirmation ? ['The approval example shows the fields, not an approval to act. Use the exact confirmation from the preceding query or recovery.'] : []),
-        ...(request.receipt ? ['Use the receipt path returned by prepare for this publication.'] : []),
+        ...(request.receipt ? ['Use the receipt path that publish returned for this publication.'] : []),
       ],
       examples: content.map(item => item.invocation),
       content,
       flags: { '--input-file': { once: true }, ...(unattended ? { '--unattended': false } : {}) },
-      positionals: { min: 1, max: 1, names: ['registry.json'] },
+      positionals: { min: 0, max: 1, names: ['registry.json'] },
       messages: { unknown: { '--unattended': `--unattended applies only to ${UNATTENDED_OPERATIONS.join(', ')}` } },
     }];
   })),
@@ -759,24 +782,27 @@ async function main(rawArgv) {
     }
     const unattended = rawArgv.includes('--unattended');
     const { argv, inputFile } = extractInputFile(rawArgv.filter(argument => argument !== '--unattended'));
-    const [operation, registryPath] = argv;
+    const [operation, registryPath = bundledRegistryPath()] = argv;
     if (unattended && !UNATTENDED_OPERATIONS.includes(operation)) throw new Error(`--unattended applies only to ${UNATTENDED_OPERATIONS.join(', ')}`);
     const planCommit = async (planRequest, planIo) => {
       if (planRequest.unattended === true) await unattendedGuard(planRequest, planIo);
       return await planPublication.commit(planRequest, planIo);
     };
-    const operations = { prepare, collect, destination, query, 'push-query': pushQuery, push, publish, recover, resume, 'plan-query': planPublication.query, 'plan-commit': planCommit };
-    if (argv.length !== 2 || (!operations[operation] && operation !== 'resolve')) throw new Error('Usage: node to-pr.js prepare|collect|resolve|destination|query|push-query|push|publish|recover|resume|plan-query|plan-commit [--unattended: plan-commit, push and publish only] <registry.json>; JSON or YAML in --input-file <path> (stdin also accepted)');
+    const operations = { collect, destination, query, 'push-query': pushQuery, push, publish, recover, resume, 'plan-query': planPublication.query, 'plan-commit': planCommit };
+    if (argv.length < 1 || argv.length > 2 || (!operations[operation] && operation !== 'resolve')) throw new Error('Usage: node to-pr.js collect|resolve|destination|query|push-query|push|publish|recover|resume|plan-query|plan-commit [--unattended: plan-commit, push and publish only] [<registry.json>]; JSON or YAML in --input-file <path> (stdin also accepted)');
     request = parseRequest(readInput(inputFile), unattended);
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+    // The registry positional is optional, so a stray argument must not pass for a registry.
+    if (!Array.isArray(registry?.providers)) throw new Error(`${registryPath} is not a provider registry; omit <registry.json> to use this tool's own`);
     const io = { registry, cwd: process.cwd(), run: async (command, args, input) => await backlog.run(command, args, process.cwd(), input) };
     let result;
     if (operation === 'resolve') {
-      result = await resolve({ explicit: request.explicit || {}, remotes: (await collect({}, io)).remotes.map(row => row.url) }, registry, io);
+      const state = await collect({}, io);
+      result = { ...(await resolve({ explicit: request.explicit || {}, remotes: state.remotes.map(row => row.url) }, registry, io)), pending: state.pending };
     } else result = await operations[operation](request, io);
     process.stdout.write(JSON.stringify(result) + '\n');
     return ['ready', 'resolved', 'complete', 'no_changes'].includes(result.status) || ['collect', 'destination'].includes(operation) ? 0 : 1;
   } catch (error) { process.stdout.write(JSON.stringify({ status: 'blocked', message: error.message, ...(error.code === 'description-too-long' ? { code: error.code, provider: error.provider, length: error.length, limit: error.limit, excess: error.excess } : {}), ...(error.refusal ? { refusal: error.refusal, ...(error.request ? { request: error.request } : {}) } : {}), ...(typeof request?.receipt === 'string' ? { receipt: request.receipt } : {}) }) + '\n'); return 2; }
 }
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { prepare, target, authorizationTarget, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };
+module.exports = { bundledRegistryPath, target, authorizationTarget, resolve, collect, closingReferences, destination, query, pushQuery, push, publish, recover, resume, parseRequest, validateDescription, validateQueryRequest, main, USAGE };

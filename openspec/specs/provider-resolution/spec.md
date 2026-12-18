@@ -39,7 +39,7 @@ The to-pr system SHALL resolve provider and repository using explicit input, the
 
 ### Requirement: Provider-specific adapters and conditional instructions
 
-The universal skill SHALL load only the selected provider's returned instruction reference, relative to its own directory. The selected registry entry SHALL supply both the instruction reference and the adapter reference. The to-pr CLI SHALL use its supplied registry for adapter selection during resolution, destination inspection, request queries, publication, and recovery, and SHALL reject an operation's provider when no matching publish-capable entry exists. GitHub operations SHALL use gh with explicit repository API endpoints; GitLab operations SHALL use glab with the resolved host and project identity. Provider reads SHALL validate repository and request identity, and failed or malformed reads SHALL block rather than prove absence. Creation SHALL use explicit source and target fields; updates SHALL write only title and description.
+The universal skill SHALL load only the selected provider's returned instruction reference, relative to its own directory. The selected registry entry SHALL supply both the instruction reference and the adapter reference. The to-pr CLI SHALL use the registry its call names or, when the call names none, the registry of its own installation (`skills/to-pr/providers/registry.json` beside the installed `sai/tools/`, or `skills/universal/to-pr/providers/registry.json` in a source checkout), so the tool and the registry come from one installation; it SHALL use that registry for adapter selection during resolution, destination inspection, request queries, publication, and recovery, and SHALL reject an operation's provider when no matching publish-capable entry exists. GitHub operations SHALL use gh with explicit repository API endpoints; GitLab operations SHALL use glab with the resolved host and project identity. Provider reads SHALL validate repository and request identity, and failed or malformed reads SHALL block rather than prove absence. Creation SHALL use explicit source and target fields; updates SHALL write only title and description.
 
 #### Scenario: GitHub is selected
 - **WHEN** resolution selects GitHub
@@ -52,6 +52,10 @@ The universal skill SHALL load only the selected provider's returned instruction
 #### Scenario: Provider query fails
 - **WHEN** a required tool, authentication, or valid provider response is unavailable
 - **THEN** the skill reports a concrete blocker and does not treat the failure as evidence that no request exists.
+
+#### Scenario: The CLI reads its own installation's registry
+- **WHEN** a `to-pr.js` operation runs without a `<registry.json>` argument
+- **THEN** it reads the registry of its own installation and gives the same output as a call that names that registry.
 
 #### Scenario: Supplied registry selects the adapter
 - **WHEN** a publish-capable registry entry uses a provider identifier distinct from its valid adapter filename

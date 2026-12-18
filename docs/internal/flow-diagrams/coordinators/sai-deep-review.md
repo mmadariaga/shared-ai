@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 79.6k; with every on-demand file: 247.8k. |
+| Size | Always loaded: 79.6k; with every on-demand file: 247.5k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 79.6k; with every on-demand file: 247.8k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 79.6k; with every on-demand file: 247.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 25 conditional, 4 skills, 0 unresolved, 247.8k chars
+graph: 1 entries, 36 nodes, 25 conditional, 4 skills, 0 unresolved, 247.5k chars
 sai/commands/deep-review/coordinator.md  (25.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -244,7 +244,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     ? sai/policies/question-rounds.md  (2.2k)
     ? sai/policies/question-context.md  (2.0k)
     ? sai/policies/change-telemetry.md  (4.8k)
-    ? sai/commands/build/publication.md  (5.6k)
+    ? sai/commands/build/publication.md  (5.3k)
 ```
 
 ```mermaid
@@ -291,7 +291,7 @@ flowchart LR
         N36["policies/question-rounds.md (2.2k)"]
         N37["policies/question-context.md (2.0k)<br/>question shape"]
         N38["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
-        N39["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
+        N39["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2

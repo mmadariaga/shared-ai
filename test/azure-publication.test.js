@@ -18,6 +18,8 @@ function receipt() {
   if (process.platform !== 'win32') fs.chmodSync(dir, 0o700);
   return path.join(dir, 'receipt.json');
 }
+// publish creates its own receipt; the tests hand it the directory of a known receipt path instead.
+const withReceipt = (io, file) => ({ ...io, makeTempDir: () => path.dirname(file) });
 // Mocked protocol tests, not live Azure integration. Every test names its
 // crystallized E/I coverage and asserts both results and forbidden operations.
 const PROJECT_GUID = '6f3c1d2e-8a4b-4c5d-9e7f-0123456789ab';
@@ -136,7 +138,7 @@ test('Azure publish_pr_as_draft is approval-bound, defaults to a draft on creati
     assert.notEqual((await prs.query(asReady, io)).confirmation, plain.confirmation);
     await assert.rejects(async () => await prs.publish({ ...asReady, approved: true, confirmation: plain.confirmation }, io), /approval/);
     const file = receipt();
-    const result = await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: file }, io);
+    const result = await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file));
     assert.equal(result.status, 'complete');
     assert.deepEqual(result.publish_pr_as_draft, { value: true, status: 'complete' });
     if (existing) {
@@ -155,7 +157,7 @@ test('Azure publish_pr_as_draft is approval-bound, defaults to a draft on creati
   const { io, state, pr } = fixture();
   state.rows = [{ ...pr('old', 'old'), isDraft: true }];
   const ready = await prs.query(prRequest, io);
-  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: receipt() }, io)).status, 'complete');
+  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt()))).status, 'complete');
   assert.equal(Object.hasOwn(state.writes[0].body, 'isDraft'), false);
   assert.equal(state.rows[0].isDraft, true);
 });
@@ -167,8 +169,8 @@ test('Azure unattended publish_pr_as_draft:false marks an existing draft ready w
   const { io, state, pr } = fixture();
   state.rows = [{ ...pr('old', 'old'), isDraft: true }];
   const file = receipt();
-  const request = { ...prRequest, publish_pr_as_draft: false, unattended: true, receipt: file };
-  assert.equal((await prs.publish(request, io)).status, 'complete');
+  const request = { ...prRequest, publish_pr_as_draft: false, unattended: true, harness: 'claude' };
+  assert.equal((await prs.publish(request, withReceipt(io, file))).status, 'complete');
   assert.equal(state.writes[0].body.isDraft, false);
   assert.equal(state.rows[0].isDraft, false);
   assert.equal(state.writes.length, 1);
@@ -183,7 +185,7 @@ test('Azure unattended publish_pr_as_draft:false marks an existing draft ready w
 });
 test('Azure unattended publish_pr_as_draft:false creates a ready request and sends no draft flag', async () => {
   const { io, state } = fixture();
-  assert.equal((await prs.publish({ ...prRequest, publish_pr_as_draft: false, unattended: true, receipt: receipt() }, io)).status, 'complete');
+  assert.equal((await prs.publish({ ...prRequest, publish_pr_as_draft: false, unattended: true, harness: 'claude' }, withReceipt(io, receipt()))).status, 'complete');
   assert.equal(Object.hasOwn(state.writes[0].body, 'isDraft'), false);
   assert.notEqual(state.rows[0].isDraft, true);
 });
@@ -207,10 +209,10 @@ test('Azure risk thread is complete, authored, updated in place and still blocks
   const request = { ...prRequest, publish_pr_as_draft: true, risk_placement: 'comment', risk_block: block, description_overflow: { length: 5000, limit: 4000 } };
   await assert.rejects(async () => await prs.query({ ...request, description: 'x'.repeat(4001) }, io), error => error.code === 'description-too-long');
   const ready = await prs.query(request, io);
-  assert.equal((await prs.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: receipt() }, io)).status, 'complete');
+  assert.equal((await prs.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt()))).status, 'complete');
   assert.equal(threads[0].comments[0].content, `<!-- sai-to-pr:inherent-risk -->\n${block}`);
   const next = { ...request, risk_block: block.replace('ratings', 'updated ratings') };
-  assert.equal((await prs.publish({ ...next, approved: true, confirmation: (await prs.query(next, io)).confirmation, receipt: receipt() }, io)).status, 'complete');
+  assert.equal((await prs.publish({ ...next, approved: true, confirmation: (await prs.query(next, io)).confirmation, harness: 'claude' }, withReceipt(io, receipt()))).status, 'complete');
   assert.equal(calls.length, 2); assert.equal(calls[1].method, 'PATCH'); assert.equal(calls[1].route.threadId, 20);
   assert.equal(state.writes.length, 1, 'Comment-only update never repeats PR mutation');
 });
@@ -236,7 +238,7 @@ test('E10 I6: the Azure risk comment waits for the verified draft state and is t
   const block = '<!-- sai-inherent-risk:start -->\n## Inherent Risk\nComplete ratings\n<!-- sai-inherent-risk:end -->';
   const request = { ...prRequest, publish_pr_as_draft: true, risk_placement: 'comment', risk_block: block, description_overflow: { length: 5000, limit: 4000 } };
   const ready = await prs.query(request, io), file = receipt();
-  const first = await prs.publish({ ...request, approved: true, confirmation: ready.confirmation, receipt: file }, io);
+  const first = await prs.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file));
   assert.equal(first.status, 'uncertain');
   assert.equal(first.pr.status, 'pending');
   assert.equal(first.comment.status, 'pending');
@@ -543,16 +545,16 @@ test('E7 I5 I8: exact fetch/push and branch identity, independent push approval 
   await assert.rejects(async () => await prs.query(prRequest, io), /fetch and push/);
   state.pushUrl = repo;
   const ready = await prs.query(prRequest, io);
-  await assert.rejects(async () => await prs.publish({ ...prRequest, confirmation: ready.confirmation, receipt: receipt() }, io), /approval/);
+  await assert.rejects(async () => await prs.publish({ ...prRequest, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt())), /approval/);
   state.remoteHead = null;
-  await assert.rejects(async () => await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: receipt() }, io), /push approval/);
+  await assert.rejects(async () => await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt())), /push approval/);
   await assert.rejects(async () => await prs.push({ ...prRequest, approved: true, confirmation: ready.confirmation }, io), /push approval/);
   assert.equal(state.writes.length, 0);
   const pushReady = await prs.pushQuery(prRequest, io);
   await assert.rejects(async () => await prs.push({ ...prRequest, approved: true, push_token: pushReady.confirmation }, io), /push approval/);
   assert.match(fs.readFileSync('skills/universal/to-pr/SKILL.md', 'utf8'), /`push token` in the\s+`confirmation` field/);
   assert.equal((await prs.push({ ...prRequest, approved: true, confirmation: pushReady.confirmation }, io)).status, 'complete');
-  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: receipt() }, io)).status, 'complete');
+  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt()))).status, 'complete');
   assert.deepEqual(Object.keys(state.writes[1].body).sort(), ['description', 'isDraft', 'sourceRefName', 'targetRefName', 'title']);
   assert.equal(state.rows[0].description, prRequest.description);
   assert.ok(state.pullRequestCalls.length >= 2);
@@ -574,11 +576,11 @@ test('E6 E7 I8: PR update warning bound before approval, stale baseline and mult
   const ready = await prs.query(prRequest, io);
   assert.match(ready.proposal.concurrency_warning, /between.*read.*PATCH/);
   state.rows[0].title = 'feat: concurrent';
-  await assert.rejects(async () => await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: receipt() }, io), /approval/);
+  await assert.rejects(async () => await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt())), /approval/);
   assert.equal(state.writes.length, 0);
   state.rows = [pr('feat: old', 'Old')];
   const renewed = await prs.query(prRequest, io);
-  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: renewed.confirmation, receipt: receipt() }, io)).status, 'complete');
+  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: renewed.confirmation, harness: 'claude' }, withReceipt(io, receipt()))).status, 'complete');
   assert.deepEqual(Object.keys(state.writes[0].body).sort(), ['description', 'title']);
   assert.ok(state.pullRequestCalls.some(call => call.method === 'PATCH' && call.route.pullRequestId === 7));
   state.rows.push({ ...state.rows[0], pullRequestId: 8 });
@@ -586,7 +588,7 @@ test('E6 E7 I8: PR update warning bound before approval, stale baseline and mult
 });
 test('E8 I9: uncertain Azure PR creation is query-only and needs identity evidence, not a coincident title', async () => {
   const { io, state } = fixture(), ready = await prs.query(prRequest, io), file = receipt(); state.lost = true;
-  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: file }, io)).status, 'uncertain');
+  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, file))).status, 'uncertain');
   const found = await prs.recover({ receipt: file }, io);
   assert.equal(found.status, 'uncertain');
   assert.equal(found.candidates.length, 1);
@@ -598,7 +600,7 @@ test('E8 I9: uncertain Azure PR creation is query-only and needs identity eviden
 test('E8 I8 I9: failed PR readback remains uncertain even when its read is a confirmed rejection', async () => {
   const { io, state } = fixture(), ready = await prs.query(prRequest, io);
   state.failRemoteAfterWrite = true;
-  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, receipt: receipt() }, io)).status, 'uncertain');
+  assert.equal((await prs.publish({ ...prRequest, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt()))).status, 'uncertain');
   assert.equal(state.writes.length, 1);
 });
 test('E5 E6 E8 I7 I9: Boards no-op, pending and divergent recovery require no further writes', async () => {
@@ -716,7 +718,7 @@ test('I2 I10: references are branch-specific, approval limitations precede appro
   assert.ok(skill.indexOf('proposal.concurrency_warning') < skill.indexOf('Then ask:'));
   assert.doesNotMatch(fs.readFileSync('skills/universal/to-backlog/SKILL.md', 'utf8'), /disable-model-invocation: true/);
   assert.doesNotMatch(skill, /disable-model-invocation: true/);
-  assert.match(skill, /or when a SAI coordinator holds a recorded yes answer to its publication question/);
+  assert.match(skill, /^description: Use when the user requests PR\/MR publication\. Creates or updates a GitHub, GitLab, or Azure Repos request from committed changes after confirmation\.$/m);
   const { expandInstallManifest, loadInstallManifest } = require('../bin/install-manifest');
   const manifest = loadInstallManifest(process.cwd());
   for (const harness of ['claude', 'opencode']) {

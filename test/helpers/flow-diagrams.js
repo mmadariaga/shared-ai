@@ -232,6 +232,8 @@ const ROLES = {
   'skills/to-backlog/slice-set.md': 'slice-set branch',
   'skills/to-backlog/draft.md': 'drafting overlay',
   'skills/to-backlog/publication-recovery.md': 'verify and retry once',
+  'skills/to-pr/unattended.md': 'unattended publication overlay',
+  'skills/to-pr/risk-overflow.md': 'ratings block overflow',
   'policies/block-hygiene-judgment.md': 'flagged-line verdicts',
   'policies/commit-rules.md': 'commit message rules',
   'policies/foreign-index-preservation.md': 'keep foreign staged entries',
@@ -393,6 +395,9 @@ const TRIGGERS = {
   'skills/to-backlog/SKILL.md|skills/to-backlog/draft.md': 'no stored change document',
   'skills/to-backlog/SKILL.md|skills/to-backlog/publication-recovery.md': 'failed or uncertain creation',
   'skills/to-backlog/slice-set.md|skills/to-backlog/publication-recovery.md': 'partial, uncertain, or interrupted set',
+  'skills/to-pr/SKILL.md|skills/to-pr/unattended.md': 'a SAI coordinator holds a recorded publication answer',
+  'skills/to-pr/SKILL.md|policies/inherent-risk.md': 'stored ratings stale or absent',
+  'skills/to-pr/SKILL.md|skills/to-pr/risk-overflow.md': 'description over the provider limit',
   'policies/issue-format.md|policies/change-document-format.md': 'compose, amend, or verify a change document',
   'policies/change-document-format.md|policies/block-hygiene-judgment.md': 'a check flags a line',
 };

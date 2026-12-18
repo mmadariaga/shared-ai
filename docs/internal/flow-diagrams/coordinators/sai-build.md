@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.6k; with every on-demand file: 213.9k. |
+| Size | Always loaded: 33.6k; with every on-demand file: 213.6k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -162,7 +162,7 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 18.5k; with every on-demand file: 24.1k.
+**Prompts:** Always loaded: 18.5k; with every on-demand file: 23.8k.
 
 ```mermaid
 flowchart TD
@@ -180,7 +180,7 @@ flowchart TD
     F4C --> CT
     subgraph CL["coordinator.md (15.6k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (2.9k) § Hold the authorization<br/>pending: stage disagreements + pending-findings.md"}
-        PB -.->|authorized| PUB[["🔗 build/publication.md (5.6k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
+        PB -.->|authorized| PUB[["🔗 build/publication.md (5.3k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
         PUB --> SS["¶ Session<br/>close implement-{name} · remove the build directory"]
         SS --> REP["Answers line · each report printed once · archive hint · Build done."]
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 213.9k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 213.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 213.9k chars
+graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 213.6k chars
 sai/commands/build/coordinator.md  (15.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -245,7 +245,7 @@ sai/commands/build/coordinator.md  (15.6k)
   ? sai/commands/build/expert-checkpoint.md  (12.4k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
   ? sai/policies/change-telemetry.md  (4.8k)
-  ? sai/commands/build/publication.md  (5.6k)
+  ? sai/commands/build/publication.md  (5.3k)
 ```
 
 ```mermaid
@@ -289,7 +289,7 @@ flowchart LR
         N33["commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
         N34["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
-        N36["🔗 commands/build/publication.md (5.6k)<br/>PR publication"]
+        N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
     end
     N0 --> N1
     N0 --> N2
