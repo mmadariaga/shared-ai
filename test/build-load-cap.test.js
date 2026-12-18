@@ -158,7 +158,12 @@ test('Direct Build rare branches and first-use policies remain conditional', () 
     const directives = fetch.parseDirectives(core).filter(item => item.subpath === `sai/policies/${policy}.md`);
     assert.ok(directives.length && directives.every(item => item.conditional), policy);
   }
-  for (const policy of ['backlog-implementation-start', 'change-telemetry']) {
+  for (const step of ['sai/commands/explore/steps/backlog-assignment.md']) {
+    const directives = fetch.parseDirectives(overlay).filter(item => item.subpath === step);
+    assert.ok(directives.length && directives.every(item => item.conditional), step);
+    assert.ok(!fetch.parseDirectives(core).some(item => item.subpath === step), `${step} is explore-only`);
+  }
+  for (const policy of ['change-telemetry']) {
     const directives = fetch.parseDirectives(overlay).filter(item => item.subpath === `sai/policies/${policy}.md`);
     assert.ok(directives.length && directives.every(item => item.conditional), policy);
     assert.ok(!fetch.parseDirectives(core).some(item => item.subpath === `sai/policies/${policy}.md`), `${policy} is explore-only`);

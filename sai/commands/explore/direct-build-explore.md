@@ -25,7 +25,7 @@ The card's current pair is a fresh export through the Block verb's worker delive
 
 ## Steps
 
-- **Step 1.** Before the implementer dispatch, Fetch? `@sai/policies/backlog-implementation-start.md` and complete it for this slice.
+- **Step 1.** Before the implementer dispatch, Fetch? `@sai/commands/explore/steps/backlog-assignment.md` and complete it for this slice.
 - **Step 2b.** When `Build/Implement` converges, complete that route item (`pipeline-direct-build.md`).
 - **Step 6d retry (I5).** A retry of a stop at `step-6d` resumes there with the stored `base_sha` and `temp_head`, treats a HEAD other than `temp_head` as force majeure, emits `verify_rounds` `0`, and creates a new expert, and a new implementer when the old handle no longer answers, with the hand-over of the card's § Obstacles.
 

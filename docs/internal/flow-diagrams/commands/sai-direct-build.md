@@ -70,14 +70,13 @@ flowchart TD
 |---|---|---|
 | Document | exported by `sai-state block --export`, per dispatch | the verified pair of Start, for every dispatch; the caller owns the file |
 | Run state | mirrored in `direct-build-run@1` beside `explore-slice@1`; resume | conversation only; a new invocation starts from Start |
-| Step 1 assignment | [backlog implementation start](../shared/backlog-implementation-start.md) | none: the overlay is not loaded |
+| Step 1 assignment | `steps/backlog-assignment.md` ([Direct Build coordinator](../coordinators/explore-direct-build.md#21-backlog-assignment-step-1-explore-route) subsection 2.1) | none: the overlay is not loaded |
 | Expert agent (Step 6c) | answer resolved at Start 3b and recorded | answer of Start 2, held in the conversation |
 | Change telemetry | recorded | not recorded; the report says so |
 | Publication | [build publication](../shared/build-publication.md) when the set's answer is `yes` | none |
 | Escalation | native picker (obstacle policy) | native picker; unreachable or dismissed = stop, no closing line |
 
 > **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
-> [backlog implementation start](../shared/backlog-implementation-start.md) ·
 > [build publication](../shared/build-publication.md) ·
 > [`/sai-explore`](sai-explore.md)
 
@@ -255,6 +254,6 @@ flowchart LR
 |---|---|
 | Direct Build coordinator (the run) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
 | Workers | [sai-direct-build-worker](../workers/sai-direct-build-worker.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) · [sai-archive-worker](../workers/sai-archive-worker.md) · [expert](../workers/sai-expert-worker.md) |
-| Shared flows it skips | [backlog implementation start](../shared/backlog-implementation-start.md) · [build publication](../shared/build-publication.md) |
+| Flows it skips | backlog assignment ([Direct Build coordinator](../coordinators/explore-direct-build.md#21-backlog-assignment-step-1-explore-route)) · [build publication](../shared/build-publication.md) |
 | `/sai-explore` (the route it runs headless) | [commands/sai-explore.md](sai-explore.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |

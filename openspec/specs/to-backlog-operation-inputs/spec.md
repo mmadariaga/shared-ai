@@ -15,6 +15,11 @@ The help of each to-backlog operation SHALL list each of its input fields as req
 - **WHEN** a caller requests the help of the `inspect-assignment` operation
 - **THEN** the help lists `provider` and `reference` as required fields and shows one example request with its contents
 
+#### Scenario: Help of apply-assignment
+
+- **WHEN** a caller requests the help of the `apply-assignment` operation
+- **THEN** the help lists `provider`, `reference`, `answer`, and `expected_assignees` as required and `expected_actor` and `verify_only` as optional, states the result's `outcome` values, and shows one example request that the operation's validator accepts
+
 ### Requirement: Provider-specific input fields name their providers
 
 A field that only some providers read SHALL be listed as optional in the help of each operation that accepts it, and the help SHALL name the providers that read it.

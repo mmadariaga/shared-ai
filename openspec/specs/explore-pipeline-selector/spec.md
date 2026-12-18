@@ -243,14 +243,14 @@ Before presenting the initial native route picker, Explore SHALL distinguish a p
 
 ### Requirement: Direct Build automatic chain stays open across an assignment question
 
-For the full Direct Build route, Step 1 SHALL complete `sai/policies/backlog-implementation-start.md` for each slice before technical dispatch. For a slice started by `auto_continue`, it SHALL apply the set's assignment answer from the route selector without a question. A question that the policy raises for that slice (other assignees, or a failed assignment) SHALL be asked in Step 1 and waited on, and SHALL keep the chain open: the answer, or Retry or Skip after a failed assignment, SHALL continue that slice and the chain, and only Stop SHALL end the chain.
+For the full Direct Build route, Step 1 SHALL complete `sai/commands/explore/steps/backlog-assignment.md` for each slice before technical dispatch. For a slice started by `auto_continue`, it SHALL apply the set's assignment answer from the route selector without a question. A question that the step raises for that slice (other assignees, or a failed assignment) SHALL be asked in Step 1 and waited on, and SHALL keep the chain open: the answer, or Retry or Skip after a failed assignment, SHALL continue that slice and the chain, and only Stop SHALL end the chain.
 
 #### Scenario: Automatic slice with a matching set-level answer
 - **WHEN** a slice starts through `auto_continue` and the set-level assignment answer applies without conflict
 - **THEN** Step 1 applies it without a question and dispatches the implementer
 
 #### Scenario: Assignment question during the chain
-- **WHEN** the policy asks keep, replace, or skip for a slice started through `auto_continue`
+- **WHEN** the step asks its assignment question for a slice started through `auto_continue`
 - **THEN** Step 1 waits for the answer and then continues that slice and the remaining chain
 
 #### Scenario: Stop after a failed assignment

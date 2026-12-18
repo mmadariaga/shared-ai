@@ -59,7 +59,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 19.8k; with every on-demand file: 40.4k.
+**Prompts:** Always loaded: 19.8k; with every on-demand file: 44.5k.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -68,7 +68,7 @@ a hand-over.
 ```mermaid
 flowchart TD
     subgraph RUN["direct-build-coordinator.md (19.8k) › § The run"]
-        S1["🔗 <b>1. Implement</b><br/>(explore: backlog-implementation-start) → slice_snapshot, guard snapshot (base_sha),<br/>baseline-dirty.txt → create sai-direct-build-worker: envelope + chat-language lines, --direct-build, document ref"]
+        S1["🔗 <b>1. Implement</b><br/>(explore: steps/backlog-assignment.md (4.1k)) → slice_snapshot, guard snapshot (base_sha),<br/>baseline-dirty.txt → create sai-direct-build-worker: envelope + chat-language lines, --direct-build, document ref"]
         S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
         G -->|"new failures, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
@@ -117,9 +117,8 @@ flowchart TD
 ```
 
 On the explore route, `direct-build-explore.md` § Steps assigns the linked
-issue at Step 1 through the
-[backlog implementation start](../shared/backlog-implementation-start.md) flow
-(the [to-backlog](../skills/to-backlog.md) tool, no skill flow), and its § Close ›
+issue at Step 1 through `steps/backlog-assignment.md` (subsection 2.1 below,
+the [to-backlog](../skills/to-backlog.md) tool, no skill flow), and its § Close ›
 **Publication** runs the [build publication](../shared/build-publication.md) →
 [to-pr](../skills/to-pr.md) with its `unattended.md` overlay when the set's answer is `yes`.
 
@@ -128,6 +127,65 @@ issue at Step 1 through the
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
 > [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [section 3](#3-expert-agent-stage-step-6c)
+
+### 2.1 Backlog assignment (Step 1, explore route)
+
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 4.1k.
+
+| | |
+|---|---|
+| Kind | Explore step, loaded with `Fetch?` by `direct-build-explore.md` § Steps › Step 1 |
+| Callers | This coordinator on the explore route only. Not callers: [`/sai-plan`](../commands/sai-plan.md) (its own `apply-assignment` call), [`/sai-direct-build`](../commands/sai-direct-build.md) (¶ No assignment), `/sai-build` |
+| Tool | `to-backlog.js` `inspect-assignment-set`, `apply-assignment` ([to-backlog](../skills/to-backlog.md), tool only) |
+| Guardrail | [safe-operations](../skills/safe-operations.md) before the first `apply-assignment` that may write |
+
+Assigns this slice's linked issue to the authenticated user, or leaves it as
+the user decided, before the implementer starts. The set-level answer of the
+[`/sai-explore`](../commands/sai-explore.md) route selector covers every slice
+of the set; a question is asked only when the issue no longer matches it, or
+when no answer is held. An answer given here holds for this slice only.
+
+```mermaid
+flowchart TD
+    subgraph BA["steps/backlog-assignment.md (4.1k)"]
+        RES>"<b>§ Resolution</b><br/>inspect-assignment-set on this slice's document"]
+        RES -->|unlinked| NONE["No remote operation"]
+        RES --> HELD{"<b>§ Set-level answer</b><br/>held answer?"}
+        HELD -->|skip| NONE
+        HELD -->|"assign · intent · keep · replace · omit-keep"| AP>"apply-assignment<br/>answer + expected actor and assignees"]
+        HELD -->|"none held"| Q
+        AP -->|started| GO["Implementer dispatch"]
+        AP -->|ask| Q(["<b>§ Question</b><br/>Keep · Replace with actor · Skip · Stop<br/>or Assign actor · Skip · Stop"])
+        Q -->|"Keep · Replace · Assign"| AP
+        Q -->|Skip| SKIP["<b>§ Slice scope</b><br/>no remote operation; report: unassigned by user choice"]
+        Q -->|Stop| END["Nothing starts; the chain ends"]
+        RES -->|"failed row"| FH
+        AP -->|"uncertain · not verified · rejected"| FH(["<b>§ Failure handling</b><br/>Retry · Skip · Stop"])
+        FH -->|"Retry after uncertain"| VO>"apply-assignment verify_only: true<br/>never writes"]
+        VO -->|started| GO
+        VO -->|"not verified"| FH
+        FH -->|"Retry after rejected"| AP
+        FH -->|Skip| SKIP
+        FH -->|Stop| END
+        SKIP --> GO
+    end
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    style BA stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+```
+
+- Why the set-level answer asks no question on a match: the route selector
+  already asked it once for the set; `apply-assignment` rechecks the issue,
+  actor, and assignees before any write, so a change returns `ask`.
+- Why Retry after `uncertain` is `verify_only`: a replayed write could apply
+  twice; the verb never writes under it.
+
+Selecting Direct Build, its unattended run, and a continuation `yes` never
+approve an assignment or choose Skip.
+
+> **Links:** [to-backlog](../skills/to-backlog.md) ·
+> [safe-operations](../skills/safe-operations.md) ·
+> [`/sai-explore`](../commands/sai-explore.md) (route selector, set-level answer) ·
+> [`/sai-plan`](../commands/sai-plan.md) · [`/sai-direct-build`](../commands/sai-direct-build.md)
 
 ## 3. Expert agent stage (Step 6c)
 

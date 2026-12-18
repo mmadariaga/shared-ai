@@ -294,7 +294,7 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 31.2k; with every on-demand file: 45.7k.
+**Prompts:** Always loaded: 31.1k; with every on-demand file: 45.7k.
 
 ```mermaid
 flowchart TD
@@ -441,7 +441,7 @@ flowchart TD
 ```
 
 Beside the card, `direct-build-explore.md` assigns the linked issue at Step 1
-(`backlog-implementation-start.md`, [to-backlog](../skills/to-backlog.md) tool) and
+(`steps/backlog-assignment.md`, drawn in the [Direct Build coordinator](../coordinators/explore-direct-build.md#21-backlog-assignment-step-1-explore-route); [to-backlog](../skills/to-backlog.md) tool) and
 its § Close publishes when the set's answer is `yes`
 (`sai/commands/build/publication.md` → [to-pr](../skills/to-pr.md) `unattended.md`).
 
