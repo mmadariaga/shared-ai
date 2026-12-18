@@ -197,7 +197,7 @@ On GitLab, inspection SHALL also accept a standalone leaf (a work item of any ty
 
 ### Requirement: Assignment has separate exact authorization and verification
 
-An unassigned selected child SHALL require an Approve, Stop or Skip decision on the exact proposal to assign the authenticated user. Any existing assignee SHALL require a keep, replace or stop decision before implementation, except for the sole-self-assignee no-op keep below. Keep SHALL preserve and verify the exact approved assignee set without mutation, including multiple assignees or another user. Replace SHALL require approval of an exact proposal before assignment. On approval, `assign` SHALL accept the exact `choice` and `confirmation` that `propose-assignment` returned. Assignment SHALL change assignees only and SHALL NOT update titles, descriptions, labels or issue state. Verification SHALL precede implementation unless the user chose Skip; uncertain mutations SHALL be verified rather than blindly replayed. A provider rejection that proves no change was applied SHALL return `rejected`, and a transport error, timeout or server error SHALL return `uncertain` and lead to verification. After any failed or unverified assignment, the coordinator SHALL report the verified state and ask Retry, Skip or Stop, recommending Skip after `rejected`. Skip SHALL perform no remote operation, SHALL start implementation, and SHALL hold for the implementation stretch, so worker correction, resumption and replacement proceed without re-verifying or re-asking. A new slice or new implementation invocation SHALL ask again unless it holds a valid advance approval for its own selected issue or a set-level assignment answer of its crystallized set covers it. An advance approval collected before implementation start SHALL count as this decision only when it names the concrete user and every covered issue, binds an existing selected issue or the publication proposal whose issue was then created, and records an explicit assign, keep, replace or Skip choice, or when it is the sole-self-assignee no-op keep: `inspect-assignment` returned the authenticated user as the only assignee of a non-parent selected issue, the caller stores the observed assignee set, calls no `assign`, and runs `propose-assignment` with `choice: "keep"` and the keep verification read-only. A changed assignee set, a parent issue, or a different authenticated user SHALL NOT count as a no-op keep and SHALL require the fresh decision. Implementation start SHALL then verify the issue, the authenticated user and the current assignees against the approved context without a new question, and SHALL ask again for that authorization only on a conflict, a lapsed approval whose proposal was never published, or a changed identity or responsibility.
+Implementation start SHALL assign only through an explicit answer for the exact issue, authenticated user, and assignee context, or through the held set-level answer or the sole-self-assignee no-op keep whose recheck matches. `to-backlog.js apply-assignment` SHALL perform that recheck, write only on a match, and verify: a matching `assign` or `replace` SHALL propose and assign the authenticated user and verify the result; `keep`, and `assign` with the actor already the sole assignee, SHALL verify the exact assignee set read-only with no mutation, including multiple assignees or another user; a changed issue, user, or assignee set SHALL return `ask` with no write. When it returns `ask`, the coordinator SHALL ask one question for that slice: with assignees Keep, Replace with the user, Skip, or Stop; without assignees Assign the user, Skip, or Stop. Assignment SHALL change assignees only and SHALL NOT update titles, descriptions, labels or issue state. Verification SHALL precede implementation unless the user chose Skip. A provider rejection that proves no change was applied SHALL return `rejected`, and a transport error, timeout or server error SHALL return `uncertain`; after `uncertain` the retry SHALL run `apply-assignment` with `verify_only: true`, never replaying the write. After any failed or unverified assignment, the coordinator SHALL report the verified state and ask Retry, Skip or Stop, recommending Skip after `rejected`. Skip SHALL come only from a user answer, perform no remote operation, start implementation, and hold for that slice, including a restart or a resumption. A new slice or a new invocation SHALL ask again unless a set-level assignment answer of its crystallized set covers it. Route consent, unattended mode, and a continuation `yes` SHALL never approve an assignment or choose Skip.
 
 #### Scenario: Keep multiple existing assignees
 
@@ -206,53 +206,48 @@ An unassigned selected child SHALL require an Approve, Stop or Skip decision on 
 
 #### Scenario: Responsibility changes after approval
 
-- **WHEN** current assignees differ from the approved proposal or retained keep target
-- **THEN** verification blocks implementation and a fresh user decision is required.
+- **WHEN** current assignees differ from the approved context
+- **THEN** `apply-assignment` returns `ask` with no write and a fresh user decision is required.
 
 #### Scenario: Unassigned child
 
-- **WHEN** the user approves the exact authenticated-user assignment proposal
-- **THEN** the coordinator executes the separate assignment operation and requires verified responsibility before technical dispatch.
+- **WHEN** the user answers Assign for an unassigned child
+- **THEN** `apply-assignment` executes the separate assignment operation and requires verified responsibility before technical dispatch.
 
 #### Scenario: Proposed choice round-trips to assign
 
 - **WHEN** `assign` receives the `choice: "assign"` and `confirmation` that `propose-assignment` returned for an unassigned child
 - **THEN** the assignment proceeds instead of failing with an invalid assignment choice.
 
-#### Scenario: Skip at the approval stop
+#### Scenario: Skip at the assignment question
 
-- **WHEN** the user answers Skip to the Approve, Stop or Skip question for an unassigned child
+- **WHEN** the user answers Skip to the assignment question
 - **THEN** implementation starts with no remote operation and the closing report states the work item stayed unassigned by user choice.
 
 #### Scenario: Rejected assignment recommends Skip
 
-- **WHEN** `assign` returns `rejected` because the provider proved no change was applied
+- **WHEN** `apply-assignment` returns `rejected` because the provider proved no change was applied
 - **THEN** the coordinator asks Retry, Skip or Stop with Skip as the recommended option.
 
-#### Scenario: Skip survives worker replacement
+#### Scenario: Skip survives a restart
 
-- **WHEN** a worker is corrected, resumed or replaced within the implementation stretch after Skip
-- **THEN** implementation continues without re-verifying assignment or asking the gate again.
+- **WHEN** the user restarts or resumes the slice after Skip
+- **THEN** implementation continues without assigning or asking the question again.
 
-#### Scenario: Fast-track does not choose Skip
+#### Scenario: Unattended consent does not choose Skip
 
-- **WHEN** the gate is reached under `--fast-track`, injected fast-track or unattended route consent
-- **THEN** the Approve, Stop or Skip question is still asked and Skip comes only from the user's answer.
-
-#### Scenario: Valid advance approval is verified without a question
-
-- **WHEN** implementation starts for a selected issue whose advance approval matches the verified issue, authenticated user and current assignees
-- **THEN** the coordinator executes the approved choice and its verification without asking the Approve, Stop or Skip question again.
+- **WHEN** the question is reached under Direct Build's unattended route consent
+- **THEN** the question is still asked and Skip comes only from the user's answer.
 
 #### Scenario: Later slice covered by a set-level answer
 
-- **WHEN** a later slice of the same crystallized set starts with a valid set-level assignment answer
+- **WHEN** a later slice of the same crystallized set starts with a set-level assignment answer that matches its issue
 - **THEN** it applies that answer without asking the assignment question again.
 
 #### Scenario: Sole-self-assignee keep is verified read-only
 
-- **WHEN** the selected non-parent issue's only assignee is the authenticated user and the approval is that observed keep
-- **THEN** the coordinator runs the keep proposal and verification read-only, applies no assignment mutation, and starts implementation without the Approve, Stop or Skip question.
+- **WHEN** the selected non-parent issue's only assignee is the authenticated user and the held answer is that observed keep
+- **THEN** `apply-assignment` verifies the keep read-only, applies no assignment mutation, and implementation starts without a question.
 
 ### Requirement: Shared lifecycle ownership preserves excluded workflows
 

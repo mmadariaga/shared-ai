@@ -388,5 +388,5 @@ async function lookupSlice(request, io) {
 module.exports = { query, publish, recover, pages, membership, verifyMembership, ensureMembership, inspect, digest, receiptPath, save, api, projectRequest, 'read-update': readUpdate, 'read-origin': readOrigin, 'query-update': queryUpdate, update, 'recover-update': recoverUpdate,
   'lookup-slice': lookupSlice,
   'query-set': set.query, 'publish-set': set.publish, 'recover-set': set.recover, 'continue-set': set.continueSet,
-  'inspect-assignment': assignment.inspect, 'propose-assignment': assignment.propose, assign: assignment.assign, 'verify-assignment': assignment.verify };
+  ...require('./backlog-apply-assignment').withApply({ 'inspect-assignment': assignment.inspect, 'propose-assignment': assignment.propose, assign: assignment.assign, 'verify-assignment': assignment.verify }) };
 Object.assign(module.exports, require('./backlog-set-update').bind('github', () => module.exports));

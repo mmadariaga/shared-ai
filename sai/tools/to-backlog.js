@@ -7,7 +7,7 @@ const { extractInputFile, readInput } = require('./input-reader');
 const { readRequest, normalizeRequestText } = require('./yaml-subset');
 const projectSettings = require('./project-settings');
 const usageKit = require('./usage');
-const OPERATIONS = ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'inspect-assignment-set', 'propose-assignment', 'assign', 'verify-assignment'];
+const OPERATIONS = ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'inspect-assignment-set', 'propose-assignment', 'assign', 'verify-assignment', 'apply-assignment'];
 
 const TB = 'node sai/tools/to-backlog.js';
 
@@ -42,7 +42,10 @@ const FIELD = {
   description_format: 'Azure DevOps only: `html` keeps an HTML description body',
   approved: 'Azure DevOps only: `true` approves a pending planning continuation',
   choice: 'assignment only: `assign`, `replace`, or `keep`',
-  expected_assignees: 'assignment verification only: the assignee IDs the caller expects',
+  expected_assignees: 'assignment only: the assignee IDs the caller expects; for `apply-assignment`, the assignees shown when the answer was given (`[]` for `assign`)',
+  answer: 'assignment only: the held answer, `assign`, `keep`, or `replace`',
+  expected_actor: 'assignment only: the authenticated user shown when the answer was given; omitted for an intent answer, which binds the inspected user',
+  verify_only: 'assignment only: `true` inspects and checks the answer\'s target state without writing; the retry after `uncertain`',
   expected_parent: 'assignment verification only: the parent URL of the approved proposal, or `null` for a standalone issue; an absent value never verifies',
 };
 
@@ -65,8 +68,15 @@ const DOCUMENT_EXAMPLE = {
 // The set inspection derives its references from the documents, so a caller cannot leave one out.
 const ASSIGNMENT_SET_NOTE = [
   'Each document\'s `Backlog origin:` line is its linked reference; a document without one is listed in `unlinked`. Each reference, and `origin` when given, is resolved to its provider like `resolve-origin` and inspected with `inspect-assignment`, all in this one call.',
-  'Result: {"status": "complete", "form": "concrete|intent|omit-keep", "issues": [{"change_name": "<name>|null", "reference": "<url>", "status": "complete|failed", "actor": "<id>|null", "assignees": ["<id>"]|null, "parent": "<url>|null", "error": "<message>|null"}], "unlinked": ["<change name>"]}. `change_name` is null for the `origin` entry.',
+  'Result: {"status": "complete", "form": "concrete|intent|omit-keep", "issues": [{"change_name": "<name>|null", "reference": "<url>", "provider": "<registry id>|null", "status": "complete|failed", "actor": "<id>|null", "assignees": ["<id>"]|null, "parent": "<url>|null", "error": "<message>|null"}], "unlinked": ["<change name>"]}. `change_name` is null for the `origin` entry; `provider` is null when the reference matches no single registered provider.',
   'form: `omit-keep` when every document is linked and each document\'s own issue was inspected completely with its actor as its only assignee (a document linked to a parent fails inspection, so it is never omit-keep); the `origin` entry is inspected and listed but never decides omit-keep, unless a document is linked to it; `intent` when no document is linked and no `origin` is given; `concrete` otherwise.',
+];
+// One call matches a held answer against the current issue and applies it; a mismatch writes nothing.
+const APPLY_NOTE = [
+  'Match: the inspected `actor` equals `expected_actor` when given; `assign` matches an issue without assignees, or with the actor as its only assignee (verified read-only, no write); `keep` and `replace` match when the current assignees equal `expected_assignees`. On a match, `keep` (and the actor already alone) is verified read-only and the others are proposed, assigned, and verified in this call.',
+  'Result: {"status": "complete", "outcome": "started|ask|uncertain|rejected", "verified": true|false, "reason": "<text>|null", "issue": "<url>|null", "actor": "<id>|null", "assignees": ["<id>"]|null, "parent": "<url>|null"}. `started`: the answer is in place and verified. `ask`: the issue, actor, or assignees changed; nothing was written, and `actor` and `assignees` are the current state to ask about. `uncertain`: the write may have happened, or verification failed; rerun with `verify_only: true`, never without it. `rejected`: nothing changed (a provider refusal, a failed inspection such as a parent issue, or a change between the calls).',
+  'With `verify_only: true` nothing is written: `started` when the issue holds the answer\'s target, `uncertain` otherwise.',
+  '`keep` or `replace` with an empty `expected_assignees` approves no shown set: `ask`, no write. `status` is `complete` and the exit code 0 whenever an outcome is returned: read `outcome`, never the exit code.',
 ];
 const INPUT = {
   resolve: { required: [], optional: ['explicit'], note: 'Name in `explicit` only what the user supplied. The tool also reads the project\'s `backlog.provider`, `backlog.repository`, `backlog.project`, and `backlog.organization` from `.sai/settings.jsonc` in the working directory, and applies explicit input, then those settings, then the Git remotes; hosting never overrides a backlog choice, and the work-item type has no setting. Print the returned `warnings` and `notices` verbatim, one line each.', example: { explicit: { repository: 'https://github.com/owner/repo' } } },
@@ -92,6 +102,7 @@ const INPUT = {
   'propose-assignment': { required: ['provider', 'reference'], optional: ['choice'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign' } },
   assign: { required: ['provider', 'reference', 'confirmation'], optional: ['choice'], note: 'Changes only the assignee of the proposed item. Result: `complete`; `rejected` when the provider\'s refusal proves no change was applied (Azure DevOps writes the authenticated user\'s unique name, not the identity ID, and refuses before the write without one); `uncertain` after any other failure (a transport error, a timeout, a server error): run `verify-assignment`, never replay `assign`.', example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', choice: 'assign', confirmation: 'token-from-propose-assignment' } },
   'verify-assignment': { required: ['provider', 'reference', 'expected_parent'], optional: ['choice', 'expected_assignees', 'confirmation'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', expected_parent: null, choice: 'keep', expected_assignees: ['octocat'], confirmation: 'token-from-propose-assignment' } },
+  'apply-assignment': { required: ['provider', 'reference', 'answer', 'expected_assignees'], optional: ['expected_actor', 'verify_only'], note: APPLY_NOTE, example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', answer: 'replace', expected_actor: 'octocat', expected_assignees: ['hubot'] } },
 };
 
 // The provider registry of the installation this tool belongs to: an installed harness root holds `sai/tools/` beside
@@ -223,13 +234,14 @@ function validateAssignmentSetRequest(request) {
 // One inspection per distinct reference; a failure is reported per issue, never thrown, so one bad issue cannot hide the others.
 async function inspectReference(reference, registry, io) {
   const candidates = originCandidates(reference, registry);
-  if (candidates.length !== 1) return { status: 'failed', error: 'origin-provider-ambiguous: the reference matches no single registered provider' };
+  if (candidates.length !== 1) return { status: 'failed', provider: null, error: 'origin-provider-ambiguous: the reference matches no single registered provider' };
+  const provider = candidates[0].id;
   try {
-    const result = await dispatch('inspect-assignment', { provider: candidates[0].id, reference }, registry, io);
-    if (result.status !== 'complete') return { status: 'failed', error: [result.status, result.reason, result.message].filter(Boolean).join(': ') };
-    return { status: 'complete', actor: result.actor, assignees: result.assignees, parent: result.parent ?? null };
+    const result = await dispatch('inspect-assignment', { provider, reference }, registry, io);
+    if (result.status !== 'complete') return { status: 'failed', provider, error: [result.status, result.reason, result.message].filter(Boolean).join(': ') };
+    return { status: 'complete', provider, actor: result.actor, assignees: result.assignees, parent: result.parent ?? null };
   } catch (error) {
-    return { status: 'failed', error: error.message };
+    return { status: 'failed', provider, error: error.message };
   }
 }
 
@@ -253,8 +265,8 @@ async function inspectAssignmentSet(request, registry, io = {}, documents = requ
   const issues = rows.map(row => {
     const result = inspected.get(row.reference);
     return result.status === 'complete'
-      ? { ...row, status: 'complete', actor: result.actor, assignees: result.assignees, parent: result.parent, error: null }
-      : { ...row, status: 'failed', actor: null, assignees: null, parent: null, error: result.error };
+      ? { ...row, provider: result.provider, status: 'complete', actor: result.actor, assignees: result.assignees, parent: result.parent, error: null }
+      : { ...row, provider: result.provider, status: 'failed', actor: null, assignees: null, parent: null, error: result.error };
   });
   const soleSelf = issue => issue.status === 'complete' && issue.assignees.length === 1 && issue.assignees[0] === issue.actor;
   let form = 'concrete';

@@ -266,6 +266,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0319 — The Direct Build card is route-neutral; explore state lives in an explore overlay](./0319-the-direct-build-card-is-route-neutral.md) — Refs 0226, Refs 0280
 - [0320 — Direct Build commits run through `direct-build-commit.js`](./0320-direct-build-commits-run-through-a-commit-tool.md) — Refs 0258, Refs 0280
 - [0321 — `invocation.js direct-build` verifies the document reference](./0321-invocation-direct-build-verifies-the-reference.md) — Refs 0282, Refs 0289
+- [0337 — `/sai-plan` owns its assignment apply; the assignment start is a `/sai-explore` step](./0337-plan-owns-its-assignment-apply-and-assignment-start-is-an-explore-step.md) — Refs 0239, Refs 0282
+- [0338 — `apply-assignment` matches and applies a held assignment answer, with a read-only retry](./0338-apply-assignment-matches-and-applies-a-held-answer.md) — Refs 0239, Refs 0223
+- [0339 — One assignment question decides a slice whose context changed](./0339-one-assignment-question-on-a-changed-context.md) — Refs 0338
 
 ### `/sai-backfill`
 
