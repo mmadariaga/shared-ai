@@ -5,8 +5,9 @@ then report the `validation` step.
 
 1. Run verification (`steps/common.md` § Verification) and correct every
    failure.
-2. Produce Spec proof per Plan validation, fixing any failed cited path using
-   the tool's basename candidates as suggestions, never as rewrites.
+2. Produce Spec proof per `worker-common.md` § Messages, fixing any failed
+   cited path using the tool's basename candidates as suggestions, never as
+   rewrites.
 3. Compose the decision summary and the warnings (§ Completion).
 
 ## Completion
@@ -14,19 +15,9 @@ then report the `validation` step.
 Hold two things for your report, which the coordinator reads: the decision
 summary as its `summary`, and every Rule #1 and Rule #2 warning as an ordered
 `warnings` entry (`spec_assertion`, `other_side`, `disagreement`; an empty list
-when there are none). Plan carries each warning into its closing report; the
-user decides which side is stale.
-
-```text
-⚠ Consistency warning — not auto-resolved; you decide which side is stale.
-
-  • Spec assertion    : <spec_assertion>
-  • <other_side label> : <other_side>
-  • Disagreement      : <disagreement>
-```
-
-`other_side` carries the already-labelled source or proposal location; the
-coordinator preserves it verbatim.
+when there are none). `other_side` carries its own label: the source value with
+its `file:line`, or the proposal location. Plan carries each warning into its
+closing report; the user decides which side is stale.
 
 Recompute the decision summary from the current `proposal.md` and `specs/**`
 alone, never from conversation:
@@ -44,7 +35,7 @@ alone, never from conversation:
   trimmed and none counts toward the 15-line cap below.
 - Omit an empty block or group entirely.
 - At most 15 non-blank lines, not counting the Assumptions lines, but counting
-  any `Reconciled proposal:` or `Cited-path gate skipped:` line. When the items
+  any `Reconciled proposal:` line. When the items
   do not fit, trim the Requirements block first and end with
   `+N more — see openspec/changes/{name}/specs/**`, where N is the number of
   omitted items.

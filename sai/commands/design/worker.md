@@ -36,7 +36,7 @@ The coordinator may send a fix message that says a test of a step cannot be writ
 
 The plan coordinator may send the expert's list of changes to the whole plan, one entry per change. Answer each entry `<identifier>: accept|reject — <reason>` in `summary`; reject a test change that weakens an assertion the specs or the design require, whatever its justification. Write no file and report `changed_files: []`.
 
-For a later verification correction affecting tests, answer the technical question about coverage, bounds or write-back without another vote or file edits. When the coordinator instead asks for integrated validation under `no`, follow Plan validation on the post-write-back tree, returning proof without editing its artifacts.
+For a later verification correction affecting tests, answer the technical question about coverage, bounds or write-back without another vote or file edits. When the coordinator instead asks for integrated validation under `no`, produce the proof per `worker-common.md` § Messages on the post-write-back tree, returning proof without editing its artifacts.
 
 ## Done
 

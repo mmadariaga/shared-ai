@@ -308,6 +308,8 @@ const TRIGGERS = {
   '*|policies/stage-machine-documents.md': 'document registration, amendment, or export',
   '*|policies/opencode-dispatch.md': 'route query answers opencode',
   '*|policies/subagent-coordinator.md': 'dispatching a budget agent',
+  'commands/spec/steps/common.md|policies/glossary-format.md': 'before a GLOSSARY.md write',
+  'commands/spec/steps/common.md|policies/bounded-dispatch-retry.md': 'first explorer dispatch',
   'commands/explore/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/explore/body.md|policies/investigation-batch.md': 'first command-runner dispatch',
   '*|policies/verified-precondition-handback.md': 'before an improvised hand-back',

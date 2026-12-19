@@ -35,11 +35,14 @@ test('known loss warns, no issue stays silent, and all handoff owners apply the 
   assert.match(policy, /Retain a valid existing origin/);
   assert.match(policy, /--amend <name> --document-file <path>/);
   assert.match(policy, /Claude Code and opencode/);
-  for (const file of [
-    // Explore crystallization carries the intake reading's origin itself and no longer loads the policy.
-    'sai/commands/spec/worker.md',
-    'sai/commands/backfill/instructions.md',
-  ]) assert.match(read(file), /issue-origin-preservation\.md/, file);
+  // Explore crystallization carries the intake reading's origin itself and no longer loads the policy.
+  assert.match(read('sai/commands/backfill/instructions.md'), /issue-origin-preservation\.md/);
+  // The spec worker preserves the origin through `change-document.js plan-metadata`, whose help states the rule.
+  assert.doesNotMatch(read('sai/commands/spec/worker.md'), /issue-origin-preservation\.md/);
+  assert.match(read('sai/commands/spec/steps/proposal.md'), /plan-metadata/);
+  const help = spawnSync(process.execPath, [path.join(root, 'sai/tools/change-document.js'), 'plan-metadata', '--help'], { encoding: 'utf8' });
+  assert.match(help.stdout, /A different valid backlog_origin already in the file is kept, with a warning/);
+  assert.match(help.stdout, /A parent URL never replaces the selected issue/);
   // Archive needs one comparison of the known pre-move origin with the archived copy: `archive-plan.js origin` makes it,
   // on the ordinary route (the commit gate) and on the Direct Build execute order alike.
   for (const file of ['sai/commands/archive/archive-commit-gate.instructions.md', 'sai/commands/archive/steps/direct-build-execute.md']) {

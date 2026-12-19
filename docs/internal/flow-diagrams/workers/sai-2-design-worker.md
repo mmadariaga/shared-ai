@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.4k; with every on-demand file: 23.6k. |
+| Size | Always loaded: 18.9k; with every on-demand file: 18.9k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design,tasks}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -18,7 +18,7 @@ closes; otherwise it stays for the expert contrast and related technical feedbac
 
 ## Flow
 
-**Prompts:** Always loaded: 35.4k; with every on-demand file: 35.4k.
+**Prompts:** Always loaded: 35.5k; with every on-demand file: 35.5k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         RS --> DS["steps/design.md (9.5k)<br/>§ Target State (authored first) · § Generate design.md"]
         DS -.-> SPP{"§ Spec-problem handling during design<br/>contradiction in proposal/specs?"}
         SPP -->|"coordinator answers in-place"| AM["Amend proposal / specs + audit entry"]
-        DS --> TK["steps/tasks.md (15.3k)<br/>§ Open Questions gate → § Generate tasks.md<br/>§ File Manifest fold · § Commit atomicity"]
+        DS --> TK["steps/tasks.md (15.4k)<br/>§ Open Questions gate → § Generate tasks.md<br/>§ File Manifest fold · § Commit atomicity"]
         TK --> CPG["Run Design checks and include proof"]
     end
     CPG --> DN["§ Done"]
@@ -53,19 +53,18 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 19.4k; with every on-demand file: 23.6k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 18.9k; with every on-demand file: 18.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 1 conditional, 2 skills, 0 unresolved, 23.7k chars
+graph: 1 entries, 5 nodes, 0 conditional, 2 skills, 0 unresolved, 18.9k chars
 sai/commands/design/worker.md  (5.9k)
-  sai/commands/plan/worker-common.md  (4.5k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    ? sai/commands/plan/validation.md  (4.2k)
+  sai/commands/plan/worker-common.md  (4.0k)
   sai/commands/design/steps/common.md  (3.8k)
     sai/policies/glossary-format.md  (2.4k)
+    sai/policies/remember.md  (2.8k)
+      [skill] token-efficient-languages
     [skill] budget
 ```
 
@@ -73,26 +72,19 @@ sai/commands/design/worker.md  (5.9k)
 flowchart LR
     N0["commands/design/worker.md (5.9k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (4.5k)<br/>plan worker rules"]
-        N2["policies/remember.md (2.8k)<br/>standing session rules"]
-        N3["🔗 token-efficient-languages skill"]
-        N5["commands/design/steps/common.md (3.8k)<br/>design step rules"]
-        N6["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
-        N7["🔗 budget skill"]
-    end
-    subgraph ONDEMAND["On demand (Fetch?)"]
-        N4["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
+        N1["commands/plan/worker-common.md (4.0k)<br/>plan worker rules"]
+        N2["commands/design/steps/common.md (3.8k)<br/>design step rules"]
+        N3["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
+        N4["policies/remember.md (2.8k)<br/>standing session rules"]
+        N5["🔗 token-efficient-languages skill"]
+        N6["🔗 budget skill"]
     end
     N0 --> N1
-    N1 --> N2
+    N0 --> N2
     N2 --> N3
-    N1 -.->|"prepare or accept Plan proof"| N4
-    N0 --> N5
-    N5 --> N6
-    N5 --> N7
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N4 lazy
-    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    N2 --> N4
+    N4 --> N5
+    N2 --> N6
 ```
 
 > **Links:** [budget](../skills/budget.md) ·
