@@ -285,6 +285,57 @@ test('validate with help flag', () => {
   assert.ok(result.stdout.includes('validate'));
 });
 
+test('--help with --command prints only that command\'s role row and a content example that validates', () => {
+  const validator = require('../sai/tools/worker-report-validator.js');
+  const commands = Object.keys(validator.COMMAND_FIELDS);
+  for (const command of commands) {
+    const result = tool('', ['validate', '--help', '--command', command]);
+    assert.equal(result.status, 0, command);
+    const rows = result.stdout.split('\n').filter((line) => /^  [a-z-]+: /.test(line)).map((line) => line.trim().split(':')[0]);
+    assert.deepEqual(rows, [command], `${command}: the role rows`);
+    assert.match(result.stdout, /^Schema\. A terminal report: /m, `${command}: the schema head`);
+    const blocks = result.stdout.split('Content examples:\n')[1].split('\n\n');
+    assert.equal(blocks.length, 1, `${command}: one content example`);
+    const [invocation, ...body] = blocks[0].split('\n');
+    assert.match(invocation, new RegExp(`--command ${command} `), command);
+    const text = body.map((line) => line.slice(4)).join('\n');
+    const verdict = validator.validateText(text, 'terminal', { command });
+    assert.deepEqual(verdict.errors, [], `${command}: the example validates`);
+    assert.equal(verdict.ok, true, command);
+  }
+});
+
+test('the implement filtered help shows a plan RED report with plan_tests and modified_tests', () => {
+  const result = tool('', ['validate', '--help', '--command', 'implement']);
+  const text = result.stdout.split('Content examples:\n')[1].split('\n').slice(1).map((line) => line.slice(4)).join('\n');
+  const payload = JSON.parse(text);
+  assert.ok(Array.isArray(payload.plan_tests) && payload.plan_tests[0].tests.length > 0);
+  assert.equal(typeof payload.plan_tests[0].tests[0].regression_guard, 'boolean');
+  assert.ok(Array.isArray(payload.modified_tests) && payload.modified_tests[0].reason);
+  assert.equal(payload.test_command, payload.plan_tests[0].test_command);
+});
+
+test('--help with an unknown --command is a usage error', () => {
+  const result = tool('', ['validate', '--help', '--command', 'nope']);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /invalid --command value: nope/);
+  assert.equal(result.stdout, '');
+});
+
+test('--help without --command keeps every role row and every content example', () => {
+  const validator = require('../sai/tools/worker-report-validator.js');
+  const result = tool('', ['validate', '--help']);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, `${validator.usage()}\n`);
+  for (const command of Object.keys(validator.COMMAND_FIELDS)) {
+    assert.match(result.stdout, new RegExp(`^  ${command}: `, 'm'), command);
+    assert.ok(result.stdout.includes(`--kind terminal --command ${command} --json --input-file report.json`), command);
+  }
+  assert.ok(result.stdout.includes('--kind progress --json --input-file progress.yaml'));
+  // The plan RED's extra example fields stay out of the unfiltered help.
+  assert.ok(!result.stdout.includes('shows the greeting banner'));
+});
+
 test('validate with unknown flag', () => {
   const result = tool('{}', ['validate', '--unknown-flag']);
   assert.equal(result.status, 2);

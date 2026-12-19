@@ -164,7 +164,7 @@ test('the five protocol policies are retired, and the two subagent policies repl
   for (const harness of ['claude', 'opencode']) {
     assert.match(read(`agents/${harness}/worker-template.md`), /^Fetch `@sai\/policies\/subagent-worker\.md`$/m, harness);
   }
-  for (const [file, contract] of [['sai/commands/implement/worker-common.md', /Run `node sai\/tools\/worker-report-validator\.js validate --help`/],
+  for (const [file, contract] of [['sai/commands/implement/worker-common.md', /Run `node sai\/tools\/worker-report-validator\.js validate --help --command implement`/],
     ['sai/commands/plan/worker-common.md', /Your contract is `--command <spec\|design>`/], ['sai/commands/review/worker.md', /Your contract is `--command review`/],
     ['sai/commands/audit/worker-common.md', /Your contract is `--command <security\|performance\|accessibility>`/], ['sai/commands/commit/worker.md', /Your contract is `--command commit`/],
     ['sai/commands/archive/worker.md', /Your contract is `--command archive`/], ['sai/commands/backfill/worker.md', /Your contract is `--command backfill`/],

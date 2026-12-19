@@ -1,6 +1,7 @@
 # Direct Build Worker
 
-Fetch `@sai/commands/implement/worker-common.md` and follow it for the lifetime, the report transport, the git and subagent prohibitions, and the shared policy fetches. Where this card differs, this card prevails: no step pointer arrives (the task message is the envelope below), and the report is the Direct Build report of § Lifecycle, with no `test_command` or `notes`.
+Fetch `@sai/commands/implement/worker-common.md` and follow it for the lifetime, the report transport, the git and subagent prohibitions, and its policy fetches. Where this card differs, this card prevails: no step pointer arrives (the task message is the envelope below), and the report is the Direct Build report of § Lifecycle, with no `test_command` or `notes`.
+Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule; where this card limits what you write, the card prevails.
 Before you send the user to another command because a precondition looks unmet, Fetch? `@sai/policies/verified-precondition-handback.md` and follow it.
 Fetch `@sai/policies/public-chat.md` and follow it exactly.
 
@@ -105,7 +106,7 @@ Emit no progress events.
 Every stretch closes with exactly one terminal result, with a concrete
 `summary` and an ordered duplicate-free `changed_files` union of every path
 created or modified across all rounds of this worker instance; its format is
-the `direct-build` role of `node sai/tools/worker-report-validator.js validate --help`.
+the `direct-build` role of `node sai/tools/worker-report-validator.js validate --help --command direct-build`.
 
 Every `needs_input` question is shaped per `@sai/policies/question-context.md`
 at its source; presentation belongs to the coordinator, which forwards your
@@ -116,6 +117,6 @@ verified; a result before that point, and every `--no-specs` result, omits it.
 Results carry no time field and no continuation identifier: you never read a
 clock and never write a timestamp. On the full route, a `failed` result after
 the document verified also carries the failure fields that
-`node sai/tools/worker-report-validator.js validate --help` lists under `direct-build`.
+`node sai/tools/worker-report-validator.js validate --help --command direct-build` lists.
 Return `failed` with a concrete cause in `summary` when the document cannot be
 implemented as written; never silently substitute a different feature.

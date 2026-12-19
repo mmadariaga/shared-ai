@@ -272,6 +272,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0340 — `change-document.js plan-metadata` writes the spec worker's change metadata](./0340-plan-metadata-writes-the-spec-worker-metadata.md) — Refs 0276, Refs 0285
 - [0341 — A Plan producer's proof rule lives in `plan/worker-common.md`](./0341-plan-producer-proof-rule-lives-in-worker-common.md) — Refs 0285, Refs 0292
 - [0342 — Ask both explore question batches before backlog publication](./0342-ask-both-explore-question-batches-before-backlog-publication.md)
+- [0344 — The plan RED's producer proof rule lives in its card](./0344-the-plan-red-proof-rule-lives-in-its-card.md) — Refs 0341, Refs 0285
 
 ### `/sai-backfill`
 
@@ -678,6 +679,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0305 — The report directory call answers the route of each creation](./0305-the-report-directory-call-answers-the-route.md) — **Amends** 0221, **Amends** 0240, **Amends** 0304, Refs 0268
 - [0306 — Cross-route messages live in the worker's directory, and both `start` tools publish their handle](./0306-cross-route-messages-live-in-the-worker-directory.md) — **Amends** 0294, **Amends** 0221, **Amends** 0240
 - [0307 — The dispose batch stops no watch; the directory rename ends it](./0307-dispose-ends-running-watches-through-the-rename.md) — **Amends** 0302, Refs 0299, Refs 0301
+- [0343 — Workers read only their own report shapes, from `validate --help --command <name>`](./0343-workers-read-only-their-own-report-shapes.md) — Refs 0304, Refs 0288
 
 ### Testability routing & RED → GREEN
 
@@ -689,6 +691,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0227a — Design leaves the test oracle in code](./0227a-design-leaves-the-test-oracle-in-code.md)
 - [0229 — Design artifacts record only what the plan tests do not express](./0229-design-artifacts-record-only-what-plan-tests-do-not-express.md) — Amends 0227a
 - [0262 — Tests do not pin instruction prose](./0262-tests-do-not-pin-instruction-prose.md) — Supersedes 0149b, Refs 0064
+- [0345 — The implement worker base loads only what every caller uses](./0345-the-implement-worker-base-loads-only-what-every-caller-uses.md) — Refs 0341
+- [0346 — `SAI_LEARNINGS.md` readers load a consumption policy](./0346-sai-learnings-readers-load-a-consumption-policy.md) — Refs 0341
 
 ### The `interfaces.md` contract
 

@@ -1,6 +1,7 @@
 # GREEN worker (`/sai-build`, `/sai-deep-review`)
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
+Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule; your allowed files below are narrower and prevail.
 
 You own the production code of the change. You never write tests.
 

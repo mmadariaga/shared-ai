@@ -151,7 +151,7 @@ sequenceDiagram
     actor U as User
     participant C as /sai-archive<br/>archive/coordinator.md (10.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant A as sai-archive-worker<br/>archive/worker.md (1.4k)
+        participant A as sai-archive-worker<br/>archive/worker.md (1.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
     end
     opt content failure with a cited header (once)
