@@ -43,14 +43,29 @@ function busy(cwd) {
 
 // The branch type prefixes this tool produces and validates; a change branch is a branch whose name starts with one of them.
 const CHANGE_BRANCH_TYPES = Object.freeze(['feat', 'fix', 'docs', 'chore']);
+const PENDING_ID = '<id>';
 
-function branchName(input) {
+function formatBranchName(input) {
   if (!CHANGE_BRANCH_TYPES.includes(input?.type)) throw new Error('Choose feat, fix, docs, or chore.');
   if (typeof input.name !== 'string') throw new Error('Enter a change name.');
   const normalized = input.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
   if (!normalized) throw new Error('Enter a non-empty change name.');
   if (input.id !== undefined && (typeof input.id !== 'string' || !input.id)) throw new Error('Provide the actual identifier or omit it.');
   return `${input.type}/${input.id === undefined ? '' : `${input.id}_`}${normalized}`;
+}
+
+function usesPlaceholder(input) {
+  return (typeof input?.id === 'string' && input.id.includes(PENDING_ID))
+    || (typeof input?.name === 'string' && input.name.includes(PENDING_ID));
+}
+
+function branchName(input) {
+  if (usesPlaceholder(input)) throw new Error('The <id> placeholder is display-only and cannot be stored in a branch name.');
+  return formatBranchName(input);
+}
+
+function preview(input) {
+  return { status: 'ready', branch: formatBranchName(input) };
 }
 
 function name(cwd, input) {
@@ -123,8 +138,10 @@ function parseRequest(text) {
 // Use the CLI reader and the operation's context-free checks, without fetching or creating a branch.
 function validateExample(operation, text) {
   const input = parseRequest(text);
+  if ((operation === 'name' || operation === 'create') && usesPlaceholder(input)) branchName(input);
   if (input.cancelled === true) return input;
-  if (operation === 'name') branchName(input);
+  if (operation === 'preview') formatBranchName(input);
+  else if (operation === 'name') branchName(input);
   else if (operation === 'base') checkBase(input.base);
   else if (operation === 'classify') classify(input);
   else if (operation === 'create') { branchName(input); checkBase(input.base); }
@@ -134,14 +151,18 @@ function validateExample(operation, text) {
 function execute(operation, input = {}, cwd = process.cwd()) {
   let branch = null;
   let attempted = false;
+  const displayOnly = operation === 'preview';
+  const placeholder = (operation === 'name' || operation === 'create') && usesPlaceholder(input);
   try {
-    if (input.cancelled === true) return { status: 'cancelled', created: false, active_branch: active(cwd) };
+    if (placeholder) branchName(input);
+    if (input.cancelled === true) return { status: 'cancelled', created: false, active_branch: displayOnly ? null : active(cwd) };
+    if (displayOnly) return preview(input);
     required(cwd, ['rev-parse', '--show-toplevel']);
     if (operation === 'inspect') return inspect(cwd, input);
     if (operation === 'name') return { status: 'ready', branch: name(cwd, input) };
     if (operation === 'base') return { status: 'ready', base: input.base, sha: commit(cwd, input.base) };
     if (operation === 'classify') return classify(input);
-    if (operation !== 'create') throw new Error('Use inspect, name, base, classify, or create.');
+    if (operation !== 'create') throw new Error('Use inspect, preview, name, base, classify, or create.');
     branch = name(cwd, input);
     const sha = commit(cwd, input.base);
     if (sha !== input.sha) throw new Error('The base changed. Select and resolve the base again.');
@@ -155,7 +176,7 @@ function execute(operation, input = {}, cwd = process.cwd()) {
     return { status: 'completed', branch, base: input.base, sha, created: true, active_branch: branch };
   } catch (error) {
     return { status: 'failed', reason: error.message, attempted, created: attempted && branch ? git(cwd, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`]).status === 0 : false,
-      active_branch: active(cwd), ...(operation === 'create' ? { incomplete: attempted ? 'completion verification' : 'creation not executed' } : {}) };
+      active_branch: displayOnly || placeholder ? null : active(cwd), ...(operation === 'create' ? { incomplete: attempted ? 'completion verification' : 'creation not executed' } : {}) };
   }
 }
 
@@ -169,6 +190,13 @@ const USAGE = {
       notes: ['Lists the candidate bases (refreshing the remote-tracking references first). The optional JSON input is {"fetch": false} to skip the refresh; stdin is also accepted.'],
       examples: [`${NB} inspect --input-file inspect-input.json`],
       content: [{ invocation: `${NB} inspect --input-file inspect-input.json`, text: JSON.stringify({ fetch: false }, null, 2) }],
+      flags: NB_INPUT,
+    },
+    preview: {
+      usage: [`${NB} preview --input-file <path>`],
+      notes: ['The JSON input is {"type": "feat|fix|docs|chore", "name": "...", "id": "..."}; prints the branch name formatting for display without Git validation or branch-existence lookup. Use the literal identifier "<id>" for a pending issue number; a known identifier is preserved exactly and an omitted identifier omits its separator.'],
+      examples: [`${NB} preview --input-file branch-preview.json`],
+      content: [{ invocation: `${NB} preview --input-file branch-preview.json`, text: JSON.stringify({ type: 'feat', name: 'add export', id: '<id>' }, null, 2) }],
       flags: NB_INPUT,
     },
     name: {

@@ -35,6 +35,48 @@ function create(cwd, extra = {}) {
 }
 function refs(cwd) { return git(cwd, 'for-each-ref', '--format=%(refname):%(objectname)'); }
 
+test('preview formats a pending <id> placeholder, known ids, and no id without Git validation or lookup', (t) => {
+  const cwd = fixture(t);
+  git(cwd, 'branch', 'feat/42_new_change');
+  const before = refs(cwd);
+  assert.deepEqual(execute('preview', { type: 'feat', name: 'New Change', id: '<id>' }, cwd), { status: 'ready', branch: 'feat/<id>_new_change' });
+  assert.deepEqual(execute('preview', { type: 'fix', name: 'Fix Bug', id: 'AbC-42' }, cwd), { status: 'ready', branch: 'fix/AbC-42_fix_bug' });
+  assert.deepEqual(execute('preview', { type: 'docs', name: '  User GUIDE! ' }, cwd), { status: 'ready', branch: 'docs/user_guide' });
+  assert.equal(execute('preview', { type: 'feat', name: 'x', id: 'bad..id' }, cwd).branch, 'feat/bad..id_x');
+  assert.equal(refs(cwd), before);
+  const plain = fixture(t, false);
+  assert.deepEqual(execute('preview', { type: 'feat', name: 'x', id: '<id>' }, plain), { status: 'ready', branch: 'feat/<id>_x' });
+  assert.equal(execute('preview', { type: 'feat', name: ' ' }, cwd).status, 'failed');
+});
+
+test('name and create reject the <id> placeholder before any Git action', (t) => {
+  const cwd = fixture(t);
+  const before = refs(cwd);
+  const trace = path.join(cwd, 'git-trace');
+  for (const operation of ['name', 'create']) {
+    for (const cancelled of [false, true]) {
+      const run = spawnSync(process.execPath, [require.resolve('../sai/tools/new-change-branch'), operation], {
+        cwd, encoding: 'utf8', env: { ...process.env, GIT_TRACE: trace },
+        input: JSON.stringify({ type: 'feat', name: 'Change', id: '<id>', cancelled }),
+      });
+      assert.equal(run.status, 1, run.stderr);
+      assert.match(JSON.parse(run.stdout).reason, /placeholder/);
+      assert.equal(fs.existsSync(trace), false, 'even failure reporting must not invoke Git');
+    }
+    const result = execute(operation, { type: 'feat', name: 'New Change', id: '<id>', base: 'main' }, cwd);
+    assert.equal(result.status, 'failed');
+    assert.equal(result.attempted, false);
+    assert.equal(result.created, false);
+    assert.match(result.reason, /placeholder/);
+  }
+  assert.equal(execute('name', { type: 'feat', name: '<id> change' }, cwd).status, 'failed');
+  const plain = fixture(t, false);
+  const outside = execute('name', { type: 'feat', name: 'x', id: '<id>' }, plain);
+  assert.equal(outside.status, 'failed');
+  assert.match(outside.reason, /placeholder/);
+  assert.equal(refs(cwd), before);
+});
+
 test('E1: no repository and unborn HEAD stop without creating a branch', (t) => {
   const cwd = fixture(t, false);
   assert.equal(execute('inspect', {}, cwd).status, 'failed');

@@ -143,11 +143,15 @@ When a change is too large to implement and review safely as one unit, `/sai-exp
 ### Choose your implementation strategy
 
 Once the idea is clear, `/sai-explore` shows the resulting change document and can
-hand it to the [expert agent](#expert-agent). It then asks
-whether to capture the work in your backlog, create a local branch, publish the
-result, and which route to take; each answer authorizes only its own action, and
-nothing is planned or built until you choose a route. See the
-[Explore usage page](docs/commands/sai-explore.md).
+hand it to the [expert agent](#expert-agent). It then collects the remaining
+choices in at most two consecutive batches before publishing the backlog or
+preparing a branch: the backlog, assignment, and route choices, followed for
+Direct build by the branch, pull-request publication, base, and continuation
+choices. A branch name whose issue number will come from publishing the backlog
+shows a placeholder `<id>` that becomes the real number after publication. Each
+answer authorizes only its own action, the normal path then continues without
+more questions, and nothing is planned or built until you choose a route. See
+the [Explore usage page](docs/commands/sai-explore.md).
 
 | Option | Choose it when | What happens |
 |--------|----------------|--------------|
