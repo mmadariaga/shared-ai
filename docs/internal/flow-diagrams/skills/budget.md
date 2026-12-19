@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Kind | Skill (router to binding skills) |
-| Size | Always loaded: 0.6k; with every on-demand file: 0.6k. |
+| Size | Always loaded: 0.5k; with every on-demand file: 0.5k. |
 | Sources | `skills/universal/budget/SKILL.md`, `skills/universal/budget-ro/SKILL.md` |
 | Binding skills | `skills/{claude,opencode}/budget-{explorer,executor,subagent}/SKILL.md` |
 
 ## Role
 
-**Prompts:** Always loaded: 1.2k; with every on-demand file: 1.2k.
+**Prompts:** Always loaded: 1.1k; with every on-demand file: 1.1k.
 
 Loads the bindings that tell a card how to dispatch the three cheap subagents.
 `budget-ro` is the read-only variant: the explorer binding plus the language
@@ -17,7 +17,7 @@ contract. Each binding skill is documented on its agent's page.
 
 ```mermaid
 flowchart LR
-    B["budget<br/>skills/budget/SKILL.md (0.6k)"] --> BE[["🔗 budget-explorer binding"]]
+    B["budget<br/>skills/budget/SKILL.md (0.5k)"] --> BE[["🔗 budget-explorer binding"]]
     B --> BX[["🔗 budget-executor binding"]]
     B --> BS[["🔗 budget-subagent binding"]]
     R["budget-ro<br/>skills/budget-ro/SKILL.md (0.6k)"] --> BE
@@ -43,12 +43,12 @@ flowchart LR
 
 ## Load tree
 
-Root: `skills/universal/budget/SKILL.md`, installed as `skills/budget/SKILL.md`. Always loaded: 0.6k; with every on-demand file: 0.6k.
+Root: `skills/universal/budget/SKILL.md`, installed as `skills/budget/SKILL.md`. Always loaded: 0.5k; with every on-demand file: 0.5k.
 
 Raw `fetch.js` output:
 
 ```text
-skills/budget/SKILL.md  (0.6k)
+skills/budget/SKILL.md  (0.5k)
   [skill] budget-explorer
   [skill] budget-executor
   [skill] budget-subagent
@@ -56,7 +56,7 @@ skills/budget/SKILL.md  (0.6k)
 
 ```mermaid
 flowchart LR
-    N0["skills/budget/SKILL.md (0.6k)"]
+    N0["skills/budget/SKILL.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 budget-explorer skill"]
         N2["🔗 budget-executor skill"]

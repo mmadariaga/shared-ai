@@ -88,16 +88,33 @@ function parseRequest(text) {
   return JSON.parse(text);
 }
 
+const SELECT_EXAMPLES = {
+  github: { provider: 'github', owner: 'example-owner', owner_kind: 'organization', project: 42 },
+  gitlab: { provider: 'gitlab', project: 'https://gitlab.example/group/project', pile: 'issues', filters: { state: 'opened', labels: 'ready' } },
+  azuredevops: { provider: 'azuredevops', organization: 'https://dev.azure.com/example-org', project: 'Example Project', team: 'Example Team', backlog: 'Microsoft.RequirementCategory' },
+};
+
 const USAGE = {
   subcommands: {
     select: {
       usage: ['node sai/tools/from-next-backlog-item.js select --input-file <path>'],
-      notes: ['The selection JSON is the input file (stdin is also accepted); the JSON result is printed on stdout. Send {"cancel": true} to stop without reading a provider.'],
+      notes: [
+        'The selection JSON is the input file (stdin is also accepted); the JSON result is printed on stdout. Send {"cancel": true} to stop without reading a provider.',
+        `Selection fields: provider (${Object.keys(FIELDS).join(', ')}) and the optional repository (a Git destination address); then ${Object.entries(FIELDS).map(([provider, fields]) => `${provider}: ${fields.join(', ')}`).join('; ')}. Any other field is pending unsupported-context.`,
+        'A missing provider, owner, or project is completed from the Git destination resolver, the backlog.* settings in .sai/settings.jsonc, and the Git remotes; explicit fields win.',
+        'github: owner_kind is organization or user; omit project to get the owner\'s projects as options. The pile is the project-wide manual order (POSITION ASC).',
+        'gitlab: omit pile for the project issues; state defaults to opened, and the supported filters are state, labels, milestone, and assignee_id (string values). Order is relative_position ascending, unpositioned last.',
+        'azuredevops: omit backlog to get the team\'s backlog levels as options; the team backlog order is its manual rank field.',
+        'view and filters (github, azuredevops) and board, list, and view (gitlab) stay pending with order-unavailable: their membership or order cannot be verified. An unsupported gitlab filter stays pending with incomplete-response.',
+        'selected (exit 0): provider, reference, order, and pile (github) or type (azuredevops). candidates (exit 0): candidates, the equally highest-priority items (each with its reference); any one may be taken. empty (exit 0): a complete query found no members. cancelled (exit 0): no provider was read.',
+        'pending (exit 1): reason, message, and when known selection (the context so far), options (choices to offer), and candidates (destinations). Reasons: missing-context, missing-pile, inaccessible-pile, incomplete-membership, order-unavailable, order-ambiguous, non-importable (the highest-priority item is not an importable issue; its type is reported), destination-unresolved or a Git destination resolver reason, unsupported-provider, unsupported-context, invalid-request, incomplete-response, retrieval-failed.',
+        'warnings and notices arrays report the settings that applied. A usage error is pending with reason usage and exits 2.',
+      ],
       examples: ['node sai/tools/from-next-backlog-item.js select --input-file selection.json'],
-      content: [{
+      content: Object.values(SELECT_EXAMPLES).map(example => ({
         invocation: 'node sai/tools/from-next-backlog-item.js select --input-file selection.json',
-        text: JSON.stringify({ provider: 'github', owner: 'example-owner', owner_kind: 'organization', project: 42 }, null, 2),
-      }],
+        text: JSON.stringify(example, null, 2),
+      })),
       flags: { '--input-file': { once: true } },
     },
   },

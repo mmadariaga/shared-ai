@@ -44,6 +44,29 @@ const HARNESSES = {
 };
 const PREFIXES = ['sai', 'commands', 'skills'];
 const USAGE = 'Usage: node fetch.js --harness claude|opencode <subpath> [<subpath> ...]';
+
+// The output contract, printed by `--help` (or `-h`) as one JSON object; the skill keeps only the shapes it acts on.
+const HELP = {
+  usage: USAGE,
+  notes: [
+    'Each subpath is looked up in the project-local root of the working directory, then in the harness\'s user-global root; the first file that exists wins.',
+    'Content shape: a call with exactly one subpath whose closure is one file prints "path: <absolute resolved path>", "root: project|global", one blank line, and the unchanged content.',
+    'too-large: above the output cap, the content shape prints the header and "too-large: the file has <n> characters, above the <cap>-character output cap; read the path above with Read." instead of the content.',
+    'Tree shape: every other call prints "graph: <n> entries, <n> nodes, <n> conditional, <n> skills, <n> unresolved, <n>k chars", the legend line, then one root line per requested subpath followed by its dependencies.',
+    'Legend: "? conditional (not now) | ~ already listed | [skill] load with the skill tool | ! unresolved".',
+    'Node line: "<absolute resolved path>  (<size>k)" with " (project)" for a project-local node; a node reached only through conditional edges carries the "? " prefix, nested nodes included.',
+    'Skill line: "[skill] <name>"; the tool never descends into a skill.',
+    'Alias line: "~ <path>  (<size>k)  (already listed)" or "~ [skill] <name>  (already listed)" for a node printed earlier.',
+    'Unresolved lines: "! <subpath>" for a requested subpath, with its message on stderr once; "! <subpath>  (unresolved)" for a nested path, which changes no exit code.',
+    'Scope: a subpath names one file beginning with sai/, commands/, or skills/, with no "." or ".." segment, no empty segment, no absolute, drive-letter, or ~ path, and no NUL byte; any other subpath is rejected with that message before any filesystem access, and skills/<name>/SKILL.md is rejected with a pointer to the skill tool.',
+    'A directive inside a fenced code block, or inside an inline code span that holds prose around it, creates no node.',
+    'Exit codes: 0 when every requested subpath resolved, 1 when at least one was rejected or unresolved, 2 on a usage error.',
+  ],
+  examples: [
+    'node fetch.js --harness claude sai/policies/remember.md',
+    'node fetch.js --harness opencode sai/commands/plan/coordinator.md sai/commands/plan/coordinator.md',
+  ],
+};
 const LEGEND = 'legend: ? conditional (not now) | ~ already listed | [skill] load with the skill tool | ! unresolved';
 // A template path names no file: it is prose, never an edge.
 const PLACEHOLDER = /[<>{}*$…]/;
@@ -464,8 +487,9 @@ function evaluate({ harness, subpaths, cwd, home, env = process.env, runOpencode
     }
   });
   const graph = buildGraph({ harness, entries, cwd, home, env, runOpencodePaths: once(runOpencodePaths) });
-  const diagnostics = entries.filter(entry => entry.error).map(entry => entry.error.message);
-  for (const node of graph.unresolved.values()) if (node.entry) diagnostics.push(node.message);
+  // A rejected entry is also an unresolved root: its message is reported once.
+  const diagnostics = [...new Set([...entries.filter(entry => entry.error).map(entry => entry.error.message),
+    ...[...graph.unresolved.values()].filter(node => node.entry).map(node => node.message)])];
   const single = entries.length === 1 && !entries[0].error
     && graph.files.size === 1 && graph.skills.size === 0 && graph.unresolved.size === 0
     && [...graph.files.values()][0].edges.length === 0;
@@ -477,6 +501,10 @@ function evaluate({ harness, subpaths, cwd, home, env = process.env, runOpencode
 }
 
 function main(argv, { cwd = process.cwd(), home = os.homedir(), env = process.env, runOpencodePaths = defaultRunOpencodePaths, stdout = process.stdout, stderr = process.stderr } = {}) {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    stdout.write(`${JSON.stringify(HELP, null, 2)}\n`);
+    return 0;
+  }
   try {
     const { harness, subpaths } = parseArgs(argv);
     const result = evaluate({ harness, subpaths, cwd, home, env, runOpencodePaths });
@@ -492,4 +520,4 @@ function main(argv, { cwd = process.cwd(), home = os.homedir(), env = process.en
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { main, parseArgs, checkSubpath, resolveSubpath, render, parseDirectives, scanDirectives, renderGraph, evaluate, HARNESSES, PREFIXES };
+module.exports = { HELP, main, parseArgs, checkSubpath, resolveSubpath, render, parseDirectives, scanDirectives, renderGraph, evaluate, HARNESSES, PREFIXES };

@@ -33,7 +33,7 @@ It SHALL retain the current conversation, existing decisions and scope, originat
 
 ### Requirement: Ordered import flow with completion criteria
 
-The main skill SHALL own reference identification, content retrieval, and the loaded report, in that order. Each step SHALL declare a checkable completion criterion. Provider references SHALL supply retrieval mechanics rather than duplicate the common flow.
+The main skill SHALL own reference identification, content retrieval, and the loaded report, in that order. Each step SHALL declare a checkable completion criterion. Provider references SHALL supply the provider's access and delivery rules rather than duplicate the common flow; the import tool's `--help` owns its statuses, fields, and accepted references.
 
 Reference identification SHALL use the helper's result as the authority for compatibility and explain its specific failed check. The skill SHALL ask only for reference components the helper identifies as missing and SHALL present a complete incompatible reference as a provider limitation rather than asking the user to repair missing components that are already present. A needs_input outcome SHALL be explained as a context ambiguity requiring the missing components before retrieval.
 

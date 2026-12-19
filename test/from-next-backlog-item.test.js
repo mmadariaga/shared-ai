@@ -196,14 +196,16 @@ test('E6 access failures are pending, not empty; E7 cancellation performs no rea
   }
   for (const provider of ['github', 'gitlab', 'azuredevops']) assert.deepEqual(await select({ provider, cancel: true }, { cwd, run() { assert.fail('Cancelled selection has no I/O'); } }), { status: 'cancelled' });
 });
-test('both installations include selector, provider instructions, tools, and bounded import access', () => {
+test('both installations include selector, tools, and bounded import access', () => {
   const manifest = loadInstallManifest(root);
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['sai', 'skills', 'commands', 'agents', 'config', 'root'].map(key => [key, path.join(root, '.unused-install', harness, key)]));
     const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true });
-    for (const suffix of ['commands/from-next-backlog-item.md', 'skills/from-next-backlog-item/SKILL.md', ...['github', 'gitlab', 'azuredevops'].map(p => `skills/from-next-backlog-item/providers/${p}.md`), ...['', '-github', '-gitlab', '-azuredevops'].map(p => `sai/tools/from-next-backlog-item${p}.js`)]) {
+    for (const suffix of ['commands/from-next-backlog-item.md', 'skills/from-next-backlog-item/SKILL.md', ...['', '-github', '-gitlab', '-azuredevops'].map(p => `sai/tools/from-next-backlog-item${p}.js`)]) {
       assert.ok(projections.some(p => p.destinationPath.replace(/\\/g, '/').endsWith(suffix)), `${harness}: ${suffix}`);
     }
+    // Selection fields live in `select --help`; the selector projects no provider references.
+    assert.ok(!projections.some(p => p.destinationPath.replace(/\\/g, '/').includes('skills/from-next-backlog-item/providers/')), `${harness}: no provider references`);
     const entry = fs.readFileSync(path.join(root, 'commands', harness, 'from-next-backlog-item.md'), 'utf8');
     assert.match(entry, /retaining its context and exploration stage/);
     assert.doesNotMatch(entry, /boot\.md/);
@@ -237,4 +239,23 @@ test('CLI cancellation and unresolved identification use JSON stdin without prov
   const bad = spawnSync(process.execPath, [tool, 'select', 'unexpected'], { cwd, input: '{}', encoding: 'utf8' });
   assert.equal(bad.status, 2);
   assert.equal(JSON.parse(bad.stdout).reason, 'usage');
+});
+test('select help documents every status, pending reason, and exit code the tool and adapters produce', () => {
+  const { USAGE } = require('../sai/tools/from-next-backlog-item');
+  const notes = USAGE.subcommands.select.notes.join('\n');
+  const sources = ['', '-github', '-gitlab', '-azuredevops'].map(suffix => fs.readFileSync(path.join(root, `sai/tools/from-next-backlog-item${suffix}.js`), 'utf8')).join('\n');
+  const statuses = new Set([...sources.matchAll(/status: '([a-z_-]+)'/g)].map(match => match[1]).filter(status => status !== 'pending'));
+  const reasons = new Set([...sources.matchAll(/pending\('([a-z-]+)'/g)].map(match => match[1]));
+  assert.deepEqual([...statuses].sort(), ['cancelled', 'candidates', 'empty', 'selected']);
+  for (const status of statuses) assert.match(notes, new RegExp(`\\b${status} \\(exit 0\\)`), status);
+  assert.match(notes, /pending \(exit 1\)/);
+  for (const reason of reasons) if (reason !== 'usage') assert.match(notes, new RegExp(`\\b${reason}\\b`), reason);
+  assert.match(notes, /reason usage and exits 2/);
+});
+test('each select content example passes parseRequest and names only its provider\'s fields', () => {
+  const { USAGE, parseRequest } = require('../sai/tools/from-next-backlog-item');
+  const examples = USAGE.subcommands.select.content.map(item => parseRequest(item.text));
+  assert.deepEqual(examples.map(example => example.provider), ['github', 'gitlab', 'azuredevops']);
+  const notes = USAGE.subcommands.select.notes.join('\n');
+  for (const example of examples) for (const key of Object.keys(example)) if (key !== 'provider') assert.match(notes, new RegExp(`${example.provider}: [^;]*\\b${key}\\b`), `${example.provider}.${key}`);
 });

@@ -215,7 +215,7 @@ test('E4–E8 instruction contract covers trust, capacity, conversation and no p
   assert.match(skill, /complete incompatible reference as a provider limitation/);
   assert.match(skill, /cause unknown, state that uncertainty/);
   const gitlab = fs.readFileSync(path.join(root, 'skills/universal/from-backlog/providers/gitlab.md'), 'utf8');
-  assert.match(gitlab, /adapter result as the authority/);
+  assert.match(gitlab, /written marker alone never excuses an unread\s+native frontier/);
   assert.doesNotMatch(gitlab, /\/-\/(?:issues|work_items)\/N/);
   for (const harness of ['claude', 'opencode']) {
     const wrapper = fs.readFileSync(path.join(root, `commands/${harness}/from-backlog.md`), 'utf8');
@@ -234,7 +234,9 @@ test('both harness projections install every import surface and grant only the r
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['root', 'sai', 'commands', 'skills', 'agents', 'config'].map(key => [key, path.join(os.tmpdir(), 'from-backlog-projection', key)]));
     const projections = expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot, projectScope: true });
-    for (const suffix of ['skills/from-backlog/SKILL.md', 'skills/from-backlog/providers/github.md', 'skills/from-backlog/providers/registry.json', 'skills/from-backlog/providers/resolution.md', 'commands/from-backlog.md', 'sai/tools/from-backlog.js', 'sai/tools/from-backlog-github.js']) assert.ok(projections.some(item => item.destinationPath.endsWith(path.join(...suffix.split('/')))), `${harness}: ${suffix}`);
+    for (const suffix of ['skills/from-backlog/SKILL.md', 'skills/from-backlog/providers/github.md', 'skills/from-backlog/providers/registry.json', 'commands/from-backlog.md', 'sai/tools/from-backlog.js', 'sai/tools/from-backlog-github.js']) assert.ok(projections.some(item => item.destinationPath.endsWith(path.join(...suffix.split('/')))), `${harness}: ${suffix}`);
+    // Provider-extension guidance is repository-only (docs/internal/backlog-provider-resolution.md).
+    assert.ok(!projections.some(item => item.destinationPath.endsWith(path.join('skills', 'from-backlog', 'providers', 'resolution.md'))), `${harness}: resolution.md is not installed`);
     const skill = projections.find(item => item.destinationPath.endsWith(path.join('skills', 'from-backlog', 'SKILL.md')));
     assert.equal(skill.sourcePath, path.join(root, 'skills/universal/from-backlog/SKILL.md'));
     assert.match(fs.readFileSync(skill.sourcePath, 'utf8'), /## 3\. Report the item loaded/);
@@ -261,8 +263,45 @@ test('read CLI uses simulated gh with no local writes or executable source text'
   const before = fs.readdirSync(directory);
   const result = spawnSync(process.execPath, [path.join(root, 'sai/tools/from-backlog.js'), 'read', path.join(root, 'skills/universal/from-backlog/providers/registry.json')], { cwd: directory, input: JSON.stringify({ reference: reference.url }), encoding: 'utf8', env: { ...process.env, PATH: `${directory}:${process.env.PATH}` } });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal(JSON.parse(result.stdout).item.description, body);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.item.description, body);
+  // One read call resolves and reads: the result names the provider file the skill loads before presenting.
+  assert.equal(payload.provider, 'github');
+  assert.equal(payload.instructions, 'providers/github.md');
   assert.deepEqual(fs.readdirSync(directory), before);
+});
+
+test('readReference outside the CLI read keeps its result without the provider fields', async () => {
+  const { readReference } = require('../sai/tools/from-backlog');
+  const result = await readReference('/owner/repo/issues/123', registry, { run: (...args) => fakeGithub({}, ...args) });
+  assert.equal(result.status, 'complete');
+  assert.equal(result.instructions, undefined);
+});
+
+test('every status the fixtures produce, and its exit code, is documented in its verb help', async t => {
+  const { USAGE } = require('../sai/tools/from-backlog');
+  const notes = verb => USAGE.subcommands[verb].notes.join('\n');
+  const produced = {
+    resolve: [(await resolve('/owner/repo/issues/123', registry)).status],
+    read: [(await read()).status, (await read({ pageFailure: true })).status, (await read({ failure: 'gh unavailable' })).status],
+  };
+  const needsInput = await resolve('https://example.test/items/3', { providers: [{ id: 'example', resolution: 'provider', capabilities: ['read'], instructions: 'providers/example.md', adapter: 'from-backlog-github.js' }] },
+    { loadAdapter: () => ({ resolve: () => ({ status: 'needs_input', reason: 'context-ambiguous', message: 'Supply the organization' }) }) });
+  produced.resolve.push(needsInput.status);
+  produced.read.push(needsInput.status);
+  assert.deepEqual(produced, { resolve: ['resolved', 'needs_input'], read: ['complete', 'incomplete', 'error', 'needs_input'] });
+  const exit = { resolved: 0, complete: 0, incomplete: 1, needs_input: 1 };
+  for (const [verb, statuses] of Object.entries(produced)) {
+    for (const status of statuses) {
+      assert.match(notes(verb), new RegExp(`\\b${status} \\(exit ${exit[status] ?? 1}\\)|${status} from the provider \\(exit 1\\)`), `${verb}: ${status}`);
+    }
+  }
+  // A rejected reference is the CLI's exit-2 error, documented on every resolving verb.
+  const rejected = spawnSync(process.execPath, ['sai/tools/from-backlog.js', 'read', 'skills/universal/from-backlog/providers/registry.json'], { cwd: root, input: JSON.stringify({ reference: 'guess this ticket' }), encoding: 'utf8' });
+  assert.equal(rejected.status, 2);
+  assert.equal(JSON.parse(rejected.stdout).status, 'error');
+  for (const verb of ['resolve', 'read']) assert.match(notes(verb), /\{status:"error", reason, message\} and exits 2/);
+  assert.match(notes('detect'), /verdict:"issue"\|"none", provider/);
 });
 
 test('detect classifies a complete issue URL offline, per provider, with the resolver precedence', () => {

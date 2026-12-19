@@ -1,9 +1,7 @@
 ---
 name: fetch
 description: >
-  Resolves Fetch @<path> references in instructions for Claude Code only — NOT compatible with opencode. Maps @<subpath> to
-  .claude/<subpath> (project) then ~/.claude/<subpath> (global) through one deterministic tool call, returns the
-  dependency tree of the requested subpaths, and `@skills/<name>/SKILL.md` to the Skill tool. This skill MUST be loaded before any `@sai/` fetch directive.
+  Resolves Fetch @<path> directives in instructions; load it before any `@sai/` fetch directive. Claude Code only — NOT compatible with opencode.
 license: MIT
 compatibility: claude
 metadata:
@@ -42,7 +40,7 @@ The tool sits in this skill's base directory, which the harness reports when it 
 node "<base directory>/fetch.js" --harness claude <subpath> [<subpath> ...]
 ```
 
-The tool looks in `.claude/` of the working directory (a worktree included) and then in the user-global root (`CLAUDE_CONFIG_DIR`, else `~/.claude/`), checks each subpath on every call, and uses the first file that exists. A root or a file reached through a symbolic link resolves like any other, and the scope rule below is lexical only. A file that exists but cannot be read is an error of that subpath alone, reported on stderr.
+The tool checks each subpath in the two roots of § Active harness and roots on every call and uses the first file that exists. A file that exists but cannot be read is an error of that subpath alone, reported on stderr.
 
 **The content shape.** A call with exactly one subpath whose closure is one file prints a header, one blank line, and the unchanged content:
 
@@ -67,13 +65,11 @@ legend: ? conditional (not now) | ~ already listed | [skill] load with the skill
 ```
 
 - A node line carries the absolute resolved path and the size in thousands of characters; a node resolved in the project-local root carries ` (project)` and no suffix otherwise. Use the path as given, and never compose a path yourself.
-- `?` marks a conditional edge, a directive written `Fetch? `@<path>`` or `Also fetch? `@<path>``. Read that node only when its condition, stated in the parent, holds now. A node reached only through marked edges is conditional even when its own edges are unmarked, and the tree prints `?` on every node of that conditional set, a nested node reached through a marked edge included; the number of `?` node lines then equals the summary's conditional count, aliases excluded.
+- `?` marks a conditional edge, a directive written `Fetch? `@<path>`` or `Also fetch? `@<path>``. Read that node only when its condition, stated in the parent, holds now. A node reached only through marked edges is conditional even when its own edges are unmarked.
 - `[skill] <name>` is a skill: load it with the `Skill` tool. The tool never descends into a skill's files.
 - `~ <path>  (<size>)  (already listed)` repeats a node printed earlier and adds no children.
 - `! <subpath>` is a requested subpath that did not resolve, and `! <subpath>  (unresolved)` is a nested path that did not resolve. The tool's message for a requested subpath is on stderr: stop that directive and report the message.
 - A directive inside a fenced code block, or inside an inline code span that holds prose around the directive, is payload for another agent: it creates no node and no error.
-- The tool exits 0 when every requested subpath resolved, 1 when at least one did not, and 2 on a usage error.
-- The tool lists the directives of the files it resolves; it returns no file's content except the single-leaf content shape, so a file of the tree is read only when you need it.
 
 **Path lookup.** To locate a file without its content, name the subpath twice in one call: the tree prints one root line with its absolute resolved path and no file content.
 
@@ -88,7 +84,7 @@ Resolve directives in batches, not one per turn:
 
 ### Path scope
 
-The tool enforces this scope on each subpath: every path a fetch directive resolves names exactly one file beginning with `sai/`, `commands/`, or `skills/` under the project-local or user-global root; the harness root itself is never named. A subpath outside those three prefixes — a fourth top-level segment such as `@vendor/notes.md`, a root-naming directive such as `@sai/`, an absolute path, or a path with `..` — is rejected before any filesystem access, and the `skills/<name>/SKILL.md` form is rejected with a pointer to the `Skill` tool. A nested path the tool cannot resolve is marked in the tree and changes no exit code. The scope check covers every subpath of a call before any of them touches the filesystem. Report the directive and the three permitted prefixes and stop that directive.
+Every subpath names exactly one file beginning with `sai/`, `commands/`, or `skills/` under the project-local or user-global root; the harness root itself is never named. The tool rejects any other subpath (a fourth top-level segment such as `@vendor/notes.md`, a root-naming directive such as `@sai/`, an absolute path, or a path with `..`), and a `skills/<name>/SKILL.md` subpath with a pointer to the `Skill` tool. On a rejection, report the directive and the three permitted prefixes and stop that directive.
 
 ### Recursion
 
@@ -120,4 +116,3 @@ Follow a copy you already loaded in this conversation instead of loading it agai
 For every call:
 
 - When the tool cannot run (permission rejected, `node` absent, or an install without `fetch.js`), stop the directive and report the failure with the action that fixes it: reinstall shared-ai, or review the shell permission for `node ~/.claude/skills/fetch/fetch.js`. Do not fall back to resolving the path yourself.
-- A file you Read from a path the tree listed is the same text the tool resolved.

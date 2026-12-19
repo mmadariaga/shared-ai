@@ -49,15 +49,15 @@ minimal conversation-preserving command entries that load the active harness's
 project-local selector skill first and fall back to its user-global skill.
 Entries SHALL forward invocation input for no-argument validation without
 invoking SAI boot. The opencode entry SHALL declare `subtask: false`.
-Manifest-driven installation SHALL project the selector skill, its GitHub,
-GitLab, and Azure DevOps provider references, common Node helper, three provider
-adapters, and corresponding command entry for both harnesses. Provider
-references SHALL be managed, content-tracked recursive projections.
+Manifest-driven installation SHALL project the selector skill, common Node
+helper, three provider adapters, and corresponding command entry for both
+harnesses. The selector SHALL project no provider references: its selection
+fields live in `from-next-backlog-item.js select --help`.
 
 #### Scenario: Expand selector installation for either harness
 
 - **WHEN** installation projections are expanded for Claude Code or opencode
-- **THEN** they include the corresponding selector command, skill, three provider references, common helper, and three provider adapters.
+- **THEN** they include the corresponding selector command, skill, common helper, and three provider adapters, and no selector provider reference.
 
 #### Scenario: Load selector in the current conversation
 
