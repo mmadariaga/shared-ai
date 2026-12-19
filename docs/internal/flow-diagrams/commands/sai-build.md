@@ -113,7 +113,7 @@ unanswered escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 50.8k; with every on-demand file: 50.8k.
+**Prompts:** Always loaded: 49.9k; with every on-demand file: 49.9k.
 
 Starts at the successful `build-open` of section 2; the start-up questions are drawn there.
 
@@ -123,7 +123,7 @@ sequenceDiagram
     participant C as /sai-build<br/>build/coordinator.md (15.6k)<br/>build/expert-checkpoint.md (12.4k)<br/>implement/proof.md (3.3k)
     participant T as plan-git.js · plan-proof.js
     box rgba(37,99,235,0.12) Subagents
-        participant G as sai-3-green-worker<br/>implement/green-worker.md (3.0k)
+        participant G as sai-3-green-worker<br/>implement/green-worker.md (2.2k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (2.1k)
         participant X as sai-expert-worker<br/>expert/worker.md (9.8k)
         participant V as sai-4-review-worker<br/>review/worker.md (4.6k)

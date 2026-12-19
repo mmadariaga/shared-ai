@@ -318,6 +318,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0291 — Startup uses one publication target lookup](./0291-startup-uses-one-publication-target-lookup.md) — Refs 0284, Refs 0290
 - [0292 — Plan and Build share the Git and execution-proof tools](./0292-plan-and-build-share-the-git-and-proof-tools.md) — Refs 0286, Refs 0285
 - [0293 — Build records the closed expert stage and its review base](./0293-build-records-the-closed-expert-stage-and-its-review-base.md) — Refs 0292
+- [0348 — The expert-change list loads only at its relay](./0348-the-expert-change-list-loads-only-at-its-relay.md) — Refs 0244, Refs 0293
 
 ### `/sai-build-new`, `/sai-3-implement-new`, and `/sai-4-review-new`
 
@@ -693,6 +694,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0262 — Tests do not pin instruction prose](./0262-tests-do-not-pin-instruction-prose.md) — Supersedes 0149b, Refs 0064
 - [0345 — The implement worker base loads only what every caller uses](./0345-the-implement-worker-base-loads-only-what-every-caller-uses.md) — Refs 0341
 - [0346 — `SAI_LEARNINGS.md` readers load a consumption policy](./0346-sai-learnings-readers-load-a-consumption-policy.md) — Refs 0341
+- [0347 — GREEN's proof and `test_command` rules live in its card](./0347-green-proof-and-test-command-rules-live-in-its-card.md) — Refs 0344, Refs 0345
 
 ### The `interfaces.md` contract
 

@@ -82,7 +82,7 @@ A rerun that reuses `review.md` marks each audit whose `surface_touched` value
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 47.8k; with every on-demand file: 47.8k.
+**Prompts:** Always loaded: 47.0k; with every on-demand file: 47.0k.
 
 ```mermaid
 sequenceDiagram
@@ -92,7 +92,7 @@ sequenceDiagram
         participant RV as sai-4-review-worker<br/>review/worker.md (4.6k)
         participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.5k)<br/>performance/worker.md (1.6k)<br/>accessibility/worker.md (2.1k)
         participant X as expert agent<br/>expert/worker.md (9.8k)
-        participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (3.0k)
+        participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (2.2k)
     end
     U->>C: /sai-deep-review <name> [options]
     C->>C: invocation.js deep-review · implement-inspect
@@ -158,7 +158,7 @@ Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-revi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 247.5k chars
+graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 247.4k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)

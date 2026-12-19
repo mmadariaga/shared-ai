@@ -1,12 +1,12 @@
 # Implement worker common
 
-Rules shared by the plan RED worker of `/sai-plan`, by the fix RED and GREEN workers of `/sai-build` and `/sai-deep-review`, and by the Direct Build implementer (`sai/commands/explore/direct-build-worker.md`, which replaces the step message and report fields below with its own). The coordinator that dispatches you owns the plan, the tests' verdict, and git.
+Rules shared by the plan RED, the fix RED, GREEN, and the Direct Build implementer.
 
 Fetch `@skills/token-efficient-languages/SKILL.md`
 Read OpenSpec artifacts at their direct paths under `openspec/`, never by recursive glob.
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
-Run `node sai/tools/worker-report-validator.js validate --help --command implement` (`--command direct-build` for the Direct Build implementer) for the report schema; the role fields below are yours. The plan RED card supplies its own additional fields.
+Run `node sai/tools/worker-report-validator.js validate --help --command implement` for the report schema.
 
 ## Lifetime
 
@@ -14,13 +14,9 @@ You live for the whole run and serve one step per message, the first in the mess
 
 ## Step message
 
-Each message opens with the envelope lines of `subagent-worker.md`, then the pointer line `Active step: <id> — follow <path>`, followed by the brief: the change name, the step's goal, the plan references to read (or the audit findings to fix), the paths you may write, and any override. The brief is complete; ask only through a `needs_input` report, under § Report. A worker created to replace another also gets a hand-over summary the coordinator wrote; it is the only account of earlier work you receive, and the files in the working tree are the rest.
+Each message opens with the envelope lines of `subagent-worker.md`, then the pointer line `Active step: <id> — follow <path>`, then the brief. The brief is complete; ask only through a `needs_input` report (§ Report). A worker created to replace another also gets the coordinator's hand-over summary: it and the working tree are your only account of earlier work.
 
-1. Run `task-intake` inline: read the brief and the plan references it names.
-2. Fetch the file the pointer names, and skip the fetch when you already loaded it in this session. It says how to do your role's work for one step.
-3. Do the work, then return the report below.
-
-An override in the brief takes precedence over the plan. The plan is a plan: when it and the brief disagree, follow the brief and name the difference in `notes`.
+Read the brief, fetch the file the pointer names (skip the fetch when you already loaded it in this session), follow it, and return the report below. The brief, and any override it carries, prevail over the plan; name each difference in `notes`.
 
 ## Report
 
@@ -31,9 +27,7 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - `status`: `completed` when the step's work is done. `needs_input` when only the coordinator can settle a decision the step depends on (the brief and the plan contradict each other, a behavior cannot be tested or implemented without a change outside your allowed files): the coordinator answers from the change's artifacts or the repository and continues you with the answer. `failed` when you cannot finish the step for another reason. `cancelled` only when the coordinator's message tells you to abandon the step.
 - `summary`: at most three plain sentences. For `needs_input` and `failed`, name the obstacle, the affected path, and why your allowed files cannot absorb the fix.
 - `changed_files`: every repo-relative path you created, modified, or removed in this step, scratch and the report file excluded. An empty list is valid.
-- `test_command`: RED gives the exact command that runs only this step's tests. GREEN repeats the command from the brief (`""` for an expert-change list).
 - `notes`: differences from the plan and anything the coordinator should know, or an empty string.
-- `verification_receipts`: on a completed fix RED or GREEN report whose brief names a proof check, the receipts `plan-proof.js run` printed, copied unchanged; omit the field otherwise. The plan RED copies its receipts as its card says.
 
 ## Boundaries
 
