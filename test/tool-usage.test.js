@@ -568,6 +568,14 @@ const PRODUCTION_CHECK = {
   },
   'from-next-backlog-item': async ({ text }) => {
     const item = require('../sai/tools/from-next-backlog-item');
+    const request = item.parseRequest(text);
+    if (request.provider !== 'github') {
+      // The example passes field validation and destination resolution and reaches its provider's adapter.
+      const reached = Object.assign(new Error('adapter reached'), { reason: 'adapter-reached' });
+      const result = await item.select(request, { run: async () => { throw reached; }, sdk: () => { throw reached; } });
+      assert.equal(result.reason, 'adapter-reached', result.message);
+      return;
+    }
     let queries = 0;
     const result = await item.select(item.parseRequest(text), {
       run: async (command, args, input) => {

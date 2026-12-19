@@ -368,6 +368,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0331 — `/to-backlog` reaches its branch files through `Fetch?` overlays](./0331-to-backlog-reaches-its-branch-files-through-fetch-overlays.md) — Refs 0223, Refs 0227b
 - [0332 — Backlog provider files hold only what the model acts on](./0332-backlog-provider-files-hold-only-what-the-model-acts-on.md) — Refs 0273, Refs 0288
 
+### `/from-backlog` and `/from-next-backlog-item`
+
+- [0352 — Backlog import tools own their result contract in `--help`; the import runs one `read` call](./0352-backlog-import-tools-own-their-result-contract-in-help.md) — Refs 0273, Refs 0288, Refs 0332
+
 ### `/to-pr`
 
 - [0333 — `to-pr.js` reads the provider registry of its own installation](./0333-to-pr-tool-reads-its-own-provider-registry.md) — Refs 0328
@@ -555,6 +559,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0248 — Conditional directives carry the ? marker and the section gate](./0248-conditional-directives-carry-the-marker-and-section-gate.md) — Pair with 0247
 - [0249a — Remove the fetch tree's section line](./0249a-remove-the-fetch-tree-section-line.md) — Supersedes 0247, **Amends** 0248
 - [0249b — The agent decides fetch directive conditionality](./0249b-the-agent-decides-fetch-directive-conditionality.md) — **Amends** 0248
+- [0353 — `fetch.js --help` owns its output contract](./0353-fetch-tool-help-owns-its-output-contract.md) — Refs 0273, Refs 0288
 
 ### Harness portability & mirror discipline
 
