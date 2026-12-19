@@ -7,11 +7,11 @@ TBD - created by archiving change add-sai-retrospective-claude. Update Purpose a
 
 ### Requirement: Read-only retrospective utility command
 
-The system SHALL provide `/sai-retrospective` as a utility command on Claude Code and opencode whose thin wrappers fetch `sai/commands/retrospective/body.md` and forward an InvocationEnvelope with `command_name: retrospective`. The command SHALL run entirely in the main session, dispatch no subagent, write no file, resume no session, and apply no improvement. Its capability profile SHALL be `retrospective-command`, registered in `sai/install-manifest.json`, extending `boot` with search and question access and a shell grant limited to `node {sai}/tools/retrospective.js *`.
+The system SHALL provide `/sai-retrospective` as a utility command on Claude Code and opencode whose thin wrappers fetch `sai/commands/retrospective/body.md` and forward an InvocationEnvelope with `command_name: retrospective`. The command SHALL run entirely in the main session, dispatch no subagent, write no file, resume no session, and apply no improvement. Its capability profile SHALL be `retrospective-command`, registered in `sai/install-manifest.json`, extending `boot` with search and question access and shell grants limited to `node {sai}/tools/retrospective.js *` and `node {sai}/tools/project-settings.js *`.
 
-#### Scenario: Profile limits the shell to the collector
+#### Scenario: Profile limits the shell to the collector and the settings read
 - **WHEN** the install manifest assigns a capability profile to `sai-retrospective`
-- **THEN** the assigned profile is `retrospective-command` and its only shell grant is `node {sai}/tools/retrospective.js *`
+- **THEN** the assigned profile is `retrospective-command` and its only shell grants are `node {sai}/tools/retrospective.js *` and `node {sai}/tools/project-settings.js *`
 
 #### Scenario: The user agrees with an improvement proposal
 - **WHEN** the user agrees with an improvement proposed during the discussion
