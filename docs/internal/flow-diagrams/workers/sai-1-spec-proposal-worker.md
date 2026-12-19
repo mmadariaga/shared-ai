@@ -60,7 +60,7 @@ literals**. `glossary-format.md` loads before a term is written and
 ## Report
 
 `plan/worker-common.md` § Report: the shape `worker-report-validator.js validate
---help` gives for role `spec`: `status`, `summary`, `changed_files`, `step_ids`,
+--help --command spec` gives: `status`, `summary`, `changed_files`, `step_ids`,
 `warnings`, `notes` (+ `question`, `options` on `needs_input`), plus
 `research_files` on `completed` and `verification_receipts` on validation
 reports.
@@ -72,7 +72,7 @@ Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`.
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 2 conditional, 1 skills, 0 unresolved, 18.6k chars
+graph: 1 entries, 5 nodes, 2 conditional, 1 skills, 0 unresolved, 18.7k chars
 sai/commands/spec/worker.md  (6.1k)
   sai/commands/plan/worker-common.md  (4.0k)
   sai/commands/spec/steps/common.md  (4.4k)

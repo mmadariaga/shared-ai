@@ -260,6 +260,7 @@ const ROLES = {
   'policies/artifact-review-contract.md': 'finding shape',
   'policies/inherent-risk.md': 'inherent-risk ratings',
   'policies/sai-learnings-format.md': 'SAI_LEARNINGS.md format',
+  'policies/sai-learnings-consumption.md': 'SAI_LEARNINGS.md consumption',
   'commands/build/coordinator.md': 'build card',
   'commands/build/expert-checkpoint.md': 'expert and review stages',
   'commands/implement/coordinator.md': 'implement segment',

@@ -6,7 +6,7 @@
 
 Canonical structure for `SAI_LEARNINGS.md` — the durable record of execution-observed facts about how a repository actually builds, tests, and behaves. Modeled structurally on `sai/policies/glossary-format.md`.
 
-The implement segment coordinator is the only writer: it promotes learnings from the deviations of its run at run close, and it corrects or deletes an entry that execution evidence proved stale. Design, RED, GREEN, and review read the file directly (§ Consumption). Any agent that reads, writes, or audits `SAI_LEARNINGS.md` must conform to this format.
+The implement segment coordinator is the only writer: it promotes learnings from the deviations of its run at run close, and it corrects or deletes an entry that execution evidence proved stale. Design, RED, GREEN, and review read the file directly, as `sai/policies/sai-learnings-consumption.md` says. Any agent that writes or audits `SAI_LEARNINGS.md` must conform to this format.
 
 ## Scope
 
@@ -70,11 +70,7 @@ The file contains exactly four content sections, in this order. No fifth section
 
 ## Consumption
 
-Design (in its research step), RED, GREEN, and review read the root `SAI_LEARNINGS.md` directly when it exists. No instruction copies its entries into another artifact, so the file is the only copy and cannot go stale in a second place. When the file does not exist, they skip it silently: no warning, no prompt, no halt.
-
-- **An entry wins over contradicting code.** What you write follows the entry. Existing code that does the opposite is wrong: correct it in the same step when the change already modifies that file. When the change does not touch the file, leave it unchanged and report its path and the entry's key (GREEN reports them in `notes`; the coordinator lists them in the closing report).
-- **Execution settles a doubt.** When following an entry fails on execution (the compiler, linter, or tests reject what it directs), the entry is stale. Write the alternative that works, and report the entry's key and the failure as evidence (GREEN reports them in `notes`); the coordinator records a deviation and corrects the entry at close.
-- **Review checks conventions against the code and these entries.** A new construct that an entry rules out is a Consistency finding.
+The readers' rules live in `sai/policies/sai-learnings-consumption.md`; no entry is copied into another artifact.
 
 ## Bootstrap (when no `SAI_LEARNINGS.md` exists yet)
 

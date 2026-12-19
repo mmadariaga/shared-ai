@@ -18,12 +18,12 @@ const cards = [
   ['implement/coordinator.md', null, { claude: 136739, opencode: 137230 }],
   ['deep-review/coordinator.md', null, { claude: 89083, opencode: 89667 }],
   ['explore/direct-build-coordinator.md', null, { claude: 78857, opencode: 80039 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33901, opencode: 34042 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 33137, opencode: 33278 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 32742, opencode: 32861 }],
-  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 43941, opencode: 44082 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 41042, opencode: 41161 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 21021, opencode: 21162 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 30950, opencode: 31091 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 28555, opencode: 28696 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 32759, opencode: 32878 }],
+  ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 41015, opencode: 41156 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 41061, opencode: 41180 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 21039, opencode: 21180 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they

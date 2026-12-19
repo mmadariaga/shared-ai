@@ -44,7 +44,9 @@
  *
  * Options:
  *   - --command <name>  The command whose role fields and `outcome` values a terminal report
- *                       may carry. Mandatory for --kind terminal.
+ *                       may carry. Mandatory for --kind terminal. With --help it filters the help to the
+ *                       schema head, that command's role fields, and its content example (an unknown name
+ *                       exits 2); the help without --command lists every command, unchanged.
  *
  * Exit codes: 0 = validation passed; 1 = delivery or payload validation failed;
  * 2 = usage error or IO failure.
@@ -733,6 +735,28 @@ const VALIDATE_CONTENT = [
   },
 ];
 
+/**
+ * Fields added to one command's content example in its filtered help only (`--help --command <name>`), so the
+ * unfiltered help stays as it was. The plan RED reads the `implement` help and needs a valid `plan_tests` shape.
+ */
+const FILTERED_EXAMPLE_EXTRA_FIELDS = {
+  implement: {
+    plan_tests: [{ step: 1, test_command: 'node --test test/banner.test.js', tests: [
+      { path: 'test/banner.test.js', name: 'shows the greeting banner', regression_guard: false },
+    ] }],
+    modified_tests: [{ path: 'test/header.test.js', reason: 'MODIFIED scenario: the header shows the greeting' }],
+  },
+};
+
+/** The content example of one command, as its filtered help shows it. */
+function filteredContent(command) {
+  const fields = { ...TERMINAL_EXAMPLE_FIELDS[command], ...(FILTERED_EXAMPLE_EXTRA_FIELDS[command] || {}) };
+  return {
+    invocation: `${VALIDATE} --kind terminal --command ${command} --json --input-file report.json`,
+    text: JSON.stringify({ status: 'completed', summary: 'The greeting banner task is complete.', changed_files: [], ...fields }, null, 2),
+  };
+}
+
 /** One line per type of COMMAND_FIELDS, so --help states the schema the validator enforces. */
 function describeType(type) {
   switch (type.kind) {
@@ -757,8 +781,8 @@ function describeField(name, field) {
 }
 
 /** The closed schema and the role fields of every command, rendered from the tables above. */
-function schemaNotes() {
-  const roles = Object.entries(COMMAND_FIELDS).map(([command, fields]) => {
+function schemaNotes(only = null) {
+  const roles = Object.entries(COMMAND_FIELDS).filter(([command]) => only === null || command === only).map(([command, fields]) => {
     const entries = Object.entries(fields).map(([name, field]) => describeField(name, field));
     const outcomes = COMMAND_OUTCOMES[command].length ? `; outcome: ${COMMAND_OUTCOMES[command].join('|')}` : '';
     return `  ${command}: ${entries.length ? entries.join('; ') : 'no role field'}${outcomes}`;
@@ -817,6 +841,25 @@ function usage() {
   return usageKit.render(USAGE, 'validate');
 }
 
+/**
+ * The help of one command (`--help --command <name>`): the usage, the schema head, that command's role row, and its
+ * content example. A worker reads only its own shapes; the unfiltered help keeps every command for coordinators.
+ */
+function filteredUsage(command) {
+  const content = filteredContent(command);
+  const validate = USAGE.subcommands.validate;
+  return usageKit.render({ subcommands: { validate: { ...validate, notes: schemaNotes(command), examples: [content.invocation], content: [content] } } }, 'validate');
+}
+
+/** The `--command` value of a help call, or null when the call is not a filtered help. */
+function helpCommand(argv) {
+  if (!usageKit.helpRequested(argv)) return null;
+  const index = argv.indexOf('--command');
+  if (index >= 0) return argv[index + 1] ?? '';
+  const inline = argv.find((token) => token.startsWith('--command='));
+  return inline === undefined ? null : inline.slice('--command='.length);
+}
+
 function parseArgs(argv) {
   const opts = { command: null, positional: [], json: false, cwd: null, kind: null, outcomeCommand: null, help: false };
   for (let i = 0; i < argv.length; i++) {
@@ -857,6 +900,15 @@ function render(payload, json) {
 }
 
 async function main(argv) {
+  const filtered = helpCommand(argv);
+  if (filtered !== null) {
+    if (!Object.hasOwn(COMMAND_OUTCOMES, filtered)) {
+      process.stderr.write(`invalid --command value: ${filtered}\n${usage()}\n`);
+      return 2;
+    }
+    process.stdout.write(`${filteredUsage(filtered)}\n`);
+    return 0;
+  }
   const guarded = usageKit.handle(USAGE, argv);
   if (guarded !== null) return guarded;
   const parsed = parseArgs(argv);
@@ -935,6 +987,7 @@ module.exports = {
   validateProgress,
   detectKind,
   schemaNotes,
+  filteredUsage,
   declaredTestCommands,
   generateReceivedAt,
   usage,
@@ -945,5 +998,6 @@ module.exports = {
   COMMAND_OUTCOMES,
   COMMAND_FIELDS,
   TERMINAL_EXAMPLE_FIELDS,
+  FILTERED_EXAMPLE_EXTRA_FIELDS,
   RECEIVED_AT_PATTERN,
 };

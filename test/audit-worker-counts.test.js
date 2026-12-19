@@ -12,7 +12,7 @@ const card = fs.readFileSync(path.join(__dirname, '..', 'sai', 'commands', 'audi
 
 test('audit worker card: the report shapes live in the validator, not in the card', () => {
   assert.doesNotMatch(card, /```yaml/);
-  assert.match(card, /`subagent-reports\.js put --command <audit>` validates it against your audit's shapes in `worker-report-validator\.js validate --help`/);
+  assert.match(card, /`subagent-reports\.js put --command <audit>` validates it against your audit's shapes in `worker-report-validator\.js validate --help --command <audit>`/);
 });
 
 for (const audit of AUDITS) {

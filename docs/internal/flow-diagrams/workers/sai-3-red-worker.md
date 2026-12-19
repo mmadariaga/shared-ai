@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 12.8k; with every on-demand file: 12.8k. |
+| Size | Always loaded: 8.1k; with every on-demand file: 8.1k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -19,17 +19,17 @@ logic. Created only when a step first needs a test written or corrected; lives f
 
 ## Flow
 
-**Prompts:** Always loaded: 10.5k; with every on-demand file: 10.5k.
+**Prompts:** Always loaded: 8.8k; with every on-demand file: 8.8k.
 
 ```mermaid
 flowchart TD
-    M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow red-step.md (3.7k) · brief"]
-    subgraph WC["implement/worker-common.md (4.7k) › § Step message"]
+    M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow red-step.md (2.4k) · brief"]
+    subgraph WC["implement/worker-common.md (4.3k) › § Step message"]
         M --> TI["1. task-intake: read the brief and the plan references"]
         TI --> FP["2. Fetch the pointed step file (once per session)"]
     end
     FP --> FB
-    subgraph RS["implement/steps/red-step.md (3.7k) › § Finding brief"]
+    subgraph RS["implement/steps/red-step.md (2.4k) › § Finding brief"]
         FB["One test per finding, named with its identifier<br/>stubs only for a new symbol"]
         FB --> TC["Narrowest test_command for these tests"]
     end
@@ -40,7 +40,7 @@ flowchart TD
     end
     D -->|yes| REP
     NI --> REP
-    subgraph WC2["implement/worker-common.md (4.7k) › § Report"]
+    subgraph WC2["implement/worker-common.md (4.3k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
@@ -57,30 +57,20 @@ is outside its write surface. It runs no git command and dispatches no subagent.
 
 ## Report
 
-```yaml
-status: completed | needs_input | failed | cancelled
-summary: string
-changed_files: string[]
-test_command: string     # runs only this brief's tests
-notes: string
-question: string         # needs_input only
-options: {label, value}[]
-verification_receipts: object[]   # only when the brief names a proof check
-```
+Shape: `worker-report-validator.js validate --help --command implement`. `test_command` runs only this brief's
+tests; `verification_receipts` only when the brief names a proof check.
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 12.8k; with every on-demand file: 12.8k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 8.1k; with every on-demand file: 8.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 0 conditional, 1 skills, 0 unresolved, 12.7k chars
+graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 8.1k chars
 sai/commands/implement/red-worker.md  (2.1k)
-  sai/commands/implement/worker-common.md  (4.7k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    sai/policies/repository-artifact-scope.md  (1.5k)
+  sai/commands/implement/worker-common.md  (4.3k)
+    [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
 ```
 
@@ -88,17 +78,13 @@ sai/commands/implement/red-worker.md  (2.1k)
 flowchart LR
     N0["commands/implement/red-worker.md (2.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (4.7k)<br/>shared worker rules"]
-        N2["policies/remember.md (2.8k)<br/>standing session rules"]
-        N3["🔗 token-efficient-languages skill"]
-        N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
-        N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
+        N1["commands/implement/worker-common.md (4.3k)<br/>shared worker rules"]
+        N2["🔗 token-efficient-languages skill"]
+        N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
     end
     N0 --> N1
     N1 --> N2
-    N2 --> N3
-    N1 --> N4
-    N1 --> N5
+    N1 --> N3
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)

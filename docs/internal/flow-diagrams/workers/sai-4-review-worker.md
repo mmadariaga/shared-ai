@@ -70,7 +70,7 @@ status: completed
 summary: string
 changed_files: [openspec/changes/{name}/review.md]
 review_path: string
-counts: {critical, high, medium, low, questions}   # shapes: worker-report-validator.js validate --help
+counts: {critical, high, medium, low, questions}   # shapes: worker-report-validator.js validate --help --command review
 ```
 
 ## Load tree

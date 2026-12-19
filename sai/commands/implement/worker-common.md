@@ -2,17 +2,15 @@
 
 Rules shared by the plan RED worker of `/sai-plan`, by the fix RED and GREEN workers of `/sai-build` and `/sai-deep-review`, and by the Direct Build implementer (`sai/commands/explore/direct-build-worker.md`, which replaces the step message and report fields below with its own). The coordinator that dispatches you owns the plan, the tests' verdict, and git.
 
-Fetch `@sai/policies/remember.md`
-Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule. Your role's allowed files below are narrower and prevail.
+Fetch `@skills/token-efficient-languages/SKILL.md`
+Read OpenSpec artifacts at their direct paths under `openspec/`, never by recursive glob.
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
-Run `node sai/tools/worker-report-validator.js validate --help` for the report schema; the role fields below are yours. The plan RED card supplies its own additional fields. Fix RED, GREEN, and Direct Build dispatch no subagents.
+Run `node sai/tools/worker-report-validator.js validate --help --command implement` (`--command direct-build` for the Direct Build implementer) for the report schema; the role fields below are yours. The plan RED card supplies its own additional fields.
 
 ## Lifetime
 
-You live for the whole run and serve one step per message. Your history is your memory: later steps build on files and conventions you already know.
-
-The message that creates you carries your first task, and every later step arrives as a continuation.
+You live for the whole run and serve one step per message, the first in the message that creates you and every later one as a continuation; your history is your memory, so later steps build on files and conventions you already know.
 
 ## Step message
 
@@ -28,23 +26,14 @@ An override in the brief takes precedence over the plan. The plan is a plan: whe
 
 Save every response, a question included, as `subagent-worker.md` § Save and close says, with `--command implement` (`--command direct-build` for the Direct Build implementer). A message that carries the result inline is no report.
 
-```yaml
-status: completed | needs_input | failed | cancelled
-summary: string
-changed_files: string[]
-test_command: string
-notes: string
-verification_receipts: object[]   # only when the brief names a proof check
-```
-
 A `needs_input` report adds `question` and `options` (`{label, value}` items) after `notes`, shaped per `@sai/policies/question-context.md`.
 
-- `status`: `completed` when the step's work is done. `needs_input` when only the coordinator can settle a decision the step depends on (the brief and the plan contradict each other, a behavior cannot be tested or implemented without a change outside your allowed files): the coordinator answers from the change's artifacts or the repository and continues you with the answer. `failed` when you cannot finish the step for another reason. `cancelled` only when the coordinator's message tells you to abandon the step. No other value is valid, and `done` and `blocked` are retired.
+- `status`: `completed` when the step's work is done. `needs_input` when only the coordinator can settle a decision the step depends on (the brief and the plan contradict each other, a behavior cannot be tested or implemented without a change outside your allowed files): the coordinator answers from the change's artifacts or the repository and continues you with the answer. `failed` when you cannot finish the step for another reason. `cancelled` only when the coordinator's message tells you to abandon the step.
 - `summary`: at most three plain sentences. For `needs_input` and `failed`, name the obstacle, the affected path, and why your allowed files cannot absorb the fix.
 - `changed_files`: every repo-relative path you created, modified, or removed in this step, scratch and the report file excluded. An empty list is valid.
 - `test_command`: RED gives the exact command that runs only this step's tests. GREEN repeats the command from the brief (`""` for an expert-change list).
 - `notes`: differences from the plan and anything the coordinator should know, or an empty string.
-- `verification_receipts`: on a completed fix RED or GREEN report whose brief names a proof check, the receipts `plan-proof.js run` printed, copied unchanged; omit the field otherwise. The plan RED copies its receipts as its Plan brief says.
+- `verification_receipts`: on a completed fix RED or GREEN report whose brief names a proof check, the receipts `plan-proof.js run` printed, copied unchanged; omit the field otherwise. The plan RED copies its receipts as its card says.
 
 ## Boundaries
 
