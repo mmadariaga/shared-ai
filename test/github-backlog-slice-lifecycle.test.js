@@ -403,6 +403,9 @@ test('both harnesses install canonical tooling and retain read-only importer and
   assert.equal(manifest.capabilities.profiles['from-backlog-command'].shell.some(command => command.includes('to-backlog')), false);
   const text = fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/route-selector.md'), 'utf8');
   assert.match(text, /already-prepared initial branch/); assert.match(text, /new-change-branch/);
+  assert.match(text, /including issues of a slice set whose identity does not exist yet/);
+  assert.match(text, /created after the Direct Build batch answers, after the backlog disposition and the real branch name are resolved/);
+  assert.doesNotMatch(text, /after the publication and before the batch/);
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['sai', 'skills', 'agents', 'commands', 'root', 'config'].map(name => [name, path.join(os.tmpdir(), 'sai-slice-projection', harness, name)]));
     const projected = expandInstallManifest(manifest, { harness, repoRoot: path.join(__dirname, '..'), destinationRoot });

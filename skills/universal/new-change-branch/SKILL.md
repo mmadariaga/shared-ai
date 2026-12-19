@@ -42,6 +42,17 @@ explain the problem and request a correction; never reuse, overwrite, or suffix
 an occupied name automatically. **Complete when:** `name` returns `ready` and
 the branch matches the resolved conversation data.
 
+**Display-only caller request:** run `preview` instead of `name` with `{type,name,id?}` to format a display-only name
+without Git validation or branch-existence lookup. A known identifier is
+preserved exactly, the literal identifier `<id>` renders the pending
+identifier placeholder for an issue number that a pending publication will
+create, and an omitted identifier omits the identifier and its separator. The
+literal `<id>` is reserved for display: Git ref validation alone permits angle
+brackets, so `name` and `create` reject the placeholder before any Git action
+and it never becomes a stored branch name. A caller that displays a branch
+before the identity exists shows this result and resolves the real name with
+`name` once the identity exists.
+
 ## 2. Select and resolve the base
 
 Present `inspect.bases` in its returned order: current branch, detected parent,
@@ -94,9 +105,10 @@ working tree, or the index. The caller presents that question and hands the answ
 as the supplied base of section 2. This skill never names or depends on its
 caller; standalone use keeps sections 1–3 exactly as written.
 
-A caller may also supply the resolved `type`, `name`, and optional identifier.
-Section 1 still runs `name` with them and asks only for what `name` rejects or
-leaves ambiguous.
+For a display request return section 1's `preview` alone, including for known
+or absent identifiers. At creation, use `name` with the caller's resolved
+`type`, `name`, and optional actual identifier, asking only for what `name`
+rejects or leaves ambiguous.
 
 ## 3. Create once and verify
 

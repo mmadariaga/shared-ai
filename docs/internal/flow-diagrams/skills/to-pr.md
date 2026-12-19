@@ -80,14 +80,14 @@ flowchart TD
 | Caller | Mode | Through |
 |---|---|---|
 | User | `/to-pr`, § 1–4 | — |
-| [`/sai-explore`](../commands/sai-explore.md), [`/sai-plan`](../commands/sai-plan.md), [`/sai-build`](../commands/sai-build.md) | `to-pr.js target` (tool only): the branch and remote their publication question names | `steps/route-selector.md` § Publication question, `plan/coordinator.md`, `build/coordinator.md` |
+| [`/sai-explore`](../commands/sai-explore.md), [`/sai-plan`](../commands/sai-plan.md), [`/sai-build`](../commands/sai-build.md) | `to-pr.js target` (tool only): the branch and remote their publication question names; Explore passes its quoted preview as `--pending-branch`, or the current branch for `No`/`none` | `steps/route-selector.md` § Publication question, `plan/coordinator.md`, `build/coordinator.md` |
 | [plan coordinator](../coordinators/sai-plan.md) | `unattended.md`, draft | `sai/commands/plan/publication.md` |
 | [Direct Build coordinator](../coordinators/explore-direct-build.md) (explore slice) | `unattended.md`, draft or ready per slice | [build publication](../shared/build-publication.md) |
 | [`/sai-build` coordinator](../coordinators/sai-build.md) | `unattended.md`, `yes` → ready, `draft` → draft | [build publication](../shared/build-publication.md) |
 
 The publication answer itself is collected upstream: for `/sai-explore`, by
-`steps/route-selector.md` § Publication question (Direct Build batch), or by the
-`pr.publishAfterRun` setting.
+`steps/route-selector.md` § Publication question (Direct Build batch, before
+backlog publication), or by the `pr.publishAfterRun` setting.
 
 ## Load tree
 
