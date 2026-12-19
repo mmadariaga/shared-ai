@@ -309,12 +309,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-3-green-worker",
-          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
+          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Writes each step's production code, leaving its tests as written.",
           "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Lives for the whole run and writes each step's production code, leaving its tests as written.",
+          "description": "GREEN worker for /sai-build and /sai-deep-review, dispatched only by their coordinators. Writes each step's production code, leaving its tests as written.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
