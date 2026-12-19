@@ -234,6 +234,24 @@ test('index: usage errors name their code and exit 2', () => {
   } finally { fs.rmSync(config, { recursive: true, force: true }); }
 });
 
+test('help: index --help names every top-level key of the index and every error code; excerpt --help names the ses_ forms', () => {
+  const config = makeConfig();
+  try {
+    const help = subcommand => JSON.parse(spawnSync(process.execPath, [TOOL, subcommand, '--help'], { encoding: 'utf8' }).stdout).notes.join('\n');
+    const indexNotes = help('index');
+    const { payload } = run(config, ['index', 'sai-status', '--paths', PROJECT]);
+    const keysNote = indexNotes.split('\n').find(note => note.startsWith('Top-level keys: '));
+    assert.ok(keysNote, 'index --help has a Top-level keys note');
+    const listed = keysNote.slice('Top-level keys: '.length).split('.')[0].split(', ');
+    assert.deepEqual([...listed].sort(), Object.keys(payload).sort());
+    const codes = [...new Set([...fs.readFileSync(TOOL, 'utf8').matchAll(/new ToolError\('([A-Z_]+)'/g)].map(match => match[1]))];
+    assert.ok(codes.length >= 6);
+    for (const code of codes) assert.ok(indexNotes.includes(code), `index --help names ${code}`);
+    for (const term of ['unavailable', 'wakes: null', 'not-analyzed', 'inaccessible']) assert.ok(indexNotes.includes(term), `index --help names ${term}`);
+    assert.match(help('excerpt'), /--session is its ses_ session ID and --agent the ses_ ID/);
+  } finally { fs.rmSync(config, { recursive: true, force: true }); }
+});
+
 test('excerpt: pages records by ID in timestamp-then-uuid order and cuts long text', () => {
   const config = makeConfig();
   try {

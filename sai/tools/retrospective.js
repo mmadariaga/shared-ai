@@ -1277,7 +1277,15 @@ const USAGE = {
   subcommands: {
     index: {
       usage: [`${RT} index <target> [--paths "<p1>,<p2>"] [--with-worktrees] [--limit <N>] [--cwd <dir>]`],
-      notes: ['<target> is a Claude Code session ID, an opencode ses_ session ID, or a SAI command name. Prints the index of the matching SAI command executions as JSON.'],
+      notes: [
+        '<target> is a Claude Code session ID, an opencode ses_ session ID, or a SAI command name. Prints the index of the matching SAI command executions as JSON.',
+        'Terms: an execution runs from one SAI command invocation to the next in the same session (any other slash command stays inside it), with the subagents it dispatched. A principal worker is a subagent whose agent type is a SAI worker of the registry beside the tool; any other subagent is an auxiliary agent, listed but not read. An opencode child session is a subagent whose agent_id is its ses_ session ID.',
+        '--paths splits on commas outside quotes and defaults to the current project (listed in defaults_applied). --with-worktrees adds the worktrees `git worktree list` reports for each project. --limit (default 5) counts command executions across all projects and both harnesses, newest first, and applies to command targets only.',
+        'Top-level keys: read_at, target, limit, defaults_applied, harnesses, projects, executions, unlinked_agents, unread, notes. unlinked_agents lists subagents tied to no execution; unread lists every portion the collector did not read; notes lists resolutions and gaps to state. harnesses entries carry harness, status (analyzed or not-analyzed), and reason; projects entries carry harness, status (analyzed or inaccessible), and reason.',
+        'Each execution carries invocation, in_progress, coordinator, principal_workers, auxiliary_agents, loaded_instructions (each with text_available), and tool_errors (each with class error or timeout). Each agent carries usage, tool_calls, wakes, wake_usage (a subset of usage), pipeline_segment (spec, design, implement, or null), and parent_agent_id (null for the main session).',
+        'Usage the harness does not hold reads unavailable, and an unreadable wake figure reads wakes: null; neither is zero, and a zero wake count is a real count.',
+        'Exit 2 prints {"error":{"code","message"}} with code USAGE, MISSING_TARGET, UNRECOGNIZED_TARGET, NOT_FOUND, OPENCODE_UNAVAILABLE, or WORKER_REGISTRY_UNAVAILABLE.',
+      ],
       examples: [`${RT} index sai-build --limit 5`, `${RT} index 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d --with-worktrees`],
       flags: { '--paths': true, '--with-worktrees': false, '--limit': true, '--cwd': true },
       positionals: { max: 1, names: ['target'] },
@@ -1290,7 +1298,10 @@ const USAGE = {
     },
     excerpt: {
       usage: [`${RT} excerpt --project <path> --session <id> [--agent <id>] [--from <record>] [--count <N>] [--max-chars <N>]`],
-      notes: ['Prints a paged excerpt of one session (or of one of its agents), addressed by record ID.'],
+      notes: [
+        'Prints a paged excerpt of one session (or of one of its agents), addressed by record ID.',
+        'For an opencode execution, --session is its ses_ session ID and --agent the ses_ ID of one of its child sessions; for Claude Code, --agent is the agent ID. Records carry tool_uses and tool_results: an opencode record holds a tool call and its result together, a Claude Code transcript holds them in separate records.',
+      ],
       examples: [`${RT} excerpt --project /path/to/project --session 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d --count 20`],
       flags: { '--project': true, '--session': true, '--agent': true, '--from': true, '--count': true, '--max-chars': true },
       required: ['--project', '--session'],

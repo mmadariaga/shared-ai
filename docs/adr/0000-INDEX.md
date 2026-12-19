@@ -298,6 +298,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 - [0065 — Fork `status-picker.md` from `change-picker.md` rather than parameterize the shared picker](./0065-fork-status-picker-from-change-picker.md)
 
+### `/sai-retrospective`
+
+- [0351 — The retrospective collector's help owns its argument, term, and index contract](./0351-the-retrospective-collector-help-owns-its-index-contract.md) — Refs 0273, Refs 0288
+
 ### `/sai-build`
 
 - [0152b — Build is an ordinary composition coordinator, not explore supervision](./0152b-build-ordinary-composition-coordinator-not-explore-supervision.md) — Refs 0147a, Refs 0151, Refs 0083
