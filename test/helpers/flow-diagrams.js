@@ -389,7 +389,7 @@ const TRIGGERS = {
   'commands/retire-docs/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/retrospective/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/worktree/body.md|policies/tool-resolution.md': 'chat language read',
-  'commands/retire-docs/body.md|policies/tool-resolution.md': 'chat language read',
+  'commands/retire-docs/body.md|policies/tool-resolution.md': 'chat language read or Step 5 tool resolution',
   'skills/to-backlog/SKILL.md|skills/to-backlog/caller.md': 'a workflow prepares or hands an answer',
   'skills/to-backlog/SKILL.md|skills/to-backlog/create.md': 'no originating issue',
   'skills/to-backlog/SKILL.md|skills/to-backlog/update.md': 'one originating issue',
