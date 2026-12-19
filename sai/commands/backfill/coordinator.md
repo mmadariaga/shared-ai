@@ -29,7 +29,7 @@ Receive each report with `--command backfill`. The `resolved_change_name` of an 
 
 **Needs input.** Present the ask by its shape, forward the exact answer to the same worker, and keep `{question, options, answer_value}` for a replacement hand-over:
 
-- **With `options`:** present it through the native picker per `remember.md` § Closed-choice prompts, with the report's `summary`, unaltered, as the plain text before the picker. A free-text reply that maps to no option is re-asked, with no write. The intent-capture choice (options `Provide intent (Recommended)` and `Continue without intent`) is the exception: its free text is the statement of intent, forwarded as given.
+- **With `options`:** present it through the native picker per `remember.md` § Closed-choice prompts, with the report's `summary`, unaltered, as the plain text before the picker. A free-text reply that maps to no option is re-asked, with no write. Only the generic intent-capture choice (options `Provide intent (Recommended)` and `Continue without intent`) is the exception: its free text is the statement of intent, forwarded as given. Intent capture is bypassed only for an accepted document: the worker omits that choice and the interview questions, and the coordinator presents only the diff-source and spec-conflict asks; generic backfill keeps the choice and its free-text answer channel.
 - **Without `options`:** print the question once as plain text and end the turn, never through the picker; forward the full reply verbatim.
 
 ### Validation and execution

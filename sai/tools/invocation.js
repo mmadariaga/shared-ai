@@ -2,11 +2,12 @@
 
 'use strict';
 
-// invocation — the read-only parser of the external arguments of /sai-plan, /sai-build, /sai-direct-build, and
-// /sai-deep-review.
+// invocation — the read-only parser and classifier of the arguments of /sai-plan, /sai-build, /sai-backfill,
+// /sai-direct-build, and /sai-deep-review.
 //
 // The caller passes its internal options, then `--`, then the apparent external arguments of the invocation, one
-// argument per shell word, in their order. The parser classifies them, validates the flags and the input, and prints
+// argument per shell word, in their order. The backfill mode also reads the raw invocation string from
+// `--input-file <path>`. The parser classifies them, validates the flags and the input, and prints
 // one JSON object: `{ ok: true, ... }` (exit 0) or `{ ok: false, message }` (exit 1), where `message` is the exact
 // line the command prints before it ends. It writes nothing, and a rejection is final: no caller infers an answer
 // from a call that failed.
@@ -14,6 +15,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const changeDocument = require('./change-document');
+const inputReader = require('./input-reader');
 const usageKit = require('./usage');
 
 const IM = 'node sai/tools/invocation.js';
@@ -21,6 +23,10 @@ const HASH_EXAMPLE = '9f2c0a7e4b1d3c5a6e8f0b2d4c6a8e0f1b3d5c7a9e1f3b5d7c9a1e3f5b
 
 /** The invalid-input line of /sai-plan, shared with `issue-import.js plan` for a reference that is not an issue. */
 const PLAN_INVALID_INPUT = 'Cannot start /sai-plan: pass a backlog issue URL, a pasted change document, --document-file with --document-hash, or a change name.';
+const BACKFILL_INVALID_INPUT = 'Cannot start /sai-backfill: pass one change document as pasted text or --document-file with --document-hash, or a change name or ordinary text for the generic backfill.';
+const BACKFILL_MIXED_INPUT = 'Cannot start /sai-backfill: pass one change document source, not both pasted text and --document-file with --document-hash.';
+const BACKFILL_INCOMPLETE_PAIR = 'Cannot start /sai-backfill: --document-file and --document-hash must be passed together, once each.';
+const BACKFILL_LOOKUP_REFUSAL = 'Cannot start /sai-backfill: issue URLs and change lookups are not accepted as input; paste a crystallized change document or use the generic backfill.';
 
 const PUBLISH = { plan: ['yes', 'no', 'draft'], build: ['yes', 'no', 'draft'] };
 const EXPERT = ['no', 'auto', 'ask'];
@@ -76,6 +82,30 @@ const USAGE = {
         'Prints {ok:true, document_file, hash, change_name, expert} (exit 0) or {ok:false, message} (exit 1). expert is null when the flag is absent.',
       ],
       examples: [`${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --expert ask`],
+      positionals: { min: 0, max: null },
+    },
+    backfill: {
+      usage: [
+        `${IM} backfill --input-file <path>`,
+        `${IM} backfill -- <arguments...>`,
+      ],
+      notes: [
+        'Classifies the /sai-backfill arguments into one form: pasted (one pasted change document: everything from its opening "# <title>" line to the end is '
+          + 'the document body), reference (one complete --document-file and --document-hash pair), name (a standalone kebab-case output name for the generic '
+          + 'backfill), prose (ordinary generic backfill text), or empty. Invocation options are --staged, --unstaged, --diff <sha>, and --fast-track; words '
+          + 'inside a pasted document body are document text. A pasted document and a document reference are both validated with change-document.js check and '
+          + 'accepted only when dispatchable. Mixed or incomplete document sources and issue or change lookup requests are refused. A --block-file or '
+          + '--block-hash token (bare or --flag=value) outside the document body is the retired "Ready to Propose" block: it is refused before any other classification.',
+        'Prints {ok:true, form, diff_source, diff_sha, fast_track, change_name [, document_body [, document_file, hash]]} (exit 0) or {ok:false, message} '
+          + '(exit 1). diff_source is "staged", "unstaged", "diff", or null; diff_sha is the --diff value or null; fast_track is false when the flag is absent; '
+          + 'change_name is null for prose and empty, the explicit name when one is given, and otherwise an accepted document\'s Change name. Usage errors exit 2.',
+      ],
+      examples: [
+        `${IM} backfill -- --staged add-dark-mode`,
+        `${IM} backfill --input-file arguments.txt`,
+      ],
+      content: [{ invocation: `${IM} backfill --input-file arguments.txt`, text: '--staged add-dark-mode\n' }],
+      flags: { '--input-file': true },
       positionals: { min: 0, max: null },
     },
     'deep-review': {
@@ -289,6 +319,232 @@ function parseDirectBuild(tokens) {
   return { ok: true, document_file: found.documentFile[0], hash: found.documentHash[0], change_name: name, expert: found.expert };
 }
 
+/** Split one raw argument string into whitespace-separated words, honoring simple single and double quotes. */
+function backfillWords(text) {
+  const words = [];
+  let current = '';
+  let started = false;
+  let quote = null;
+  for (const ch of text) {
+    if (quote !== null) {
+      if (ch === quote) quote = null;
+      else current += ch;
+      started = true;
+      continue;
+    }
+    if ((!started || current.endsWith('=')) && (ch === '\'' || ch === '"')) {
+      quote = ch;
+      started = true;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (started) words.push(current);
+      current = '';
+      started = false;
+      continue;
+    }
+    current += ch;
+    started = true;
+  }
+  if (started) words.push(current);
+  return words;
+}
+
+/** The opening `# <title>` line of a pasted document body, or null; everything before it is the arguments header. */
+function splitPastedDocument(raw) {
+  let offset = 0;
+  while (offset <= raw.length) {
+    const newline = raw.indexOf('\n', offset);
+    const end = newline === -1 ? raw.length : newline;
+    const line = raw.slice(offset, end).replace(/\r$/, '');
+    if (/^#(?:[ \t]|$)/.test(line)) return { header: raw.slice(0, offset), body: raw.slice(offset) };
+    if (newline === -1) break;
+    offset = newline + 1;
+  }
+  return { header: raw, body: null };
+}
+
+const KNOWN_SECTION_KEYS = new Set(changeDocument.SECTIONS.map(section => section.name.toLowerCase()));
+
+/** Multiple generic headings alone are not a change document. */
+function hasChangeDocumentShape(body) {
+  const parsed = changeDocument.parseIssueSections(body);
+  return parsed.titleProblem !== 'MISSING_TITLE'
+    && parsed.sections.some(section => KNOWN_SECTION_KEYS.has(section.key));
+}
+
+/** The refusal detail of a document that is not dispatchable: every structural violation and pending hygiene line. */
+function documentProblems(result) {
+  const problems = result.violations.map(entry => `line ${entry.line}: ${entry.problem}: ${entry.detail}`);
+  if (result.ok && !result.dispatchable) {
+    for (const entry of result.judgment?.pending ?? []) problems.push(`line ${entry.line}: pending hygiene verdict for ${entry.clause}`);
+    for (const entry of result.judgment?.violations ?? []) problems.push(`line ${entry.line}: hygiene violation for ${entry.clause}`);
+    for (const entry of result.judgment?.unknown ?? []) problems.push(`line ${entry.line}: hygiene verdict for an unflagged ${entry.clause} line`);
+    for (const entry of result.judgment?.invalid ?? []) problems.push(`hygiene verdict ${entry.position} is malformed`);
+  }
+  return problems.length ? problems.join('; ') : 'the validator reported no dispatchable verdict';
+}
+
+/** Refuse a document that change-document.js does not accept as dispatchable. */
+function requireDispatchable(text, label) {
+  const result = changeDocument.checkDocument(text);
+  if (result.ok && result.dispatchable) return result;
+  refuse(`Cannot start /sai-backfill: the ${label} is not dispatchable (${documentProblems(result)}).`);
+}
+
+const LOOKUP_WORD = /^(?:#\d+|[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+)$/;
+
+function isLookupRequest(word) {
+  return word.includes('://') || LOOKUP_WORD.test(word);
+}
+
+/** Parse the backfill invocation text into options and the document or generic input. */
+function parseBackfill(rawTokens, inputFile = null) {
+  const tokens = rawTokens;
+  let raw;
+  if (inputFile !== null) {
+    if (tokens.length) throw Object.assign(new Error('pass the arguments in --input-file or after --, not both'), { usage: true });
+    try {
+      raw = inputReader.readInputFile(inputFile);
+    } catch (error) {
+      if (error instanceof inputReader.InputFileError) throw Object.assign(new Error(error.message), { usage: true });
+      throw error;
+    }
+  } else {
+    raw = tokens.join('\n');
+  }
+
+  if (changeDocument.isRetiredBlockFormat(raw)) refuse(`Cannot start /sai-backfill: ${changeDocument.RETIRED_FORMAT_DETAIL}.`);
+
+  const { header, body } = splitPastedDocument(raw);
+  const words = backfillWords(header);
+  const found = { staged: false, unstaged: false, diff: null, fastTrack: false, documentFiles: [], documentHashes: [], words: [] };
+  let diffSeen = false;
+  const setDiff = (kind, sha = null) => {
+    if (diffSeen) refuse('Cannot start /sai-backfill: pass one diff source (--staged, --unstaged, or --diff <sha>).');
+    diffSeen = true;
+    if (kind === 'staged') found.staged = true;
+    else if (kind === 'unstaged') found.unstaged = true;
+    else { found.diff = sha; }
+  };
+  const valueOf = (token, flag, index) => {
+    if (token.startsWith(`${flag}=`)) {
+      const value = token.slice(flag.length + 1);
+      if (value === '') refuse(`Cannot start /sai-backfill: ${flag} takes one value.`);
+      return { value, next: index };
+    }
+    const value = words[index + 1];
+    if (value === undefined || value.startsWith('--') || value === '') refuse(`Cannot start /sai-backfill: ${flag} takes one value.`);
+    return { value, next: index + 1 };
+  };
+  for (let i = 0; i < words.length; i += 1) {
+    const token = words[i];
+    if (!token.startsWith('--')) {
+      found.words.push(token);
+      continue;
+    }
+    const flag = token.includes('=') ? token.slice(0, token.indexOf('=')) : token;
+    if (flag === '--block-file' || flag === '--block-hash') refuse(`Cannot start /sai-backfill: ${changeDocument.RETIRED_FORMAT_DETAIL}.`);
+    if (flag === '--staged' || flag === '--unstaged') {
+      if (flag === '--staged' && token.includes('=')) refuse(`Cannot start /sai-backfill: ${flag} takes no value.`);
+      if (flag === '--unstaged' && token.includes('=')) refuse(`Cannot start /sai-backfill: ${flag} takes no value.`);
+      setDiff(flag.slice(2));
+      continue;
+    }
+    if (flag === '--fast-track') {
+      if (token.includes('=')) refuse('Cannot start /sai-backfill: --fast-track takes no value.');
+      found.fastTrack = true;
+      continue;
+    }
+    if (flag === '--diff' || flag === '--document-file' || flag === '--document-hash') {
+      const got = valueOf(token, flag, i);
+      i = got.next;
+      if (flag === '--diff') setDiff('diff', got.value);
+      else if (flag === '--document-file') found.documentFiles.push(got.value);
+      else found.documentHashes.push(got.value);
+      continue;
+    }
+    refuse(`Cannot start /sai-backfill: unknown option ${flag}.`);
+  }
+
+  const referenced = found.documentFiles.length > 0 || found.documentHashes.length > 0;
+  if (referenced && body !== null) refuse(BACKFILL_MIXED_INPUT);
+  const positional = found.words;
+  if ((positional.length === 1 && isLookupRequest(positional[0]))
+    || (positional.length === 2 && positional.some(isLookupRequest) && positional.some(word => changeDocument.isChangeName(word)))
+    || positional.some(word => /^(?:https?:\/\/\S+\/(?:issues|_workitems\/edit)\/\d+)/i.test(word))) {
+    refuse(BACKFILL_LOOKUP_REFUSAL);
+  }
+
+  const explicitNameOf = (label) => {
+    if (found.words.length === 0) return null;
+    if (found.words.length === 1 && changeDocument.isChangeName(found.words[0])) return found.words[0];
+    refuse(`Cannot start /sai-backfill: ${label}`);
+  };
+
+  const diffFields = {
+    diff_source: found.staged ? 'staged' : found.unstaged ? 'unstaged' : found.diff !== null ? 'diff' : null,
+    diff_sha: found.diff,
+    fast_track: found.fastTrack,
+  };
+
+  if (referenced) {
+    if (found.documentFiles.length !== 1 || found.documentHashes.length !== 1) refuse(BACKFILL_INCOMPLETE_PAIR);
+    const explicitName = explicitNameOf('pass --document-file and --document-hash alone, with at most one explicit change name.');
+    let text;
+    try {
+      text = changeDocument.verifyDocumentFile(found.documentFiles[0], found.documentHashes[0]);
+    } catch (error) {
+      refuse(`Cannot start /sai-backfill: the document file does not verify against --document-hash (${error.message}).`);
+    }
+    const checked = requireDispatchable(text, 'change document');
+    return {
+      ok: true,
+      form: 'reference',
+      ...diffFields,
+      change_name: explicitName ?? checked.name,
+      document_file: found.documentFiles[0],
+      hash: found.documentHashes[0],
+      document_body: text,
+    };
+  }
+
+  if (body !== null && hasChangeDocumentShape(body)) {
+    const explicitName = explicitNameOf('pass one change document, at most one explicit change name, --staged, --unstaged, --diff, or --fast-track.');
+    const parsed = changeDocument.parseIssueSections(body);
+    if (parsed.extraTitles.length > 0) {
+      refuse(`Cannot start /sai-backfill: one change document per invocation (the pasted text holds more than one document; a second "# " heading is at line ${parsed.extraTitles[0]}).`);
+    }
+    const checked = requireDispatchable(body, 'change document');
+    return {
+      ok: true,
+      form: 'pasted',
+      ...diffFields,
+      change_name: explicitName ?? checked.name,
+      document_body: body,
+    };
+  }
+
+  const genericTextExists = body !== null || found.words.length > 0;
+  if (found.words.length === 1 && changeDocument.isChangeName(found.words[0]) && body === null) {
+    return { ok: true, form: 'name', ...diffFields, change_name: found.words[0] };
+  }
+  if (genericTextExists) {
+    return { ok: true, form: 'prose', ...diffFields, change_name: null };
+  }
+  return { ok: true, form: 'empty', ...diffFields, change_name: null };
+}
+
+/** Parse one raw arguments string; the path-free entry point for tests and callers that already hold the text. */
+function classifyBackfillText(raw) {
+  try {
+    return parseBackfill([String(raw)], null);
+  } catch (error) {
+    if (error instanceof Refusal) return { ok: false, message: error.message };
+    throw error;
+  }
+}
+
 const DEEP = 'Cannot start /sai-deep-review';
 const DEEP_VALUE_OPTIONS = { '--path': null, '--parent-branch': null, '--tier': ['backend', 'frontend', 'db', 'queue'], '--url': null };
 const DEEP_BARE_OPTIONS = ['--full', '--runtime', '--unattended'];
@@ -433,13 +689,17 @@ function parse(argv) {
     if (internal[i] === '--change-name') changeNames.push(internal[i + 1]);
     else if (internal[i].startsWith('--change-name=')) changeNames.push(internal[i].slice('--change-name='.length));
   }
-  if (separator === -1) throw Object.assign(new Error('the external arguments follow --, even when there are none'), { usage: true });
+  const inputFile = typeof options['input-file'] === 'string' ? options['input-file'] : null;
+  if (separator === -1 && !(subcommand === 'backfill' && inputFile !== null)) {
+    throw Object.assign(new Error('the external arguments follow --, even when there are none'), { usage: true });
+  }
   const pasted = options['pasted-document'] === true;
   if (changeNames.length && !pasted) throw Object.assign(new Error('--change-name is taken only with --pasted-document'), { usage: true });
   try {
     if (subcommand === 'plan') return parsePlan(external, { pasted, changeNames });
     if (subcommand === 'build') return parseBuild(external, path.resolve(options.cwd ?? process.cwd()));
     if (subcommand === 'deep-review') return parseDeepReview(external, path.resolve(options.cwd ?? process.cwd()));
+    if (subcommand === 'backfill') return parseBackfill(external, inputFile);
     return parseDirectBuild(external);
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };
@@ -466,4 +726,4 @@ function main(argv, { stdout = process.stdout, stderr = process.stderr } = {}) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { main, parse, USAGE, PLAN_INVALID_INPUT, DIRECT_BUILD_REFERENCE };
+module.exports = { main, parse, classifyBackfillText, USAGE, PLAN_INVALID_INPUT, DIRECT_BUILD_REFERENCE, BACKFILL_INVALID_INPUT, BACKFILL_MIXED_INPUT, BACKFILL_INCOMPLETE_PAIR, BACKFILL_LOOKUP_REFUSAL };
