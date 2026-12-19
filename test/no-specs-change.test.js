@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const repoRoot = path.join(__dirname, '..');
+const { spawnSync } = require('node:child_process');
 const { checkDocument } = require('../sai/tools/change-document');
 const { document } = require('./helpers/change-document-fixture');
 const { derivePanelCells, renderBulk } = require('../sai/tools/status');
@@ -116,14 +117,16 @@ test('the bulk table shows a skipped specs cell for CLI output that names artifa
 test('E1: /sai-1-spec writes only the proposal, sets skip_specs, and keeps the files on disk (E2)', () => {
   const worker = read('sai/commands/spec/worker.md');
   assert.match(worker, /Specs: none — <reason>/);
-  assert.match(worker, /Write `proposal\.md` only[\s\S]{0,120}write no file under `specs\/`[\s\S]{0,60}set `skip_specs: true` in `\.openspec\.yaml`/);
-  assert.match(worker, /files already exist under `specs\/`, leave them and do not set the marker: the files on disk win/);
-  assert.match(worker, /to set `skip_specs: true` when the document declares no specs/);
+  assert.match(worker, /Write `proposal\.md` only[\s\S]{0,120}write no file under `specs\/`/);
+  assert.match(worker, /files already exist under `specs\/`, leave them: the files on disk win/);
+  assert.match(worker, /its metadata only through `change-document\.js plan-metadata`/);
+  // The marker itself is written by `plan-metadata`, before proposal.md (test/change-document-plan-metadata.test.js).
   const proposalStep = read('sai/commands/spec/steps/proposal.md');
-  assert.match(proposalStep, /merge `skip_specs: true` into the change's `\.openspec\.yaml`/);
-  assert.match(proposalStep, /`specs\/` holds no\s+file/);
+  assert.match(proposalStep, /plan-metadata --change <name>[\s\S]{0,200}before\s+you write `proposal\.md`/);
+  const help = spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/change-document.js'), 'plan-metadata', '--help'], { encoding: 'utf8' });
+  assert.match(help.stdout, /sets skip_specs: true only while the change's specs\/ holds no file \(files on disk win\)/);
   assert.match(read('sai/commands/spec/steps/specs.md'), /`skip_specs: true`, the change has no spec: write no\s+file under `specs\/`/);
-  assert.match(read('sai/commands/spec/steps/common.md'), /exception is a change\s+whose `\.openspec\.yaml` sets `skip_specs: true`/);
+  assert.match(read('sai/commands/spec/steps/common.md'), /`openspec validate <name>` \(it enforces the spec\s+files, the scenarios, and `skip_specs`\)/);
 });
 
 test('E8: no spec worker sets skip_specs on its own judgment', () => {

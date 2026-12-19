@@ -28,7 +28,7 @@ const TOOLS = [
   { name: 'backfill-no-specs', file: 'sai/tools/backfill-no-specs.js', kind: 'json', keep: { ok: false }, subcommands: ['compose'] },
   { name: 'worker-report-validator', file: 'sai/tools/worker-report-validator.js', kind: 'text', subcommands: ['validate'] },
   { name: 'risk-signals', file: 'sai/tools/risk-signals.js', kind: 'json', keep: { status: 'blocked' }, subcommands: ['compute', 'validate'] },
-  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin'] },
+  { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin', 'plan-metadata'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
   { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan', 'release'] },
   { name: 'invocation', file: 'sai/tools/invocation.js', kind: 'text', subcommands: ['plan', 'build', 'direct-build', 'deep-review'] },
