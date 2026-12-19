@@ -74,6 +74,14 @@ test('--pending-branch names the branch and takes the only remote, never the cur
   assert.match(several.remote_error, /pending branch has no configured remote/);
 });
 
+test('--pending-branch accepts a quoted placeholder branch literally', t => {
+  const { dir } = repository(t, ['origin']);
+  const result = cli(['target', '--cwd', dir, '--pending-branch', 'feat/<id>_add_export']);
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.json, { branch: 'feat/<id>_add_export', remote: 'origin', detached: false, remote_error: null });
+  assert.equal(tool.target({ cwd: dir, pendingBranch: 'feat/<id>_add_export' }).branch, 'feat/<id>_add_export');
+});
+
 test('target --help shows its usage and output fields; a missing --cwd is a usage error, a non-repository is blocked', t => {
   const help = cli(['target', '--help']);
   assert.equal(help.status, 0);
