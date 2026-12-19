@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Give sessions outside the SAI command surfaces the same three-rule language contract that `sai/policies/remember.md` carries inside them, triggered by the cost-mode phrases.
+Hold the three-rule language contract once: `sai/policies/remember.md`, `sai/commands/implement/worker-common.md`, and `budget-ro` load it inside SAI, and the cost-mode phrases trigger it outside SAI.
 
 ## Requirements
 ### Requirement: Skill file location

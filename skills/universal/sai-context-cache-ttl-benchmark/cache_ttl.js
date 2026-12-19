@@ -9,12 +9,64 @@ const { OpenCodeAdapter, claudeLimitations, ClaudeTranscripts, ClaudeReplayAdapt
 
 const STEP_COMMANDS = ['next', 'record', 'wait', 'finish'];
 
+/** The options a run accepts, with their defaults; `parseArgs` accepts exactly these keys plus the `--subagent` alias. */
+const runDefaults = () => ({ ...DEFAULTS, tool: null, mode: 'main', session: null, 'invoking-session': null, out: null, log: path.join(process.env.XDG_DATA_HOME ?? path.join(os.homedir(), '.local/share'), 'opencode/log/opencode.log'), projects: null, 'dry-run': false, inspect: false, 'acknowledge-consumption': false });
+/** The options a step subcommand accepts, with their defaults. */
+const STEP_DEFAULTS = { out: null, seconds: null, 'poll-s': 120, reason: null, unavailable: null };
+
+const defaultOf = (key, rule) => DEFAULTS[key] === null ? rule : `${DEFAULTS[key]}`;
+
+// The runner's contract, printed by `--help` (or `-h`) as one JSON object before any parsing, file, or network access.
+// The parameter defaults are rendered from `engine.js` `DEFAULTS`.
+const STEP_HELP = {
+  next: { usage: 'Usage: node cache_ttl.js next --out DIR', notes: [
+    'Replays the probes recorded in DIR/state.json and prints the next step: an "action": "wait" object, or "action": "done" once the run is finished (finishing it first when no wait is left).',
+  ] },
+  wait: { usage: 'Usage: node cache_ttl.js wait --out DIR --seconds N', notes: [
+    'Run it as a background command with the description cache-ttl-wait. It returns once N seconds have passed since the last request on the measured transcript and that request has been stable for 2 seconds, so the wait never ends before the interval it stands for.',
+    'Prints {"waited":true,"seconds":<n>,"last_request_ms":<n|null>}. --seconds must be nonnegative.',
+  ] },
+  record: { usage: 'Usage: node cache_ttl.js record --out DIR [--poll-s N]', notes: [
+    'Reads the sample that finished since the last record from the transcripts and prints the next step, as next does.',
+    'Prints {"action":"pending","reason":"...","retry":"record --out DIR"} while the sample is not in the transcript yet: call record again. In main mode the probe usage is read on the next request, so record can answer pending up to twice for it before it records from the transcript as it stands.',
+    `In subagent mode record polls the child transcript once a second for up to --poll-s seconds (default ${STEP_DEFAULTS['poll-s']}) before it answers pending.`,
+  ] },
+  finish: { usage: 'Usage: node cache_ttl.js finish --out DIR [--reason TEXT | --unavailable TEXT]', notes: [
+    'Ends a started run and writes results.jsonl, report.json, and summary.md. --reason sets the stop reason of a run that ends early (default cancelled); --unavailable TEXT writes only report.json and summary.md, an unavailable report naming what is missing, with no samples. It needs the state.json that Start creates.',
+    'Prints {"action":"done","status":"...","report":"DIR/report.json","summary":"DIR/summary.md"} (with "stop_reason" unless the run is unavailable).',
+  ] },
+};
+const HELP = {
+  usage: 'Usage: node cache_ttl.js --tool opencode|claude --mode main|subagent --session ID --invoking-session ID --out DIR [--inspect | --dry-run | --acknowledge-consumption] [parameters]',
+  notes: [
+    'Run from the installed skill directory (project-local first). --session is the measured conversation: the invoking session in main mode, the child (Claude Code: its agent id) in subagent mode. --invoking-session is the session that runs the benchmark. --subagent is an alias of --mode subagent; never pass both.',
+    '--out DIR: a new private directory with an existing parent; a started run creates it and refuses an existing one, so a run is never overwritten. Every call requires it; --inspect and --dry-run create nothing.',
+    '--projects DIR (Claude Code): the transcript folder; default $CLAUDE_CONFIG_DIR/projects, else ~/.claude/projects. --log FILE (opencode): the server interference log; default $XDG_DATA_HOME (or ~/.local/share)/opencode/log/opencode.log.',
+    '--inspect: verifies the session identity and prints {"identity":{...},"parameters":{...},"output":"DIR","warning":"..."}, with no file written and no probe sent.',
+    '--dry-run: prints the plan {"dry_run":true,"tool","mode","session","invoking_session","parameters","limitation"} (plus "claude_limitations" on Claude Code), with no identity check, file, sleep, or request.',
+    '--acknowledge-consumption: starts a billable run; pass it only after the user consented to the warning. Without it, --inspect, or --dry-run, the call fails.',
+    `Parameters (minutes unless stated): --base ${defaultOf('base')} and --step ${defaultOf('step')}, the increasing ladder intervals, the last rung clamped to --cap ${defaultOf('cap')}; --gran ${defaultOf('gran')} seconds, refine until the bracket is at most twice this wide; --warm ${defaultOf('warm')} seconds, the rewarm before each refinement probe, which must HIT; --repeats ${defaultOf('repeats')}, whole-protocol repetitions, each later one starting one step below the previous last HIT; --hit-min ${defaultOf('hit-min')} and --miss-max ${defaultOf('miss-max')} cache-read tokens, the HIT and MISS thresholds, a ladder read between them retried once; --max-probes ${defaultOf('max-probes', '30 x repeats')}, every request counted; --max-runtime-min ${defaultOf('max-runtime-min', 'max(55, ceil(1.5 x ladder minutes)) x repeats')}; --consistent-threshold-s ${defaultOf('consistent-threshold-s', 'max(2 x gran, 60)')} seconds, the allowed spread of the repetitions' bracket midpoints; --probe-text "${DEFAULTS['probe-text']}"; --time-prefix ${defaultOf('time-prefix')} (true|false), prefix the probe with the UTC clock and the idle time.`,
+    'Search: the ladder grows until a MISS; when it misses before any HIT, it descends through 60, 30, and 15 seconds below that MISS; a HIT/MISS bracket is refined by rounded midpoints; when a repetition ends with a bracket, a 30-second sanity probe runs, retried once on a MISS. The interval is measured from the previous request to the probe request on Claude Code, and from the previous response\'s completion to the probe request on opencode.',
+    'Claude Code drives the run in the session: --acknowledge-consumption creates DIR, writes state.json, and prints {"started":true,"out":"DIR","identity":{...}} merged with the first step, or {"started":false,"action":"done","status":"unavailable","reason":"...","report":"...","summary":"..."}. A step "action":"wait" carries "sample", "seconds", "wait_args", "record_args", "wait_description", "probe" (reactivation in main mode, send-message in subagent mode), "note", and in subagent mode "agent" and "message" (the --probe-text to send). --log and --time-prefix are not used there.',
+    'Step subcommands (Claude Code), each with --out DIR: next; wait --seconds N; record [--poll-s N]; finish [--reason TEXT | --unavailable TEXT]. "node cache_ttl.js <subcommand> --help" prints that subcommand.',
+    'opencode runs the whole measurement in one call: it appends each sample to results.jsonl as it finishes, then prints "REPORT DIR/report.json" and "SUMMARY DIR/summary.md".',
+    'Run files in DIR: state.json (Claude Code run state), results.jsonl (one sample per line; written at finish on Claude Code), report.json, summary.md. Every file is private (mode 600).',
+    'Exit codes: 0 for --inspect, --dry-run, a step subcommand, a started Claude Code run, or a completed opencode run; 1 for a Claude Code run that did not start or an opencode run that ended incomplete or unavailable; 2 for a usage error or any uncaught failure, with the message on stderr.',
+  ],
+  examples: [
+    'node cache_ttl.js --tool claude --mode main --session SESSION --invoking-session SESSION --out /tmp/cache-ttl-run --inspect',
+    'node cache_ttl.js next --out /tmp/cache-ttl-run',
+  ],
+};
+
+const wantsHelp = argv => argv.includes('--help') || argv.includes('-h');
+
 function parseArgs(argv) {
   if (argv.includes('--subagent')) {
     if (argv.includes('--mode')) throw new Error('Use --subagent or --mode, not both');
     argv = argv.flatMap(value => value === '--subagent' ? ['--mode', 'subagent'] : [value]);
   }
-  const args = { ...DEFAULTS, tool: null, mode: 'main', session: null, 'invoking-session': null, out: null, log: path.join(process.env.XDG_DATA_HOME ?? path.join(os.homedir(), '.local/share'), 'opencode/log/opencode.log'), projects: null, 'dry-run': false, inspect: false, 'acknowledge-consumption': false };
+  const args = runDefaults();
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !Object.hasOwn(args, key)) throw new Error(`Unknown option ${argv[i]}`);
@@ -190,7 +242,7 @@ async function claudeStart(args, p, io = {}) {
 }
 
 function stepArgs(argv) {
-  const [command, ...rest] = argv, args = { out: null, seconds: null, 'poll-s': 120, reason: null, unavailable: null };
+  const [command, ...rest] = argv, args = { ...STEP_DEFAULTS };
   for (let i = 0; i < rest.length; i++) {
     const key = rest[i].replace(/^--/, '');
     if (!rest[i].startsWith('--') || !Object.hasOwn(args, key)) throw new Error(`Unknown option ${rest[i]}`);
@@ -211,6 +263,10 @@ async function runStep(argv, io = {}) {
 }
 
 async function main(argv, io = {}) {
+  if (wantsHelp(argv)) {
+    (io.stdout ?? process.stdout).write(JSON.stringify(STEP_HELP[argv[0]] ?? HELP, null, 2) + '\n');
+    return 0;
+  }
   if (STEP_COMMANDS.includes(argv[0])) {
     const result = await runStep(argv, io);
     (io.stdout ?? process.stdout).write(JSON.stringify(result) + '\n');
@@ -258,4 +314,4 @@ async function main(argv, io = {}) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; }).catch(error => { process.stderr.write(error.message + '\n'); process.exitCode = 2; });
-module.exports = { parseArgs, main, runStep, claudeStart, claudeNext, claudeRecord, claudeWait, claudeFinish, replay };
+module.exports = { HELP, STEP_HELP, STEP_DEFAULTS, runDefaults, stepArgs, parseArgs, main, runStep, claudeStart, claudeNext, claudeRecord, claudeWait, claudeFinish, replay };

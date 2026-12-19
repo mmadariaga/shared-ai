@@ -18,8 +18,10 @@ has passed finishes without waiting.
 
 Each script invocation performs one wait. Its completion returns to the main
 agent, which launches the next invocation in this same conversation. The
-closing time stays fixed; the final wait is shortened. Cancellation or failure
-stops the cycle. Completion notifies you without resuming previous work.
+closing time stays fixed; the final wait is shortened. Cancellation stops the
+cycle. A failed or interrupted wait does not: the agent recovers toward the same
+closing time, and reports an interruption it cannot recover from without
+claiming completion. Completion notifies you without resuming previous work.
 
 Periodic model requests consume allowance and may be blocked before recovery.
 Provider cache retention and savings are not guaranteed; the chosen interval

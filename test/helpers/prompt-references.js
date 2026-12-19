@@ -91,11 +91,7 @@ const KNOWN_DEAD = [
   { file: 'skills/opencode/fetch/SKILL.md', reference: '~/.config/opencode/sai/commands/X.md' },
   { file: 'skills/opencode/fetch/SKILL.md', reference: 'fetch.js' },
   { file: 'skills/universal/sai-cache-warmer/SKILL.md', reference: 'wait.js' },
-  { file: 'skills/universal/sai-context-cache-ttl-benchmark/measurement.md', reference: 'cache_ttl.js' },
-  { file: 'skills/universal/sai-context-cache-ttl-benchmark/measurement.md', reference: 'warming_override.js' },
-  { file: 'skills/universal/sai-context-cache-ttl-benchmark/SKILL.md', reference: 'adapters.js' },
   { file: 'skills/universal/sai-context-cache-ttl-benchmark/SKILL.md', reference: 'cache_ttl.js' },
-  { file: 'skills/universal/sai-context-cache-ttl-benchmark/SKILL.md', reference: 'engine.js' },
   { file: 'skills/universal/sai-context-cache-ttl-benchmark/SKILL.md', reference: 'warming_override.js' },
 ];
 

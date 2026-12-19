@@ -1,5 +1,20 @@
 'use strict';
 
+// Mechanism validation (maintainers). The opencode V2 OpenAPI contract defines `GET /api/session/{sessionID}` with
+// `id`, `parentID`, `model`, and `fork`; `POST /api/session/{sessionID}/prompt` admits a user message into that existing
+// session and returns its ID and `sessionID`; the message-list endpoint returns per-request model, timing, content, and
+// `tokens.cache.read`. The opencode adapter checks these fields and correlates admission with exactly one new assistant
+// response. It never creates a replacement session or changes session configuration. API reads send no provider
+// request. It calls the existing authenticated `opencode api` CLI (with its configured server), never a guessed URL.
+// Claude Code offers no way for an external process to send a prompt into a live session, and resuming a session
+// through the CLI does not prove the same context, so the Claude adapters only read transcripts.
+// Sources:
+// - https://opencode.ai/v2/docs/api
+// - https://opencode.ai/v2/openapi.json
+// - https://code.claude.com/docs/en/headless
+// - https://code.claude.com/docs/en/sessions#what-a-resumed-session-restores
+// - https://code.claude.com/docs/en/prompt-caching#subagents-and-the-cache
+
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/sai-context-cache-ttl-benchmark`); `disable-model-invocation: true` |
-| Size | Always loaded: 29.4k; with every on-demand file: 29.4k. |
-| Sources | `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md`, `measurement.md` |
-| Tools | `cache_ttl.js` (runner), `engine.js`, `adapters.js`, `warming_override.js` (`status`, `apply`, `verify`, `restore`), beside the installed skill |
+| Size | Always loaded: 10.7k; with every on-demand file: 10.7k. |
+| Sources | `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md` |
+| Tools | `cache_ttl.js` (runner; contract: `cache_ttl.js --help`, per step subcommand too), `engine.js`, `adapters.js`, `warming_override.js` (`status`, `apply`, `verify`, `restore`; contract: `warming_override.js --help`), beside the installed skill |
 | Wrappers | `commands/{claude,opencode}/sai-context-cache-ttl-benchmark.md` (read the SKILL.md; the Claude Code wrapper adds the `Session id` line) |
 | User page | [`docs/commands/sai-context-cache-ttl-benchmark.md`](../../../commands/sai-context-cache-ttl-benchmark.md) |
 
@@ -21,35 +21,40 @@ whatever ends the run.
 
 ## Flow
 
-**Prompts:** Always loaded: 41.7k; with every on-demand file: 41.7k.
+**Prompts:** Always loaded: 11.2k; with every on-demand file: 29.4k.
 
 ```mermaid
 flowchart TD
     subgraph WR["commands/{harness}/sai-context-cache-ttl-benchmark.md (0.5k)"]
-        W["Read SKILL.md (11.1k) (project, then global)<br/>Session id: CLAUDE_SESSION_ID (Claude Code)"]
+        W["Read SKILL.md (10.7k) (project, then global)<br/>Session id: CLAUDE_SESSION_ID (Claude Code)"]
     end
     W --> P1
-    subgraph SK["skills/universal/sai-context-cache-ttl-benchmark/SKILL.md (11.1k)"]
-        P1["§ Prepare<br/>read measurement.md (11.9k) first<br/>1. mode main or subagent · exact session id (missing → stop)"]
+    subgraph SK["skills/universal/sai-context-cache-ttl-benchmark/SKILL.md (10.7k)"]
+        P1["§ Prepare<br/>1. mode main or subagent · Claude Code capability check (gap → report, stop) ·<br/>exact session id (missing → stop)"]
         P1 --> P2["2. subagent: same-model child, kept for the run<br/>(Claude Code: Agent general-purpose, no model override)"]
-        P2 --> P4>"4. cache_ttl.js --inspect (no model request)"]
+        P2 --> P4>"4. cache_ttl.js --inspect, new private --out (no model request)"]
         P4 --> WO1>"§ Warming override<br/>1. status (record-found → restore)"]
-        WO1 --> WO2(["2. cache-warming.md (18.3k) · permission to write .sai/settings.local.jsonc"])
+        WO1 --> WO2(["2. permission to write .sai/settings.local.jsonc"])
         WO2 -->|declined| STOP["Stop, nothing written"]
-        WO2 -->|granted| WO3>"3. apply · 4. stop own waits, dispose armed agents → verify"]
+        WO2 -->|granted| WO3>"3. apply · 4. verify"]
+        WO3 -.->|"session armed a wait, keeps an armed agent, or cannot tell"| CW["policies/cache-warming.md (18.3k)<br/>§ Stop your own wait (path mode)"]
+        CW -.-> WO3
         WO3 --> ST(["§ Start<br/>show tool, mode, model, parameters, limits ·<br/>billable, hours long, no other interactions: consent?"])
         ST -->|yes, opencode| OC>"§ opencode<br/>runner in background --acknowledge-consumption ·<br/>answer each probe OK"]
         ST -->|yes, Claude Code| CC>"§ Claude Code<br/>runner start → wait step (background Bash cache-ttl-wait) →<br/>end turn → notification / SendMessage = probe → record"]
         CC -->|"next wait"| CC
-        OC & CC --> CL["§ Close<br/>warming_override.js restore · report.json, summary.md"]
+        OC & CC --> CL["§ Close<br/>report.json, summary.md · warming_override.js restore last"]
         ST -->|declined| CL
     end
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class CW lazy
 ```
 
 `restore` is the last tool call before the final report on every path that
 applied the override (declined plan, success, failure, cancellation). On Claude
 Code a missing `run_in_background`, transcript usage, or `SendMessage` is a
-capability gap: `cache_ttl.js finish --unavailable` and stop. A killed
+capability gap: before any session creation it is reported and stops the run
+with no runner call; after Start, `cache_ttl.js finish --unavailable` records it. A killed
 background wait leaves its sample incomplete, never a MISS. Never combine main
 and subagent observations.
 
@@ -57,22 +62,17 @@ and subagent observations.
 
 ## Load tree
 
-Root: `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md`, installed as `skills/sai-context-cache-ttl-benchmark/SKILL.md`. Always loaded: 29.4k; with every on-demand file: 29.4k.
+Root: `skills/universal/sai-context-cache-ttl-benchmark/SKILL.md`, installed as `skills/sai-context-cache-ttl-benchmark/SKILL.md`. Always loaded: 10.7k; with every on-demand file: 10.7k.
 
 Raw `fetch.js` output:
 
 ```text
-skills/sai-context-cache-ttl-benchmark/SKILL.md  (11.1k)
-  sai/policies/cache-warming.md  (18.3k)
+skills/sai-context-cache-ttl-benchmark/SKILL.md  (10.7k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["skills/sai-context-cache-ttl-benchmark/SKILL.md (11.1k)"]
-    subgraph ALWAYS["Always loaded"]
-        N1["policies/cache-warming.md (18.3k)<br/>prompt-cache warming"]
-    end
-    N0 --> N1
+    N0["skills/sai-context-cache-ttl-benchmark/SKILL.md (10.7k)"]
 ```
 
 ## Links

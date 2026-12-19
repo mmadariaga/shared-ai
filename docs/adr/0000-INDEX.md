@@ -383,6 +383,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0335 — The `to-pr` unattended mode is an overlay only its callers load](./0335-to-pr-unattended-mode-is-an-overlay-only-callers-load.md) — Refs 0222, Refs 0284, Refs 0291
 - [0336 — The `/to-pr` description format joins the skill; the ratings overflow is a conditional file](./0336-to-pr-description-format-joins-the-skill.md) — Refs 0331
 
+### `/sai-cache-warmer` and `/sai-context-cache-ttl-benchmark`
+
+- [0355 — The cache skills' tools own their contracts in `--help`; the benchmark reads the warming policy by section on demand](./0355-skill-tools-own-their-contracts-in-help.md) — Refs 0273, Refs 0288, Refs 0353
+
 ### `sai-state`
 
 - [0178 — Uniform envelope, code registry, pinned, idempotent](./0178-uniform-envelope-code-registry-pinned-idempotent.md)
