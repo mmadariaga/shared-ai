@@ -1,7 +1,8 @@
 # Published origin transport
 
 Explore calls this owner after a completed backlog publication on any supported
-provider and before its optional branch action or route picker. A completed single
+provider and before it resolves the real branch name, creates its optional
+branch, or starts a route. A completed single
 publication of one stored change document and a completed slice-set publication
 each take their own mode below; no other publication has a transport operation.
 This is provenance transport only: no implementation or assignment runs.
@@ -38,7 +39,8 @@ the origin the document already carries and is never rewritten.
      no continuation needs it.
    - `kept` means the document names a different origin: the transport refuses
      without amending, closes the returned directory, reports the conflict, and
-     stops before the branch action and the route selector.
+     stops before resolving the real branch name, creating the branch, and
+     starting the route.
 3. On `inserted`, amend the stored document with the returned file through
    § Document amend procedure. The amendment is metadata-only (`change-document.js compare` reports
    `metadata`); it preserves the other bytes, dependencies, E/I items, and the
@@ -48,18 +50,20 @@ the origin the document already carries and is never rewritten.
    `issue.url`. Never patch the session file or reuse a pre-amendment hash.
 
 A completed publication that carries no `issue.url`, and a failed or uncertain
-publication, writes and amends nothing and stops route selection until it is
-resolved or stopped. A transport that fails after a completed publication — at
+publication, writes and amends nothing and stops branch-name resolution, branch
+creation, and route start until it is resolved or stopped. A transport that
+fails after a completed publication — at
 export, verification, `set-origin`, check, amendment, or re-export — stays
-pending: report it and wait for retry or stop before branch questions, route
-selection, or any cold worker dispatch.
+pending: report it and wait for retry or stop before resolving the real branch
+name, creating the branch, starting the route, or any cold worker dispatch.
 
 ## Set publication
 
 1. Require the verified publication result's complete `correspondence`, with
    one child URL per recorded change name and the parent URL separately. Read
    every corresponding original document through `node <sai-state-path> block --note "export the change document" <id> <name> --export --harness <claude|opencode>`;
-   a missing document or conflicting origin stops transport before route dispatch.
+   a missing document or conflicting origin stops transport before branch-name resolution,
+   branch creation, and route start.
 2. Call `change-document.js attach-origin --harness <claude|opencode>` with JSON
    `{document_files: [{document_file, hash}], correspondence}` in `--input-file <path>` per `@sai/policies/tool-resolution.md` § Invocation (structured input is an input file). Supply all
    exported references, not document text. The tool verifies each file, reads and
@@ -77,7 +81,8 @@ selection, or any cold worker dispatch.
    output through a mechanical comparison, and the validator-extracted `backlog_origin` to match the selected
    child correspondence. A rejection or
    partial transport remains pending: report it and wait for retry/stop before
-   branch questions, route selection or any cold worker dispatch.
+   resolving the real branch name, creating the branch, starting the route, or
+   any cold worker dispatch.
 
 ## After either mode
 

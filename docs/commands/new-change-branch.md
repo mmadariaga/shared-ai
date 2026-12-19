@@ -44,6 +44,14 @@ suffixed. A missing HEAD or an active merge/rebase blocks the workflow. Staged,
 unstaged, and untracked work are preserved. If Git prevents switching, the skill
 stops rather than stashing or discarding work.
 
+A display-only `preview` operation formats the same names without Git validation
+or branch-existence lookup. It accepts the literal identifier `<id>` for the
+pending issue number that backlog publication will create, preserves a known
+identifier exactly, and omits the identifier and its separator when none is
+given. Git ref validation alone permits angle brackets, so `name` and `create`
+reject the `<id>` placeholder before any Git action, and it never becomes a
+stored branch name.
+
 A calling workflow can ask the tool to stop on uncommitted changes
 (`require_clean`). `/sai-explore` does this for chained per-slice branches only;
 the standalone flow keeps its behavior.

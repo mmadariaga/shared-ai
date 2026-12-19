@@ -82,7 +82,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.8k; with every on-demand file: 24.6k.
+**Prompts:** Always loaded: 23.9k; with every on-demand file: 24.6k.
 
 ```mermaid
 flowchart TD
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 53.1k.
+**Prompts:** Always loaded: 50.8k; with every on-demand file: 56.7k.
 
 ```mermaid
 flowchart TD
@@ -252,7 +252,7 @@ flowchart TD
         PRE["<b>¶ Reference precheck</b><br/>missing → Creates: / replace / ask"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         PRINT["<b>3. Print</b>"]
-        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (28.5k)"]
+        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (32.1k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -294,11 +294,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 31.1k; with every on-demand file: 45.7k.
+**Prompts:** Always loaded: 34.8k; with every on-demand file: 49.4k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (28.5k) (0k)"]
+    subgraph RSF["steps/route-selector.md (32.1k) (0k)"]
         PE{"<b>¶ Pending execution</b><br/>first pending slice parked?"}
         XC["<b>§ Expert checkpoint</b><br/>pending?"]
         XC -.->|pending| XCF
@@ -307,25 +307,35 @@ flowchart TD
         PE -->|no| AI>"🔗 <b>¶ Assignment inspection</b><br/>to-backlog.js inspect-assignment-set"]
         AI --> CS>"<b>Questions › 1. Backlog question</b><br/>change-document.js compare-set (published state)"]
         CS --> SB(["<b>§ Shared batch</b><br/>1. Backlog question · 2. Assignment question · 3. Route question"])
-        SB --> PA{"<b>§ Publication approval</b> applies?<br/>backlog = publish and no auto_approve"}
-        PA -->|yes| PAQ(["<b>Publication approval</b><br/>confirm / edit / cancel"])
-        PA -->|no| AFTER
-        PAQ --> AFTER["🔗 <b>§ After the shared batch</b><br/>publication (to-backlog) · published state · origin transport"]
-        AFTER --> PS{"backlog = publish-stop?"}
-        PS -->|yes| PSC["<b>§ Publish and stop close</b><br/>print issue links, no route"]
+        SB --> PS{"backlog = publish-stop?"}
+        PS -->|yes| PA{"<b>§ Publication approval</b> applies?<br/>publish and no auto_approve"}
+        PA -->|yes| PAQ(["Publication approval<br/>confirm / edit / cancel"])
+        PA -->|no| PUB["Publish approved backlog and transport origin on success"]
+        PAQ -->|approved| PUB
+        PAQ -->|cancel| PSC["<b>§ Publish and stop close</b><br/>report outcome, no route"]
+        PUB --> PSC
         PS -->|no| ROUTE{"route answer?"}
-        ROUTE -->|Plan| MN["<b>§ Plan hand-off</b><br/>change-document.js plan-handoff"]
-        ROUTE -->|Parar| LV(["<b>§ Leave selector</b><br/>Stay · Pause · Close"])
-        LV -->|Stay| SB
-        ROUTE -->|Direct build| BN[["🔗 <b>§ Branch name and base preparation</b><br/>new-change-branch prepare"]]
-        BN --> PQ>"🔗 <b>§ Publication question › ¶ Target</b><br/>to-pr.js target"]
-        PQ --> DBB(["<b>§ Direct Build batch</b><br/>branch · PR/MR publication · base · auto-continue"])
-        DBB --> BCP["🔗 <b>§ Branch creation point</b><br/>new-change-branch (local)"]
+        ROUTE -->|"Direct build (shared answers settled)"| BN["🔗 <b>§ Branch name and base preparation</b><br/>new-change-branch inspect"]
+        BN --> DBB(["🔗 <b>§ Direct Build batch</b><br/>branch · preview if creating · PR/MR publication (to-pr.js target) · optional base · auto-continue"])
+        DBB --> XL
+        XR2 -->|Direct build| NEED{"New branch requested?"}
+        NEED -->|no| REC
+        NEED -->|yes| BI["🔗 <b>¶ Branch identity</b><br/>new-change-branch name with the real identity"]
+        BI --> BCP["🔗 <b>§ Branch creation point</b><br/>new-change-branch (local)"]
         BCP --> REC[("<b>§ Direct Build batch</b><br/>branch-strategy · publication or publication-withhold · continuation")]
         REC --> RC[("explore-slice@1 intent=route-choice")]
         RC --> RST["<b>§ Route start</b><br/>§ Terminal close without the chain retirement"]
         RST --> DB[("explore-slice@1 intent=direct-build")]
         DB --> SEL[["🔗 steps/pipeline-direct-build.md (2.7k) (0k) (section 7)"]]
+        ROUTE -->|"Plan / Parar"| XL{"<b>§ After the shared batch</b><br/>publish-continue still pending?"}
+        XL -->|yes| PAQ3(["§ Publication approval<br/>auto-approve or confirm / edit / cancel"])
+        XL -->|skip or settled| XR2{"route answer?"}
+        PAQ3 -->|cancel| XR2
+        PAQ3 -->|approved| AFTER["🔗 publication (to-backlog) · published state · origin transport"]
+        AFTER -->|complete| XR2
+        XR2 -->|Plan| MN["<b>§ Plan hand-off</b><br/>change-document.js plan-handoff"]
+        XR2 -->|Parar| LV(["<b>§ Leave selector</b><br/>Stay · Pause · Close"])
+        LV -->|Stay| ROUTE
         PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · subagent-reports.js close · retire chain"]
         MN --> TC
     end
@@ -360,13 +370,24 @@ How the batches drive the skills and tools:
   linked issue of the stored documents ([to-backlog](../skills/to-backlog.md) tool) gives
   the assignment question's form; `change-document.js compare-set` decides the
   backlog omission against the published state, with typographic verdicts.
-- **Shared batch backlog question:** [to-backlog](../skills/to-backlog.md)
-  *Prepare for a caller* (the skill's `caller.md`) builds the proposal from the stored documents.
-- **Publication approval:** the answer goes back as *Act on a supplied answer*; then
-  `backlog-origin-transport.md` writes the issue URLs into the stored documents.
-- **Direct Build batch PR/MR question:** `to-pr.js target` names the branch and remote;
-  the set's answer (or its withhold) lives in `explore-slice@1` and the route later
-  hands it to [to-pr](../skills/to-pr.md) with its `unattended.md` overlay (section 7).
+- **Before the Direct Build batch:** `new-change-branch` *Prepare for a caller* prepares
+  candidate bases. In the batch, only a new branch calls `preview` with the display-only
+  `<id>` placeholder while publication will supply the issue number; nothing is
+  published or created. The shared batch asks the backlog question, and the
+  Direct Build batch follows immediately for a valid `Direct build` route.
+- **Publication approval:** after the shared batch for `publish-stop` and for
+  non-Direct-build routes, or after the Direct Build batch answers for Direct
+  build; the answer goes back as *Act on a supplied answer*, then
+  `backlog-origin-transport.md` writes the issue URLs into the stored documents
+  before the real branch name is resolved.
+- **Direct Build batch PR/MR question:** `to-pr.js target` names the branch and remote,
+  using the current branch for `No`/`none` and the quoted preview as
+  `--pending-branch` otherwise; the set's answer (or its withhold) lives in
+  `explore-slice@1` and the route later hands it to [to-pr](../skills/to-pr.md)
+  with its `unattended.md` overlay (section 7).
+- **After both batches:** [new-change-branch](../skills/new-change-branch.md) `name`
+  resolves the real branch name with the actual identity, the branch is created,
+  and the route starts without another question.
 
 > **Links:** [to-backlog](../skills/to-backlog.md) ·
 > [to-pr](../skills/to-pr.md) · [sai-expert-worker](../workers/sai-expert-worker.md) ·
@@ -376,7 +397,7 @@ How the batches drive the skills and tools:
 
 ## 6. Plan hand-off
 
-**Prompts:** Always loaded: 28.5k; with every on-demand file: 28.5k.
+**Prompts:** Always loaded: 32.1k; with every on-demand file: 32.1k.
 
 `steps/route-selector.md` § Plan hand-off. Explore prints one `/sai-plan` example
 for the first slice, as `change-document.js plan-handoff` prints it from that slice's own
@@ -384,7 +405,7 @@ published, importable backlog URL or its intro placeholder, and ends the invocat
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (28.5k) (0k) § Plan hand-off
+    participant E as explore session<br/>steps/route-selector.md (32.1k) (0k) § Plan hand-off
     participant U as user
     Note over E: export the first pending slice, run change-document.js plan-handoff
     alt form: url
@@ -401,7 +422,7 @@ sequenceDiagram
 
 ## 7. Direct Build route
 
-**Prompts:** Always loaded: 55.9k; with every on-demand file: 55.9k.
+**Prompts:** Always loaded: 59.5k; with every on-demand file: 59.5k.
 
 `steps/pipeline-direct-build.md`. The explore session itself follows the
 [Direct Build coordinator](../coordinators/explore-direct-build.md) card, with
@@ -436,7 +457,7 @@ flowchart TD
         SSC -->|auto_continue| AC[("intent=auto-continue")]
         AC --> DSP
         SSC -->|set_complete| EXH["No selector: terminal report and navigation once"]
-        SSC -->|route_choice| PICK[["route-selector.md (28.5k) (0k) § Shared batch"]]
+        SSC -->|route_choice| PICK[["route-selector.md (32.1k) (0k) § Shared batch"]]
     end
 ```
 
@@ -456,7 +477,7 @@ Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 14 conditional, 4 skills, 0 unresolved, 98.5k chars
+graph: 1 entries, 24 nodes, 14 conditional, 4 skills, 0 unresolved, 98.6k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.5k)

@@ -2,7 +2,7 @@
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-Take the crystallized set to exactly one ending: the Plan hand-off, the Publish and stop close, `Parar` and its leave selector, or the start of a Direct Build slice. Nothing is published, branched, assigned, or run without an explicit answer, because every one of those actions reaches a shared system or the repository. The order is the expert checkpoint, then the shared batch (backlog, assignment, route), then the Direct Build batch; the publication approval gate, the leave selector, the route-only retry after `Stay`, the branch-name and base `More` questions, and the existing-branch question are separate interactions, not batches. Done when `explore-slice@1` accepted `direct-build`, or a terminal close printed its output, or the leave selector resolved.
+Take the crystallized set to exactly one ending: the Plan hand-off, the Publish and stop close, `Parar` and its leave selector, or the start of a Direct Build slice. Nothing is published, branched, assigned, or run without an explicit answer, because every one of those actions reaches a shared system or the repository. The order is the expert checkpoint, then the shared batch (backlog, assignment, route), then the Direct Build batch when the route is `Direct build` and the backlog answer is valid and not `publish-stop`; the publication approval gate, the leave selector, the route-only retry after `Stay`, the branch-name and base `More` questions, and the existing-branch question are separate interactions, not batches. Done when `explore-slice@1` accepted `direct-build`, or a terminal close printed its output, or the leave selector resolved.
 
 Fetch `@sai/policies/stage-machine-documents.md` for the block export, § Document amend procedure, and the document-emit delivery.
 Fetch `@sai/policies/question-rounds.md` and follow it for every batch below.
@@ -47,15 +47,45 @@ While the current set's checkpoint is pending, Fetch? `@sai/commands/explore/ste
    3. Label `Parar`. Description: stop without starting a route. Stable identity: `stop`.
    The stable identities stay out of the picker text and are never accepted as text aliases. Say that `Direct build` and `Plan` authorize their scopes only once selected, and that `Plan` starts no worker and no wait. Only the exact returned fixed label selects a route: a typed route name, a cancelled picker, a free-text answer, or an answer that maps to no single option leaves the question unresolved, because a route authorizes writes and commits. Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
 
+## Branch name and base preparation
+
+On the first `Direct build` with all applicable shared answers settled and backlog other than `publish-stop`, after the shared batch and before § Direct Build batch, take the first page of candidate bases through the installed `new-change-branch` skill's *Prepare for a caller* (`inspect` only). This needs no branch name. Reuse the page on retry. Later slices with a settled strategy go straight to § Slice branch chain for `per-slice` or keep the current branch otherwise, then resume at the route emission in step 4 below.
+
+**Display step inside the batch.** Only after `yes`, `shared`, or `per-slice`, derive the type and change name from the finalized stored document, clarifying only missing or ambiguous data. Use the `new-change-branch` `preview` operation for the principal issue on `shared` or the first pending slice otherwise. Pass the literal identifier `<id>` when the issue number will come from publishing the backlog, including issues of a slice set whose identity does not exist yet; pass a linked or already published identifier when known; omit the identifier when there is none. `preview` shows the final spelling for linked and no-id branches without Git validation or branch-existence lookup. Normalization and formatting stay in the `new-change-branch` skill; Explore does not duplicate them.
+
+## Direct Build batch
+
+Runs only when the route answer is exactly `Direct build`, the backlog answer is valid and not `publish-stop`, and § Branch name and base preparation ran. It is asked immediately after the shared batch, before backlog approval, publication, or origin transport, and before resolving the branch name. Its questions, each conditional:
+
+1. **Branch question**, chosen by the size of `run.set`:
+   - **One change:** “Would you like to create and switch to a local change branch for this crystallized proposal?” Options **Yes** (`yes`) and **No** (`no`), in that order. `No` leaves out the base question.
+   - **A slice set:** localized from “Would you like to create a new branch?”, naming the crystallized work and saying that no branch is published. Options in this order, with stable values: **Yes, create a single one for the main issue** (`shared`), **Create one branch per slice** (`per-slice`), **Do not create anything** (`none`). `shared` creates one branch, named for the originating principal issue when there is one, which every slice reuses; `per-slice` names the pending branch for the first pending slice and follows § Slice branch chain; `none` keeps the current branch and leaves out the base question.
+   Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
+   Apply the branch answer before presenting dependent questions in this same round: run the display step above for a new branch, or skip it entirely for `No` or `none`.
+2. **Publication question:** § Publication question, only when its pre-check resolves no answer.
+3. **Base question:** § Branch base question, while a branch can still be created.
+4. **Continuation question:** § Direct Build continuation, only when more than one slice is pending and `run.continuation` is empty.
+
+**After the batch answers**, once every applicable answer is settled, run only the applicable actions in this order; reuse a backlog disposition and identities already settled by an earlier route answer without publishing twice:
+
+1. Resolve the backlog disposition when it is not already settled: `publish-continue` runs § Publication approval, its publication, and § Origin transport; `skip-continue` publishes nothing. If approval is cancelled, continue with the surviving linked identity or no id; retain existing failure recovery for an unsuccessful publication.
+2. Resolve the real branch name: once the backlog disposition is settled, use `new-change-branch` `name` with the actual identity (created issue, linked issue, principal, or slice) at each applicable branch step without re-asking. For `No` or `none`, omit the base and all new-name operations, resolve no branch name, and use the current branch. Create the pending branch at § Branch creation point.
+3. Record the final branch strategy (§ Branch strategy record) and a newly resolved publication answer (§ Publication question). Emit `--set intent=publication-withhold` instead when branch creation was skipped after a failure, or when the publication question named a pending branch that the branch answer (`no` or `none`) never creates: a consent given for one branch must never push another. Record a continuation answer with `--set intent=continuation --set value=<yes|no>`.
+4. Emit `{intent: route-choice}`, then on acceptance run § Route start, then emit `{intent: direct-build}` and follow the pointer it returns.
+
+An unresolved answer starts no route and creates no branch; the shared batch answers stay as they are.
+
 ## After the shared batch
 
-`publish-stop` makes the assignment and route answers not applicable, even unanswered. Resolve the backlog disposition before acting on the route answer: `publish-stop` runs § Publication approval and then § Publish and stop close, even when the publication is cancelled or fails; `publish-continue` runs § Publication approval and its publication before the route starts, because the Plan hand-off and the Direct Build branch both need the published identity; `skip-continue` publishes nothing. Outside `publish-stop`, a cancelled or failed publication leaves the publish action pending and blocks the route until the user retries it or stops the action. After the shared actions finish, later slices and `Stay` use the route question alone.
+`publish-stop` makes the assignment and route answers not applicable, even unanswered. When the route answer is `Direct build` and the backlog answer is valid and not `publish-stop`, § Branch name and base preparation and § Direct Build batch run immediately after the shared batch, before § Publication approval, publication, origin transport, or resolving the branch name; after the batch answers, § Direct Build batch's ordered actions run without another question. With `Plan`, `Parar`, `publish-stop`, or a pending shared-batch answer, the Direct Build batch does not open.
+
+Handle `publish-stop` first regardless of route: run § Publication approval and then § Publish and stop close, even when the publication is cancelled or fails. Otherwise resolve pending applicable answers before acting. For `Plan` and `Parar`, settle the backlog before hand-off or leave selection: `publish-continue` runs § Publication approval and its publication including § Origin transport; `skip-continue` publishes nothing. On any continuing route, cancellation settles the disposition without publication; failure blocks the route until the user retries or stops the action. After the shared actions finish, later slices and `Stay` use the route question alone; if `Stay` leads to `Direct build`, reuse the settled backlog disposition and identities without publishing twice.
 
 **Published state.** When publication succeeds for the whole set, retain the ordered `document_file` and `hash` actually used by `to-backlog`, as the published file of `change-document.js compare-set --help`, and the publication correspondence. These refs include every kept amendment and precede any origin write-back, so keep origin-transport exports out of them. A new crystallization keeps it; the next completed publication replaces it. A failed or cancelled latest attempt, a compaction that lost it, or a published file `compare-set` cannot read counts as no published state.
 
 **Origin transport.** After `to-backlog` finishes with a completed publication, Fetch? `@sai/policies/backlog-origin-transport.md` and complete the mode of that publication before resolving the branch name. A publication with no `issue.url` transports nothing: report it and wait for the user to retry it or stop the action. A transport failure leaves this action pending and blocks the route; a correspondence kept only in conversation is not completion.
 
-**Branch identity.** Pass one issue identity to `new-change-branch`: the current slice's issue for a single change or `per-slice`, the originating principal issue for `shared`; reuse an already-prepared initial branch.
+**Branch identity.** Pass one issue identity to `new-change-branch`: the current slice's issue for a single change or `per-slice`, the originating principal issue for `shared`; reuse an already-prepared initial branch. Once the backlog disposition is settled, use `name` with the actual identity (created issue, linked issue, principal, or slice) at each applicable branch step without re-asking. If approval is cancelled, continue with the surviving linked identity or no id; retain existing failure recovery for unsuccessful publication.
 
 ## Publication approval
 
@@ -90,35 +120,11 @@ Then run § Terminal close and end the turn. Never ask the user to return to thi
 
 ## Leave selector
 
-On `Parar`, open the leave selector of `instructions.md` rule 3 through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode). `Stay` re-presents only the route question.
-
-## Direct Build batch
-
-Runs only when the route answer is exactly `Direct build`, after the backlog disposition is resolved and § Branch name and base preparation ran. Its questions, each conditional:
-
-1. **Branch question**, chosen by the size of `run.set`:
-   - **One change:** “Would you like to create and switch to a local change branch for this crystallized proposal?” Options **Yes** (`yes`) and **No** (`no`), in that order. `No` leaves out the base question.
-   - **A slice set:** localized from “Would you like to create a new branch?”, naming the crystallized work and saying that no branch is published. Options in this order, with stable values: **Yes, create a single one for the main issue** (`shared`), **Create one branch per slice** (`per-slice`), **Do not create anything** (`none`). `shared` creates one branch, named for the originating principal issue when there is one, which every slice reuses; `per-slice` names the pending branch for the first pending slice and follows § Slice branch chain; `none` keeps the current branch and leaves out the base question.
-   Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
-2. **Publication question:** § Publication question, only when its pre-check resolves no answer.
-3. **Base question:** § Branch base question, while a branch can still be created.
-4. **Continuation question:** § Direct Build continuation, only when more than one slice is pending and `run.continuation` is empty.
-
-**After the batch answers**, in this order:
-
-1. Create the pending branch at § Branch creation point.
-2. Record the final branch strategy (§ Branch strategy record) and a newly resolved publication answer (§ Publication question). Emit `--set intent=publication-withhold` instead when branch creation was skipped after a failure, or when the publication question named a pending branch that the branch answer (`no` or `none`) never creates: a consent given for one branch must never push another. Record a continuation answer with `--set intent=continuation --set value=<yes|no>`.
-3. Emit `{intent: route-choice}`, then on acceptance run § Route start, then emit `{intent: direct-build}` and follow the pointer it returns.
-
-An unresolved answer starts no route and creates no branch; the shared batch answers stay as they are.
-
-## Branch name and base preparation
-
-On `Direct build`, before the Direct Build batch, run the installed `new-change-branch` skill with the type and name resolved from the finalized stored document and an identifier (the created issue after a publication, else the linked issue, else none), and take its first page of bases through its *Prepare for a caller*. Nothing is created here. When the change does not determine the type or name, ask for it in an extra interaction after the publication and before the batch, so the base and publication questions name the right branch.
+On `Parar`, open the leave selector of `instructions.md` rule 3 through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode). `Stay` re-presents only the route question; if it now selects `Direct build`, run § Branch name and base preparation and § Direct Build batch next, reusing the settled backlog disposition and identities without publishing twice.
 
 ## Branch creation point
 
-The pending branch (single, `shared`, or the first `per-slice` branch) is created after the Direct Build batch answers and before the strategy record and `route-choice`. Hand `new-change-branch` the base answer as its supplied base, with the resolved name. With `per-slice`, record the branch as `slice_branches[<first pending slice>]`.
+The pending branch (single, `shared`, or the first `per-slice` branch) is created after the Direct Build batch answers, after the backlog disposition and the real branch name are resolved, and before the strategy record and `route-choice`. Hand `new-change-branch` the base answer as its supplied base, with the resolved name. With `per-slice`, record the branch as `slice_branches[<first pending slice>]`.
 
 - **Unresolved base.** A missing, cancelled, or invalid base creates nothing and starts no route; re-present only that question.
 - **Failed creation.** An obstacle under `@sai/policies/obstacle-escalation.md`, with the options `retry`, `skip`, and `stop`. `retry` prepares the chosen base again and repeats the creation. `skip` gives up the branch: the strategy becomes `none`, the slice runs on the current branch, and the recording step emits `publication-withhold`, because a consent given for the proposed branch must never push the current one. Each slice's closing report says why no branch was created and nothing was published. `stop` emits no route intent and leaves the branch pending.
@@ -136,7 +142,7 @@ Applies only after `per-slice`. `slice_branches` (slice name to its branch) live
 
 ## Branch base question
 
-Asked in the Direct Build batch while a branch is pending: the branch answer was `yes`, `shared`, or `per-slice`, the bases are prepared, and the set has neither created nor given up its branch. Before the picker, name the exact branch that will be created and say that nothing is created until the batch is answered. Offer the first page of prepared bases in their returned order, with the display names and warnings the skill returned, and the free-text entry. `More` re-presents the base question alone with the next page, before the batch's other answers take effect. Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
+Asked in the Direct Build batch while a branch is pending: the branch answer was `yes`, `shared`, or `per-slice`, the bases are prepared, and the set has neither created nor given up its branch. Before the picker, name the exact branch that will be created, using the display name from `preview` (with the `<id>` placeholder while the issue number will come from publication), and say that nothing is created until the batch is answered. Offer the first page of prepared bases in their returned order, with the display names and warnings the skill returned, and the free-text entry. `More` re-presents the base question alone with the next page, before the batch's other answers take effect. Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode).
 
 ## Publication question
 
@@ -147,11 +153,11 @@ The publication answer says whether each change of the set publishes a pull requ
 1. `run.publication` is `yes` or `no`.
 2. `node <project-settings-path> get pr.publishAfterRun --json --cwd <project-root>` returns `yes` or `no`: print `Project setting pr.publishAfterRun: <value>` once. Print its `warnings` verbatim; `ask`, an absent key, an invalid value, or a failed read leaves the question normal.
 
-**Target.** Run `node <to-pr-path> target --cwd <project-root>`, with `--pending-branch <name>` when a branch is pending. A `detached: true` answer with no pending branch asks nothing, records nothing, and reports that nothing is published because HEAD is detached.
+**Target.** Run `node <to-pr-path> target --cwd <project-root>`. For a `No` or `none` branch answer, omit the base and all new-name operations and use the current branch: run it without `--pending-branch`. Otherwise pass the display name from § Branch name and base preparation as one quoted `--pending-branch "<preview>"` argument. A `detached: true` answer with no pending branch asks nothing, records nothing, and reports that nothing is published because HEAD is detached.
 
 **Question.** Before the picker, say in the user's language what a `yes` does and that a `no` pushes nothing, calling each slice a “change”, the request a “pull request”, and the route by its picker label: a Direct build change pushes its branch without force and publishes its pull request after its telemetry commit. Name the target's `branch` and `remote` so a `yes` confirms that exact operation; with a pending branch, say that it does not exist yet and is created after the batch; when `remote` is `null`, say that the remote cannot be read. With `per-slice`, each publishing change pushes its own branch and publishes its own pull request; with `shared`, every change updates the same pull request, which stays a draft until the last change of the set is built. The picker's question is this fixed sentence: in English “Should a pull request be published when each change's automatic run ends?”, and in Spanish, verbatim, “¿Quieres que se publique una pull request al terminar la ejecución automática de cada cambio?”. The options are fixed, with stable values: `yes`, label “Publish the PR/MR”, description “Push the branch and create or update its PR/MR” (Spanish “Publicar la PR/MR”, “Subir la rama y crear o actualizar su PR/MR”); `no`, label “Do not publish”, description “Push nothing and publish nothing” (Spanish “No publicar nada”, “No subir ni publicar nada”). In any other chat language, translate the sentence, labels, and descriptions, and keep “pull request” and “PR/MR” as written. Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode), with the same text and options on both.
 
-**Answer.** An explicit decline resolves `no`; an absent, cancelled, or ambiguous answer stays unresolved. Record a resolved answer, from the question or the setting, with `--set intent=publication --set value=<yes|no>` at the recording step of § Direct Build batch, so a compaction neither loses it nor asks again. On a degraded store, hold it in conversation state for the set.
+**Answer.** An explicit decline resolves `no`; an absent, cancelled, or ambiguous answer stays unresolved. Store only `yes` or `no` for PR/MR publication. Record a resolved answer, from the question or the setting, with `--set intent=publication --set value=<yes|no>` at the recording step of § Direct Build batch, so a compaction neither loses it nor asks again. On a degraded store, hold it in conversation state for the set.
 
 ## Branch strategy record
 
