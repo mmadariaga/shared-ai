@@ -29,6 +29,36 @@ const INSTALL_ROOT = [path.resolve(__dirname, '..', '..'), path.resolve(__dirnam
 const STDIN_GRACE_MS = 2000;
 const CONTINUATION_REMINDER = 'If you are the main session, check for an unhandled user response or actionable authorized work. Handle it before ending the turn; otherwise preserve the current wait or completed state, and when nothing is left to handle reply with exactly `➡️ Warming context cache up - HH:mm.`, with the `wake_local` of the result in place of `HH:mm`, or with exactly `➡️ Warming context cache up.` when the result carries no `wake_local`. If you are a subagent, follow your existing warming protocol: reply to a wake with exactly `warming context cache up`, and to `dispose` and every wake after it with exactly `cache warming stopped`.';
 
+// The `prepare` / `wait` contract of `/sai-cache-warmer`, printed by `--help` (or `-h`) as one JSON object before stdin
+// or any file is read. The agent self-warming verbs keep their contract in `sai/policies/cache-warming.md`.
+const HELP = {
+  usage: 'Usage: node wait.js prepare|wait --input-file <path> (stdin also accepted)',
+  notes: [
+    'prepare input: a JSON object with "arguments" (the invocation text, split into an interval and a target; empty is allowed), and optionally "interval", "target", "date" (YYYY-MM-DD), and "resolved_target" (from returned values). A named "interval" or "target" overrides the one split from "arguments".',
+    'Accepted interval: a positive number of seconds, minutes, or hours (s, sec, seconds, m, min, minutes, h, hr, hours); a bare number means minutes.',
+    'Accepted target: a local HH:mm (the next occurrence), YYYY-MM-DD HH:mm, or now + Nh.',
+    'prepare result needs_input: {"status":"needs_input","fields":[...],"reasons":{...},"values":{...}}; "fields" names each missing or invalid value ("interval", "target"), "reasons" says what each accepts, and "values" carries the values to send back, with "resolved_target" once a target resolved.',
+    'prepare result confirm_date: {"status":"confirm_date","values":{...},"proposed_date":"YYYY-MM-DD","target_local":"YYYY-MM-DD HH:mm"}; returned only when a target without an explicit date resolves to another local day. Send the values back with "date" set to proposed_date to accept it.',
+    'prepare result ready: {"status":"ready","state":{"interval_ms":<n>,"closing_ms":<n>},"closing_local":"YYYY-MM-DD HH:mm"}; the closing time is the target plus one minute.',
+    'wait input: the "state" object of ready, unchanged. It waits once, at most the interval or the time left until closing, and rechecks the clock after the wait.',
+    'wait result: {"status":"continue"|"finished","waited_ms":<n>}; "finished" once the closing time is reached, including at startup or after a late wake-up.',
+    'Failures print {"status":"failed","message":"..."} on stderr: exit 2 on a usage error, 1 on any other failure. Success exits 0.',
+    'begin, arm, warm, close, and retire are the agent self-warming verbs; sai/policies/cache-warming.md owns their contract.',
+  ],
+  // Each prepare example names the status it returns at a local clock of 2026-12-19 10:00.
+  examples: [
+    { input: { arguments: '30 min 18:00' }, status: 'ready' },
+    { input: { arguments: '45 min now + 2h' }, status: 'ready' },
+    { input: { arguments: '15 min 2026-12-20 09:00' }, status: 'ready' },
+    { input: { arguments: '' }, status: 'needs_input' },
+    { input: { arguments: '5 min', target: 'noon' }, status: 'needs_input' },
+    { input: { arguments: '15 min 08:00' }, status: 'confirm_date' },
+    { input: { interval: '15 min', target: '08:00', date: '2026-12-20' }, status: 'ready' },
+  ],
+};
+
+const wantsHelp = argv => argv.includes('--help') || argv.includes('-h');
+
 /** A misuse of the command line (exit 2); every other failure exits 1. */
 class UsageError extends Error {}
 
@@ -738,6 +768,7 @@ const isInputFile = arg => arg === '--input-file' || arg.startsWith('--input-fil
 
 if (require.main === module) {
   (async () => {
+    if (wantsHelp(process.argv.slice(2))) return console.log(JSON.stringify(HELP, null, 2));
     const [command, ...args] = process.argv.slice(2);
     if (command === 'begin') return console.log(JSON.stringify(beginOnce(beginInputFromArgv(args))));
     if (command === 'arm' && args.length && !args.some(isInputFile)) return console.log(JSON.stringify(armCheck(armInputFromArgv(args).chain)));
@@ -778,7 +809,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  UsageError, inputFromArgv, beginInputFromArgv, armInputFromArgv, stateToken, CUTOFF_FILE, CHAIN_STALE_MS, TICK_MS,
+  HELP, UsageError, inputFromArgv, beginInputFromArgv, armInputFromArgv, stateToken, CUTOFF_FILE, CHAIN_STALE_MS, TICK_MS,
   LEASE_STALE_MS, LOCK_STALE_MS, LOCK_WAIT_MS, withChainLock, newChainId, sessionChainId, intervalMilliseconds, splitArguments, prepare, waitOnce, warmState,
   beginOnce, armCheck, warmOnce, closeChain, closeSessionChains, retireChain, decodeStateToken, frontmatterModel, agentIdentity,
 };

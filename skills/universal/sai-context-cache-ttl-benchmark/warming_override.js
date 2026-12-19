@@ -141,6 +141,24 @@ function verify({ tools, project, harness }) {
 }
 
 const ACTIONS = { status, apply, restore, verify };
+const USAGE = 'Usage: warming_override.js status|apply|restore|verify [--project <dir>] [--harness claude|opencode] [--sai-root <dir>] [--tools-dir <dir>]';
+
+// The override contract, printed by `--help` (or `-h`) as one JSON object before any file is read.
+const HELP = {
+  usage: USAGE,
+  notes: [
+    `Run it from the project root (--project defaults to the working directory). It writes ${LOCAL_FILE} of the settings root the SAI reader uses for that project. The harness comes from the install path and the SAI temp root from the harness, unless --harness or --sai-root names them.`,
+    'Each action prints one JSON object on stdout with "ok" and "status". The results of status, restore, and an applied apply also name "file"; verify and the "ok": false results of apply do not.',
+    'status: "no-record", or "record-found" when a restoration record from a run that did not finish is waiting.',
+    `apply: records the file's exact bytes (or that it was absent), then writes the file's values with "warming": ${JSON.stringify(WARMING_OFF)}, turning warming off for both roles. Result "applied" with "created" (the run created the file) and "override_sha256"; or "ok": false with "record-found" (restore the waiting record first), "unreadable" (the file cannot be parsed, so it is not overwritten), or "write-failed".`,
+    'restore: puts the exact bytes back, or deletes the file when the run created it, and removes the .sai/ folder when the run created it and it is empty. Result "restored" with "removed" (true when the run had created the file); "no-record" when nothing is waiting; or "changed" when the file no longer holds the override: it stays in place, the record moves to "stale_record" with the original bytes, and "warning" says so.',
+    'verify: "verified" with "roles" (the warming value the reader resolves for each role); "ok" is true only when every role is "off".',
+    'An "applied", "restored", or "changed" result also moves forward the cutoff mark under the SAI temp root, which ends at their next wake the cache-warmer wait chains armed before it.',
+    'A failure prints {"ok":false,"status":"error","message":"..."}; a usage error is one such failure.',
+    'Exit codes: 0 when "ok" is true, 1 otherwise, usage errors included.',
+  ],
+  examples: ['node <skill-dir>/warming_override.js status', 'node <skill-dir>/warming_override.js verify --harness claude'],
+};
 
 function parseArguments(argv) {
   const [action, ...rest] = argv;
@@ -150,11 +168,15 @@ function parseArguments(argv) {
     if (!['--project', '--harness', '--sai-root', '--tools-dir'].includes(flag) || rest[index + 1] === undefined) throw new Error(`Unexpected argument ${flag}`);
     options[flag.slice(2)] = rest[index + 1];
   }
-  if (!ACTIONS[action]) throw new Error('Usage: warming_override.js status|apply|restore|verify [--project <dir>] [--harness claude|opencode] [--sai-root <dir>] [--tools-dir <dir>]');
+  if (!ACTIONS[action]) throw new Error(USAGE);
   return { action, options };
 }
 
 function main(argv) {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    process.stdout.write(`${JSON.stringify(HELP, null, 2)}\n`);
+    return 0;
+  }
   try {
     const { action, options } = parseArguments(argv);
     const toolsDir = options['tools-dir'] ?? defaultToolsDir();
@@ -171,4 +193,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { CUTOFF_FILE, LOCAL_FILE, WARMING_OFF, recordFile, status, apply, restore, verify, main };
+module.exports = { HELP, CUTOFF_FILE, LOCAL_FILE, WARMING_OFF, recordFile, status, apply, restore, verify, main };

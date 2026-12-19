@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { parameters, validateIdentity, conclusion, measure, renderSummary } = require('../skills/universal/sai-context-cache-ttl-benchmark/engine');
 const { OpenCodeAdapter, opencodeUsage, claudeUsage, claudeLimitations } = require('../skills/universal/sai-context-cache-ttl-benchmark/adapters');
 const { parseArgs } = require('../skills/universal/sai-context-cache-ttl-benchmark/cache_ttl');
@@ -228,7 +228,8 @@ test('both harnesses install all auxiliary resources, context-preserving wrapper
     const base = path.join(os.tmpdir(), 'cache-benchmark-projection', harness);
     const destinationRoot = Object.fromEntries(['agents', 'commands', 'config', 'sai', 'skills', 'root'].map(k => [k, path.join(base, k)]));
     const projections = expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, projectScope: true });
-    for (const resource of ['SKILL.md', 'measurement.md', 'cache_ttl.js', 'engine.js', 'adapters.js']) assert.ok(projections.some(p => p.destinationPath === path.join(base, 'skills/sai-context-cache-ttl-benchmark', resource)), `${harness}/${resource}`);
+    for (const resource of ['SKILL.md', 'cache_ttl.js', 'engine.js', 'adapters.js', 'warming_override.js']) assert.ok(projections.some(p => p.destinationPath === path.join(base, 'skills/sai-context-cache-ttl-benchmark', resource)), `${harness}/${resource}`);
+    assert.ok(!projections.some(p => p.destinationPath === path.join(base, 'skills/sai-context-cache-ttl-benchmark', 'measurement.md')), `${harness}/measurement.md is retired`);
     const command = projections.find(p => p.destinationPath === path.join(base, 'commands/sai-context-cache-ttl-benchmark.md'));
     const text = command.sourceText ?? fs.readFileSync(command.sourcePath, 'utf8');
     assert.match(text, /retaining its context and model/);
@@ -396,4 +397,89 @@ test('I2 restore removes .sai/ only when the override created it and it is empty
   fs.writeFileSync(path.join(shared.project, '.sai', 'settings.jsonc'), '{}\n');
   assert.equal(warmingOverride.restore(shared.args).status, 'restored');
   assert.equal(fs.existsSync(path.join(shared.project, '.sai', 'settings.jsonc')), true, 'a .sai/ that gained a file stays');
+});
+
+// The runner's and the override helper's contracts live in their `--help` (CB.1, CB.2).
+const BENCHMARK = path.resolve(__dirname, '../skills/universal/sai-context-cache-ttl-benchmark');
+
+test('the retired measurement reference is recognized for removal on both harnesses', () => {
+  const manifest = require('../sai/install-manifest.json');
+  const retirement = manifest.retirements.find(r => r.id === 'retired-context-cache-benchmark-measurement');
+  assert.deepEqual(retirement.destination, { class: 'skills', path: 'sai-context-cache-ttl-benchmark/measurement.md' });
+  assert.deepEqual(retirement.harnesses, ['claude', 'opencode']);
+  // The managed hashes are those of every committed version of the retired file.
+  const crypto = require('node:crypto');
+  const repoRoot = path.resolve(__dirname, '..'), file = 'skills/universal/sai-context-cache-ttl-benchmark/measurement.md';
+  const commits = execFileSync('git', ['log', '--format=%H', '--', file], { cwd: repoRoot, encoding: 'utf8' }).split('\n').filter(Boolean);
+  if (commits.length) {
+    const hashes = new Set();
+    for (const commit of commits) {
+      try { hashes.add(crypto.createHash('sha256').update(execFileSync('git', ['show', `${commit}:${file}`], { cwd: repoRoot })).digest('hex')); } catch { /* the commit that deleted it */ }
+    }
+    assert.deepEqual([...hashes].sort(), [...retirement.managedHashes].sort());
+  }
+  assert.equal(fs.existsSync(path.join(BENCHMARK, 'measurement.md')), false);
+});
+
+test('cache_ttl.js --help prints its contract before any parsing, and a subcommand help prints that subcommand only', () => {
+  const runner = path.join(BENCHMARK, 'cache_ttl.js');
+  const { HELP, STEP_HELP } = require('../skills/universal/sai-context-cache-ttl-benchmark/cache_ttl');
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'cache-ttl-help-'));
+  try {
+    for (const args of [['--help'], ['-h'], ['--tool', 'nope', '--help'], ['--out', path.join(cwd, 'never'), '-h']]) {
+      assert.deepEqual(JSON.parse(execFileSync(process.execPath, [runner, ...args], { cwd, encoding: 'utf8' })), HELP, args.join(' '));
+    }
+    for (const command of Object.keys(STEP_HELP)) {
+      for (const args of [[command, '--help'], [command, '--out', path.join(cwd, 'never'), '-h']]) {
+        assert.deepEqual(JSON.parse(execFileSync(process.execPath, [runner, ...args], { cwd, encoding: 'utf8' })), STEP_HELP[command], args.join(' '));
+      }
+    }
+    assert.deepEqual(fs.readdirSync(cwd), [], 'no file or directory is created');
+  } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('cache_ttl.js --help names every accepted flag and no other, renders the engine defaults, and its inspect example parses', () => {
+  const { DEFAULTS } = require('../skills/universal/sai-context-cache-ttl-benchmark/engine');
+  const { HELP, STEP_HELP, STEP_DEFAULTS, runDefaults } = require('../skills/universal/sai-context-cache-ttl-benchmark/cache_ttl');
+  const text = [HELP.usage, ...HELP.notes, ...Object.values(STEP_HELP).flatMap(h => [h.usage, ...h.notes])].join('\n');
+  const named = new Set(text.match(/--[a-z][a-z-]*/g));
+  const accepted = new Set([...Object.keys(runDefaults()), ...Object.keys(STEP_DEFAULTS), 'subagent', 'help'].map(key => `--${key}`));
+  assert.deepEqual([...named].sort(), [...accepted].sort());
+  const parameters = HELP.notes.find(note => note.startsWith('Parameters'));
+  for (const [key, value] of Object.entries(DEFAULTS)) {
+    if (value === null) continue;
+    assert.ok(parameters.includes(key === 'probe-text' ? `--${key} "${value}"` : `--${key} ${value}`), key);
+  }
+  for (const key of Object.keys(DEFAULTS).filter(key => DEFAULTS[key] === null)) assert.match(parameters, new RegExp(`--${key} [a-z0-9(]`), key);
+  const inspect = HELP.examples.find(example => example.includes('--inspect'));
+  const args = parseArgs(inspect.split(' ').slice(2));
+  assert.equal(args.inspect, true);
+});
+
+test('warming_override.js --help names every status the actions return, and exits 0 without touching the project', t => {
+  const helper = path.join(BENCHMARK, 'warming_override.js');
+  const f = warmingFixture(t, { local: '{ "keep": 1 }\n' });
+  const before = fs.readFileSync(f.localFile, 'utf8');
+  for (const args of [['--help'], ['-h'], ['apply', '--project', f.project, '--sai-root', f.saiRoot, '--help'], ['restore', '-h', '--project', f.project]]) {
+    const cli = spawnSync(process.execPath, [helper, ...args], { encoding: 'utf8' });
+    assert.equal(cli.status, 0, args.join(' '));
+    assert.deepEqual(JSON.parse(cli.stdout), warmingOverride.HELP);
+  }
+  assert.equal(fs.readFileSync(f.localFile, 'utf8'), before);
+  assert.deepEqual(fs.readdirSync(f.saiRoot), []);
+
+  const statuses = new Set();
+  const run = action => { const result = warmingOverride[action](f.args); statuses.add(result.status); return result; };
+  run('status'); run('restore'); run('apply'); run('status'); run('apply'); run('verify'); run('restore');
+  run('apply'); fs.writeFileSync(f.localFile, '{ "edited": true }\n'); run('restore');
+  fs.writeFileSync(f.localFile, '{ not json'); run('apply');
+  const usage = spawnSync(process.execPath, [helper, 'bogus'], { encoding: 'utf8' });
+  assert.equal(usage.status, 1);
+  statuses.add(JSON.parse(usage.stdout).status);
+  // A failed write cannot be produced portably in a fixture; the help must still name it.
+  statuses.add('write-failed');
+  assert.deepEqual([...statuses].sort(), ['applied', 'changed', 'error', 'no-record', 'record-found', 'restored', 'unreadable', 'verified', 'write-failed']);
+  const help = [warmingOverride.HELP.usage, ...warmingOverride.HELP.notes].join('\n');
+  for (const status of statuses) assert.ok(help.includes(`"${status}"`), status);
+  for (const field of ['created', 'override_sha256', 'removed', 'stale_record', 'warning', 'roles', 'message']) assert.ok(help.includes(`"${field}"`), field);
 });
