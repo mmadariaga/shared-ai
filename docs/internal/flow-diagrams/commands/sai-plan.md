@@ -118,7 +118,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 124.2k; with every on-demand file: 124.2k.
+**Prompts:** Always loaded: 122.5k; with every on-demand file: 122.5k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -130,7 +130,7 @@ sequenceDiagram
     actor U as User
     participant C as /sai-plan<br/>plan/coordinator.md (6.8k)<br/>plan/cycle.md (10.3k)
     box rgba(37,99,235,0.12) Subagents
-        participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (7.8k)
+        participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.1k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.9k)
         participant R as sai-2-red-worker<br/>design/red-worker.md (4.6k)
         participant X as sai-expert-worker<br/>expert/worker.md (9.8k)

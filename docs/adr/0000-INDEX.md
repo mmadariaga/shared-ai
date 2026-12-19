@@ -269,6 +269,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0337 — `/sai-plan` owns its assignment apply; the assignment start is a `/sai-explore` step](./0337-plan-owns-its-assignment-apply-and-assignment-start-is-an-explore-step.md) — Refs 0239, Refs 0282
 - [0338 — `apply-assignment` matches and applies a held assignment answer, with a read-only retry](./0338-apply-assignment-matches-and-applies-a-held-answer.md) — Refs 0239, Refs 0223
 - [0339 — One assignment question decides a slice whose context changed](./0339-one-assignment-question-on-a-changed-context.md) — Refs 0338
+- [0340 — `change-document.js plan-metadata` writes the spec worker's change metadata](./0340-plan-metadata-writes-the-spec-worker-metadata.md) — Refs 0276, Refs 0285
+- [0341 — A Plan producer's proof rule lives in `plan/worker-common.md`](./0341-plan-producer-proof-rule-lives-in-worker-common.md) — Refs 0285, Refs 0292
 
 ### `/sai-backfill`
 

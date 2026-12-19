@@ -119,12 +119,12 @@
         "bindingStem": "spec",
         "claudeAgent": {
           "agentName": "sai-1-spec-proposal-worker",
-          "description": "Spec-proposal worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
+          "description": "Spec-proposal worker for /sai-plan, dispatched only by its coordinator. Writes a change's proposal.md and specs/.",
           "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Spec-proposal worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes a change's proposal.md and specs/.",
+          "description": "Spec-proposal worker for /sai-plan, dispatched only by its coordinator. Writes a change's proposal.md and specs/.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
@@ -136,12 +136,12 @@
         "bindingStem": "design",
         "claudeAgent": {
           "agentName": "sai-2-design-worker",
-          "description": "Design worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
+          "description": "Design worker for /sai-plan, dispatched only by its coordinator. Writes design.md and tasks.md.",
           "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Design worker for /sai-plan and /sai-explore, dispatched only by their coordinators. Writes design.md and tasks.md.",
+          "description": "Design worker for /sai-plan, dispatched only by its coordinator. Writes design.md and tasks.md.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }

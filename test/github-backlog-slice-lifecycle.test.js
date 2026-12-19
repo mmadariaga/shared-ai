@@ -613,10 +613,20 @@ test('H2 publication -> amended stored document/hash -> spec provenance -> cold 
   const provenance = intake.change.backlog_origin;
   assert.equal(provenance, publication.correspondence.slices.find(slice => slice.change_name === 'dependent').issue);
   assert.notEqual(provenance, publication.correspondence.parent);
-  // Spec's writer contract uses the parsed value in YAML; a cold start needs no prior map.
-  const writer = fs.readFileSync(path.join(root, 'sai/commands/spec/worker.md'), 'utf8');
-  assert.match(writer, /backlog_origin/);
-  const metadata = `backlog_origin: ${provenance}\n`;
+  // Spec writes the parsed value into YAML through `change-document.js plan-metadata`; a cold start needs no prior map.
+  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'slice-spec-metadata-'));
+  let metadata;
+  try {
+    const changeDir = path.join(specRoot, 'openspec', 'changes', intake.name);
+    fs.mkdirSync(changeDir, { recursive: true });
+    fs.writeFileSync(path.join(changeDir, '.openspec.yaml'), 'schema: sai-workflow\n');
+    const documentFile = path.join(specRoot, 'document.md');
+    fs.writeFileSync(documentFile, text);
+    assert.equal(detector.planMetadata({ cwd: specRoot, change: intake.name, documentFile }).changed, true);
+    metadata = fs.readFileSync(path.join(changeDir, '.openspec.yaml'), 'utf8');
+  } finally {
+    fs.rmSync(specRoot, { recursive: true, force: true });
+  }
   const standaloneReference = /^backlog_origin: (.+)$/m.exec(metadata)[1];
   assert.equal((await assignment.inspect({ reference: standaloneReference }, fixture.io)).issue, provenance);
   const wrong = structuredClone(publication.correspondence); wrong.slices.pop();
