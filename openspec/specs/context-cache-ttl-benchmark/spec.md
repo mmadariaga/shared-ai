@@ -110,7 +110,7 @@ A user message, another task notification, queued input, an automatic compaction
 
 ### Requirement: Missing Claude Code capability is reported by name
 
-When transcript usage fields, background command notifications, or `SendMessage` continuation (subagent mode) are missing, the run SHALL report `unavailable` and name the missing capability; `finish --out DIR --unavailable <what is missing>` SHALL record that report.
+When transcript usage fields, background command notifications, or `SendMessage` continuation (subagent mode) are missing, the run SHALL report `unavailable` and name the missing capability. Once the run has started, `finish --out DIR --unavailable <what is missing>` SHALL record that report; a gap found before any session creation SHALL be reported and stop the measurement with no runner call, since no run state exists yet.
 
 #### Scenario: Missing usage fields are named
 

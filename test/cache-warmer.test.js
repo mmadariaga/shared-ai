@@ -1087,3 +1087,35 @@ test('the chain lock replaces only a stale lock, releases only its own, and wait
   assert.equal(fs.readFileSync(lock, 'utf8'), 'another-writer', 'a lock another writer holds is never released by this one');
 });
 
+
+test('wait.js --help prints the prepare and wait contract before reading stdin, and its examples hold', () => {
+  const script = path.resolve(__dirname, '../skills/universal/sai-cache-warmer/wait.js');
+  const { HELP } = require('../skills/universal/sai-cache-warmer/wait');
+  for (const args of [['--help'], ['-h'], ['prepare', '--help'], ['wait', '--input-file', 'missing.json', '-h'], ['warm', '--help']]) {
+    // No stdin is supplied and no input file exists: a help that read either would fail or hang.
+    const cli = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000 });
+    assert.equal(cli.status, 0, `${args.join(' ')}: ${cli.stderr}`);
+    assert.equal(cli.stderr, '');
+    assert.deepEqual(JSON.parse(cli.stdout), JSON.parse(JSON.stringify(HELP)));
+  }
+  // Each example returns the status the help names, at the clock the help states.
+  const clock = new Date(2026, 11, 19, 10, 0);
+  for (const example of HELP.examples) assert.equal(prepare(example.input, clock).status, example.status, JSON.stringify(example.input));
+  const help = [HELP.usage, ...HELP.notes].join('\n');
+  for (const status of ['needs_input', 'confirm_date', 'ready', 'continue', 'finished', 'failed']) assert.ok(help.includes(`"${status}"`), status);
+  for (const field of ['fields', 'reasons', 'values', 'proposed_date', 'target_local', 'state', 'closing_local', 'waited_ms', 'resolved_target']) assert.ok(help.includes(`"${field}"`), field);
+  for (const verb of ['begin', 'arm', 'warm', 'close', 'retire']) assert.match(help, new RegExp(`\\b${verb}\\b`), verb);
+  assert.match(help, /sai\/policies\/cache-warming\.md/);
+});
+
+test('wait.js returns exactly the statuses its help names', async () => {
+  const { HELP } = require('../skills/universal/sai-cache-warmer/wait');
+  const help = [HELP.usage, ...HELP.notes].join('\n');
+  const clock = new Date(2026, 11, 19, 10, 0);
+  const returned = new Set(HELP.examples.map(example => prepare(example.input, clock).status));
+  const t = clock.getTime();
+  returned.add((await waitOnce({ interval_ms: 1000, closing_ms: t + 60000 }, { now: () => t, wait: async () => {} })).status);
+  returned.add((await waitOnce({ interval_ms: 1000, closing_ms: t }, { now: () => t, wait: async () => {} })).status);
+  assert.deepEqual([...returned].sort(), ['confirm_date', 'continue', 'finished', 'needs_input', 'ready']);
+  for (const status of returned) assert.ok(help.includes(`"${status}"`), status);
+});

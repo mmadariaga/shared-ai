@@ -106,8 +106,7 @@ time per repetition (minimum 55 minutes per repetition). The first full
 default ladder alone takes about 15.5 hours. Use explicit limits for a shorter
 experiment, which may produce only partial evidence.
 
-The installed skill's [measurement reference](../../skills/universal/sai-context-cache-ttl-benchmark/measurement.md)
-contains the executable invocation, preflight and mechanism-validation notes.
+`cache_ttl.js --help` lists the invocation, flags, defaults, and outputs.
 `--dry-run` plans offline; `--inspect` checks identity without paid probes.
 On opencode the agent launches the runner using native background shell
 execution, then the host answers timed probes exactly `OK`, with no tool calls.

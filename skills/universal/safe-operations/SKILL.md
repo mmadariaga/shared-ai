@@ -1,7 +1,7 @@
 ---
 name: safe-operations
 description: >
-  Enforces reversibility and impact awareness — the agent must ask before performing destructive, hard-to-reverse, or shared-system operations, and must not use destructive actions as shortcuts.
+  Confirmation rules for destructive, hard-to-reverse, or shared-system actions.
   TRIGGER when: the user mentions dangerous, destructive, or shared-system operations, or when the task involves git push --force, rm -rf, deleting files/branches, or bypassing safety checks
 license: MIT
 compatibility: opencode, claude

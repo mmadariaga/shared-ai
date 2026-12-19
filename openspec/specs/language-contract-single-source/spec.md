@@ -1,7 +1,7 @@
 # language-contract-single-source Specification
 
 ## Purpose
-TBD - created by archiving change budget-ro. Update Purpose after archive.
+Keep the language rules in the `token-efficient-languages` skill and out of `remember.md`.
 
 ## Requirements
 

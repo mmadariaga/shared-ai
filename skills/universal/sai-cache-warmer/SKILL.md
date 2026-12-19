@@ -17,12 +17,12 @@ configuration stay unchanged; no subagent or session API is involved.
 ## Resolve values
 
 Use `wait.js` beside this installed skill. Run `node "<script-path>" prepare --input-file <path>`
-with a JSON object in the input file: `{"arguments":"30 min 18:00"}`. Pass the user's
-arguments unchanged through the file written with the native file-write tool, never shell
-interpolation. Write each input file as UTF-8 with the native file-write tool in a directory from `node <transfer-path> open --note "open the input directory" --harness <claude|opencode>`, one unique file per call, per `sai/policies/tool-resolution.md` § Invocation (structured input is an input file); never use a stdin pipe or heredoc. Empty arguments are allowed. The script accepts a positive
-interval (seconds, minutes or hours; a bare number means minutes), a local
-`HH:mm` target, `YYYY-MM-DD HH:mm`, or `now + 1h` (also 2h and 3h).
-Named `interval` and `target` JSON fields override their respective arguments.
+with `{"arguments":"<the invocation input, unchanged>"}` in the input file; empty arguments are allowed.
+Write every input file as UTF-8 with the native file-write tool, one new file per `prepare` call, into the
+directory that `node "<transfer-path>" open --note "open the input directory" --harness <claude|opencode>`
+returns. `<transfer-path>` is `sai/tools/subagent-reports.js` of the install root that holds this skill
+(`<root>/skills/sai-cache-warmer/` → `<root>/sai/tools/`), run in the same form as `wait.js`. The user's
+arguments reach the script only through the file, never through shell interpolation, a stdin pipe, or a heredoc.
 
 For `needs_input`, preserve all returned `values` (including `resolved_target`,
 the exact already-selected target instant) and ask only for the named `fields`:
@@ -43,18 +43,18 @@ with `date` set to `proposed_date` to `prepare`; this preserves the resolved
 target even if midnight passes while waiting for an answer. On No, ask for the
 target again with the three target presets and native free-text entry, retaining
 only the valid interval and discarding the old target and its `resolved_target`.
-An explicit date needs no confirmation. Cancellation ends the activity.
+Cancellation ends the activity.
 
-When `ready`, retain the returned `state` unchanged for the whole cycle. Show
-the resolved interval and local closing time (target plus one minute), and warn
-once: periodic requests consume allowance; provider cache retention and savings
+When `ready`, write the returned `state` object (not the whole result) once to
+its own input file, and retain it unchanged for the whole cycle: every `wait` of
+the cycle and of any recovery reads that same file. Show the resolved interval and local closing time (target plus
+one minute), and warn once: periodic requests consume allowance; provider cache retention and savings
 are unverified. Further requests may be blocked before allowance recovers.
 No additional approval question is required.
 
 ## Wait and continue
 
-Run `node "<script-path>" wait --input-file <path>` with `state` as JSON in the input file. Each call waits
-once, at most the interval or time remaining until the fixed closing time.
+Run `node "<script-path>" wait --input-file <state-file>`.
 Launch it as a native background shell task: Claude Code Bash
 `run_in_background: true`; OpenCode shell `background: true`. Use the actual
 background-task behavior of the active harness. An execution timeout is relevant
@@ -65,18 +65,15 @@ After launch, yield the turn and await the native completion notification.
 Use the completed task's output (retrieve it once if the notification omits it).
 No periodic status checks, scheduler, shell sleep loop, or independent repeated
 script loop: the next invocation is always a new tool call by the main agent
-in this same conversation. On `continue`, launch the next `wait` with the same
-state. Keep `wait.js` as the preparation and wait mechanism; it rechecks the
-clock before each wait and reports `finished` when the fixed closing time has
-been reached, including at startup or after a late wake-up.
+in this same conversation. On `continue`, launch the next `wait`.
+Keep `wait.js` as the preparation and wait mechanism.
 
 ## Recovery and completion
 
 Use your judgment to recover from obstacles and adapt your approach toward the
 goal within this conversation. Preserve the original `state`, including its
 fixed closing time, during recovery. A tool failure or an inapplicable
-execution-limit requirement does not by itself end the activity. Exceptional
-recovery belongs to the agent, not a prescribed retry policy in the script.
+execution-limit requirement does not by itself end the activity.
 If the environment prevents further activity, report the interruption when
 possible without claiming completion; continue toward the same closing time
 when control becomes available again.
