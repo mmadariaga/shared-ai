@@ -34,7 +34,7 @@ flowchart TD
         S3 -->|"yes or Allow on this session"| DONE["completed: commit_message, amend,<br/>acknowledged_sensitive_files"]
         S3 -->|no| DECL["completed: message ready to copy, nothing committed"]
     end
-    STOP & DONE & DECL --> PUT>"subagent-worker.md (3.1k) § Save and close<br/>subagent-reports.js put --exclusive --command commit → closing line"]
+    STOP & DONE & DECL --> PUT>"subagent-worker.md (3.0k) § Save and close<br/>subagent-reports.js put --exclusive --command commit → closing line"]
 ```
 
 Every question ends the stretch: the coordinator forwards the answer in the next

@@ -40,4 +40,4 @@ Applies only when your agent file says so (a worker running natively in opencode
 
 ## Budget agents
 
-A budget agent's answer is its task's output contract, saved without `--command` (no schema). It dispatches no helper of its own.
+A budget agent's answer is its task's output contract, saved without `--command` (no schema).

@@ -32,8 +32,6 @@ Dispatch in the background only from a main agent, routed SAI coordinator, or ro
 
 A dispatcher that disposes this agent (a coordinator or a main session) resolves `sai/policies/cache-warming.md` with the fetch tool in path mode and reads § The switch, as the worker binding does; a worker that dispatches it sends no switch and reads nothing.
 
-A one-shot task message carries no warming switch, because the coordinator disposes the helper after its result, as `@sai/policies/subagent-coordinator.md` § Dispose says. When the card you follow continues the subagent with further messages, end each message with the warming switch of `@sai/policies/cache-warming.md` only when you dispose the subagent (a coordinator or the `/sai-explore` main session), per § The switch of that policy.
-
 ## Cost model
 
 This subagent runs on a commodity model; the `model` frontmatter named in the binding is the only lever on the cost of delegation.

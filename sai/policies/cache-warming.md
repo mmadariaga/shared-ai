@@ -11,7 +11,7 @@ A dispatcher that disposes an agent turns its warming on by ending the task mess
 `Warming: on, agent {agent}. Resolve sai/policies/cache-warming.md with the fetch tool in path mode. Read the opening Terms paragraph and § Begin as a subagent; read § Arm, wake, and window only when begin returns a chain; skip main-session-only rules.`
 
 - The line names only the sections a subagent reads at start. Its `begin` result decides the rest (§ Begin), so an agent whose warming is off loads no more of this policy.
-- Workers and `budget-explorer` receive it from a dispatcher that disposes them. A worker never sends it to the helpers it dispatches itself. `budget-subagent` receives it only on a continuation: its one-shot task message is followed by its dispose and carries none (`skills/{claude,opencode}/budget-subagent/SKILL.md` § Warming and dispose). `budget-executor` never does: it never arms.
+- Workers and `budget-explorer` receive it from a dispatcher that disposes them. A worker never sends it to the helpers it dispatches itself. `budget-subagent` receives it only on a continuation: its one-shot task message is followed by its dispose and carries none. `budget-executor` never does: it never arms.
 - An opencode-routed agent (`@sai/policies/opencode-dispatch.md`) and a Claude-routed worker (`@sai/policies/claude-dispatch.md`) receive no switch.
 - A self-contained worker that declares no warming chain (`sai-expert-worker`) ignores the switch its binding appends.
 - The dispatcher resolves no timings and keeps no state about the agent's warming. The agent's own `begin` reads the setting.

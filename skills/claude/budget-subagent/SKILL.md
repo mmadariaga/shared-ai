@@ -38,8 +38,6 @@ Before dispatching, continuing, or disposing this agent, resolve `sai/policies/s
 
 A dispatcher that disposes this agent (a coordinator or a main session) resolves `sai/policies/cache-warming.md` with the fetch tool in path mode and reads § The switch, as the worker binding does; a worker that dispatches it sends no switch and reads nothing.
 
-A one-shot task message carries no warming switch, because the coordinator disposes the helper after its result, as `@sai/policies/subagent-coordinator.md` § Dispose says. When the card you follow continues the subagent with further messages, end each message with the warming switch of `@sai/policies/cache-warming.md` only when you dispose the subagent (a coordinator or the `/sai-explore` main session), per § The switch of that policy.
-
 ## Task contract
 
-The agent fetches `@sai/policies/budget-agent.md`, which owns single-task scope, the result shape (the task's own when it defines one, else the structured completion report), bounded output, permission-block aborts, the completion criterion (result achieved or call cap reached, reporting what was tried), and the approximately 30-call soft limit.
+The agent's own policy owns its single-task scope and result shape; it stops after about 30 tool calls and reports what remains.
