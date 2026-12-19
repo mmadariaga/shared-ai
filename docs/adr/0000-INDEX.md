@@ -296,7 +296,9 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ### `/sai-status`
 
-- [0065 — Fork `status-picker.md` from `change-picker.md` rather than parameterize the shared picker](./0065-fork-status-picker-from-change-picker.md)
+- [0065 — Fork `status-picker.md` from `change-picker.md` rather than parameterize the shared picker](./0065-fork-status-picker-from-change-picker.md) — Superseded by 0356
+- [0356 — The status card resolves its own change name; `status-picker.md` retires](./0356-the-status-card-resolves-its-own-change-name.md) — Supersedes 0065
+- [0357 — `status.js` and `change-picker.js` own their result contracts in `--help`](./0357-status-and-change-picker-tools-own-their-result-contracts-in-help.md) — Refs 0273, Refs 0288, Refs 0355
 
 ### `/sai-retrospective`
 
@@ -600,10 +602,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ### Argument passing & change-name resolution
 
-- [0065 — Fork `status-picker.md` from `change-picker.md` rather than parameterize the shared picker](./0065-fork-status-picker-from-change-picker.md)
+- [0065 — Fork `status-picker.md` from `change-picker.md` rather than parameterize the shared picker](./0065-fork-status-picker-from-change-picker.md) — Superseded by 0356
 - [0075 — Normalize coordinator-worker exchange around an invocation envelope and lifecycle payload](./0075-normalized-invocation-envelope-and-lifecycle-payload.md) — Pair with 0076
 - [0099 — Terminal routing failure and explicit fresh dispatch](./0099-terminal-routing-failure-and-explicit-fresh-dispatch.md) — Refs 0075, Refs 0076, Refs 0086
 - [0171c — Single-string invocation envelope across active SAI surfaces](./0171c-single-string-invocation-envelope.md) — Supersedes 0166, **Reframes** 0159b, Refs 0136, Refs ddr:0114
+- [0356 — The status card resolves its own change name; `status-picker.md` retires](./0356-the-status-card-resolves-its-own-change-name.md) — Supersedes 0065
 
 ### Fast-track mode
 
@@ -894,9 +897,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0306](./0306-cross-route-messages-live-in-the-worker-directory.md) | amends | [0221](./0221-claude-code-dispatches-opencode-routed-agents-through-the-opencode-cli.md) |
 | [0306](./0306-cross-route-messages-live-in-the-worker-directory.md) | amends | [0240](./0240-opencode-dispatches-claude-routed-workers-through-the-claude-code-cli.md) |
 | [0307](./0307-dispose-ends-running-watches-through-the-rename.md) | amends | [0302](./0302-one-dispose-tool-per-dispose-point.md) |
+| [0356](./0356-the-status-card-resolves-its-own-change-name.md) | supersedes | [0065](./0065-fork-status-picker-from-change-picker.md) |
 
 ## Superseded ADRs (historical)
 
+- [0065 — Fork `status-picker.md` from `change-picker.md` rather than parameterize the shared picker](./0065-fork-status-picker-from-change-picker.md) — *Superseded by [0356](./0356-the-status-card-resolves-its-own-change-name.md)*
 - [0219 — Coordinators recover undelivered worker reports with a background watch](./0219-coordinators-recover-undelivered-worker-reports-with-a-background-watch.md) — *Superseded by [0299](./0299-hung-workers-are-detected-by-directory-activity.md)*
 - [0234 — Coordinators receive worker reports in one recording call](./0234-coordinators-receive-worker-reports-in-one-recording-call.md) — *Superseded by [0298](./0298-subagent-reports-are-coordinator-named-files-with-no-loss-recovery.md)*
 - [0296 — One report watch per live worker](./0296-one-report-watch-per-live-worker.md) — *Superseded by [0299](./0299-hung-workers-are-detected-by-directory-activity.md)*

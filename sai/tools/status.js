@@ -19,8 +19,8 @@
  *   node sai/tools/status.js panel <name> [--json] [--cwd <dir>]
  *   node sai/tools/status.js bulk [--json] [--cwd <dir>]
  *
- * Exit codes: 0 = panel/table rendered successfully; 1 = refused, the change
- * does not exist or no active changes found; 2 = usage error or CLI/IO failure.
+ * Exit codes: 0 = panel/table rendered successfully; 2 = usage error, unknown
+ * change (neither active nor archived), or CLI/IO failure.
  */
 
 const fs = require('fs');
@@ -579,18 +579,35 @@ async function renderBulk(cwd, gatherFn, listFn) {
 const ST = 'node sai/tools/status.js';
 const BASE = { '--json': false, '--cwd': true };
 
+const EXIT_NOTE = 'Exit codes: 0 = rendered; 2 = usage error, unknown change, or CLI failure (stderr).';
+
 const USAGE = {
+  notes: [EXIT_NOTE],
   subcommands: {
     panel: {
       usage: [`${ST} panel <name> [--json] [--cwd <dir>]`],
-      notes: ['Renders the status panel for one change. Exit codes: 0 = done; 1 = refused; 2 = usage or error.'],
+      notes: [
+        'Renders the status panel for one change. Print the payload\'s `panel` text.',
+        'An active change reports archived: false, changeName, and the panel\'s parts: cells (one per artifact),',
+        'specsCell, implProgress, and next (the next-command hint).',
+        'A change found under openspec/changes/archive/ reports archived: true, archivePath, archiveDate, and a',
+        '`panel` that names the archive path and date.',
+        'Every payload carries ok and action. A change that is neither active nor archived fails on stderr with exit 2.',
+        EXIT_NOTE,
+      ],
       examples: [`${ST} panel my-change --json --cwd /path/to/project`],
       flags: BASE,
       positionals: { min: 1, max: 1, names: ['change-name'] },
     },
     bulk: {
       usage: [`${ST} bulk [--json] [--cwd <dir>]`],
-      notes: ['Renders the status table for all changes.'],
+      notes: [
+        'Renders the status table for all active changes. Print the payload\'s `table` text.',
+        'With active changes the payload carries ok, action, changeCount, rows, and table; each row holds change,',
+        'cells, specsCell, implProgress, and next, or change, error: true, and message when that change could not be read.',
+        'No active change gives only ok, action, changes: [], and table: "(no active changes)".',
+        'Exit codes: 0 = rendered; 2 = usage error or CLI failure (stderr).',
+      ],
       examples: [`${ST} bulk --json --cwd /path/to/project`],
       flags: BASE,
     },

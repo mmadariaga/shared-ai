@@ -6,7 +6,7 @@ Keeps the `/sai-status` command body a thin task template that delegates every p
 ## Requirements
 
 ### Requirement: Status command delegates to deterministic tool
-The `/sai-status` command body file SHALL be thinned to a task template that invokes the status-picker policy, dispatches to the status tool with `--json` flag, and relays the tool's output verbatim. All prose-based derivation and decision logic SHALL be removed from the command file.
+The `/sai-status` command body file SHALL be thinned to a task template that resolves the change name through `change-picker.js`, dispatches to the status tool with `--json` flag, and relays the tool's output verbatim. All prose-based derivation and decision logic SHALL be removed from the command file.
 
 #### Scenario: Command file contains no prose algorithm
 - **WHEN** `sai/commands/status/body.md` is read
@@ -14,15 +14,15 @@ The `/sai-status` command body file SHALL be thinned to a task template that inv
 
 #### Scenario: Tool path resolution follows standard pattern
 - **WHEN** the status command invokes the tool
-- **THEN** it resolves the tool path per `sai/policies/tool-resolution.md` (checking `.claude/sai/tools/status.js` then `~/.claude/sai/tools/status.js` on Claude Code)
+- **THEN** it resolves the tool path per `sai/policies/tool-resolution.md`
 
 #### Scenario: Tool output is relayed verbatim
-- **WHEN** the status tool exits with code 0, 1, or 2
+- **WHEN** the status tool exits with code 0 or 2
 - **THEN** the command relays the tool's JSON or plain-text output verbatim to the user without re-deriving, reformatting, or filtering
 
 ### Requirement: Command file is reduced to a task template
 
-The status command file SHALL contain only the following elements: the status-picker policy invocation, tool dispatch instructions, and output relay. No other logic, and no prerequisite check.
+The status command file SHALL contain only the following elements: the change-name resolution through `change-picker.js`, tool dispatch instructions, and output relay. No other logic, and no prerequisite check.
 
 #### Scenario: File structure is lean
 - **WHEN** counting lines in `sai/commands/status/body.md`
@@ -32,8 +32,8 @@ The status command file SHALL contain only the following elements: the status-pi
 - **WHEN** the status command is invoked
 - **THEN** it runs no prerequisite check and fetches no `sai/policies/prereqs-paths.md`; it reads OpenSpec artifacts at their direct paths per `sai/policies/remember.md` § Cost discipline
 
-#### Scenario: Bulk mode dispatch follows status-picker signal
-- **WHEN** `status-picker.md` emits the `> BULK-MODE ACTIVE` signal
+#### Scenario: Bulk mode dispatch follows the See all selection
+- **WHEN** the user selects `See all` and the card prints the `> BULK-MODE ACTIVE` signal
 - **THEN** the command switches from panel mode to bulk mode and invokes the tool with the `bulk` sub-command instead of `panel <name>`
 
 ### Requirement: No decision logic remains in the command file
@@ -55,5 +55,5 @@ The user-facing contract (input/output) of the `/sai-status` command SHALL remai
 - **THEN** they receive the same panel format as before (one change, the eight artifacts, specs cell, implementation progress, Next hint)
 
 #### Scenario: Bulk mode remains user-accessible
-- **WHEN** a user invokes the status command with the "See all" option from status-picker
+- **WHEN** a user invokes the status command with the "See all" option of the status picker
 - **THEN** they receive the same bulk-changes table format as before (header, legend, one row per change)

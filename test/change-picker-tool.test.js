@@ -7,12 +7,13 @@ const os = require('os');
 const fs = require('fs');
 const { spawnSync } = require('child_process');
 
-const { commandResolve, BULK_VALUE } = require('../sai/tools/change-picker.js');
+const { commandResolve, BULK_VALUE, USAGE } = require('../sai/tools/change-picker.js');
+const usageKit = require('../sai/tools/usage.js');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const TOOL = path.join(REPO_ROOT, 'sai', 'tools', 'change-picker.js');
 const CHANGE_POLICY = path.join(REPO_ROOT, 'sai', 'policies', 'change-picker.md');
-const STATUS_POLICY = path.join(REPO_ROOT, 'sai', 'policies', 'status-picker.md');
+const STATUS_CARD = path.join(REPO_ROOT, 'sai', 'commands', 'status', 'body.md');
 
 const STOP_LITERAL = 'No active changes found. Run `/sai-explore` to create one.';
 const CONFIRM_QUESTION = "Use change '{name}'?";
@@ -162,9 +163,39 @@ test('--help exits 0 and documents the closed exit codes', () => {
   });
 });
 
+test('resolve --help names every result field the tool returns', () => {
+  const help = usageKit.render(USAGE, 'resolve');
+  const payloads = [commandResolve(REPO_ROOT, 'add-widget')];
+  withStub(['only-change'], stub => {
+    payloads.push(tool(['resolve', '--json'], stub.bin).payload);
+    payloads.push(tool(['resolve', '--bulk-option', '--json'], stub.bin).payload);
+  });
+  withStub(['alpha', 'beta'], stub => {
+    payloads.push(tool(['resolve', '--json'], stub.bin).payload);
+    payloads.push(tool(['resolve', '--bulk-option', '--json'], stub.bin).payload);
+  });
+  withStub([], stub => {
+    const refusal = tool(['resolve', '--bulk-option', '--json'], stub.bin);
+    assert.equal(refusal.status, 1);
+    payloads.push(refusal.payload);
+    assert.ok(help.includes(refusal.payload.reason), `help names the refusal reason ${refusal.payload.reason}`);
+  });
+  const outcomes = new Set();
+  for (const payload of payloads) {
+    outcomes.add(payload.outcome);
+    for (const key of Object.keys(payload)) assert.ok(help.includes(key), `help names the result field ${key}`);
+    for (const option of payload.options || []) {
+      for (const key of Object.keys(option)) assert.ok(help.includes(key), `help names the option field ${key}`);
+    }
+  }
+  for (const outcome of outcomes) assert.ok(help.includes(`outcome ${outcome}`) || help.includes(`outcome: ${outcome}`), `help names outcome ${outcome}`);
+  assert.deepEqual([...outcomes].sort(), ['confirm', 'none', 'select', 'supplied']);
+  assert.ok(help.includes(BULK_VALUE), 'help names the bulk option value verbatim');
+});
+
 test('both pickers delegate to the one tool and keep their literals byte-identical', () => {
   const change = fs.readFileSync(CHANGE_POLICY, 'utf8');
-  const status = fs.readFileSync(STATUS_POLICY, 'utf8');
+  const status = fs.readFileSync(STATUS_CARD, 'utf8');
 
   for (const policy of [change, status]) {
     assert.ok(policy.includes('sai/tools/change-picker.js'));
@@ -192,7 +223,7 @@ test('both pickers delegate to the one tool and keep their literals byte-identic
 });
 
 test('the resolution logic is no longer duplicated as prose in either policy', () => {
-  for (const file of [CHANGE_POLICY, STATUS_POLICY]) {
+  for (const file of [CHANGE_POLICY, STATUS_CARD]) {
     const policy = fs.readFileSync(file, 'utf8');
     assert.ok(
       !/Run `openspec list --json` and parse the `changes` array/.test(policy),
