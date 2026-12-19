@@ -1,6 +1,6 @@
 # Change Picker
 
-Resolves the OpenSpec change name for the commands that fetch it: a supplied name passes through, and an empty one opens the picker. The picker never invents a new change. `sai-status` uses `sai/policies/status-picker.md` instead.
+Resolves the OpenSpec change name for the commands that fetch it: a supplied name passes through, and an empty one opens the picker. The picker never invents a new change. `sai-status` resolves its change in its own card.
 
 ## Envelope-only resolution source
 

@@ -2,13 +2,13 @@
 
 ## Purpose
 
-The bulk-status-table capability defines the compact all-changes table that `/sai-status` renders when "See all" is selected in the status-picker. It provides a single overview of all active changes with per-artifact presence indicators, implementation progress, and `Next:` hints, replacing the single-change panel.
+The bulk-status-table capability defines the compact all-changes table that `/sai-status` renders when "See all" is selected in the status picker. It provides a single overview of all active changes with per-artifact presence indicators, implementation progress, and `Next:` hints, replacing the single-change panel.
 
 ## Requirements
 
 ### Requirement: See all renders a compact all-changes table
 
-When "See all" is selected in `status-picker.md`, `sai-status` SHALL render a single compact table with one row per active change returned by `openspec list --json`. The table SHALL have one column per sai-workflow artifact in the canonical order — `proposal`, `specs`, `design`, `tasks`, `review`, `security`, `performance`, `accessibility` — plus an implementation-progress column and a `Next:` hint column. The `pr` artifact SHALL NOT get a column. The table SHALL replace, not accompany, any single-change panel. Bulk rendering is now handled by the deterministic tool, which parallelizes per-change `openspec status` calls for improved performance.
+When "See all" is selected in the status picker, `sai-status` SHALL render a single compact table with one row per active change returned by `openspec list --json`. The table SHALL have one column per sai-workflow artifact in the canonical order — `proposal`, `specs`, `design`, `tasks`, `review`, `security`, `performance`, `accessibility` — plus an implementation-progress column and a `Next:` hint column. The `pr` artifact SHALL NOT get a column. The table SHALL replace, not accompany, any single-change panel. Bulk rendering is now handled by the deterministic tool, which parallelizes per-change `openspec status` calls for improved performance.
 
 #### Scenario: one row per active change
 - **WHEN** "See all" is selected and `openspec list --json` returns N active changes
