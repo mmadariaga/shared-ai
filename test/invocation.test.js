@@ -10,6 +10,7 @@ const invocation = require('../sai/tools/invocation');
 const usage = require('../sai/tools/usage');
 const transfer = require('../sai/tools/subagent-reports');
 const changeDocument = require('../sai/tools/change-document');
+const { document: fixtureDocument } = require('./helpers/change-document-fixture');
 
 const ISSUE = 'https://github.com/owner/repo/issues/7';
 const PUBLISH_PLAN = 'Cannot start /sai-plan: --publish takes yes, no or draft.';
@@ -17,6 +18,7 @@ const EXPERT_PLAN = 'Cannot start /sai-plan: --expert takes no, auto or ask.';
 
 const plan = (...external) => invocation.parse(['plan', '--', ...external]);
 const directBuild = (...external) => invocation.parse(['direct-build', '--', ...external]);
+const backfill = (...external) => invocation.parse(['backfill', '--', ...external]);
 const TEST_STEP = '## Step 1: Toggle\n\n**Tests**:\n- test/toggle.test.js :: toggles dark mode\n';
 const CLOSURE_STEP = '## Step 2: Docs\n\n**Closure criterion**: The usage shows the toggle.\n';
 const TOOL = path.resolve(__dirname, '../sai/tools/invocation.js');
@@ -84,11 +86,15 @@ test('the usage declaration lints clean and every help example runs through the 
   const results = Object.values(outcomes);
   // The reference examples name files that do not exist: they pass classification and stop at verification.
   for (const result of results) {
+    if (result.json === null) {
+      assert.match(result.stderr, /Usage: /, 'a missing input file is a usage error');
+      continue;
+    }
     if (result.json.ok) continue;
-    assert.match(result.json.message, /does not verify against --document-hash|^Cannot start \/sai-direct-build/);
+    assert.match(result.json.message, /does not verify against --document-hash|^Cannot start \/sai-direct-build|^Cannot start \/sai-backfill/);
   }
-  const forms = results.filter(result => result.json.ok && result.json.form).map(result => result.json.form);
-  assert.deepEqual(forms.sort(), ['name', 'pasted', 'url']);
+  const forms = results.filter(result => result.json && result.json.ok && result.json.form).map(result => result.json.form);
+  assert.deepEqual(forms.sort(), ['name', 'name', 'pasted', 'url']);
   const referenceExample = invocation.USAGE.subcommands.plan.examples.find(example => example.includes('--document-file'));
   assert.match(outcomes[referenceExample].json.message, /^Cannot start \/sai-plan: the document file does not verify against --document-hash/);
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
@@ -543,4 +549,84 @@ test('deep-review refuses an explicit parent branch that does not verify, and a 
     { ok: false, message: 'Cannot start /sai-deep-review: no parent branch verifies (tried master, main).' });
   // A scope with no diff needs no parent branch.
   assert.equal(other.deep('add-dark-mode', '--full').json.ok, true);
+});
+
+test('backfill keeps generic input forms and parses its invocation options', () => {
+  assert.deepEqual(backfill(), { ok: true, form: 'empty', diff_source: null, diff_sha: null, fast_track: false, change_name: null });
+  assert.deepEqual(backfill('add-dark-mode'), { ok: true, form: 'name', diff_source: null, diff_sha: null, fast_track: false, change_name: 'add-dark-mode' });
+  assert.deepEqual(backfill('Please backfill the toggle'), { ok: true, form: 'prose', diff_source: null, diff_sha: null, fast_track: false, change_name: null });
+  assert.deepEqual(backfill('--staged', 'add-dark-mode', '--fast-track'),
+    { ok: true, form: 'name', diff_source: 'staged', diff_sha: null, fast_track: true, change_name: 'add-dark-mode' });
+  assert.deepEqual(backfill('--diff', 'abc123'), { ok: true, form: 'empty', diff_source: 'diff', diff_sha: 'abc123', fast_track: false, change_name: null });
+  assert.deepEqual(backfill('--unstaged'), { ok: true, form: 'empty', diff_source: 'unstaged', diff_sha: null, fast_track: false, change_name: null });
+  assert.equal(backfill('--diff').ok, false);
+  assert.equal(backfill('--staged', '--unstaged').ok, false);
+  assert.equal(backfill('--bogus').ok, false);
+  assert.equal(backfill("don't skip --staged").diff_source, 'staged');
+  assert.equal(backfill('Update links to https://example.com').form, 'prose');
+  assert.equal(backfill('Explain the fix for #42').form, 'prose');
+  assert.equal(backfill('# Notes\nFirst\n# Ideas\nSecond').form, 'prose');
+  assert.equal(backfill('--input-file', 'unchecked.md').ok, false);
+  assert.equal(backfill('output-name', 'owner/repo#42').ok, false);
+});
+
+test('backfill accepts a pasted dispatchable document, separates its body from header options, and prefers an explicit name', () => {
+  const text = fixtureDocument('sample-change');
+  const pasted = backfill('--staged', '--fast-track', text);
+  assert.equal(pasted.ok, true);
+  assert.equal(pasted.form, 'pasted');
+  assert.equal(pasted.change_name, 'sample-change');
+  assert.equal(pasted.diff_source, 'staged');
+  assert.equal(pasted.fast_track, true);
+  assert.equal(pasted.document_body, text);
+  const explicit = backfill('other-name', '--unstaged', text);
+  assert.equal(explicit.change_name, 'other-name');
+  assert.equal(explicit.diff_source, 'unstaged');
+  // A flag-shaped line inside the document body is document text, never an option.
+  const withFlagText = fixtureDocument('flag-change').replace('- The flag-change behavior works.', '- The flag-change behavior works.\n- --fast-track stays document text.');
+  const inside = backfill(withFlagText);
+  assert.equal(inside.ok, true, inside.message);
+  assert.equal(inside.fast_track, false);
+  // A title and unknown headings are not a change-document shape and stay generic prose.
+  assert.deepEqual(backfill('# Notes\n\n## Ideas\nSome text.\n').form, 'prose');
+});
+
+test('backfill accepts a verified document pair and refuses mixed, incomplete, or lookup sources', t => {
+  const text = fixtureDocument('pair-change');
+  const stored = storedDocument(text);
+  try {
+    assert.deepEqual(backfill('--document-hash', stored.hash, '--document-file', stored.file), {
+      ok: true, form: 'reference', diff_source: null, diff_sha: null, fast_track: false, change_name: 'pair-change', document_file: stored.file, hash: stored.hash, document_body: text,
+    });
+    assert.equal(backfill('pair-override', '--document-file', stored.file, '--document-hash', stored.hash).change_name, 'pair-override');
+    const wrong = backfill('--document-file', stored.file, '--document-hash', 'a'.repeat(64));
+    assert.equal(wrong.ok, false);
+    assert.match(wrong.message, /does not verify against --document-hash/);
+    assert.deepEqual(backfill('--document-file', stored.file), { ok: false, message: invocation.BACKFILL_INCOMPLETE_PAIR });
+    assert.deepEqual(backfill('--document-file', stored.file, '--document-hash', stored.hash, text), { ok: false, message: invocation.BACKFILL_MIXED_INPUT });
+    assert.deepEqual(backfill('https://github.com/owner/repo/issues/7'), { ok: false, message: invocation.BACKFILL_LOOKUP_REFUSAL });
+    assert.deepEqual(backfill('--staged', 'https://github.com/owner/repo/issues/7'), { ok: false, message: invocation.BACKFILL_LOOKUP_REFUSAL });
+  } finally {
+    fs.rmSync(stored.dir, { recursive: true, force: true });
+  }
+});
+
+test('backfill refuses a document-shaped paste that is not dispatchable, multiple documents, and retired blocks', () => {
+  for (const [label, text, pattern] of [
+    ['maturity', fixtureDocument('bad-maturity').replace('Ready to propose', 'Scope agreed'), /MATURITY_NOT_READY|Maturity must read/],
+    ['missing section', fixtureDocument('bad-section').replace('## Goal\nProvide the bad-section behavior.\n\n', ''), /MISSING_SECTION|required section/],
+    ['open questions', fixtureDocument('bad-questions').replace('## Open questions\nNone.', '## Open questions\n- Q1: Unresolved?'), /OPEN_QUESTIONS_PRESENT/],
+    ['pending hygiene', fixtureDocument('bad-hygiene', { notes: 'Create design.md for the change.' }), /pending hygiene verdict/],
+  ]) {
+    const result = backfill(text);
+    assert.equal(result.ok, false, label);
+    assert.match(result.message, pattern, label);
+    assert.match(result.message, /^Cannot start \/sai-backfill: the change document is not dispatchable/, label);
+  }
+  const several = `${fixtureDocument('first-doc')}${fixtureDocument('second-doc')}`;
+  const multiple = backfill(several);
+  assert.equal(multiple.ok, false);
+  assert.match(multiple.message, /one change document per invocation|more than one document/);
+  assert.match(backfill('## Ready to Propose\n- Change name: old-name\n').message, /retired format/);
+  assert.match(backfill('--block-file', 'x', '--block-hash', 'y').message, /retired format/);
 });

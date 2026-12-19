@@ -575,7 +575,7 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/archive/worker.md': ['sai/commands/archive/steps/commit-message.md', 'sai/commands/archive/steps/direct-build-execute.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/tool-results.md'],
   'sai/commands/commit/coordinator.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/backfill/instructions.md': ['sai/policies/tool-results.md', 'sai/policies/issue-origin-preservation.md'],
+  'sai/commands/backfill/instructions.md': ['sai/policies/tool-results.md', 'sai/policies/issue-origin-preservation.md', 'sai/policies/change-document-format.md'],
   'sai/commands/backfill/worker.md': ['sai/policies/verified-precondition-handback.md', 'sai/commands/backfill/instructions.md', 'sai/commands/backfill/steps/delta-header-fix.md', 'sai/commands/backfill/steps/direct-build-execute.md'],
   'sai/commands/build/coordinator.md': ['sai/policies/expert.md', 'sai/policies/decision-record-creation.md', 'sai/commands/build/publication.md', 'sai/policies/change-telemetry.md', 'sai/policies/tool-results.md'],
   'sai/commands/design/coordinator.md': ['sai/policies/tool-results.md'],
@@ -624,7 +624,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 20, 'the required classification pins 20 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 103, 'the conditional classification pins 103 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 104, 'the conditional classification pins 104 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

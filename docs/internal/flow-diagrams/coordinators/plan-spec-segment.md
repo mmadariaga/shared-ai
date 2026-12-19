@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 49.2k; with every on-demand file: 65.0k. |
+| Size | Always loaded: 49.8k; with every on-demand file: 65.6k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -16,11 +16,11 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 13.9k; with every on-demand file: 13.9k.
+**Prompts:** Always loaded: 13.7k; with every on-demand file: 13.7k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["spec/coordinator.md (5.4k) › § Start"]
+    subgraph ST["spec/coordinator.md (5.2k) › § Start"]
         S4[("1. In Plan's open session: segment-start spec<br/>reset spec-steps@1<br/>(pasted document → document.md)")]
         S4 --> S2["2. Every input starts the segment<br/>document · feedback · existing or partial artifacts · name alone"]
         S2 --> DOC{"A document came?"}
@@ -33,13 +33,13 @@ flowchart TD
     end
     S6 --> ANS[["🔗 plan/coordinator.md (6.8k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
-    subgraph SG["spec/coordinator.md (5.4k) › § The segment"]
+    subgraph SG["spec/coordinator.md (5.2k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (1.7k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
         CYC --> MC>"¶ Mechanical checks<br/>verify Spec proof"]
         MC --> DSA["¶ Decision-summary assumptions → assumptions.md"]
     end
     DSA --> CL
-    subgraph C["spec/coordinator.md (5.4k) › § Close"]
+    subgraph C["spec/coordinator.md (5.2k) › § Close"]
         CL["Return evidence and notices to Plan"]
         CL --> DONE[("segment-done spec<br/>Plan keeps the session open")]
     end
@@ -56,13 +56,13 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 49.2k; with every on-demand file: 65.0k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 49.8k; with every on-demand file: 65.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 65.0k chars
-sai/commands/spec/coordinator.md  (5.4k)
+graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 65.6k chars
+sai/commands/spec/coordinator.md  (5.2k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -71,7 +71,7 @@ sai/commands/spec/coordinator.md  (5.4k)
     sai/policies/stage-machine.md  (5.9k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/issue-format.md  (11.5k)
-  sai/policies/change-document-format.md  (7.1k)
+  sai/policies/change-document-format.md  (7.9k)
   sai/orchestration/workers/bindings/spec-worker.md  (1.7k)
     sai/policies/subagent-coordinator.md  (8.5k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -82,7 +82,7 @@ sai/commands/spec/coordinator.md  (5.4k)
 
 ```mermaid
 flowchart LR
-    N0["commands/spec/coordinator.md (5.4k)<br/>spec segment"]
+    N0["commands/spec/coordinator.md (5.2k)<br/>spec segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]
@@ -92,7 +92,7 @@ flowchart LR
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/issue-format.md (11.5k)<br/>backlog issue format"]
-        N9["policies/change-document-format.md (7.1k)<br/>change document format"]
+        N9["policies/change-document-format.md (7.9k)<br/>change document format"]
         N10["🔗 orchestration/workers/bindings/spec-worker.md (1.7k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N11["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end

@@ -22,7 +22,7 @@ const cards = [
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 33137, opencode: 33278 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 32742, opencode: 32861 }],
   ['explore/direct-build-worker.md', 'sai-direct-build-worker', { claude: 43941, opencode: 44082 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 40930, opencode: 41049 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 41042, opencode: 41161 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 21021, opencode: 21162 }],
 ];
 
