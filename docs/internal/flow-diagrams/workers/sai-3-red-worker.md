@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 8.1k; with every on-demand file: 8.1k. |
+| Size | Always loaded: 6.9k; with every on-demand file: 6.9k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -19,14 +19,13 @@ logic. Created only when a step first needs a test written or corrected; lives f
 
 ## Flow
 
-**Prompts:** Always loaded: 8.8k; with every on-demand file: 8.8k.
+**Prompts:** Always loaded: 7.6k; with every on-demand file: 7.6k.
 
 ```mermaid
 flowchart TD
     M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow red-step.md (2.4k) · brief"]
-    subgraph WC["implement/worker-common.md (4.3k) › § Step message"]
-        M --> TI["1. task-intake: read the brief and the plan references"]
-        TI --> FP["2. Fetch the pointed step file (once per session)"]
+    subgraph WC["implement/worker-common.md (3.1k) › § Step message"]
+        M --> FP["Read the brief · fetch the step file once"]
     end
     FP --> FB
     subgraph RS["implement/steps/red-step.md (2.4k) › § Finding brief"]
@@ -40,7 +39,7 @@ flowchart TD
     end
     D -->|yes| REP
     NI --> REP
-    subgraph WC2["implement/worker-common.md (4.3k) › § Report"]
+    subgraph WC2["implement/worker-common.md (3.1k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
@@ -62,14 +61,14 @@ tests; `verification_receipts` only when the brief names a proof check.
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 8.1k; with every on-demand file: 8.1k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 6.9k; with every on-demand file: 6.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 8.1k chars
+graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 6.9k chars
 sai/commands/implement/red-worker.md  (2.1k)
-  sai/commands/implement/worker-common.md  (4.3k)
+  sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
 ```
@@ -78,7 +77,7 @@ sai/commands/implement/red-worker.md  (2.1k)
 flowchart LR
     N0["commands/implement/red-worker.md (2.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (4.3k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
     end

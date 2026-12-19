@@ -136,14 +136,14 @@ Around every expert pass, every review-worker turn, and every correction round o
 - **WHEN** a file outside the product changes during an expert pass and no report claims it
 - **THEN** the coordinator neither undoes nor commits it, names it in the closing report, and the run goes on
 
-### Requirement: The kept build worker reports to the stages' report directory
+### Requirement: The kept build worker reports to its segment-1 report directory
 
-When the expert stage relays its first expert-change list, the coordinator SHALL open a report directory for the stages and the relay SHALL open with its `--report-dir` line, because segment 1 has already closed its own directories. When segment 1 created no build worker, or the kept one no longer answers, the coordinator SHALL fetch the GREEN worker binding and create one whose creation message is the first relay with its `--report-dir` line and a hand-over summary, with no ready handshake.
+When the expert stage relays its first expert-change list, the relay SHALL open with the `--report-dir` line of the build worker's segment-1 directory, which the implement Close keeps open until the expert stage closes. When segment 1 created no build worker, or the kept one no longer answers, the coordinator SHALL fetch the GREEN worker binding and create one whose creation message is the first relay with its `--report-dir` line and a hand-over summary, with no ready handshake.
 
-#### Scenario: Kept build worker answers after segment 1 closed
+#### Scenario: Kept build worker answers in its segment-1 directory
 
-- **WHEN** segment 1 has closed its report directory and the expert stage relays its first list
-- **THEN** the build worker saves its answers in the stages' report directory named by the relay
+- **WHEN** segment 1 has closed and the expert stage relays its first list to the kept build worker
+- **THEN** the build worker saves its answers in its segment-1 report directory, named by the relay
 
 ### Requirement: The build state survives a stopped run
 

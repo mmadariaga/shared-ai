@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 10.1k; with every on-demand file: 10.1k. |
+| Size | Always loaded: 8.9k; with every on-demand file: 8.9k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Plan brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
@@ -51,14 +51,14 @@ first `plan_tests` entry.
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 10.1k; with every on-demand file: 10.1k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 8.9k; with every on-demand file: 8.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 10.1k chars
+graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 8.9k chars
 sai/commands/design/red-worker.md  (4.1k)
-  sai/commands/implement/worker-common.md  (4.3k)
+  sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
 ```
@@ -67,7 +67,7 @@ sai/commands/design/red-worker.md  (4.1k)
 flowchart LR
     N0["commands/design/red-worker.md (4.1k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (4.3k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
     end
