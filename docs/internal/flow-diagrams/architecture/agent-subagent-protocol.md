@@ -50,7 +50,7 @@ sequenceDiagram
     participant C as Coordinator<br/>policies/subagent-coordinator.md (8.5k)
     participant T as subagent-reports.js
     box rgba(37,99,235,0.12) Subagents
-        participant W as Routed worker<br/>policies/subagent-worker.md (3.1k)
+        participant W as Routed worker<br/>policies/subagent-worker.md (3.0k)
     end
     C->>T: open --harness --agent --cwd → report dir of this worker + its route (notice once)
     C->>W: create: --report-dir · --report-file <role>-1.json · card envelope lines · task · warming switch
@@ -83,7 +83,7 @@ until the answer arrives as a continuation.
 
 ```mermaid
 flowchart TD
-    subgraph AUTH["subagent-worker.md (3.1k) › § Save and close"]
+    subgraph AUTH["subagent-worker.md (3.0k) › § Save and close"]
         A1["Compose the answer of its contract"]
         A1 --> A2["Write &lt;dir&gt;/&lt;name&gt;.draft with the native file tool"]
         A2 --> A3>"subagent-reports.js put --exclusive --command &lt;cmd&gt;<br/>validates, then writes the named file"]
@@ -173,7 +173,7 @@ flowchart TD
         ST -->|"second time"| OB(["Obstacle of the step"])
         H -->|match| SEND["Send the next message:<br/>--report-dir · --report-file &lt;role&gt;-&lt;n+1&gt;.json · pointer or answer<br/>+ new watch"]
     end
-    subgraph CW["cache-warming.md (18.4k) › § The switch"]
+    subgraph CW["cache-warming.md (18.3k) › § The switch"]
         SW["Warming switch at the end of every task message<br/>(none to a cross-routed agent)"]
     end
     SEND --> SW

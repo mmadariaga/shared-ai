@@ -608,7 +608,6 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/policies/block-hygiene-judgment.md': ['sai/policies/tool-results.md'],
   'sai/policies/change-telemetry.md': ['sai/policies/tool-results.md'],
   'sai/policies/decision-record-creation.md': ['sai/policies/tool-results.md'],
-  'sai/policies/explore-agent.md': ['sai/policies/tool-results.md'],
   'sai/policies/inherent-risk.md': ['sai/policies/tool-results.md'],
   'sai/policies/issue-format.md': ['sai/policies/change-document-format.md', 'sai/policies/tool-results.md'],
   'sai/policies/change-document-format.md': ['sai/policies/stage-machine-documents.md', 'sai/policies/block-hygiene-judgment.md'],
@@ -624,7 +623,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 20, 'the required classification pins 20 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 104, 'the conditional classification pins 104 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 103, 'the conditional classification pins 103 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

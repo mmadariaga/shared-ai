@@ -8,7 +8,6 @@ permissions:
 ---
 
 Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.
-Fetch `@sai/policies/subagent-worker.md`
 Fetch `@sai/policies/budget-agent.md`
 
 <!-- User customizations below this line -->

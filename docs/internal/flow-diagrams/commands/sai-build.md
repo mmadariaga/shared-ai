@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 31.5k; with every on-demand file: 52.9k.
+**Prompts:** Always loaded: 31.5k; with every on-demand file: 52.8k.
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,7 @@ flowchart TD
         BAD -->|"ok: false"| END1["message (end, before state, questions, writes, or workers)"]
         BAD -->|"ok: true"| NAME["change_name · publish · expert · parent_branch"]
     end
-    NAME --> WARM["<b>Read and begin warming</b> before ownership and questions<br/>policies/cache-warming.md (18.4k), selective read"] --> NEXT[["🔗 Ownership and answers (section 2)"]]
+    NAME --> WARM["<b>Read and begin warming</b> before ownership and questions<br/>policies/cache-warming.md (18.3k), selective read"] --> NEXT[["🔗 Ownership and answers (section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class TR,WARM lazy
 ```

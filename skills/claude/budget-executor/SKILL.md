@@ -38,8 +38,8 @@ Before dispatching, continuing, or disposing this agent, resolve `sai/policies/s
 
 ## Warming and dispose
 
-The executor never arms, so it is never sent the warming switch. The coordinator still disposes it after its report, as `@sai/policies/subagent-coordinator.md` § Dispose says.
+The executor never arms, so it is never sent the warming switch.
 
 ## Execution contract
 
-The agent fetches `@sai/policies/executor-agent.md`, which owns exact-command execution, narrow low-output command choice, parallel independent commands, no self-correction, structured failure reporting, and the raw-output boundary. There is no tool-call cap.
+The agent's own policy owns how it runs and reports; it has no tool-call cap.
