@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 36.2k; with every on-demand file: 44.3k. |
+| Size | Always loaded: 36.0k; with every on-demand file: 44.1k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -19,11 +19,11 @@ segment shares Plan's open session and makes no commit or review round of its ow
 
 ## Flow
 
-**Prompts:** Always loaded: 12.7k; with every on-demand file: 12.7k.
+**Prompts:** Always loaded: 12.5k; with every on-demand file: 12.5k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (9.3k) › § Start"]
+    subgraph ST["design/coordinator.md (9.1k) › § Start"]
         S4[("1. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
     end
     S4 --> P1
@@ -69,13 +69,13 @@ verification-related questions.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 36.2k; with every on-demand file: 44.3k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 36.0k; with every on-demand file: 44.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 44.2k chars
-sai/commands/design/coordinator.md  (9.3k)
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 44.0k chars
+sai/commands/design/coordinator.md  (9.1k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -92,7 +92,7 @@ sai/commands/design/coordinator.md  (9.3k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (9.3k)<br/>design segment"]
+    N0["commands/design/coordinator.md (9.1k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]

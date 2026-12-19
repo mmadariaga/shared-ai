@@ -17,6 +17,7 @@ If this file exists, it means the project's domain language is recorded for the 
 - **Purpose**: durable, execution-observed facts about how the repository builds, tests, and behaves.
 - **Writer**: the implement segment coordinator (inside `/sai-build` and `/sai-deep-review`), which promotes learnings from the deviations of its run at run close.
 - **Format**: sai/policies/sai-learnings-format.md
+- **Consumption**: sai/policies/sai-learnings-consumption.md
 
 If this file exists, it means execution-observed repository facts are recorded here.
 

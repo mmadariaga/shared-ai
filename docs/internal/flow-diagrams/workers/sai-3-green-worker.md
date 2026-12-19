@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 13.6k; with every on-demand file: 13.6k. |
+| Size | Always loaded: 10.5k; with every on-demand file: 10.5k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -19,13 +19,13 @@ becomes the **build worker** that answers the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 9.7k; with every on-demand file: 9.7k.
+**Prompts:** Always loaded: 9.5k; with every on-demand file: 9.5k.
 
 ```mermaid
 flowchart TD
     C["Creation message: --report-dir + first step brief"] --> M{"Message kind"}
     M -->|"step brief (Active step: … — follow green-step.md (2.2k))"| TI
-    subgraph WC["implement/worker-common.md (4.7k) › § Step message"]
+    subgraph WC["implement/worker-common.md (4.3k) › § Step message"]
         TI["1. task-intake · 2. Fetch the step file once"]
     end
     TI --> G1
@@ -35,7 +35,7 @@ flowchart TD
         G2 --> G3["3. Run test_command, iterate on production files ·<br/>then plan-proof.js run of the brief's check"]
     end
     G3 --> D
-    subgraph GW["implement/green-worker.md (2.9k)"]
+    subgraph GW["implement/green-worker.md (3.0k)"]
         D{"§ Done<br/>tests pass, receipt copied, no placeholder left?"}
         D -->|"needs a test or stub-signature change"| NI["§ Needs input<br/>failing test, contradiction, ways forward"]
         M -->|"expert-change list (/sai-build stages)"| EL["§ Expert-change list<br/>one line per entry: accept | reject — reason<br/>no file changed, changed_files: []"]
@@ -43,7 +43,7 @@ flowchart TD
     D -->|yes| REP
     NI --> REP
     EL --> REP
-    subgraph WC2["implement/worker-common.md (4.7k) › § Report"]
+    subgraph WC2["implement/worker-common.md (4.3k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
@@ -61,46 +61,38 @@ its own.
 
 ## Report
 
-```yaml
-status: completed | needs_input | failed | cancelled
-summary: string          # expert-change list: one "<id>: accept|reject — <reason>" per entry
-changed_files: string[]
-test_command: string     # repeats the brief's command
-notes: string            # extra production files, closure-criterion check
-verification_receipts: object[]   # only when the brief names a proof check
-```
+Shape: `worker-report-validator.js validate --help --command implement`. `summary` of an expert-change list: one
+`<id>: accept|reject — <reason>` per entry; `test_command` repeats the brief's command; `notes` names extra
+production files and the closure-criterion check; `verification_receipts` only when the brief names a proof check.
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 13.6k; with every on-demand file: 13.6k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 10.5k; with every on-demand file: 10.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 0 conditional, 1 skills, 0 unresolved, 13.5k chars
-sai/commands/implement/green-worker.md  (2.9k)
-  sai/commands/implement/worker-common.md  (4.7k)
-    sai/policies/remember.md  (2.8k)
-      [skill] token-efficient-languages
-    sai/policies/repository-artifact-scope.md  (1.5k)
+graph: 1 entries, 4 nodes, 0 conditional, 1 skills, 0 unresolved, 10.5k chars
+sai/commands/implement/green-worker.md  (3.0k)
+  sai/commands/implement/worker-common.md  (4.3k)
+    [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
+  sai/policies/repository-artifact-scope.md  (1.5k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/green-worker.md (2.9k)"]
+    N0["commands/implement/green-worker.md (3.0k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (4.7k)<br/>shared worker rules"]
-        N2["policies/remember.md (2.8k)<br/>standing session rules"]
-        N3["🔗 token-efficient-languages skill"]
+        N1["commands/implement/worker-common.md (4.3k)<br/>shared worker rules"]
+        N2["🔗 token-efficient-languages skill"]
+        N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
-        N5["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
     end
     N0 --> N1
     N1 --> N2
-    N2 --> N3
-    N1 --> N4
-    N1 --> N5
+    N1 --> N3
+    N0 --> N4
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)

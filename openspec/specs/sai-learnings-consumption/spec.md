@@ -26,7 +26,7 @@ The coordinator SHALL NOT inject an accumulated learning into any dispatch: the 
 
 ### Requirement: Wrapper wiring fetches the format file for both consuming commands
 
-Each reader SHALL fetch `sai/policies/sai-learnings-format.md` at its point of use, only when a project-root `SAI_LEARNINGS.md` exists, and never when the file is absent: the design research step when it reads the file, the RED and GREEN step files when the brief names the file, the review analysis step at its Consistency with Codebase pass, and the `/sai-3-implement` coordinator in its run-close learnings promotion. The design tasks step SHALL NOT fetch it for an Implementation Context merge.
+Each reader SHALL fetch `sai/policies/sai-learnings-consumption.md` at its point of use, only when a project-root `SAI_LEARNINGS.md` exists, and never when the file is absent: the design research step when it reads the file, the RED and GREEN step files when the brief names the file, and the review analysis step at its Consistency with Codebase pass. The `/sai-3-implement` coordinator SHALL fetch `sai/policies/sai-learnings-format.md` in its run-close learnings promotion. The design tasks step SHALL NOT fetch it for an Implementation Context merge.
 
 Harness parity SHALL ride the shared instruction bodies rather than being duplicated per harness, consistent with how the existing `glossary-format.md` fetch achieves parity today.
 
@@ -38,12 +38,12 @@ Harness parity SHALL ride the shared instruction bodies rather than being duplic
 #### Scenario: sai-2-design tasks step with SAI_LEARNINGS.md present
 
 - **WHEN** the design worker runs in a project with a root `SAI_LEARNINGS.md`
-- **THEN** it fetches `sai/policies/sai-learnings-format.md` in its research step and reads § Consumption, and its tasks step merges nothing into `## Implementation Context`
+- **THEN** it fetches `sai/policies/sai-learnings-consumption.md` in its research step, and its tasks step merges nothing into `## Implementation Context`
 
 #### Scenario: sai-2-design without SAI_LEARNINGS.md
 
 - **WHEN** the design worker runs in a project with no `SAI_LEARNINGS.md`
-- **THEN** `sai/policies/sai-learnings-format.md` is never fetched
+- **THEN** `sai/policies/sai-learnings-consumption.md` is never fetched
 
 #### Scenario: Parity across harnesses
 
@@ -52,7 +52,7 @@ Harness parity SHALL ride the shared instruction bodies rather than being duplic
 
 ### Requirement: Design, RED, GREEN, and review read SAI_LEARNINGS.md directly
 
-When a project-root `SAI_LEARNINGS.md` exists, the design research step, the RED and GREEN workers of `/sai-3-implement`, and the review analysis step SHALL read it directly, per `sai/policies/sai-learnings-format.md` § Consumption. No instruction SHALL copy its entries into another artifact, so the file is the only copy. The design worker SHALL apply its entries to the decisions of `design.md` and the steps of `tasks.md` without copying them into either, and SHALL NOT list the file under `## Required Documentation`. The `/sai-3-implement` step brief SHALL carry the path `SAI_LEARNINGS.md` when the file exists, and SHALL NOT mention the file when it does not. The review's Consistency with Codebase pass SHALL check conventions against the code and the file's entries, and against the code only when the file does not exist. When the file does not exist, every reader SHALL skip it silently, with no warning, prompt, or halt.
+When a project-root `SAI_LEARNINGS.md` exists, the design research step, the RED and GREEN workers of `/sai-3-implement`, and the review analysis step SHALL read it directly, per `sai/policies/sai-learnings-consumption.md`. No instruction SHALL copy its entries into another artifact, so the file is the only copy. The design worker SHALL apply its entries to the decisions of `design.md` and the steps of `tasks.md` without copying them into either, and SHALL NOT list the file under `## Required Documentation`. The `/sai-3-implement` step brief SHALL carry the path `SAI_LEARNINGS.md` when the file exists, and SHALL NOT mention the file when it does not. The review's Consistency with Codebase pass SHALL check conventions against the code and the file's entries, and against the code only when the file does not exist. When the file does not exist, every reader SHALL skip it silently, with no warning, prompt, or halt.
 
 #### Scenario: Design reads the learnings file in its research step
 

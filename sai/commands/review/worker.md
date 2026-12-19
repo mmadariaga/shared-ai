@@ -21,7 +21,7 @@ After its envelope, each message opens with the pointer line `Active step: <id> 
 
 ## Results
 
-Answer each message with one report, saved as `subagent-worker.md` § Save and close says; `subagent-reports.js put --command review` validates it against the `review` shapes of `worker-report-validator.js validate --help`.
+Answer each message with one report, saved as `subagent-worker.md` § Save and close says; `subagent-reports.js put --command review` validates it against the `review` shapes of `worker-report-validator.js validate --help --command review`.
 
 - After `establish-diff-scope` and after `resolve-review-analysis`, a progress report: `step_ids` is `[review-intake, establish-diff-scope]` in the first one and `[resolve-review-analysis]` in the second, and `changed_files` is empty, because no step before the last writes a file.
 - After `close-review-outcome`, when `review.md` is written and checked, a `completed` report with its role fields, as that step says.

@@ -24,7 +24,7 @@ keeps `active_change`, the three route steps (`Build/Implement` → `Backfill` �
 
 ## 1. Start
 
-**Prompts:** Always loaded: 28.2k; with every on-demand file: 40.7k.
+**Prompts:** Always loaded: 28.4k; with every on-demand file: 40.9k.
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ flowchart TD
         INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> DIRS>"<b>3.</b> run dir (temp-root.js mkdtemp)"]
         DIRS --> ER["<b>3b.</b> Resolve expert agent answer once<br/>(held answer, expert.build, or the Start question) → record expert_answer"]
-        ER --> BIND["<b>4.</b> Binding direct-build-worker.md (8.5k)"]
+        ER --> BIND["<b>4.</b> Binding direct-build-worker.md (8.6k)"]
     end
     INIT -.->|"explore route"| V
     V -->|yes| DIRS
@@ -223,16 +223,16 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 54.6k; with every on-demand file: 54.6k.
+**Prompts:** Always loaded: 54.8k; with every on-demand file: 54.8k.
 
 ```mermaid
 sequenceDiagram
     participant C as coordinator (explore session)<br/>direct-build-coordinator.md (19.8k)
     box rgba(37,99,235,0.12) Subagents
-        participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.5k)
+        participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant E as sai-expert-worker<br/>expert/worker.md (9.8k)
-        participant A as sai-archive-worker<br/>archive/worker.md (1.4k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
+        participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
     end
     C->>C: slice_snapshot · guard snapshot · baseline-dirty.txt
     C->>I: create: --report-dir, --direct-build + document ref · watch launched

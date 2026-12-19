@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.6k; with every on-demand file: 213.6k. |
+| Size | Always loaded: 33.6k; with every on-demand file: 212.6k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 213.6k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 212.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 213.6k chars
+graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 212.6k chars
 sai/commands/build/coordinator.md  (15.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -240,7 +240,7 @@ sai/commands/build/coordinator.md  (15.6k)
     ? sai/commands/implement/proof.md  (3.3k)
     ? sai/orchestration/workers/bindings/red-worker.md  (1.7k)
     ? sai/policies/inherent-risk.md  (5.2k)
-    ? sai/policies/sai-learnings-format.md  (7.9k)
+    ? sai/policies/sai-learnings-format.md  (6.9k)
     ? sai/policies/decision-record-creation.md  (5.1k)
   ? sai/commands/build/expert-checkpoint.md  (12.4k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
@@ -284,7 +284,7 @@ flowchart LR
         N28["commands/implement/proof.md (3.3k)<br/>worker test runs with execution proof"]
         N29["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
         N30["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N31["policies/sai-learnings-format.md (7.9k)<br/>SAI_LEARNINGS.md format"]
+        N31["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N32["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N33["commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
         N34["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]

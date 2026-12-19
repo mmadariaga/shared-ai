@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 1.4k; with every on-demand file: 27.2k. |
+| Size | Always loaded: 1.5k; with every on-demand file: 27.3k. |
 | Card | `sai/commands/archive/worker.md` (router) + `steps/commit-message.md` or `steps/direct-build-execute.md`, one per marker |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order) and Final commit (message); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
@@ -18,12 +18,12 @@ It never asks, never commits, and never pushes.
 
 ## Flow
 
-**Prompts:** Always loaded: 1.4k; with every on-demand file: 10.3k.
+**Prompts:** Always loaded: 1.5k; with every on-demand file: 10.3k.
 
 ```mermaid
 flowchart TD
     R["Creation message: --report-dir + --report-file + chat-language lines + envelope"] --> MSG
-    subgraph AW["archive/worker.md (1.4k)"]
+    subgraph AW["archive/worker.md (1.5k)"]
         MSG["§ Messages<br/>strip the chat-language lines, keep the value"]
         MSG --> ENV{"first remaining line?"}
         ENV -->|other| F["failed (altered envelope)"]
@@ -66,13 +66,13 @@ summary in the chat language; its declaration and origin check run through
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 1.4k; with every on-demand file: 27.2k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 1.5k; with every on-demand file: 27.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 27.2k chars
-sai/commands/archive/worker.md  (1.4k)
+graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 27.3k chars
+sai/commands/archive/worker.md  (1.5k)
   ? sai/commands/archive/steps/commit-message.md  (1.2k)
     ? sai/policies/commit-rules.md  (9.9k)
   ? sai/commands/archive/steps/direct-build-execute.md  (7.7k)
@@ -83,7 +83,7 @@ sai/commands/archive/worker.md  (1.4k)
 
 ```mermaid
 flowchart LR
-    N0["commands/archive/worker.md (1.4k)"]
+    N0["commands/archive/worker.md (1.5k)"]
     subgraph ONDEMAND["On demand (Fetch?)"]
         N1["commands/archive/steps/commit-message.md (1.2k)<br/>archive commit message"]
         N2["policies/commit-rules.md (9.9k)<br/>commit message rules"]

@@ -20,7 +20,7 @@ After its envelope, each message opens with the pointer line `Active step: <id> 
 
 ## Results
 
-Answer each message with one report, saved as `subagent-worker.md` § Save and close says; `subagent-reports.js put --command <audit>` validates it against your audit's shapes in `worker-report-validator.js validate --help`. A result carries no time field and no artifact contents.
+Answer each message with one report, saved as `subagent-worker.md` § Save and close says; `subagent-reports.js put --command <audit>` validates it against your audit's shapes in `worker-report-validator.js validate --help --command <audit>`. A result carries no time field and no artifact contents.
 
 - After a step, a progress report that lists the ids of every step now complete, in plan order, with an empty `changed_files`. A step you decided to skip because it does not apply is complete: report it in the same batch as the step that decided the skip, so the next pointer lands on the step that still has work. The first batch carries the scope step with the first filed step.
 - When something you need is missing and the answer would change the report, a `needs_input` report (§ Questions).

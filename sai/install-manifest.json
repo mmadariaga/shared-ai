@@ -344,12 +344,12 @@
         "tier": "budget",
         "claudeAgent": {
           "agentName": "sai-2-red-worker",
-          "description": "Plan RED worker for /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
+          "description": "Plan RED worker for /sai-plan, dispatched only by its coordinator. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
           "model": "haiku",
           "effort": "high"
         },
         "opencodeAgent": {
-          "description": "Plan RED worker for /sai-plan, dispatched only by their coordinators. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
+          "description": "Plan RED worker for /sai-plan, dispatched only by its coordinator. Writes the interface stubs and the failing tests of the whole change that the build later turns green.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "max"
         }
