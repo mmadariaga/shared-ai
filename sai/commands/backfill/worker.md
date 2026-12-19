@@ -16,8 +16,8 @@ On every message (creation, continuation, and replacement alike), strip these li
 
 `$ARGUMENTS` is the creation message after the protocol, chat-language, and `--transfer-dir` lines and any route marker below. Route by the first remaining line and load only that route's file:
 
-- **No marker:** the ordinary route. Fetch? `@sai/commands/backfill/instructions.md` and follow it exactly through Phase 6.
-- **`--direct-build-prepare`**, on a creation message only, followed by `--document-file <path>` and `--document-hash <sha256>`, the reference to the exported change document. Before any other work, verify that document with `change-document.js verify-file --document-file <path> --document-hash <hash>` (resolved with the fetch tool in path mode): the hash and file lines are required in prepare mode, and a missing, unreadable, unsafe, or mismatched file returns `failed` with no changes. Strip the marker and reference lines, use the verified file as the change document intake alongside the remaining envelope tokens, then Fetch? `@sai/commands/backfill/instructions.md` and follow it exactly through Phase 6. The prepare stretch writes nothing in the repository; a completed prepare result is never permission to write.
+- **No marker:** the ordinary route, including one carrying `--document-file <path>` and `--document-hash <sha256>`. Fetch? `@sai/commands/backfill/instructions.md` and follow it exactly through Phase 6.
+- **`--direct-build-prepare`**, on a creation message only, followed by `--document-file <path>` and `--document-hash <sha256>`, the reference to the exported change document. Before any other work, verify that document with `change-document.js verify-file --document-file <path> --document-hash <hash>` (resolved with the fetch tool in path mode): the hash and file lines are required in prepare mode, and a missing, unreadable, unsafe, or mismatched file returns `failed` with no changes. Strip the marker and reference lines, keep its path and hash as `document_file` and `hash` for the change document intake alongside the remaining envelope tokens, then Fetch? `@sai/commands/backfill/instructions.md` and follow it exactly through Phase 6. The prepare stretch writes nothing in the repository; a completed prepare result is never permission to write.
 - **`--fix-delta-headers <change-name>`**, on a creation message only, from `/sai-archive`: Fetch? `@sai/commands/backfill/steps/delta-header-fix.md` and follow it. It never starts Phases 1–5.
 - **`--direct-build-execute`**, on a continuation of a prepared worker only, never on a creation message: Fetch? `@sai/commands/backfill/steps/direct-build-execute.md` and follow it.
 
@@ -69,6 +69,6 @@ the drafts an authorized execute order names
 (`steps/direct-build-execute.md`). Outside the repository, write only: transfer
 files, through `subagent-reports.js put`; unique input files in the SAI temp
 root for the tools you run; the
-Phase 2 request-body file in your report directory; and the Phase 4 diff file
+initial request-body file in your report directory; and the Phase 4 diff file
 in the helper directory you opened, written by redirecting the read-only git
 reads above.

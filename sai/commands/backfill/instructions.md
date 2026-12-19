@@ -1,23 +1,26 @@
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
+Fetch? `@sai/policies/change-document-format.md`
 
 ## STOP Conditions
 
 Before any other step, check:
 - If `$ARGUMENTS` is empty: return a terminal payload whose summary is exactly `Change name required. Run: /sai-backfill <name>` and stop.
 
-## Envelope Tokens
+## Envelope Classification
 
-Parse `$ARGUMENTS` worker-side — the phase-owned parse; no wrapper and no coordinator splits the envelope on this command's behalf:
+Write `$ARGUMENTS` exactly as received to `<report-dir>/request-body.md` in your own report directory with the harness-native file-write tool, resolve `sai/tools/invocation.js` per `@sai/policies/tool-resolution.md` (when no candidate exists, name the tried paths and stop), and run `node <tool-path> backfill --input-file <path>` (its `--help` owns the forms and fields).
 
-- Scan for the diff-source tokens `--staged`, `--unstaged`, and `--diff` followed by one whitespace-delimited SHA value, in any position. Strip every recognized token (and the SHA value with `--diff`) from `$ARGUMENTS` and carry the resolved diff source into Phase 1.
-- Scan separately for the positional token `--fast-track`. Its presence sets the in-memory boolean `fast_track_active`; strip the token as well.
-- The trimmed remainder is the **request body**: an optional explicit kebab-case name and/or a pasted change document, read as-is by Phase 2 and Phase 5.
+- `ok: false`: return a terminal `failed` payload whose summary is exactly the returned `message` and stop. A paste with the shape of a change document that is not dispatchable is refused here, before the diff-source question; a paste without change-document shape stays generic. The classifier validates a document source with `change-document.js` under `@sai/policies/change-document-format.md` § Dispatchable and § Acceptance and requires `dispatchable: true`. One document per invocation is accepted; several documents or a complete sliced set are refused without partial parsing.
+- `ok: true`: keep `diff_source` and `diff_sha` as the resolved diff source (null when absent), `fast_track` as `fast_track_active`, and `change_name` as the resolved name (null when none). `form: pasted` or `form: reference` is an **accepted document**: retain the checked `document_body` for Phase 2, plus `document_file` and `hash` for a reference. `form: name`, `prose`, or `empty` is the generic flow; a standalone kebab-case name names the output.
+- Tool failure or no verdict: report the diagnostic and stop before asking anything.
 
-This flow is branched by data, not by flags alone: an unattended envelope — a detected change document, a resolved diff-source token, and every consumed field derivable — completes with zero `needs_input` results; any datum that cannot be resolved restores exactly that ask's existing channel below.
+Each invocation accepts one document source: one pasted document or one complete `--document-file`/`--document-hash` pair, never both. URL issues and change lookups are refused by the classifier. Acceptance of a document never sets `fast_track_active`; only the `--fast-track` token does.
+
+For a Direct Build prepare creation, the `--document-file` and `--document-hash` lines of that creation message, which `worker.md` already verified before loading this file, are the invocation's document intake: keep their values as `document_file` and `hash`, classify only the remaining envelope tokens with the same call, and use the verified file as the prepared document in Phase 2. The prepare route keeps its existing behavior.
 
 ## Phase 1: Diff Source Selection
 
-When the envelope parse resolved a diff-source token, do NOT return the ask: take the matching option directly — `--staged` → Option 2, `--unstaged` → Option 3, `--diff <sha>` → Option 1 computed on the forwarded SHA with no base-commit ask. On the `--staged` path, an empty staging area is broken input, not absent input: return a terminal payload whose summary is exactly `Staged diff is empty — stage the implementation before invoking backfill.` and stop.
+When the envelope classification resolved a diff source (`diff_source` is `staged`, `unstaged`, or `diff` with `diff_sha`), do NOT return the ask: take the matching option directly — `staged` → Option 2, `unstaged` → Option 3, `diff` → Option 1 computed on `diff_sha` with no base-commit ask. On the `staged` path, an empty staging area is broken input, not absent input: return a terminal payload whose summary is exactly `Staged diff is empty — stage the implementation before invoking backfill.` and stop.
 
 Otherwise — including every `fast_track_active` run whose envelope carried no diff-source token, because the flag never selects a diff source and never suppresses an input question — return the diff-source ask as a `needs_input` result and do NOT proceed until a valid selection is forwarded. Ask **"Which diff should I analyze?"** as a closed-choice ask with these three options, in this order; a free-text reply that maps to none of them is invalid — re-ask:
 
@@ -32,27 +35,30 @@ Once selected, compute the diff:
 
 Carry a brief diff summary (files changed, lines added, lines removed) and the confirmation "Diff loaded. Proceeding to interview." in your returned payload content so the coordinator can present them verbatim.
 
-The diff source MUST be selected before any question is asked, before any spec is read, and before any file is written.
+Select the diff source before asking any non-diff question, reading specs, or drafting artifacts.
 
 ## Phase 2: Optional Intent Capture
 
-### Change document intake
+### Accepted document intake
 
-Detect a change document with the deterministic tool, never by inference: write the request body, exactly as received, to `<report-dir>/request-body.md` in your own report directory with the harness-native file-write tool and run `node <tool-path> check --document-file <path>`, where `<tool-path>` resolves `change-document.js` per `@sai/policies/tool-resolution.md` (fetch it; when no candidate exists, name the tried paths and stop). A verdict with `"ok": true` means the text is a structurally valid change document (the exit code also reflects the hygiene judgment, which a backfill never needs: the document is read as intent, never dispatched): treat it as supplied structured intent and SKIP the intent-capture choice entirely — the document replaces it. A verdict with `"ok": false` and a `RETIRED_FORMAT` violation means the text is a `Ready to Propose` block, a retired format that is rejected and never converted: return a terminal `failed` payload whose summary says so and stop. Any other `"ok": false` verdict means no document: the text falls through intact to the generic flow below with no partial parsing. Exit 2 is a tool failure: report it and stop.
-
-A paste from a rendered view with lost heading markers or a missing title line is not a document and falls through to the generic flow.
+For either accepted form, read the sections from `document_body`, not a later read of the source path. Skip the intent-capture choice and all fixed, adaptive, reconciliation, and name-confirmation questions.
 
 Every consumed document section resolves by existence alone, identically with and without `fast_track_active`:
 
-1. When its section exists, skip that slot's question by existence — carry the section value when it carries content; when it reads `None.`, still skip with no content fallback and no ask.
-2. Otherwise mine the answer from the surrounding pasted prose, even when the paste is off-format.
-3. Otherwise restore that question's ordinary ask channel in Phase 3.
+1. `Problem` supplies fixed Question 1's answer, including `None.`.
+2. `Non-goals` and `Trade-offs accepted` together supply fixed Question 2's answer: carry both section values when they carry content, retain `None.` when a section reads it, and never ask Question 2.
+3. `Capabilities`, `Scope`, `Edge cases`, `Implementation notes`, and `Decisions` items become intent items (only the `Implementation notes` section's items — items under `Out-of-scope implementation notes` are non-normative context and never become intent items); `Alternatives considered` entries become rejected-alternative context.
+4. When the `## Change` section carries `Specs: none — <reason>`, the run is a **no-specs run**: the change has no spec-level behavior, and Phase 6 drafts no capability spec (6a and 6c say how). Without that line, no draft carries `skip_specs`.
 
-Map the resolved sections onto the in-memory intent records: `Problem` answers Question 1 and `Trade-offs accepted` (with `Non-goals`, both required to skip Question 2) answers Question 2; `Capabilities`, `Scope`, `Edge cases`, `Implementation notes`, and `Decisions` items when present become intent items (only the `Implementation notes` section's items — items under `Out-of-scope implementation notes` are non-normative context and never become intent items); `Alternatives considered` entries become rejected-alternative context. When the `## Change` section carries `Specs: none — <reason>`, the run is a **no-specs run**: the change has no spec-level behavior, and Phase 6 drafts no capability spec (6a and 6c say how). Without that line, no draft carries `skip_specs`. Carry the `Diff loaded. Proceeding to interview.` confirmation as usual, then proceed directly into Intent Reconciliation with those records — a usable record set takes the usable-intent path everywhere below, including the four-key `prior_intent` form.
+Carry the `Diff loaded. Proceeding to interview.` confirmation as usual, then proceed directly into Intent Reconciliation with those records — a usable record set takes the usable-intent path everywhere below, including the four-key `prior_intent` form. Acceptance alone does not activate `--fast-track`.
+
+### Direct Build prepared document
+
+When the message carried `--direct-build-prepare`, the verified `document_file` and `hash` kept from `worker.md` are the prepared document intake alongside the classifier's remaining-token result. Keep the existing prepared-document behavior: treat the verified file as supplied structured intent and SKIP the intent-capture choice entirely. Resolve each fixed question by existence BEFORE asking it: Question 1 skips when the `Problem` section exists, Question 2 skips when `Trade-offs accepted` plus `Non-goals` both exist, carrying the section value when it carries content and still skipping when it reads `None.` with no content fallback. Otherwise fall back to mined prose, then to the ask. Map the document's sections onto the in-memory intent records as in the accepted document rules above, including the `Specs: none — <reason>` no-specs rule. Carry the `Diff loaded. Proceeding to interview.` confirmation as usual, then proceed into Intent Reconciliation with those records.
 
 ### Optional intent-capture choice
 
-When no change document was detected, after the valid diff has been selected, loaded, summarized, and the existing `Diff loaded. Proceeding to interview.` confirmation has been carried, return the intent-capture ask as a `needs_input` result offering exactly two declared choices, in this order:
+When no accepted or prepared document supplied the intent, after the valid diff has been selected, loaded, summarized, and the existing `Diff loaded. Proceeding to interview.` confirmation has been carried, return the intent-capture ask as a `needs_input` result offering exactly two declared choices, in this order:
 
 1. `Provide intent (Recommended)`
 2. `Continue without intent`
@@ -75,7 +81,7 @@ When the result is no intent, discard any attached text and continue through the
 
 ## Intent Reconciliation
 
-When a non-empty candidate statement is captured, retain the raw statement only in the current conversation and worker state. Before the fixed interview, derive the following in-memory records without persisting the raw statement or a parsed-intent file. Records derived from a detected change document (Phase 2) enter this classification identically, with no raw statement retained:
+When a non-empty candidate statement is captured, retain the raw statement only in the current conversation and worker state. Before the fixed interview, derive the following in-memory records without persisting the raw statement or a parsed-intent file. Records derived from an accepted or prepared change document (Phase 2) enter this classification identically, with no raw statement retained:
 
 1. **Intent items** — each stated capability, constraint, and boundary, kept in the statement's order.
 2. **Rejected-alternative context** — each explicitly rejected alternative that constrains the result. Keep it separate from intent items; it is never an intent item, diff item, normative requirement, or targeted-question item. Report each retained rejected alternative to the user and keep it for the conflict scan.
@@ -94,26 +100,35 @@ A candidate has usable intent context when it contains at least one intent item 
 
 Items classified as `matched` may be represented as ordinary evidence-backed behavior. `stated-but-unevidenced` items remain non-normative until qualifying evidence is supplied. `evidenced-but-unstated` items are scope drift, not implementation errors, and remain eligible for specification from the diff.
 
+With an accepted document, skip interview questions. Include each `stated-but-unevidenced` item in the next conflict ask's `summary` or, without an ask, the terminal `summary`:
+
+`Intent gap (non-normative): {item}. The accepted change document declares this intention, but the selected diff does not evidence it; it is excluded from specs.`
+
+Keep every such item out of the proposal's normative requirements and capability specs. Continue to the Scope Drift Report.
+
 ## Phase 3: Interview
 
-Ask the following two questions **one at a time, sequentially**. After each question, **wait for the user's full response** before proceeding to the next. Do NOT ask both questions in the same message. Do NOT skip, rephrase, or merge them regardless of diff content or captured intent:
+Ask the following two questions **one at a time, sequentially**. After each question, **wait for the user's full response** before proceeding to the next. Do NOT ask both questions in the same message. Do NOT skip, rephrase, or merge them unless Phase 2 already resolved a question from an accepted or prepared document:
+
+- **Accepted document:** omit this entire phase; both fixed answers are derived from the document as Phase 2 directs, and no adaptive or other interview question is asked.
+- **Prepared document:** ask only the fixed question that its section resolution did not answer.
 
 **Delivery (fixed and adaptive interview questions alike).** Every question in this phase is open-ended free text, not a closed set: return each question string **exactly once** as a `needs_input` result with empty `options`, and never restate it elsewhere in the same report.
 
-When a change document was detected, resolve each fixed question by existence BEFORE asking it: Question 1 skips when the `Problem` section exists, Question 2 skips when `Trade-offs accepted` plus `Non-goals` both exist, carrying the section value when it carries content and still skipping when it reads `None.` with no content fallback. Otherwise fall back to mined prose, then to the ask. A question whose section exists or whose answer resolved from mined prose is never asked — carry that value as its fixed answer; a question with no derivable answer is asked exactly as written. This resolution is identical with and without `fast_track_active`. Detection only gates the document attempt; reconciliation, conflict auto-continue, and name auto-accept keep their token rules.
+For a Direct Build prepared document, resolve each fixed question by existence BEFORE asking it as Phase 2 directs. A question whose section exists or whose answer resolved from mined prose is never asked — carry that value as its fixed answer; a question with no derivable answer is asked exactly as written. This resolution is identical with and without `fast_track_active`. Detection only gates the document attempt; reconciliation, conflict auto-continue, and name auto-accept keep their token rules.
 
 **Question 1:** "What problem does this solve?"
 
 **Question 2:** "What are the known limitations or technical debt left behind?"
 
-After both fixed answers are collected:
+After both fixed answers are collected (or derived from an accepted or prepared document):
 
 - With no usable intent, evaluate the diff for genuine gaps using the existing rule. Ask targeted follow-ups ONLY for specific aspects that cannot be accurately specified from the diff; the default when in doubt is to ask none.
 - With usable intent, ask the generated reconciliation questions below instead of treating unsupported intent as an ordinary adaptive gap.
 
 ### Reconciliation Questions
 
-When `fast_track_active` is true, do NOT ask any generated reconciliation question: every `stated-but-unevidenced` item remains non-normative exactly as an unanswered item does today and enters neither proposal nor specs as normative language in this run; continue straight to the Scope Drift Report.
+When `fast_track_active` is true or an accepted document supplied the intent context, do NOT ask any generated reconciliation question: every `stated-but-unevidenced` item remains non-normative exactly as an unanswered item does today and enters neither proposal nor specs as normative language in this run; with an accepted document also report each such item as the non-normative gap above. Continue straight to the Scope Drift Report.
 
 Otherwise, ask generated questions one at a time, after both fixed questions and before any conflict scan or artifact write. The first five `stated-but-unevidenced` items in reconciliation order each receive one targeted question that quotes or identifies the item and names the code evidence that would substantiate it. If more than five remain, ask one grouped overflow question covering all remaining items; never create a seventh generated question.
 
@@ -145,7 +160,7 @@ When usable intent context exists, give the same subagent the same diff file plu
 
 ```
 Intent statement:
-{the original supplied statement}
+{the accepted or prepared change document body, or the original supplied statement for generic backfill}
 
 Capabilities:
 - {every usable intent capability}
@@ -177,17 +192,17 @@ After the report on the interactive path, return the decision ask as a `needs_in
 - On a forwarded **proceed** answer: continue to Phase 5.
 - If no conflicts are found: carry `No spec conflicts detected. Proceeding.` verbatim in your returned payload content and continue to Phase 5.
 
-Do NOT write any file until this phase completes.
+Do NOT draft any repository artifact until this phase completes.
 
 ## Phase 5: Change Name Confirmation
 
 Derive the change name using this priority order:
-1. If the request body carries an explicit kebab-case identifier, use it as the name; a document-supplied `Change name:` line present at the same time is ignored.
-2. Otherwise, when a change document supplied a `Change name:` line in its `## Change` section: with `fast_track_active` false, state the proposed name in ordinary chat per the concise-format rule in `@sai/policies/question-context.md` and propose it as a `needs_input` result: "Use `{proposed-name}` as the change name?" with options `yes` / `no`; with `fast_track_active` true, accept it directly with no ask. Detection only gates the document attempt; name auto-accept requires resolved diff-source plus `--fast-track`.
+1. If the request carries an explicit kebab-case argument, use it as the name; a document-supplied `Change name:` line present at the same time is ignored (the classifier returns that explicit name as `change_name`).
+2. Otherwise, when an accepted document supplied a `Change name:` line, use the classifier's `change_name` directly with no confirmation question, identically with and without `fast_track_active`; the explicit name already won above. For a Direct Build prepared document, keep its existing behavior: with `fast_track_active` false, state the proposed name in ordinary chat per the concise-format rule in `@sai/policies/question-context.md` and propose it as a `needs_input` result: "Use `{proposed-name}` as the change name?" with options `yes` / `no`; with `fast_track_active` true, accept it directly with no ask. Detection only gates the document attempt; name auto-accept for a prepared document requires resolved diff-source plus `--fast-track`.
 3. If no name exists yet but one can be clearly inferred from the diff file paths or interview answers, state the inference in ordinary chat per the same rule and propose it as a `needs_input` result: "Use `{proposed-name}` as the change name?" with options `yes` / `no`.
 4. If no name can be derived: return a terminal payload whose summary is exactly `Change name required. Run: /sai-backfill <name>` and stop.
 
-Do NOT compose any draft for a write until the name is confirmed (or fast-track-accepted per rule 2); after confirmation, every subsequent result carries `resolved_change_name`.
+Do NOT compose any draft for a write until the name is confirmed (or accepted from the document, including a fast-track-accepted prepared document); after confirmation, every subsequent result carries `resolved_change_name`.
 
 ## Phase 6: Draft Composition
 
@@ -218,11 +233,11 @@ A no-specs run adds `skip_specs: true`, so the CLI treats the change as having n
 
 Compose the draft of `openspec/changes/{name}/proposal.md`. It opens with the POST-HOC RECORD blockquote of its metadata form (the intent variant for the four-key form), carries the required headings in their order, and ends `## Impact` with the out-of-scope line; the exact texts are in the same `validate --help`.
 
-Derive all content from the selected diff, fixed interview answers, evidence-backed reconciliation results, qualifying preservation confirmations, and scope-drift reports. Describe what was implemented, not an unsupported ideal. Do not copy the raw statement or any parsed-intent serialization into the proposal. Unconfirmed claims, unanswered gaps, rejected alternatives, and omissions remain outside normative requirements; a confirmed deliberate preservation may be described only as an evidence-backed boundary.
+Derive all content from the selected diff, the accepted or prepared document's evidence-backed intent, fixed interview answers, evidence-backed reconciliation results, qualifying preservation confirmations, and scope-drift reports. Describe what was implemented, not an unsupported ideal. Do not copy the raw statement or any parsed-intent serialization into the proposal. Unconfirmed claims, unanswered gaps, rejected alternatives, and omissions remain outside normative requirements; a confirmed deliberate preservation may be described only as an evidence-backed boundary.
 
 Fill `Why` from the first fixed answer and the diff. Fill `What Changes` with the implemented file and behavior changes, including evidenced scope drift only as implemented behavior. List each diff-backed new or modified capability under the corresponding capability subsection; a no-specs run writes `None` under both. Under `## Impact`, list concrete new and modified files before the out-of-scope line. Do not leave instructional text, template markers, or unresolved placeholders in the written proposal.
 
-When a detected change document carries an `## Additional notes` section with content, copy that content byte-for-byte (no rewriting, summarizing, translating, or merging) into a `## Request Additional Notes` section placed after `## Impact` and before any `## Additional Notes` section. The section is non-normative: it feeds no intent record, fixed answer, or requirement. When the document has no such section, or no document was detected, omit the section.
+When an accepted or prepared change document carries an `## Additional notes` section with content, copy that content byte-for-byte (no rewriting, summarizing, translating, or merging) into a `## Request Additional Notes` section placed after `## Impact` and before any `## Additional Notes` section. The section is non-normative: it feeds no intent record, fixed answer, or requirement. When the document has no such section, or no document supplied the intake, omit the section.
 
 ### 6c. Draft capability specs
 

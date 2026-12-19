@@ -31,7 +31,7 @@ const TOOLS = [
   { name: 'change-document', file: 'sai/tools/change-document.js', kind: 'text', subcommands: ['check', 'check-set', 'hash', 'verify-file', 'compare', 'compare-set', 'plan-handoff', 'sections', 'compose', 'split', 'set-origin', 'attach-origin', 'plan-metadata'] },
   { name: 'issue-precheck', file: 'sai/tools/issue-precheck.js', kind: 'text', subcommands: ['check'] },
   { name: 'issue-import', file: 'sai/tools/issue-import.js', kind: 'json', keep: { status: 'error', reason: 'usage' }, subcommands: ['explore', 'plan', 'release'] },
-  { name: 'invocation', file: 'sai/tools/invocation.js', kind: 'text', subcommands: ['plan', 'build', 'direct-build', 'deep-review'] },
+  { name: 'invocation', file: 'sai/tools/invocation.js', kind: 'text', subcommands: ['plan', 'build', 'direct-build', 'deep-review', 'backfill'] },
   { name: 'change-telemetry', file: 'sai/tools/change-telemetry.js', kind: 'json', keep: {}, errorKeys: ['error'], subcommands: ['collect', 'explore-origin'] },
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
@@ -618,6 +618,10 @@ const PRODUCTION_CHECK = {
     else assert.equal(documents.prepareAttachOrigin(text, () => sampleDocument(documents)).ok, true);
   },
   'issue-precheck': ({ text }) => { require('../sai/tools/issue-precheck').checkIssue(text, { cwd: ROOT }); },
+  invocation: ({ text }) => {
+    const result = require('../sai/tools/invocation').classifyBackfillText(text);
+    assert.equal(result.ok, true, result.message);
+  },
   'subagent-reports': ({ subcommand, argv, text }) => {
     const transfer = require('../sai/tools/subagent-reports');
     const { opts } = transfer.parseArgs(argv);

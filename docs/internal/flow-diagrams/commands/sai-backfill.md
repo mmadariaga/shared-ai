@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 58.9k; with every on-demand file: 78.3k. |
+| Size | Always loaded: 59.2k; with every on-demand file: 78.6k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` router → `instructions.md` on this route) |
@@ -14,14 +14,18 @@
 
 Reconstructs `proposal.md`, capability specs, and `.openspec.yaml` for a change
 that was implemented without the workflow, from a diff (`--staged`,
-`--unstaged`, `--diff <sha>`). The worker owns the whole technical procedure and
-the interview; the coordinator owns the questions, the draft validation, and
-every write into `openspec/changes/{name}/`. Drafts never travel as message text:
-only transfer-file references do. It ends with the `## Ready to Archive` block.
+`--unstaged`, `--diff <sha>`) and optionally one crystallized change document
+(pasted or verified `--document-file`/`--document-hash`). The worker owns the
+whole technical procedure and the interview; an accepted dispatchable document
+supplies the intent and skips the intent, fixed, adaptive, reconciliation, and
+name-confirmation questions, reporting unevidenced intentions as non-normative
+gaps. The coordinator owns the questions, the draft validation, and every write
+into `openspec/changes/{name}/`. Drafts never travel as message text: only
+transfer-file references do. It ends with the `## Ready to Archive` block.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 6.8k; with every on-demand file: 6.8k.
+**Prompts:** Always loaded: 7.1k; with every on-demand file: 7.1k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +33,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name backfill, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["backfill/coordinator.md (6.2k) › § Start"]
+    subgraph ST["backfill/coordinator.md (6.5k) › § Start"]
         S1>"1. Transfer directory<br/>subagent-reports.js open (drafts, kept until § Close)"]
         S1 --> S2>"2. Open the guard window<br/>no-commit-guard snapshot → guard_base"]
         S2 --> S3["🔗 3. Create the worker<br/>sai-backfill-worker (backfill-worker binding: opens its report directory)<br/>creation message: --report-dir · --report-file · chat-language lines ·<br/>--transfer-dir, then arguments_value byte for byte · watch launched"]
@@ -51,16 +55,16 @@ dispatch.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 6.2k; with every on-demand file: 6.2k.
+**Prompts:** Always loaded: 6.5k; with every on-demand file: 6.5k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["backfill/coordinator.md (6.2k) › § The run"]
+    subgraph TR["backfill/coordinator.md (6.5k) › § The run"]
         RC>"receive --path &lt;expected file&gt; --command backfill<br/>resolved_change_name → {name}"]
         RC --> G1>"Guard: verify the window (no-commit-guard § Window pairing)"]
         G1 --> ST{"Report status"}
         ST -->|needs_input| NI{"¶ Needs input<br/>options?"}
-        NI -->|"with options"| PK(["Native picker, summary before it<br/>unmatched free text re-asked;<br/>intent-capture free text = the statement"])
+        NI -->|"with options"| PK(["Native picker, summary before it<br/>unmatched free text re-asked;<br/>generic intent-capture free text = the statement"])
         NI -->|"without options"| TX(["Plain text once, end the turn"])
         PK & TX --> FW["Forward the exact answer to the same worker<br/>(new guard window)"]
         FW --> RC
@@ -73,17 +77,20 @@ flowchart TD
 
 The guard is verified before presenting a `needs_input` report and before acting on
 a run-closing report, as `no-commit-guard.md` § Window pairing says; the card adds
-no boundary of its own.
+no boundary of its own. An accepted document bypasses intent capture and the
+interview; the coordinator presents only diff-source selection and spec-conflict
+confirmation, and generic backfill keeps the intent choice and its free-text
+channel.
 
 > **Links:** [section 3](#3-validation-and-execution)
 
 ## 3. Validation and execution
 
-**Prompts:** Always loaded: 6.2k; with every on-demand file: 6.2k.
+**Prompts:** Always loaded: 6.5k; with every on-demand file: 6.5k.
 
 ```mermaid
 flowchart TD
-    subgraph VE["backfill/coordinator.md (6.2k) › § The run › § Validation and execution"]
+    subgraph VE["backfill/coordinator.md (6.5k) › § The run › § Validation and execution"]
         V1>"1. validate-backfill-drafts.js validate<br/>references · allow-list · canonical form ·<br/>delta headers and MODIFIED scenarios · OpenSpec CLI → fingerprint"]
         V1 -->|"draft failure"| V3["Return the result to the same worker<br/>(draft obstacle attempt)"]
         V3 --> V1
@@ -93,7 +100,7 @@ flowchart TD
         V2 -->|"failed before the first write"| V1
     end
     V2 --> CL
-    subgraph CLS["backfill/coordinator.md (6.2k) › § Close"]
+    subgraph CLS["backfill/coordinator.md (6.5k) › § Close"]
         CL["Dispose · one batch: close transfer + report dirs · remove validation projects"]
         CL --> OUT["🔗 Summary · Backfill complete in openspec/changes/{name}/.<br/>§ Ready to Archive → /sai-archive {name}"]
     end
@@ -122,15 +129,15 @@ references, and the symptom.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 58.9k; with every on-demand file: 78.3k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.2k; with every on-demand file: 78.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 78.3k chars
+graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 78.6k chars
 commands/sai-backfill.md  (0.6k)
   [skill] fetch
-  sai/commands/backfill/coordinator.md  (6.2k)
+  sai/commands/backfill/coordinator.md  (6.5k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -154,7 +161,7 @@ flowchart LR
     N0["commands/sai-backfill.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/backfill/coordinator.md (6.2k)<br/>backfill card"]
+        N2["commands/backfill/coordinator.md (6.5k)<br/>backfill card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]

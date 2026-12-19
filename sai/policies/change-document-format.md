@@ -80,6 +80,17 @@ display the file it rewrote. The validator checks completeness, never
 contradictions inside the prose; the agreement and update boundary of `issue-format.md`
 handles those.
 
+**Acceptance.** A consumer accepts a change document only when `change-document.js`
+reports `dispatchable: true` for it, before any dependent work or question: a stored
+file is first verified with `verify-file`, a pasted document is written verbatim to
+one file and checked, a structural violation shows every violation with its line
+number, problem, and detail, and a flagged line without a `context` verdict refuses
+the document. When the consumer resolves flagged lines, it follows
+`@sai/policies/block-hygiene-judgment.md` and checks again with the verdicts file;
+a `violation` verdict shows its clause, line number, and evidence and is refused, and
+a pending line that remains unresolved is refused the same way. `/sai-plan` and
+`/sai-backfill` both follow this acceptance criterion and never restate its rules.
+
 **Hygiene.** When a check flags a line, Fetch? `@sai/policies/block-hygiene-judgment.md` and follow it.
 
 **Transport.** The document and its verdicts travel as files, never through a shell
