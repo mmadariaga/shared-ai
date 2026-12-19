@@ -297,7 +297,6 @@ const ROLES = {
   'commands/worktree/body.md': 'worktree card',
   'commands/worktree/instructions.md': 'worktree selector loop',
   'commands/status/body.md': 'status card',
-  'policies/status-picker.md': 'change name or See all',
   'commands/retire-docs/body.md': 'retire-docs card',
   'commands/retrospective/body.md': 'retrospective card',
 };

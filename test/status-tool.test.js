@@ -454,3 +454,69 @@ test('E9: bulk mode handles partial failure with degraded row', async () => {
     cleanup(parent);
   }
 });
+
+test('status --help names every payload field and only the exit codes the tool returns', async () => {
+  const { USAGE, renderPanel, renderBulk } = require('../sai/tools/status.js');
+  const usageKit = require('../sai/tools/usage.js');
+  const general = usageKit.render(USAGE);
+  const panelHelp = usageKit.render(USAGE, 'panel');
+  const bulkHelp = usageKit.render(USAGE, 'bulk');
+  for (const help of [general, panelHelp, bulkHelp]) {
+    assert.match(help, /Exit codes: 0 = /);
+    assert.doesNotMatch(help, /\b1 = /, 'the tool never exits 1');
+  }
+
+  const { cwd, parent } = makeTestOpenspec();
+  try {
+    fs.mkdirSync(path.join(cwd, 'openspec', 'changes', 'archive', '2024-03-15-old-change'), { recursive: true });
+    fs.mkdirSync(path.join(cwd, 'openspec', 'changes', 'live-change'), { recursive: true });
+    const bin = path.join(parent, 'bin');
+    fs.mkdirSync(bin);
+    const statusJson = JSON.stringify({ artifacts: [{ id: 'proposal', status: 'done' }] });
+    const script = path.join(bin, 'openspec-stub.js');
+    fs.writeFileSync(script, `process.stdout.write(${JSON.stringify(statusJson)});\n`);
+    fs.writeFileSync(path.join(bin, 'openspec'), `#!/bin/sh\nexec "${process.execPath}" "${script}"\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, 'openspec.cmd'), `@echo off\r\n"${process.execPath}" "${script}"\r\n`);
+    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+    const live = spawnSync(process.execPath, [TOOL, 'panel', 'live-change', '--json', '--cwd', cwd], { cwd, encoding: 'utf8', env });
+    assert.equal(live.status, 0, live.stderr);
+    const active = JSON.parse(live.stdout);
+    assert.equal(active.archived, false);
+    const archived = renderPanel(cwd, 'old-change');
+    assert.equal(archived.archived, true);
+    for (const key of new Set([...Object.keys(active), ...Object.keys(archived)])) {
+      assert.ok(panelHelp.includes(key), `panel help names the payload field ${key}`);
+    }
+
+    const empty = await renderBulk(cwd, async () => ({}), async () => []);
+    assert.ok(bulkHelp.includes(empty.table), 'bulk help names the empty table text');
+    const full = await renderBulk(cwd, async (dir, name) => (name === 'bad' ? { error: 'boom' } : { data: { artifacts: [] } }),
+      async () => ['live-change', 'bad']);
+    const keys = new Set([...Object.keys(empty), ...Object.keys(full)]);
+    for (const row of full.rows) for (const key of Object.keys(row)) keys.add(key);
+    for (const key of keys) assert.ok(bulkHelp.includes(key), `bulk help names the payload field ${key}`);
+  } finally {
+    cleanup(parent);
+  }
+});
+
+test('the retired status-picker policy is recognized for removal on both harnesses', () => {
+  const { execFileSync } = require('child_process');
+  const crypto = require('node:crypto');
+  const manifest = require('../sai/install-manifest.json');
+  const retirement = manifest.retirements.find(r => r.id === 'retired-status-picker-policy');
+  assert.deepEqual(retirement.destination, { class: 'sai', path: 'policies/status-picker.md' });
+  assert.deepEqual(retirement.harnesses, ['claude', 'opencode']);
+  // The managed hashes are those of every committed version of the retired file, under both of its paths.
+  const hashes = new Set();
+  for (const file of ['sai/policies/status-picker.md', 'sai/instructions/status-picker.md']) {
+    const commits = execFileSync('git', ['log', '--format=%H', '--', file], { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+    for (const commit of commits) {
+      try {
+        hashes.add(crypto.createHash('sha256').update(execFileSync('git', ['show', `${commit}:${file}`], { cwd: REPO_ROOT, stdio: ['ignore', 'pipe', 'ignore'] })).digest('hex'));
+      } catch { /* the commit that deleted or renamed it */ }
+    }
+  }
+  if (hashes.size) assert.deepEqual([...hashes].sort(), [...retirement.managedHashes].sort());
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, 'sai', 'policies', 'status-picker.md')), false);
+});

@@ -15,7 +15,7 @@
  * The tool resolves; the harness asks. It returns the resolved name or the
  * ordered option set and never prints a question, never assumes an answer, and
  * never carries a STOP literal — the user-facing wording is owned by
- * `change-picker.md` and `status-picker.md`.
+ * `change-picker.md` and the status card.
  *
  * Sub-commands:
  *   resolve [supplied-name]    Resolve the change name, or report the option
@@ -190,6 +190,14 @@ const USAGE = {
         'Resolves the OpenSpec change name. A non-empty supplied name wins outright (outcome supplied); otherwise the active',
         'change list decides: one change reports outcome confirm, two or more report outcome select.',
         '--bulk-option prepends the bulk-view option ("See all") to the two-or-more option set (sai-status only).',
+        'Result (--json): ok, action, outcome, resolved_name, candidate, changes, bulk_option, options, option_count.',
+        '  outcome supplied: resolved_name is the trimmed supplied name; options is empty and option_count is 0.',
+        '  outcome confirm: candidate is the one active change; options are yes and no.',
+        '  outcome select: one option per change in `openspec list` order; under --bulk-option the option',
+        `  { label: "See all", value: "${BULK_VALUE}" } comes first. changes lists the active change names.`,
+        '  options[] holds { label, value }; option_count is its length.',
+        'Refusal on exit 1: ok: false, refused: true, reason: no-active-changes, message, outcome: none, changes,',
+        'bulk_option.',
         'Exit codes: 0 = resolved or option set reported; 1 = refused, no active change to pick; 2 = usage or CLI error.',
       ],
       examples: [

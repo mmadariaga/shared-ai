@@ -45,7 +45,7 @@ When the positional supplied name is present and non-empty after trimming, the t
 
 ### Requirement: The tool resolves and the caller asks
 
-The tool SHALL report the resolved name or the ordered option set and MUST NOT print a question, assume an answer, or carry any user-facing literal. The zero-changes STOP literal, the one-change confirmation question, the two-or-more selection question, their numbered plain-text fallbacks, and the `> BULK-MODE ACTIVE` signal line SHALL remain owned by `sai/policies/change-picker.md` and `sai/policies/status-picker.md` and SHALL NOT appear anywhere in the tool's output on any branch. A consumer SHALL present the reported options in the reported order, using each option's `label`, and SHALL NOT add, drop, or reorder one.
+The tool SHALL report the resolved name or the ordered option set and MUST NOT print a question, assume an answer, or carry any user-facing literal. The zero-changes STOP literal, the one-change confirmation question, the two-or-more selection question, their numbered plain-text fallbacks, and the `> BULK-MODE ACTIVE` signal line SHALL remain owned by `sai/policies/change-picker.md` and `sai/commands/status/body.md` and SHALL NOT appear anywhere in the tool's output on any branch. A consumer SHALL present the reported options in the reported order, using each option's `label`, and SHALL NOT add, drop, or reorder one.
 
 #### Scenario: no user-facing literal crosses the tool boundary
 - **WHEN** the tool is run on the zero-change, one-change, and two-or-more branches, each with and without `--bulk-option`, and every payload is serialized
@@ -53,13 +53,13 @@ The tool SHALL report the resolved name or the ordered option set and MUST NOT p
 
 ### Requirement: Both picker policies delegate to the one tool
 
-`sai/policies/change-picker.md` and `sai/policies/status-picker.md` SHALL delegate the supplied-name short-circuit and the 0/1/N branches to `sai/tools/change-picker.js` and MUST NOT re-derive them in prose or read the change list themselves. Each SHALL resolve the tool through a per-harness ordered list of verbatim path candidates — project-local root before user-global, with an `opencode debug paths` probe as the only fallback for a non-default opencode config root — and MUST NOT compose a tool path by joining a root string to a suffix. When no candidate exists, the consumer SHALL name the candidates it tried and stop, and MUST NOT fall back to resolving the name in prose.
+`sai/policies/change-picker.md` and `sai/commands/status/body.md` SHALL delegate the supplied-name short-circuit and the 0/1/N branches to `sai/tools/change-picker.js` and MUST NOT re-derive them in prose or read the change list themselves. Each SHALL resolve the tool through a per-harness ordered list of verbatim path candidates — project-local root before user-global, with an `opencode debug paths` probe as the only fallback for a non-default opencode config root — and MUST NOT compose a tool path by joining a root string to a suffix. When no candidate exists, the consumer SHALL name the candidates it tried and stop, and MUST NOT fall back to resolving the name in prose.
 
-The invocation SHALL be a byte-identical literal so a single whitelist entry per root covers it: `node <tool-path> resolve "<arguments_value>" --json --cwd <project-root>` for `change-picker.md`, and the same literal with `--bulk-option` for `status-picker.md`. Each policy SHALL map `outcome` to its own prompt, SHALL treat exit 1 with `reason: no-active-changes` as its STOP branch, and SHALL treat exit 2 as an incomplete resolution — reporting it as-is, printing no literal, and not continuing as if a name had been resolved.
+The invocation SHALL be a byte-identical literal so a single whitelist entry per root covers it: `node <tool-path> resolve "<arguments_value>" --json --cwd <project-root>` for `change-picker.md`, and the same literal with `--bulk-option` for the status card. Each caller SHALL map `outcome` to its own prompt, SHALL treat exit 1 with `reason: no-active-changes` as its STOP branch, and SHALL treat exit 2 as an incomplete resolution — reporting it as-is, printing no literal, and not continuing as if a name had been resolved.
 
 #### Scenario: the policies name the tool rather than the mechanics
-- **WHEN** `sai/policies/change-picker.md` and `sai/policies/status-picker.md` are read
-- **THEN** each directs the reader to run the tool and present the prompt matching the reported `outcome`, instructs them not to list the changes themselves, not to second-guess an outcome, and not to let the tool phrase a question, and neither carries the previous instruction to run `openspec list --json` and parse the `changes` array
+- **WHEN** `sai/policies/change-picker.md` and `sai/commands/status/body.md` are read
+- **THEN** each directs the reader to run the tool and present the prompt matching the reported `outcome` with only the options the tool reports; `change-picker.md` also instructs them not to list the changes themselves, not to second-guess an outcome, and not to let the tool phrase a question; and neither carries the previous instruction to run `openspec list --json` and parse the `changes` array
 
 #### Scenario: an unresolvable tool never becomes a resolved name
 - **WHEN** the tool exits 2, or no path candidate exists under the active harness
