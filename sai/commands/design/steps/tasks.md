@@ -102,6 +102,6 @@ The section is mandatory and must contain real content derived from research, no
 
 ## Cited-path existence gate (blocking)
 
-After the manifest fold and before reporting `tasks`, produce Design proof per Plan validation. For cited paths, `A` paths may stay absent; correct invalid `M`/`D`/`R` paths, using basename candidates as suggestions only.
+After the manifest fold and before reporting `tasks`, produce Design proof per `worker-common.md` § Messages. For cited paths, `A` paths may stay absent; correct invalid `M`/`D`/`R` paths, using basename candidates as suggestions only.
 
 When no candidate exists, name the tried candidates and proceed without this check. This is an explicit optional-gate exception to the tool-resolution policy's default stop rule; it does not authorize a prose replacement for the checker.

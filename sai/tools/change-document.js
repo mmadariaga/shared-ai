@@ -46,6 +46,7 @@
  *   node sai/tools/change-document.js split --document-file <path> [--document-hash <sha256>]
  *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]
  *   node sai/tools/change-document.js attach-origin [--harness <claude|opencode>] --input-file <path>
+ *   node sai/tools/change-document.js plan-metadata --change <name> [--document-file <path>] [--proposal <path>] [--cwd <project-root>]
  *
  * Publication: the title line of a document is the issue title and the rest is the
  * issue description (`split`, `splitDocument`); `readSet` reads a published set and
@@ -1700,6 +1701,177 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   return `${output.replace(/\s+$/, '')}\n\n${changeLines.join('\n')}\n`;
 }
 
+/**
+ * The YAML text with the top-level `key` set to `value`: its line (and any indented continuation of a block
+ * value) replaced in place, or one line appended at the end. Every other line stays as written.
+ */
+function setYamlKey(text, key, value) {
+  const lines = text.split('\n');
+  const index = lines.findIndex((line) => line.startsWith(`${key}:`));
+  if (index === -1) return `${text === '' || text.endsWith('\n') ? text : `${text}\n`}${key}: ${value}\n`;
+  let end = index + 1;
+  while (end < lines.length && /^[ \t-]/.test(lines[end])) end += 1;
+  lines.splice(index, end - index, `${key}: ${value}`);
+  return lines.join('\n');
+}
+
+/** Read a text file as LF text, with a writer that restores its CRLF line endings when it had them. */
+function readKeepingEndings(file) {
+  const raw = fs.readFileSync(file, 'utf8');
+  const crlf = raw.includes('\r\n');
+  return { text: normalize(raw), write: (text) => fs.writeFileSync(file, crlf ? text.replace(/\n/g, '\r\n') : text, 'utf8') };
+}
+
+/** Whether a directory holds any file, at any depth; a missing directory holds none. */
+function holdsFile(dir) {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+  return entries.some((entry) => (entry.isDirectory() ? holdsFile(path.join(dir, entry.name)) : true));
+}
+
+const REQUEST_NOTES_HEADING = '## Request Additional Notes';
+
+/**
+ * The `##` sections of Markdown lines, `[{ key, line }]` (`line` the 0-based heading index): a heading inside a
+ * fenced block or an HTML comment is content.
+ */
+function levelTwoSections(lines) {
+  const sections = [];
+  let fence = null;
+  let comment = false;
+  lines.forEach((line, index) => {
+    if (fence) {
+      if (new RegExp(`^ {0,3}${fence.char === '`' ? '`' : '~'}{${fence.length},}[ \t]*$`).test(line)) fence = null;
+      return;
+    }
+    if (comment) {
+      if (line.includes('-->')) comment = line.lastIndexOf('<!--') > line.lastIndexOf('-->');
+      return;
+    }
+    const open = FENCE_OPEN.exec(line);
+    if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
+      fence = { char: open[1][0], length: open[1].length };
+      return;
+    }
+    const heading = HEADING.exec(line);
+    if (heading && heading[1].length === 2) sections.push({ key: cleanHeading(heading[2]).toLowerCase(), line: index });
+    else if (line.lastIndexOf('<!--') > line.lastIndexOf('-->')) comment = true;
+  });
+  return sections;
+}
+
+/** The body lines of the document's `## Additional notes`, outer blank lines dropped; [] when it has none. */
+function requestNotesOf(text) {
+  const all = normalize(text).split('\n');
+  const sections = levelTwoSections(all);
+  const index = sections.findIndex((section) => section.key === 'additional notes');
+  const lines = index === -1 ? [] : all.slice(sections[index].line + 1, index + 1 < sections.length ? sections[index + 1].line : all.length);
+  while (lines.length && lines[0].trim() === '') lines.shift();
+  while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+  return lines;
+}
+
+/**
+ * The proposal text with its `## Request Additional Notes` section holding `notes` byte for byte: the existing
+ * section replaced, or a new one written before `## Additional Notes` (the template order), or at the end.
+ * Empty `notes` removes the section.
+ */
+function withRequestNotes(text, notes) {
+  const lines = normalize(text).split('\n');
+  const sections = levelTwoSections(lines);
+  const own = sections.find((section) => section.key === 'request additional notes');
+  const block = notes.length ? [REQUEST_NOTES_HEADING, '', ...notes, ''] : [];
+  let before;
+  let after;
+  if (own) {
+    const next = sections.find((section) => section.line > own.line);
+    before = lines.slice(0, own.line);
+    after = next ? lines.slice(next.line) : [];
+  } else {
+    if (!notes.length) return text;
+    const anchor = sections.find((section) => section.key === 'additional notes');
+    before = anchor ? lines.slice(0, anchor.line) : lines.slice();
+    after = anchor ? lines.slice(anchor.line) : [];
+  }
+  while (before.length && before[before.length - 1].trim() === '') before.pop();
+  const head = before.length ? [...before, ''] : [];
+  if (after.length) return [...head, ...block, ...after].join('\n');
+  const tail = [...head, ...block];
+  while (tail.length && tail[tail.length - 1].trim() === '') tail.pop();
+  return `${tail.join('\n')}\n`;
+}
+
+/**
+ * The spec worker's metadata of one planned change (`plan-metadata`): merge the document's `Backlog origin`,
+ * `Explore origin`, and `Specs: none` into the change's existing `.openspec.yaml`, and with `proposalFile` write
+ * the document's `## Additional notes` into the proposal as `## Request Additional Notes`. No document changes
+ * nothing. Returns `{ ok, changed, changed_files, warnings }`.
+ */
+function planMetadata({ cwd, change, documentFile = null, proposalFile = null }) {
+  const usage = (message) => Object.assign(new Error(message), { usage: true });
+  if (!change || !KEBAB_CASE.test(change)) throw usage('--change must be a kebab-case change name');
+  const root = path.resolve(cwd || process.cwd());
+  const changeDir = path.join(root, 'openspec', 'changes', change);
+  const yamlPath = path.join(changeDir, '.openspec.yaml');
+  if (!fs.existsSync(yamlPath)) throw new Error(`${path.relative(root, yamlPath)} does not exist; run openspec new change first`);
+  const relative = (file) => path.relative(root, file).split(path.sep).join('/');
+  const warnings = [];
+  const changedFiles = [];
+  if (!documentFile) return { ok: true, changed: false, changed_files: [], warnings };
+
+  const text = readDocument(documentFile);
+  const section = parseIssueSections(text).first('change');
+  const values = section ? changeLineValues(visibleLines(section).filter((entry) => !entry.fenced).map((entry) => entry.text)) : {};
+  const yamlFile = readKeepingEndings(yamlPath);
+  const before = yamlFile.text;
+  let yaml = before;
+
+  const backlog = values['Backlog origin'];
+  if (backlog) {
+    if (!canonicalBacklogOrigin(backlog)) {
+      warnings.push(`The document's Backlog origin ${backlog} is not a canonical issue URL and was left out of .openspec.yaml.`);
+    } else {
+      const existing = (/^backlog_origin:[ \t]*["']?([^\s"'#]*)/m.exec(yaml) || [])[1] || null;
+      if (existing && existing !== backlog && canonicalBacklogOrigin(existing)) {
+        warnings.push(`.openspec.yaml keeps its backlog_origin ${existing}; the document names ${backlog}.`);
+      } else if (existing !== backlog) {
+        yaml = setYamlKey(yaml, 'backlog_origin', backlog);
+      }
+    }
+  }
+
+  const explore = values['Explore origin'];
+  if (explore) {
+    const ids = parseExploreOrigin(explore);
+    if (!ids) warnings.push(`The document's Explore origin is not ${EXPLORE_ORIGIN_FORM} and was left out of .openspec.yaml.`);
+    else if (!new RegExp(`^explore_origin:[ \\t]*\\[${ids.join(', ')}\\][ \\t]*$`, 'm').test(yaml)) yaml = setYamlKey(yaml, 'explore_origin', `[${ids.join(', ')}]`);
+  }
+
+  if (values.Specs !== undefined) {
+    const declaration = SPECS_NONE.exec(values.Specs);
+    if (declaration && declaration[1].trim() !== '' && !holdsFile(path.join(changeDir, 'specs')) && !/^skip_specs:[ \t]*true[ \t]*$/m.test(yaml)) {
+      yaml = setYamlKey(yaml, 'skip_specs', 'true');
+    }
+  }
+
+  if (yaml !== before) {
+    yamlFile.write(yaml);
+    changedFiles.push(relative(yamlPath));
+  }
+
+  if (proposalFile) {
+    const proposalPath = path.resolve(proposalFile);
+    const proposal = readKeepingEndings(proposalPath);
+    const current = proposal.text;
+    const next = withRequestNotes(current, requestNotesOf(text));
+    if (next !== current) {
+      proposal.write(next);
+      changedFiles.push(relative(proposalPath));
+    }
+  }
+  return { ok: true, changed: changedFiles.length > 0, changed_files: changedFiles, warnings };
+}
+
 const HARNESSES = ['claude', 'opencode'];
 const CD = 'node sai/tools/change-document.js';
 
@@ -1957,6 +2129,40 @@ const PLAN_HANDOFF_NOTES = [
   'Exit 0 with ok: true; 1 on an invalid correspondence file; 2 on a usage or I/O error.',
 ];
 
+const PLAN_METADATA_EXAMPLE_YAML = ['schema: sai-workflow', 'created: 2026-01-31', ''].join('\n');
+const PLAN_METADATA_EXAMPLE_CHANGE = [
+  '## Change',
+  '- Change name: greeting-banner',
+  '- Depends on: None',
+  '- Backlog origin: https://github.com/owner/repo/issues/12',
+  '- Explore origin: opencode ses_0123456789abcdef, claude 88a1341a-aab7-4efe-82d8-58de66098f65',
+  '- Specs: none — documentation only',
+].join('\n');
+
+const PLAN_METADATA_NOTES = [
+  'The spec worker\'s metadata of one planned change. Run it after openspec new change and before writing proposal.md; run it again with',
+  '  --proposal after writing proposal.md. Without --document-file nothing changes: an existing origin, explore_origin, and',
+  '  "## Request Additional Notes" section stay as they are.',
+  'With --document-file, the document\'s "## Change" lines are merged into openspec/changes/<name>/.openspec.yaml (which must exist), every',
+  '  other key and line kept as written:',
+  '  - Backlog origin: written as backlog_origin. A different valid backlog_origin already in the file is kept, with a warning; a',
+  '    non-canonical URL is left out, with a warning. A parent URL never replaces the selected issue.',
+  '  - Explore origin: written as the flat flow list explore_origin: [<sessionID>, <sessionID>], bare ids in document order; an invalid',
+  '    value is left out, with a warning.',
+  '  - Specs: none — <reason>: sets skip_specs: true only while the change\'s specs/ holds no file (files on disk win). No declaration, no marker.',
+  '--proposal <path> (relative to the current directory; openspec instructions returns it absolute): the document\'s "## Additional notes" body (outer blank lines dropped) becomes the proposal\'s "## Request Additional Notes"',
+  '  section byte for byte, replacing an existing one or written before "## Additional Notes" (else at the end). A document without',
+  '  "## Additional notes" removes the section. A heading inside a fence or an HTML comment is content. A file with CRLF line endings keeps them.',
+  'Prints {ok: true, changed, changed_files, warnings}: changed is true when a file was written; changed_files are the written paths,',
+  '  relative to --cwd. Exit 0 with ok: true; 1 with {ok: false, error} when .openspec.yaml is missing; 2 on a usage error or a missing file.',
+  '  Example: with .openspec.yaml reading',
+  ...indent(PLAN_METADATA_EXAMPLE_YAML),
+  '  and the dispatchable example of check --help with its "## Change" section reading',
+  ...indent(PLAN_METADATA_EXAMPLE_CHANGE),
+  '  with an empty specs/, the file afterwards reads',
+  ...indent(`${PLAN_METADATA_EXAMPLE_YAML}backlog_origin: https://github.com/owner/repo/issues/12\nexplore_origin: [ses_0123456789abcdef, 88a1341a-aab7-4efe-82d8-58de66098f65]\nskip_specs: true\n`),
+];
+
 const USAGE = {
   subcommands: {
     check: {
@@ -2071,6 +2277,16 @@ const USAGE = {
       flags: { '--input-file': true, '--harness': HARNESSES, '--json': false },
       required: ['--input-file'],
     },
+    'plan-metadata': {
+      usage: [`${CD} plan-metadata --change <name> [--document-file <path>] [--proposal <path>] [--cwd <project-root>]`],
+      notes: PLAN_METADATA_NOTES,
+      examples: [
+        `${CD} plan-metadata --change greeting-banner --document-file /path/to/document.md --cwd /path/to/project`,
+        `${CD} plan-metadata --change greeting-banner --document-file /path/to/document.md --proposal /path/to/project/openspec/changes/greeting-banner/proposal.md --cwd /path/to/project`,
+      ],
+      flags: { '--change': { once: true }, '--document-file': { once: true }, '--proposal': { once: true }, '--cwd': { once: true }, '--json': false },
+      required: ['--change'],
+    },
   },
 };
 
@@ -2079,7 +2295,8 @@ function usage() {
 }
 
 const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
-  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd', '--change-verdicts-file', '--published-file', '--correspondence-file'];
+  '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd', '--change-verdicts-file', '--published-file', '--correspondence-file',
+  '--change', '--proposal'];
 
 function parseArgs(argv) {
   // `pairedVerdicts[i]` is the verdicts file that follows the i-th --document-file (check-set); `orphanVerdicts` marks one with no document before it.
@@ -2278,19 +2495,23 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
       emit({ ok: true, order: result.order, documents, transfer_dir: dir });
       return 0;
     }
+    if (opts.command === 'plan-metadata') {
+      emit(planMetadata({ cwd: opts.cwd, change: opts.change, documentFile: opts.documents[0] || null, proposalFile: opts.proposal || null }));
+      return 0;
+    }
   } catch (error) {
     if (error.usage || error instanceof inputReader.InputFileError || error.code === 'ENOENT') {
       process.stderr.write(`${error.message}\n`);
       return 2;
     }
-    if (['verify-file', 'compare', 'compare-set', 'plan-handoff', 'attach-origin', 'set-origin'].includes(opts.command)) {
+    if (['verify-file', 'compare', 'compare-set', 'plan-handoff', 'attach-origin', 'set-origin', 'plan-metadata'].includes(opts.command)) {
       emit({ ok: false, error: error.message });
       return 1;
     }
     process.stderr.write(`${error.message}\n`);
     return 2;
   }
-  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin" or "attach-origin" required.\n${usage()}\n`);
+  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin", "attach-origin" or "plan-metadata" required.\n${usage()}\n`);
   return 2;
 }
 
@@ -2376,6 +2597,10 @@ module.exports = {
   composeChangeDocument,
   mergeExploreOrigin,
   prepareAttachOrigin,
+  planMetadata,
+  withRequestNotes,
+  PLAN_METADATA_EXAMPLE_YAML,
+  PLAN_METADATA_EXAMPLE_CHANGE,
   DISPATCHABLE_EXAMPLE,
   FLAGGED_EXAMPLE_LINE,
   VERDICTS_EXAMPLE,

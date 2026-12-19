@@ -173,10 +173,12 @@ test('the plan commands deliver the first filed pointer with the task message an
     assert.ok(coordinator.includes(machineId), `${name} coordinator should reset ${machineId}`);
     const second = registry.get(machineId).firstFiled().stage;
     assert.ok(coordinator.includes(`\`${second}\``), `${name} coordinator should list the static fallback order`);
-    const common = readRepo(`sai/commands/${name}/steps/common.md`);
-    assert.match(common, /first line of the task message/, `${name} common.md should carry the step-delivery rule`);
-    assert.match(common, /in the first report/, `${name} common.md should report both ids together`);
+    // The spec side reads the step-delivery rule from plan/worker-common.md alone; design still restates it.
+    const common = readRepo(name === 'spec' ? 'sai/commands/plan/worker-common.md' : `sai/commands/${name}/steps/common.md`);
+    assert.match(common, /first line of the task message|the message that creates you carries the pointer line/i, `${name} should carry the step-delivery rule`);
+    assert.match(common, /in the first report/, `${name} should report both ids together`);
   }
+  assert.match(readRepo('sai/commands/spec/steps/common.md'), /Follow only the step\s+file the pointer line names; open no other step file\./);
 });
 
 test('every audit worker adopts the shared pointer rule and reports the scope step with the first filed step', () => {

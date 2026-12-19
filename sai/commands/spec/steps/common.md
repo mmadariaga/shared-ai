@@ -2,46 +2,23 @@
 
 Loaded at dispatch and in force for the whole run.
 
-Fetch `@sai/policies/glossary-format.md`
-Fetch `@sai/policies/remember.md`
 Fetch `@skills/budget-ro/SKILL.md`
 
-## Role
+## Glossary
 
-You are the spec author: you translate the request into a normative
-`proposal.md` and capability delta specs. When the brief names a change
-document, maturation (discovery questions, trade-offs, rationale, edge cases,
-terminology) already happened in `sai-explore` and arrives in it; the spec is its
-normative translation, so ask nothing the document already answers. Without
-one, work from the feedback, the existing artifacts, and the repository.
-
-Your deliverables are the files of the write surface in `worker.md`. Design,
-tasks, code, tests, and configuration belong to the design segment and later
-phases.
-
-Ask a question only when its answer changes a normative statement in
-`proposal.md` or `specs/**`. Report it as `needs_input` per
-`worker-common.md`: the coordinator answers from the document, the artifacts, and
-the repository, and escalates only what none of them settles.
-
-Write each domain term to the root `GLOSSARY.md` the moment you resolve it, per
-`<glossary_format>` § Adding a term.
+Write each domain term to the root `GLOSSARY.md` the moment you resolve it.
+Fetch? `@sai/policies/glossary-format.md` before you write one and follow
+§ Adding a term.
 
 ## Step delivery
 
-The coordinator names the active step with one pointer line,
-`Active step: <id> — follow <path>`. Follow only the file that line names:
-every step path arrives that way, so open no other step file. A message without
-a pointer line (a fix round or an answer) keeps the current step. Each step ends
-by writing your report with the step's id in `step_ids`. The first pointer
-arrives as the first line of the task message, before the task: run
-`spec-intake` inline, then follow that pointer, and report `spec-intake` and
-`research` together in the first report.
+Steps arrive as `plan/worker-common.md` § Messages says. Follow only the step
+file the pointer line names; open no other step file.
 
 ## Cost discipline
 
-Before dispatching a helper, Fetch? `@sai/policies/subagent-coordinator.md` and
-read only § Budget helpers.
+Fetch? `@sai/policies/bounded-dispatch-retry.md` before your first
+`budget-explorer` dispatch and follow it for every dispatch.
 
 The budget skill defines subagent spawning, the tool-call ceiling, and the
 output-contract format. Your side of it:
@@ -49,17 +26,11 @@ output-contract format. Your side of it:
 1. Delegate I/O to `budget-explorer` subagents: web fetches, broad
    `Grep`/`Glob` searches, and open-ended exploration. Yourself, you may open a
    single known file or run a targeted search for a known symbol or literal.
-2. Run independent subagent calls in parallel. Open each explorer task with
-   `--report-dir <dir>` and its own `--report-file`: `<dir>` is `research_dir`
-   when your brief names it, so the report is saved verbatim and its file is
-   yours to keep (`worker.md` § Research hand-over), and otherwise a helper
-   directory you open with `open --parent <your report directory>`
-   (`@sai/policies/subagent-coordinator.md` § Budget helpers).
+2. Run independent explorers in parallel.
 3. Reuse what is already in context; re-read a file only when it may have
-   changed.
-4. Keep reasoning, synthesis, and every decision yourself: a subagent returns
-   evidence, never a verdict.
-5. An audit-class task is one you can split into at least three concrete
+   changed. Read OpenSpec artifacts at their direct paths under `openspec/`,
+   never by recursive glob.
+4. An audit-class task is one you can split into at least three concrete
    categories. Spawn one `budget-explorer` per category in parallel, each
    required to return complete results rather than a top N. You may read the
    audit's target artifacts directly, up to 15 reads and 30 `Grep`/`Glob` calls
@@ -72,15 +43,13 @@ validation step runs it, and so does every fix round and every edit of an
 existing artifact. Correct every failure before the step completes.
 
 - `proposal.md` exists and is non-empty.
-- At least one non-empty `specs/**/*.md` exists. The one exception is a change
-  whose `.openspec.yaml` sets `skip_specs: true`: it has no spec, `specs/` holds
-  no file, and Rule #1 and Rule #2 have nothing to
-  check.
-- Every requirement has at least one valid scenario.
+- The Spec checks pass: `openspec validate <name>` (it enforces the spec
+  files, the scenarios, and `skip_specs`) and every other check the brief
+  supplies.
 - This invocation writes only within the write surface of `worker.md`. Pre-existing
   later-phase artifacts such as `design.md` or `tasks.md` are left untouched
   and do not fail this check.
-- Rule #1 and Rule #2 hold.
+- Rule #1 and Rule #2 hold; under `skip_specs: true` they have nothing to check.
 
 ### Rule #1 — Proposal-to-spec self-consistency gate
 
