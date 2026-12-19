@@ -87,6 +87,21 @@ const STOPWORDS = new Set(`
   generate generates generated generate create creates created produces produce produced
 `.trim().split(/\s+/));
 
+// The verdicts file a reviewer writes for `validate`, with placeholders where real values go.
+const VERDICTS_EXAMPLE = [
+  '{',
+  '  "verdicts": [',
+  '    {',
+  '      "identifier": "<F#>",',
+  '      "literal": <true|false>,',
+  '      "applies": <true|false>,',
+  '      "reason": "<one line>",',
+  '      "revised_block": { "path": "<path>", "start_byte": <start>, "end_byte": <end>, "quote": "<block>" }',
+  '    }',
+  '  ]',
+  '}',
+];
+
 const USAGE = {
   subcommands: {
     scan: {
@@ -101,8 +116,15 @@ const USAGE = {
         '--root is repeatable: give each instruction root once.',
         'A term found in more than --generic-limit instruction files (10 by default) is excluded',
         'as generic and reported; a term found in none is reported as unmatched and not searched.',
-        'With --out-file the complete result is written there and stdout carries a count summary;',
-        'without it stdout carries the complete result.',
+        'Result: ok, record {path, family, number, title, slug}, roots, terms {text, kind, files},',
+        'excluded_terms {text, kind, files, reason: generic|unmatched}, notices, skipped (true when no searchable',
+        'term remains), and findings. Each finding: identifier (F1, F2, ...), path, start_line, start_byte and',
+        'end_byte (zero-based UTF-8 range, end exclusive, holding the trailing separator), quote (the literal block',
+        'without that separator), terms, citation, source_sha256. citation is true when the block names or links to',
+        'the record: an active reference, not a removable passage.',
+        'With --out-file the complete result is written there and stdout carries a summary: ok, out_file, record,',
+        'skipped, the counts terms, excluded_terms, findings, and citations, and notices.',
+        'Without --out-file stdout carries the complete result.',
         'Exit codes: 0 = scan reported; 2 = usage or IO error.',
       ],
       flags: {
@@ -123,8 +145,19 @@ const USAGE = {
         'node sai/tools/retire-docs-passages.js validate --findings-file /tmp/opencode/sai/scan.json --verdicts-file /tmp/opencode/sai/report.json --out-file /tmp/opencode/sai/accepted.json',
       ],
       notes: [
-        'With --out-file the accepted findings are written there and stdout carries a count summary;',
-        'without it stdout carries the complete result.',
+        'The verdicts file holds exactly one verdict per finding of the scan file:',
+        ...VERDICTS_EXAMPLE.map((line) => `  ${line}`),
+        'literal and applies are booleans (the quote is literal at its scanned occurrence; the passage applies the',
+        'decision); reason is one line. revised_block is optional, only when both are true, and expands the quote:',
+        'it stays in the finding\'s file, its quote is the literal bytes at start_byte..end_byte (zero-based UTF-8,',
+        'end exclusive, trailing separator excluded), the range contains the scanned occurrence, starts and ends at',
+        'instruction block boundaries, and holds no heading. Each source must still match its scanned',
+        'source_sha256, and a citation finding is refused.',
+        'Result: ok, findings (the accepted blocks, one per occurrence: identifier, path, start_line, start_byte,',
+        'end_byte, quote, reason, terms, citation, expected_sha256), rejected ({identifier, literal, applies,',
+        'reason} of a verdict that fails either check), and errors.',
+        'With --out-file and no errors (ok: true), the result is written there and stdout carries a summary:',
+        'ok, out_file, accepted, rejected, errors. Otherwise stdout carries the complete result.',
         'Exit codes: 0 = every verdict accepted; 1 = the verdict set or a quote is refused; 2 = usage or IO error.',
       ],
       flags: {
@@ -145,6 +178,9 @@ const USAGE = {
       ],
       notes: [
         'The findings file must be the validate output; it carries the exact quote and the expected file hash.',
+        'Success: ok, identifier, path, start_byte, end_byte, removed_bytes, sha256 (the file hash after removal).',
+        'A refusal prints ok: false and reason hash-mismatch (the file changed since validate), invalid-range,',
+        'quote-mismatch, or range-mismatch, and writes nothing.',
         'Exit codes: 0 = one block removed; 1 = refused without writing; 2 = usage or IO error.',
       ],
       flags: {
@@ -164,6 +200,9 @@ const USAGE = {
       notes: [
         'Pass the actual path, byte offsets and SHA-256 printed by a successful remove.',
         'Repeat --decided for each passage that already has a disposition and needs no further removal.',
+        'Success: ok, path, sha256, and the count of pending findings; --out-file receives the updated findings file.',
+        'A refusal prints ok: false and reason hash-mismatch (the file is not the one remove left) or',
+        'range-intersects (identifiers names the pending findings that overlap the removed bytes), and writes nothing.',
         'Exit codes: 0 = ranges shifted; 1 = unexpected file contents or an intersecting range; 2 = usage or IO error.',
       ],
       flags: {

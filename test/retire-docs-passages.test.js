@@ -565,6 +565,105 @@ test('I5 and I7 reject edits before validation and between deletion and shifting
 });
 
 /* --------------------------------------------------------------------------------------------
+ * Help drift
+ * ------------------------------------------------------------------------------------------ */
+
+function helpOf(verb) {
+  const result = spawnSync(process.execPath, [TOOL, verb, '--help'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+/** Each name appears as a word in the help's result notes (from its `Result:` or `Success:` line), and the object carries exactly these keys. */
+function assertDocumented(help, object, names, label) {
+  const start = help.search(/^(?:Result|Success): /m);
+  assert.ok(start >= 0, `${label}: the help has a result note`);
+  const notes = help.slice(start, help.indexOf('\nExamples:'));
+  for (const name of names) assert.match(notes, new RegExp(`\\b${name}\\b`), `${label}: the result notes name ${name}`);
+  assert.deepEqual(Object.keys(object).sort(), [...names].sort(), `${label}: the help names every field`);
+}
+
+test('help drift: the validate --help verdicts example, filled from a scan, is accepted', (t) => {
+  const root = fixture(t);
+  const scanFile = path.join(root, 'scan.json');
+  scan(root, ['--out-file', scanFile]);
+  const { findings } = JSON.parse(fs.readFileSync(scanFile, 'utf8'));
+  assert.ok(findings.length > 1 && findings.every((finding) => !finding.citation), 'uncited fixture findings');
+  const lines = helpOf('validate').split('\n');
+  const first = lines.indexOf('The verdicts file holds exactly one verdict per finding of the scan file:') + 1;
+  const last = lines.findIndex((line, index) => index > first && !line.startsWith('  '));
+  const template = lines.slice(first, last).map((line) => line.slice(2)).join('\n');
+  assert.match(template, /"revised_block"/);
+  const verdicts = findings.map((finding) => JSON.parse(template
+    .replace('<F#>', finding.identifier)
+    .replaceAll('<true|false>', 'true')
+    .replace('<one line>', 'The quoted block states the rule the record decided.')
+    .replace('<path>', finding.path)
+    .replace('<start>', String(finding.start_byte))
+    .replace('<end>', String(finding.start_byte + Buffer.byteLength(finding.quote)))
+    .replace('"<block>"', JSON.stringify(finding.quote))).verdicts[0]);
+  const result = output(validate(root, scanFile, { verdicts }, path.join(root, 'accepted.json'), []), 0);
+  assert.equal(result.ok, true);
+  assert.equal(result.accepted, findings.length);
+});
+
+test('help drift: scan, validate, remove, and shift name the fields and refusal reasons they return', (t) => {
+  const root = fixture(t);
+  const scanHelp = helpOf('scan');
+  const scanned = scan(root);
+  assertDocumented(scanHelp, scanned, ['ok', 'record', 'roots', 'terms', 'excluded_terms', 'notices', 'skipped', 'findings'], 'scan');
+  assertDocumented(scanHelp, scanned.record, ['path', 'family', 'number', 'title', 'slug'], 'scan record');
+  assertDocumented(scanHelp, scanned.findings[0], ['identifier', 'path', 'start_line', 'start_byte', 'end_byte', 'quote', 'terms', 'citation', 'source_sha256'], 'scan finding');
+  const scanFile = path.join(root, 'scan.json');
+  const summary = scan(root, ['--out-file', scanFile]);
+  assertDocumented(scanHelp, summary, ['ok', 'out_file', 'record', 'skipped', 'terms', 'excluded_terms', 'findings', 'citations', 'notices'], 'scan summary');
+
+  const validateHelp = helpOf('validate');
+  const { findings } = JSON.parse(fs.readFileSync(scanFile, 'utf8'));
+  const rejectedId = findings.find((finding) => finding.path === 'sai/policies/zeta.md').identifier;
+  const review = reviewFor(findings, new Map([[rejectedId, { identifier: rejectedId, literal: true, applies: false, reason: 'It does not apply the decision.' }]]));
+  const reviewFile = writeFile(root, 'review-full.json', JSON.stringify(review));
+  const full = okJson(run(root, ['validate', '--findings-file', scanFile, '--verdicts-file', reviewFile]));
+  assertDocumented(validateHelp, full, ['ok', 'findings', 'rejected', 'errors'], 'validate');
+  assertDocumented(validateHelp, full.findings[0], ['identifier', 'path', 'start_line', 'start_byte', 'end_byte', 'quote', 'reason', 'terms', 'citation', 'expected_sha256'], 'validate finding');
+  assertDocumented(validateHelp, full.rejected[0], ['identifier', 'literal', 'applies', 'reason'], 'validate rejected');
+  const acceptedFile = path.join(root, 'accepted.json');
+  const accepted = okJson(validate(root, scanFile, review, acceptedFile));
+  assertDocumented(validateHelp, accepted, ['ok', 'out_file', 'accepted', 'rejected', 'errors'], 'validate summary');
+
+  const removeHelp = helpOf('remove');
+  const target = full.findings.find((finding) => finding.path === 'sai/policies/alpha.md' && finding.quote.startsWith('- The second item'));
+  const tampered = (change) => {
+    const doc = JSON.parse(fs.readFileSync(acceptedFile, 'utf8'));
+    change(doc.findings.find((finding) => finding.identifier === target.identifier));
+    return writeFile(root, 'accepted-tampered.json', JSON.stringify(doc));
+  };
+  const refusal = (file) => output(run(root, ['remove', '--findings-file', file, '--identifier', target.identifier]), 1).reason;
+  const reasons = [
+    refusal(tampered((entry) => { entry.expected_sha256 = '0'.repeat(64); })),
+    refusal(tampered((entry) => { entry.end_byte = entry.start_byte; })),
+    refusal(tampered((entry) => { entry.quote = 'Not the quoted block.'; })),
+    refusal(tampered((entry) => { entry.end_byte += 5; })),
+  ];
+  assert.deepEqual(reasons, ['hash-mismatch', 'invalid-range', 'quote-mismatch', 'range-mismatch']);
+  for (const reason of reasons) assert.match(removeHelp, new RegExp(reason), `remove help names ${reason}`);
+  const removed = okJson(run(root, ['remove', '--findings-file', acceptedFile, '--identifier', target.identifier]));
+  assertDocumented(removeHelp, removed, ['ok', 'identifier', 'path', 'start_byte', 'end_byte', 'removed_bytes', 'sha256'], 'remove');
+
+  const shiftHelp = helpOf('shift');
+  const shiftArgs = (hash, start, end) => ['shift', '--findings-file', acceptedFile, '--file', removed.path,
+    '--removed-start', String(start), '--removed-end', String(end), '--expected-sha256', hash];
+  const pending = full.findings.find((finding) => finding.path === 'sai/policies/alpha.md' && finding.identifier !== target.identifier);
+  assert.equal(output(run(root, shiftArgs('0'.repeat(64), removed.start_byte, removed.end_byte)), 1).reason, 'hash-mismatch');
+  const intersect = output(run(root, shiftArgs(removed.sha256, pending.start_byte, pending.start_byte + 1)), 1);
+  assert.equal(intersect.reason, 'range-intersects');
+  assert.deepEqual(intersect.identifiers, [pending.identifier]);
+  for (const reason of ['hash-mismatch', 'range-intersects', 'identifiers']) assert.match(shiftHelp, new RegExp(reason), `shift help names ${reason}`);
+  const shifted = okJson(run(root, shiftArgs(removed.sha256, removed.start_byte, removed.end_byte)));
+  assertDocumented(shiftHelp, shifted, ['ok', 'path', 'sha256', 'findings'], 'shift');
+});
+
+/* --------------------------------------------------------------------------------------------
  * Command wiring
  * ------------------------------------------------------------------------------------------ */
 
@@ -576,7 +675,7 @@ test('I4/I6/I8 the card gates archival on the passage decisions and names the bo
   assert.match(body, /keep the block/);
   assert.match(body, /dismiss it as not applicable/);
   assert.match(body, /`citation` is `true`/);
-  assert.match(body, /A dispatch, delivery, acceptance, or validation failure[\s\S]*?blocks this candidate\./);
+  assert.match(body, /A dispatch, delivery, or validation failure[\s\S]*?blocks this candidate\./);
   assert.match(body, /`keep the block`:[\s\S]*?It blocks the candidate/);
   assert.match(body, /`dismiss it as not applicable`:[\s\S]*?does not block archival\./);
   assert.match(body, /unsuccessful\s+removal: report it, and that passage keeps blocking/);
