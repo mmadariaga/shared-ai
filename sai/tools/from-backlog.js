@@ -241,10 +241,21 @@ async function runAzureSdk(input) {
 
 const FB = 'node sai/tools/from-backlog.js';
 
+const REFERENCES = 'Accepted references: GitHub https://github.com/owner/repo/issues/123 or /owner/repo/issues/123 (query and fragment ignored; other hosts, GitHub Enterprise, and pull requests rejected); GitLab a complete HTTPS issue URL /<group>/<project>/-/issues/N or /-/work_items/N on the project\'s host, checked through glab; Azure DevOps Services https://dev.azure.com/<organization>/<project>/_workitems/edit/ID or https://<organization>.visualstudio.com/<project>/_workitems/edit/ID (legacy DefaultCollection prefix included), or an isolated positive ID when one organization is known from the Azure CLI defaults or the Azure DevOps Git remotes (Azure DevOps Server unsupported).';
+const SETTING = 'backlog.provider in .sai/settings.jsonc decides a bare N or #N (GitHub and GitLab against the single repository of the Git remotes, Azure DevOps against backlog.organization and backlog.project or the existing context) and breaks ties among providers that accept a URL as a fallback; a full URL that matches a provider positively keeps that provider.';
+const SETTINGS_OUTPUT = 'warnings and notices arrays report the settings that applied; print them verbatim.';
+const REJECTED = 'A rejected reference, a usage error, or a failure before any provider runs prints {status:"error", reason, message} and exits 2.';
+const NEEDS_INPUT = 'needs_input (exit 1): reason and a message naming the missing reference components; supply them and run again.';
+const VERB_NOTES = {
+  resolve: ['Resolves the provider and the issue the reference names.', 'resolved (exit 0): provider, instructions (the provider file, relative to the skill directory), adapter, and the canonical reference fields read uses.', NEEDS_INPUT, REJECTED, SETTINGS_OUTPUT, REFERENCES, SETTING],
+  read: ['Resolves the reference, then reads the issue (or the set of issues) it names; resolution outcomes are those of resolve.', 'The result carries provider and instructions (the provider file, relative to the skill directory) once the reference resolves.', 'complete (exit 0): item and comments; a set adds sources (each role: selected, parent-context, child), origin, and children.', 'incomplete (exit 1): the retrieved parts, reason, and message naming what is missing.', 'error from the provider (exit 1): reason and message, with no content.', NEEDS_INPUT, REJECTED, SETTINGS_OUTPUT, REFERENCES, SETTING],
+  detect: ['Detects offline whether the reference is one complete issue URL of the provider that resolve would select.', 'Prints {verdict:"issue"|"none", provider} (exit 0); no CLI, settings, or network. An empty reference is rejected with exit 2.'],
+};
+
 const USAGE = {
-  subcommands: Object.fromEntries([['resolve', 'Resolves the provider and the issue the reference names.'], ['read', 'Reads the issue (or the set of issues) the reference names.'], ['detect', 'Detects offline whether the reference is one complete issue URL of the provider that resolve would select.']].map(([operation, what]) => [operation, {
+  subcommands: Object.fromEntries(Object.entries(VERB_NOTES).map(([operation, [what, ...notes]]) => [operation, {
     usage: [`${FB} ${operation} <registry.json> --input-file <path>`],
-    notes: [`${what} The request JSON {"reference": ...} is the input file (stdin is also accepted); the JSON result is printed on stdout.`],
+    notes: [`${what} The request JSON {"reference": ...} is the input file (stdin is also accepted); the JSON result is printed on stdout.`, ...notes],
     examples: [`${FB} ${operation} providers/registry.json --input-file request.json`],
     content: [{
       invocation: `${FB} ${operation} providers/registry.json --input-file request.json`,
@@ -257,12 +268,14 @@ const USAGE = {
 
 // Resolves the provider of one reference and, when `read` holds and the reference resolved, reads its issue
 // (or set of issues). Returns the JSON result of `main` with the settings warnings and notices attached.
-async function readReference(reference, registry, io = {}, { read = true } = {}) {
+// `withProvider` (the CLI read) keeps the resolved provider and its instructions on the read result.
+async function readReference(reference, registry, io = {}, { read = true, withProvider = false } = {}) {
   const runner = io.run || run;
   const settings = projectSettings.readBacklog({ cwd: io.cwd || process.cwd(), providerIds: registry.providers.filter(entry => entry.capabilities.includes('read')).map(entry => entry.id) });
   const { settingApplied, settingOverridden, ...resolved } = await resolve(reference, registry, { run: runner, configuredProvider: settings.config.provider, configuredDestination: settings.config, loadAdapter: io.loadAdapter });
   const adapter = resolved.status === 'resolved' ? require(path.join(__dirname, resolved.adapter)) : null;
-  const result = !read || resolved.status !== 'resolved' ? resolved : await (adapter.readSet || adapter.read)(resolved, { run: runner });
+  const retrieved = !read || resolved.status !== 'resolved' ? resolved : await (adapter.readSet || adapter.read)(resolved, { run: runner });
+  const result = withProvider && retrieved !== resolved ? { ...retrieved, provider: resolved.provider, instructions: resolved.instructions } : retrieved;
   const lines = [...(settings.notices || []), ...(settingApplied ? [projectSettings.notice('provider', settings.config.provider)] : []),
     ...(settingOverridden ? [`${projectSettings.notice('provider', settings.config.provider)} is overridden by the issue URL, which selects ${resolved.provider}`] : [])];
   return projectSettings.report(result, { warnings: settings.warnings, notices: lines });
@@ -289,7 +302,7 @@ async function main(rawArgv) {
       process.stdout.write(JSON.stringify(detect(request.reference, registry)) + '\n');
       return 0;
     }
-    const result = await readReference(request.reference, registry, {}, { read: operation === 'read' });
+    const result = await readReference(request.reference, registry, {}, { read: operation === 'read', withProvider: operation === 'read' });
     process.stdout.write(JSON.stringify(result) + '\n');
     return ['resolved', 'complete'].includes(result.status) ? 0 : 1;
   } catch (error) {

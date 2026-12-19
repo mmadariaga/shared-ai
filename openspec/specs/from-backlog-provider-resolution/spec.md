@@ -56,12 +56,12 @@ The common helper SHALL select a read-capable provider from the from-backlog reg
 
 ### Requirement: Conditional provider mechanics and separate import helpers
 
-The skill SHALL load provider instructions only after resolving the provider and SHALL expose provider-extension guidance through the separate `providers/resolution.md` reference. The common from-backlog helper and its separate GitHub adapter SHALL implement import mechanics without repurposing to-backlog publication helpers. Production provider instruction and adapter references SHALL be validated before loading. Default providers SHALL retain the existing `normalize(value)` path; providers declaring `resolution: provider` SHALL use `resolve(value, io)` instead. The shared helper SHALL attach registry-selected provider, instruction, and adapter metadata to returned outcomes.
+The skill SHALL load provider instructions only after resolving the provider and SHALL expose provider-extension guidance through the repository-only page `docs/internal/backlog-provider-resolution.md`. The common from-backlog helper and its separate GitHub adapter SHALL implement import mechanics without repurposing to-backlog publication helpers. Production provider instruction and adapter references SHALL be validated before loading. Default providers SHALL retain the existing `normalize(value)` path; providers declaring `resolution: provider` SHALL use `resolve(value, io)` instead. The shared helper SHALL attach registry-selected provider, instruction, and adapter metadata to returned outcomes.
 
 #### Scenario: Resolve before provider disclosure
 
 - **WHEN** a GitHub reference resolves successfully
-- **THEN** the skill loads the registry-selected GitHub mechanics and uses the separate from-backlog read operation.
+- **THEN** the skill loads the registry-selected GitHub mechanics returned by the from-backlog `read` operation before presenting the item.
 
 #### Scenario: Delegated resolver receives IO
 

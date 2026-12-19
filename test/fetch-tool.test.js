@@ -263,6 +263,56 @@ test('scope and traversal are rejected before any filesystem access, with the un
   }
 });
 
+test('a rejected subpath writes its message to stderr exactly once', () => {
+  const { cwd, home } = fixture();
+  for (const [subpath, pattern] of [['vendor/x.md', /outside the permitted scope/], ['skills/budget/SKILL.md', /names a skill/]]) {
+    const result = run(['--harness', 'claude', subpath], { cwd, home });
+    assert.equal(result.code, 1, subpath);
+    assert.equal(result.err.split('\n').filter(line => pattern.test(line)).length, 1, subpath);
+    assert.equal(result.err.trim().split('\n').length, 1, subpath);
+  }
+});
+
+test('--help prints the output contract and exits 0, naming every line form a fixture tree prints', () => {
+  for (const flag of ['--help', '-h']) {
+    const cli = spawnSync(process.execPath, [script, flag], { encoding: 'utf8' });
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.equal(cli.stderr, '');
+    assert.ok(JSON.parse(cli.stdout).notes.length > 0);
+  }
+  const { HELP } = require('../skills/universal/fetch/fetch');
+  const help = [HELP.usage, ...HELP.notes].join('\n');
+  const { cwd, home } = fixture();
+  write(path.join(cwd, '.claude/sai/a.md'), 'Fetch `@sai/b.md`\nFetch? `@sai/c.md`\nFetch `@skills/x/SKILL.md`\nFetch `@sai/gone.md`\n');
+  write(path.join(home, '.claude/sai/b.md'), 'Fetch `@sai/b2.md`\n');
+  write(path.join(home, '.claude/sai/b2.md'), 'leaf');
+  write(path.join(home, '.claude/sai/c.md'), 'Fetch `@sai/c2.md`\n');
+  write(path.join(home, '.claude/sai/c2.md'), 'leaf');
+  const tree = run(['--harness', 'claude', 'sai/a.md', 'sai/b.md', 'sai/missing.md'], { cwd, home });
+  assert.equal(tree.code, 1);
+  const forms = {
+    summary: [/^graph: /, 'graph: <n> entries, <n> nodes, <n> conditional, <n> skills, <n> unresolved, <n>k chars'],
+    legend: [/^legend: /, LEGEND.slice('legend: '.length)],
+    conditional: [/^\? /, '"? " prefix'],
+    alias: [/^~ /, '(already listed)'],
+    skill: [/^\[skill\] /, '[skill] <name>'],
+    nested: [/  \(unresolved\)$/, '! <subpath>  (unresolved)'],
+    requested: [/^! [^ ]+$/, '"! <subpath>" for a requested subpath'],
+    project: [/ \(project\)$/, '" (project)"'],
+    node: [/^\/.*  \(\d+\.\dk\)$/, '<absolute resolved path>  (<size>k)'],
+  };
+  const seen = new Set();
+  for (const line of tree.out.trimEnd().split('\n').map(text => text.trim())) {
+    const matched = Object.entries(forms).filter(([, [pattern]]) => pattern.test(line)).map(([name]) => name);
+    assert.ok(matched.length, `unclassified line: ${line}`);
+    for (const name of matched) seen.add(name);
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(forms).sort());
+  for (const [name, [, text]] of Object.entries(forms)) assert.ok(help.includes(text), `${name}: ${text}`);
+  for (const text of ['too-large: the file has <n> characters', 'path: <absolute resolved path>', 'sai/, commands/, or skills/', 'Exit codes: 0', '1 when at least one was rejected or unresolved', '2 on a usage error']) assert.ok(help.includes(text), text);
+  assert.equal(run(['--harness'], { cwd, home }).code, 2);
+});
+
 test('a skill subpath is rejected with the harness skill tool, and a plain file under skills resolves', () => {
   const { cwd, home } = fixture();
   write(path.join(home, '.claude/skills/budget/SKILL.md'), 'skill');
