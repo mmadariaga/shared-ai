@@ -40,7 +40,7 @@ Before dispatching, continuing, or disposing this agent, resolve `sai/policies/s
 
 A dispatcher that disposes this agent (a coordinator or a main session) resolves `sai/policies/cache-warming.md` with the fetch tool in path mode and reads § The switch, as the worker binding does; a worker that dispatches it sends no switch and reads nothing.
 
-A coordinator keeps one live explorer for its whole run and reuses it for its sequential searches, each later search being a continuation on the same handle; parallel searches start additional explorers. The warming switch of `@sai/policies/cache-warming.md` § The switch is added to the task message and every continuation only by a dispatcher that disposes the explorer (a coordinator or the `/sai-explore` main session): the explorer then arms after each result and stays warm between searches until it is disposed. The disposing dispatcher disposes the explorer as `@sai/policies/subagent-coordinator.md` § Dispose says: not between searches, and at the route start or end, on abandon or stop, and at run close.
+Sequential searches continue the one live explorer of `subagent-coordinator.md` § Budget helpers; parallel searches start additional explorers.
 
 ## Tool-call ceiling
 

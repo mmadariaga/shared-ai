@@ -35,7 +35,7 @@ The model for `budget-executor` subagents is controlled by the `model` frontmatt
 
 ## Warming and dispose
 
-The executor never arms, so it is never sent the warming switch. The coordinator still disposes it after its report, as `@sai/policies/subagent-coordinator.md` § Dispose says.
+The executor never arms, so it is never sent the warming switch.
 
 ## Cost model
 

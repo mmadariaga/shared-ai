@@ -681,6 +681,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0306 — Cross-route messages live in the worker's directory, and both `start` tools publish their handle](./0306-cross-route-messages-live-in-the-worker-directory.md) — **Amends** 0294, **Amends** 0221, **Amends** 0240
 - [0307 — The dispose batch stops no watch; the directory rename ends it](./0307-dispose-ends-running-watches-through-the-rename.md) — **Amends** 0302, Refs 0299, Refs 0301
 - [0343 — Workers read only their own report shapes, from `validate --help --command <name>`](./0343-workers-read-only-their-own-report-shapes.md) — Refs 0304, Refs 0288
+- [0349 — A budget agent loads each rule once](./0349-a-budget-agent-loads-each-rule-once.md) — Refs 0231, Refs 0256
+- [0350 — A budget binding keeps only what its dispatcher acts on](./0350-a-budget-binding-keeps-only-what-its-dispatcher-acts-on.md) — Refs 0202, Refs 0256
 
 ### Testability routing & RED → GREEN
 

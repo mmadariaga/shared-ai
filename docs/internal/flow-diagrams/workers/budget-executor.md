@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 6.9k; with every on-demand file: 6.9k. |
+| Size | Always loaded: 6.4k; with every on-demand file: 6.4k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -15,15 +15,15 @@ low-output report. It never fixes or retries, and it never arms a warming chain.
 
 ## Flow
 
-**Prompts:** Always loaded: 6.6k; with every on-demand file: 6.6k.
+**Prompts:** Always loaded: 5.9k; with every on-demand file: 5.9k.
 
 ```mermaid
 flowchart TD
-    subgraph BS["budget-executor SKILL.md (3.4k)"]
+    subgraph BS["budget-executor SKILL.md (3.1k)"]
         SP["§ Spawn prompt<br/>--report-dir + exact commands (or a goal)"]
     end
     SP --> CH
-    subgraph EX["policies/executor-agent.md (3.2k)"]
+    subgraph EX["policies/executor-agent.md (2.8k)"]
         CH{"§ Choosing the command<br/>exact command given?"}
         CH -->|yes| RUN["Run verbatim<br/>(independent commands in parallel)"]
         CH -->|"goal only"| NAR["Narrowest low-output command"] --> RUN
@@ -39,28 +39,24 @@ flowchart TD
 
 ## Callers
 
-[Direct Build coordinator](../coordinators/explore-direct-build.md) (suite gate,
-final verification, final commit), [plan segment cycle](../coordinators/plan-cycle.md)
-(mechanical checks), [`/sai-plan` coordinator](../coordinators/sai-plan.md)
-(final verification), [design segment](../coordinators/plan-design-segment.md)
-(plan test acceptance), [`/sai-explore`](../commands/sai-explore.md)
-(`investigation-batch.md`, before crystallization), the
-[implement segment](../coordinators/implement-segment.md) (step tests and
-selection), [`/sai-build` coordinator](../coordinators/sai-build.md) (final
-verification), the [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md)
-(the same final verification).
+[`/sai-explore`](../commands/sai-explore.md) (`investigation-batch.md`, before
+crystallization), the [implement segment](../coordinators/implement-segment.md)
+(step tests and selection), and the cards that load the [budget](../skills/budget.md)
+skill: the [spec segment](../coordinators/plan-spec-segment.md), the
+[design segment](../coordinators/plan-design-segment.md), and
+[`sai-2-design-worker`](sai-2-design-worker.md).
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 6.9k; with every on-demand file: 6.9k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 6.4k; with every on-demand file: 6.4k.
 
 Raw `fetch.js` output:
 
 ```text
 agents/budget-executor.md  (0.6k)
   [skill] fetch
-  sai/policies/executor-agent.md  (3.2k)
-    sai/policies/subagent-worker.md  (3.1k)
+  sai/policies/executor-agent.md  (2.8k)
+    sai/policies/subagent-worker.md  (3.0k)
 ```
 
 ```mermaid
@@ -68,8 +64,8 @@ flowchart LR
     N0["agents/budget-executor.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["policies/executor-agent.md (3.2k)<br/>executor contract"]
-        N3["policies/subagent-worker.md (3.1k)<br/>save a report and end the turn"]
+        N2["policies/executor-agent.md (2.8k)<br/>executor contract"]
+        N3["policies/subagent-worker.md (3.0k)<br/>save a report and end the turn"]
     end
     N0 --> N1
     N0 --> N2
