@@ -302,6 +302,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 - [0351 — The retrospective collector's help owns its argument, term, and index contract](./0351-the-retrospective-collector-help-owns-its-index-contract.md) — Refs 0273, Refs 0288
 
+### `/sai-retire-docs`
+
+- [0354 — The retire-docs reviewer validates its verdicts file before delivery; the format lives in `validate --help`](./0354-the-retire-docs-reviewer-validates-its-verdicts-before-delivery.md) — Refs 0273, Refs 0288
+
 ### `/sai-build`
 
 - [0152b — Build is an ordinary composition coordinator, not explore supervision](./0152b-build-ordinary-composition-coordinator-not-explore-supervision.md) — Refs 0147a, Refs 0151, Refs 0083

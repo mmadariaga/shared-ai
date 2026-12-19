@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 27.9k; with every on-demand file: 64.6k. |
+| Size | Always loaded: 26.3k; with every on-demand file: 45.0k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -22,7 +22,7 @@ prerequisite: without `openspec/` spec evidence is reported as unavailable.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 17.6k; with every on-demand file: 17.6k.
+**Prompts:** Always loaded: 14.1k; with every on-demand file: 14.1k.
 
 ```mermaid
 flowchart TD
@@ -30,8 +30,8 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name retire-docs, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> B
-    subgraph BD["retire-docs/body.md (15.1k) › § Run"]
-        B["🔗 ¶ Chat language<br/>§ Load behaviors › safe-operations skill · question-context.md (2.0k)"]
+    subgraph BD["retire-docs/body.md (13.5k) › § Goal … § Report"]
+        B["🔗 header loads: public-chat, chat-language (+ tool-resolution at the read),<br/>safe-operations skill, question-context, remember"]
         B --> S1["§ Step 1 — Establish the candidate set<br/>docs/adr/0000-INDEX.md, docs/ddr/0000-INDEX.md<br/>active sections only · H1, Status, relationships"]
         S1 --> S2["§ Step 2 — Build the evidence ledger<br/>1. relationships · 2. named targets · 3. exact matches ·<br/>4. requirement survival (read-only)"]
         S2 --> S3["§ Step 3 — Assign one disposition<br/>supported · superseded · orphaned · premise-missing ·<br/>conflicting · needs-review (+ retired-only specs)"]
@@ -44,7 +44,7 @@ flowchart TD
         TYPE -->|yes| SC["retire-docs-passages.js scan<br/>report excluded terms and skipped searches"]
         SC -->|failed scan or citation| BLK
         SC -->|no matches, report paraphrase limit| AC
-        SC -->|uncited findings| RV{"🔗 budget-subagent review:<br/>check literal quote and applicability · validate report"}
+        SC -->|uncited findings| RV{"🔗 budget-subagent review:<br/>check literal quote and applicability · reviewer validates its draft ·<br/>validate report"}
         RV -->|failed review| BLK
         RV -->|no survivors| AC
         RV -->|surviving passages| PD["Per passage: remove the passage /<br/>keep the block / dismiss it as not applicable"]
@@ -57,7 +57,7 @@ flowchart TD
         AC -->|keep| NEXT{"More candidates?"}
         MV & BLK --> NEXT
         NEXT -->|yes| TYPE
-        NEXT -->|no| FIN["Close passage directory · report moved paths, updated indexes,<br/>declined and blocked candidates, and per-candidate passages"]
+        NEXT -->|no| FIN["Close passage directory · § Report: moved paths, updated indexes,<br/>declined and blocked candidates, and per-candidate passages"]
     end
 ```
 
@@ -71,15 +71,15 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 27.9k; with every on-demand file: 64.6k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 26.3k; with every on-demand file: 45.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 8 conditional, 4 skills, 0 unresolved, 64.6k chars
+graph: 1 entries, 10 nodes, 5 conditional, 4 skills, 0 unresolved, 45.1k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
-  sai/commands/retire-docs/body.md  (15.1k)
+  sai/commands/retire-docs/body.md  (13.5k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.1k)
     [skill] safe-operations
@@ -91,9 +91,6 @@ commands/sai-retire-docs.md  (0.5k)
       ? sai/policies/tool-call-notes.md  (2.7k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-subagent
-    ? sai/policies/subagent-coordinator.md  (8.5k)
-      ? sai/policies/stage-machine-steps.md  (3.6k)
-        ? sai/policies/stage-machine.md  (5.9k)
 ```
 
 ```mermaid
@@ -101,7 +98,7 @@ flowchart LR
     N0["commands/sai-retire-docs.md (0.5k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/retire-docs/body.md (15.1k)<br/>retire-docs card"]
+        N2["commands/retire-docs/body.md (13.5k)<br/>retire-docs card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N5["🔗 safe-operations skill"]
@@ -115,9 +112,6 @@ flowchart LR
         N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N13["🔗 budget-subagent skill"]
-        N14["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
-        N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
     end
     N0 --> N1
     N0 --> N2
@@ -128,15 +122,12 @@ flowchart LR
     N2 --> N7
     N7 --> N8
     N2 -.->|"before an improvised hand-back"| N9
-    N2 -.->|"chat language read"| N10
+    N2 -.->|"chat language read or Step 5 tool resolution"| N10
     N10 --> N11
     N2 -.->|"a stop on an error"| N12
     N2 -.->|"on demand"| N13
-    N2 -.->|"dispatching a budget agent"| N14
-    N14 -.->|"progress report to a step machine"| N15
-    N15 --> N16
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N9,N10,N11,N12,N13,N14,N15,N16 lazy
+    class N9,N10,N11,N12,N13 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
