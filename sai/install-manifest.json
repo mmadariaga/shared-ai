@@ -12,7 +12,7 @@
       "worker-read": { "extends": "boot", "search": true, "write": "temp", "shell": ["*"], "message": true },
       "worker-research": { "extends": "worker-write", "delegate": ["explorer"] },
       "worker-design": { "extends": "worker-write", "codegraph": false, "delegate": ["explorer", "budget"] },
-      "worker-backfill": { "extends": "worker-write", "delegate": ["explorer"] },
+      "worker-backfill": { "extends": "worker-write", "shell": ["*", "node {sai}/tools/subagent-reports.js put *", "node {sai}/tools/run-logged.js *", "node {sai}/tools/invocation.js *"], "delegate": ["explorer"] },
       "worker-expert": { "extends": "worker-write" },
       "coordinator": { "extends": "boot", "search": true, "write": "temp", "question": true, "message": true, "shell": ["node {sai}/tools/worker-report-validator.js *", "node {sai}/tools/subagent-reports.js open *", "node {sai}/tools/subagent-reports.js receive *", "node {sai}/tools/subagent-reports.js status *", "node {sai}/tools/subagent-reports.js watch *", "node {sai}/tools/subagent-reports.js close *", "node {sai}/tools/dispose.js *", "node {sai}/tools/opencode-dispatch.js *", "node {sai}/tools/claude-dispatch.js *", "node {sai}/tools/no-commit-guard.js *", "node {sai}/bin/sai-state.js *", "git reset *", "node {skills}/sai-cache-warmer/wait.js *"] },
       "audit-command": { "extends": "coordinator", "write": true, "shell": ["*"], "skills": ["safe-operations", "fetch"] },

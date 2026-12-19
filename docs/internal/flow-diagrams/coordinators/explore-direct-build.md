@@ -223,14 +223,14 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 54.5k; with every on-demand file: 54.5k.
+**Prompts:** Always loaded: 54.6k; with every on-demand file: 54.6k.
 
 ```mermaid
 sequenceDiagram
     participant C as coordinator (explore session)<br/>direct-build-coordinator.md (19.8k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.5k)
-        participant B as sai-backfill-worker<br/>backfill/worker.md (6.2k)
+        participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant E as sai-expert-worker<br/>expert/worker.md (9.8k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.4k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
     end

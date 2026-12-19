@@ -39,7 +39,7 @@ accepts the token.
 These divergences are intentional and stay byte-stable; do not "unify" them:
 
 - `sai-backfill` parses `--fast-track` and the diff-source tokens
-  (`--staged | --unstaged | --diff <sha>`) in its own worker card
-  (phase-owned parse, no banner). Standalone, it keeps its interview as user
+  (`--staged | --unstaged | --diff <sha>`) in its own worker phase through
+  `sai/tools/invocation.js backfill` (phase-owned parse, no banner). Standalone, it keeps its interview as user
   questions; the flag skips exactly the generated reconciliation questions,
   the spec-conflict decision, and the change-name confirmation.
