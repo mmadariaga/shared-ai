@@ -11,7 +11,7 @@ The repository SHALL contain a `sai/` top-level directory with `sai/commands/` h
 
 #### Scenario: command cards and folded instructions exist at the folded paths
 - **WHEN** the fold is applied
-- **THEN** command cards exist under `sai/commands/{name}/` with no `command-bootstrap.md` in any command folder, each command that keeps command-local instruction content (`archive`, `backfill`, `commit`, `explore`, `worktree`) has it at `sai/commands/{name}/instructions.md`, and the routed phases with a worker `steps/` library carry their instruction content in that library, with their co-located `.template.md` files
+- **THEN** command cards exist under `sai/commands/{name}/` with no `command-bootstrap.md` in any command folder, each command that keeps command-local instruction content (`archive`, `backfill`, `commit`, `explore`) has it at `sai/commands/{name}/instructions.md`, and the routed phases with a worker `steps/` library carry their instruction content in that library, with their co-located `.template.md` files
 
 #### Scenario: no maintained sai/instructions tree remains
 - **WHEN** the fold is applied
