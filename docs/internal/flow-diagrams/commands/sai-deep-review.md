@@ -158,7 +158,7 @@ Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-revi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 247.4k chars
+graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 247.5k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)

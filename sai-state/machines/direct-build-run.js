@@ -33,7 +33,7 @@ const NOT_APPLICABLE = 'n/a';
 // What a route item needs in the store before its checkpoint is accepted.
 const BASE_STATE = Object.freeze(['base_sha', 'slice_snapshot', 'report_dirs']);
 const REQUIRED = Object.freeze({
-  'build-implement': BASE_STATE,
+  'build-implement': BASE_STATE.concat(['assignment']),
   backfill: BASE_STATE.concat(['evidence']),
   archive: BASE_STATE.concat(['evidence', 'route', 'transfer_dirs', 'expert_checkpoint']),
 });
@@ -63,7 +63,7 @@ function fieldValue(ctx, field, raw) {
 }
 
 function isEmpty(value) {
-  return Array.isArray(value) ? value.length === 0 : value === '';
+  return Array.isArray(value) ? value.length === 0 : value == null || value === '';
 }
 
 // Returns a state to its initial values, keeping nothing of the slice.
@@ -202,7 +202,7 @@ const machine = createRunMachine({
     consumed: [],
     workers: [],
   },
-  choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['done', 'skipped'] },
+  choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['done', 'skipped'], assignment: ['done', 'skipped', NOT_APPLICABLE] },
   handleEvent,
   handleRecord: workerHandleRecord,
   onStart,
@@ -222,6 +222,7 @@ const machine = createRunMachine({
     ].concat(WORKER_HELP.events),
     warnings: WORKER_HELP.warnings,
     notes: [
+      'assignment records the backlog assignment of the slice (done: confirmed fulfillment | skipped: an explicit decision to skip a requested assignment | n/a: no backlog item, or the answer not to assign); a start clears it and the build-implement checkpoint is refused with `missing` while it is empty.',
       'attempt and escalate take obstacle step-1 … step-8 (step-6c and step-6d included). A rewind to backfill or earlier clears expert_checkpoint.',
       'The run state follows the slice cursor of explore-slice@1, whose outcome the CLI applies through discard and rewind in the same store write: goto pending, a content amendment, a reopened slice, and a re-registration that drops the cursor discard it; a metadata amendment, fail, cancel, and resume-direct-build keep it; a Direct Build slice that starts fresh clears every earlier one; reset clears it all.',
       'An explore-slice@1 goto to a later route item is accepted only for a checkpointed item, and is held while an order is uncertain or the archive order or final commit was consumed.',

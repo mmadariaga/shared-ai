@@ -267,6 +267,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0341 — A Plan producer's proof rule lives in `plan/worker-common.md`](./0341-plan-producer-proof-rule-lives-in-worker-common.md) — Refs 0285, Refs 0292
 - [0342 — Ask both explore question batches before backlog publication](./0342-ask-both-explore-question-batches-before-backlog-publication.md)
 - [0344 — The plan RED's producer proof rule lives in its card](./0344-the-plan-red-proof-rule-lives-in-its-card.md) — Refs 0341, Refs 0285
+- [0360 — The Direct Build worker start runs through one facade, and the store enforces the backlog assignment](./0360-direct-build-worker-start-runs-through-one-facade.md) — Refs 0294, Refs 0321, Refs 0338
 
 ### `/sai-backfill`
 

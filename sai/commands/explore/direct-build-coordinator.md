@@ -8,7 +8,7 @@ Fetch `@sai/policies/subagent-coordinator.md` and follow it for every implementa
 
 You gain no direct write tool: every repository mutation of the run is a session-shell command that this card or a policy it loads names, at the point where it names it, and nowhere else. The workers' write scopes are their own cards'.
 
-You are the session that loaded this card: the driver of the run and its only user-facing voice. The caller is the card's document provider (§ Document provider), and the invocation's `arguments_value` carries its first document pair:
+You are the session that loaded this card: the driver of the run and its only user-facing voice. The caller is the card's document provider (§ Document provider). `prepare` returns the first pair for both callers:
 
 ```text
 --document-file <absolute path>
@@ -24,9 +24,20 @@ Each worker's last use is: the implementer and the expert agent when Step 6d end
 ## Start
 
 1. On a new slice, start at Step 1 with every counter and attempt at zero.
-3. Open the run directory with `node <tool-path> mkdtemp --harness <claude|opencode> --prefix direct-build-{name}-` (`temp-root.js`); an `ok: false` stops before any dispatch with its verbatim `error`.
-3b. Resolve the expert agent answer once, before the implementer exists: reuse a held answer (the run state's `expert_answer`, the chain's answer on a slice started by `auto_continue`, or the caller's, such as `/sai-direct-build` Start step 2), else read `expert.build` with `node <tool-path> get expert.build --json --cwd <project-root>` (`project-settings.js`), printing its `warnings` verbatim and one line naming its value when it answers, else Fetch? `@sai/policies/expert.md` and ask its § The Start question. Record it as `expert_answer` in the run state.
+3. **Prepare** — run `node <tool-path> prepare` (`direct-build.js`, § Facade). It exports the document (explore route), verifies it, opens the run directory, records the route's `start`, and reads `expert.build`. Keep `run_dir`, `document_file`, `document_hash`, and `change_name`; print its `warnings` verbatim. A refusal stops before any dispatch with its verbatim `message`; `BLOCK_NOT_FOUND`, `BLOCK_EXPORT_FAILED`, and `DOCUMENT_VERIFICATION_FAILED` are force majeure (§ Obstacles).
+3b. Resolve the expert agent answer once, before the implementer exists: reuse the `expert` that `prepare` returned (the caller's answer, a held `expert_answer`, or the `expert.build` setting), else (`needs: expert-question`) Fetch? `@sai/policies/expert.md` and ask its § The Start question. Keep it as `expert_answer`; `launch` records it.
 4. Fetch `@sai/orchestration/workers/bindings/direct-build-worker.md`.
+
+## Facade
+
+Resolve `sai/tools/direct-build.js` once. Substitute `<source>` with `--session <id> --change <change-name>` for explore, or `--document-file <document_file> --document-hash <hash>` for `/sai-direct-build`. For `<attempt>` use those same session and change flags on explore, or `--run-dir <run_dir>` otherwise.
+
+```
+node <tool-path> prepare --harness <claude|opencode> --cwd <project-root> <source> [--expert <held-answer>]
+node <tool-path> launch --harness <claude|opencode> --cwd <project-root> <attempt> --document-file <document_file> --document-hash <document_hash> --expert <answer> [--chat-language <value>]
+```
+
+Exit 1 is a refusal `{ok: false, reason, step, message}`: an obstacle of the step it names (`step-1` for `launch`). Retry in the same mode; explore requires the stored assignment even after a store failure.
 
 ## Run state
 
@@ -34,11 +45,11 @@ Keep every value a step names or records (its references, paths, counters, attem
 
 ## The run
 
-**No-commit guard windows.** Every worker stretch runs inside a window of `no-commit-guard.md`: (1) the implementer window, opened at the Step 1 snapshot, whose head is both `base_sha` and its `guard_base` (a later guard snapshot replaces only `guard_base`, never `base_sha` or `slice_snapshot`), verified when the Step 2b gate is green, skipped, or stops; (2) on the worker route, the backfill window, opened after the Step 3 staging and before the prepare dispatch, verified when Step 6 returns clean; (3) the expert windows of Step 6c, verified when its loop closes, and of Step 6d, verified before the Step 7 plan; (4) the archive window of the Step 8 execute order; and (5) the window of the final message's stretch.
+**No-commit guard windows.** Every worker stretch runs inside a window of `no-commit-guard.md`: (1) the implementer window, opened by the last action of `launch`, whose head is `guard_base` and whose first head is `base_sha` (a later guard snapshot replaces only `guard_base`, never `base_sha` or `slice_snapshot`), verified when the Step 2b gate is green, skipped, or stops; (2) on the worker route, the backfill window, opened after the Step 3 staging and before the prepare dispatch, verified when Step 6 returns clean; (3) the expert windows of Step 6c, verified when its loop closes, and of Step 6d, verified before the Step 7 plan; (4) the archive window of the Step 8 execute order; and (5) the window of the final message's stretch.
 
-**Document provider.** Before each dispatch that consumes the document (Step 1 and Step 3, a retry or a replacement included), take the provider's current pair and send it as `--document-file` and `--document-hash`, never inline text.
+**Document provider.** Step 1 takes the pair that `prepare` returned. Before each later dispatch that consumes the document (Step 3, a retry or a replacement included), take the provider's current pair and send it as `--document-file` and `--document-hash`, never inline text.
 
-1. **Implement** — Fetch `@sai/policies/slice-path-scope.md` and take its initial snapshot as `slice_snapshot`; run the guard's `snapshot` and keep its head as `base_sha`; write `git status --porcelain` to `baseline-dirty.txt` in the run directory (the dirty git state, which is not the run's). Then create the implementer through its binding's cycle, with a creation message of exactly these lines and no other context: the envelope lines (protocol and chat-language lines), `--direct-build`, `--document-file <path>`, `--document-hash <hash>`. Union the returned `changed_files` first-seen.
+1. **Implement** — Fetch `@sai/policies/slice-path-scope.md` and take its initial snapshot as `slice_snapshot` through `launch` (§ Facade). This call also writes the dirty git state to `baseline-dirty.txt` in the run directory, opens the implementer's report directory, records the references, and takes the guard snapshot last. Keep `slice_snapshot`, `base_sha`, `guard_base`, and `report_dir`, then immediately create the implementer through its binding on the returned `route` with `message` unchanged (a cross route sends `message_file`). The message includes the warming switch where applicable; read no part of `cache-warming.md` for it. Union the returned `changed_files` first-seen. A replacement implementer (§ Obstacles) gets the envelope, `--direct-build`, the current document pair and its hand-over by hand, with a new report directory.
 
 2b. **Suite gate** — mandatory on the full route, a substep of `Build/Implement`: run the tests as `test-execution.md` says, never the full suite, which Step 6d runs. The indicated tests are the test files the implementer created or modified; the changed paths are the first-seen union plus every path `git status --porcelain` shows beyond the dirty git state, computed again at every round; `--base` and the classification base are `base_sha`, with `--paths-file` of those paths. Its `test-command` obstacle and a `restore` that answers `failed` are obstacles of `step-2b`.
    - **Gate round.** When new failures remain, continue THE SAME implementer with them as an ordered finding list, run the gate again, and record `gate_rounds`; a test that passed in an earlier run of this gate is new without the base check. Record every test file it touched for `Verification`. The gate rounds are `step-2b`'s attempts.

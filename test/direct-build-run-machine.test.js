@@ -31,6 +31,7 @@ const base = [
   { kind: 'field', field: 'base_sha', value: BASE },
   { kind: 'field', field: 'slice_snapshot', value: 'slice-snapshot-1a2b' },
   { kind: 'record', ref: 'report-dir', path: REPORT_DIR },
+  { kind: 'assignment', value: 'n/a' },
 ];
 const evidence = { kind: 'record', ref: 'evidence', path: RUN_DIR + '/paths.json' };
 const worker = [
@@ -97,7 +98,17 @@ test('E1: a checkpoint is accepted only when the state its item needs is stored'
   const open = run(start).state;
   const first = machine.transition(open, { kind: 'checkpoint', item: 'build-implement' });
   assert.equal(first.rejected, 'run state incomplete');
-  assert.deepEqual(first.missing, ['base_sha', 'slice_snapshot', 'report_dirs']);
+  assert.deepEqual(first.missing, ['base_sha', 'slice_snapshot', 'report_dirs', 'assignment']);
+
+  const unassigned = run(start, ...base.filter((event) => event.kind !== 'assignment'), { kind: 'checkpoint', item: 'build-implement' });
+  assert.equal(unassigned.rejected, 'run state incomplete');
+  assert.deepEqual(unassigned.missing, ['assignment']);
+  const legacy = { ...unassigned.state };
+  delete legacy.assignment;
+  assert.deepEqual(machine.transition(legacy, { kind: 'checkpoint', item: 'build-implement' }).missing, ['assignment']);
+  assert.deepEqual(machine.transition(legacy, evidence).run.evidence, [evidence.path]);
+  assert.equal(machine.transition(machine.transition(legacy, evidence).state, { kind: 'checkpoint', item: 'backfill' }).rejected, undefined,
+    'E7: a legacy resume beyond the implementer keeps the original backfill prerequisites');
 
   const entered = run(start, ...base, { kind: 'checkpoint', item: 'build-implement' });
   assert.deepEqual(entered.run.items, ['build-implement']);
@@ -518,4 +529,16 @@ test('M2: a rewind to backfill or earlier clears the handled expert agent, and a
   const toFirst = machine.transition(checkpointed.state, { kind: 'rewind', change: 'demo', item: 'build-implement' });
   assert.equal(toFirst.run.expert_checkpoint, '');
   assert.equal(toFirst.run.status, 'idle', 'a rewind to the first item discards the run state');
+});
+
+test('E5: the assignment is a closed choice that a start clears, and a missing one is distinct from n/a', () => {
+  const open = run(start).state;
+  assert.equal(machine.project(open).run.assignment, '');
+  for (const value of ['done', 'skipped', 'n/a']) assert.equal(machine.transition(open, { kind: 'assignment', value }).run.assignment, value);
+  assert.equal(machine.transition(open, { kind: 'assignment', value: 'maybe' }).rejected, 'assignment must be done or skipped or n/a');
+  assert.equal(machine.transition(machine.initialState, { kind: 'assignment', value: 'done' }).rejected, 'run is not running');
+
+  const closed = run(start, { kind: 'assignment', value: 'done' }, { kind: 'close', outcome: 'completed' }).state;
+  assert.equal(machine.transition(closed, start).run.assignment, '', 'a fresh start clears the answer of the earlier run');
+  assert.ok(machine.HELP.events.some((row) => /^assignment /.test(row[0])) || JSON.stringify(machine.HELP).includes('assignment'));
 });

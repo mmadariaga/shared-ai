@@ -64,10 +64,11 @@ test('the card follows the Direct Build card as its run and keeps its closing li
 test('the standalone card resolves the expert agent answer at Start and asks only when nothing else answers', () => {
   const card = read(CARD);
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
-  assert.match(start, /the `expert` value of step 1, else the `expert\.build` setting[\s\S]*?else Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
+  assert.match(start, /the `expert` value of step 1 when it holds one\. Otherwise `prepare` reads the `expert\.build` setting and answers `needs: expert-question`/);
   assert.match(start, /Keep the answer in the conversation, because this command has no store/);
-  assert.ok(start.indexOf('direct-build -- <arguments>') < start.indexOf('Resolve the expert agent answer'),
+  assert.ok(start.indexOf('direct-build -- <arguments>') < start.indexOf('Keep the expert agent answer'),
     'the answer is resolved after the document hash and Change name checks');
+  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`needs: expert-question`\) Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
   assert.match(card, /Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`/);
   assert.match(read('sai/commands/explore/direct-build-expert.md'), /reads only|held answer/);
   assert.doesNotMatch(start, /`Yes, decide the corrections`/, 'the card names the question source instead of copying its options');

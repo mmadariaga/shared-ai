@@ -37,4 +37,4 @@ Continue only with that call. When its result names another agent, stop that age
 
 ## Warming
 
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode and read § The switch. End every message to the worker, the ping excepted, with the warming switch: you send it because you dispose the worker.
+{{warmingAddendum}}Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode and read § The switch. End every message to the worker, the ping excepted, with the warming switch: you send it because you dispose the worker.

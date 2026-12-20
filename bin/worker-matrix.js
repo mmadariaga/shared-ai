@@ -285,6 +285,8 @@ function materializeWorkerMatrix(matrix, templates, contracts = {}) {
     const common = {
       ...entry,
       canonicalFetch: `Fetch \`@${entry.workerContract}\` and follow it exactly.`,
+      // Optional first-dispatch rule before the binding's default warming instructions.
+      warmingAddendum: entry.warmingAddendum ?? '',
     };
     const contractBody = entry.selfContained === true ? contracts[entry.workerName] : undefined;
     if (entry.selfContained === true && (typeof contractBody !== 'string' || contractBody.trim() === '')) {
