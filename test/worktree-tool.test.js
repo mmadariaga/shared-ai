@@ -384,15 +384,12 @@ test('an unknown sub-command is a usage error, not a refusal', () => {
   assert.match(unknown.stderr, /unknown sub-command/);
 });
 
-test('the worktree instructions drive the tool instead of re-deriving its checks', () => {
-  const instructions = fs.readFileSync(
-    path.join(REPO_ROOT, 'sai', 'commands', 'worktree', 'instructions.md'),
-    'utf8',
-  );
-  assert.match(instructions, /node <tool-path> <sub-command> \[arguments\] --json --cwd <invoking-directory>/);
-  // The tool path comes from the single tool-resolution policy, never composed from a root string.
-  assert.match(instructions, /`@sai\/policies\/tool-resolution\.md` § `sai\/tools\/\*\.js`\s+copies, substituting `worktree\.js` for `<name>`/);
-  assert.match(instructions, /never composed from a root string/);
+test('the worktree card drives the tool instead of re-deriving its checks', () => {
+  const card = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'worktree', 'body.md'), 'utf8');
+  assert.match(card, /node <tool-path> <sub-command> \[arguments\] --json --cwd <invoking-directory>/);
+  // The tool path comes from the single tool-resolution policy, which the card always loads.
+  assert.match(card, /^Fetch `@sai\/policies\/tool-resolution\.md`$/m);
+  assert.ok(!card.includes('Fetch? `@sai/policies/tool-resolution.md`'), 'tool-resolution loads unconditionally');
   const resolution = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'policies', 'tool-resolution.md'), 'utf8');
   // The policy resolves tools through the fetch tool's path mode and lists no fixed home candidate.
   assert.ok(resolution.includes('`sai/tools/<name>`'), 'tool-resolution must name the sai/tools/<name> subpath');
@@ -401,8 +398,8 @@ test('the worktree instructions drive the tool instead of re-deriving its checks
   assert.match(resolution, /opencode debug paths/);
   assert.ok(!resolution.includes('`~/.claude/sai/tools/<name>`'), 'no fixed ~/.claude candidate is listed');
   // The Create flow announces the indexing pass before running it, and only there.
-  const createStep = instructions.slice(instructions.indexOf('### Step 3'), instructions.indexOf('### Step 4'));
-  const deleteStep = instructions.slice(instructions.indexOf('### Step 4'));
+  const createStep = card.slice(card.indexOf('## Step 3'), card.indexOf('## Step 4'));
+  const deleteStep = card.slice(card.indexOf('## Step 4'));
   const announcement = createStep.indexOf('indexAnnouncement');
   const pass = createStep.indexOf('run `index <path>`');
   assert.ok(announcement >= 0, 'Step 3 must print the pre-announcement');
@@ -410,15 +407,142 @@ test('the worktree instructions drive the tool instead of re-deriving its checks
   assert.match(createStep, /single one-line result\s+notice/);
   assert.ok(!deleteStep.includes('indexAnnouncement'), 'the Delete flow never announces indexing');
   assert.ok(!deleteStep.includes('index <path>'), 'the Delete flow never runs the indexing pass');
-  assert.match(instructions, /verbatim/);
   for (const sub of ['inventory', 'create', 'remove', 'delete-branch']) {
-    assert.ok(instructions.includes(`\`${sub}`), `instructions must name the ${sub} sub-command`);
+    assert.ok(card.includes(`\`${sub}`), `the card must name the ${sub} sub-command`);
   }
-  assert.match(instructions, /exit 1\*\* — the tool refused and nothing was mutated/);
-  assert.match(instructions, /verbatim/);
-  assert.match(instructions, /`Create`, `Delete`, `Exit`/);
-  // The prose no longer restates the checks the tool owns.
-  assert.ok(!/git worktree list --porcelain/.test(instructions));
-  assert.ok(!/git check-ref-format/.test(instructions));
-  assert.ok(!/merge-base --is-ancestor/.test(instructions));
+  assert.match(card, /\*\*Exit 1\*\*: the tool refused and nothing was mutated/);
+  assert.match(card, /verbatim/);
+  assert.match(card, /`Create`, `Delete`, `Exit`/);
+  // The prose does not restate the checks the tool owns.
+  assert.ok(!/git worktree list --porcelain/.test(card));
+  assert.ok(!/git check-ref-format/.test(card));
+  assert.ok(!/merge-base --is-ancestor/.test(card));
+});
+
+function subHelp(sub) {
+  const result = spawnSync(process.execPath, [TOOL, sub, '--help'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, `${sub} --help failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+function assertKeysInHelp(sub, payload, topHelp) {
+  const help = `${subHelp(sub)}\n${topHelp}`;
+  for (const key of Object.keys(payload)) {
+    assert.ok(new RegExp(`\\b${key}\\b`).test(help), `${sub} --help must name the result field ${key}`);
+  }
+}
+
+test('worktree.js --help names every payload field and refusal reason it emits', () => {
+  const top = spawnSync(process.execPath, [TOOL, '--help'], { encoding: 'utf8' });
+  assert.equal(top.status, 0);
+  const topHelp = top.stdout;
+  assert.match(topHelp, /Exit codes: 0 = .*1 = refused.*2 = usage error/);
+
+  // Every refusal reason the tool can throw appears in the help of a sub-command that throws it.
+  const source = fs.readFileSync(TOOL, 'utf8');
+  const reasons = new Set([...source.matchAll(/new Refusal\(\s*'([a-z-]+)'/g)].map(match => match[1]));
+  for (const reason of ['remove-failed', 'delete-branch-failed']) reasons.add(reason);
+  const allSubHelp = ['inventory', 'create', 'index', 'remove', 'delete-branch', 'destroy'].map(subHelp).join('\n');
+  for (const reason of reasons) {
+    assert.ok(new RegExp(`\\b${reason}\\b`).test(allSubHelp), `some sub-command --help must name the refusal reason ${reason}`);
+  }
+
+  // Each sub-command's own Refusal reasons line names the reasons it can throw.
+  const owners = {
+    create: ['invalid-name', 'directory-exists', 'invalid-branch', 'branch-exists', 'git-refused'],
+    remove: ['not-registered', 'not-deletable', 'dirty', 'git-refused'],
+    'delete-branch': ['branch-missing', 'unmerged', 'merge-check-skipped', 'git-refused'],
+    destroy: ['mismatch', 'remove-failed', 'delete-branch-failed'],
+  };
+  for (const [sub, owned] of Object.entries(owners)) {
+    const line = subHelp(sub).split('\n').find(text => text.includes('Refusal reasons:')) || '';
+    for (const reason of owned) {
+      assert.ok(new RegExp(`\\b${reason}\\b`).test(line), `${sub} --help Refusal reasons must name ${reason}`);
+    }
+  }
+  assert.deepEqual([...reasons].sort(), [...new Set(Object.values(owners).flat())].sort());
+
+  const { parent, repo } = makeRepo();
+  try {
+    const inventory = tool(['inventory'], repo);
+    assert.equal(inventory.status, 0);
+    assertKeysInHelp('inventory', inventory.payload, topHelp);
+    assertKeysInHelp('inventory', inventory.payload.worktrees[0], topHelp);
+
+    const created = tool(['create'], repo);
+    assert.equal(created.status, 0);
+    assertKeysInHelp('create', created.payload, topHelp);
+    const existing = tool(['create', path.basename(created.payload.path)], repo);
+    assert.equal(existing.status, 1);
+    assertKeysInHelp('create', existing.payload, topHelp);
+
+    const indexed = tool(['index', created.payload.path], repo);
+    assert.equal(indexed.status, 0);
+    assertKeysInHelp('index', indexed.payload, topHelp);
+    assertKeysInHelp('index', indexed.payload.indexing, topHelp);
+
+    fs.writeFileSync(path.join(created.payload.path, 'dirty.txt'), 'x\n');
+    const dirty = tool(['remove', created.payload.path], repo);
+    assert.equal(dirty.status, 1);
+    assert.equal(dirty.payload.reason, 'dirty');
+    assertKeysInHelp('remove', dirty.payload, topHelp);
+    const removed = tool(['remove', created.payload.path, '--force'], repo);
+    assert.equal(removed.status, 0);
+    assertKeysInHelp('remove', removed.payload, topHelp);
+
+    const branch = created.payload.branch;
+    const worktreeCommit = tool(['create', 'side'], repo);
+    assert.equal(worktreeCommit.status, 0);
+    fs.writeFileSync(path.join(worktreeCommit.payload.path, 'side.txt'), 'side\n');
+    git(['add', '.'], worktreeCommit.payload.path);
+    git(['commit', '-m', 'side'], worktreeCommit.payload.path);
+    assert.equal(tool(['remove', worktreeCommit.payload.path], repo).status, 0);
+    const unmerged = tool(['delete-branch', 'side'], repo);
+    assert.equal(unmerged.status, 1);
+    assert.equal(unmerged.payload.reason, 'unmerged');
+    assertKeysInHelp('delete-branch', unmerged.payload, topHelp);
+    const deleted = tool(['delete-branch', branch], repo);
+    assert.equal(deleted.status, 0);
+    assertKeysInHelp('delete-branch', deleted.payload, topHelp);
+
+    git(['checkout', '--detach'], repo);
+    const skipped = tool(['delete-branch', 'side'], repo);
+    assert.equal(skipped.status, 1);
+    assert.equal(skipped.payload.reason, 'merge-check-skipped');
+    assertKeysInHelp('delete-branch', skipped.payload, topHelp);
+    const forced = tool(['delete-branch', 'side', '--force'], repo);
+    assert.equal(forced.status, 0);
+    assertKeysInHelp('delete-branch', forced.payload, topHelp);
+
+    const destroyTarget = tool(['create'], repo);
+    assert.equal(destroyTarget.status, 0);
+    const mismatch = tool(['destroy', destroyTarget.payload.path, '--branch', 'nope'], repo);
+    assert.equal(mismatch.status, 1);
+    assertKeysInHelp('destroy', mismatch.payload, topHelp);
+    const destroyed = tool(['destroy', destroyTarget.payload.path, '--branch', destroyTarget.payload.branch], repo);
+    assert.equal(destroyed.status, 0);
+    assertKeysInHelp('destroy', destroyed.payload, topHelp);
+  } finally {
+    cleanup(parent);
+  }
+});
+
+test('the retired worktree instructions are recognized for removal on both harnesses', () => {
+  const crypto = require('node:crypto');
+  const manifest = loadInstallManifest(REPO_ROOT);
+  const retirement = manifest.retirements.find(r => r.id === 'retired-worktree-instructions');
+  assert.ok(retirement, 'the manifest declares retired-worktree-instructions');
+  assert.deepEqual(retirement.destination, { class: 'sai', path: 'commands/worktree/instructions.md' });
+  assert.deepEqual(retirement.harnesses, ['claude', 'opencode']);
+  // The managed hashes are those of every committed version of the retired file, under both of its paths.
+  const hashes = new Set();
+  for (const file of ['sai/commands/worktree/instructions.md', 'sai/instructions/worktree.md']) {
+    const log = spawnSync('git', ['log', '--format=%H', '--', file], { cwd: REPO_ROOT, encoding: 'utf8' });
+    for (const commit of log.stdout.split('\n').filter(Boolean)) {
+      const shown = spawnSync('git', ['show', `${commit}:${file}`], { cwd: REPO_ROOT });
+      if (shown.status === 0) hashes.add(crypto.createHash('sha256').update(shown.stdout).digest('hex'));
+    }
+  }
+  if (hashes.size) assert.deepEqual([...hashes].sort(), [...retirement.managedHashes].sort());
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, 'sai', 'commands', 'worktree', 'instructions.md')), false);
 });
