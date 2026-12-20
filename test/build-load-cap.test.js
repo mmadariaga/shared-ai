@@ -17,7 +17,7 @@ const cards = [
   ['build/coordinator.md', null, { claude: 40178, opencode: 40178 }],
   ['implement/coordinator.md', null, { claude: 135684, opencode: 136357 }],
   ['deep-review/coordinator.md', null, { claude: 88893, opencode: 89477 }],
-  ['explore/direct-build-coordinator.md', null, { claude: 78743, opencode: 79925 }],
+  ['explore/direct-build-coordinator.md', null, { claude: 80209, opencode: 81391 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 27589, opencode: 27646 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 25996, opencode: 26053 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 30824, opencode: 30859 }],
@@ -211,7 +211,9 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 24080, `wrapper loads ${total} characters`);
+      assert.equal(total, 24309, `wrapper loads ${total} characters`);
+      const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/direct-build-worker.md'), 'utf8');
+      assert.match(binding, /direct-build\.js launch[\s\S]*without reading `cache-warming\.md`[\s\S]*Replacement only:\*\* Resolve/);
       for (const file of ['direct-build-resume.md', 'direct-build-expert.md', 'direct-build-explore.md']) {
         assert.ok(fs.existsSync(path.join(installed.sai, 'commands/explore', file)), `${harness} installs ${file}`);
       }

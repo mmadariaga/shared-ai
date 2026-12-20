@@ -5,27 +5,30 @@ Run the Direct Build card (`direct-build-coordinator.md`) as one slice of `/sai-
 ## Start
 
 - **Start 1.** On `{intent: resume-direct-build}`, Fetch? `@sai/commands/explore/direct-build-resume.md` and follow it instead of the card's Start 1.
-- **Start 2.** Before the card's Start 3, run `change-document.js verify-file --document-file <path> --document-hash <hash>` on the exported pair; a failure is force majeure under the card's § Obstacles.
+- **Start 2.** Use `--session <id> --change <change-name>` for both facade calls. On `auto_continue`, pass the chain's held expert answer to `prepare` as `--expert <answer>`.
 
 ## Store
 
-Emit the run state to `direct-build-run@1` beside `explore-slice@1`, under the same session `<id>`, per `stage-machine.md`; `node <sai-state-path> --help direct-build-run@1` gives each event's fields and values. Emit each event right after the card records its fact, before the next dispatch:
-- `start` at Start 3, then a `record` for every path as it appears (the report directory first) and for every worker handle;
-- `field` for `base_sha` and `slice_snapshot` at Step 1, `route` at Step 3, and every other field where its step records it (`gate_rounds`, `temp_head`, `squash_from`, `full_suite_tree`, `verify_rounds`); `step` whenever `pending_step` changes;
-- `expert_answer` at Start 3b and `expert_checkpoint` at Step 6c;
-- `checkpoint` `build-implement` once Step 1's references are stored, `backfill` when `Build/Implement` converges, and `archive` when Step 6d passes;
+Emit the run state to `direct-build-run@1` beside `explore-slice@1`, under the same session `<id>`, per `stage-machine.md`; `node <sai-state-path> --help direct-build-run@1` gives each event's fields and values. The facade (`prepare`, `launch`) emits `start`, the records of the report directory and the dirty baseline, the `base_sha` and `slice_snapshot` fields, `expert_answer`, and the `build-implement` checkpoint, so none of them is emitted by hand. The card emits the rest right after it records its fact, before the next dispatch:
+- `assignment` once the backlog assignment is settled (Step 1), and `record ref=worker` right after the implementer is created; `route` at Step 3 and every other field where its step records it (`gate_rounds`, `temp_head`, `squash_from`, `full_suite_tree`, `verify_rounds`); `step` whenever `pending_step` changes;
+- `expert_checkpoint` at Step 6c;
+- `checkpoint` `backfill` when `Build/Implement` converges, and `archive` when Step 6d passes, with a `record` for each path as it appears;
 - `order` before each execute order, `order-result` once its outcome is read, and `consume` for each confirmed commit;
 - `attempt`, `escalate`, and `answer` for obstacles, and `close` when the run closes.
 
-**Store failure.** This route declares its own fallback to `stage-machine.md` § Degraded mode: a failed write or an unreachable store prints one line naming the failure, and the run continues with its whole state in the conversation, without asking the user.
+Exact forms of the calls this card spells:
+- `node <sai-state-path> emit --note "record the backlog assignment" <id> direct-build-run@1 --set kind=assignment --set value=<done|skipped>`, and for n/a `--set kind=assignment --set-path value=n/a`;
+- `node <sai-state-path> emit --note "record the implementer handle" <id> direct-build-run@1 --set kind=record --set ref=worker --set role=direct-build --set handle=<handle> --set reason=create`.
+
+**Store failure.** Until `launch` succeeds, a failed store operation blocks creation: report the failure and retry with the same session and change. After creation, a failed write or an unreachable store prints one line naming the failure, and the run continues with its whole state in the conversation, without asking the user.
 
 ## Document provider
 
-The card's current pair is a fresh export through the Block verb's worker delivery (Fetch? `@sai/policies/stage-machine-documents.md` before the first export): before each dispatch that consumes the document, run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>` and send the returned `document_file` and `hash`. `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED` is force majeure under the card's § Obstacles: dispatch nothing, and the options offer retrying the export and re-emitting the document with `--amend`.
+The card's first pair is `prepare`'s export. Every later pair is a fresh export through the Block verb's worker delivery (Fetch? `@sai/policies/stage-machine-documents.md` before it): before each later dispatch that consumes the document, run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>` and send the returned `document_file` and `hash`. `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED`, from `prepare` or from that export, is force majeure under the card's § Obstacles: dispatch nothing, and the options offer retrying the export and re-emitting the document with `--amend`.
 
 ## Steps
 
-- **Step 1.** Before the implementer dispatch, Fetch? `@sai/commands/explore/steps/backlog-assignment.md` and complete it for this slice.
+- **Step 1.** Before `launch`, unless this attempt already recorded `assignment`, Fetch? `@sai/commands/explore/steps/backlog-assignment.md` and complete it for this slice, `auto_continue` slices included. Confirm the emit succeeded; retry a failed emit, not the remote operation. `launch` and the `build-implement` checkpoint refuse (`assignment-pending`, `missing`) until that record exists.
 - **Step 2b.** When `Build/Implement` converges, complete that route item (`pipeline-direct-build.md`).
 - **Step 6d retry (I5).** A retry of a stop at `step-6d` resumes there with the stored `base_sha` and `temp_head`, treats a HEAD other than `temp_head` as force majeure, emits `verify_rounds` `0`, and creates a new expert, and a new implementer when the old handle no longer answers, with the hand-over of the card's § Obstacles.
 

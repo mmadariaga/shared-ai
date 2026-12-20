@@ -213,7 +213,7 @@ Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Alwa
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 213.2k chars
+graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 213.3k chars
 commands/sai-build.md  (0.6k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.6k)

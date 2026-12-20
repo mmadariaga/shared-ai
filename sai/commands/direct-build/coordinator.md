@@ -12,11 +12,11 @@ Verify one stored change document and run the Direct Build card on it, headless.
 ## Start
 
 1. Resolve `sai/tools/invocation.js` per `tool-resolution.md` and run `node <tool-path> direct-build -- <arguments>`, passing each word of `arguments_value` as its own single-quoted shell word, in order, with an embedded `'` written as `'\''`. `ok: false` ends the run with its `message`: nothing is written and nothing is dispatched, and the document is never rebuilt from chat. Keep `document_file`, `hash`, `change_name`, and `expert`.
-2. Resolve the expert agent answer once, before any write or dispatch: the `expert` value of step 1, else the `expert.build` setting read with `node <tool-path> get expert.build --json --cwd <project-root>` (`project-settings.js`), else Fetch? `@sai/policies/expert.md` and ask its § The Start question, which also covers a missing picker. Keep the answer in the conversation, because this command has no store.
+2. Keep the expert agent answer: the `expert` value of step 1 when it holds one. Otherwise `prepare` reads the `expert.build` setting and answers `needs: expert-question` when it is absent or invalid, and the card's Start 3b asks its question (which also covers a missing picker). Keep the answer in the conversation, because this command has no store.
 
 ## The run
 
-Fetch `@sai/commands/explore/direct-build-coordinator.md` and follow it exactly as this command's run, with Start's verified pair as its document provider and `change_name` as the change name. Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`.
+Fetch `@sai/commands/explore/direct-build-coordinator.md` and follow it exactly as this command's run, with Start's verified pair as its document provider and `change_name` as the change name. Use § Facade without `--session`: no export, event, or assignment. Pass a held answer to `prepare` as `--expert <answer>`. Carry `--run-dir <run_dir>` on `launch` and retries of either call: it holds this attempt's completed references. Omit it on a fresh `prepare`, including a restart. Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`.
 
 ## Close
 

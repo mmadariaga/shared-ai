@@ -8,7 +8,9 @@ An answer given at a question of this step, Skip included, holds for this slice,
 
 ## Resolution
 
-Locate `to-backlog.js` per `tool-resolution.md`; each verb's input is in its `--help`. Run `inspect-assignment-set` with this slice's exported document only. A document listed in `unlinked` has no linked issue: run no remote operation. A `failed` row, or a failed `inspect-assignment-set` run, writes nothing and follows § Failure handling.
+For a held Skip or set-level `skip`, go straight to § Close. Otherwise locate `to-backlog.js` per `tool-resolution.md`. Write `{"documents":[{"document_file":"<document_file>","document_hash":"<document_hash>"}]}` with this slice's `prepare` pair to `<run_dir>/inspect.json`. Run `node <tool-path> inspect-assignment-set --input-file <run_dir>/inspect.json`. A document listed in `unlinked` has no linked issue: go straight to § Close. A `failed` row in `issues`, or a failed inspection, writes nothing and follows § Failure handling.
+
+For each application write `{"provider":"<provider>","reference":"<reference>","answer":"<assign|keep|replace>","expected_actor":"<actor>","expected_assignees":[]}` to `<run_dir>/apply.json`, filling the expected values below. Omit `expected_actor` for an intent; use `keep` for `omit-keep`. Run `node <tool-path> apply-assignment --input-file <run_dir>/apply.json`. Read `outcome`: only `started` with `verified: true` confirms fulfillment. For a verification retry add `"verify_only":true` to the same request.
 
 ## Set-level answer
 
@@ -37,3 +39,5 @@ This step changes only assignees: no branch switch, closure, label change, state
 ## Close
 
 Record for the coordinator's report the outcome: assigned, kept, no linked issue, Stop, or, after Skip, that the work item stayed unassigned by user choice and the assignees last verified.
+
+Then record the slice's `assignment` in `direct-build-run@1` (the exact forms are in `direct-build-explore.md` § Store), because the implementer starts only after it exists: `done` when the assignment or the kept state is verified, `skipped` for a Skip answered at a question of this step, and `n/a` for a slice with no linked issue or a set-level `skip`. An `uncertain` or unverified result records nothing until its `verify_only` retry or a user decision settles it; Stop records nothing and starts nothing.

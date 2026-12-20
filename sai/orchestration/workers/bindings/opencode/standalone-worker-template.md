@@ -35,4 +35,4 @@ No native call: the `dispose.js` call of the point (route `opencode`, with `--cw
 
 ## Warming
 
-Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode and read § The switch. End every message to a worker created on the `opencode` route, the ping excepted, with the warming switch: you send it because you dispose the worker. A worker on the `claude` route receives none.
+{{warmingAddendum}}Resolve `sai/policies/cache-warming.md` with the fetch tool in path mode and read § The switch. End every message to a worker created on the `opencode` route, the ping excepted, with the warming switch: you send it because you dispose the worker. A worker on the `claude` route receives none.

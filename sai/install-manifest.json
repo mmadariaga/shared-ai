@@ -31,8 +31,8 @@
       "archive-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *"], "delegate": ["sai-archive-worker", "sai-backfill-worker"] },
       "backfill-command": { "extends": "mutation-coordinator", "skills": ["fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *", "node {sai}/tools/validate-backfill-drafts.js *"], "delegate": ["sai-backfill-worker"] },
       "merge-command": { "extends": "mutation-coordinator", "skills": ["safe-operations", "fetch"], "delegate": ["sai-merge-worker"] },
-      "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
-      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
+      "direct-build-command": { "extends": "mutation-coordinator", "write": "temp", "stopTask": true, "skills": ["safe-operations", "fetch"], "shell": ["*", "node {sai}/tools/subagent-reports.js *", "node {sai}/tools/direct-build.js *"], "delegate": ["executor", "explorer", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
+      "explore-command": { "extends": "coordinator", "write": true, "stopTask": true, "codegraph": true, "webfetch": true, "websearch": true, "shell": ["openspec *", "git *", "node {sai}/*", "node {sai}/tools/to-backlog.js *", "node {sai}/tools/direct-build.js *", "node {skills}/to-backlog/scripts/prepare-temp.js {harness}", "node {skills}/to-backlog/scripts/prepare-temp.js {harness} *", "node {skills}/sai-cache-warmer/wait.js *"], "delegate": ["explorer", "executor", "budget", "sai-direct-build-worker", "sai-backfill-worker", "sai-archive-worker", "sai-expert-worker"] },
       "utility-write": { "extends": "boot", "search": true, "write": true, "codegraph": true, "shell": ["*"], "question": true, "stopTask": true, "delegate": ["budget"] },
       "status-command": { "extends": "boot", "search": true, "question": true, "shell": ["openspec *", "node {sai}/tools/status.js *", "node {sai}/tools/change-picker.js *", "node {sai}/tools/project-settings.js *"] },
       "worktree-command": { "extends": "boot", "search": true, "question": true, "shell": ["*"] },
@@ -271,6 +271,7 @@
         "workerContract": "sai/commands/explore/direct-build-worker.md",
         "bindingStem": "direct-build",
         "tier": "budget",
+        "warmingAddendum": "For the implementer created by `direct-build.js launch`, send its message unchanged without reading `cache-warming.md`. Only a native route with warming on has a `Warming:` line. Repeat that line if present on later messages except the ping.\n\n**Replacement only:** ",
         "claudeAgent": {
           "agentName": "sai-direct-build-worker",
           "description": "Direct Build implementer for /sai-explore, dispatched only by its coordinator. Implements a change straight from its change document.",

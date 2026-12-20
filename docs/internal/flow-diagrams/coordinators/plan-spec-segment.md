@@ -16,7 +16,7 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 13.7k; with every on-demand file: 13.7k.
+**Prompts:** Always loaded: 13.8k; with every on-demand file: 13.8k.
 
 ```mermaid
 flowchart TD
