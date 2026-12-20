@@ -44,7 +44,7 @@ function fixture(t, harness = 'claude', installed = false) {
   fs.writeFileSync(preload, `
     const fs = require('node:fs');
     const temp = require(${JSON.stringify(path.join(tools, 'temp-root.js'))});
-    const options = { platform: 'darwin', tmpdir: () => ${JSON.stringify(dir)} };
+    const options = { platform: process.platform === 'win32' ? 'win32' : 'darwin', tmpdir: () => ${JSON.stringify(dir)} };
     for (const [name, first] of [['resolveTempRoot', 1], ['makeTempDir', 2], ['removeInside', 2]]) {
       const original = temp[name];
       temp[name] = (...args) => original(...args.slice(0, first), { ...args[first], ...options });

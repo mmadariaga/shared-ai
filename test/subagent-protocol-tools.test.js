@@ -247,12 +247,12 @@ test('close removes the directory and the .retired copy a dispose left', () => {
 test('run-logged touches the heartbeat at start and every interval, logs the output, and keeps the exit code', async () => {
   const dir = transferDir();
   const timers = [];
-  const result = await runLogged(parseRunLogged(['--dir', dir, '--log', 'tests-1.log', '--every', '10m', '--', 'echo out; echo err >&2; exit 3']), {
+  const result = await runLogged(parseRunLogged(['--dir', dir, '--log', 'tests-1.log', '--every', '10m', '--', process.platform === 'win32' ? 'echo out& echo err 1>&2& exit 3' : 'echo out; echo err >&2; exit 3']), {
     setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearInterval: () => {},
   });
   assert.equal(result.exit_code, 3);
-  assert.match(fs.readFileSync(path.join(dir, 'tests-1.log'), 'utf8'), /out\n[\s\S]*err/);
+  assert.match(fs.readFileSync(path.join(dir, 'tests-1.log'), 'utf8'), /out\r?\n[\s\S]*err/);
   assert.match(fs.readFileSync(path.join(dir, 'heartbeat'), 'utf8'), /^alive /);
   assert.equal(timers.length, 1);
   assert.equal(timers[0].ms, 10 * 60 * 1000);
@@ -270,6 +270,17 @@ test('run-logged runs several arguments as a program with their quoting intact, 
   const line = await runLogged(parseRunLogged(['--dir', dir, '--log', 'line.log', '--', 'echo x && exit 4']), quiet);
   assert.equal(line.exit_code, 4);
   assert.equal(fs.readFileSync(path.join(dir, 'line.log'), 'utf8').trim(), 'x');
+});
+
+test('run-logged on Windows passes several arguments through cmd.exe quoted and caret-escaped, verbatim', () => {
+  const { spawnForm } = require('../sai/tools/run-logged');
+  const [program, args, verbatim] = spawnForm(['node', '-e', 'console.log(process.argv.slice(1).join("|"))', 'a b', 'c\\'], true);
+  assert.match(program, /cmd(\.exe)?$/i);
+  assert.equal(verbatim, true);
+  assert.deepEqual(args.slice(0, 3), ['/d', '/s', '/c']);
+  assert.equal(args[3], '"node ^"-e^" ^"console.log^(process.argv.slice^(1^).join^(\\^"^|\\^"^)^)^" ^"a^ b^" ^"c\\\\^""');
+  assert.deepEqual(spawnForm(['npm test'], true), ['cmd', ['/c', 'npm test'], false]);
+  assert.deepEqual(spawnForm(['node', 'a b'], false), ['node', ['a b'], false]);
 });
 
 test('run-logged refuses a reserved log name and a missing command', () => {

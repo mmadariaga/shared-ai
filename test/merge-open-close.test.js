@@ -31,7 +31,7 @@ function fixture(t) {
   const preload = path.join(dir, 'preload.js');
   fs.writeFileSync(preload, `
     const temp = require(${JSON.stringify(path.join(TOOLS, 'temp-root.js'))});
-    const options = { platform: 'darwin', tmpdir: () => ${JSON.stringify(dir)} };
+    const options = { platform: process.platform === 'win32' ? 'win32' : 'darwin', tmpdir: () => ${JSON.stringify(dir)} };
     for (const [name, first] of [['resolveTempRoot', 1], ['makeTempDir', 2], ['removeInside', 2]]) {
       const original = temp[name];
       temp[name] = (...args) => original(...args.slice(0, first), { ...args[first], ...options });
@@ -141,13 +141,14 @@ test('a run that a close ended is never resumed: a stopped run, an old kept dire
 test('a stale close removes the simulation directory even when the close emit fails', () => {
   const { openMerge } = require('../sai-state/merge-open.js');
   const removed = [];
+  const simulationDir = path.resolve('/tmp/claude-1/sai/merge-simulation-x');
   assert.throws(() => openMerge({
-    branch: 'feature', worktreeId: WORKTREE, harness: 'claude', cwd: repo, simulation: '/tmp/claude-1/sai/merge-simulation-x/simulation.json',
+    branch: 'feature', worktreeId: WORKTREE, harness: 'claude', cwd: repo, simulation: path.join(simulationDir, 'simulation.json'),
     tempRoot: { removeInside: (harness, directory) => removed.push(directory) },
     sessionOf: () => ({ id: 'x', run: { status: 'running', dir: null } }),
     emit() { throw new Error('store refused'); },
   }), /store refused/);
-  assert.deepEqual(removed, ['/tmp/claude-1/sai/merge-simulation-x']);
+  assert.deepEqual(removed, [simulationDir]);
 });
 
 test('merge-open refuses a malformed worktree id', t => {

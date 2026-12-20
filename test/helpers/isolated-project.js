@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 function isolatedProject(t) {
-  const directory = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sai-isolated-project-'));
+  const directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sai-isolated-project-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   return directory;
 }

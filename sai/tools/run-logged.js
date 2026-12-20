@@ -9,7 +9,8 @@
  *   node run-logged.js --dir <report-dir> --log <name> -- <command> [<arg> ...]
  *
  * A single argument after `--` is a command line run through the shell (`sh -c` on POSIX, `cmd /c` on Windows); several
- * arguments are the program and its arguments, run as given with no shell, so their quoting survives. Its stdout and
+ * arguments are the program and its arguments, run as given with no shell (on Windows through cmd.exe with each argument
+ * escaped, so a `.cmd` program such as npm runs), so their quoting survives. Its stdout and
  * stderr are appended to `<report-dir>/<name>`. SIGTERM, SIGINT, and SIGHUP on the wrapper are passed to the command. The file `<report-dir>/heartbeat` is touched once when the command starts and then every
  * `--every` (default 10m) while it runs, whether or not the command prints anything, so the coordinator's watch counts a
  * silent command as activity. The tool exits with the command's exit code (128 + the signal number when a signal ended
@@ -81,6 +82,27 @@ function touch(dir, io = fs) {
  * Run the command and resolve its exit code. `deps` injects the spawner, the timer functions, and the file system, so a
  * test drives the heartbeat with a fake clock.
  */
+// Characters cmd.exe interprets on a command line; each is escaped with a caret.
+const CMD_META = /([()\][%!^"`<>&|;, *?])/g;
+
+/** One argument quoted for the Windows argv parser, then caret-escaped so cmd.exe passes it through unchanged. */
+function cmdArgument(argument) {
+  const quoted = `"${argument.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1')}"`;
+  return quoted.replace(CMD_META, '^$1');
+}
+
+/**
+ * The program, arguments, and verbatim flag that run `command`. One argument is a shell line: `sh -c` on POSIX,
+ * `cmd /c` on Windows. Several run as given on POSIX. Windows needs cmd.exe to find a `.cmd` program such as npm, so
+ * there each argument is quoted and escaped for cmd.exe, and the line is passed verbatim: the quoting survives.
+ */
+function spawnForm(command, windows) {
+  if (command.length === 1) return windows ? ['cmd', ['/c', command[0]], false] : ['sh', ['-c', command[0]], false];
+  if (!windows) return [command[0], command.slice(1), false];
+  const line = [command[0].replace(CMD_META, '^$1'), ...command.slice(1).map(cmdArgument)].join(' ');
+  return [process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], true];
+}
+
 function runLogged({ dir, log, everyMs, command }, deps = {}) {
   const io = deps.io ?? fs;
   const spawnFn = deps.spawn ?? spawn;
@@ -93,9 +115,7 @@ function runLogged({ dir, log, everyMs, command }, deps = {}) {
   touch(dir, io);
   const timer = setIntervalFn(() => touch(dir, io), everyMs);
   const windows = (deps.platform ?? process.platform) === 'win32';
-  const [program, args, shell] = command.length === 1
-    ? [windows ? 'cmd' : 'sh', [windows ? '/c' : '-c', command[0]], false]
-    : [command[0], command.slice(1), windows];
+  const [program, args, verbatim] = spawnForm(command, windows);
   const onProcess = deps.onSignal ?? ((signal, handler) => { process.on(signal, handler); return () => process.off(signal, handler); });
   const detach = [];
   return new Promise(resolve => {
@@ -107,7 +127,7 @@ function runLogged({ dir, log, everyMs, command }, deps = {}) {
     };
     let child;
     try {
-      child = spawnFn(program, args, { stdio: ['ignore', fd, fd], shell });
+      child = spawnFn(program, args, { stdio: ['ignore', fd, fd], ...(verbatim ? { windowsVerbatimArguments: true } : {}) });
     } catch (error) {
       io.writeSync(fd, `${error.message}${os.EOL}`);
       finish(127);
@@ -144,4 +164,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
 
-module.exports = { USAGE, UsageError, HEARTBEAT, DEFAULT_EVERY_MS, parseArguments, runLogged, touch, main };
+module.exports = { spawnForm, USAGE, UsageError, HEARTBEAT, DEFAULT_EVERY_MS, parseArguments, runLogged, touch, main };
