@@ -241,6 +241,8 @@ test('E4: the real CLI accepts the generated draft set', { skip: cli.error || cl
 test('the coordinator and both workers describe the no-specs route', () => {
   const card = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(card, /`backfill-no-specs\.js`/);
+  assert.match(card, /`backfill-prepare`/);
+  assert.match(card, /`backfill-launch`/);
   assert.match(card, /validate-backfill-drafts\.js/);
   assert.match(card, /`archive-plan\.js`/);
   const archive = read('sai/commands/archive/steps/direct-build-execute.md');

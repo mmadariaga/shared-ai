@@ -9,8 +9,8 @@ Run the Direct Build card (`direct-build-coordinator.md`) as one slice of `/sai-
 
 ## Store
 
-Emit the run state to `direct-build-run@1` beside `explore-slice@1`, under the same session `<id>`, per `stage-machine.md`; `node <sai-state-path> --help direct-build-run@1` gives each event's fields and values. The facade (`prepare`, `launch`) emits `start`, the records of the report directory and the dirty baseline, the `base_sha` and `slice_snapshot` fields, `expert_answer`, and the `build-implement` checkpoint, so none of them is emitted by hand. The card emits the rest right after it records its fact, before the next dispatch:
-- `assignment` once the backlog assignment is settled (Step 1), and `record ref=worker` right after the implementer is created; `route` at Step 3 and every other field where its step records it (`gate_rounds`, `temp_head`, `squash_from`, `full_suite_tree`, `verify_rounds`); `step` whenever `pending_step` changes;
+Emit the run state to `direct-build-run@1` beside `explore-slice@1`, under the same session `<id>`, per `stage-machine.md`; `node <sai-state-path> --help direct-build-run@1` gives each event's fields and values. The facade emits `start`, the records of the report directory and the dirty baseline, the `base_sha` and `slice_snapshot` fields, `expert_answer`, and the `build-implement` checkpoint (`prepare`, `launch`), then the `route` field and the records of the transfer directory and the backfill report directory (`backfill-prepare`, `backfill-launch`), so none of them is emitted by hand. The card emits the rest right after it records its fact, before the next dispatch:
+- `assignment` once the backlog assignment is settled (Step 1), and `record ref=worker` right after each worker is created (the implementer, and the backfill worker on the worker route); every other field where its step records it (`gate_rounds`, `temp_head`, `squash_from`, `full_suite_tree`, `verify_rounds`); `step` whenever `pending_step` changes;
 - `expert_checkpoint` at Step 6c;
 - `checkpoint` `backfill` when `Build/Implement` converges, and `archive` when Step 6d passes, with a `record` for each path as it appears;
 - `order` before each execute order, `order-result` once its outcome is read, and `consume` for each confirmed commit;
@@ -18,13 +18,14 @@ Emit the run state to `direct-build-run@1` beside `explore-slice@1`, under the s
 
 Exact forms of the calls this card spells:
 - `node <sai-state-path> emit --note "record the backlog assignment" <id> direct-build-run@1 --set kind=assignment --set value=<done|skipped>`, and for n/a `--set kind=assignment --set-path value=n/a`;
-- `node <sai-state-path> emit --note "record the implementer handle" <id> direct-build-run@1 --set kind=record --set ref=worker --set role=direct-build --set handle=<handle> --set reason=create`.
+- `node <sai-state-path> emit --note "record the implementer handle" <id> direct-build-run@1 --set kind=record --set ref=worker --set role=direct-build --set handle=<handle> --set reason=create`;
+- `node <sai-state-path> emit --note "record the backfill handle" <id> direct-build-run@1 --set kind=record --set ref=worker --set role=backfill --set handle=<handle> --set reason=create`.
 
-**Store failure.** Until `launch` succeeds, a failed store operation blocks creation: report the failure and retry with the same session and change. After creation, a failed write or an unreachable store prints one line naming the failure, and the run continues with its whole state in the conversation, without asking the user.
+**Store failure.** Until `launch` (or, for the backfill worker, `backfill-launch`) succeeds, a failed store operation blocks creation: report the failure and retry with the same session and change. After creation, a failed write or an unreachable store prints one line naming the failure, and the run continues with its whole state in the conversation, without asking the user.
 
 ## Document provider
 
-The card's first pair is `prepare`'s export. Every later pair is a fresh export through the Block verb's worker delivery (Fetch? `@sai/policies/stage-machine-documents.md` before it): before each later dispatch that consumes the document, run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>` and send the returned `document_file` and `hash`. `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED`, from `prepare` or from that export, is force majeure under the card's § Obstacles: dispatch nothing, and the options offer retrying the export and re-emitting the document with `--amend`.
+The card's first pair is `prepare`'s export, and the pair of Step 3 is `backfill-prepare`'s fresh export. Every later pair is a fresh export through the Block verb's worker delivery (Fetch? `@sai/policies/stage-machine-documents.md` before it): before each later dispatch that consumes the document, run `node <sai-state-path> block --note "export the change document" <id> <change-name> --export --harness <claude|opencode>` and send the returned `document_file` and `hash`. `BLOCK_NOT_FOUND` or `BLOCK_EXPORT_FAILED`, from `prepare` or from that export, is force majeure under the card's § Obstacles: dispatch nothing, and the options offer retrying the export and re-emitting the document with `--amend`.
 
 ## Steps
 
