@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 91.7k; with every on-demand file: 159.7k. |
+| Size | Always loaded: 92.6k; with every on-demand file: 160.6k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
@@ -49,12 +49,12 @@ dismissed question is `no`.
 
 ## 2. The run
 
-**Prompts:** Always loaded: 23.7k; with every on-demand file: 23.7k.
+**Prompts:** Always loaded: 24.7k; with every on-demand file: 24.7k.
 
 ```mermaid
 flowchart TD
     subgraph TR["direct-build/coordinator.md (2.7k) › § The run"]
-        R["🔗 Fetch explore/direct-build-coordinator.md (21.0k)<br/>Start's verified pair as its document provider, change_name as the change;<br/>under ask, a dismissed reconciliation keeps no correction"]
+        R["🔗 Fetch explore/direct-build-coordinator.md (21.9k)<br/>Start's verified pair as its document provider, change_name as the change;<br/>under ask, a dismissed reconciliation keeps no correction"]
     end
     R --> DB[["Direct Build card: Start 1–4, The run steps 1–8, final commit,<br/>dispose and terminal report"]]
     DB --> CL
@@ -83,14 +83,14 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 58.7k; with every on-demand file: 58.7k.
+**Prompts:** Always loaded: 59.7k; with every on-demand file: 59.7k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-direct-build<br/>direct-build/coordinator.md (2.7k)<br/>explore/direct-build-coordinator.md (21.0k)
+    participant C as /sai-direct-build<br/>direct-build/coordinator.md (2.7k)<br/>explore/direct-build-coordinator.md (21.9k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
@@ -102,6 +102,7 @@ sequenceDiagram
     C->>I: implement from the document
     I-->>C: changed_files
     C->>C: suite gate
+    C->>C: backfill-prepare · backfill-launch (worker route)
     C->>B: backfill drafts, then execute
     opt answer auto / ask
         C->>X: Step 6c expert agent
@@ -120,12 +121,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 91.7k; with every on-demand file: 159.7k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 92.6k; with every on-demand file: 160.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 16 conditional, 3 skills, 0 unresolved, 159.8k chars
+graph: 1 entries, 31 nodes, 16 conditional, 3 skills, 0 unresolved, 160.8k chars
 commands/sai-direct-build.md  (0.7k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (2.7k)
@@ -135,7 +136,7 @@ commands/sai-direct-build.md  (0.7k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/chat-language.md  (3.1k)
-    sai/commands/explore/direct-build-coordinator.md  (21.0k)
+    sai/commands/explore/direct-build-coordinator.md  (21.9k)
       [skill] safe-operations
       sai/policies/test-execution.md  (15.6k)
       sai/policies/command-execution.md  (4.1k)
@@ -174,7 +175,7 @@ flowchart LR
         N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N9["🔗 commands/explore/direct-build-coordinator.md (21.0k)<br/>Direct Build run"]
+        N9["🔗 commands/explore/direct-build-coordinator.md (21.9k)<br/>Direct Build run"]
         N10["🔗 safe-operations skill"]
         N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N12["policies/command-execution.md (4.1k)<br/>command mutation points"]

@@ -236,6 +236,7 @@
         "workerName": "sai-backfill-worker",
         "workerContract": "sai/commands/backfill/worker.md",
         "bindingStem": "backfill",
+        "warmingAddendum": "For the backfill worker created by `direct-build.js backfill-launch`, send its message unchanged without reading `cache-warming.md`. Only a native route with warming on has a `Warming:` line. Repeat that line if present on later messages except the ping.\n\n**Any other creation:** ",
         "claudeAgent": {
           "agentName": "sai-backfill-worker",
           "description": "Backfill worker for /sai-backfill, /sai-archive, and /sai-explore, dispatched only by their coordinators. Interviews and drafts proposal and spec content from a diff and, under Direct Build, writes the authorized drafts.",

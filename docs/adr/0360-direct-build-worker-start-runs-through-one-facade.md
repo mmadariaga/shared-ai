@@ -29,8 +29,10 @@ Between the start of the Direct Build route and the implementer dispatch, the co
 
 ## Consequences
 
-The start needs far fewer turns and no `--help` discovery, at the price of cards that depend on a tool whose JSON contract they must follow. A checkpoint of an older run state that lacks `assignment` is refused until the record exists. The backfill worker start is a later slice of the same facade.
+The start needs far fewer turns and no `--help` discovery, at the price of cards that depend on a tool whose JSON contract they must follow. A checkpoint of an older run state that lacks `assignment` is refused until the record exists.
+
+The backfill worker start joins the facade with the same guarantees (`backfill-prepare` and `backfill-launch`). `backfill-prepare` takes the implementer's owned paths as a `--paths-file` written by the coordinator, because the store holds no owned-path set and `/sai-direct-build` has no store. It validates the whole list against the slice snapshot and the dirty baseline before `git add` and refuses the whole list on one bad path. It returns the `no-specs|worker` decision as `backfill_route`, so `route` keeps its dispatch-route meaning from `launch` and the store field `route` of `direct-build-run@1` keeps its name. `backfill-launch` is refused until `backfill-prepare` succeeded and on the `no-specs` route, and takes the guard snapshot last. The backfill binding, shared with `/sai-backfill` and `/sai-archive`, carries a `warmingAddendum` paragraph that applies only to the worker that `backfill-launch` creates.
 
 ## Provenance
 
-Change `direct-build-implementer-start-facade`, decisions "The implementer start is split into two calls, `prepare` and `launch`", "The assignment is enforced by the store", and "`launch` builds the warming switch line".
+Change `direct-build-implementer-start-facade`, decisions "The implementer start is split into two calls, `prepare` and `launch`", "The assignment is enforced by the store", and "`launch` builds the warming switch line", and change `direct-build-backfill-start-facade`, decisions "The backfill start joins the facade", "`backfill-prepare` receives the implementer's owned paths as a `--paths-file`", "The `no-specs|worker` decision is returned as `backfill_route`", and "The facade-supplied warming switch reaches the backfill worker through a `warmingAddendum`".

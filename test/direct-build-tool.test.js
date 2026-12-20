@@ -55,29 +55,29 @@ function fixtureRepo({ settings, agent = true } = {}) {
   return dir;
 }
 
-function documentText(name) {
+function documentText(name, { specsNone = false } = {}) {
   return `${['# Add a thing', '', '## Problem', 'Because it is needed.', '', '## Goal', 'Adds a thing.', '', '## Scope', '- The thing works.', '', '## Non-goals', 'None.',
     '', '## Edge cases', '- E1: empty input fails.', '', '## Implementation notes', '- I1: add the module.', '', '## Open questions', 'None.', '', '## Maturity',
-    'Ready to propose', '', '## Change', `- Change name: ${name}`, '- Depends on: None'].join('\n')}\n`;
+    'Ready to propose', '', '## Change', `- Change name: ${name}`, '- Depends on: None', ...(specsNone ? ['- Specs: none — tooling only'] : [])].join('\n')}\n`;
 }
 
 /** An explore session whose store holds the change document of `name`. */
-function exploreSession(name) {
+function exploreSession(name, options) {
   const id = cli(['spawn', '--key', `direct-build-tool-${process.pid}-${Date.now()}-${name}`]).payload.id;
   created.push({ session: id });
   for (let i = 0; i < 3; i += 1) assert.equal(cli(['emit', id, 'explore-idea@1', '-'], '{"intent":"next-step"}').status, 0);
   const { dir } = transfer.open('claude');
   created.push(dir);
-  const file = transfer.put(dir, 'document.md', Buffer.from(documentText(name))).path;
+  const file = transfer.put(dir, 'document.md', Buffer.from(documentText(name, options))).path;
   assert.equal(cli(['emit', id, 'explore-slice@1', '--document-file', file]).status, 0);
   return id;
 }
 
 /** A document file of the storeless caller, with its hash. */
-function documentFile(name) {
+function documentFile(name, options) {
   const { dir } = transfer.open('claude');
   created.push(dir);
-  const text = documentText(name);
+  const text = documentText(name, options);
   return { document_file: transfer.put(dir, 'document.md', Buffer.from(text)).path, document_hash: hashDocument(text) };
 }
 
@@ -105,7 +105,7 @@ function refusal(fn) {
 }
 
 function track(result) {
-  for (const key of ['run_dir', 'report_dir']) if (result[key]) created.push(result[key]);
+  for (const key of ['run_dir', 'report_dir', 'transfer_dir']) if (result[key]) created.push(result[key]);
   return result;
 }
 
@@ -408,4 +408,262 @@ test('the CLI reads flags and an input file, prints JSON, and exits 1 on a refus
   assert.equal(refused.status, 1);
   assert.equal(JSON.parse(refused.stdout).reason, 'DOCUMENT_VERIFICATION_FAILED');
   assert.equal(run('prepare', '--harness', 'claude').status, 2);
+});
+
+// ---------------------------------------------------------------------------
+// backfill-prepare and backfill-launch
+// ---------------------------------------------------------------------------
+
+/** A launched run whose implementer wrote `owned.txt`; `dirty.txt` was already dirty when the run started. */
+function launchedRun(label, { specsNone = false, store = true } = {}) {
+  const name = uniqueName(label);
+  const repo = fixtureRepo({ settings: { expert: { build: 'no' } } });
+  fs.writeFileSync(path.join(repo, 'dirty.txt'), 'before the run\n');
+  const run = { name, repo };
+  if (store) {
+    run.session = exploreSession(name, { specsNone });
+    const prepared = track(tool.prepare({ harness: 'claude', cwd: repo, session: run.session, change: name }));
+    record(run.session, { kind: 'assignment', value: 'n/a' });
+    run.launched = track(tool.launch({ harness: 'claude', cwd: repo, session: run.session, change: name, document_file: prepared.document_file, document_hash: prepared.document_hash, expert: 'no' }, { warmingOn: () => false }));
+    run.source = { session: run.session, change: name };
+  } else {
+    run.document = documentFile(name, { specsNone });
+    const prepared = track(tool.prepare({ harness: 'claude', cwd: repo, ...run.document }));
+    run.launched = track(tool.launch({ harness: 'claude', cwd: repo, ...run.document, run_dir: prepared.run_dir, expert: 'no' }, { warmingOn: () => false }));
+    run.source = { ...run.document, run_dir: prepared.run_dir };
+  }
+  fs.writeFileSync(path.join(repo, 'owned.txt'), 'written by the implementer\n');
+  fs.writeFileSync(path.join(repo, 'seed.txt'), 'seed changed\n');
+  run.pathsFile = path.join(run.launched.run_dir, 'owned-paths.txt');
+  fs.writeFileSync(run.pathsFile, 'owned.txt\nseed.txt\n');
+  run.input = { harness: 'claude', cwd: repo, ...run.source, paths_file: run.pathsFile };
+  run.launchInput = (prepared) => ({ harness: 'claude', cwd: repo, ...run.source, document_file: prepared.document_file, document_hash: prepared.document_hash });
+  return run;
+}
+
+const staged = (repo) => sh(repo, 'diff', '--cached', '--name-only').split('\n').filter(Boolean).sort();
+
+test('backfill-prepare stages exactly the owned paths, opens the transfer directory, and records the route and the directory', () => {
+  const run = launchedRun('bfprepare');
+  const result = track(tool.backfillPrepare(run.input));
+  assert.equal(result.ok, true);
+  assert.equal(result.mode, 'explore');
+  assert.equal(result.backfill_route, 'worker');
+  assert.equal(result.change_name, run.name);
+  assert.deepEqual(result.staged_paths.sort(), ['owned.txt', 'seed.txt']);
+  assert.deepEqual(staged(run.repo), ['owned.txt', 'seed.txt'], 'dirty.txt, dirty before the run, stays out');
+  assert.equal(result.draft_references, undefined);
+  assert.match(result.document_hash, /^[0-9a-f]{64}$/);
+  transfer.checkTransferDir(result.transfer_dir);
+  const state = view(run.session);
+  assert.equal(state.route, 'worker');
+  assert.deepEqual(state.transfer_dirs, [result.transfer_dir]);
+});
+
+test('E1: an eligible document returns backfill_route no-specs with the drafts, records route no-specs, and backfill-launch refuses', () => {
+  const run = launchedRun('nospecs', { specsNone: true });
+  const result = track(tool.backfillPrepare(run.input));
+  assert.equal(result.backfill_route, 'no-specs');
+  assert.deepEqual(result.draft_references.map((entry) => entry.destination).sort(), [`openspec/changes/${run.name}/.openspec.yaml`, `openspec/changes/${run.name}/proposal.md`]);
+  for (const entry of result.draft_references) assert.ok(fs.existsSync(entry.path));
+  assert.ok(Array.isArray(result.warnings));
+  assert.equal(view(run.session).route, 'no-specs');
+
+  const before = view(run.session).report_dirs;
+  const refused = refusal(() => tool.backfillLaunch({ ...run.launchInput(result), chat_language: 'Spanish' }));
+  assert.equal(refused.reason, 'no-specs-route');
+  assert.deepEqual(view(run.session).report_dirs, before, 'no report directory was opened');
+
+  const again = tool.backfillPrepare(run.input);
+  assert.equal(again.transfer_dir, result.transfer_dir, 'a retry reuses the transfer directory');
+  assert.equal(again.backfill_route, 'no-specs');
+});
+
+test('E1/I3: --backlog-origin reaches compose only when it is given', () => {
+  const origin = 'https://github.com/example/project/issues/12';
+  const withOrigin = launchedRun('origin', { specsNone: true });
+  const given = track(tool.backfillPrepare({ ...withOrigin.input, backlog_origin: origin }));
+  assert.match(fs.readFileSync(given.draft_references.find((entry) => entry.destination.endsWith('.openspec.yaml')).path, 'utf8'), new RegExp(`backlog_origin: ${origin}`));
+  const without = launchedRun('noorigin', { specsNone: true });
+  const plain = track(tool.backfillPrepare(without.input));
+  assert.doesNotMatch(fs.readFileSync(plain.draft_references.find((entry) => entry.destination.endsWith('.openspec.yaml')).path, 'utf8'), /backlog_origin/);
+});
+
+test('E2: one dirty or unchanged path refuses the whole list before any git add', () => {
+  const run = launchedRun('bfpaths');
+  fs.writeFileSync(run.pathsFile, 'owned.txt\ndirty.txt\n');
+  const dirty = refusal(() => tool.backfillPrepare(run.input));
+  assert.equal(dirty.reason, 'dirty-baseline');
+  assert.equal(dirty.step, 'paths');
+  assert.deepEqual(dirty.details.paths, ['dirty.txt']);
+
+  fs.writeFileSync(run.pathsFile, 'owned.txt\nnever-touched.txt\n');
+  const unchanged = refusal(() => tool.backfillPrepare(run.input));
+  assert.equal(unchanged.reason, 'unchanged-paths');
+  assert.deepEqual(unchanged.details.paths, ['never-touched.txt']);
+
+  fs.writeFileSync(run.pathsFile, '\n');
+  assert.equal(refusal(() => tool.backfillPrepare(run.input)).reason, 'paths-invalid');
+  fs.writeFileSync(run.pathsFile, '../outside.txt\n');
+  assert.equal(refusal(() => tool.backfillPrepare(run.input)).reason, 'paths-invalid');
+
+  assert.deepEqual(staged(run.repo), [], 'nothing was staged');
+  assert.deepEqual(view(run.session).transfer_dirs, [], 'no transfer directory was opened');
+  assert.equal(view(run.session).route, '');
+  assert.throws(() => tool.backfillPrepare({ ...run.input, paths_file: undefined }), /needs `paths_file`/);
+});
+
+test('E2: neither a parent directory nor an unavailable snapshot authorizes staging', () => {
+  const run = launchedRun('bfparent', { store: false });
+  fs.mkdirSync(path.join(run.repo, 'folder'));
+  fs.writeFileSync(path.join(run.repo, 'folder', 'foreign.txt'), 'foreign');
+  fs.writeFileSync(run.pathsFile, 'owned.txt\nfolder\n');
+  assert.equal(refusal(() => tool.backfillPrepare(run.input)).reason, 'unchanged-paths');
+  fs.unlinkSync(path.join(run.repo, 'seed.txt'));
+  fs.mkdirSync(path.join(run.repo, 'seed.txt'));
+  fs.writeFileSync(path.join(run.repo, 'seed.txt', 'foreign.txt'), 'foreign');
+  fs.writeFileSync(run.pathsFile, 'owned.txt\nseed.txt\n');
+  assert.equal(refusal(() => tool.backfillPrepare(run.input)).reason, 'paths-invalid');
+  const file = path.join(run.source.run_dir, 'attempt.json');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), slice_snapshot: 'n/a' }));
+  fs.writeFileSync(run.pathsFile, 'owned.txt\n');
+  assert.equal(refusal(() => tool.backfillPrepare(run.input)).reason, 'snapshot-unavailable');
+  assert.deepEqual(staged(run.repo), []);
+});
+
+test('E2: a prepare before launch, and a slice that is not running, are refused without side effects', () => {
+  const name = uniqueName('bfearly');
+  const repo = fixtureRepo({ settings: { expert: { build: 'no' } } });
+  const session = exploreSession(name);
+  const idle = refusal(() => tool.backfillPrepare({ harness: 'claude', cwd: repo, session, change: name, paths_file: '/nope' }));
+  assert.equal(idle.reason, 'run-not-started');
+  track(tool.prepare({ harness: 'claude', cwd: repo, session, change: name }));
+  const early = refusal(() => tool.backfillPrepare({ harness: 'claude', cwd: repo, session, change: name, paths_file: '/nope' }));
+  assert.equal(early.reason, 'launch-pending');
+  assert.deepEqual(view(session).transfer_dirs, []);
+});
+
+test('E3: a retry reuses the transfer directory and the route; backfill-launch refuses until prepare succeeded', () => {
+  const run = launchedRun('bfretry');
+  const early = refusal(() => tool.backfillLaunch({ harness: 'claude', cwd: run.repo, ...run.source, document_file: run.launched.message_file, document_hash: '0'.repeat(64) }));
+  assert.equal(early.reason, 'backfill-not-prepared');
+  assert.deepEqual(view(run.session).report_dirs, [run.launched.report_dir], 'no backfill directory was opened');
+
+  const first = track(tool.backfillPrepare(run.input));
+  const events = [];
+  const second = tool.backfillPrepare(run.input, {
+    store: { exportBlock: (change, harness) => cli(['block', run.session, change, '--export', '--harness', harness]), emit(event) { events.push(event.kind); return cli(['emit', run.session, MACHINE, '-'], JSON.stringify(event)); } },
+    openTransfer: () => assert.fail('the transfer directory was opened again'),
+  });
+  assert.equal(second.transfer_dir, first.transfer_dir);
+  assert.equal(second.backfill_route, 'worker');
+  assert.deepEqual(events, ['status'], 'nothing is recorded twice');
+  assert.deepEqual(view(run.session).transfer_dirs, [first.transfer_dir]);
+});
+
+test('E3: a missing prepared directory blocks retry and launch instead of splitting the transfer', () => {
+  const run = launchedRun('bfmissing');
+  const prepared = track(tool.backfillPrepare(run.input));
+  fs.rmSync(prepared.transfer_dir, { recursive: true });
+  const fail = () => assert.fail('opened a directory');
+  assert.equal(refusal(() => tool.backfillPrepare(run.input, { openTransfer: fail })).reason, 'transfer-unavailable');
+  assert.equal(refusal(() => tool.backfillLaunch(run.launchInput(prepared), { open: fail })).reason, 'transfer-unavailable');
+});
+
+test('backfill-launch opens the backfill report directory, writes the creation message, and takes the guard snapshot last', () => {
+  const run = launchedRun('bflaunch');
+  const prepared = track(tool.backfillPrepare(run.input));
+  const events = [];
+  const base = require('../sai/tools/no-commit-guard');
+  const result = track(tool.backfillLaunch({ ...run.launchInput(prepared), chat_language: 'Spanish' }, {
+    store: { emit(event) { events.push(event.kind); return cli(['emit', run.session, MACHINE, '-'], JSON.stringify(event)); } },
+    guardSnapshot: (cwd) => { events.push('guard'); return base.snapshot(cwd); },
+    warmingOn: () => false,
+  }));
+  assert.equal(events.at(-1), 'guard', events.join(','));
+  assert.equal(result.report_file, 'backfill-1.json');
+  assert.equal(result.route, 'claude');
+  assert.equal(result.transfer_dir, prepared.transfer_dir);
+  assert.equal(result.guard_base, sh(run.repo, 'rev-parse', 'HEAD'));
+  assert.equal(fs.readFileSync(result.message_file, 'utf8'), result.message);
+  assert.equal(path.dirname(result.message_file), result.report_dir);
+  assert.notEqual(result.report_dir, run.launched.report_dir);
+  assert.equal(result.message, [
+    `--report-dir ${result.report_dir}`,
+    '--report-file backfill-1.json',
+    'Chat language: Spanish',
+    'Write the user-facing question, message, and summary fields in this language.',
+    `--transfer-dir ${prepared.transfer_dir}`,
+    '--direct-build-prepare',
+    `--document-file ${prepared.document_file}`,
+    `--document-hash ${prepared.document_hash}`,
+    '--fast-track --staged',
+    '',
+  ].join('\n'));
+  assert.deepEqual(view(run.session).report_dirs, [run.launched.report_dir, result.report_dir]);
+
+  // A retry keeps the report directory and retakes only the guard snapshot.
+  const retry = tool.backfillLaunch(run.launchInput(prepared), { warmingOn: () => false, open: () => assert.fail('the report directory was opened again') });
+  assert.equal(retry.report_dir, result.report_dir);
+  assert.deepEqual(view(run.session).report_dirs, [run.launched.report_dir, result.report_dir]);
+});
+
+test('the backfill creation message carries the warming switch only for a native route with warming on', () => {
+  const run = launchedRun('bfswitch');
+  const prepared = track(tool.backfillPrepare(run.input));
+  const input = run.launchInput(prepared);
+  const native = track(tool.backfillLaunch(input, { warmingOn: () => true }));
+  assert.ok(native.message.endsWith(`${tool.BACKFILL_SWITCH_LINE}\n`));
+  assert.match(tool.BACKFILL_SWITCH_LINE, /^Warming: on, agent sai-backfill-worker\./);
+  assert.ok(!tool.backfillLaunch(input, { warmingOn: () => false }).message.includes('Warming:'));
+  const cross = launchedRun('bfcross');
+  const crossPrepared = track(tool.backfillPrepare(cross.input));
+  const sent = track(tool.backfillLaunch(cross.launchInput(crossPrepared), { warmingOn: () => true, open: (options) => ({ dir: transfer.open('claude').dir, route: 'opencode', cause: options.agent }) }));
+  assert.equal(sent.route, 'opencode');
+  assert.ok(!sent.message.includes('Warming:'));
+});
+
+test('/sai-direct-build runs the backfill start without a session, keeps its state in --run-dir, and emits nothing', () => {
+  const run = launchedRun('bfdoc', { store: false });
+  const store = { exportBlock: () => assert.fail('no export without a session'), emit: () => assert.fail('no event without a session') };
+  const prepared = track(tool.backfillPrepare(run.input, { store }));
+  assert.equal(prepared.mode, 'document');
+  assert.equal(prepared.backfill_route, 'worker');
+  assert.equal(prepared.document_file, run.document.document_file);
+  const attempt = JSON.parse(fs.readFileSync(path.join(run.source.run_dir, 'attempt.json'), 'utf8'));
+  assert.equal(attempt.backfill_route, 'worker');
+  assert.equal(attempt.transfer_dir, prepared.transfer_dir);
+
+  const again = tool.backfillPrepare(run.input, { store, openTransfer: () => assert.fail('opened again') });
+  assert.equal(again.transfer_dir, prepared.transfer_dir);
+  const launched = track(tool.backfillLaunch(run.launchInput(prepared), { store, warmingOn: () => false }));
+  assert.deepEqual(Object.keys(launched).sort(), ['guard_base', 'message', 'message_file', 'mode', 'ok', 'report_dir', 'report_file', 'route', 'run_dir', 'transfer_dir'].sort());
+  const retry = tool.backfillLaunch(run.launchInput(prepared), { store, warmingOn: () => false, open: () => assert.fail('opened again') });
+  assert.equal(retry.report_dir, launched.report_dir);
+  assert.throws(() => tool.backfillPrepare({ ...run.input, run_dir: undefined }, { store }), /needs the `run_dir`/);
+
+  const noSpecs = launchedRun('bfdocnospecs', { store: false, specsNone: true });
+  const drafts = track(tool.backfillPrepare(noSpecs.input, { store }));
+  assert.equal(drafts.backfill_route, 'no-specs');
+  assert.equal(refusal(() => tool.backfillLaunch(noSpecs.launchInput(drafts), { store })).reason, 'no-specs-route');
+});
+
+test('the CLI runs backfill-prepare and backfill-launch from an input file and exits 1 on a refusal', () => {
+  const run = launchedRun('bfcli', { store: false });
+  const call = (name, input) => {
+    const file = path.join(run.launched.run_dir, `${name}.json`);
+    fs.writeFileSync(file, JSON.stringify(input));
+    return spawnSync(process.execPath, [path.join(__dirname, '..', 'sai', 'tools', 'direct-build.js'), name, '--input-file', file], { encoding: 'utf8' });
+  };
+  const prepared = call('backfill-prepare', run.input);
+  assert.equal(prepared.status, 0, prepared.stderr);
+  const payload = track(JSON.parse(prepared.stdout));
+  assert.equal(payload.backfill_route, 'worker');
+  const launched = call('backfill-launch', run.launchInput(payload));
+  assert.equal(launched.status, 0, launched.stderr);
+  track(JSON.parse(launched.stdout));
+  fs.writeFileSync(run.pathsFile, 'dirty.txt\n');
+  const refused = call('backfill-prepare', run.input);
+  assert.equal(refused.status, 1);
+  assert.equal(JSON.parse(refused.stdout).reason, 'dirty-baseline');
 });

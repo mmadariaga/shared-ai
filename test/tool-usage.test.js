@@ -42,7 +42,7 @@ const TOOLS = [
   { name: 'dispose', file: 'sai/tools/dispose.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'run-logged', file: 'sai/tools/run-logged.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'project-settings', file: 'sai/tools/project-settings.js', kind: 'json', keep: { status: 'error' }, subcommands: ['get', 'warming'] },
-  { name: 'direct-build', file: 'sai/tools/direct-build.js', kind: 'text', subcommands: ['prepare', 'launch'] },
+  { name: 'direct-build', file: 'sai/tools/direct-build.js', kind: 'text', subcommands: ['prepare', 'launch', 'backfill-prepare', 'backfill-launch'] },
   { name: 'direct-build-commit', file: 'sai/tools/direct-build-commit.js', kind: 'text', subcommands: ['stage-commit', 'squash-open', 'squash-commit'] },
   { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer', 'args', 'push', 'declare', 'correct', 'stage', 'origin'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
