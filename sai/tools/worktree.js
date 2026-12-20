@@ -174,7 +174,8 @@ function buildInventory(cwd, { prune = true } = {}) {
     const isCurrent = samePath(entry.path, repo.currentWorktreeDir);
     return {
       name: path.basename(entry.path),
-      path: entry.path,
+      // Git prints forward slashes on Windows; the inventory reports the native spelling that create returns.
+      path: path.normalize(entry.path),
       branch: entry.branch,
       detached: entry.branch === null,
       isMain,

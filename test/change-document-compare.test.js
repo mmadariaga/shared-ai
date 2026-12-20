@@ -235,7 +235,7 @@ test('compare-set --help: the published file example passes the validator once i
   const dir = scratch();
   try {
     const file = write(dir, 'greeting-banner.md', BASE);
-    const published = JSON.parse(JSON.stringify(example).replace(doc.PUBLISHED_EXAMPLE_FILE, file));
+    const published = JSON.parse(JSON.stringify(example).replace(JSON.stringify(doc.PUBLISHED_EXAMPLE_FILE).slice(1, -1), JSON.stringify(file).slice(1, -1)));
     assert.deepEqual(doc.readPublishedFile(write(dir, 'published.json', published)).map((entry) => entry.change_name), ['greeting-banner']);
     const result = run('compare-set', '--published-file', path.join(dir, 'published.json'), '--document-file', file);
     assert.equal(result.status, 0, result.stdout);

@@ -46,7 +46,7 @@ for (const harness of ['claude', 'opencode']) {
       destinationRoot[kind] = path.join(config, kind);
     }
     const projection = new Map(expandInstallManifest(manifest, { harness, repoRoot: root, destinationRoot })
-      .map(entry => [path.relative(config, entry.destinationPath), entry]));
+      .map(entry => [path.relative(config, entry.destinationPath).split(path.sep).join('/'), entry]));
     for (const installed of [
       'sai/commands/plan/stage.md', 'sai/commands/plan/validation.md',
       'sai/tools/plan-git.js', 'sai/tools/plan-proof.js', 'sai/sai-state/plan-close.js',

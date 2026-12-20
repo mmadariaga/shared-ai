@@ -299,7 +299,7 @@ test('--help prints the output contract and exits 0, naming every line form a fi
     nested: [/  \(unresolved\)$/, '! <subpath>  (unresolved)'],
     requested: [/^! [^ ]+$/, '"! <subpath>" for a requested subpath'],
     project: [/ \(project\)$/, '" (project)"'],
-    node: [/^\/.*  \(\d+\.\dk\)$/, '<absolute resolved path>  (<size>k)'],
+    node: [/^(?:\/|[A-Za-z]:\/).*  \(\d+\.\dk\)$/, '<absolute resolved path>  (<size>k)'],
   };
   const seen = new Set();
   for (const line of tree.out.trimEnd().split('\n').map(text => text.trim())) {

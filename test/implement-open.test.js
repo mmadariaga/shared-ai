@@ -47,7 +47,7 @@ function fixture(t, harness = 'claude') {
     const fs = require('node:fs');
     const path = require('node:path');
     const temp = require(${JSON.stringify(path.join(sai, 'tools/temp-root.js'))});
-    const options = { platform: 'darwin', tmpdir: () => ${JSON.stringify(dir)} };
+    const options = { platform: process.platform === 'win32' ? 'win32' : 'darwin', tmpdir: () => ${JSON.stringify(dir)} };
     for (const [name, first] of [['resolveTempRoot', 1], ['makeTempDir', 2], ['removeInside', 2]]) {
       const original = temp[name];
       temp[name] = (...args) => original(...args.slice(0, first), { ...args[first], ...options });
@@ -249,7 +249,7 @@ test('discard restores recorded swaps and only removes run-owned resources', t =
   assert.equal(f.tool('test-select.js', ['swap', '--cwd', f.cwd, '--record', record, '--base', f.base,
     '--dirty-baseline', path.join(opened.run.dir, 'baseline-dirty.txt')]).verdict, 'swapped');
   f.emit(opened.id, 'record', ['--set', 'ref=swap', '--set-path', `path=${record}`]);
-  const foreign = transfer.open('claude', { platform: 'darwin', tmpdir: () => f.dir }).dir;
+  const foreign = transfer.open('claude', { platform: process.platform === 'win32' ? 'win32' : 'darwin', tmpdir: () => f.dir }).dir;
   f.emit(opened.id, 'record', ['--set', 'ref=report-dir', '--set-path', `path=${foreign}`]);
   fs.writeFileSync(path.join(f.cwd, 'file.txt'), 'user edit while swapped\n');
   const refused = f.discard(f.inspect('deep-review'), 'deep-review', [], { code: 1 });

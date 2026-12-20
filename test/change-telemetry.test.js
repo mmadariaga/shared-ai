@@ -1080,7 +1080,7 @@ sqliteTest('collect reads experimental.changeTelemetry itself: off, absent, or u
     assert.equal(collect(options(f), { env: f.env }).outcome, 'skipped', 'no settings file');
     enableTelemetry(f.project);
     assert.equal(collect(options(f), { env: f.env }).outcome, 'written');
-  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
+  } finally { f.close(); }
 });
 
 // Exploration: the origin sessions listed in the change's .openspec.yaml.
