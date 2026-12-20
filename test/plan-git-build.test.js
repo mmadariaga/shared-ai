@@ -41,8 +41,9 @@ function write(root, relative, content) {
   fs.writeFileSync(target, content);
 }
 
+// The native real path expands Windows 8.3 short names, so the path matches what Git reports.
 function makeDir(prefix) {
-  return fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
+  return fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
 }
 
 function head(root) {
@@ -213,22 +214,25 @@ test('the squash keeps the committed content of the step commits and adds only t
   }
 });
 
+// A name that Git quotes in its plain output; Windows refuses `"` in a file name, so it uses a non-ASCII one there.
+const QUOTED_NAME = process.platform === 'win32' ? 'weird ñame.txt' : 'weird "name".txt';
+
 test('a dirty-baseline path, an untracked directory of the baseline and an ignored path are never committed', () => {
   const root = makeRepo();
   write(root, 'notes.txt', 'notes, dirty before the run\n');
   write(root, 'scratch/a.txt', 'user scratch\n');
-  write(root, 'weird "name".txt', 'user file\n');
+  write(root, QUOTED_NAME, 'user file\n');
   const dir = makeBuild(root);
   try {
     const recorded = baseline(root, dir);
-    assert.deepEqual(recorded.protected, ['notes.txt', 'scratch', 'weird "name".txt']);
+    assert.deepEqual(recorded.protected, ['notes.txt', 'scratch', QUOTED_NAME]);
     write(root, 'scratch/b.txt', 'still user scratch\n');
     write(root, 'run.log', 'ignored\n');
     write(root, 'src/cart.js', 'module.exports = { step: 1 };\n');
-    const result = checkpoint(root, dir, ['src/cart.js', 'notes.txt', 'scratch', 'run.log', 'weird "name".txt'], 'feat(cart): step one');
+    const result = checkpoint(root, dir, ['src/cart.js', 'notes.txt', 'scratch', 'run.log', QUOTED_NAME], 'feat(cart): step one');
     assert.equal(result.payload.verdict, 'committed');
     assert.deepEqual(result.payload.paths, ['src/cart.js']);
-    assert.deepEqual(result.payload.skipped.protected, ['notes.txt', 'scratch/a.txt', 'scratch/b.txt', 'weird "name".txt']);
+    assert.deepEqual(result.payload.skipped.protected, ['notes.txt', 'scratch/a.txt', 'scratch/b.txt', QUOTED_NAME]);
     assert.deepEqual(result.payload.skipped.ignored, ['run.log']);
   } finally {
     cleanup(root, dir);

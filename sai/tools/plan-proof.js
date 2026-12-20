@@ -748,8 +748,8 @@ const SHELL_COMMANDS = new Map([
   ['sh', '-c'], ['bash', '-c'], ['dash', '-c'], ['zsh', '-c'],
   ['cmd', '/c'], ['cmd.exe', '/c'], ['powershell', '-Command'], ['pwsh', '-Command'],
 ]);
-/** Arguments a single-space join renders without ambiguity. */
-const PLAIN_ARGUMENT = /^[A-Za-z0-9_@%+=:,./-]+$/;
+/** Arguments a single-space join renders without ambiguity, a Windows path's backslashes included. */
+const PLAIN_ARGUMENT = /^[A-Za-z0-9_@%+=:,.\\/-]+$/;
 
 /** The raw script of an approved shell command, or null. */
 function shellScriptOf(command) {
@@ -943,14 +943,34 @@ function verify(dir, approval, options = {}) {
   };
 }
 
+/**
+ * Whether the broker of `root` still runs. On POSIX its socket is a file entry; a Windows named pipe has none, so
+ * there the process recorded in broker.json is probed instead.
+ */
+function brokerRunning(root, io) {
+  if (process.platform !== 'win32') return brokerKit.isOwnSocket(lstatOrNull(brokerKit.socketReferenceFor(root, { io }), io));
+  let pid;
+  try {
+    pid = JSON.parse(io.readFileSync(path.join(root, brokerKit.BROKER), 'utf8')).pid;
+  } catch {
+    return false;
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
 /** Remove only the proof directory, once its broker has stopped. */
 function close(dir, { io = fs } = {}) {
   if (typeof dir !== 'string' || !path.isAbsolute(dir)) throw new CheckError('Proof directory must be an absolute path');
   const resolved = path.resolve(dir);
   if (DIR_NAME.test(path.basename(resolved)) && !lstatOrNull(resolved, io)) return { dir: resolved, removed: false };
   const root = checkProofDir(resolved, { io });
-  const socket = lstatOrNull(brokerKit.socketReferenceFor(root, { io }), io);
-  if (brokerKit.isOwnSocket(socket)) {
+  if (brokerRunning(root, io)) {
     throw new CheckError('the broker of this proof directory is still running: run broker stop before close');
   }
   io.rmSync(root, { recursive: true, force: true });

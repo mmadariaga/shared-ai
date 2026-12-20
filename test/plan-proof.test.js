@@ -734,7 +734,7 @@ test('a broker record cannot redirect the socket: stop and close never unlink a 
   }
 });
 
-test('a non-socket at the derived reference is refused, never replaced or unlinked', () => {
+test('a non-socket at the derived reference is refused, never replaced or unlinked', { skip: process.platform === 'win32' && 'a Windows broker listens on a named pipe, not a socket file' }, () => {
   const box = sandbox();
   try {
     const dir = box.proof();
@@ -753,7 +753,7 @@ test('a non-socket at the derived reference is refused, never replaced or unlink
   }
 });
 
-test('a deep run directory uses a shortened socket reference that stays within the UNIX path limit', async () => {
+test('a deep run directory uses a shortened socket reference that stays within the UNIX path limit', { skip: process.platform === 'win32' && 'a Windows broker listens on a named pipe, not a socket file' }, async () => {
   const box = sandbox();
   let broker = null;
   const deep = path.join(tempRoot.resolveTempRoot('claude'), `plan-run-${'x'.repeat(70)}-${crypto.randomBytes(3).toString('hex')}`);
