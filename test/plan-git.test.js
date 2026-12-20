@@ -52,6 +52,10 @@ function makeDir(prefix) {
 function makeRepo() {
   const root = makeDir('sai-plan-git-repo-');
   git(root, ['init', '-q']);
+  // plan-git.js commits with the repository's own identity; a runner has no global one.
+  git(root, ['config', 'user.email', 'test@example.com']);
+  git(root, ['config', 'user.name', 'test']);
+  git(root, ['config', 'commit.gpgsign', 'false']);
   write(root, 'openspec/changes/demo/proposal.md', 'proposal\n');
   write(root, 'openspec/changes/demo/tasks.md', 'tasks\n');
   write(root, 'GLOSSARY.md', 'glossary\n');
