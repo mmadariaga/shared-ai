@@ -222,14 +222,8 @@ function setAside(cwd, owned) {
 // verbs
 // ---------------------------------------------------------------------------
 
-function stageCommit(cwd, { pathsFile, dirtyBaseline, subject }) {
-  if (!subject || !subject.trim() || subject.includes('\n')) throw new ToolError('--subject takes one non-empty line');
-  const listed = readPathFile(pathsFile, '--paths-file');
-  const dirty = readDirtyBaseline(dirtyBaseline);
-  const conflicting = listed.filter((target) => dirty.some((entry) => covers(entry, target)));
-  if (conflicting.length) {
-    throw new Refusal('dirty-baseline', `these owned paths were dirty before the run started, so the stage commit is refused: ${conflicting.join(', ')}`, { paths: conflicting });
-  }
+/** Stages exactly the listed paths (pathspec-scoped, deletion-aware); an absent untracked path and an ignored untracked path are left out. */
+function stagePaths(cwd, listed) {
   const paths = [];
   const omitted_ignored_paths = [];
   for (const target of listed) {
@@ -242,6 +236,18 @@ function stageCommit(cwd, { pathsFile, dirtyBaseline, subject }) {
   }
   const addable = paths.filter((target) => fs.existsSync(path.join(cwd, target)) || isTracked(cwd, target));
   if (addable.length) gitOk(['add', '-A', '--', ...addable], cwd);
+  return { paths, omitted_ignored_paths };
+}
+
+function stageCommit(cwd, { pathsFile, dirtyBaseline, subject }) {
+  if (!subject || !subject.trim() || subject.includes('\n')) throw new ToolError('--subject takes one non-empty line');
+  const listed = readPathFile(pathsFile, '--paths-file');
+  const dirty = readDirtyBaseline(dirtyBaseline);
+  const conflicting = listed.filter((target) => dirty.some((entry) => covers(entry, target)));
+  if (conflicting.length) {
+    throw new Refusal('dirty-baseline', `these owned paths were dirty before the run started, so the stage commit is refused: ${conflicting.join(', ')}`, { paths: conflicting });
+  }
+  const { paths, omitted_ignored_paths } = stagePaths(cwd, listed);
   const changed = paths.length ? nulList(gitOk(['diff', '--cached', '--name-only', '-z', '--no-renames', 'HEAD', '--', ...paths], cwd)) : [];
   if (!changed.length) throw new Refusal('nothing-to-commit', 'none of the owned paths differs from HEAD, so no stage commit was made', { omitted_ignored_paths });
   // --only commits these paths alone: an entry staged before the run stays staged and out of the commit.
@@ -420,4 +426,4 @@ function main(argv, { stdout = process.stdout, stderr = process.stderr } = {}) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { main, USAGE, stageCommit, squashOpen, squashCommit, readDirtyBaseline, RECORD_NAME, SQUASH_NAME };
+module.exports = { main, USAGE, stageCommit, stagePaths, squashOpen, squashCommit, readPathFile, readDirtyBaseline, covers, RECORD_NAME, SQUASH_NAME };

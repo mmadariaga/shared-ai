@@ -10,6 +10,14 @@
 //   launch   takes the slice snapshot and the dirty baseline, opens the implementer report directory, records the run state,
 //            writes the creation message, and takes the no-commit-guard snapshot as its last action.
 //
+// The backfill worker start (Step 3 of the card) is the same pair around the interview answers the coordinator keeps:
+//
+//   backfill-prepare  refreshes the change document (explore caller), validates the implementer's owned paths against the
+//                     slice snapshot and the dirty baseline, stages exactly those paths, opens the transfer directory, and
+//                     decides `backfill_route` (`no-specs` or `worker`) with `backfill-no-specs.js compose`.
+//   backfill-launch   on the worker route, opens the backfill report directory, records it, writes the creation message,
+//                     and takes the no-commit-guard snapshot as its last action.
+//
 // The input decides the mode: `session` and `change` select the explore caller, which keeps its run state in
 // `direct-build-run@1`; `document_file` and `document_hash` without `session` select `/sai-direct-build`, which has no store.
 // Exit codes: 0 = done; 1 = refused, with `reason` and the failed `step`; 2 = usage or tooling error.
@@ -25,6 +33,8 @@ const projectSettings = require('./project-settings');
 const sliceScope = require('./slice-path-scope');
 const noCommitGuard = require('./no-commit-guard');
 const transfer = require('./subagent-reports');
+const backfillNoSpecs = require('./backfill-no-specs');
+const directBuildCommit = require('./direct-build-commit');
 
 const DB = 'node sai/tools/direct-build.js';
 const MACHINE = 'direct-build-run@1';
@@ -36,7 +46,12 @@ const BASELINE_FILE = 'baseline-dirty.txt';
 const EXPERT_ANSWERS = ['no', 'auto', 'ask'];
 const HARNESSES = ['claude', 'opencode'];
 const SHA256 = /^[0-9a-f]{64}$/;
-const SWITCH_LINE = `Warming: on, agent ${AGENT}. Resolve sai/policies/cache-warming.md with the fetch tool in path mode. Read the opening Terms paragraph and § Begin as a subagent; read § Arm, wake, and window only when begin returns a chain; skip main-session-only rules.`;
+const BACKFILL_AGENT = 'sai-backfill-worker';
+const BACKFILL_REPORT_FILE = 'backfill-1.json';
+const BACKFILL_ROUTES = ['no-specs', 'worker'];
+const switchLineOf = (agent) => `Warming: on, agent ${agent}. Resolve sai/policies/cache-warming.md with the fetch tool in path mode. Read the opening Terms paragraph and § Begin as a subagent; read § Arm, wake, and window only when begin returns a chain; skip main-session-only rules.`;
+const SWITCH_LINE = switchLineOf(AGENT);
+const BACKFILL_SWITCH_LINE = switchLineOf(BACKFILL_AGENT);
 
 class UsageError extends Error {}
 class Refusal extends Error {
@@ -224,29 +239,35 @@ function prepare(input, deps = {}) {
 // launch
 // ---------------------------------------------------------------------------
 
-function git(args, cwd) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (result.error || result.status !== 0) throw new Refusal('git-failed', 'baseline', `git ${args[0]} failed: ${(result.stderr || result.error?.message || '').trim()}`);
+function git(args, cwd, step = 'baseline') {
+  // A listed path is a literal path: `pages/[id].js` must not match as a glob.
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GIT_LITERAL_PATHSPECS: '1' } });
+  if (result.error || result.status !== 0) throw new Refusal('git-failed', step, `git ${args[0]} failed: ${(result.stderr || result.error?.message || '').trim()}`);
   return result.stdout;
 }
 
 /** Whether the worker's warming is on: its installed agent file names the model, and the settings decide. Any failure is `off`. */
-function defaultWarmingOn({ harness, cwd }) {
+function defaultWarmingOn({ harness, cwd, agent = AGENT }) {
   try {
     const candidates = [path.join(__dirname, '..', '..', 'skills', 'sai-cache-warmer', 'wait.js'), path.join(__dirname, '..', '..', 'skills', 'universal', 'sai-cache-warmer', 'wait.js')];
     const waitFile = candidates.find((candidate) => fs.existsSync(candidate));
     if (!waitFile) return false;
-    const identity = require(waitFile).agentIdentity(AGENT, harness, { cwd });
+    const identity = require(waitFile).agentIdentity(agent, harness, { cwd });
     return projectSettings.warming({ ...identity, role: 'subagent', harness }, { cwd }).warming !== 'off';
   } catch {
     return false;
   }
 }
 
+function envelopeLines(reportDir, reportFile, chatLanguage) {
+  const lines = [`--report-dir ${reportDir}`, `--report-file ${reportFile}`];
+  if (chatLanguage) lines.push(`Chat language: ${chatLanguage}`, 'Write the user-facing question, message, and summary fields in this language.');
+  return lines;
+}
+
 /** The creation message: the envelope lines, the Direct Build marker and document pair, and the warming switch when it applies. */
 function composeMessage({ reportDir, documentFile, documentHash, chatLanguage, switchLine }) {
-  const lines = [`--report-dir ${reportDir}`, `--report-file ${REPORT_FILE}`];
-  if (chatLanguage) lines.push(`Chat language: ${chatLanguage}`, 'Write the user-facing question, message, and summary fields in this language.');
+  const lines = envelopeLines(reportDir, REPORT_FILE, chatLanguage);
   lines.push('--direct-build', `--document-file ${documentFile}`, `--document-hash ${documentHash}`);
   if (switchLine) lines.push(SWITCH_LINE);
   return `${lines.join('\n')}\n`;
@@ -343,10 +364,217 @@ function launch(input, deps = {}) {
 }
 
 // ---------------------------------------------------------------------------
+// backfill-prepare and backfill-launch
+// ---------------------------------------------------------------------------
+
+/** The run the backfill start belongs to: its directory and the facts the implementer's `launch` left (explore: the store; document: the attempt file). */
+function backfillRun(input, mode, store, cwd, harness, step, who) {
+  if (mode === 'explore') {
+    const held = runViewOf(store, step);
+    if (held.status !== 'running' || held.change !== input.change) throw new Refusal('run-not-started', step, `no running Direct Build run is stored for ${input.change}: run prepare and launch first`);
+    return { held, attempt: null, runDir: held.dir, facts: held };
+  }
+  const runDir = input.run_dir;
+  if (typeof runDir !== 'string' || !fs.existsSync(runDir)) throw new UsageError(`${who} needs the \`run_dir\` of prepare`);
+  if (!fs.existsSync(path.join(runDir, 'attempt.json'))) throw new UsageError('run_dir holds no attempt: run prepare and launch first');
+  const attempt = standaloneAttempt(runDir, input.document_hash, cwd, harness);
+  return { held: null, attempt, runDir, facts: attempt.facts };
+}
+
+/** The document pair of this call: a fresh export for the explore caller, the verified pair for the caller that has none to refresh. */
+function backfillDocument(input, mode, store, harness) {
+  let documentFile = input.document_file;
+  let documentHash = input.document_hash;
+  if (mode === 'explore') {
+    const exported = store.exportBlock(input.change, harness);
+    if (exported.status !== 0 || !exported.payload?.document_file) {
+      const reason = exported.payload?.error === 'BLOCK_NOT_FOUND' ? 'BLOCK_NOT_FOUND' : 'BLOCK_EXPORT_FAILED';
+      throw new Refusal(reason, 'export', exported.payload?.reason ?? `the change document of ${input.change} could not be exported`, { force_majeure: true });
+    }
+    documentFile = exported.payload.document_file;
+    documentHash = exported.payload.hash;
+  }
+  const document = verifyDocument(documentFile, documentHash);
+  return { documentFile, documentHash, changeName: document.changeName };
+}
+
+/** The whole owned-path list, checked before any `git add`: one refusal names every path that is dirty before the run or unchanged since it. */
+function validateOwnedPaths(input, runDir, sliceSnapshot, cwd) {
+  const pathsFile = requireString(input, 'paths_file');
+  let listed;
+  let dirty;
+  try {
+    listed = directBuildCommit.readPathFile(pathsFile, '--paths-file');
+    dirty = directBuildCommit.readDirtyBaseline(path.join(runDir, BASELINE_FILE));
+  } catch (error) {
+    throw new Refusal('paths-invalid', 'paths', error.message);
+  }
+  if (!listed.length) throw new Refusal('paths-invalid', 'paths', '--paths-file names no path: the backfill stages the implementer\'s owned paths');
+  const inDirty = listed.filter((target) => dirty.some((entry) => directBuildCommit.covers(entry, target)));
+  if (inDirty.length) {
+    throw new Refusal('dirty-baseline', 'paths', `these owned paths were dirty before the run started, so nothing was staged: ${inDirty.join(', ')}`, { paths: inDirty });
+  }
+  // An empty slice reports every change as foreign. A directory must not authorize its unlisted children.
+  const scan = sliceScope.verify(sliceSnapshot, '', cwd);
+  if (scan.verdict === 'n/a') throw new Refusal('snapshot-unavailable', 'paths', 'cannot validate the owned paths without a slice snapshot');
+  const changed = new Set(scan.foreign);
+  const unchanged = listed.filter((target) => !changed.has(target));
+  if (unchanged.length) {
+    throw new Refusal('unchanged-paths', 'paths', `these owned paths did not change since the slice snapshot, so nothing was staged: ${unchanged.join(', ')}`, { paths: unchanged });
+  }
+  // A deleted file may have been replaced by a directory with unlisted files.
+  const owned = new Set(listed);
+  const extra = scan.foreign.filter((name) => !owned.has(name) && sliceScope.within(name, listed));
+  if (extra.length) throw new Refusal('paths-invalid', 'paths', `staging would include unlisted paths: ${extra.join(', ')}`, { paths: extra });
+  return listed;
+}
+
+function checkPreparedTransfer(dir) {
+  try { transfer.checkTransferDir(dir); } catch (error) {
+    throw new Refusal('transfer-unavailable', 'transfer-dir', error.message);
+  }
+}
+
+function backfillPrepare(input, deps = {}) {
+  const { harness, cwd, mode } = commonInput(input);
+  const store = mode === 'explore' ? (deps.store ?? defaultStore(input.session)) : null;
+  const { held, attempt, runDir, facts } = backfillRun(input, mode, store, cwd, harness, 'start', 'backfill-prepare');
+  const document = backfillDocument(input, mode, store, harness);
+  const changeName = mode === 'explore' ? input.change : document.changeName;
+  if (!changeName) throw new Refusal('DOCUMENT_VERIFICATION_FAILED', 'verify-file', 'the document names no change', { force_majeure: true });
+  const sliceSnapshot = facts.slice_snapshot;
+  if (!sliceSnapshot || !fs.existsSync(path.join(runDir, BASELINE_FILE))) throw new Refusal('launch-pending', 'store', 'the implementer start recorded no slice snapshot and dirty baseline: run launch first');
+
+  let transferDir = held ? held.transfer_dirs[0] : facts.transfer_dir;
+  if (transferDir) checkPreparedTransfer(transferDir);
+  const listed = validateOwnedPaths(input, runDir, sliceSnapshot, cwd);
+  const staged = (deps.stage ?? directBuildCommit.stagePaths)(cwd, listed);
+  const diff = staged.paths.length ? git(['diff', '--cached', '--name-only', '-z', '--no-renames', 'HEAD', '--', ...staged.paths], cwd, 'staging').split('\0').filter(Boolean) : [];
+  if (!diff.length) throw new Refusal('nothing-staged', 'staging', 'none of the owned paths differs from HEAD once staged, so the backfill has no diff to describe', { omitted_ignored_paths: staged.omitted_ignored_paths });
+
+  // A retry keeps the transfer directory and the decision it already made.
+  let backfillRoute = held ? held.route : facts.backfill_route;
+  const route = BACKFILL_ROUTES.includes(backfillRoute) ? backfillRoute : null;
+  if (!transferDir) {
+    transferDir = (deps.openTransfer ?? ((options) => transfer.open(harness, options)))({ cwd }).dir;
+    if (store) emit(store, 'transfer-dir', { kind: 'record', ref: 'transfer-dir', path: transferDir });
+    else attempt.save('transfer_dir', transferDir);
+  }
+
+  let composed = null;
+  if (route !== 'worker') {
+    try {
+      composed = backfillNoSpecs.compose({
+        'document-file': document.documentFile,
+        'document-hash': document.documentHash,
+        'change-name': changeName,
+        'transfer-dir': transferDir,
+        cwd,
+        ...(input.backlog_origin ? { 'backlog-origin': input.backlog_origin } : {}),
+      });
+    } catch (error) {
+      throw new Refusal('compose-failed', 'compose', error.message);
+    }
+    backfillRoute = composed.ok && composed.eligible ? 'no-specs' : 'worker';
+  } else backfillRoute = route;
+  if (held && held.route !== backfillRoute) emit(store, 'route', { kind: 'field', field: 'route', value: backfillRoute });
+  if (attempt && facts.backfill_route !== backfillRoute) attempt.save('backfill_route', backfillRoute);
+
+  return {
+    ok: true,
+    mode,
+    change_name: changeName,
+    document_file: document.documentFile,
+    document_hash: document.documentHash,
+    run_dir: runDir,
+    backfill_route: backfillRoute,
+    transfer_dir: transferDir,
+    staged_paths: diff,
+    ...(staged.omitted_ignored_paths.length ? { omitted_ignored_paths: staged.omitted_ignored_paths } : {}),
+    ...(backfillRoute === 'no-specs' ? { draft_references: composed.draft_references, warnings: composed.warnings } : {}),
+  };
+}
+
+/** The creation message of the backfill worker: the envelope lines, the prepare marker and document pair, the staged fast track, and the warming switch when it applies. */
+function composeBackfillMessage({ reportDir, transferDir, documentFile, documentHash, chatLanguage, switchLine }) {
+  const lines = envelopeLines(reportDir, BACKFILL_REPORT_FILE, chatLanguage);
+  lines.push(`--transfer-dir ${transferDir}`, '--direct-build-prepare', `--document-file ${documentFile}`, `--document-hash ${documentHash}`, '--fast-track --staged');
+  if (switchLine) lines.push(BACKFILL_SWITCH_LINE);
+  return `${lines.join('\n')}\n`;
+}
+
+/** The report directory a retry already opened: the one whose message-1.txt is a backfill creation message. */
+function openedBackfillDir(dirs) {
+  return dirs.find((dir) => {
+    try { return fs.readFileSync(path.join(dir, MESSAGE_FILE), 'utf8').split('\n').includes('--direct-build-prepare'); } catch { return false; }
+  });
+}
+
+function backfillLaunch(input, deps = {}) {
+  const { harness, cwd, mode } = commonInput(input);
+  const store = mode === 'explore' ? (deps.store ?? defaultStore(input.session)) : null;
+  const documentFile = requireString(input, 'document_file');
+  const documentHash = requireString(input, 'document_hash');
+
+  // Refuse before any side effect: the worker route must have been prepared.
+  const { held, attempt, runDir, facts } = backfillRun(input, mode, store, cwd, harness, 'store', 'backfill-launch');
+  const stored = held ? held.route : facts.backfill_route;
+  const transferDir = held ? held.transfer_dirs[0] : facts.transfer_dir;
+  if (!BACKFILL_ROUTES.includes(stored) || !transferDir) throw new Refusal('backfill-not-prepared', 'store', 'backfill-prepare has not succeeded for this run: run it first');
+  if (stored === 'no-specs') throw new Refusal('no-specs-route', 'store', 'the stored backfill_route is no-specs: no backfill worker is created');
+  checkPreparedTransfer(transferDir);
+  const document = verifyDocument(documentFile, documentHash);
+  if (held && document.changeName !== held.change) throw new Refusal('wrong-slice', 'verify-file', 'the document is not for the running slice');
+
+  const open = deps.open ?? ((options) => transfer.openFor(harness, options));
+  const guard = deps.guardSnapshot ?? ((root) => noCommitGuard.snapshot(root));
+  let reportDir = held ? openedBackfillDir(held.report_dirs) : facts.backfill_report_dir;
+  let route;
+  let notice;
+  if (!reportDir) {
+    const opened = open({ agent: BACKFILL_AGENT, cwd });
+    reportDir = opened.dir;
+    if (store) emit(store, 'report-dir', { kind: 'record', ref: 'report-dir', path: reportDir });
+    else attempt.save('backfill_report_dir', reportDir);
+    route = opened.route;
+    notice = opened.notice;
+  } else {
+    const routed = transfer.routeFor(harness, BACKFILL_AGENT, cwd);
+    route = routed.route;
+    notice = routed.notice;
+  }
+
+  const warmingOn = (deps.warmingOn ?? defaultWarmingOn)({ harness, cwd, agent: BACKFILL_AGENT });
+  const message = composeBackfillMessage({
+    reportDir, transferDir, documentFile, documentHash, chatLanguage: input.chat_language, switchLine: warmingOn && route === harness,
+  });
+  const messageFile = path.join(reportDir, MESSAGE_FILE);
+  fs.writeFileSync(messageFile, message, { mode: 0o600 });
+
+  // The guard window opens last: the next action is the worker creation.
+  const window = guard(cwd);
+  return {
+    ok: true,
+    mode,
+    run_dir: runDir,
+    report_dir: reportDir,
+    report_file: BACKFILL_REPORT_FILE,
+    route,
+    ...(notice ? { notice } : {}),
+    transfer_dir: transferDir,
+    guard_base: window.head ?? null,
+    message_file: messageFile,
+    message,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // usage
 // ---------------------------------------------------------------------------
 
 const INPUT_FLAGS = ['harness', 'cwd', 'session', 'change', 'document-file', 'document-hash', 'run-dir', 'expert', 'chat-language', 'report-dir', 'slice-snapshot', 'base-sha'];
+const BACKFILL_FLAGS = INPUT_FLAGS.filter((name) => !['expert', 'report-dir', 'slice-snapshot', 'base-sha'].includes(name));
+const ALL_FLAGS = [...INPUT_FLAGS, 'paths-file', 'backlog-origin'];
 const flagFields = (names) => Object.fromEntries(names.map((name) => [`--${name}`, { once: true }]));
 const CALLER_FLAGS = '--harness <claude|opencode> [--cwd <root>]';
 const EXPLORE_CALLER = '--session <id> --change <name>';
@@ -402,6 +630,48 @@ const USAGE = {
       content: [{ invocation: `${DB} launch --input-file /path/to/run/launch.json`, text: '{\n  "harness": "claude",\n  "cwd": "/path/to/project",\n  "session": "11111111-1111-4111-8111-111111111111",\n  "change": "my-change",\n  "document_file": "/path/to/sai-transfer-AbC123/document.md",\n  "document_hash": "0000000000000000000000000000000000000000000000000000000000000000",\n  "expert": "auto",\n  "chat_language": "Spanish"\n}' }],
       flags: { '--input-file': { once: true }, ...flagFields(INPUT_FLAGS) },
     },
+    'backfill-prepare': {
+      usage: [
+        `${DB} backfill-prepare ${CALLER_FLAGS} ${EXPLORE_CALLER} --paths-file <file> [--backlog-origin <url>]`,
+        `${DB} backfill-prepare ${CALLER_FLAGS} ${DOCUMENT_CALLER} --run-dir <dir> --paths-file <file> [--backlog-origin <url>]`,
+        `${DB} backfill-prepare --input-file <file>`,
+      ],
+      notes: [
+        ...COMMON_NOTES,
+        'Runs after the implementer converged and `launch` ran. `--paths-file` is written by the coordinator: the implementer\'s owned paths, one repository-relative path per line (deletions included).',
+        'Refreshes the change document (explore caller: a fresh block export), validates the whole path list against the slice snapshot and `baseline-dirty.txt` before any `git add` (a path that is dirty in the baseline, or did not change since the snapshot, refuses the whole list with `reason` and stages nothing), stages exactly those paths, opens the transfer directory, and runs `backfill-no-specs.js compose`; `--backlog-origin` goes to `compose` only when given.',
+        'Result: {ok, mode, change_name, document_file, document_hash, run_dir, backfill_route, transfer_dir, staged_paths, omitted_ignored_paths?, draft_references?, warnings?}. `backfill_route` is `no-specs` (then `draft_references` and `warnings` are the draft set and the notices, no `backfill-launch` runs, and no worker is created) or `worker`. The explore caller records `route` and the transfer directory in `direct-build-run@1`; /sai-direct-build keeps them in the attempt state of `--run-dir`. Send `document_file` and `document_hash` to `backfill-launch`.',
+        'A retry stages the same paths again, reuses the transfer directory, and on the worker route the stored `backfill_route`, opening nothing new.',
+      ],
+      examples: [
+        `${DB} backfill-prepare --harness claude --cwd /path/to/project --session 11111111-1111-4111-8111-111111111111 --change my-change --paths-file /path/to/run/owned-paths.txt`,
+        `${DB} backfill-prepare --harness claude --document-file /path/to/sai-transfer-AbC123/document.md --document-hash 0000000000000000000000000000000000000000000000000000000000000000 --run-dir /path/to/direct-build-my-change-AbC123 --paths-file /path/to/run/owned-paths.txt`,
+        `${DB} backfill-prepare --input-file /path/to/run/backfill-prepare.json`,
+      ],
+      content: [{ invocation: `${DB} backfill-prepare --input-file /path/to/run/backfill-prepare.json`, text: '{\n  "harness": "claude",\n  "cwd": "/path/to/project",\n  "session": "11111111-1111-4111-8111-111111111111",\n  "change": "my-change",\n  "paths_file": "/path/to/run/owned-paths.txt"\n}' }],
+      flags: { '--input-file': { once: true }, ...flagFields([...BACKFILL_FLAGS, 'paths-file', 'backlog-origin']) },
+    },
+    'backfill-launch': {
+      usage: [
+        `${DB} backfill-launch ${CALLER_FLAGS} ${EXPLORE_CALLER} ${DOCUMENT_CALLER} [--chat-language <language>]`,
+        `${DB} backfill-launch ${CALLER_FLAGS} ${DOCUMENT_CALLER} --run-dir <dir> [--chat-language <language>]`,
+        `${DB} backfill-launch --input-file <file>`,
+      ],
+      notes: [
+        ...COMMON_NOTES,
+        'Takes the `document_file` and `document_hash` that `backfill-prepare` returned. Refused (`backfill-not-prepared`) until `backfill-prepare` succeeded, and refused (`no-specs-route`) when the stored `backfill_route` is `no-specs`: nothing is opened on either refusal.',
+        'Opens the backfill report directory, records it (explore caller), writes the creation message to message-1.txt in that directory, and takes the no-commit-guard snapshot last.',
+        'Result: {ok, mode, run_dir, report_dir, report_file, route, notice?, transfer_dir, guard_base, message_file, message}. `route` is the dispatch route, as in `launch`. Send `message` to the worker created on `route`. The message ends with the warming switch only on a native route with warming on. Once the worker exists, the explore caller records `ref=worker`.',
+        'A retry keeps the backfill report directory and retakes only the guard snapshot. /sai-direct-build carries `--run-dir` across retries.',
+      ],
+      examples: [
+        `${DB} backfill-launch --harness claude --cwd /path/to/project --session 11111111-1111-4111-8111-111111111111 --change my-change --document-file /path/to/sai-transfer-AbC123/document.md --document-hash 0000000000000000000000000000000000000000000000000000000000000000 --chat-language Spanish`,
+        `${DB} backfill-launch --harness claude --document-file /path/to/sai-transfer-AbC123/document.md --document-hash 0000000000000000000000000000000000000000000000000000000000000000 --run-dir /path/to/direct-build-my-change-AbC123`,
+        `${DB} backfill-launch --input-file /path/to/run/backfill-launch.json`,
+      ],
+      content: [{ invocation: `${DB} backfill-launch --input-file /path/to/run/backfill-launch.json`, text: '{\n  "harness": "claude",\n  "cwd": "/path/to/project",\n  "session": "11111111-1111-4111-8111-111111111111",\n  "change": "my-change",\n  "document_file": "/path/to/sai-transfer-AbC123/document.md",\n  "document_hash": "0000000000000000000000000000000000000000000000000000000000000000"\n}' }],
+      flags: { '--input-file': { once: true }, ...flagFields(BACKFILL_FLAGS) },
+    },
   },
 };
 
@@ -409,7 +679,7 @@ const USAGE = {
 function inputOf(options) {
   const input = options['input-file'] === undefined ? {} : JSON.parse(readInputFile(options['input-file']));
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new UsageError('the input file must hold one JSON object');
-  for (const name of INPUT_FLAGS) if (options[name] !== undefined) input[name.replace(/-/g, '_')] = options[name];
+  for (const name of ALL_FLAGS) if (options[name] !== undefined) input[name.replace(/-/g, '_')] = options[name];
   return input;
 }
 
@@ -420,7 +690,7 @@ function main(argv, { stdout = process.stdout, stderr = process.stderr, deps = {
   const { subcommand, options } = usageKit.parse(USAGE, argv);
   try {
     const input = inputOf(options);
-    print(subcommand === 'prepare' ? prepare(input, deps) : launch(input, deps));
+    print({ prepare, launch, 'backfill-prepare': backfillPrepare, 'backfill-launch': backfillLaunch }[subcommand](input, deps));
     return 0;
   } catch (error) {
     if (error instanceof Refusal) {
@@ -434,4 +704,4 @@ function main(argv, { stdout = process.stdout, stderr = process.stderr, deps = {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { USAGE, commonInput, prepare, launch, composeMessage, main, SWITCH_LINE, REPORT_FILE, MESSAGE_FILE };
+module.exports = { USAGE, commonInput, prepare, launch, backfillPrepare, backfillLaunch, composeMessage, composeBackfillMessage, main, SWITCH_LINE, BACKFILL_SWITCH_LINE, REPORT_FILE, BACKFILL_REPORT_FILE, MESSAGE_FILE };

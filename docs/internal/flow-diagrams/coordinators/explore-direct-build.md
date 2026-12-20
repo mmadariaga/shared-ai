@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 78.0k; with every on-demand file: 146.0k. |
+| Size | Always loaded: 78.9k; with every on-demand file: 146.9k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-explore.md` (explore route only), `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -24,16 +24,16 @@ keeps `active_change`, the three route steps (`Build/Implement` → `Backfill` �
 
 ## 1. Start
 
-**Prompts:** Always loaded: 29.6k; with every on-demand file: 43.0k.
+**Prompts:** Always loaded: 30.6k; with every on-demand file: 44.5k.
 
 ```mermaid
 flowchart TD
-    subgraph OV["direct-build-explore.md (6.0k) › § Start (explore route only)"]
+    subgraph OV["direct-build-explore.md (6.4k) › § Start (explore route only)"]
         N{"<b>¶ Start 1</b><br/>intent=resume-direct-build?"}
         V["<b>¶ Start 2</b><br/>session, change and any held chain answer"]
     end
     N -->|"new slice, or /sai-direct-build"| INIT
-    subgraph ST["direct-build-coordinator.md (21.0k) › § Start"]
+    subgraph ST["direct-build-coordinator.md (21.9k) › § Start"]
         INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> DIRS>"<b>3.</b> direct-build.js prepare: document, run directory, start, expert.build"]
         DIRS --> ER["<b>3b.</b> Resolve expert agent answer once<br/>(held answer, expert.build, or the Start question) → pass to launch"]
@@ -59,9 +59,9 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 21.0k; with every on-demand file: 47.9k.
+**Prompts:** Always loaded: 21.9k; with every on-demand file: 49.3k.
 
-Before Step 1, Start runs `direct-build.js prepare` (export and verify the document, run directory, `start`, `expert.build`), and `launch` at Step 1 refuses an explore slice until its `assignment` is recorded.
+Before Step 1, Start runs `direct-build.js prepare` (export and verify the document, run directory, `start`, `expert.build`), and `launch` at Step 1 refuses an explore slice until its `assignment` is recorded. Step 3 runs the same tool's `backfill-prepare` and, on the worker route, `backfill-launch`.
 
 Step numbers and titles are the card's (`## The run`). Each worker role lives
 for the whole slice and is continued, never replaced, unless an obstacle forces
@@ -69,15 +69,15 @@ a hand-over.
 
 ```mermaid
 flowchart TD
-    subgraph RUN["direct-build-coordinator.md (21.0k) › § The run"]
+    subgraph RUN["direct-build-coordinator.md (21.9k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>(explore: steps/backlog-assignment.md (5.3k), then the assignment record) → direct-build.js launch: slice_snapshot,<br/>baseline-dirty.txt, report dir, checkpoint, guard snapshot last (base_sha) → create sai-direct-build-worker with the returned message"]
         S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
         G -->|"new failures, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         G -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
-        S3{"<b>3. Sibling backfill preparation</b><br/>compose: no-specs eligible?"}
+        S3{"<b>3. Sibling backfill preparation</b><br/>direct-build.js backfill-prepare: stage owned paths, transfer dir, compose:<br/>backfill_route no-specs?"}
         S3 -->|"yes: <b>¶ No-specs route</b>"| NSP["drafts .openspec.yaml + proposal.md"]
-        S3 -->|no| BF["🔗 sai-backfill-worker prepares drafts"]
+        S3 -->|no| BL["direct-build.js backfill-launch: report dir, message, guard snapshot last"] --> BF["🔗 sai-backfill-worker prepares drafts"]
         NSP --> S4N>"<b>4. Spec review</b> (no-specs route)<br/>validate-backfill-drafts.js validate<br/>(no spec to compare)"]
         S4N --> S5
         BF --> S4>"<b>4. Spec review</b><br/>validate-backfill-drafts.js validate<br/>(delta headers and scenarios inside)"]
@@ -100,13 +100,13 @@ flowchart TD
     S8 -.->|"explore route, before the final commit"| TEL
     CF -.->|"explore route"| PUB
     CF -->|"/sai-direct-build"| REP
-    subgraph OVC["direct-build-explore.md (6.0k) › § Close"]
+    subgraph OVC["direct-build-explore.md (6.4k) › § Close"]
         TEL["<b>1. Change telemetry</b>"]
         PUB{"<b>2. Publication</b><br/>run view: publication = yes?"}
         PUB --> TR["<b>3. Slice transition</b>"]
     end
     TR --> REP
-    subgraph CLOSE["direct-build-coordinator.md (21.0k) › § Close"]
+    subgraph CLOSE["direct-build-coordinator.md (21.9k) › § Close"]
         REP["Terminal report:<br/>What you need to know · Execution details"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -226,11 +226,11 @@ Route-step mapping for explore:
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 56.0k; with every on-demand file: 56.0k.
+**Prompts:** Always loaded: 57.0k; with every on-demand file: 57.0k.
 
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (21.0k)
+    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (21.9k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
@@ -245,6 +245,8 @@ sequenceDiagram
         C->>I: ordered finding list
         I-->>C: report ref
     end
+    C->>C: backfill-prepare: stage owned paths · transfer dir · compose · backfill_route
+    C->>C: backfill-launch (worker route only): report dir · message · guard snapshot
     C->>B: create: prepare drafts (worker route only)
     B-->>C: draft transfer refs
     C->>B: execute order (validated draft set)
@@ -275,13 +277,13 @@ once. On the explore route a non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 78.0k; with every on-demand file: 146.0k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 78.9k; with every on-demand file: 146.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 146.2k chars
-sai/commands/explore/direct-build-coordinator.md  (21.0k)
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 147.1k chars
+sai/commands/explore/direct-build-coordinator.md  (21.9k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.6k)
     sai/policies/tool-resolution.md  (7.8k)
@@ -312,7 +314,7 @@ sai/commands/explore/direct-build-coordinator.md  (21.0k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-coordinator.md (21.0k)<br/>Direct Build run"]
+    N0["commands/explore/direct-build-coordinator.md (21.9k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
         N2["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
