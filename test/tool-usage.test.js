@@ -42,6 +42,7 @@ const TOOLS = [
   { name: 'dispose', file: 'sai/tools/dispose.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'run-logged', file: 'sai/tools/run-logged.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'project-settings', file: 'sai/tools/project-settings.js', kind: 'json', keep: { status: 'error' }, subcommands: ['get', 'warming'] },
+  { name: 'direct-build', file: 'sai/tools/direct-build.js', kind: 'text', subcommands: ['prepare', 'launch'] },
   { name: 'direct-build-commit', file: 'sai/tools/direct-build-commit.js', kind: 'text', subcommands: ['stage-commit', 'squash-open', 'squash-commit'] },
   { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer', 'args', 'push', 'declare', 'correct', 'stage', 'origin'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
@@ -90,9 +91,9 @@ const declarationOf = tool => {
   return loaded.get(tool.name);
 };
 
-test('E11 the fixed list names the 42 agent-facing tools', () => {
-  assert.equal(TOOLS.length, 42);
-  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 42);
+test('E11 the fixed list names the 43 agent-facing tools', () => {
+  assert.equal(TOOLS.length, 43);
+  assert.equal(new Set(TOOLS.map(tool => tool.name)).size, 43);
 });
 
 test('E11 every tool exports a usage declaration whose subcommands are the ones its parser accepts, and whose examples use only declared subcommands and flags', () => {
@@ -598,6 +599,7 @@ const PRODUCTION_CHECK = {
     const report = manifest.parseWritebackReport(text, options['report-command']);
     assert.deepEqual(manifest.planWriteback(tasks, report, options.guard ? [options.guard] : []).errors, []);
   },
+  'direct-build': ({ text }) => { require('../sai/tools/direct-build').commonInput(JSON.parse(text)); },
   'scenario-coverage': ({ text }) => { require('../sai/tools/scenario-coverage').parseTitles(text); },
   'test-select': ({ text }) => { require('../sai/tools/test-select').parseFileList(text); },
   'validate-backfill-drafts': ({ subcommand, options, text }) => {

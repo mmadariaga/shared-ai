@@ -72,7 +72,7 @@ slice of that set. When an issue no longer matches that answer (its assignees or
 the authenticated user changed), one question asks what to do for that slice:
 **Keep**, **Replace with** the authenticated user, **Skip**, or **Stop** when it
 has assignees, and **Assign**, **Skip**, or **Stop** when it has none. Skip starts
-implementation without assigning; it is also offered when an assignment fails,
+implementation without assigning, but the Direct Build implementer of a slice never starts before its assignment is recorded (the answer, Skip included, or no linked issue); Skip is also offered when an assignment fails,
 and the closing report records it. Parent assignees stay unchanged. Keep verifies the exact approved set, including another
 user or multiple assignees, without mutation. Ordinary native GitHub children need no SAI
 marker. Parent import reconciles readable native children with written references,

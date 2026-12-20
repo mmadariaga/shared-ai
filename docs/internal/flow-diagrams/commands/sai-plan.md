@@ -118,7 +118,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 122.3k; with every on-demand file: 122.3k.
+**Prompts:** Always loaded: 122.4k; with every on-demand file: 122.4k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -209,7 +209,7 @@ Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 151.9k chars
+graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 152.0k chars
 commands/sai-plan.md  (0.7k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.8k)

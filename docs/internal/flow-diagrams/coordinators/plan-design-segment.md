@@ -19,7 +19,7 @@ segment shares Plan's open session and makes no commit or review round of its ow
 
 ## Flow
 
-**Prompts:** Always loaded: 12.5k; with every on-demand file: 12.5k.
+**Prompts:** Always loaded: 12.6k; with every on-demand file: 12.6k.
 
 ```mermaid
 flowchart TD
@@ -74,7 +74,7 @@ Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/co
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 44.0k chars
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 44.1k chars
 sai/commands/design/coordinator.md  (9.1k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages

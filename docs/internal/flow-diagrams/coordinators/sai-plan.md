@@ -171,7 +171,7 @@ Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordi
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 151.2k chars
+graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 151.3k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
