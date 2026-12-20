@@ -27,6 +27,7 @@
  *                              Force-remove a registered worktree and then
  *                              force-delete its branch, only when the
  *                              worktree at <path> has <branch> checked out.
+ *                              Serves the `/sai-explore` POC lane.
  *
  * Usage:
  *   node sai/tools/worktree.js <sub-command> [args] [--json] [--cwd <dir>]
@@ -470,34 +471,55 @@ const USAGE = {
   subcommands: {
     inventory: {
       usage: [`${WT} inventory [--json] [--cwd <dir>]`],
-      notes: ['Prunes stale bookkeeping and reports every registered worktree plus the next free numbered slot.'],
+      notes: [
+        'Runs git worktree prune, then reports every registered worktree plus the next free numbered slot.',
+        'Result: worktrees[] entries carry name, path, branch (null when detached), detached, isMain, isCurrent, and deletable (false for the main and the current worktree).',
+        'Result: proposedName, proposedBranch, proposedPath name the smallest n whose sibling directory <main-repo>.worktree-<n> and branch worktree-<n> are both free, so a freed slot is reused.',
+        'Result: mainWorktreeDir, siblingRoot, mainRepoName, mainBranch, mainDetached, currentWorktreeDir describe the repository.',
+      ],
       examples: [`${WT} inventory --json --cwd /path/to/project`],
       flags: BASE,
     },
     create: {
       usage: [`${WT} create [name] [--json] [--cwd <dir>]`],
-      notes: ['Creates a sibling worktree on a derived branch; the name defaults to the reported free slot.'],
+      notes: [
+        'Creates a sibling worktree on a derived branch; the name defaults to the reported free slot.',
+        'Branch derivation: a leading <main-repo>. prefix is stripped from the name; otherwise the whole name is the branch.',
+        'Result: name, path, branch, and indexAnnouncement, the line to print before running index on the new path.',
+        'Refusal reasons: invalid-name (a path separator or ..), directory-exists, invalid-branch, branch-exists, git-refused.',
+      ],
       examples: [`${WT} create --json --cwd /path/to/project`, `${WT} create my-worktree --json --cwd /path/to/project`],
       flags: BASE,
       positionals: { max: 1, names: ['name'] },
     },
     index: {
       usage: [`${WT} index <path> [--json] [--cwd <dir>]`],
-      notes: ['Best-effort codegraph init pass on a created worktree.'],
+      notes: [
+        'Best-effort codegraph init pass on a created worktree; never fatal. Exit 2 when the path is missing.',
+        'Result: path and indexing, with status created | unavailable | failed and a one-line message.',
+      ],
       examples: [`${WT} index /path/to/worktree --json`],
       flags: BASE,
       positionals: { min: 1, max: 1, names: ['path'] },
     },
     remove: {
       usage: [`${WT} remove <path> [--force] [--json] [--cwd <dir>]`],
-      notes: ['Removes a registered worktree. --force is required when it holds uncommitted changes.'],
+      notes: [
+        'Removes a registered worktree. --force is required when it holds uncommitted changes.',
+        'Result: name, path, branch, forced, statusLines, and branchDeletionApplicable (false for a detached worktree).',
+        'Refusal reasons: not-registered, not-deletable (the main or the current worktree), dirty (carries statusLines), git-refused.',
+      ],
       examples: [`${WT} remove /path/to/worktree --json --cwd /path/to/project`],
       flags: { ...BASE, '--force': false },
       positionals: { min: 1, max: 1, names: ['path'] },
     },
     'delete-branch': {
       usage: [`${WT} delete-branch <branch> [--force] [--json] [--cwd <dir>]`],
-      notes: ['Deletes a branch. --force is required when it holds unmerged commits or the merge check cannot run.'],
+      notes: [
+        'Deletes a branch merged into the main worktree\'s branch. --force is required when it holds unmerged commits or the merge check cannot run.',
+        'Result: branch, forced, merged, mergeCheckSkipped, and mainBranch (absent when the merge check was skipped).',
+        'Refusal reasons: branch-missing, unmerged (carries mainBranch), merge-check-skipped (the main worktree is detached), git-refused.',
+      ],
       examples: [`${WT} delete-branch feat/old-branch --json --cwd /path/to/project`],
       flags: { ...BASE, '--force': false },
       positionals: { min: 1, max: 1, names: ['branch'] },
@@ -507,6 +529,8 @@ const USAGE = {
       notes: [
         'Force-removes the registered worktree at <path>, then force-deletes <branch>; both only when that worktree has <branch> checked out, otherwise nothing is removed (refused, reason mismatch).',
         'Stops at the first failure without retrying and exits 1; the JSON lists removed, remaining, and command, the git command line that finishes the cleanup by hand (null on success).',
+        'Result: name, path, branch, removed, remaining, command. Refusal reasons: mismatch (carries registeredBranch and registered), remove-failed, delete-branch-failed (both carry failedStep and failedReason).',
+        'Serves the /sai-explore POC lane; /sai-worktree deletes with remove and delete-branch so the user confirms each step.',
       ],
       examples: [`${WT} destroy /path/to/demo.worktree-1 --branch worktree-1 --json --cwd /path/to/project`],
       flags: { ...BASE, '--branch': true },
@@ -514,6 +538,9 @@ const USAGE = {
       required: ['--branch'],
     },
   },
+  notes: [
+    'Exit codes: 0 = the action succeeded and the JSON payload (ok: true, action) describes it; 1 = refused and nothing was mutated, the JSON carries ok: false, action, refused: true, reason, message, plus the fields each reason lists; 2 = usage error or git/IO failure on stderr.',
+  ],
 };
 function usage() {
   return usageKit.render(USAGE);

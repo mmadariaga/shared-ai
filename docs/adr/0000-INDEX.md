@@ -308,6 +308,11 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 - [0354 — The retire-docs reviewer validates its verdicts file before delivery; the format lives in `validate --help`](./0354-the-retire-docs-reviewer-validates-its-verdicts-before-delivery.md) — Refs 0273, Refs 0288
 
+### `/sai-worktree`
+
+- [0358 — The worktree card owns its selector loop; `instructions.md` retires](./0358-the-worktree-card-owns-its-selector-loop.md) — Refs 0142, Refs 0356
+- [0359 — `worktree.js` owns its result contract in `--help`](./0359-worktree-tool-owns-its-result-contract-in-help.md) — Refs 0357
+
 ### `/sai-build`
 
 - [0152b — Build is an ordinary composition coordinator, not explore supervision](./0152b-build-ordinary-composition-coordinator-not-explore-supervision.md) — Refs 0147a, Refs 0151, Refs 0083
@@ -494,6 +499,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0267 — Retire the run-time access and OpenSpec preflights](./0267-retire-runtime-access-and-openspec-preflights.md) — Refs 0102
 - [0271 — The `/sai-explore` wrapper carries no receipt pointer](./0271-explore-wrapper-carries-no-receipt-pointer.md)
 - [0272 — Native-picker restatements at call sites are guardrails](./0272-native-picker-restatements-are-guardrails.md)
+- [0358 — The worktree card owns its selector loop; `instructions.md` retires](./0358-the-worktree-card-owns-its-selector-loop.md) — Refs 0142, Refs 0356
 
 ## Cross-cutting categories
 
