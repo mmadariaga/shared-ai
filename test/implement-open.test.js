@@ -28,6 +28,7 @@ function fixture(t, harness = 'claude') {
   git('init', '-qb', 'topic');
   git('config', 'user.name', 'Test');
   git('config', 'user.email', 'test@example.test');
+  git('config', 'core.autocrlf', 'false');
   fs.writeFileSync(path.join(cwd, 'file.txt'), 'base\n');
   git('add', 'file.txt');
   git('commit', '-qm', 'base');
