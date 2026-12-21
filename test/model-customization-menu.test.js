@@ -154,7 +154,7 @@ const OPENCODE_COMMANDS = [
 // alphabetical, type-prefixed (the Step 3 flow sorts each family).
 const COMBINED_BOTH_FULL = [
   'command:sai-explore',
-  'worker:sai-direct-build-worker',
+  'worker:sai-expert-worker',
   'command:sai-plan',
   'worker:sai-1-spec-proposal-worker',
   'worker:sai-2-design-worker',
@@ -176,7 +176,7 @@ const COMBINED_BOTH_FULL = [
   'worker:budget-executor',
   'worker:budget-explorer',
   'worker:budget-subagent',
-  'worker:sai-expert-worker',
+  'worker:sai-direct-build-worker',
   'worker:sai-merge-worker',
   'utility:sai-retire-docs',
   'utility:sai-status',
@@ -1207,7 +1207,7 @@ test('injected checklist seam renders context before difficulty in both harnesse
       ],
         'the header columns start under the six-char option prefix and reuse the row widths with left-aligned TYPE');
       assert.deepEqual(checklistCalls[0][4].displayOptions, [
-        `ORCHESTRATOR  sai-build   Large    ↑↑↑${' '.repeat(7)}  opencode-go/test-model (high)`,
+        `ORCHESTRATOR  sai-build   Large    ↑↑${' '.repeat(8)}  opencode-go/test-model (high)`,
         '',
         `WORKER        sai-worker  Unknown  Unknown${' '.repeat(3)}  opencode-go/test-model (high)`,
         '',
@@ -1255,7 +1255,7 @@ test('save and load preset previews show context before difficulty on both harne
         });
         assert.equal(result.reason, 'cancelled');
         assert.ok(logged.some(line => /CONTEXT  DIFFICULTY  SETTING$/.test(line)), `${harness}: ${action} header`);
-        assert.ok(logged.some(line => /sai-2-design-worker\s+Large\s+↑↑↑\s+/.test(line)), `${harness}: ${action} worker row`);
+        assert.ok(logged.some(line => /sai-2-design-worker\s+Medium\s+↑↑\s+/.test(line)), `${harness}: ${action} worker row`);
         assert.ok(logged.some(line => /sai-status\s+Small\s+↑\s+/.test(line)), `${harness}: ${action} utility row`);
         assert.deepEqual(ops.create, [], 'declining a preview writes no overrides');
         if (action === 'Load preset') {

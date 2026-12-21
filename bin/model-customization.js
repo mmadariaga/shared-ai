@@ -63,39 +63,39 @@ const UTILITY_NAMES = Object.freeze(['sai-retire-docs', 'sai-retrospective', 'sa
 const SKILL_LAUNCHER_NAMES = Object.freeze(['sai-cache-warmer', 'sai-context-cache-ttl-benchmark']);
 // Display-only profile per family-qualified target. `context` estimates typical task
 // context (instructions, documents, results, history), not model context-window size;
-// fresh per-Step workers carry less than their supervisor. `difficulty` is reasoning demand.
+// fresh per-Step workers can carry less than their supervisor. `difficulty` is reasoning demand.
 const TARGET_PROFILE = Object.freeze({
-  'worker:sai-1-spec-proposal-worker':   { context: 'Medium',  difficulty: '↑↑' },
-  'worker:sai-2-design-worker':          { context: 'Large',   difficulty: '↑↑↑' },
-  'worker:sai-2-red-worker':             { context: 'Medium',  difficulty: '↑↑' },
-  'worker:sai-5-security-worker':        { context: 'Large',   difficulty: '↑↑↑' },
-  'worker:sai-6-performance-worker':     { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-7-accessibility-worker':   { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-archive-worker':           { context: 'Medium',  difficulty: '↑' },
-  'worker:sai-backfill-worker':          { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-commit-worker':            { context: 'Small',   difficulty: '↑' },
-  'worker:sai-direct-build-worker':      { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-merge-worker':             { context: 'Large',   difficulty: '↑↑' },
-  'worker:sai-3-red-worker':             { context: 'Medium',  difficulty: '↑' },
-  'worker:sai-3-green-worker':           { context: 'Medium',  difficulty: '↑↑' },
-  'worker:sai-4-review-worker':          { context: 'Large',   difficulty: '↑↑' },
+  'agent:budget-executor': { context: 'Small', difficulty: '↑' },
+  'agent:budget-explorer': { context: 'Medium', difficulty: '↑' },
+  'agent:budget-subagent': { context: 'Medium', difficulty: '↑' },
+  'command:sai-explore': { context: 'Medium', difficulty: '↑↑↑' },
   'worker:sai-expert-worker': { context: 'Medium', difficulty: '↑↑↑' },
-  'agent:budget-explorer':               { context: 'Medium',  difficulty: '↑' },
-  'agent:budget-executor':               { context: 'Small',   difficulty: '↑' },
-  'agent:budget-subagent':               { context: 'Medium',  difficulty: '↑' },
-  'command:sai-plan':                    { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-archive':                 { context: 'Medium',  difficulty: '↑↑' },
-  'command:sai-backfill':                { context: 'Medium',  difficulty: '↑↑' },
-  'command:sai-build':                   { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-direct-build':            { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-explore':                 { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-merge':                   { context: 'Large',   difficulty: '↑↑↑' },
-  'command:sai-deep-review':             { context: 'Large',   difficulty: '↑↑' },
-  'command:sai-commit':                  { context: 'Small',   difficulty: '↑' },
-  'utility:sai-retire-docs':             { context: 'Large',   difficulty: '↑↑' },
-  'utility:sai-retrospective':           { context: 'Large',   difficulty: '↑↑' },
-  'utility:sai-status':                  { context: 'Small',   difficulty: '↑' },
-  'utility:sai-worktree':                { context: 'Small',   difficulty: '↑' },
+  'command:sai-plan': { context: 'Medium', difficulty: '↑↑' },
+  'worker:sai-1-spec-proposal-worker': { context: 'Medium', difficulty: '↑↑' },
+  'worker:sai-2-design-worker': { context: 'Medium', difficulty: '↑↑' },
+  'worker:sai-2-red-worker': { context: 'Medium', difficulty: '↑↑↑' },
+  'command:sai-direct-build': { context: 'Large', difficulty: '↑↑' },
+  'worker:sai-direct-build-worker': { context: 'Medium', difficulty: '↑↑↑' },
+  'command:sai-build': { context: 'Large', difficulty: '↑↑' },
+  'worker:sai-3-red-worker': { context: 'Medium', difficulty: '↑↑' },
+  'worker:sai-3-green-worker': { context: 'Large', difficulty: '↑↑↑' },
+  'worker:sai-4-review-worker': { context: 'Medium', difficulty: '↑↑' },
+  'command:sai-deep-review': { context: 'Large', difficulty: '↑↑↑' },
+  'worker:sai-5-security-worker': { context: 'Medium', difficulty: '↑↑↑' },
+  'worker:sai-6-performance-worker': { context: 'Medium', difficulty: '↑↑↑' },
+  'worker:sai-7-accessibility-worker': { context: 'Medium', difficulty: '↑↑' },
+  'command:sai-backfill': { context: 'Medium', difficulty: '↑↑' },
+  'worker:sai-backfill-worker': { context: 'Medium', difficulty: '↑↑' },
+  'command:sai-archive': { context: 'Small', difficulty: '↑↑' },
+  'worker:sai-archive-worker': { context: 'Small', difficulty: '↑' },
+  'command:sai-merge': { context: 'Medium', difficulty: '↑↑' },
+  'worker:sai-merge-worker': { context: 'Medium', difficulty: '↑↑' },
+  'command:sai-commit': { context: 'Small', difficulty: '↑' },
+  'worker:sai-commit-worker': { context: 'Small', difficulty: '↑' },
+  'utility:sai-retire-docs': { context: 'Medium', difficulty: '↑↑' },
+  'utility:sai-retrospective': { context: 'Medium', difficulty: '↑↑↑' },
+  'utility:sai-status': { context: 'Small', difficulty: '↑' },
+  'utility:sai-worktree': { context: 'Small', difficulty: '↑' },
 });
 const UNKNOWN_PROFILE_VALUE = 'Unknown';
 const DEFAULT_PACKAGE_ROOT = path.join(__dirname, '..');
@@ -173,7 +173,8 @@ function displayFamily(family) {
 }
 
 const COMMAND_WORKER_ORDER = Object.freeze({
-  'sai-explore': Object.freeze(['sai-direct-build-worker']),
+  'sai-explore': Object.freeze(['sai-expert-worker']),
+  'sai-direct-build': Object.freeze(['sai-direct-build-worker']),
   'sai-plan': Object.freeze(['sai-1-spec-proposal-worker', 'sai-2-design-worker', 'sai-2-red-worker']),
   'sai-build': Object.freeze(['sai-3-red-worker', 'sai-3-green-worker', 'sai-4-review-worker']),
   'sai-deep-review': Object.freeze(['sai-5-security-worker', 'sai-6-performance-worker', 'sai-7-accessibility-worker']),
@@ -188,7 +189,7 @@ const COMMAND_WORKER_ORDER = Object.freeze({
 // `archive` as the explicit alphabetical exception.
 const ALL_PHASE_ORDER = Object.freeze([
   Object.freeze(['sai-explore', 'sai-plan']),
-  Object.freeze(['sai-build', 'sai-direct-build']),
+  Object.freeze(['sai-direct-build', 'sai-build']),
   Object.freeze(['sai-deep-review']),
   Object.freeze(['sai-backfill', 'sai-archive', 'sai-merge', 'sai-commit']),
 ]);

@@ -12,8 +12,8 @@
     "effort": "medium"
   },
   "command:sai-explore": {
-    "model": "haiku",
-    "effort": "high"
+    "model": "sonnet",
+    "effort": "medium"
   },
   "worker:sai-direct-build-worker": {
     "model": "haiku",

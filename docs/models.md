@@ -46,47 +46,48 @@ stronger model for the two utilities named above.
 ```text
       TYPE          TARGET                       CONTEXT  DIFFICULTY  SETTING
       ────────────  ───────────────────────────  ───────  ──────────  ─────────────────────────────────────────────────
-      AGENT         budget-subagent              Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
       AGENT         budget-executor              Small    ↑           opencode-go/deepseek-v4.1-flash (high)
       AGENT         budget-explorer              Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
+      AGENT         budget-subagent              Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
 
-      ORCHESTRATOR  sai-explore                  Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-direct-build-worker      Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      ORCHESTRATOR  sai-explore                  Medium   ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-expert-worker            Medium   ↑↑↑         opencode-go/glm-5.3 (max)
+      ORCHESTRATOR  sai-plan                     Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       WORKER        sai-1-spec-proposal-worker   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-2-design-worker          Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-2-red-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-plan                     Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-2-design-worker          Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-2-red-worker             Medium   ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
 
-      ORCHESTRATOR  sai-build                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-direct-build             Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-3-red-worker             Medium   ↑           opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-3-green-worker           Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-4-review-worker          Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-expert-worker  Medium  ↑↑↑  opencode-go/glm-5.3 (max)
+      ORCHESTRATOR  sai-direct-build             Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-direct-build-worker      Medium   ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      ORCHESTRATOR  sai-build                    Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-3-red-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-3-green-worker           Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-4-review-worker          Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
 
-      ORCHESTRATOR  sai-deep-review              Large    ↑↑          opencode-go/deepseek-v4.1-flash (high)
-      WORKER        sai-5-security-worker        Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-6-performance-worker     Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-7-accessibility-worker   Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      ORCHESTRATOR  sai-deep-review              Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (high)
+      WORKER        sai-5-security-worker        Medium   ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-6-performance-worker     Medium   ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-7-accessibility-worker   Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
 
       ORCHESTRATOR  sai-backfill                 Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
-      WORKER        sai-backfill-worker          Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      ORCHESTRATOR  sai-archive                  Medium   ↑↑          opencode-go/deepseek-v4.1-flash (high)
-      WORKER        sai-archive-worker           Medium   ↑           opencode-go/deepseek-v4.1-flash (high)
-      ORCHESTRATOR  sai-merge                    Large    ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
-      WORKER        sai-merge-worker             Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-backfill-worker          Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      ORCHESTRATOR  sai-archive                  Small    ↑↑          opencode-go/deepseek-v4.1-flash (high)
+      WORKER        sai-archive-worker           Small    ↑           opencode-go/deepseek-v4.1-flash (high)
+      ORCHESTRATOR  sai-merge                    Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      WORKER        sai-merge-worker             Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
       ORCHESTRATOR  sai-commit                   Small    ↑           opencode-go/deepseek-v4.1-flash (high)
       WORKER        sai-commit-worker            Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 
-      UTILITY       sai-retire-docs              Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
-      UTILITY       sai-retrospective            Large    ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      UTILITY       sai-retire-docs              Medium   ↑↑          opencode-go/deepseek-v4.1-flash (max)
+      UTILITY       sai-retrospective            Medium   ↑↑↑         opencode-go/deepseek-v4.1-flash (max)
       UTILITY       sai-status                   Small    ↑           opencode-go/deepseek-v4.1-flash (high)
       UTILITY       sai-worktree                 Small    ↑           opencode-go/deepseek-v4.1-flash (high)
 ```
 
 Claude Code's shipped defaults match the `[sai-default]-Claude.json` preset.
 The expert worker, `/sai-retire-docs`, and `/sai-retrospective` use Opus at
-medium effort. The other preset roles use Haiku: medium effort for the
+medium effort. `/sai-explore` uses Sonnet at medium effort. The other preset
+roles use Haiku: medium effort for the
 budget agents, the build RED worker, commit and archive commands and workers,
 and status and worktree utilities; high effort otherwise.
 These are starting points, not a guarantee for every project; test alternatives

@@ -13,7 +13,7 @@ const preset = {
   'agent:budget-executor': { model: 'haiku', effort: 'medium' },
   'agent:budget-explorer': { model: 'haiku', effort: 'medium' },
   'agent:budget-subagent': { model: 'haiku', effort: 'medium' },
-  'command:sai-explore': { model: 'haiku', effort: 'high' },
+  'command:sai-explore': { model: 'sonnet', effort: 'medium' },
   'worker:sai-direct-build-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-1-spec-proposal-worker': { model: 'haiku', effort: 'high' },
   'command:sai-plan': { model: 'haiku', effort: 'high' },

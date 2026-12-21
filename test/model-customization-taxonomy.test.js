@@ -80,25 +80,31 @@ test('target profiles carry a context estimate and a difficulty per family-quali
 test('context estimates distinguish fresh Step workers from cumulative orchestration', () => {
   assert.equal(customization.taskContextFor({ value: 'command:sai-build' }), 'Large');
   assert.equal(customization.taskContextFor({ value: 'worker:sai-3-red-worker' }), 'Medium');
-  assert.equal(customization.taskContextFor({ value: 'worker:sai-3-green-worker' }), 'Medium');
+  assert.equal(customization.taskContextFor({ value: 'worker:sai-3-green-worker' }), 'Large');
   assert.equal(customization.taskContextFor({ value: 'command:sai-deep-review' }), 'Large');
-  assert.equal(customization.taskContextFor({ value: 'worker:sai-5-security-worker' }), 'Large');
+  assert.equal(customization.taskContextFor({ value: 'worker:sai-5-security-worker' }), 'Medium');
   assert.equal(customization.taskContextFor({ value: 'utility:sai-status' }), 'Small');
 });
 
-test('the full documented model table covers current targets with their context and difficulty', () => {
+test('the documented table matches All order, context and difficulty on both harnesses', () => {
   const document = fs.readFileSync(path.join(__dirname, '../docs/models.md'), 'utf8');
   const familyByType = { AGENT: 'agent', ORCHESTRATOR: 'command', WORKER: 'worker', UTILITY: 'utility' };
   const documented = [...document.matchAll(/^\s+(AGENT|ORCHESTRATOR|WORKER|UTILITY)\s+(\S+)\s+(Small|Medium|Large)\s+(↑+)\s+/gm)]
     .map(([, type, name, context, difficulty]) => [`${familyByType[type]}:${name}`, { context, difficulty }]);
   assert.equal(new Set(documented.map(([target]) => target)).size, documented.length, 'no duplicate targets');
   assert.deepEqual(Object.fromEntries(documented), customization.TARGET_PROFILE);
+  const manifest = require('../sai/install-manifest.json');
+  for (const harness of ['claude', 'opencode']) {
+    const families = customization.enumerateProjectionTargets(path.join(__dirname, '..'), () => manifest, harness);
+    const rows = customization.buildChecklistTargets('All', families).filter(row => !row.separator);
+    assert.deepEqual(rows.map(row => row.value), documented.map(([value]) => value), harness);
+  }
 });
 
 test('difficulty is keyed by complete family-qualified target identity', () => {
-  assert.equal(customization.taskDifficultyFor({ value: 'worker:sai-2-design-worker' }), '↑↑↑');
+  assert.equal(customization.taskDifficultyFor({ value: 'worker:sai-2-design-worker' }), '↑↑');
   assert.equal(customization.taskDifficultyFor({ value: 'agent:budget-subagent' }), '↑');
-  assert.equal(customization.taskDifficultyFor({ value: 'command:sai-plan' }), '↑↑↑');
+  assert.equal(customization.taskDifficultyFor({ value: 'command:sai-plan' }), '↑↑');
   assert.equal(customization.taskDifficultyFor({ value: 'utility:sai-retire-docs' }), '↑↑');
   assert.equal(customization.TARGET_PROFILE.budget, undefined);
 });
@@ -106,12 +112,12 @@ test('difficulty is keyed by complete family-qualified target identity', () => {
 test('orchestrator difficulty reflects coordinator reasoning rather than worker analysis', () => {
   const expected = {
     'sai-explore': '↑↑↑',
-    'sai-plan': '↑↑↑',
-    'sai-build': '↑↑↑',
-    'sai-deep-review': '↑↑',
+    'sai-plan': '↑↑',
+    'sai-build': '↑↑',
+    'sai-deep-review': '↑↑↑',
     'sai-backfill': '↑↑',
     'sai-archive': '↑↑',
-    'sai-merge': '↑↑↑',
+    'sai-merge': '↑↑',
     'sai-commit': '↑',
   };
   for (const [name, difficulty] of Object.entries(expected)) {
