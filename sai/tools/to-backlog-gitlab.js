@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const source = require('./from-backlog-gitlab');
 const { digest, receiptPath, save } = require('./to-backlog-github');
+const { matches: baselineMatches } = require('./backlog-baseline');
 
 async function resolve({ explicit, config, remotes }, io) {
   const destination = { ...config, ...explicit };
@@ -102,7 +103,7 @@ async function readEditable(request, io) {
 
 async function readUpdate(request, io) {
   const { state, reference, ...result } = await readEditable(request, io);
-  return result;
+  return { ...result, baseline_digest: digest(result.baseline) };
 }
 
 const CHILDREN = 'query($path:ID!,$iid:String!){namespace(fullPath:$path){workItem(iid:$iid){widgets{type ... on WorkItemWidgetHierarchy{children(first:100){nodes{webUrl} pageInfo{hasNextPage}}}}}}}';
@@ -133,8 +134,9 @@ async function readOrigin(request, io) {
 
 async function queryUpdate(request, io) {
   const current = await readUpdate(request, io);
-  if (digest(current.baseline) !== digest(request.baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Origin issue changed; prepare and approve a new proposal' };
-  const proposal = { ...current, provider: 'gitlab', operation: 'update', ...content(request), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
+  if (!baselineMatches(request, current.baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Origin issue changed; prepare and approve a new proposal' };
+  const { baseline_digest, ...read } = current;
+  const proposal = { ...read, provider: 'gitlab', operation: 'update', ...content(request), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
   delete proposal.status;
   if (proposal.title === current.baseline.title && proposal.description === current.baseline.description) return { status: 'no_changes', issue: current.issue, message: 'No update is necessary' };
   return { status: 'ready', proposal, confirmation: digest(proposal) };

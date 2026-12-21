@@ -1,6 +1,7 @@
 'use strict';
 
 const identity = require('./backlog-slice-identity');
+const { matches: baselineMatches } = require('./backlog-baseline');
 
 // An originating issue is item 0 of a slice set. This module holds the provider-neutral checks
 // that run before any write; each provider supplies how to read the origin and its destination.
@@ -26,8 +27,9 @@ async function prepare(platform, request, io, provider) {
   try { marker = identity.decode(current.baseline.description, issue.url); } catch (error) { return blocked('origin-already-published', error.message, { issue }); }
   // Only a parent marker means a set exists; a child marker keeps its earlier correspondence beside the new set (child_of).
   if (marker?.role === 'parent') return blocked('origin-already-published', 'The originating issue already carries a sai-backlog-slices@1 parent marker; no second set is written', { issue, children: identity.slicesOf(marker, issue.url).map(slice => slice.issue) });
-  if (!request.origin_baseline) return { status: 'needs_input', reason: 'origin-baseline-required', message: 'Read the originating issue with read-update and pass its baseline as origin_baseline', current };
-  if (digest(current.baseline) !== digest(request.origin_baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Originating issue content changed; prepare and approve a new proposal from the current baseline' };
+  current.baseline_digest = digest(current.baseline);
+  if (request.origin_baseline === undefined && request.origin_baseline_digest === undefined) return { status: 'needs_input', reason: 'origin-baseline-required', message: 'Read the originating issue with read-update and pass its baseline_digest as origin_baseline_digest', current };
+  if (!baselineMatches(request, current.baseline, 'origin_baseline')) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Originating issue content changed; prepare and approve a new proposal from the current baseline' };
   const children = await current.children();
   // A provider whose descriptions have a format per issue reports the origin's, so the content is prepared in that format.
   const content = { title: current.baseline.title, description: request.description, ...(current.format ? { description_format: current.format } : {}) };

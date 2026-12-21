@@ -209,7 +209,14 @@ test('update CLI dispatch handles structured Markdown data through registry and 
   fs.writeFileSync(statePath, '{}');
   fs.writeFileSync(path.join(directory, 'gh'), `#!${process.execPath}\nconst assert=require('node:assert/strict'); const fs=require('node:fs');\n${fakeUpdate.toString()}\nconst file=process.env.FAKE_GH_STATE; const state=JSON.parse(fs.readFileSync(file));\ntry { console.log(fakeUpdate(state,'gh',process.argv.slice(2),fs.readFileSync(0,'utf8'))); } catch(e) { console.error(e.message);process.exitCode=1; } finally { fs.writeFileSync(file,JSON.stringify(state)); }\n`, { mode: 0o700 });
   const invoke = (operation, input) => {
-    const result = spawnSync(process.execPath, [path.join(root, 'sai/tools/to-backlog.js'), operation, path.join(root, 'skills/universal/to-backlog/providers/registry.json')], { cwd: directory, input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, FAKE_GH_STATE: statePath } });
+    // query-update writes its review beside --input-file, so its request travels in a file.
+    const args = [path.join(root, 'sai/tools/to-backlog.js'), operation, path.join(root, 'skills/universal/to-backlog/providers/registry.json')];
+    if (operation === 'query-update') {
+      const requestFile = path.join(directory, 'query-update.json');
+      fs.writeFileSync(requestFile, JSON.stringify(input));
+      args.push('--input-file', requestFile);
+    }
+    const result = spawnSync(process.execPath, args, { cwd: directory, input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, FAKE_GH_STATE: statePath } });
     assert.equal(result.status, 0, result.stdout + result.stderr);
     return JSON.parse(result.stdout);
   };

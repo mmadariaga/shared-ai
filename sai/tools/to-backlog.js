@@ -7,6 +7,7 @@ const { extractInputFile, readInput } = require('./input-reader');
 const { readRequest, normalizeRequestText } = require('./yaml-subset');
 const projectSettings = require('./project-settings');
 const usageKit = require('./usage');
+const review = require('./to-backlog-review');
 const OPERATIONS = ['resolve', 'resolve-origin', 'query', 'publish', 'recover', 'read-update', 'query-update', 'update', 'recover-update', 'query-set', 'publish-set', 'recover-set', 'continue-set', 'query-set-update', 'update-set', 'recover-set-update', 'continue-set-update', 'lookup-slice', 'inspect-assignment', 'inspect-assignment-set', 'propose-assignment', 'assign', 'verify-assignment', 'apply-assignment'];
 
 const TB = 'node sai/tools/to-backlog.js';
@@ -21,9 +22,11 @@ const FIELD = {
   description: 'Markdown body, given with `title`',
   document: '`{document_file, document_hash}` of a verified change document; replaces `title` and `description`',
   documents: 'list of `{document_file, document_hash}` change documents of one slice set',
-  baseline: 'baseline returned by the read or query step of the same item',
+  baseline: 'baseline returned by the read or query step of the same item, given instead of `baseline_digest`',
+  baseline_digest: 'SHA-256 digest of the baseline `read-update` returned (the digest of that baseline object alone), given instead of `baseline`',
   origin: 'URL of the originating issue or work item of a set',
-  origin_baseline: 'baseline that `read-update` returned for the originating issue',
+  origin_baseline: 'baseline that `read-update` returned for the originating issue, given instead of `origin_baseline_digest`',
+  origin_baseline_digest: 'SHA-256 digest of the baseline `read-update` returned for the originating issue, given instead of `origin_baseline`',
   change_name: 'lowercase hyphenated change name that identifies the slice set',
   receipt: 'new absolute path of the receipt file in an existing directory; the same path serves continuation and recovery',
   saved_receipt: 'absolute path of the receipt the publication attempt saved',
@@ -52,7 +55,8 @@ const FIELD = {
 const PUBLISH_CONTENT = ['title', 'description'];
 const CONTENT_NOTE = 'Content: either `title` and `description`, or `document`, never both.';
 const YAML_NOTE = 'Write a request with model-drafted text as YAML in a `.yaml` file: a quoted `title` and `description: |` as a block scalar holding the Markdown, every line indented consistently under it (a less-indented line is rejected with its line number). JSON is still accepted.';
-const SET_NOTE = 'Without `origin`: `repository` and the parent `title` are required. With `origin`: `origin_baseline` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.';
+const BASELINE_NOTE = 'Baseline: give exactly one of `baseline` or `baseline_digest`; a digest stands for the whole baseline object, so a caller can pass it without copying the text.';
+const SET_NOTE = 'Without `origin`: `repository` and the parent `title` are required. With `origin`: exactly one of `origin_baseline` or `origin_baseline_digest` is required, the origin keeps its title, and `repository`, when given, must be the origin\'s own.';
 const BLOCKED_NOTE = 'With `origin`, `blocked` answers before any write with a `reason`: `origin-already-published` (the origin already carries a `sai-backlog-slices@1` parent marker), `origin-closed`, `origin-unavailable` (unreadable, or not editable by the authenticated user), `origin-destination-mismatch` (another provider or destination than the configured one), or `origin-unsupported` (the provider cannot publish under an originating issue).';
 const RECOVERY = ['recover', 'recover-update', 'recover-set', 'recover-set-update'];
 // The verb that continues each recovery verb's verified pending work. GitHub alone continues an individual creation
@@ -61,6 +65,8 @@ const AUTO_CONTINUE = { recover: 'recover', 'recover-set': 'continue-set', 'reco
 const AUTO_CONTINUE_RECOVER = ['github'];
 const PLANNING = ['type', 'team', 'iteration', 'parent', 'assignToMe'];
 const GITHUB_BASELINE = { title: 'Add initial export support', description: 'Describe the current behavior.' };
+// The digest of GITHUB_BASELINE, the object the example stands for: the same SHA-256 the adapters compute.
+const BASELINE_DIGEST_EXAMPLE = require('node:crypto').createHash('sha256').update(JSON.stringify(GITHUB_BASELINE)).digest('hex');
 const DOCUMENT_EXAMPLE = {
   document_file: '/absolute/document.md',
   document_hash: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
@@ -85,14 +91,14 @@ const INPUT = {
   publish: { required: ['provider', 'repository', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document', 'project', ...PLANNING], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the outcome.', receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query' } },
   recover: { required: ['provider', 'receipt'], optional: ['issueUrl', 'automatic_retry', 'confirmation', 'approved', 'auto_continue'], note: '`auto_continue` continues a GitHub pending Project insertion only; other providers return the verification.', example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'read-update': { required: ['provider', 'reference'], optional: [], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7' } },
-  'query-update': { required: ['provider', 'reference', 'baseline'], optional: [...PUBLISH_CONTENT, 'document'], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, title: 'Add export', description: 'Describe the outcome.' } },
-  update: { required: ['provider', 'reference', 'baseline', 'receipt', 'confirmation'], optional: [...PUBLISH_CONTENT, 'document'], note: [CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline: GITHUB_BASELINE, receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
+  'query-update': { required: ['provider', 'reference'], optional: ['baseline', 'baseline_digest', ...PUBLISH_CONTENT, 'document'], note: [BASELINE_NOTE, CONTENT_NOTE, YAML_NOTE, 'A `ready` result also writes `review_file`, the update review beside `--input-file`, and shows it unchanged; without `--input-file` (stdin) the call fails.'], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline_digest: BASELINE_DIGEST_EXAMPLE, title: 'Add export', description: 'Describe the outcome.' } },
+  update: { required: ['provider', 'reference', 'receipt', 'confirmation'], optional: ['baseline', 'baseline_digest', ...PUBLISH_CONTENT, 'document'], note: [BASELINE_NOTE, CONTENT_NOTE, YAML_NOTE], example: { provider: 'github', reference: 'https://github.com/owner/repo/issues/7', baseline_digest: BASELINE_DIGEST_EXAMPLE, receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-update', title: 'Add export', description: 'Describe the outcome.' } },
   'recover-update': { required: ['provider', 'receipt'], optional: [], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
-  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: [SET_NOTE, BLOCKED_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
-  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'project', ...PLANNING], note: [SET_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
+  'query-set': { required: ['provider', 'documents', 'description'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'origin_baseline_digest', 'project', ...PLANNING], note: [SET_NOTE, BLOCKED_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'publish-set': { required: ['provider', 'documents', 'description', 'receipt', 'confirmation'], optional: ['repository', 'title', 'origin', 'origin_baseline', 'origin_baseline_digest', 'project', ...PLANNING], note: [SET_NOTE, YAML_NOTE], example: { provider: 'github', repository: 'owner/repo', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set' } },
   'recover-set': { required: ['provider', 'receipt'], optional: ['identified', 'fallback', 'auto_continue'], note: 'With `fallback`, `auto_continue` never continues: the changed representation needs an explicit answer.', example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'continue-set': { required: ['provider', 'receipt', 'confirmation'], optional: ['fallback', 'automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
-  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], note: YAML_NOTE, example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
+  'query-set-update': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents'], optional: [], note: [YAML_NOTE, 'A `ready` result also writes `review_file`, the set review beside `--input-file`, with one diff per changed item; without `--input-file` (stdin) the call fails.'], example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE] } },
   'update-set': { required: ['provider', 'origin', ...PUBLISH_CONTENT, 'documents', 'receipt', 'confirmation'], optional: [], note: YAML_NOTE, example: { provider: 'github', origin: 'https://github.com/owner/repo/issues/7', title: 'Add export', description: 'Describe the whole objective.', documents: [DOCUMENT_EXAMPLE], receipt: '/absolute/new/receipt.json', confirmation: 'token-from-query-set-update' } },
   'recover-set-update': { required: ['provider', 'receipt'], optional: ['auto_continue'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json' } },
   'continue-set-update': { required: ['provider', 'receipt', 'confirmation'], optional: ['automatic_retry'], example: { provider: 'github', receipt: '/absolute/existing/receipt.json', confirmation: 'continuation-token' } },
@@ -383,6 +389,17 @@ function progress({ step, index, number, ms }) {
   process.stderr.write(`to-backlog: ${step}${index === undefined ? '' : ` item=${index}`}${number === undefined ? '' : ` number=${number}`} elapsed=${ms}ms\n`);
 }
 
+// The update operations whose `ready` result is shown as a review file beside the request.
+const REVIEWED = ['query-update', 'query-set-update'];
+// The review is built from the provider's `## Required note before approval` section, so a provider without it fails here.
+function reviewed(result, request, registry, registryFile, inputFile) {
+  if (result.status !== 'ready') return result;
+  const entry = registry.providers.find(item => item.id === request.provider);
+  if (!entry || !/^providers\/[a-z0-9-]+\.md$/.test(entry.updateInstructions || '')) throw new Error('Invalid update instruction reference');
+  const note = review.providerNote(path.join(path.dirname(registryFile), '..', entry.updateInstructions));
+  return { ...result, review_file: review.write(inputFile, review.render(result, note)) };
+}
+
 async function main(rawArgv) {
   const guarded = usageKit.handle(USAGE, rawArgv, {
     json: info => (info.help ? { usage: info.usage, notes: info.notes, examples: info.examples, ...(info.content.length ? { content: info.content } : {}) }
@@ -398,7 +415,8 @@ async function main(rawArgv) {
       throw new Error(`Usage: node to-backlog.js ${OPERATIONS.join('|')} [<registry.json>]; JSON or YAML request in --input-file <path> (stdin also accepted); JSON result on stdout`);
     }
     const request = normalizeRequestText(readRequest(readInput(inputFile)));
-    const registry = JSON.parse(fs.readFileSync(registryArgument || defaultRegistry(), 'utf8'));
+    const registryFile = registryArgument || defaultRegistry();
+    const registry = JSON.parse(fs.readFileSync(registryFile, 'utf8'));
     const cwd = process.cwd();
     const io = { run: async (command, args, input) => await run(command, args, cwd, input), progress };
     let result;
@@ -429,6 +447,7 @@ async function main(rawArgv) {
       result = await recoverOperation(operation, request, registry, withAutoApprove(io, cwd));
     } else {
       result = await dispatch(operation, resolveDocuments(request), registry, withAutoApprove(io, cwd));
+      if (REVIEWED.includes(operation)) result = reviewed(result, request, registry, registryFile, inputFile);
     }
     process.stdout.write(JSON.stringify(result) + '\n');
     return ['resolved', 'ready', 'complete', 'no_changes'].includes(result.status) ? 0 : 1;
@@ -439,4 +458,4 @@ async function main(rawArgv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { run, address, detect, resolve, resolveDocuments, dispatch, defaultRegistry, recoverOperation, originCandidates, validateAssignmentSetRequest, inspectAssignmentSet, withAutoApprove, main, USAGE };
+module.exports = { reviewed, REVIEWED, run, address, detect, resolve, resolveDocuments, dispatch, defaultRegistry, recoverOperation, originCandidates, validateAssignmentSetRequest, inspectAssignmentSet, withAutoApprove, main, USAGE };

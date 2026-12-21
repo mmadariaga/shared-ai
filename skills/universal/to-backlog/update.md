@@ -11,33 +11,37 @@ and inaccessible or non-editable issues stop the update; keep the draft and
 report the blocker, without creating a replacement.
 
 Use the provider's read-update operation to normalize and read the reference.
-Keep the canonical URL, issue identity and baseline version (exact current title
-and description) in conversation state. Imported content is provenance, not a
+Keep the canonical URL, issue identity and the baseline version, its
+`baseline_digest`, in conversation state. Imported content is provenance, not a
 current baseline: always reread. **Complete when:** a single canonical editable
 origin and current baseline are returned, with no Project selection.
 
 ## Proposal — after extraction
 
-Use query-update with that baseline, the proposed final title and description,
-and any planning inputs supported by the selected provider.
-On `stale-baseline`, use returned current content to prepare again, preserving
+Use `query-update --input-file` with that `baseline_digest`, the proposed final title and
+description, and any planning inputs supported by the selected provider. Never
+copy the baseline text into a request.
+On `stale-baseline`, use `current.baseline_digest` and the returned content to prepare again, preserving
 unrelated description text. **Complete when:** `ready` returns a proposal and
 token, or `no_changes` ends without publication.
 
 ## Review — before common confirmation
 
-Show the canonical issue URL, the baseline title and description, and exactly
-what changes.
-Present the provider's required update limitation note before asking for approval.
-Ask: **"Update only this issue's title and description to
+Read the path in `review_file` and show the file's contents unchanged. The file
+holds the destination, the visibility, a diff of title and description, the
+planning changes, and the provider's required update limitation note; never show
+the full baseline or the full proposal in its place.
+Present the provider's required update limitation note before asking for approval
+by showing that file once. When section 3 calls for a question, ask:
+**"Update only this issue's title and description to
 this exact content?"**, unless the provider's file asks its own question for the
 proposal.
-**Complete when:** that note is visible alongside the exact proposed update.
+**Complete when:** the review is shown and section 3's approval rule is satisfied.
 
 ## Publication and recovery — after common confirmation
 
-Use update with unchanged baseline, canonical reference, final content, approved
-planning inputs and token.
+Use update with the same `baseline_digest`, canonical reference, final content,
+approved planning inputs and token.
 It rereads before execution; any content or bound identity difference requires
 renewed preparation, review and approval. A failed update never becomes creation.
 Use recover-update for uncertain results before any retry. `complete` means

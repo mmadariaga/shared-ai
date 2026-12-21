@@ -166,12 +166,12 @@ GitHub origin-update inspection SHALL check gh availability and github.com authe
 
 ### Requirement: Baseline-bound update proposal
 
-The query-update operation SHALL compare the supplied baseline with the freshly read current title and description. A difference SHALL return needs_input with stale-baseline and current content for renewed preparation, review, and approval. A ready proposal and confirmation digest SHALL bind provider, update operation, canonical issue identity, repository, visibility, authenticated actor, baseline, and exact final title and description. A proposed final title and description already equal to the current baseline SHALL return no_changes without remote mutation.
+The query-update operation SHALL compare the supplied `baseline` or `baseline_digest` with the freshly read current title and description. A difference SHALL return needs_input with stale-baseline and current content with its new digest for renewed preparation, review, and approval. A ready proposal and confirmation digest SHALL bind provider, update operation, canonical issue identity, repository, visibility, authenticated actor, baseline, and exact final title and description. A proposed final title and description already equal to the current baseline SHALL return no_changes without remote mutation.
 
 #### Scenario: Changed baseline during preparation
 
 - **WHEN** either remote title or description differs from the supplied baseline
-- **THEN** query-update returns stale-baseline and current content instead of a publishable proposal.
+- **THEN** query-update returns stale-baseline and current content with its new digest instead of a publishable proposal.
 
 #### Scenario: No update necessary
 

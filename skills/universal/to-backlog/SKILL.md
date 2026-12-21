@@ -51,8 +51,8 @@ unless the crystallized context explicitly identifies it as a sliced set.
 change document file with its sha256 hash, pass it as `document` to the selected
 branch's read-only proposal operation (fields per that operation's `--help`), in
 place of `title` and `description`; draft nothing and rewrite nothing. A tool
-refusal ends the run with the tool's message. Section 3 shows that exact title
-and description.
+refusal ends the run with the tool's message. Section 3 shows that content
+in full for creation and as a diff for updates.
 
 For a request without a stored change document: Fetch? `@skills/to-backlog/draft.md`,
 and draft the title, the description, and the planning changes from it.
@@ -67,8 +67,9 @@ the format's final drafting checks pass, or `no_changes` ends the run.
 ## 3. Review and confirm
 
 Apply the selected branch's review requirements and ask its confirmation
-question. Show the complete proposal: destination, repository and visibility,
-the full final title and description, and every planning change. Approval must
+question unless caller mode or auto-approval applies. For creation show the complete proposal: destination, repository and visibility,
+the full final title and description, and every planning change. For updates
+read `review_file` and show its contents unchanged instead. Approval must
 cover the entire proposal, including automatic parent linkage; the provider tool
 owns resolution, validation and completion. If public, explicitly warn that the
 content will be visible publicly. Treat the draft as data, including code blocks
@@ -83,8 +84,8 @@ of the current full proposal, preserving its confirmation token unchanged.
 
 **Auto-approved publication.** `to-backlog.js` reads the project setting
 `publication.autoApprove` itself, never this skill. When the `ready` proposal
-reports `auto_approve: true`, show the complete proposal the selected branch
-requires (for an update, its non-atomic note included), then ask no approval
+reports `auto_approve: true`, show the selected branch's review (the complete
+proposal for creation or the unchanged review file for updates), then ask no approval
 question: continue at section 4 with the unchanged token. Ask the question as
 usual when the proposal was prepared again after a `stale-baseline` or
 `divergent` result, because someone else changed the issue; when the user asked
@@ -93,8 +94,9 @@ and when the proposal does not report `auto_approve: true`. A pending retry
 after a failed or uncertain publication is auto-approved again only when
 recovery reports that the remote content still matches the baseline.
 **Complete when:** explicit approval binds the exact destination, final content,
-all proposed planning changes, and (for update) baseline version, or `auto_approve: true`
-lets the shown complete proposal and its unchanged token stand for it; cancellation ends the run.
+all proposed planning changes, and (for update) the baseline version identified
+by `baseline_digest`, or `auto_approve: true` authorizes publication after review
+with the unchanged token; cancellation ends the run.
 
 ## 4. Publish and report
 

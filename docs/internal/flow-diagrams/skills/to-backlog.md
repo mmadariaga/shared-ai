@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-backlog`) |
-| Size | Always loaded: 7.4k; with every on-demand file: 65.3k. |
+| Size | Always loaded: 7.6k; with every on-demand file: 65.9k. |
 | Sources | `skills/universal/to-backlog/SKILL.md`, `create.md`, `update.md`, `slice-set.md`, `draft.md`, `caller.md`, `publication-recovery.md`, `providers/` |
 | Tool | `sai/tools/to-backlog.js` (proposal, publish, recover with `auto_continue`, `inspect-assignment`, `inspect-assignment-set`, `propose-assignment`, …); it reads its own installation's `providers/registry.json` |
 | Wrappers | `commands/{claude,opencode}/to-backlog.md` |
@@ -11,8 +11,8 @@
 
 ## Role
 
-Creates a backlog item or updates the originating issue, after explicit
-confirmation. A crystallized slice set becomes a parent with one child per
+Creates a backlog item or updates the originating issue after review and
+explicit confirmation or auto-approval. A crystallized slice set becomes a parent with one child per
 slice. A stored change document is published as it is (title line + body),
 never redrafted. The skill never names its caller: a workflow drives it through
 **Prepare for a caller** and **Act on a supplied answer**, both in `caller.md`.
@@ -21,28 +21,28 @@ page [`backlog-provider-resolution.md`](../../backlog-provider-resolution.md).
 
 ## Flow
 
-**Prompts:** Always loaded: 7.4k; with every on-demand file: 38.1k.
+**Prompts:** Always loaded: 7.6k; with every on-demand file: 38.6k.
 
 ```mermaid
 flowchart TD
-    subgraph SK["skills/universal/to-backlog/SKILL.md (7.4k)"]
+    subgraph SK["skills/universal/to-backlog/SKILL.md (7.6k)"]
         CM{"Caller mode?"}
-        CM -->|"a workflow prepares or answers"| CALL[["caller.md (1.8k)<br/>Prepare for a caller · Act on a supplied answer"]]
+        CM -->|"a workflow prepares or answers"| CALL[["caller.md (1.9k)<br/>Prepare for a caller · Act on a supplied answer"]]
         CM -->|standalone| S1
         CALL --> S1
         S1{"<b>§ 1. Select create or origin-issue update</b><br/>originating issue?"}
         S1 -->|none| CR[["create.md (1.3k)<br/>resolve → provider file"]]
-        S1 -->|one| UP[["update.md (2.9k)<br/>resolve-origin → provider file, baseline"]]
+        S1 -->|one| UP[["update.md (3.3k)<br/>resolve-origin → provider file, baseline"]]
         S1 -->|ambiguous| AQ(["Ask which origin"]) --> S1
         CR & UP --> SS{"<b>§ 2. Prepare one item</b><br/>crystallized slice set?"}
-        SS -->|yes| SET[["slice-set.md (9.8k)"]]
+        SS -->|yes| SET[["slice-set.md (9.7k)"]]
         SS -->|no| DOC{"Stored change document?"}
         DOC -->|yes| PD>"Pass document<br/>tool fills title / description"]
         DOC -->|no| DR[["draft.md (1.5k)<br/>issue-format.md (11.5k)"]]
         PD & DR --> PR>"read-only proposal operation<br/>ready (token) / no_changes"]
         PR -->|no_changes| END0["End, nothing written"]
         PR -->|ready| S3
-        S3{"<b>§ 3. Review and confirm</b><br/>branch question · auto_approve: true?"}
+        S3{"<b>§ 3. Review and confirm</b><br/>create: full proposal · update: review_file contents<br/>branch question · auto_approve: true?"}
         S3 -->|"auto_approve"| S4
         S3 -->|"caller mode"| RET["Return the proposal<br/>(publish nothing)"]
         RET -.->|"supplied answer binds it"| S4
@@ -56,7 +56,7 @@ flowchart TD
         REC --> LINK
     end
     SET --> SETF
-    subgraph SLS["slice-set.md (9.8k): own review, publication, recovery"]
+    subgraph SLS["slice-set.md (9.7k): own review, publication, recovery"]
         SETF{"Origin carries a<br/>sai-backlog-slices@1 parent marker?"}
         SETF -->|yes| PSU["<b>§ Published set update</b><br/>query-set-update → update-set<br/>recover-set-update with auto_continue"]
         SETF -->|no| NEW["<b>§ Originating issue</b> / new set<br/>query-set → publish-set (background)"]
@@ -85,16 +85,16 @@ flowchart TD
 
 ## Load tree
 
-Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.4k; with every on-demand file: 65.3k.
+Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 65.9k.
 
 Raw `fetch.js` output:
 
 ```text
-skills/to-backlog/SKILL.md  (7.4k)
-  ? skills/to-backlog/caller.md  (1.8k)
+skills/to-backlog/SKILL.md  (7.6k)
+  ? skills/to-backlog/caller.md  (1.9k)
   ? skills/to-backlog/create.md  (1.3k)
-  ? skills/to-backlog/update.md  (2.9k)
-  ? skills/to-backlog/slice-set.md  (9.8k)
+  ? skills/to-backlog/update.md  (3.3k)
+  ? skills/to-backlog/slice-set.md  (9.7k)
   ? skills/to-backlog/draft.md  (1.5k)
     ? sai/policies/issue-format.md  (11.5k)
       ? sai/policies/tool-results.md  (3.0k)
@@ -108,12 +108,12 @@ skills/to-backlog/SKILL.md  (7.4k)
 
 ```mermaid
 flowchart LR
-    N0["skills/to-backlog/SKILL.md (7.4k)"]
+    N0["skills/to-backlog/SKILL.md (7.6k)"]
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N1["skills/to-backlog/caller.md (1.8k)<br/>caller mode"]
+        N1["skills/to-backlog/caller.md (1.9k)<br/>caller mode"]
         N2["skills/to-backlog/create.md (1.3k)<br/>creation branch"]
-        N3["skills/to-backlog/update.md (2.9k)<br/>origin-issue update branch"]
-        N4["skills/to-backlog/slice-set.md (9.8k)<br/>slice-set branch"]
+        N3["skills/to-backlog/update.md (3.3k)<br/>origin-issue update branch"]
+        N4["skills/to-backlog/slice-set.md (9.7k)<br/>slice-set branch"]
         N5["skills/to-backlog/draft.md (1.5k)<br/>drafting overlay"]
         N6["policies/issue-format.md (11.5k)<br/>backlog issue format"]
         N7["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
