@@ -157,7 +157,7 @@ async function locateAzureRuntime() {
     if (/\.cmd$/i.test(launcher)) {
       const python = path.resolve(path.dirname(launcher), '..', 'python.exe');
       if (!fs.existsSync(python) || !/-IBm azure\.cli/.test(fs.readFileSync(launcher, 'utf8'))) throw fault('tool-unavailable', 'Unsupported Azure CLI launcher; a direct executable or standard Windows MSI installation is required');
-      return { command: python, prefix: ['-IBm', 'azure.cli'], python };
+      return { command: python, prefix: ['-X', 'utf8', '-IBm', 'azure.cli'], python };
     }
     return { command: launcher, prefix: [] };
   }
