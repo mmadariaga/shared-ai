@@ -68,9 +68,14 @@ function hasClosingLiteral(text, literal) {
   return text.split(/\r?\n/).some((line) => line.trim() === literal);
 }
 
+/** Only the terminal line decides completion, never a quoted earlier success. */
+function hasClosingMark(text, route) {
+  return ROUTES[route].closingPattern.test(text.trimEnd().split('\n').at(-1).trim());
+}
+
 /**
  * Classify one finished run from what the backend observed. Order matters:
- * infrastructure causes first, then the time limit, then the closing literal,
+ * infrastructure causes first, then the time limit, then the closing line,
  * then the hidden suite.
  *
  * raw: { infraError?, timedOut?, output?, suite?: { passed, total } | { error } }
@@ -89,11 +94,11 @@ function classifyRun(raw, { harness, route }) {
     return { outcome: 'error', detail: `the hidden suite could not run: ${reason}`, cancelledQuestions, suite: null };
   }
   const suiteText = `hidden suite ${suite.passed}/${suite.total}`;
-  if (!hasClosingLiteral(summary.finalText, ROUTES[route].closingLiteral)) {
-    return { outcome: 'escalated', detail: `no closing literal "${ROUTES[route].closingLiteral}"; ${suiteText}`, cancelledQuestions, suite };
+  if (!hasClosingMark(summary.finalText, route)) {
+    return { outcome: 'escalated', detail: `no closing line of route ${route}; ${suiteText}`, cancelledQuestions, suite };
   }
   if (suite.total > 0 && suite.passed === suite.total) return { outcome: 'accepted', detail: suiteText, cancelledQuestions, suite };
   return { outcome: 'rejected', detail: suiteText, cancelledQuestions, suite };
 }
 
-module.exports = { OUTCOMES, parseEvents, summarizeOutput, hasClosingLiteral, classifyRun };
+module.exports = { OUTCOMES, parseEvents, summarizeOutput, hasClosingLiteral, hasClosingMark, classifyRun };

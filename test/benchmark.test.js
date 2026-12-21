@@ -136,7 +136,20 @@ test('E5: infrastructure causes classify as error', () => {
   assert.match(classifyRun({ output: opencodeError, suite: { passed: 1, total: 1 } }, { harness: 'opencode', route: 'plan' }).detail, /bad key/);
 });
 
-test('E6: only a full pass is accepted, and the Direct Build route uses its own closing literal', () => {
+test('only the final state and action of the launched command signal completion', () => {
+  for (const [route, command] of [['plan', 'Build'], ['direct-build', 'Direct build']]) {
+    const outcome = text => classifyRun({
+      output: outputFor('claude', text), suite: { passed: 1, total: 1 },
+    }, { harness: 'claude', route }).outcome;
+    const success = `${command} ok: publish feature at abc123 with /to-pr.`;
+    assert.equal(outcome(`${success}\r\n`), 'accepted');
+    assert.equal(outcome(`${command} ok with warnings: review the PR.`), 'accepted');
+    assert.equal(outcome(`${success}\n${command} stopped: retry.`), 'escalated');
+    assert.equal(outcome(`${command} ok: incomplete`), 'escalated');
+  }
+});
+
+test('E6: only a full pass is accepted, and the Direct Build route uses its own closing line', () => {
   const accepted = classifyRun({ output: outputFor('claude', 'Implement done.'), suite: { passed: 2, total: 2 } }, PLAN);
   assert.equal(accepted.outcome, 'accepted');
   const partial = classifyRun({ output: outputFor('claude', 'Implement done.'), suite: { passed: 1, total: 2 } }, PLAN);
@@ -144,7 +157,9 @@ test('E6: only a full pass is accepted, and the Direct Build route uses its own 
   assert.equal(classifyRun({ output: outputFor('claude', 'Implement done.'), suite: { passed: 0, total: 0 } }, PLAN).outcome, 'rejected');
   const direct = { harness: 'claude', route: 'direct-build' };
   assert.equal(classifyRun({ output: outputFor('claude', 'Implement done.'), suite: { passed: 2, total: 2 } }, direct).outcome, 'escalated');
-  assert.equal(classifyRun({ output: outputFor('claude', 'Direct build done.'), suite: { passed: 2, total: 2 } }, direct).outcome, 'accepted');
+  assert.equal(classifyRun({ output: outputFor('claude', 'Direct build ok: publish with /to-pr.'), suite: { passed: 2, total: 2 } }, direct).outcome, 'accepted');
+  assert.equal(classifyRun({ output: outputFor('claude', 'Direct build ok with warnings: review the commit.'), suite: { passed: 2, total: 2 } }, direct).outcome, 'accepted');
+  assert.equal(classifyRun({ output: outputFor('claude', 'Direct build stopped: rerun the failing check.'), suite: { passed: 2, total: 2 } }, direct).outcome, 'escalated');
 });
 
 test('rounds pair every configuration on the same brief', () => {
@@ -269,7 +284,7 @@ test('E1: the direct-build document goes through the harness temporary root, tra
     if (joined.endsWith('id -u')) stdout = '1000\n';
     if (joined.includes('subagent-reports.js open')) stdout = JSON.stringify({ ok: true, command: 'open', dir: transferDir });
     if (joined.includes('subagent-reports.js put')) stdout = JSON.stringify({ ok: true, command: 'put', path: `${transferDir}/document.md`, sha256: 'f'.repeat(64) });
-    if (args[0] === 'exec' && args.includes('-p')) stdout = outputFor('claude', 'Direct build done.');
+    if (args[0] === 'exec' && args.includes('-p')) stdout = outputFor('claude', 'Direct build ok: publish with /to-pr.');
     if (joined.includes('SUITE_RESULT')) stdout = 'SUITE_RESULT {"passed":1,"total":1}\n';
     return { code: 0, stdout, stderr: '', timedOut: false, wallMs: 1 };
   };

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 80.6k; with every on-demand file: 246.0k. |
+| Size | Always loaded: 80.6k; with every on-demand file: 249.1k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 246.0k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 249.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 246.1k chars
+graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 249.2k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)
@@ -195,12 +195,13 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/sai-learnings-format.md  (6.9k)
       ? sai/policies/decision-record-creation.md  (5.1k)
     ? sai/commands/build/expert-checkpoint.md  (12.4k)
-    ? sai/commands/build/coordinator.md  (15.6k)
+    ? sai/commands/build/coordinator.md  (15.2k)
       ? sai/policies/publication-answer.md  (2.9k)
       ? sai/policies/question-rounds.md  (2.2k)
       ? sai/policies/question-context.md  (2.0k)
       ? sai/policies/change-telemetry.md  (3.8k)
       ? sai/commands/build/publication.md  (5.3k)
+      ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
@@ -244,12 +245,13 @@ flowchart LR
         N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N35["🔗 commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
-        N36["🔗 commands/build/coordinator.md (15.6k)<br/>build card"]
+        N36["🔗 commands/build/coordinator.md (15.2k)<br/>build card"]
         N37["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N38["policies/question-rounds.md (2.2k)"]
         N39["policies/question-context.md (2.0k)<br/>question shape"]
         N40["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N42["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -292,8 +294,9 @@ flowchart LR
     N36 -.->|"on demand"| N39
     N36 -.->|"after the final commit"| N40
     N36 -.->|"answer yes or draft, build completed"| N41
+    N36 -.->|"on demand"| N42
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41 lazy
+    class N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

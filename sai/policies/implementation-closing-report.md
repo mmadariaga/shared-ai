@@ -1,72 +1,46 @@
 # Implementation Closing Report
 
-## Scope and authority
+The single closing-format authority for `/sai-direct-build`, `/sai-plan`, and `/sai-build`. Each command prints this form once, at its terminal close, including failure, cancellation, and interruption. An execution question or a pending recovery choice is a pause, not a close.
 
-This is the single closing-format authority for Explore's full Direct Build
-route, in Claude Code and opencode. The `--no-specs` POC keeps its own closing
-behavior. Render once at the route's
-existing terminal close, including failure, cancellation, and interruption;
-an execution question or a pending recovery choice is a pause, not a close.
-Contract-pinned stop text keeps its existing precedence.
+Use only results already available from execution: checks, incidents, warnings, affected files, commits, and authorization decisions. Run no verification solely to compose the report. Completion conditions, authorizations, and safety gates stay with each command.
 
-Use only results already available from execution: checks, incidents, affected
-files, commits, and authorization decisions. Keep reporting in conversation;
-use existing invocation information, with no new persisted reporting state and
-no verification run solely to compose this report. Completion conditions,
-execution ownership, authorizations, recovery budgets, and safety gates remain
-route-owned.
+## Shape
 
-## Format, in order
+The report has two blocks in this order. The last line belongs to `Next step`.
 
-1. **Status.** Start with exactly one English required literal:
-   - `Status: completed successfully.` — existing route completion conditions
-     hold and no relevant warning is known.
-   - `Status: completed with warnings.` — those conditions hold, with a known
-     limitation or problem, including pending human checks or omitted checks.
-   - `Status: stopped.` — the route did not complete, including cancellation
-     or interruption. State which of failure, cancellation, or interruption
-     ended the run and why in What you need to know. Partial work is partial.
+1. **status** opens with the state, exactly one of:
+   - `ok`: the command completed and no warning is known.
+   - `ok with warnings`: the command completed, and at least one warning is known.
+   - `stopped`: the command did not complete, including failure, cancellation, blocking, and an unanswered escalation. The cause comes first, then the warnings.
 
-   These are required literals under `public-chat.md`'s existing preservation
-   exception: they precede Terminology. The rest follows that policy and the
-   chat language of `chat-language.md`; the section names below identify
-   their required order.
-2. **Terminology**, when applicable. Define specialized terms before using
-   them in the explanation.
-3. **What you need to know.** Name the command and change, summarize the
-   material outcome, and state every relevant limitation and required action.
-   State what was not checked and why; a permitted omission is not a pass.
-   Include known pre-existing failures and incidents affecting the outcome,
-   even when their technical explanation is below. On a stopped run state what
-   work and commits remain, including written, staged, and uncommitted work
-   and known commit references. Assume the state remains as observed; reporting
-   authorizes no rollback or new operation. A declined commit retains its
-   existing consequences and is disclosed here.
-4. **Next step.** Use the route's existing navigation or recovery options,
-   appropriate to the outcome. The route uses its pinned completion message only
-   on completion; stopped reports use the existing stop/recovery guidance
-   instead. For an unplanned stop, name the required decision here;
-   the escalation options of `@sai/policies/obstacle-escalation.md` follow
-   Execution details as a separate decision prompt, outside the report.
-5. **Execution details**, last report section. Put the technical record of
-   work, verification results, affected files, created commits, declined/no-op
-   commit decisions, collected tool-generated commit reports, and correction
-   traces here. Keep relevant problems summarized above as well. Reuse the
-   original reports verbatim rather than rebuilding them. Preserve route-owned
-   diagnostic information and telemetry omissions.
+   Below the state, list the warnings from least to most important. Each warning is one short line with its effect. Name every uncovered part of the work as a warning. Answer overrides (`Answers:`) follow the state and any stop cause.
+2. **Next step** holds the decision to review, when one exists, and the action. It includes the PR link when a PR exists.
 
-## Authorization visibility
+The last line states the state and the action in one sentence:
 
-Keep each original tool-generated report at its current pre-authorization
-point, including included/excluded files, necessary warnings, the proposed
-message, and the authorization question. Only their final diagnostic
-collection moves to Execution details. An active authorization keeps its
-existing effect; this format grants nothing.
+- `<Command> ok: <action>.`
+- `<Command> ok with warnings: <action>.`
+- `<Command> stopped: <recovery action>.`
+
+`<Command>` is `Direct build`, `Plan`, or `Build`. The sentence is the closing line; it has nothing after it.
+
+## Warnings
+
+- Always warn about uncovered work. Include other warnings, including tool incidents and telemetry, only when they change the result or need an action from the user. Treat stage, test, audit, publication and telemetry reporting instructions as sources of facts, not additional output formats.
+- Put the stage reports of `/sai-build` (segment, expert, review) into the warnings and the decision to review. Do not print them as blocks of their own.
+- Keep the artifacts (`telemetry.md`, the expert report, the review report) as they are. The report names them when the user must open them.
+
+## Next step by outcome
+
+- **ok, or ok with warnings, with no PR published:** name the local branch and the local commit, and name `/to-pr` as the command that publishes them. When HEAD is detached or no new commit was made, say so instead of inventing a branch or commit.
+- **ok, or ok with warnings, with a PR:** link the PR and ask the user to review it, naming any decision.
+- **stopped:** give the recovery command in place of the publication action. For `/sai-direct-build`, separate a fresh restart from a manual command for the remaining work. For `/sai-build` with a failing final verification, name the temporary commits and the retry instruction.
+- **On completion only:** give the Plan or Build continuation hint before the final sentence. Without a PR, end on the optional `/to-pr` action with the local facts above; with a PR, end on the review action.
+
+## Report content that never appears
+
+The report holds no "Execution details" block and no "What the change does" summary. The PR, the commit, and the stage artifacts carry that information.
 
 ## Closing check
 
-Before printing, confirm that a reader who stops before Execution details can
-identify the outcome, every relevant limitation, every pending human check and
-reason, and the next required action. Execution details is the last report
-section; only an existing separate escalation decision of
-`@sai/policies/obstacle-escalation.md` may follow it.
+Before printing, check that `status` covers all warnings and the last line repeats its state with the action from `Next step`.

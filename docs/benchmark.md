@@ -75,9 +75,9 @@ The hidden suite enters the container only after the agents end, and runs agains
 
 | Outcome | Meaning |
 |---|---|
-| `accepted` | The run printed its command's closing literal and every suite test passed. |
-| `rejected` | The run printed its closing literal and the suite did not fully pass; the report shows how many tests passed. |
-| `escalated` | The run ended without the closing literal (`Implement done.` for the implement segment, `Direct build done.` for `/sai-direct-build`), even with exit code 0 and a passing suite. The suite result stays in the run detail. |
+| `accepted` | The run ended with its success line and every suite test passed. |
+| `rejected` | The run ended with its success line and the suite did not fully pass; the report shows how many tests passed. |
+| `escalated` | The last nonblank line was not a success sentence (`Build ok` or `Direct build ok`, optionally `with warnings`, then a colon and action), even with exit code 0 and a passing suite. The plan route also recognizes legacy `Implement done.` output. |
 | `timeout` | The run exceeded `timeLimitSeconds`; its container was removed and the suite did not run. |
 | `error` | Infrastructure failed: the container did not start, a credential or CLI was missing, authentication failed, or the suite could not run. These runs are excluded from the accepted count and its total and listed apart. |
 
