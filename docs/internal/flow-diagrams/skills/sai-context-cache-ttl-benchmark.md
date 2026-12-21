@@ -21,7 +21,7 @@ whatever ends the run.
 
 ## Flow
 
-**Prompts:** Always loaded: 11.2k; with every on-demand file: 29.4k.
+**Prompts:** Always loaded: 11.2k; with every on-demand file: 29.7k.
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ flowchart TD
         WO1 --> WO2(["2. permission to write .sai/settings.local.jsonc"])
         WO2 -->|declined| STOP["Stop, nothing written"]
         WO2 -->|granted| WO3>"3. apply · 4. verify"]
-        WO3 -.->|"session armed a wait, keeps an armed agent, or cannot tell"| CW["policies/cache-warming.md (18.3k)<br/>§ Stop your own wait (path mode)"]
+        WO3 -.->|"session armed a wait, keeps an armed agent, or cannot tell"| CW["policies/cache-warming.md (18.6k)<br/>§ Stop your own wait (path mode)"]
         CW -.-> WO3
         WO3 --> ST(["§ Start<br/>show tool, mode, model, parameters, limits ·<br/>billable, hours long, no other interactions: consent?"])
         ST -->|yes, opencode| OC>"§ opencode<br/>runner in background --acknowledge-consumption ·<br/>answer each probe OK"]

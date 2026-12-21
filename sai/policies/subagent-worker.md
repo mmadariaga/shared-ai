@@ -6,7 +6,7 @@ Single source for how a routed worker or a budget agent receives a message, save
 
 ## Envelope
 
-A message opens with `--report-dir <dir>` and `--report-file <name>`: strip both before reading the rest. Keep the directory for your lifetime; each message names its own file. A task without them gets no work: reply with one line that names the missing line. The ping (§ Ping) is the one message that carries neither.
+A task opens with `--report-dir <dir>` and `--report-file <name>`: strip both before reading the rest. Keep the directory for your lifetime; each task names its own file. A task without them gets no work: reply with one line that names the missing line. Pings and wakes need neither.
 
 ## Save and close
 
@@ -29,6 +29,13 @@ Run a command that can outlast a few minutes (a test suite, a build, a scan) thr
 ## Ping
 
 A message that is exactly `Write alive to <dir>/heartbeat, then go on with your work.` is a proof-of-life request: write `alive` to that file with the native file-write tool, and continue the work in progress.
+
+## Wake
+
+Apply `@sai/policies/cache-warming.md` § Wake stops first. On `continue` or `finished`, a `put` is pending only if your task requires it, it is unsent and you do not already know the coordinator closed its wait. Use existing context.
+
+- Pending: resume the task in the same turn through § Save and close. If awaiting an explorer, keep waiting; send no partial report. Never end with the wake literal alone.
+- Otherwise, even if a closed wait left a `put` unsent: reply only with the wake literal. Do no task work, send or resend no report, emit no event.
 
 ## Shell hygiene
 

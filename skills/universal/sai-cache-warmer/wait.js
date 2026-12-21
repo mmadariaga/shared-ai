@@ -28,6 +28,9 @@ const INSTALL_ROOT = [path.resolve(__dirname, '..', '..'), path.resolve(__dirnam
   .find(root => fs.existsSync(path.join(root, 'sai', 'tools', 'temp-root.js'))) ?? path.resolve(__dirname, '..', '..');
 const STDIN_GRACE_MS = 2000;
 const CONTINUATION_REMINDER = 'If you are the main session, check for an unhandled user response or actionable authorized work. Handle it before ending the turn; otherwise preserve the current wait or completed state, and when nothing is left to handle reply with exactly `➡️ Warming context cache up - HH:mm.`, with the `wake_local` of the result in place of `HH:mm`, or with exactly `➡️ Warming context cache up.` when the result carries no `wake_local`. If you are a subagent, follow your existing warming protocol: reply to a wake with exactly `warming context cache up`, and to `dispose` and every wake after it with exactly `cache warming stopped`.';
+// The subagent `warm` result keeps the main-session clause and replaces the subagent clause with the continuation rule.
+const SUBAGENT_CONTINUATION_REMINDER = CONTINUATION_REMINDER.split('If you are a subagent,')[0] +
+  'If you are a subagent, reply to `dispose`, `gone`, a malformed wake and every wake after any of them with exactly `cache warming stopped`. On `continue` or `finished`, if your task requires an unsent `put` and the coordinator’s wait is not known closed, resume the task in this turn, keeping any explorer wait, and close normally. Otherwise reply only with `warming context cache up` and send no report.';
 
 // The `prepare` / `wait` contract of `/sai-cache-warmer`, printed by `--help` (or `-h`) as one JSON object before stdin
 // or any file is read. The agent self-warming verbs keep their contract in `sai/policies/cache-warming.md`.
@@ -663,8 +666,12 @@ async function wakeOnce(state, io) {
 async function warmOnce(input, io = {}) {
   if (input.state === undefined && input.chain === undefined) throw new UsageError('warm needs --chain <id> from begin, or --state <token> from a wake.');
   const result = await (input.state !== undefined ? wakeOnce(input.state, io) : armOnce(input.chain, io));
+  // The reminder follows the chain's recorded role, for the initial and the resumed wait alike.
+  const chain = input.state !== undefined ? input.state.chain : input.chain;
+  const role = readJson(chainFile(io.saiRoot ?? defaultSaiRoot(), chain))?.identity?.role;
+  const reminder = role === 'subagent' ? SUBAGENT_CONTINUATION_REMINDER : CONTINUATION_REMINDER;
   // One clock read once the result resolves: `wake_local` dates the wake, not the reply, and no return path reads again.
-  return { ...result, reminder: CONTINUATION_REMINDER, wake_local: clockMinutes((io.now ?? Date.now)()) };
+  return { ...result, reminder, wake_local: clockMinutes((io.now ?? Date.now)()) };
 }
 
 /**
