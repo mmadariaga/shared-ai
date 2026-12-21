@@ -7,12 +7,12 @@ TBD - created by archiving change defer-explore-route-until-visible-crystallizat
 
 ### Requirement: Route choice waits for a complete crystallization inventory
 
-The Explore route-choice capability SHALL accept route input only after the shared crystallization close has displayed the complete ordered change-document set, successfully recorded its inventory, and entered `waiting`. When no slice is active, the successful inventory result SHALL return `next.follow: sai/commands/explore/steps/route-selector.md`, and the selector SHALL start its shared batch — backlog question, conditional assignment question, and route question — in that same assistant turn. Picker presentation SHALL not emit `intent: route-choice`, a route intent, or dispatch work. Only a valid picker answer returned in a later turn SHALL emit `intent: route-choice` and expose route processing. If a slice remains active, its own pointer SHALL remain authoritative and the new shared batch SHALL wait until that slice closes.
+After recording and displaying the complete ordered inventory, the selector SHALL run the expert checkpoint and resolve the backlog answer before presenting any route question. `publish-stop` SHALL close without that question. Only a later valid Plan or Direct build picker answer SHALL emit `intent: route-choice` in `waiting`.
 
 #### Scenario: Later reply opens route interpretation
 
-- **WHEN** the complete document set is visible, ordered inventory recording succeeds, and the native picker later returns exactly one fixed route label
-- **THEN** Explore emits `intent: route-choice`, follows the selector pointer, and interprets only that recorded picker identity before dispatching the matching route
+- **WHEN** the complete document set is visible, ordered inventory recording succeeds, and the native picker later returns a Plan or Direct build label
+- **THEN** Explore emits `intent: route-choice`, follows the selector pointer, and interprets only that recorded picker identity to print the matching hand-off without dispatch
 
 #### Scenario: Premature route input is rejected
 
@@ -22,11 +22,11 @@ The Explore route-choice capability SHALL accept route input only after the shar
 #### Scenario: Picker follows the optional rounds
 
 - **WHEN** inventory recording succeeds with no active slice and the backlog question can still be asked
-- **THEN** the route question is presented in the shared batch only after the backlog and assignment answers resolve, and no route starts until a later valid picker answer
+- **THEN** the route question is presented only after the backlog answer resolves to continue, and no route starts until a later valid picker answer
 
 ### Requirement: Later route replies recognize exactly one fixed route
 
-The route-choice capability SHALL present exactly one native single-select route question with the fixed labels `Direct build`, `Plan`, and `Parar`, in that order, as part of the shared batch under `sai/policies/question-rounds.md`; the conditional Direct Build continuation question, branch base question, and publication question SHALL join only the separate Direct Build batch after the route answer. Claude Code SHALL use `AskUserQuestion` and opencode SHALL use the `question` tool. Their stable identities SHALL remain `direct-build`, `plan`, and `stop`. Only an exact returned fixed label SHALL map to an identity. A cancelled, absent, `Other` or free-text, ambiguous, or multi-route response SHALL select no route and SHALL preserve the waiting inventory.
+The route-choice capability SHALL present exactly one native single-select route question with the fixed labels `Direct build`, `Plan`, and `Parar`, in that order, after the backlog disposition permits continuation. Exactly one of the first two labels SHALL carry the suffix ` (Recommended)`. No route-specific question joins the route question in Explore: the user starts each slice independently. Claude Code SHALL use `AskUserQuestion` and opencode SHALL use the `question` tool. Their stable identities SHALL remain `direct-build`, `plan`, and `stop`. Only an exact returned fixed label, with or without the suffix, SHALL map to an identity. A cancelled, absent, `Other` or free-text, ambiguous, or multi-route response SHALL select no route and SHALL preserve the waiting inventory.
 
 #### Scenario: Clear Plan reply
 
@@ -40,22 +40,22 @@ The route-choice capability SHALL present exactly one native single-select route
 
 #### Scenario: Continuation question shares the round 3 call
 
-- **WHEN** the Direct Build batch is presented for a set with more than one pending slice
-- **THEN** the route question is no longer part of that batch, and the continuation question is a separate question of the Direct Build batch
+- **WHEN** the native picker returns exactly `Direct build`
+- **THEN** Explore prints the `/sai-direct-build` hand-off and asks no continuation question
 
 #### Scenario: Publication question shares the round 3 call
 
-- **WHEN** the first Direct Build batch of a set is presented and nothing resolves the publication answer
-- **THEN** the publication question is a separate question of that batch
+- **WHEN** the native picker returns exactly `Direct build`
+- **THEN** no publication question joins a batch in Explore, and the publication approval is asked only under the backlog answer
 
 #### Scenario: Base question joins round 3
 
-- **WHEN** the Direct Build batch is presented while a branch is pending
-- **THEN** the branch base question is a separate question of that batch, placed immediately before the publication question
+- **WHEN** the native picker returns exactly `Direct build`
+- **THEN** Explore asks no branch base question, because the branch and its base belong to the `/sai-direct-build` run
 
 ### Requirement: Explicit route choice remains the delegated-write gate
 
-A valid native picker answer SHALL remain the sole route-selection authorization. A valid `Direct build` answer SHALL authorize the existing Direct Build dispatch and exactly two pre-authorized local commits within its closed orders: the archived change and its change telemetry. A valid `Plan` answer SHALL print the hand-off, dispatch no worker, and authorize no delegated write. `Parar` SHALL start no route. Fast-track SHALL not bypass the picker answer or auto-select a route.
+A valid native picker answer SHALL remain the sole route-selection authorization. A valid `Direct build` answer SHALL print the `/sai-direct-build` hand-off and SHALL start no worker and authorize no delegated write in Explore. A valid `Plan` answer SHALL print the `/sai-plan` hand-off, dispatch no worker, and authorize no delegated write. `Parar` SHALL start no route. Fast-track SHALL not bypass the picker answer or auto-select a route.
 
 #### Scenario: Manual reply does not dispatch
 

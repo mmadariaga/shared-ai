@@ -99,8 +99,8 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **Gated publication.** Commands make local commits. A push, a PR/MR, or an
   issue happens only after an explicit answer: `/sai-archive` asks before its
   push unless `archive.pushAfterRun` or `--push` answers it; `/sai-plan` and
-  `/sai-build` publish through their publication gates; `/sai-explore` sets
-  publication for its Direct Build route; `/to-pr` and `/to-backlog` publish only
+  `/sai-build` publish through their publication gates; `/sai-direct-build` asks
+  its publication question at Start; `/to-pr` and `/to-backlog` publish only
   after their own confirmation, which `publication.autoApprove` gives in advance. Destructive or
   shared-system actions follow `skills/universal/safe-operations/SKILL.md`.
 - **Generated files.** Never edit an installed command or agent file; edit the

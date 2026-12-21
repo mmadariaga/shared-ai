@@ -8,7 +8,7 @@ The tool reads the harness's own record after the fact and supplies every figure
 
 One `telemetry.md` can hold executions from both harnesses; each section names its harness, and a change total adds each field over the executions that recorded it and marks the total partial when one lacks that field.
 
-An in-session route runs inside an explore session that carries no invocation of its own, and one explore session can host several routes and several Direct Build slices. On Claude Code the workers are the subagents of the explore session, told apart by their `agentType`. Its window is anchored on workers: it starts at the creation of the slice's first route worker and ends at the collection. The route session is the explore root whose route worker wrote under `openspec/changes/{name}/`: Plan starts at that first writing worker, and Direct Build starts at the current slice's first worker, after the previous slice's archive worker, because its first writer comes later — its backfill and archive workers write through transfer files and git rather than a write tool. The coordinator's work before that worker (change resolution, run directory, slice state) is outside the window. A slice whose spec segment was already done starts at its design worker; a replaced worker or a resumed run keeps the change's first worker as the start.
+`/sai-explore` records nothing: it hands the change off to `/sai-plan` or `/sai-direct-build` in another chat, and `/sai-plan` records its own telemetry as a direct run.
 
 ## Exploration
 

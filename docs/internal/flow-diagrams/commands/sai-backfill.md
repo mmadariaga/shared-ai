@@ -109,11 +109,11 @@ flowchart TD
 ```
 
 The Direct Build route of the same worker (prepare, then an execute order) is driven by the
-[Direct Build coordinator](../coordinators/explore-direct-build.md), which does not load
+[Direct Build coordinator](../coordinators/direct-build-run.md), which does not load
 this card.
 
 > **Links:** [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
-> [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+> [Direct Build coordinator](../coordinators/direct-build-run.md) ·
 > [`/sai-archive`](sai-archive.md) (the handoff)
 
 ## Obstacles
@@ -213,6 +213,6 @@ flowchart LR
 | Node | Page |
 |---|---|
 | `sai-backfill-worker` | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
-| Direct Build coordinator (prepare and execute route) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator (prepare and execute route) | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `/sai-archive` (the handoff) | [commands/sai-archive.md](sai-archive.md) |

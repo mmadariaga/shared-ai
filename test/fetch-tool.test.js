@@ -404,7 +404,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
   const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/commands/explore/steps/common.md'], { cwd, home });
   assert.equal(result.code, 0);
   const expected = [
-    summary(2, 18, 11, 2, 0, chars),
+    summary(2, 17, 10, 2, 0, chars),
     LEGEND,
     `${slashes(bodyFile)}  (${k(bodyText)}) (project)`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/public-chat.md'))}`,
@@ -418,7 +418,6 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/obstacle-escalation.md'))}`,
     '  ? [skill] budget-executor',
     `  ? ${node(path.join(cwd, '.opencode/sai/policies/investigation-batch.md'))}`,
-    `  ? ${node(path.join(cwd, '.opencode/sai/policies/subagent-coordinator.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-url-import.md'))}`,
     `${slashes(commonFile)}  (${k(commonText)}) (project)`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-intake.md'))}`,
@@ -611,7 +610,7 @@ const REQUIRED_DIRECTIVES = {
   'sai/commands/deep-review/coordinator.md': ['sai/policies/subagent-coordinator.md'],
   'sai/commands/plan/cycle.md': ['sai/policies/obstacle-escalation.md'],
   'sai/commands/backfill/coordinator.md': ['sai/policies/obstacle-escalation.md'],
-  'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md'],
+  'sai/commands/direct-build/run.md': ['sai/policies/subagent-coordinator.md', 'sai/policies/test-execution.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/policies/issue-format.md', 'sai/policies/change-document-format.md'],
   'sai/commands/spec/coordinator.md': ['sai/policies/issue-format.md', 'sai/policies/change-document-format.md'],
   'skills/universal/to-backlog/draft.md': ['sai/policies/issue-format.md'],
@@ -632,9 +631,8 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/design/steps/research.md': ['sai/policies/sai-learnings-consumption.md'],
   'sai/commands/design/steps/tasks.md': ['sai/policies/tool-results.md'],
   'sai/commands/direct-build/coordinator.md': ['sai/policies/tool-results.md'],
-  'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/policies/subagent-coordinator.md', 'sai/commands/explore/steps/issue-url-import.md'],
-  'sai/commands/explore/direct-build-coordinator.md': ['sai/policies/implementation-closing-report.md', 'sai/policies/expert.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/decision-record-creation.md', 'sai/policies/obstacle-escalation.md', 'sai/policies/backfill-draft-validation.md', 'sai/policies/issue-origin-preservation.md', 'sai/commands/explore/direct-build-expert.md'],
-  'sai/commands/explore/direct-build-explore.md': ['sai/commands/explore/direct-build-resume.md', 'sai/policies/stage-machine-documents.md', 'sai/commands/explore/steps/backlog-assignment.md', 'sai/commands/build/publication.md'],
+  'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/commands/explore/steps/issue-url-import.md'],
+  'sai/commands/direct-build/run.md': ['sai/policies/implementation-closing-report.md', 'sai/policies/expert.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/decision-record-creation.md', 'sai/policies/obstacle-escalation.md', 'sai/policies/backfill-draft-validation.md', 'sai/policies/issue-origin-preservation.md', 'sai/commands/direct-build/expert-stage.md'],
   'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/steps/poc-entry.md', 'sai/commands/explore/steps/resume.md', 'sai/commands/explore/steps/stage-selectors.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/commands/explore/steps/open-decisions.md', 'sai/policies/block-hygiene-judgment.md', 'sai/policies/tool-results.md'],
   'sai/commands/explore/steps/implementation-details.md': ['sai/commands/explore/steps/stage-selectors.md'],
@@ -673,7 +671,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 20, 'the required classification pins 20 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 103, 'the conditional classification pins 103 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 98, 'the conditional classification pins 98 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

@@ -32,7 +32,7 @@ test('Explore investigates in its own shell without triggering the investigation
 });
 
 test('The gate reports the observed suite result with execution status and summaries', () => {
-  const loads = parseDirectives(read('sai/commands/explore/direct-build-coordinator.md'));
+  const loads = parseDirectives(read('sai/commands/direct-build/run.md'));
   assert.ok(loads.some(item => item.subpath === 'sai/policies/test-execution.md' && !item.conditional));
   assert.match(read('sai/policies/test-execution.md'), /its exit code, its summary line .* or an explicit statement that the summary is missing, and its failing tests/);
 });

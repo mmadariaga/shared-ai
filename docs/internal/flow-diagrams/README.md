@@ -17,7 +17,7 @@ file.
 | Folder | Node kind | Canonical source |
 |--------|-----------|------------------|
 | `commands/` | A slash command: wrapper, card load, and the main-session flow | `commands/{harness}/sai-*.md`, `sai/commands/{name}/body.md` or `coordinator.md` |
-| `coordinators/` | A card that drives workers, run in the main session or as a coordinator subagent | `sai/commands/**/coordinator.md`, `sai/commands/explore/direct-build-coordinator.md` |
+| `coordinators/` | A card that drives workers, run in the main session or as a coordinator subagent | `sai/commands/**/coordinator.md`, `sai/commands/direct-build/run.md` |
 | `workers/` | A routed worker or budget subagent: envelope, work, report | `sai/commands/**/*worker*.md`, `agents/{harness}/` |
 | `skills/` | A skill a card loads | `skills/{universal,claude,opencode}/{name}/SKILL.md` |
 | `architecture/` | A cross-cutting contract several nodes follow (no Load tree) | the `sai/policies/` files it names |
@@ -208,7 +208,7 @@ when:
 - [sai-retrospective](commands/sai-retrospective.md)
 
 ### Coordinators
-- [explore Direct Build coordinator](coordinators/explore-direct-build.md)
+- [explore Direct Build coordinator](coordinators/direct-build-run.md)
 - [`/sai-plan` coordinator](coordinators/sai-plan.md)
 - [plan segment cycle](coordinators/plan-cycle.md)
 - [spec segment](coordinators/plan-spec-segment.md)

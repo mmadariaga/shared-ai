@@ -7,24 +7,23 @@ Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool resul
 - `sections` — per stage section its `status` (`present`, `explicitly-empty`, or `absent`) and, for a list, its literal `items`;
 - `open_questions` — each `Open questions` entry with the section it `affects`;
 - `seed` — the `explore-idea@1` event that records the sections, sent only after `work`;
-- `ready_to_propose_form`, `proposed_change_name`, and `declared_clean_note`;
+- `ready_to_propose_form` and `proposed_change_name`;
 - `change` — the `## Change` lines of a re-imported published change document (`name`, `specs`, …), read at `Crystallize`;
 - `backlog_origin` — `.value` is the origin `compose` receives; show `.warning` when present.
 
 When `sections` fails (`SECTIONS_INVALID`), report it in one line, take no fast path, continue from `Explore change` with every section `open`, and never run `sections` again for that issue.
 
-**Precheck.** When the seed leaves at least one section `agreed`, before the round, run `node <tool-path> check --input-file <the same file> --cwd <project-root>` for `sai/tools/issue-precheck.js`, resolved per `@sai/policies/tool-resolution.md`. It prints `{checked, unchecked, missing}` and exits 0 whether or not references are missing; read `missing` and `unchecked`, never the exit code. Before the round, show each `missing` entry with its `ref` and `section`, or one line that every checked reference was found; when `unchecked` is above zero, add one line that this many symbols could not be checked, because git could not search the working tree. When the precheck fails, say so in one line and let the round go on. The precheck informs and never decides: never open a section from it.
+**Precheck.** When the seed leaves at least one section `agreed`, before the work question, run `node <tool-path> check --input-file <the same file> --cwd <project-root>` for `sai/tools/issue-precheck.js`, resolved per `@sai/policies/tool-resolution.md`. It prints `{checked, unchecked, missing}` and exits 0 whether or not references are missing; read `missing` and `unchecked`, never the exit code. Before the work question, show each `missing` entry with its `ref` and `section`, or one line that every checked reference was found; when `unchecked` is above zero, add one line that this many symbols could not be checked, because git could not search the working tree. When the precheck fails, say so in one line and let the work question go on. The precheck informs and never decides: never open a section from it.
 
-**Work question.** Once the reading is complete, show the summary (link, state, title, `Goal`, the counts of edge cases, implementation notes, and decisions, and every comment in full with its author; the full text appears once, in the final document), then ask one round of `@sai/policies/question-rounds.md`:
+**Work question.** Once the reading is complete, show the summary (link, state, title, `Goal`, the counts of edge cases, implementation notes, and decisions, and every comment in full with its author; the full text appears once, in the final document), then ask the work question:
 
-1. The work question, through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode), following `@sai/policies/question-context.md`: `work` — work on this issue, showing the proposed `Change name` (`proposed_change_name`; a free-text correction fixes the name for the seed and the composed document); `context` — keep it as context only. Several unrelated issues get one `work` option each plus `context`; the rest stay context.
-2. The **Drift check**, only when the seed leaves a section `agreed`.
+The work question, through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode), following `@sai/policies/question-context.md`: `work` — work on this issue, showing the proposed `Change name` (`proposed_change_name`; a free-text correction fixes the name for the seed and the composed document); `context` — keep it as context only. Several unrelated issues get one `work` option each plus `context`; the rest stay context.
 
-A message that already states the intent to work on the issue answers `work`; the round carries the drift check alone, or is not asked when no section is agreed.
+A message that already states the intent to work on the issue answers `work`.
 
 **On `work`**, in the same turn, Fetch? `@sai/commands/explore/steps/issue-intake-work.md` and follow it.
 
-**On `context`**, nothing is seeded; the issue informs the conversation. Choosing it later for work asks the **Drift check** when the seed leaves a section `agreed`, then follows **On `work`**, without asking the work question again.
+**On `context`**, nothing is seeded; the issue informs the conversation. Choosing it later for work follows **On `work`**, without asking the work question again.
 
 ## Source rules
 
@@ -34,9 +33,4 @@ A message that already states the intent to work on the issue answers `work`; th
 
 ## Drift check
 
-Through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode), following `@sai/policies/question-context.md`, in this order:
-
-- `validate` — compare each `agreed` section with the current code.
-- `declared-clean` — the user declares the issue has no drift.
-
-A message stating that the issue has drifted answers `drift`; ask nothing.
+Runs on `work` only when the seed leaves at least one section `agreed`; an issue with no agreed section runs no drift check. It asks no question. An explicit statement by the user that the issue has drifted answers `drift` and skips the validation; otherwise the answer is `validate`: compare each `agreed` section with the current code.

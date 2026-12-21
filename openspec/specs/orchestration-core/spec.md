@@ -7,7 +7,7 @@ TBD - created by archiving change extract-sai-orchestration-core. Update Purpose
 
 ### Requirement: Separate Plan and Build ownership
 
-The explore route selector (`sai/commands/explore/steps/route-selector.md`) SHALL identify Plan - Unattended as the supervised sai-1/sai-2 route and Direct Build - Unattended as the direct implementation route. Explore SHALL retain no direct write scope, and each route SHALL retain its existing worker-owned boundaries.
+The explore route selector (`sai/commands/explore/steps/route-selector.md`) SHALL identify Plan as the hand-off to `/sai-plan` and Direct build as the hand-off to `/sai-direct-build`, and SHALL start no worker for either. Explore SHALL retain no direct write scope, and each route SHALL retain its existing worker-owned boundaries under its own command.
 
 #### Scenario: orchestration selects a route
 

@@ -49,7 +49,7 @@ test('the checkpoint asks a document-specific question without announcing a rout
 
 test('publication records the finalized export rather than the origin write-back', () => {
   const text = read(STEP);
-  const published = text.split('\n').find(line => line.startsWith('**Published state.**'));
+  const published = section(text, '## Published state');
   assert.match(text, /`change-document\.js compare-set --published-file <published state> --document-file <export> \.\.\.` over fresh exports of `run\.set`/);
   assert.match(published, /`document_file` and `hash` actually used by `to-backlog`/);
   assert.match(published, /keep origin-transport exports out of them/);
@@ -67,7 +67,7 @@ function section(text, heading) {
   return next === -1 ? rest : rest.slice(0, next);
 }
 
-test('the checkpoint precedes the shared batch and the Direct Build batch, which precede publication approval', () => {
+test('the checkpoint precedes the backlog question, which precedes the route question and the publication approval', () => {
   const text = read(STEP);
   const at = heading => {
     const index = text.indexOf(`\n${heading}`);
@@ -75,55 +75,48 @@ test('the checkpoint precedes the shared batch and the Direct Build batch, which
     return index;
   };
   const checkpoint = at('## Expert checkpoint');
-  const shared = at('## Shared batch');
-  const directBuild = at('## Direct Build batch');
+  const backlog = at('## Backlog question');
+  const route = at('## Route question');
   const approval = at('## Publication approval');
-  assert.ok(checkpoint < shared, 'the checkpoint runs before the shared batch');
-  assert.ok(shared < directBuild, 'the shared batch precedes the Direct Build batch');
-  assert.ok(directBuild < approval, 'the Direct Build batch precedes the publication approval');
-  const batch = section(text, '## Direct Build batch');
-  assert.doesNotMatch(batch, /\bexpert\b/i, 'the Direct Build batch asks no expert question');
+  assert.ok(checkpoint < backlog, 'the checkpoint runs before the backlog question');
+  assert.ok(backlog < route, 'the backlog question precedes the route question');
+  assert.ok(route < approval, 'the route question is described before the publication approval gate');
+  assert.doesNotMatch(section(text, '## Route question'), /\bexpert\b/i, 'the route question asks no expert question');
+  assert.match(section(text, '## Backlog question'), /`publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question/);
+  assert.match(section(text, '## Backlog question'), /Handle `publish-stop` first[^\n]*show no route question/);
+  assert.match(section(text, '## Route question'), /Asked after the backlog answer is resolved and not `publish-stop`/);
 });
 
-test('the Direct Build batch follows the shared batch before backlog publication and branch-name resolution', () => {
+test('Explore asks no branch, base, assignment, publication, or continuation question and runs no Direct Build', () => {
   const text = read(STEP);
-  const batch = section(text, '## Direct Build batch');
-  assert.match(batch, /Runs only when the route answer is exactly `Direct build`, the backlog answer is valid and not `publish-stop`/);
-  assert.match(batch, /asked immediately after the shared batch, before backlog approval, publication, or origin transport, and before resolving the branch name/);
-  const after = section(text, '## After the shared batch');
-  assert.match(after, /With `Plan`, `Parar`, `publish-stop`, or a pending shared-batch answer, the Direct Build batch does not open/);
-  const prep = section(text, '## Branch name and base preparation');
-  assert.match(prep, /after the shared batch and before § Direct Build batch/);
-  assert.match(prep, /Only after `yes`, `shared`, or `per-slice`[\s\S]*`preview` operation for the principal issue on `shared` or the first pending slice otherwise/);
-  assert.match(batch, /skip it entirely for `No` or `none`[\s\S]*2\. \*\*Publication question/);
-  assert.match(after, /Handle `publish-stop` first regardless of route/);
-  assert.match(prep, /`preview`/);
-  assert.match(prep, /literal identifier `<id>`/);
-  assert.match(prep, /without Git validation or branch-existence lookup/);
-  assert.match(prep, /Normalization and formatting stay in the `new-change-branch` skill; Explore does not duplicate them/);
+  for (const gone of ['## Shared batch', '## Direct Build batch', '## Branch name and base preparation', '## Branch base question',
+    '## Publication question', '## Branch creation point', '## Slice branch chain', '## Direct Build continuation', '## Route start']) {
+    assert.equal(text.includes(`\n${gone}`), false, `${gone} is retired`);
+  }
+  for (const pattern of [/new-change-branch/, /inspect-assignment-set/, /direct-build-resume/, /pipeline-direct-build/, /backlog-assignment/,
+    /declared-clean/, /intent: direct-build/, /auto-continue/, /to-pr\.js/]) {
+    assert.doesNotMatch(text, pattern, String(pattern));
+  }
 });
 
-test('the Direct Build batch uses preview placeholders and keeps base pagination and free text', () => {
-  const base = section(read(STEP), '## Branch base question');
-  assert.match(base, /display name from `preview`/);
-  assert.match(base, /first page of prepared bases/);
-  assert.match(base, /free-text entry/);
-  assert.match(base, /`More` re-presents the base question alone with the next page/);
+test('the route question recommends one route and keeps the fixed order and the Parar option', () => {
+  const route = section(read(STEP), '## Route question');
+  assert.match(route, /1\. Label `Direct build`[\s\S]*2\. Label `Plan`[\s\S]*3\. Label `Parar`/);
+  assert.match(route, /Append ` \(Recommended\)` to the label of exactly one of the first two options; that label selects the same route as the label without the suffix\. `Parar` is never recommended/);
+  assert.match(route, /1\. `Plan` when the change needs new specs and tests, needs careful design, benefits from tests-first implementation, or is large; this includes a bug that needs new specs or tests or that is large/);
+  assert.match(route, /2\. `Direct build` for a bug or a small, clear change without specs/);
+  assert.match(route, /3\. `Plan` when neither description fits/);
+  assert.match(route, /Only the exact returned fixed label, with or without the ` \(Recommended\)` suffix, selects a route/);
 });
 
-test('the publication target uses the current branch for No or none and the quoted preview otherwise', () => {
-  const pub = section(read(STEP), '## Publication question');
-  assert.match(pub, /For a `No` or `none` branch answer, omit the base and all new-name operations and use the current branch/);
-  assert.match(pub, /one quoted `--pending-branch "<preview>"` argument/);
-  assert.match(pub, /Store only `yes` or `no` for PR\/MR publication/);
-});
-
-test('after both batches the normal path runs without another question and cancels gracefully', () => {
+test('both routes hand off through plan-handoff with their own target and start no worker', () => {
   const text = read(STEP);
-  const batch = section(text, '## Direct Build batch');
-  assert.match(batch, /If approval is cancelled, continue with the surviving linked identity or no id; retain existing failure recovery for an unsuccessful publication/);
-  assert.match(batch, /Resolve the backlog disposition[\s\S]*Resolve the real branch name[\s\S]*Create the pending branch[\s\S]*Emit `\{intent: route-choice\}`[\s\S]*emit `\{intent: direct-build\}`/);
-  const after = section(text, '## After the shared batch');
-  assert.match(after, /after the batch answers, § Direct Build batch's ordered actions run without another question/);
-  assert.match(after, /if `Stay` leads to `Direct build`, reuse the settled backlog disposition and identities without publishing twice/);
+  const handoff = section(text, '## Hand-off');
+  assert.match(handoff, /stale or you cannot establish a match, add `--placeholder`/);
+  assert.match(handoff, /emit `\{intent: route-choice\}` to `explore-slice@1`; a `BLOCKS_STALE` rejection/);
+  assert.match(handoff, /plan-handoff --document-file <export> --target <sai-direct-build\|sai-plan>/);
+  assert.match(handoff, /`sai-direct-build` for `Direct build` and `sai-plan` for `Plan`/);
+  assert.match(handoff, /`form: placeholder`[^\n]*the placeholder alone is not valid input/);
+  assert.match(handoff, /Explore chains no slice and resumes none/);
+  assert.match(section(text, '## Leave selector'), /`Stay` re-presents only the route question; a route chosen then runs § Hand-off with no further question/);
 });

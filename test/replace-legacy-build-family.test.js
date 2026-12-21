@@ -165,7 +165,7 @@ test('the deep review reviews, audits, assesses, and fixes through the implement
 });
 
 test('Direct Build inlines its terminal suite gate and cites no apply command', () => {
-  const direct = read('sai/commands/explore/direct-build-coordinator.md');
+  const direct = read('sai/commands/direct-build/run.md');
   assert.doesNotMatch(direct, /\/sai-4-apply|apply\/steps/);
   assert.match(direct, /New failures after the third round, or a spent `step-2b` budget, stop the route: run no later step/);
   assert.match(direct, /A retry runs the gate afresh/);

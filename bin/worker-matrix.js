@@ -15,14 +15,14 @@ const PHASE_ORDER = Object.freeze([
 ]);
 
 // Closed direct-build role identity appended after the canonical phase
-// entries. The implementer remains an explore-owned fast-lane worker;
+// entries. The implementer is the worker of the direct-build command;
 // Direct-build mutation execution is deliberately routed through the existing
 // backfill and archive phase workers rather than a second role.
 const DIRECT_BUILD_ROLES = Object.freeze([
   Object.freeze({
     phase: 'direct-build',
     workerName: 'sai-direct-build-worker',
-    workerContract: 'sai/commands/explore/direct-build-worker.md',
+    workerContract: 'sai/commands/direct-build/worker.md',
     bindingStem: 'direct-build',
     tier: 'budget',
   }),

@@ -29,7 +29,7 @@ flowchart LR
 ## Callers
 
 Every card that fetches `remember.md`: [`/sai-explore`](../commands/sai-explore.md),
-the [Direct Build coordinator](../coordinators/explore-direct-build.md),
+the [Direct Build coordinator](../coordinators/direct-build-run.md),
 [`/sai-plan`](../coordinators/sai-plan.md) and its plan
 [segments](../coordinators/plan-spec-segment.md), [`/sai-build`](../coordinators/sai-build.md), the
 [implement segment](../coordinators/implement-segment.md), the `/sai-deep-review`

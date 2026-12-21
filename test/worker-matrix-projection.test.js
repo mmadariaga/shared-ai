@@ -129,7 +129,7 @@ function roleMatrixEntry(phase, workerName, workerContract) {
 function fullMatrixEntries() {
   return [
     ...PHASE_ORDER.map(phase => matrixEntry(phase)),
-    roleMatrixEntry('direct-build', 'sai-direct-build-worker', 'sai/commands/explore/direct-build-worker.md'),
+    roleMatrixEntry('direct-build', 'sai-direct-build-worker', 'sai/commands/direct-build/worker.md'),
     roleMatrixEntry('red', 'sai-3-red-worker', 'sai/commands/implement/red-worker.md'),
     roleMatrixEntry('green', 'sai-3-green-worker', 'sai/commands/implement/green-worker.md'),
     roleMatrixEntry('review', 'sai-4-review-worker', 'sai/commands/review/worker.md'),
@@ -545,7 +545,7 @@ test('the canonical manifest declares the fifteen-entry matrix with the direct-b
   assert.deepEqual(roleEntries.map(entry => entry.phase), ['direct-build', 'red', 'green', 'review', 'design-red', 'expert'],
     'each role entry should declare its own phase');
   assert.deepEqual(roleEntries.map(entry => entry.workerContract), [
-    'sai/commands/explore/direct-build-worker.md',
+    'sai/commands/direct-build/worker.md',
     'sai/commands/implement/red-worker.md',
     'sai/commands/implement/green-worker.md',
     'sai/commands/review/worker.md',
