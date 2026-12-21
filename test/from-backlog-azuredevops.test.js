@@ -124,7 +124,7 @@ test('Windows Azure execution bypasses shell syntax and disables automatic exten
       calls.push({command,args,options});
       if(command==='where.exe')return {stdout:'C:\\\\cli\\\\wbin\\\\az\\r\\nC:\\\\cli\\\\wbin\\\\az.cmd\\r\\n',status:0};
       assert.equal(command,path.resolve(path.dirname('C:\\\\cli\\\\wbin\\\\az.cmd'),'..','python.exe'));
-      assert.deepEqual(args,['-IBm','azure.cli','devops','invoke',malicious]);
+      assert.deepEqual(args,['-X','utf8','-IBm','azure.cli','devops','invoke',malicious]);
       assert.equal(options.shell,false);
       assert.equal(options.env.AZURE_EXTENSION_USE_DYNAMIC_INSTALL,'no');
       return {stdout:'{}',status:0};
@@ -133,6 +133,55 @@ test('Windows Azure execution bypasses shell syntax and disables automatic exten
     fs.existsSync=()=>true;
     fs.readFileSync=()=>'-IBm azure.cli';
     tool.run('az',['devops','invoke',malicious]).then(()=>assert.equal(calls.length,2)).catch(error=>{console.error(error);process.exitCode=1});
+  `;
+  const result = spawnSync(process.execPath, ['-e', script], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('azure-cli-utf8-read E2 E3 I1: UTF-8 mode reaches only the Azure CLI that run() starts through the MSI launcher', () => {
+  const script = `
+    const assert=require('node:assert/strict');
+    const fs=require('node:fs');
+    const child=require('node:child_process');
+    const calls=[];
+    let located='';
+    require(${JSON.stringify(path.join(__dirname, 'helpers', 'spawn-stub.js'))}).stub(child,(command,args,options)=>{
+      calls.push({command,args});
+      if(command==='where.exe')return {stdout:located,status:0};
+      if(args.includes('show'))return {stdout:JSON.stringify({name:'azure-devops',path:'C:\\\\\\\\extension'}),status:0};
+      return {stdout:'{}',status:0};
+    });
+    const tool=require('./sai/tools/from-backlog');
+    fs.existsSync=()=>true;fs.statSync=()=>({isDirectory:()=>true});
+    let launcherText='-IBm azure.cli';
+    fs.readFileSync=()=>launcherText;
+    (async()=>{
+      Object.defineProperty(process,'platform',{value:'win32'});
+      // MSI launcher: every run() call carries -X utf8; the SDK interpreter keeps its bare -IBc start.
+      located='C:\\\\cli\\\\wbin\\\\az.cmd\\r\\n';
+      await tool.run('az',['boards','work-item','show']);
+      await tool.runAzureSdk(JSON.stringify({client:'wit',method:'GET'}));
+      const cli=calls.filter(c=>c.command!=='where.exe'&&c.args[0]!=='-IBc');
+      assert.equal(cli.length,2);
+      for(const c of cli)assert.deepEqual(c.args.slice(0,4),['-X','utf8','-IBm','azure.cli']);
+      const sdk=calls.filter(c=>c.args[0]==='-IBc');
+      assert.equal(sdk.length,1);
+      assert.ok(!sdk[0].args.includes('utf8'));
+      // A direct executable launcher keeps its invocation without -X utf8.
+      tool.resetAzureMemory();calls.length=0;
+      located='C:\\\\cli\\\\az.exe\\r\\n';
+      await tool.run('az',['devops','configure','--list']);
+      assert.deepEqual(calls.at(-1),{command:'C:\\\\cli\\\\az.exe',args:['devops','configure','--list']});
+      // A .cmd launcher that is not the standard MSI installation is rejected as before.
+      tool.resetAzureMemory();
+      located='C:\\\\cli\\\\wbin\\\\az.cmd\\r\\n';launcherText='@echo off';
+      await assert.rejects(()=>tool.run('az',['devops','invoke']),error=>error.reason==='tool-unavailable');
+      // The non-Windows az keeps its invocation without -X utf8.
+      tool.resetAzureMemory();calls.length=0;
+      Object.defineProperty(process,'platform',{value:'linux'});
+      await tool.run('az',['devops','invoke']);
+      assert.deepEqual(calls,[{command:'az',args:['devops','invoke']}]);
+    })().catch(error=>{console.error(error);process.exitCode=1});
   `;
   const result = spawnSync(process.execPath, ['-e', script], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
