@@ -6,7 +6,7 @@ Helps think through an idea before committing to an implementation. It clarifies
 
 ## Flags and behavior modifiers
 
-- Closing selector: lets the user choose between `Direct build`, `Plan`, and `Parar` when the exploration is ready to continue. It marks one of the first two as recommended. `Direct build` and `Plan` print a command for a new chat and start no worker.
+- Closing selector: lets the user choose between `Direct build` and `Plan` when the exploration is ready to continue, and the backlog question offers the stop choices. It marks one of the two as recommended. `Direct build` and `Plan` print a command for a new chat and start no worker.
 
 ## In detail
 
@@ -75,7 +75,7 @@ Explore keeps the validated proposal outside the conversation context, so compac
 For the technical storage and verification rules, see
 [change document transport](../../sai/policies/issue-format.md#change-document).
 
-Explore asks at most two questions after the expert checkpoint: the backlog question and the route question, in that order. The publication approval gate and the leave selector are separate interactions. Explore never asks a branch, base, assignment, pull-request publication, or continuation question: `/sai-plan` and `/sai-direct-build` ask their own when you run them.
+Explore asks at most two questions after the expert checkpoint: the backlog question and the route question, in that order. The publication approval gate is a separate interaction. Explore never asks a branch, base, assignment, pull-request publication, or continuation question: `/sai-plan` and `/sai-direct-build` ask their own when you run them.
 
 ### Expert checkpoint
 
@@ -85,29 +85,29 @@ The expert checkpoint runs once per crystallized set, after the documents displa
 
 ### Backlog question
 
-After the expert checkpoint completes, Explore asks the backlog question when its context leaves it open. A `Publish and continue` answer publishes before the route question, so the hand-off can use the issue URL; `Publish and stop` takes precedence over the route question, which is not asked.
+After the expert checkpoint completes, Explore asks the backlog question. A `Publish and continue` answer publishes before the route question, so the hand-off can use the issue URL; `Publish and stop` and `Do not publish and stop` take precedence over the route question, which is not asked.
 
-The backlog question offers three options, in this order, with the same labels and stable values on both harnesses:
+The backlog question offers four options, in this order, with the same labels and stable values on both harnesses:
 
 - `Publish and continue with implementation` (`publish-continue`): publishes after the publication approval below, then continues with the selected route.
 - `Publish and stop` (`publish-stop`): publishes and ends the invocation, with no route. The route question is not asked, and only the publication approval runs. When `to-backlog` finishes, Explore prints the published issue link (the issue for a single change, or the parent and every child for a sliced set). If you cancel the approval, it says that nothing was published. If publication fails, it follows the `to-backlog` recovery and reports what that skill reported, which for a sliced set may be a partial publication. A later message in the same chat does not present the route picker; implementing the change needs a new `/sai-explore` invocation, for example one that imports the published issue.
 - `Do not publish and continue with implementation` (`skip-continue`): skips the backlog action and continues with the selected route.
+- `Do not publish and stop` (`skip-stop`): publishes nothing, asks no route question, and does not open the leave selector. Explore prints that no backlog item was published and that implementing the change needs a new `/sai-explore` invocation.
 
 In Spanish the labels read `Publicar y continuar con la implementación`,
-`Publicar y parar`, and `No publicar y continuar con la implementación`.
-A free-text answer to the backlog question maps by intent: a bare "yes" means `publish-continue`, a request to only report or only publish means `publish-stop`, and a plain decline means `skip-continue`.
+`Publicar y parar`, `No publicar y continuar con la implementación`, and `No publicar y parar`.
+A free-text answer to the backlog question maps by intent: a bare "yes" means `publish-continue`, a request to only report or only publish means `publish-stop`, a decline that asks to continue means `skip-continue`, and a request to stop without publishing means `skip-stop`. A plain decline that does not say whether to continue or stop is clarified and stays pending.
 
-Explore compares the finalized post-checkpoint documents with the last completed publication. It omits the backlog question and records `skip-continue` when the ordered change set is unchanged and the documents differ at most in origin lines or in typographic details (spacing, letter case, punctuation, accents, or the spelling of the same word). The comparison tool returns only the differing words, and Explore judges each difference as typographic or content; any content difference asks the backlog question. Without a publication to compare against, it skips only when every document has a linked issue, every section was agreed from its issue, the drift check ended clean, and the expert pass made no content changes. When the context settled the decision, one line before the route question names it, and an explicit request to publish reopens the question.
+Explore always asks the backlog question, even when the context would settle it, so the stop option always exists.
 
 ### Route question
 
-The route question is asked after the backlog answer is resolved. It offers exactly these options, in this order, with fixed labels and stable values:
+The route question is asked after the backlog answer is resolved, and not after `publish-stop` or `skip-stop`. It offers exactly these two options, in this order, with fixed labels and stable values:
 
 - `Direct build` (`direct-build`): print the `/sai-direct-build` command for a new chat; start no worker.
 - `Plan` (`plan`): print the `/sai-plan` command for a new chat; start no worker.
-- `Parar` (`stop`): stop without choosing a route; it opens the leave selector.
 
-Explore marks one of the first two options as recommended by appending ` (Recommended)` to its label; the suffixed label selects the same route. `Plan` is recommended when the change needs new specs and tests, needs careful design, benefits from tests-first implementation, or is large, which includes a bug that needs new specs or tests or that is large. Otherwise `Direct build` is recommended for a bug or a small, clear change without specs. If neither description fits, `Plan` is recommended. `Parar` is never recommended.
+Explore marks one of the two options as recommended by appending ` (Recommended)` to its label; the suffixed label selects the same route. `Plan` is recommended when the change needs new specs and tests, needs careful design, benefits from tests-first implementation, or is large, which includes a bug that needs new specs or tests or that is large. Otherwise `Direct build` is recommended for a bug or a small, clear change without specs. If neither description fits, `Plan` is recommended.
 
 Only an exact picker answer selects a route. A typed route name, a cancelled picker, an absent response, an `Other`/free-text answer, or an answer that maps to zero or multiple options selects no route and re-presents the question.
 
@@ -118,6 +118,5 @@ When the backlog answer is `publish-continue` or `publish-stop`, Explore prepare
 ### Route outcomes
 
 - **`Direct build`** and **`Plan`** print one example command for the first pending slice: `/sai-direct-build` or `/sai-plan`. When that slice has its own published, importable backlog URL, the example is the command followed by the URL. For Direct Build, the issue must also reflect the latest document: skipping or cancelling publication of amendments leaves a stale URL unusable. Otherwise Explore prints the command followed by the slice's intro placeholder, its first two or three lines ending in `...`, and tells you to replace the entire placeholder with the latest complete version displayed for that slice, including any expert amendment. The placeholder alone is not valid input. It reprints no document. With more than one slice, it says that this is the first slice's example and that you repeat the same procedure, in a new chat, with the next slice after finishing. Explore chains no slice and resumes none. Both hand-offs pass through the expert checkpoint before the route question; the hand-off then marks no slice, starts no worker, creates no branch, asks no publication, base, assignment, or continuation question, arms no wait, and ends the invocation.
-- **`Parar`** chooses no route. It opens the existing `Stay` / `Pause` / `Close` selector. `Stay` reopens only the route question, keeping the backlog answer; it does not replay it, and a route chosen then prints its hand-off with no further question. `Pause` and `Close` follow the normal leave rules.
 
 `/sai-direct-build` and `/sai-plan` ask the branch, assignment, and publication questions of their own run. See [`/sai-direct-build`](sai-direct-build.md) and [`/sai-plan`](sai-plan.md).

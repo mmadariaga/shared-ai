@@ -50,7 +50,6 @@ test('the checkpoint asks a document-specific question without announcing a rout
 test('publication records the finalized export rather than the origin write-back', () => {
   const text = read(STEP);
   const published = section(text, '## Published state');
-  assert.match(text, /`change-document\.js compare-set --published-file <published state> --document-file <export> \.\.\.` over fresh exports of `run\.set`/);
   assert.match(published, /`document_file` and `hash` actually used by `to-backlog`/);
   assert.match(published, /keep origin-transport exports out of them/);
 });
@@ -84,7 +83,21 @@ test('the checkpoint precedes the backlog question, which precedes the route que
   assert.doesNotMatch(section(text, '## Route question'), /\bexpert\b/i, 'the route question asks no expert question');
   assert.match(section(text, '## Backlog question'), /`publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question/);
   assert.match(section(text, '## Backlog question'), /Handle `publish-stop` first[^\n]*show no route question/);
-  assert.match(section(text, '## Route question'), /Asked after the backlog answer is resolved and not `publish-stop`/);
+  assert.match(section(text, '## Route question'), /Asked after the backlog answer is resolved and not `publish-stop` or `skip-stop`/);
+});
+
+test('the backlog question offers the four stop and publish options in order', () => {
+  const backlog = section(read(STEP), '## Backlog question');
+  assert.match(backlog, /\*\*Publish and continue with implementation\*\* \(`publish-continue`\)[\s\S]*\*\*Publish and stop\*\* \(`publish-stop`\)[\s\S]*\*\*Do not publish and continue with implementation\*\* \(`skip-continue`\)[\s\S]*\*\*Do not publish and stop\*\* \(`skip-stop`\)/);
+  assert.match(backlog, /`skip-stop` publishes nothing, shows no route question, and does not open the leave selector/);
+});
+
+test('the backlog question is always shown and a free-text answer maps to one of the four values', () => {
+  const backlog = section(read(STEP), '## Backlog question');
+  assert.match(backlog, /This question is always shown, so the stop option always exists/);
+  assert.doesNotMatch(backlog, /Omitted when the context settles it|Settled decisions notice|Linked-issue rule/);
+  assert.match(backlog, /a decline to publish that asks to continue to `skip-continue`, a request to stop without publishing to `skip-stop`/);
+  assert.match(backlog, /A plain decline that does not say whether to continue or stop is ambiguous: it is clarified and the question stays pending/);
 });
 
 test('Explore asks no branch, base, assignment, publication, or continuation question and runs no Direct Build', () => {
@@ -99,10 +112,11 @@ test('Explore asks no branch, base, assignment, publication, or continuation que
   }
 });
 
-test('the route question recommends one route and keeps the fixed order and the Parar option', () => {
+test('the route question recommends one route, keeps the fixed order, and offers no Parar option', () => {
   const route = section(read(STEP), '## Route question');
-  assert.match(route, /1\. Label `Direct build`[\s\S]*2\. Label `Plan`[\s\S]*3\. Label `Parar`/);
-  assert.match(route, /Append ` \(Recommended\)` to the label of exactly one of the first two options; that label selects the same route as the label without the suffix\. `Parar` is never recommended/);
+  assert.match(route, /1\. Label `Direct build`[\s\S]*2\. Label `Plan`/);
+  assert.doesNotMatch(route, /Parar/);
+  assert.match(route, /Append ` \(Recommended\)` to the label of exactly one of the two options; that label selects the same route as the label without the suffix\./);
   assert.match(route, /1\. `Plan` when the change needs new specs and tests, needs careful design, benefits from tests-first implementation, or is large; this includes a bug that needs new specs or tests or that is large/);
   assert.match(route, /2\. `Direct build` for a bug or a small, clear change without specs/);
   assert.match(route, /3\. `Plan` when neither description fits/);
@@ -118,5 +132,5 @@ test('both routes hand off through plan-handoff with their own target and start 
   assert.match(handoff, /`sai-direct-build` for `Direct build` and `sai-plan` for `Plan`/);
   assert.match(handoff, /`form: placeholder`[^\n]*the placeholder alone is not valid input/);
   assert.match(handoff, /Explore chains no slice and resumes none/);
-  assert.match(section(text, '## Leave selector'), /`Stay` re-presents only the route question; a route chosen then runs § Hand-off with no further question/);
+  assert.equal(text.includes('\n## Leave selector'), false, 'the route selector no longer defines a leave selector');
 });

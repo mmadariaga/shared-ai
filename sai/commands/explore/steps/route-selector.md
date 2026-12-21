@@ -2,7 +2,7 @@
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-Take the crystallized set to exactly one ending: the Plan hand-off, the Direct Build hand-off, the Publish and stop close, or `Parar` and its leave selector. Explore starts no route and runs no worker: a hand-off prints one command for a new chat, and that command asks its own branch, assignment, and publication questions. Nothing is published without an explicit answer, because publication reaches a shared system. The order is the expert checkpoint, then the backlog question, then the route question; the publication approval gate and the leave selector are separate interactions. Done when a hand-off printed, a terminal close printed its output, or the leave selector resolved.
+Take the crystallized set to exactly one ending: the Plan hand-off, the Direct Build hand-off, the Publish and stop close, or the Do not publish and stop close. Explore starts no route and runs no worker: a hand-off prints one command for a new chat, and that command asks its own branch, assignment, and publication questions. Nothing is published without an explicit answer, because publication reaches a shared system. The order is the expert checkpoint, then the backlog question, then the route question; the publication approval gate is a separate interaction. Done when a hand-off printed or a terminal close printed its output.
 
 Fetch `@sai/policies/stage-machine-documents.md` for the block export, § Document amend procedure, and the document-emit delivery.
 Resolve every `<…-path>` tool placeholder below (`sai-state.js`, `change-document.js`, `to-backlog.js`) per `@sai/policies/tool-resolution.md`.
@@ -21,26 +21,19 @@ While the current set's checkpoint is pending, Fetch? `@sai/commands/explore/ste
 
 **Once per set.** Answers live in conversation state, scoped to the current set, and a new crystallization resets them (the published state excepted). A picker retry, a hand-off, or a later question repeats no completed action and re-asks no answered question.
 
-**Settled decisions notice.** When the context settled the backlog decision, print one line in the user's language before the question resolves, naming it so the user can correct it: `Backlog: skip (unchanged from the linked issue)` under the linked-issue rule, `Backlog: skip (unchanged since the last publication)` under the published-state rule. An explicit request to publish, made before the route answer, discards that recorded answer and presents its question.
+**Question.** “Would you like to create or update a backlog item for this crystallized proposal?” Keep the word `backlog` in the question and option descriptions in every language. Options in this order, localized, with stable values: **Publish and continue with implementation** (`publish-continue`), **Publish and stop** (`publish-stop`), **Do not publish and continue with implementation** (`skip-continue`), **Do not publish and stop** (`skip-stop`). The two publish options create or update the backlog; one `Publish` meaning covers both, because `to-backlog` resolves creation versus update. This question is always shown, so the stop option always exists. Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode), in the user's language, with short context naming the crystallized work.
 
-**Question.** “Would you like to create or update a backlog item for this crystallized proposal?” Keep the word `backlog` in the question and option descriptions in every language. Options in this order, localized, with stable values: **Publish and continue with implementation** (`publish-continue`), **Publish and stop** (`publish-stop`), **Do not publish and continue with implementation** (`skip-continue`). The two publish options create or update the backlog; one `Publish` meaning covers both, because `to-backlog` resolves creation versus update. Present it through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode), in the user's language, with short context naming the crystallized work.
+**Free-text answer.** It maps to exactly one value by intent: a bare affirmative to `publish-continue`, a request to only publish or only report to `publish-stop`, a decline to publish that asks to continue to `skip-continue`, a request to stop without publishing to `skip-stop`. A plain decline that does not say whether to continue or stop is ambiguous: it is clarified and the question stays pending. Free text never selects a route.
 
-**Omitted when the context settles it**, recording `skip-continue` without preparing or publishing anything:
-- **Published state.** When one exists, it alone decides. Run `change-document.js compare-set --published-file <published state> --document-file <export> ...` over fresh exports of `run.set` in order; on `verdicts_required`, judge each returned hunk into a change verdicts file per its `--help` and run it again with `--change-verdicts-file`. Omit only on `unchanged`; `content` and `membership` present the question.
-- **Linked-issue rule.** Without a published state, omit only when every document has a linked issue, every section is agreed with source `issue`, the drift check ended `clean`, and the expert checkpoint applied no amendment with `amend_kind: content`. A section state or drift outcome no longer in context (after a compaction) presents the question. The comparison never reads the remote issue.
-
-**Free-text answer.** It maps to exactly one value by intent: a bare affirmative to `publish-continue`, a request to only publish or only report to `publish-stop`, a plain decline to `skip-continue`; an ambiguous answer is clarified and stays pending. Free text never selects a route.
-
-**After the answer.** Handle `publish-stop` first: run § Publication approval and then § Publish and stop close, even when the publication is cancelled or fails, and show no route question. `publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question, so the hand-off can use the issue URL; `skip-continue` publishes nothing. Cancellation settles the disposition without publication; a failure blocks the route question until the user retries or stops the action.
+**After the answer.** Handle `publish-stop` first: run § Publication approval and then § Publish and stop close, even when the publication is cancelled or fails, and show no route question. `publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question, so the hand-off can use the issue URL; `skip-continue` publishes nothing. `skip-stop` publishes nothing, shows no route question, and does not open the leave selector: it runs § Terminal close and prints, as the last output, that no backlog item was published and that implementing the change needs a new `/sai-explore` invocation; a later message in this chat presents no route picker, as after `publish-stop`. Cancellation settles the disposition without publication; a failure blocks the route question until the user retries or stops the action.
 
 ## Route question
 
-Asked after the backlog answer is resolved and not `publish-stop`. “Which route should start for the first pending change?” Offer exactly these three options in this order, with these fixed labels and localized descriptions:
+Asked after the backlog answer is resolved and not `publish-stop` or `skip-stop`. “Which route should start for the first pending change?” Offer exactly these two options in this order, with these fixed labels and localized descriptions:
 1. Label `Direct build`. Description: print the `/sai-direct-build` command for a new chat, which implements, updates specs, archives, and makes one final local commit; start no worker. Stable identity: `direct-build`.
 2. Label `Plan`. Description: print the `/sai-plan` command for a new chat; start no worker. Stable identity: `plan`.
-3. Label `Parar`. Description: stop without choosing a route. Stable identity: `stop`.
 
-**Recommendation.** Append ` (Recommended)` to the label of exactly one of the first two options; that label selects the same route as the label without the suffix. `Parar` is never recommended. Decide it from the crystallized change, first match wins:
+**Recommendation.** Append ` (Recommended)` to the label of exactly one of the two options; that label selects the same route as the label without the suffix. Decide it from the crystallized change, first match wins:
 1. `Plan` when the change needs new specs and tests, needs careful design, benefits from tests-first implementation, or is large; this includes a bug that needs new specs or tests or that is large.
 2. `Direct build` for a bug or a small, clear change without specs.
 3. `Plan` when neither description fits.
@@ -84,10 +77,6 @@ With more than one slice, add that this is the example for the first slice and t
 
 Then run § Terminal close and end the turn. Never ask the user to return to this chat.
 
-## Leave selector
-
-On `Parar`, open the leave selector of `instructions.md` rule 3 through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode). `Stay` re-presents only the route question; a route chosen then runs § Hand-off with no further question, reusing the settled backlog disposition and identities without publishing twice.
-
 ## Selection and route state
 
 **Single-slice amendment.** To correct one slice without re-crystallizing the set, run § Document amend procedure on the corrected document; the next hand-off exports the amended document.
@@ -100,4 +89,4 @@ Dispose every live explorer as `@sai/policies/subagent-coordinator.md` § Dispos
 
 - **Hand-off:** the `plan-handoff` block and its sentences, as the last output.
 - **Publish and stop:** the outcome lines of § Publish and stop close, as the last output.
-- **`Parar`:** the leave selector, then the output of its chosen option.
+- **Do not publish and stop:** the no-publication line and the new-invocation sentence of § After the answer, as the last output.
