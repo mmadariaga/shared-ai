@@ -63,9 +63,13 @@ GitHub issues without a Project when none is chosen or available, creates GitLab
 issues without board insertion, or asks for the Azure work-item type for this
 invocation. The GitHub Project is optional; the proposal states when the issue
 will have none.
-You review full content and the exact destination before confirming, editing,
+For creation, you review full content and the exact destination before confirming, editing,
 or cancelling. Azure Boards creates Markdown work items and shows the outgoing
 Markdown; updating an existing HTML work item shows the converted outgoing HTML.
+For an existing item or published set, a `ready` update result names
+`review_file`, a file beside the request that holds the destination, the visibility,
+a diff of title and description, the planning changes, and the provider's update note.
+The command shows that file unchanged instead of repeating the full baseline and proposal.
 A changed update baseline requires fresh approval; the proposal operation reports
 a no-op only when the intended content and all requested planning fields match.
 Before approving an update, GitHub and GitLab show that their content check and
@@ -80,7 +84,7 @@ changes after explicit continuation approval; it does not recreate the item.
 
 With the project setting `publication.autoApprove` set to `true`
 ([Publication auto-approval](../project-settings.md#publication-auto-approval)), the command
-shows the same complete proposal (a slice set included) and publishes it with the unchanged
+shows the same review (full proposal for creation, diff for updates) and publishes with the unchanged
 confirmation token, asking no approval question. The tool reads the setting and binds it into
 the token. The question is still asked when the update baseline is stale or recovery finds
 divergent remote content, and when you ask in the conversation to review before publishing.

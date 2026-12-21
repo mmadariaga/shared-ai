@@ -455,7 +455,14 @@ test('CLI dispatch uses simulated glab with literal JSON stdin and no shell inte
   fs.writeFileSync(path.join(directory, 'glab'), `#!${process.execPath}\nconst fs=require('node:fs'); const assert=require('node:assert/strict');\nconst url=${JSON.stringify(url)}, reference=${JSON.stringify(reference)};\n${mock.toString()}\nconst file=process.env.FAKE_GLAB_STATE; const state=JSON.parse(fs.readFileSync(file));\ntry { console.log(mock(state).run('glab',process.argv.slice(2),fs.readFileSync(0,'utf8'))); } catch(error) { console.error(error.message); process.exitCode=1; } finally { fs.writeFileSync(file,JSON.stringify(state)); }\n`, { mode: 0o700 });
   const root = path.resolve(__dirname, '..');
   function invoke(skill, operation, request) {
-    const result = spawnSync(process.execPath, [path.join(root, `sai/tools/${skill}.js`), operation, path.join(root, `skills/universal/${skill}/providers/registry.json`)], { cwd: directory, input: JSON.stringify(request), encoding: 'utf8', env: { ...process.env, PATH: directory, FAKE_GLAB_STATE: stateFile } });
+    // query-update writes its review beside --input-file, so its request travels in a file.
+    const args = [path.join(root, `sai/tools/${skill}.js`), operation, path.join(root, `skills/universal/${skill}/providers/registry.json`)];
+    if (operation === 'query-update') {
+      const requestFile = path.join(directory, 'query-update.json');
+      fs.writeFileSync(requestFile, JSON.stringify(request));
+      args.push('--input-file', requestFile);
+    }
+    const result = spawnSync(process.execPath, args, { cwd: directory, input: JSON.stringify(request), encoding: 'utf8', env: { ...process.env, PATH: directory, FAKE_GLAB_STATE: stateFile } });
     assert.equal(result.status, 0, result.stdout + result.stderr);
     return JSON.parse(result.stdout);
   }

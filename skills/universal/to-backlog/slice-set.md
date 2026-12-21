@@ -13,7 +13,7 @@ an unmarked origin or a child marker keeps the new-set route below.
 
 ## Published set update
 
-Use `query-set-update` with `origin` (the canonical parent URL), the agreed
+Use `query-set-update --input-file` with `origin` (the canonical parent URL), the agreed
 whole-objective `title` and `description`, and `documents`, one verified file
 reference per document of the complete refined set (`query-set-update --help`). Preserve each document's existing child
 `Backlog origin:`. The tool resolves children by recorded change name and URL, not
@@ -24,15 +24,13 @@ the differences: show them and publish nothing. An unreadable or incompatible
 child also blocks the whole update; ask for clarification rather than infer a mapping.
 
 On `no_changes`, report that no update is necessary and finish without writes.
-On `ready`, show the combined proposal's destinations and visibility, each
-issue's baseline title and description, exact proposed title and description,
-and which issues will change or stay unchanged. Ask once: "Update only these
+On `ready`, read the path in `review_file` and show the file's contents unchanged. It
+holds, for each changed issue, its destination, visibility, diff, planning changes
+and the provider note, and it names the issues that stay unchanged.
+When section 3 calls for a question, ask once: "Update only these
 issues' titles and descriptions to this exact content?" Offer confirm, edit,
 and cancel.
-Include the selected provider's required update concurrency note before every
-approval: GitHub and GitLab cannot make the final content check and write
-atomic; Azure guards the write with the confirmed revision.
-Wait for that exact proposal's explicit approval under `SKILL.md` section 3, its
+Follow the approval rule for that exact proposal under `SKILL.md` section 3, its
 auto-approved publication included (in caller mode, `caller.md` governs it);
 cancellation writes nothing. Any edit
 returns to preparation and a new confirmation.
@@ -70,8 +68,8 @@ follows the creation file's representation, content format, type, and disclosure
 rules. The origin is the parent of the set: never create a replacement parent, never close the origin or
 mark it superseded, and offer no new-parent option. Read it as `update.md`
 does (`resolve-origin`, then `read-update`) and pass the canonical URL as
-`origin` and the returned baseline as `origin_baseline` in `query-set` and
-`publish-set`; the destination derives from the origin, and `repository`,
+`origin` and the `baseline_digest` it returned as `origin_baseline_digest` in
+`query-set` and `publish-set`; the destination derives from the origin, and `repository`,
 when supplied, must be the origin's own. The whole-objective `description`
 becomes the origin's new description (its title is kept) and appears in the
 proposal beside the origin's current description, its existing children, and
