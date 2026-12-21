@@ -119,3 +119,12 @@ Plan SHALL use single-issue `inspect-assignment` and ask one contextual yes/no a
 
 - **WHEN** the user answers no to replacing the named assignees or cancels the question
 - **THEN** Plan makes no assignment write and continues
+
+### Requirement: The issue start-up source is shared with Direct Build
+
+The branch and assignment start-up questions of the URL path SHALL come from one source, `sai/commands/plan/issue-import.md`, which `/sai-direct-build` also uses. The Plan-specific parts SHALL be parameterized, and the caller-specific wording SHALL be supplied by each caller. The behavior of `/sai-plan` for an issue URL SHALL be unchanged.
+
+#### Scenario: Plan keeps its questions for an issue URL
+
+- **WHEN** `/sai-plan` receives an issue URL
+- **THEN** it asks the branch and assignment questions as before, with the `/sai-plan` wording

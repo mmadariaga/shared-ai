@@ -1,5 +1,5 @@
 ---
-description: Build a change from a change document file in one unattended run — implement, review, reconstruct specs, archive, and make one local commit. Accepts --document-file <path> --document-hash <sha256>, --expert [no|auto|ask].
+description: Build one change from a change document crystallized by /sai-explore (pasted or supplied with --document-file and --document-hash) or its published issue URL. A change name alone is insufficient. Use /sai-build for a planned change. Accepts --publish yes|no and --expert [no|auto|ask].
 model: opencode-go/deepseek-v4.1-flash#max
 subtask: false
 ---

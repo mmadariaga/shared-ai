@@ -151,3 +151,12 @@ When both segments completed and the answer is `yes`, `/sai-plan` SHALL publish 
 
 - **WHEN** publication is skipped because the branch is the default branch, the provider or remote is missing, authentication fails, or the push is rejected
 - **THEN** the closing report gives the reason, planning stays completed, and nothing is retried with force
+
+### Requirement: The /sai-plan wrapper description names its expected input
+
+The `/sai-plan` wrapper description SHALL name a change document crystallized by `/sai-explore`, or its published issue, as the expected input, and SHALL keep every accepted `/sai-plan` input form: a document, a change name, and an issue URL. The description SHALL NOT remove or weaken any accepted input form.
+
+#### Scenario: The wrapper description states the expected input
+
+- **WHEN** the `/sai-plan` wrapper description is read
+- **THEN** it names a change document crystallized by `/sai-explore`, or its published issue, as the expected input, and it still lists the change name form

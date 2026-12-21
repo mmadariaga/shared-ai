@@ -8,7 +8,7 @@ TBD - created by archiving change issue-import-script. Update Purpose after arch
 
 ### Requirement: One deterministic script imports a backlog issue per command
 
-`/sai-explore` and `/sai-plan` SHALL import a backlog issue URL through the single script `sai/tools/issue-import.js`. The script SHALL run `detect` on the URL first and SHALL print one JSON result on stdout. The model SHALL NOT import the issue content through its own read or write calls.
+`/sai-explore`, `/sai-plan`, and `/sai-direct-build` SHALL import a backlog issue URL through the single script `sai/tools/issue-import.js`. The script SHALL run `detect` on the URL first and SHALL print one JSON result on stdout. The `--command direct-build` flag SHALL change only the refusal wording for `/sai-direct-build`. The model SHALL NOT import the issue content through its own read or write calls.
 
 #### Scenario: Explore import takes one script call
 

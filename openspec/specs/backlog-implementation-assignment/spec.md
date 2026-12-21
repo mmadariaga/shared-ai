@@ -66,3 +66,17 @@ After `uncertain` or a result that is not verified, the step SHALL report the ve
 
 - **WHEN** `apply-assignment` returns `uncertain` and the user answers Retry
 - **THEN** the step reruns it with `verify_only: true` and no assignment write is sent
+
+### Requirement: Direct Build issue-URL start-up questions
+
+On the `/sai-direct-build` issue URL form, the branch question and the assignment question SHALL be asked after the issue is imported and before the publication question, outside the `/sai-explore` slice step. The document forms (pasted document and file-and-hash pair) SHALL ask neither question.
+
+#### Scenario: Issue URL asks both questions before publication
+
+- **WHEN** `/sai-direct-build` receives an issue URL
+- **THEN** it asks the branch and assignment questions after the import and before the publication question
+
+#### Scenario: Document form asks neither question
+
+- **WHEN** `/sai-direct-build` receives a pasted document or the file-and-hash pair
+- **THEN** it asks neither the branch question nor the assignment question

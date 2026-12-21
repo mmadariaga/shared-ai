@@ -61,3 +61,12 @@ Each caller SHALL keep `{choice, authorized_target}` in its own private run data
 
 - **WHEN** the destination no longer matches the held target or its single push URL at close
 - **THEN** publication is skipped with its reason and no operation is authorized
+
+### Requirement: Direct Build resolves its publication answer at Start
+
+`/sai-direct-build` SHALL follow `sai/policies/publication-answer.md` for its publication question, with the allowed values `yes` and `no` only. It SHALL resolve the answer once at Start, after document checks and any URL branch and assignment actions, before implementation, from the explicit `--publish` value, effective `pr.publishAfterRun` value, or native question, in that order. The answer SHALL govern only the publication after the final local commit.
+
+#### Scenario: An explicit publish argument answers without a question
+
+- **WHEN** `/sai-direct-build` receives `--publish no`
+- **THEN** no publication question is asked and the run publishes nothing
