@@ -194,12 +194,12 @@ test('archived changes and ADR/DDR records stay unedited by the renaming', () =>
   assert.ok(exists('docs/adr/0195-review-new-is-a-review-only-command-of-the-new-family.md'));
 });
 
-test('tasks.md is the progress tracker: design writes a checkbox per step and status routes on it', () => {
+test('tasks.md is the progress tracker: plan RED writes a checkbox per step and status routes on it', () => {
   const card = read('sai/commands/design/steps/tasks.md');
   assert.doesNotMatch(card, /Do NOT use checkbox markers|not a progress tracker/);
   assert.match(card, /`tasks\.md` is the progress tracker of the change/);
   assert.match(card, /exactly one unchecked checkbox line, `- \[ \] Step N: <title>`/);
-  assert.match(card, /## Step N: <title>\n\n    - \[ \] Step N: <title>\n\n    \*\*Scenarios\*\*/);
+  assert.match(card, /## Step N: <title>\n\n    - \[ \] Step N: <title>\n\n    \*\*Tests\*\*:/);
   const template = read('openspec/schemas/sai-workflow/templates/tasks.md');
   assert.match(template, /^## Step 1: <!-- Title -->\n\n- \[ \] Step 1: <!-- Title -->\n/);
 

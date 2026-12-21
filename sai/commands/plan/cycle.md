@@ -19,7 +19,7 @@ Emit an event as flags, `emit <id> plan-run@1 --set kind=<event> [--set <field>=
 
 When the segment needs a worker, create it once with the binding the segment card names and run it through that binding and `subagent-coordinator.md`.
 
-**Warm and dispose.** Spec closes at its segment boundary. On successful Design close, dispose plan RED if created, and Design too under `no`, after final proof. Otherwise retain Design through expert feedback and any related verification corrections, then dispose it.
+**Warm and dispose.** Spec closes with its segment. Dispose design-lite on verified final delivery, RED at Design close after applicable proof. Use a fresh design worker for each expert contrast.
 
 **Pointers.** Drive the segment's step machine per `stage-machine-steps.md`, but after each accepted report whose `step_ids` is not empty emit its ids from the accepted payload with `emit <id> <machine> --add step_ids=<id>` (one `--add` per id) instead of the progress emit, because `subagent-reports.js receive` already validated the report.
 
@@ -51,7 +51,7 @@ A segment runs no review round of its own. The expert agent pass over the whole 
 
 ## Commit
 
-Segments make no commits. Before the first dispatch, call `plan-git.js baseline` (see `--help`) and record its baseline path. Name protected paths in the briefs. The candidate set is `proposal.md`, `.openspec.yaml`, `specs/`, `design.md`, `tasks.md` under this change, `GLOSSARY.md` only if Spec wrote it, eligible stubs, fixtures, helpers and tests from accepted plan RED reports, and new expert tests approved against the plan. Use this same set for scope and commits.
+Segments make no commits. Before the first dispatch, call `plan-git.js baseline` (see `--help`) and record its baseline path. Name protected paths in the briefs. The candidate set is `proposal.md`, `.openspec.yaml`, `specs/`, `design.md` and `tasks.md` under this change, `GLOSSARY.md` only if Spec wrote it, eligible stubs, fixtures, helpers and tests from accepted plan RED reports, and new expert tests approved against the plan. Use this same set for scope and commits.
 
 Invoking the command authorizes these local commits and the one telemetry commit of `change-telemetry.md`, and nothing else: never push, and never commit any other path outside the plan list.
 

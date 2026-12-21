@@ -74,7 +74,6 @@ test('step machines own STAGE_FILES with no static pointer tables (source-driven
     'design-intake': 'none',
     research: 'sai/commands/design/steps/research.md',
     design: 'sai/commands/design/steps/design.md',
-    tasks: 'sai/commands/design/steps/tasks.md',
   };
   for (const [machineId, expected] of [['spec-steps@1', expectedSpecStageFiles], ['design-steps@1', expectedDesignStageFiles]]) {
     const machine = registry.get(machineId);

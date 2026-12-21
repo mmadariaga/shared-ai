@@ -220,20 +220,6 @@ When the design worker discovers a problem in `proposal.md` or any `specs/**/*.m
 - **WHEN** the design worker classifies a discovered problem as a scope observation in a run that is not supervised
 - **THEN** it applies the same non-goal record and asks no question
 
-### Requirement: The design worker completes on design.md and tasks.md
-
-The design worker SHALL claim completion only after it verified on disk that `design.md` and `tasks.md` exist and are non-empty, and SHALL return `failed` with a blocking summary when either is missing or empty. It SHALL NOT write `interfaces.md` or `change-overview.md`; the interface stubs and the plan tests are written in code by the plan RED worker after it.
-
-#### Scenario: Both documents verified
-
-- **WHEN** the design worker prepares to return `completed`
-- **THEN** it has verified `design.md` and `tasks.md` on disk and has written no `interfaces.md`
-
-#### Scenario: A document is missing
-
-- **WHEN** `tasks.md` is missing or empty after planning
-- **THEN** the worker returns `failed` with a blocking summary
-
 ### Requirement: The design worker emits one progress event per completed plan step
 
 The design worker SHALL emit progress events, after change resolution completes, whenever it completes one or more steps of the progress plan whose ids are canonical in the phase contracts. The design worker contract SHALL enumerate exactly the step ids `design-intake`, `research`, `design`, `tasks`, and `interfaces`, with labels `Resolve change`, `Research and resolve open questions`, `Write design.md`, `Write tasks.md`, and `Write interfaces.md` respectively, and every event SHALL carry only ids from that enumeration, in plan order, plus the files changed since the preceding result. The worker SHALL NOT author, extend, or reorder the plan, and SHALL NOT emit a progress event before resolution or in place of a terminal payload.
@@ -305,3 +291,24 @@ The classification rule SHALL preserve the design progress plan, specs-approval 
 - **WHEN** a non-clean main design recovery does not return a verified completion
 - **THEN** the coordinator SHALL leave the design phase incomplete
 - **AND** it SHALL not emit the existing design completion sentence
+
+### Requirement: The design worker completes on design.md with a verified Test Command
+The design worker SHALL complete by delivering `design.md` with `## Decisions` and `## Risks / Trade-offs`, and a Test Command it ran and verified. It SHALL NOT write `tasks.md`.
+
+#### Scenario: Design delivery with a verified command
+- **WHEN** the design worker finishes its decisions
+- **THEN** it delivers `design.md` and a Test Command that it ran and that found the project's tests, or the sentinel `None — no test runner in this project`
+
+### Requirement: The design worker is disposed on delivery
+The design worker SHALL be disposed when it delivers its report and SHALL NOT wait warm after delivery.
+
+#### Scenario: No idle wait after delivery
+- **WHEN** the design worker delivers its report
+- **THEN** it is disposed and arms no cache-warming wait
+
+### Requirement: The design worker writes no Target State section
+The design worker SHALL NOT write a `## Target State` section in `design.md`.
+
+#### Scenario: Decisions-only design.md
+- **WHEN** the design worker writes `design.md`
+- **THEN** the file holds `## Decisions` and `## Risks / Trade-offs` and no `## Target State` section

@@ -17,20 +17,20 @@ Fetch `@sai/policies/remember.md`
 
 ## Generation scope
 
-Generate `design.md` and `tasks.md` for the resolved change as the default outputs. `proposal.md` and `specs/**` may be amended in place only when a spec problem is discovered during design, clarity on the fix is present, and the coordinator answers `in-place` — never by default.
+Generate `design.md` for the resolved change as the default output; the plan RED worker writes `tasks.md` after you. `proposal.md` and `specs/**` may be amended in place only when a spec problem is discovered during design, clarity on the fix is present, and the coordinator answers `in-place` — never by default.
 
 ## Artifact-only scope
 
-The authorized write surface is the one in `worker.md`. Within `openspec/changes/{name}/`, the design worker writes `design.md`, `tasks.md`, and `.openspec.yaml` under their respective phase rules. Amend `proposal.md` and `specs/**/*.md` only under the design step's spec-problem handling rule, after the coordinator answers `in-place`.
+The authorized write surface is the one in `worker.md`. Within `openspec/changes/{name}/`, the design worker writes `design.md` and `.openspec.yaml` under their respective phase rules. Amend `proposal.md` and `specs/**/*.md` only under the design step's spec-problem handling rule, after the coordinator answers `in-place`.
 
-The design worker writes only `design.md` and `tasks.md`, plus the `.openspec.yaml` keys and the amendments of `worker.md`; any other artifact is out of scope. The plan RED worker writes the stubs and the tests that `tasks.md` names, and the build writes the production code.
+The design worker writes only `design.md`, plus the `.openspec.yaml` keys and the amendments of `worker.md`; any other artifact is out of scope. The plan RED worker writes `tasks.md`, the stubs, and the tests, and the build writes the production code.
 
 ## Decision style
 
 - `proposal.md` and the specs arrive settled: discovery, rationale, trade-offs, and edge cases were agreed before this phase.
 - Resolve technical choices yourself when the evidence justifies them.
-- Record any assumption that would change behavior the specs describe in `design.md` Open Questions.
-- Ask only through the two existing gates: blocking Open Questions and the spec-amendment decision. Report `needs_input` for those per `worker-common.md`; the coordinator answers from the block, the artifacts, and the repository, and escalates only what none of them settles.
+- Resolve every Open Question before you deliver; an assumption that would change behavior the specs describe is an Open Question until a `budget-explorer` or the coordinator settles it.
+- Ask only for blocking Open Questions, an unverifiable Test Command or a spec amendment. Report `needs_input` per `worker-common.md`; the coordinator escalates only what the block, artifacts and repository cannot settle.
 
 ## Cost and budget discipline (summary)
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.6k; with every on-demand file: 212.6k. |
+| Size | Always loaded: 33.6k; with every on-demand file: 212.8k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -55,12 +55,12 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 15.6k; with every on-demand file: 75.0k.
+**Prompts:** Always loaded: 15.6k; with every on-demand file: 75.2k.
 
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (15.6k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.0k)<br/>conditional load · build-open before implementation"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.2k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["Print its report, no closing line"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, checkpoint absent or expert?"}
     end
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 212.6k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 212.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 212.7k chars
+graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 212.9k chars
 sai/commands/build/coordinator.md  (15.6k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -228,7 +228,7 @@ sai/commands/build/coordinator.md  (15.6k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
-  ? sai/commands/implement/coordinator.md  (47.0k)
+  ? sai/commands/implement/coordinator.md  (47.2k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -272,7 +272,7 @@ flowchart LR
         N16["policies/question-context.md (2.0k)<br/>question shape"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]
-        N19["🔗 commands/implement/coordinator.md (47.0k)<br/>implement segment"]
+        N19["🔗 commands/implement/coordinator.md (47.2k)<br/>implement segment"]
         N20["🔗 budget-executor skill"]
         N21["🔗 budget-explorer skill"]
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

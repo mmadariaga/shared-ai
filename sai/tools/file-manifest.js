@@ -6,8 +6,10 @@
  * file-manifest — deterministic File Manifest net fold.
  *
  * Folds every `## Step N` section's `**Files Affected**` entries of a change's
- * `tasks.md` into the target-state `### File Manifest` subsection of the same
- * change's `design.md`. The fold applies the net-fold transition rules the
+ * `tasks.md` into the target-state File Manifest of the same change: the
+ * `## File Manifest` section of `tasks.md`, or the `### File Manifest`
+ * subsection of `design.md` when a plan of the earlier format keeps it there
+ * (the tool then updates it in place). The fold applies the net-fold transition rules the
  * design step previously applied in prose; it is a move from prose to code,
  * not a semantic change.
  *
@@ -16,8 +18,10 @@
  * them as tests and `path :: signature` stubs (ADR 0227a decision 4).
  *
  * Sub-commands:
- *   fold       Compute the manifest and write it into design.md's
- *              `### File Manifest` subsection (created when absent). Idempotent.
+ *   fold       Compute the manifest and write it into tasks.md's
+ *              `## File Manifest` section (created when absent, before
+ *              `## Implementation Context`), or into the earlier design.md
+ *              subsection when that one exists. Idempotent.
  *   verify     Compute the manifest and compare it with the persisted one;
  *              read-only. Exit 1 on divergence or a missing subsection.
  *   format     Answer whether tasks.md is in the current or the earlier format;
@@ -46,6 +50,7 @@ const path = require('path');
 const usageKit = require('./usage');
 
 const MANIFEST_HEADING = '### File Manifest';
+const TASKS_MANIFEST_HEADING = '## File Manifest';
 const EMPTY_SENTINEL = 'None — no files affected';
 const EMPTY_LINE =
   EMPTY_SENTINEL +
@@ -78,14 +83,14 @@ const USAGE = {
   subcommands: {
     fold: {
       usage: [`${FM} fold <change-name> [--json] [--cwd <dir>]`],
-      notes: ['Writes the net-folded `### File Manifest` into design.md (steps without tests only).'],
+      notes: ['Writes the net-folded File Manifest into the `## File Manifest` section of tasks.md, or into the earlier `### File Manifest` of design.md when that one exists (steps without tests only).'],
       examples: [`${FM} fold my-change --json --cwd /path/to/project`],
       flags: FM_BASE,
       positionals: FM_POSITIONALS,
     },
     verify: {
       usage: [`${FM} verify <change-name> [--json] [--cwd <dir>]`],
-      notes: ['Compares the manifest of design.md with the fold (read-only).'],
+      notes: ['Compares the persisted manifest (tasks.md, or the earlier design.md location) with the fold (read-only).'],
       examples: [`${FM} verify my-change --json --cwd /path/to/project`],
       flags: FM_BASE,
       positionals: FM_POSITIONALS,
@@ -639,12 +644,13 @@ function fold(entries) {
 // design.md manifest section
 // ---------------------------------------------------------------------------
 
-function findManifest(designLines) {
-  const start = designLines.findIndex((l) => l.trim() === MANIFEST_HEADING);
+function findManifest(designLines, heading = MANIFEST_HEADING) {
+  const start = designLines.findIndex((l) => l.trim() === heading);
   if (start === -1) return null;
+  const level = heading.match(/^#+/)[0].length;
   let end = designLines.length;
   for (let i = start + 1; i < designLines.length; i++) {
-    if (/^#{1,3}\s/.test(designLines[i])) {
+    if (new RegExp(`^#{1,${level}}\\s`).test(designLines[i])) {
       end = i;
       break;
     }
@@ -677,6 +683,12 @@ function insertionPoint(designLines) {
   return designLines.length;
 }
 
+// A missing manifest of tasks.md goes before `## Implementation Context`, else at the end.
+function tasksInsertionPoint(lines) {
+  const at = lines.findIndex((l) => /^##\s+Implementation Context\s*$/.test(l.trim()));
+  return at === -1 ? lines.length : at;
+}
+
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
@@ -694,7 +706,6 @@ function run(mode, changeName, cwd) {
   const tasksFile = path.join(dir, 'tasks.md');
   const designFile = path.join(dir, 'design.md');
   const tasks = readFile(tasksFile, 'tasks.md');
-  const design = readFile(designFile, 'design.md');
 
   const { entries, errors: parseErrors, sentinels } = extractEntries(tasks);
   const result = { mode, change: changeName, tasks: tasksFile, design: designFile };
@@ -714,13 +725,22 @@ function run(mode, changeName, cwd) {
   const body = allTested ? [RED_LINE] : renderBody(folded.lines);
   result.lines = body;
 
-  const nl = design.includes('\r\n') ? '\r\n' : '\n';
-  const designLines = design.split(/\r?\n/);
-  const loc = findManifest(designLines);
+  // The manifest lives in tasks.md; a plan of the earlier format keeps it in design.md.
+  let design = null;
+  try { design = fs.readFileSync(designFile, 'utf8'); } catch (err) { design = null; }
+  const earlier = design !== null && (findManifest(design.split(/\r?\n/)) !== null || design.split(/\r?\n/).some((l) => l.trim() === '## Target State'));
+  const hostText = earlier ? design : tasks;
+  const hostFile = earlier ? designFile : tasksFile;
+  const heading = earlier ? MANIFEST_HEADING : TASKS_MANIFEST_HEADING;
+  result.manifest = hostFile;
+
+  const nl = hostText.includes('\r\n') ? '\r\n' : '\n';
+  const hostLines = hostText.split(/\r?\n/);
+  const loc = findManifest(hostLines, heading);
 
   if (mode === 'verify') {
-    if (!loc) return { ...result, ok: false, status: 'missing', divergence: 'design.md has no `### File Manifest`' };
-    const persisted = persistedBody(designLines, loc);
+    if (!loc) return { ...result, ok: false, status: 'missing', divergence: earlier ? 'design.md has no `### File Manifest`' : 'tasks.md has no `## File Manifest` section' };
+    const persisted = persistedBody(hostLines, loc);
     const same =
       persisted.length === body.length && persisted.every((l, i) =>
         l === body[i] || (body[i].startsWith('- ') && l === body[i].slice(2)));
@@ -728,29 +748,27 @@ function run(mode, changeName, cwd) {
     return { ...result, ok: false, status: 'diverged', expected: body, persisted };
   }
 
-  const block = [MANIFEST_HEADING, '', ...body, ''];
+  const block = [heading, '', ...body, ''];
   let next;
   if (loc) {
-    const persisted = persistedBody(designLines, loc);
+    const persisted = persistedBody(hostLines, loc);
     if (persisted.length === body.length && persisted.every((l, i) => l === body[i])) {
       return { ...result, ok: true, status: 'unchanged' };
     }
-    next = [...designLines.slice(0, loc.start), ...block, ...designLines.slice(loc.end)];
-  } else {
-    const at = insertionPoint(designLines);
-    if (at === -1) {
-      return {
-        ...result,
-        ok: false,
-        status: 'error',
-        errors: [{ line: 0, step: null, message: 'design.md has no `## Target State` section to hold the manifest' }],
-      };
-    }
-    let head = designLines.slice(0, at);
+    next = [...hostLines.slice(0, loc.start), ...block, ...hostLines.slice(loc.end)];
+  } else if (earlier) {
+    const at = insertionPoint(hostLines);
+    let head = hostLines.slice(0, at);
     while (head.length > 0 && head[head.length - 1].trim() === '') head.pop();
-    next = [...head, '', ...block, ...designLines.slice(at)];
+    next = [...head, '', ...block, ...hostLines.slice(at)];
+  } else {
+    const at = tasksInsertionPoint(hostLines);
+    let head = hostLines.slice(0, at);
+    while (head.length > 0 && head[head.length - 1].trim() === '') head.pop();
+    const tail = hostLines.slice(at);
+    next = [...head, '', ...block, ...(tail.length > 0 ? tail : [])];
   }
-  fs.writeFileSync(designFile, next.join(nl));
+  fs.writeFileSync(hostFile, next.join(nl));
   return { ...result, ok: true, status: 'written' };
 }
 
@@ -768,7 +786,7 @@ function render(result) {
   } else if (result.status === 'missing') {
     out.push(`file-manifest verify: ${result.divergence}`);
   } else if (result.status === 'diverged') {
-    out.push('file-manifest verify: design.md `### File Manifest` diverges from the fold');
+    out.push('file-manifest verify: the persisted File Manifest diverges from the fold');
     out.push('  expected:');
     for (const l of result.expected) out.push(`    ${l}`);
     out.push('  persisted:');

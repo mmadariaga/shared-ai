@@ -147,7 +147,7 @@ test('E1: /sai-2-design starts from the proposal and names its tests from it', (
   assert.match(worker, /unless `\.openspec\.yaml` sets `skip_specs: true`/);
   assert.match(worker, /A change with `skip_specs: true` has no specs to approve: write no approval key for it/);
   assert.match(read('sai/commands/implement/steps/red-step.md'), /a change whose `\.openspec\.yaml` sets `skip_specs: true` has none: its assertions anchor to `proposal\.md`/);
-  assert.match(read('sai/commands/design/steps/tasks.md'), /For a change whose `\.openspec\.yaml` sets `skip_specs: true`, the bullets are short titles of the statements of the proposal's What Changes/);
+  assert.match(read('sai/commands/design/red-worker.md'), /a change whose `\.openspec\.yaml` sets `skip_specs: true` has none: you take them from `proposal\.md`/);
 });
 
 test('E3: archive treats skipped specs as satisfied and syncs no delta', () => {
