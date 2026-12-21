@@ -166,6 +166,9 @@ const warmer = require('../skills/universal/sai-cache-warmer/wait');
 const WAIT = path.resolve(__dirname, '../skills/universal/sai-cache-warmer/wait.js');
 const ON = { interval: 4, max: 30 };
 const REMINDER = 'If you are the main session, check for an unhandled user response or actionable authorized work. Handle it before ending the turn; otherwise preserve the current wait or completed state, and when nothing is left to handle reply with exactly `➡️ Warming context cache up - HH:mm.`, with the `wake_local` of the result in place of `HH:mm`, or with exactly `➡️ Warming context cache up.` when the result carries no `wake_local`. If you are a subagent, follow your existing warming protocol: reply to a wake with exactly `warming context cache up`, and to `dispose` and every wake after it with exactly `cache warming stopped`.';
+// The subagent warm result: the main-session clause unchanged, the subagent clause replaced by the continuation rule.
+const SUBAGENT_REMINDER = REMINDER.split('If you are a subagent,')[0] +
+  'If you are a subagent, reply to `dispose`, `gone`, a malformed wake and every wake after any of them with exactly `cache warming stopped`. On `continue` or `finished`, if your task requires an unsent `put` and the coordinator’s wait is not known closed, resume the task in this turn, keeping any explorer wait, and close normally. Otherwise reply only with `warming context cache up` and send no report.';
 const armResult = launch => ({ launch, reminder: REMINDER });
 
 function chainFixture(t, timings = ON) {
@@ -182,9 +185,12 @@ function chainFixture(t, timings = ON) {
 
 const recordOf = (saiRoot, chain) => JSON.parse(fs.readFileSync(path.join(saiRoot, `warm-chain-${chain}.json`), 'utf8'));
 
-test('continuation reminder accompanies both arm decisions and every normal warm outcome, outside persisted state', async t => {
+for (const [role, input, expected] of [
+  ['subagent', undefined, SUBAGENT_REMINDER],
+  ['main session', { role: 'agent', provider: 'test', harness: 'claude', session: 'reminder-test' }, REMINDER],
+]) test(`${role}: continuation reminder accompanies both arm decisions and every normal warm outcome, outside persisted state`, async t => {
   const { begin, io, saiRoot, setting } = chainFixture(t, { interval: 1, max: 2 });
-  const started = begin();
+  const started = begin(input);
   assert.equal(Object.hasOwn(started, 'reminder'), false, 'begin is unchanged');
   assert.deepEqual(warmer.armCheck(started.chain, io), armResult(true));
   const first = await warmer.warmOnce({ chain: started.chain }, io);
@@ -195,7 +201,7 @@ test('continuation reminder accompanies both arm decisions and every normal warm
   assert.deepEqual(warmer.armCheck(started.chain, io), armResult(false));
   assert.deepEqual([first.status, final.status, offArm.status, offWake.status], ['continue', 'finished', 'finished', 'finished']);
   for (const result of [first, final, offArm, offWake]) {
-    assert.equal(result.reminder, REMINDER);
+    assert.equal(result.reminder, expected);
     assert.match(result.wake_local, /^\d{2}:\d{2}$/, 'every warm result dates its production to the minute');
     assert.equal(Object.hasOwn(result.state, 'reminder'), false);
     const decoded = JSON.parse(Buffer.from(warmer.stateToken(result.state), 'base64url').toString('utf8'));
@@ -1000,7 +1006,7 @@ test('cache-warming.md is the single source of the three reply literals, their r
   assert.match(policy, /only the `HH:mm` slot is data from the payload, printed verbatim/);
   assert.match(policy, /\*\*Normalized recognition\*\*: comparison that ignores letter case, surrounding whitespace, and one trailing period/);
   assert.match(policy, /\*\*Legacy alias\*\*: a bare `ok`/);
-  assert.match(policy, /A `finished` wake keeps the wake literal/);
+  assert.match(policy, /`finished`: arm nothing for that wait/);
   assert.match(policy, /print the main-session literal `➡️ Warming context cache up - <wake_local>\.`[\s\S]{0,400}print no literal/);
   assert.match(policy, /The stop literal never decides whether an agent has ended: only the dispose does/);
   assert.match(policy, /Any other text, such as a translation or a paraphrase, is the agent's closing message/);
@@ -1118,4 +1124,24 @@ test('wait.js returns exactly the statuses its help names', async () => {
   returned.add((await waitOnce({ interval_ms: 1000, closing_ms: t }, { now: () => t, wait: async () => {} })).status);
   assert.deepEqual([...returned].sort(), ['confirm_date', 'continue', 'finished', 'needs_input', 'ready']);
   for (const status of returned) assert.ok(help.includes(`"${status}"`), status);
+});
+
+test('a wake resumes a subagent with a pending put in the same turn, and the wake literal alone otherwise (E1-E5)', () => {
+  const worker = fs.readFileSync(path.resolve(__dirname, '../sai/policies/subagent-worker.md'), 'utf8');
+  const policy = fs.readFileSync(path.resolve(__dirname, '../sai/policies/cache-warming.md'), 'utf8');
+  const wakeSection = worker.slice(worker.indexOf('## Wake'), worker.indexOf('## Shell hygiene'));
+  assert.match(wakeSection, /§ Wake stops first\. On `continue` or `finished`/);
+  assert.match(wakeSection, /Pending: resume the task in the same turn through § Save and close/, 'E1');
+  assert.match(wakeSection, /Never end with the wake literal alone/, 'E1');
+  assert.match(wakeSection, /reply only with the wake literal\. Do no task work, send or resend no report, emit no event/, 'E2');
+  assert.match(wakeSection, /pending only if your task requires it, it is unsent/, 'E3');
+  assert.match(wakeSection, /awaiting an explorer, keep waiting; send no partial report/, 'E4');
+  assert.match(wakeSection, /Otherwise, even if a closed wait left a `put` unsent/, 'E5');
+  const wake = policy.slice(policy.indexOf('**Wake.**'), policy.indexOf('**A real message while'));
+  assert.match(wake, /`dispose`, a `gone` answer from `put` or `live`, and every wake after either, reply only with the stop literal and arm nothing/);
+  assert.match(wake, /not the JSON[^\n]+answer each later wake with the stop literal/);
+  assert.match(wake, /On `continue` and `finished`, a subagent with a pending `put` resumes its task in the same turn and closes normally/);
+  assert.match(wake, /known closed wait even with an unsent `put`, it replies only with the wake literal/);
+  assert.doesNotMatch(wake, /a subagent replies with the wake literal/i);
+  assert.match(policy, /does not close that turn: the subagent resumes the task first/);
 });
