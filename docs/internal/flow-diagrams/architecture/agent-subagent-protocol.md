@@ -40,7 +40,7 @@ records, hand-overs, dispose points, exceptions).
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 11.5k; with every on-demand file: 11.5k.
+**Prompts:** Always loaded: 12.0k; with every on-demand file: 12.0k.
 
 The coordinator loads `subagent-coordinator.md` (through the binding); the
 worker loads `subagent-worker.md`.
@@ -50,7 +50,7 @@ sequenceDiagram
     participant C as Coordinator<br/>policies/subagent-coordinator.md (8.5k)
     participant T as subagent-reports.js
     box rgba(37,99,235,0.12) Subagents
-        participant W as Routed worker<br/>policies/subagent-worker.md (3.0k)
+        participant W as Routed worker<br/>policies/subagent-worker.md (3.6k)
     end
     C->>T: open --harness --agent --cwd → report dir of this worker + its route (notice once)
     C->>W: create: --report-dir · --report-file <role>-1.json · card envelope lines · task · warming switch
@@ -79,11 +79,11 @@ until the answer arrives as a continuation.
 
 ## 2. Report transport
 
-**Prompts:** Always loaded: 11.5k; with every on-demand file: 11.5k.
+**Prompts:** Always loaded: 12.0k; with every on-demand file: 12.0k.
 
 ```mermaid
 flowchart TD
-    subgraph AUTH["subagent-worker.md (3.0k) › § Save and close"]
+    subgraph AUTH["subagent-worker.md (3.6k) › § Save and close"]
         A1["Compose the answer of its contract"]
         A1 --> A2["Write &lt;dir&gt;/&lt;name&gt;.draft with the native file tool"]
         A2 --> A3>"subagent-reports.js put --exclusive --command &lt;cmd&gt;<br/>validates, then writes the named file"]
@@ -161,7 +161,7 @@ with `ended: closed` once `dispose.js` renames the directory (section 5).
 
 ## 4. Continuations
 
-**Prompts:** Always loaded: 26.8k; with every on-demand file: 26.8k.
+**Prompts:** Always loaded: 27.0k; with every on-demand file: 27.0k.
 
 ```mermaid
 flowchart TD
@@ -173,13 +173,18 @@ flowchart TD
         ST -->|"second time"| OB(["Obstacle of the step"])
         H -->|match| SEND["Send the next message:<br/>--report-dir · --report-file &lt;role&gt;-&lt;n+1&gt;.json · pointer or answer<br/>+ new watch"]
     end
-    subgraph CW["cache-warming.md (18.3k) › § The switch"]
+    subgraph CW["cache-warming.md (18.6k) › § The switch"]
         SW["Warming switch at the end of every task message<br/>(none to a cross-routed agent)"]
     end
     SEND --> SW
+    SW -.->|"worker wake"| STOP{"Disposed, gone or malformed?"}
+    STOP -->|yes| HALT["Stop literal · no re-arm"]
+    STOP -->|no| PENDING{"Re-arm only on continue.<br/>Required put unsent and wait not known closed?"}
+    PENDING -->|yes| RESUME["Resume this turn · keep any explorer wait<br/>then Save and close"]
+    PENDING -->|no| ACK["Wake literal only"]
     WK["subagent-coordinator.md (8.5k) › § Receive<br/>wake or stop literal, or the legacy ok: never a result"]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
-    class ST,SEND,PING subagent
+    class ST,SEND,PING,STOP,HALT,PENDING,RESUME,ACK subagent
 ```
 
 The coordinator ends every task message with the **warming switch** when it
