@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 8.9k; with every on-demand file: 8.9k. |
+| Size | Always loaded: 10.0k; with every on-demand file: 36.2k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Plan brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
@@ -18,62 +18,81 @@ reviewer's view of the plan.
 
 ## Flow
 
-**Prompts:** Always loaded: 6.4k; with every on-demand file: 6.4k.
+**Prompts:** Always loaded: 20.4k; with every on-demand file: 20.4k.
 
 ```mermaid
 flowchart TD
-    T["Creation message: one brief for every tasks.md step that lists **Scenarios**"]
+    T["Creation message: one brief for the whole change, with the verified Test Command"]
     T --> AF
-    subgraph RW["design/red-worker.md (4.1k)"]
-        AF["§ Allowed files<br/>the one source of the test bound and the stub rule"]
-        AF --> W["Write one test per scenario<br/>(name per red-step.md (2.4k) § Plan brief)"]
+    subgraph RW["design/red-worker.md (5.2k)"]
+        AF["§ Allowed files<br/>the one source of the test bound and the stub rule<br/>§ Decisions: owns design.md"]
+        AF --> W["Decide interfaces, write stubs and one test per scenario<br/>(name per red-step.md (2.5k) § Plan brief)"]
         W --> RUN["§ Report<br/>run each step's test command"]
         RUN --> COV>"scenario-coverage.js change"]
         COV --> D{"§ Done<br/>fails by assertion, coverage clean or n/a?"}
-        D -->|"message supplies check IDs"| PROOF>"plan-proof.js run → verification_receipts"]
-        D -->|"yes / regression guard"| REP["plan_tests + modified_tests"]
+        TK -->|"message supplies check IDs"| PROOF>"plan-proof.js run → verification_receipts"]
+        AF -->|"no tests apply"| TK
+        D -->|"yes / regression guard"| TK["§ Order<br/>write tasks.md (steps/tasks.md (12.7k))"]
+        TK --> REP["plan_tests + modified_tests"]
         PROOF --> REP
         D -->|"cannot be a meaningful assertion"| NI["§ Needs input"]
     end
     REP --> ACC["Coordinator: ¶ Acceptance (E3), ¶ Modified tests (E5),<br/>¶ Scenario coverage (E6)"]
-    NI --> UNW["Coordinator: ¶ Unwritable tests (E13)"]
+    NI --> UNW["Coordinator: ¶ Unwritable tests (E5)"]
     ACC -->|"plan-tests fix attempt"| RW
     UNW -->|"answer"| RW
 ```
 
 > **Links:** [design segment](../coordinators/plan-design-segment.md) ·
-> [sai-2-design-worker](sai-2-design-worker.md) (Target State source)
+> [sai-2-design-worker](sai-2-design-worker.md) (source of the Decisions)
 
 ## Report
 
 Shape: `worker-report-validator.js validate --help --command implement`. `test_command` repeats the command of the
-first `plan_tests` entry.
+first `plan_tests` entry, or the approved manifest verification for closure-only plans.
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 8.9k; with every on-demand file: 8.9k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 10.0k; with every on-demand file: 36.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 3 nodes, 0 conditional, 1 skills, 0 unresolved, 8.9k chars
-sai/commands/design/red-worker.md  (4.1k)
+graph: 1 entries, 7 nodes, 4 conditional, 1 skills, 0 unresolved, 36.2k chars
+sai/commands/design/red-worker.md  (5.2k)
   sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
+  ? sai/commands/design/steps/tasks.md  (12.7k)
+    ? sai/policies/tool-resolution.md  (7.8k)
+      ? sai/policies/tool-call-notes.md  (2.7k)
+    ? sai/policies/tool-results.md  (3.0k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/design/red-worker.md (4.1k)"]
+    N0["commands/design/red-worker.md (5.2k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
     end
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N4["commands/design/steps/tasks.md (12.7k)"]
+        N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N7["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+    end
     N0 --> N1
     N1 --> N2
     N1 --> N3
+    N0 -.->|"on demand"| N4
+    N4 --> N5
+    N5 --> N6
+    N4 -.->|"before reading a tool result"| N7
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N4,N5,N6,N7 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)

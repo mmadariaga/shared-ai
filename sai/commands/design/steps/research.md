@@ -1,13 +1,13 @@
 # Design Step — Research
 
-Active step: research. Gather source evidence for design and identify any unresolved facts; report the `research` step. The `design.md` Open Questions gate runs in the tasks step after design is written.
+Active step: research. Gather source evidence for design and identify any unresolved facts; report the `research` step. The Open Questions gate runs in the design step after `design.md` is written.
 
 ## Inputs
 
 Read the following known files in the main agent (paths are fixed by convention):
 - `openspec/changes/{resolved_change_name}/proposal.md` — motivation, what changes, capabilities in scope
 - All files matching `openspec/changes/{resolved_change_name}/specs/**/*.md` — capability delta specs; a change whose `.openspec.yaml` sets `skip_specs: true` has none, and its proposal is the sole statement of what changes
-- The project-root `SAI_LEARNINGS.md`, only when it exists: Fetch? `@sai/policies/sai-learnings-consumption.md` and apply its entries to the decisions of `design.md` and the steps of `tasks.md` without copying them into either. When it does not exist, skip this silently: no warning, no prompt. Only the implement segment coordinator's learnings promotion at run close writes the file, and this step never edits it.
+- The project-root `SAI_LEARNINGS.md`, only when it exists: Fetch? `@sai/policies/sai-learnings-consumption.md` and apply its entries to the decisions of `design.md` without copying them into it. When it does not exist, skip this silently: no warning, no prompt. Only the implement segment coordinator's learnings promotion at run close writes the file, and this step never edits it.
 
 ## Inherited research
 
@@ -27,7 +27,7 @@ Launch `budget-explorer` with this goal and output contract:
 
 Every explorer task opens with `--report-dir <dir>`, a helper directory you open with `open --parent <your report directory>`, and a `--report-file` of your choice; you read that file once the explorer hands back. Before dispatching an explorer, Fetch? `@sai/policies/subagent-coordinator.md` and read only § Budget helpers.
 
-Use the report to make design decisions. If directly affected callers, tests, or claims remain unverified, continue with a targeted `budget-explorer` request before closing this step. Research is done when every file the design changes, its callers, and its tests are verified, inherited research counting as verified. Carry unresolved design decisions into `design.md` for the tasks-step gate.
+Use the report to make design decisions. If directly affected callers, tests, or claims remain unverified, continue with a targeted `budget-explorer` request before closing this step. Research is done when every file the design changes, its callers, and its tests are verified, inherited research counting as verified. Carry unresolved design decisions into the design step's Open Questions gate.
 
 ## Evidence boundary
 

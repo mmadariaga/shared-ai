@@ -224,21 +224,36 @@ test('sai-tools projection installs the tool for both harnesses without a new en
   assert.ok(fs.existsSync(TOOL));
 });
 
-test('shared design instructions and spec/design templates require bullet file and source listings', () => {
+test('shared plan RED instructions and spec/design templates require bullet file and source listings', () => {
   const read = file => fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
   const tasks = read('sai/commands/design/steps/tasks.md');
   assert.ok(tasks.includes('`- <token> <path>`'));
-  const design = read('sai/commands/design/steps/design.md');
-  assert.ok(design.includes('Each non-empty manifest entry is a Markdown bullet prefixed with `- `'));
-  assert.ok(design.includes('Verification accepts legacy unbulleted entries without rewriting existing artifacts'));
+  assert.ok(tasks.includes('Each non-empty manifest entry is a Markdown bullet prefixed with `- `'));
+  assert.ok(tasks.includes('Verification accepts legacy unbulleted entries without rewriting existing artifacts'));
   const tasksTemplate = read('openspec/schemas/sai-workflow/templates/tasks.md');
-  for (const entry of ['- <A|M|D|R> <path>', '- <spec scenario title>', '- <test path> :: <test name>']) {
+  for (const entry of ['- <A|M|D|R> <path>', '- <test path> :: <test name>', 'Markdown bullets (- <token> <path> (Step N))']) {
     assert.ok(tasksTemplate.includes(entry), entry);
   }
-  assert.ok(read('openspec/schemas/sai-workflow/templates/design.md').includes('Markdown bullets (- <token> <path> (Step N))'));
+  assert.doesNotMatch(tasksTemplate, /\*\*Scenarios\*\*/);
+  assert.doesNotMatch(read('openspec/schemas/sai-workflow/templates/design.md'), /Target State|File Manifest/);
   const proposal = read('openspec/schemas/sai-workflow/templates/proposal.md');
   assert.match(proposal, /\*\*Local files\*\*:\n<!--[^\n]*Markdown bullets \(- <path>\)[^\n]*one entry per line/);
   assert.match(proposal, /\*\*External URLs\*\*:\n<!--[^\n]*Markdown bullets \(- <URL>\)[^\n]*one entry per line/);
+});
+
+test('a plan without Target State keeps its File Manifest in tasks.md before Implementation Context', () => {
+  const tasks = TASKS + '\n## Implementation Context\n\n**Test Command**: `x`\n';
+  const { root, design } = project(tasks, '## Decisions\n\n### D1: d\n');
+  try {
+    const tasksFile = path.join(root, 'openspec', 'changes', 'c', 'tasks.md');
+    assert.equal(run('verify', root).payload.status, 'missing');
+    assert.equal(run('fold', root).payload.status, 'written');
+    const text = fs.readFileSync(tasksFile, 'utf8');
+    assert.match(text, /\n## File Manifest\n\n- A x\/a\.md \(Step 1, Step 2\)\n- M x\/b\.md \(Step 1\)\n\n## Implementation Context/);
+    assert.equal(fs.readFileSync(design, 'utf8'), '## Decisions\n\n### D1: d\n');
+    assert.equal(run('fold', root).payload.status, 'unchanged');
+    assert.equal(run('verify', root).status, 0);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
 test('generated families retain counts in fold/verify and share the backtick interpretation', () => {
@@ -484,5 +499,26 @@ test('only writeback takes the report and guard options', () => {
     }
     const noReport = spawnSync(process.execPath, [TOOL, 'writeback', 'c', '--cwd', root], { encoding: 'utf8' });
     assert.equal(noReport.status, 2);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('writeback fills the empty Tests field of a step without Scenarios and keeps closure-only steps untouched', () => {
+  const tasks = '## Step 1: a\n\n- [ ] Step 1: a\n\n**Tests**:\n\n## Step 2: b\n\n- [ ] Step 2: b\n\n**Files Affected**:\n- M d.md\n\n**What Changes**: w\n\n**Closure criterion**: c\n\n## Implementation Context\n\n**Test Command**: `x`\n';
+  const { root } = project(tasks, '## Decisions\n');
+  try {
+    const report = writeReport(root, [
+      'status: completed', 'summary: done', 'changed_files:', '  - test/a.test.js', 'test_command: node --test test/a.test.js', 'notes: ""',
+      'plan_tests:', '  - step: 1', '    test_command: node --test test/a.test.js', '    tests:',
+      '      - path: test/a.test.js', '        name: Alpha works',
+      'modified_tests: []', '',
+    ].join('\n'));
+    const tasksFile = path.join(root, 'openspec', 'changes', 'c', 'tasks.md');
+    assert.equal(writeback(root, report).payload.status, 'written');
+    const text = fs.readFileSync(tasksFile, 'utf8');
+    assert.match(text, /- \[ \] Step 1: a\n\n\*\*Tests\*\*:\n- test\/a\.test\.js :: Alpha works/);
+    assert.match(text, /\*\*Test Command\*\*: node --test test\/a\.test\.js\n\n## Step 2/);
+    const again = writeback(root, report);
+    assert.equal(again.payload.status, 'unchanged');
+    assert.equal(run('format', root).payload.status, 'current');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

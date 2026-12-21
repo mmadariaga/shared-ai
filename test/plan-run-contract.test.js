@@ -27,15 +27,24 @@ test('Plan gates same-session segments, final proof, then the local commit and C
   ordered(plan, '## Segments', '@sai/commands/spec/coordinator.md', 'after its Start step 4',
     '@sai/commands/design/coordinator.md', 'After both segments complete', '## Close');
   ordered(spec, 'Validate the document before any dispatch', 'Record the dirty baseline', 'bindings/spec-worker.md');
-  ordered(design, 'Run this phase when at least one step', 'bindings/design-red-worker.md',
+  ordered(design, 'Dispatch plan RED always', 'bindings/design-red-worker.md',
     '**Write-back.**', '**Integrated validation.**', '## Close');
-  assert.match(design, /continuing the same worker/);
+  assert.match(design, /continuing plan RED/);
   ordered(stage, '**Checkpoint.**', '**Expert agent of the whole plan.**', '**Contrast and verify.**',
     '**Reconcile the verified set.**', '**Final commit.**');
   assert.match(stage, /Only objections get one expert response/);
   assert.match(stage, /up to three expert continuations/);
   assert.match(stage, /On revert.*verify again without reintroducing rejected changes/);
   assert.doesNotMatch(stage, /\bT2\b/);
+});
+
+test('closure-only RED proves the manifest without test write-back; spec defects require a separate decision', () => {
+  const red = read('design/red-worker.md');
+  const coordinator = read('design/coordinator.md');
+  assert.match(red, /`plan_tests: \[\]`.*`file-manifest\.js verify`.*`test_command`/);
+  assert.match(coordinator, /removal of the last test.*Skip test acceptance, scenario coverage and write-back/);
+  assert.match(red, /`needs_input`.*`in-place` and `route`/);
+  assert.match(coordinator, /`openspec-validate` successfully before resuming RED/);
 });
 
 for (const harness of ['claude', 'opencode']) {

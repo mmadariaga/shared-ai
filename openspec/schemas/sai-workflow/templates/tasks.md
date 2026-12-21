@@ -2,8 +2,8 @@
 
 - [ ] Step 1: <!-- Title -->
 
-**Scenarios**:
-<!-- Step with tests. Markdown bullets: - <spec scenario title>, one entry per line, plus one short title per edge behavior the step must prove. After the plan RED, a deterministic write-back adds **Tests** (- <test path> :: <test name>, with " [regression guard]" for a test that passes before and after) and **Test Command** right below; never write them by hand. -->
+**Tests**:
+<!-- Step with tests: leave this field empty. The plan RED assigns the tests of the step in its report, and a deterministic write-back fills it with Markdown bullets (- <test path> :: <test name>, with " [regression guard]" for a test that passes before and after) and adds **Test Command** right below; never write them by hand. -->
 
 ## Step 2: <!-- Title -->
 
@@ -15,6 +15,10 @@
 **What Changes**: <!-- what changes in each file -->
 
 **Closure criterion**: <!-- one checkable sentence that states when the step is done -->
+
+## File Manifest
+
+<!-- Written by file-manifest.js fold: the net fold of the Files Affected of the steps without tests as Markdown bullets (- <token> <path> (Step N)), one entry per line, or exactly: None — no files affected, or None — every file passes through the plan RED -->
 
 ## Implementation Context
 

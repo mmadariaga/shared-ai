@@ -42,20 +42,6 @@ The plan RED SHALL run the commands its proof rests on and SHALL deliver their e
 - **WHEN** a plan RED report claims a failing test without evidence bound to the current test inputs
 - **THEN** Design runs that check before accepting the report
 
-### Requirement: The plan RED writes only tests, fixtures, and stubs
-
-The plan RED SHALL write only new test files for the plan and the fixtures and helpers they need, the interface stubs that the tests import, only at the paths of the `path :: signature` entries of `design.md` `## Target State` (in their production files, with the declared signature, returning a null, empty, or wrong value with no logic that could satisfy an assertion), and existing tests inside this bound: an existing test MAY be modified only when it uses a symbol whose signature `design.md` changes or removes, or when it asserts a scenario that the change's specs MODIFY or REMOVE. It SHALL report each modified existing test in `modified_tests` with its path and a reason that names the signature or the scenario. An existing test outside the bound SHALL stay untouched, and a test that breaks for another reason SHALL be named in `notes`, never edited. The plan RED SHALL NOT write production logic, `design.md`, `tasks.md`, `proposal.md`, or `specs/`, and SHALL NOT skip, disable, or mark a test expected-to-fail. It SHALL write the tests from the specs and `design.md` `## Target State`, never from what it expects the code to do.
-
-#### Scenario: A test needs production logic to compile
-
-- **WHEN** a plan test imports a symbol that does not exist yet
-- **THEN** the plan RED writes a stub of that symbol at the path of its `path :: signature` entry, with that signature and no logic that satisfies the assertion
-
-#### Scenario: An existing test breaks outside the bound
-
-- **WHEN** an existing test fails because of a behavior that no changed signature and no modified or removed scenario names
-- **THEN** the plan RED leaves the test untouched and names it in `notes`
-
 ### Requirement: The plan RED reports an unwritable test as a question
 
 When a test for a scenario that `tasks.md` lists cannot be written as a meaningful assertion, the plan RED SHALL write every other test of its brief and SHALL report `needs_input` naming the step, the scenario, and the reason, with the options `closure` (the step becomes a step without tests, closed by a criterion) and `rewrite` (the plan names another scenario).
@@ -87,3 +73,24 @@ For every step of `tasks.md` that lists `**Scenarios**`, the plan RED SHALL writ
 
 - **WHEN** a scenario of a step describes behavior the current code already satisfies
 - **THEN** the plan RED writes a passing test for it and flags it `regression_guard: true` in `plan_tests`
+
+### Requirement: The plan RED decides the public interfaces from the spec scenarios
+The plan RED SHALL decide the public interfaces of the change while it writes the stubs and the failing tests from the scenarios of the change's spec files, or from `proposal.md` under `skip_specs: true`.
+
+#### Scenario: Interfaces decided in code
+- **WHEN** the plan RED writes the stubs and tests of a change
+- **THEN** it records the public interfaces through the stubs and tests, and no Target State section is read or written
+
+### Requirement: The plan RED owns the design Decisions once it starts
+The plan RED SHALL correct a Decision of `design.md` that does not work in the real code, record the reason in `design.md`, and declare the correction in its report. When the correction would change the specs or the scope of `proposal.md`, it SHALL return `needs_input` instead.
+
+#### Scenario: Decision corrected in place
+- **WHEN** a Decision of `design.md` does not work in the real code
+- **THEN** the plan RED corrects it in `design.md` with the reason and declares the correction in its report
+
+### Requirement: The plan RED writes tasks.md after its tests fail
+The plan RED SHALL write `tasks.md` after its failing tests are confirmed. Each Step SHALL be sized as one logical commit, cite the existing tests it turns green, and carry the verified Test Command or sentinel in `## Implementation Context`.
+
+#### Scenario: tasks.md written from the failing tests
+- **WHEN** the plan RED has confirmed the expected failures of its tests
+- **THEN** it writes `tasks.md` with one checkbox per Step, a `**Tests**` citation for each tested Step, and the verified Test Command in `## Implementation Context`

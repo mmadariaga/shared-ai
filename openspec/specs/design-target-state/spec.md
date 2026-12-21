@@ -6,67 +6,6 @@ Define the target-state design artifact and its derived Architecture Snapshot an
 
 ## Requirements
 
-### Requirement: design.md opens with a Target State section
-
-Design SHALL begin with `## Target State`, authored and persisted as the authoritative finished-shape record before other design sections. Its File Manifest SHALL be folded deterministically from the `**Files Affected**` entries of the steps without tests in Tasks. Interfaces SHALL begin with its first numbered Step and SHALL NOT contain Target State, Architecture Snapshot, or File Manifest sections.
-
-Target State SHALL present one concrete finished artifact rather than a Step walkthrough or motivation restatement, and SHALL hold only what the code of the plan RED does not express: no function body, no test prose, and no instruction for how to build. For code changes it SHALL carry one Markdown bullet per new or changed public symbol in the pinned form `- <repository-relative path> :: <signature>`, where the path is the production file that holds the symbol and the signature is the exact declaration a caller sees, with no body. These entries SHALL be the only declaration of the signatures: the plan RED writes its stubs from them, and `/sai-3-implement` derives the production paths GREEN may write from them. A symbol that already exists with the same signature SHALL NOT be listed; a payload, schema, or configuration shape SHALL be listed the same way, with the shape as the signature. For prose changes Target State SHALL carry the resulting document section and field structure. A reader SHALL be able to determine the finished shape without reading Steps. If no expressible finished shape exists, Target State SHALL carry explicit None and a one-line reason rather than be silently omitted.
-
-After that artifact, Target State SHALL contain exactly one subsection, `### File Manifest`. The design step SHALL NOT emit an `### Architecture Snapshot` subsection, and the `design.md` template SHALL NOT scaffold one. When the File Manifest is absent, `sai/tools/file-manifest.js fold` SHALL create it at the end of `## Target State`; in a `design.md` written earlier that still carries `### Architecture Snapshot`, it SHALL place the manifest after that subsection.
-
-#### Scenario: Target State is the first section of design.md
-- **WHEN** the design phase completes
-- **THEN** design starts with Target State, other design sections follow, and Interfaces contains no Target State section
-
-#### Scenario: Target State is one concrete artifact, not a step walkthrough
-- **WHEN** a change modifies a public signature and serialized schema
-- **THEN** Target State lists their final shapes as `- <path> :: <signature>` bullets with no function body and no intermediate Step shapes
-
-#### Scenario: prose change states its finished document structure
-- **WHEN** a change modifies instructions or documentation
-- **THEN** Target State states the finished section and field structures and is not omitted merely because no code payload or signature is involved
-
-#### Scenario: no expressible finished shape
-- **WHEN** a change has no expressible finished shape
-- **THEN** design emits explicit None and a one-line reason in Target State instead of omitting the section
-
-#### Scenario: Target State is readable without the step sections
-- **WHEN** a reader reads Target State alone
-- **THEN** the finished shape is determined without requiring a Step section
-
-#### Scenario: nested snapshot structure does not add a Target State sibling
-- **WHEN** the design phase writes `## Target State` for a new change
-- **THEN** its only subsection is `### File Manifest`, with no `### Architecture Snapshot` subsection
-
-#### Scenario: target-state-folds-task-entries
-- **WHEN** the design worker generates Target State from task entries
-- **THEN** it contains the `path :: signature` entries and the deterministically derived manifest of the steps without tests at the end of the section
-
-#### Scenario: an existing symbol with an unchanged signature is not listed
-- **WHEN** a change calls an existing public function without changing its signature
-- **THEN** Target State carries no `path :: signature` entry for that function
-
-### Requirement: Target State does not replace or duplicate per-step interfaces
-
-`## Target State` SHALL NOT remove the obligation to emit per-step `## Interfaces` and `## Test assertions` content for each step that introduces an interface surface. The per-step sections remain the authoritative record of *which step* introduces *which* signature; `## Target State` is the destination view.
-
-Where a signature appears in both `## Target State` and a `## Step N` section, the `## Step N` section SHALL remain the authority on step attribution.
-
-#### Scenario: per-step sections still emitted alongside Target State
-
-- **WHEN** `design.md` contains a `## Target State` section
-- **THEN** each step that introduces a new or modified public interface still has its own `## Step N` section in `interfaces.md` with Interfaces and Test assertions parts
-
-#### Scenario: steps with no interface surface remain omitted
-
-- **WHEN** a step introduces neither a new/modified public interface nor a testable assertion
-- **THEN** that step is still omitted from `interfaces.md` entirely, and the presence of `## Target State` in `design.md` does not cause an empty `## Step N` section to be emitted for it
-
-#### Scenario: snapshot grouping does not replace step authority
-
-- **WHEN** a public method appears in `## Target State` and is introduced by a particular step
-- **THEN** the matching `interfaces.md` step remains authoritative for that method's signature, attribution, and test assertions, and Target State creates no second per-step contract
-
 ### Requirement: File Manifest is a deterministic net fold over Files Affected
 
 The `### File Manifest` subsection SHALL be a flat, git-status-style list produced by a deterministic net fold over the `**Files Affected**` entries of the steps without tests of the same change's Tasks. A step with tests carries no `**Files Affected**`, so the manifest lists the documentation, prompts, configuration, and glue code that never pass through the plan RED; the tests and stubs of the steps with tests are shown by the plan's pull request and by the `path :: signature` entries. Each non-empty generated manifest entry SHALL be a Markdown bullet prefixed with `- `. Ordinary exact-file entries SHALL yield exactly one line per file those steps create, modify, delete, or rename, using the A/M/D/R tokens and R source-to-destination form defined by tasks-scaffold-format. One exact path SHALL have one net line rather than concatenated per-Step entries.
@@ -215,10 +154,9 @@ The entry SHALL retain its Avoid aliases for file list, file inventory, and chan
 - **WHEN** the glossary distinction is read
 - **THEN** Files Affected denotes the per-Step Tasks field of a step without tests and File Manifest denotes the aggregated design subsection, not an overview file list
 
-### Requirement: Snapshot boundary changes are prospective and preserve existing artifacts
+### Requirement: No artifact carries a Target State section
+No artifact of a change SHALL carry a `## Target State` section. The stubs and tests of the change are the only source of truth for its interfaces.
 
-The retirement of the Architecture Snapshot SHALL apply to future design authoring. It SHALL NOT rewrite existing `openspec/changes/{name}/design.md` documents to remove a snapshot they already carry. A change in progress whose `design.md` still carries `### Architecture Snapshot` SHALL be implemented and reviewed without failure: the subsection is ignored, the manifest fold keeps it in place, and no lint check rejects it.
-
-#### Scenario: existing design documents are not rewritten
-- **WHEN** the updated design contract is installed while an existing change already has a `design.md` with an Architecture Snapshot
-- **THEN** that `design.md` is not rewritten, and the change is still implemented and reviewed without failure
+#### Scenario: Plan produces no Target State
+- **WHEN** a change is planned with `/sai-plan`
+- **THEN** neither `design.md` nor `tasks.md` contains a `## Target State` section
