@@ -7,7 +7,7 @@ Fetch `@sai/policies/chat-language.md` and apply it before the first explanatory
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-Take one crystallized change document (pasted, stored, or imported from an issue) and run the Direct Build card on it, with the start-up and publication answers of `/sai-plan`. Done when § Close prints `Direct build done.` or the run ends with its stop report.
+Take one crystallized change document (pasted, stored, or imported from an issue) and run the Direct Build card on it, with the start-up and publication answers of `/sai-plan`. Done when § Close prints its last line, `Direct build ok: …` or `Direct build ok with warnings: …`, or the run ends with its stopped report.
 
 ## Start
 
@@ -35,8 +35,8 @@ The run closes as the run card's § Close says. Before its terminal report:
 1. **Publication.** After the final commit and its closing footer are confirmed, a held `yes` with a non-null `authorized_target` reaches publication: Fetch? `@sai/commands/build/publication.md` and follow it with the change name, the plan's `closing_line`, the held `authorized_target`, and `publish_pr_as_draft: false`; the recorded answer is its held confirmation, so nothing is asked. Only `yes` authorizes the non-force push and the creation or update of the request, at the approved destination and after the final commit; a stopped or failed run, an escalation left unanswered, and a `no` answer publish nothing. The final local commit is made whatever the answer. A failed or skipped publication is reported and never turns a completed run into a stop.
 2. **Release.** After the last consumer of the document, release what this command opened: for `form: url`, `issue-import.js release` per its `--help` with the owned `dir`, `--harness`, and the original URL; for `form: pasted`, close the document directory with `subagent-reports.js close --dir <dir>`. Leave the file of the `reference` form in place: its caller owns it. Report residue or a closing error in one line.
 
-The report states that no change telemetry was recorded, and in **What you need to know** the publication outcome: the request URL and its state, the reason when a `yes` publication was skipped or incomplete with any confirmed push, and `Nothing was pushed.` otherwise.
+For every terminal stop, even before loading the run card, Fetch? `@sai/policies/implementation-closing-report.md` and use the refusal or interruption as the cause. On completion supply the publication result to the run card: request URL and state, any confirmed push and the reason for an incomplete or skipped `yes` publication.
 
-Only when the archive worker returned a clean `completed` result, the archive commit is confirmed, and the closing-footer check reported `present` or a successful amendment (or the plan has no `closing_line`), print this as the last line of the output, alone on its line and with nothing after it: `Direct build done.` The missing line is the signal a caller reads to tell an escalated run from a completed one.
+Only when the archive worker returned a clean `completed` result, the archive commit is confirmed, and the closing-footer check reported `present` or a successful amendment (or the plan has no `closing_line`), end the output with the closing line of `implementation-closing-report.md` § Shape, alone on its line and with nothing after it: `Direct build ok: <action>.`, or `Direct build ok with warnings: <action>.` when a warning is known. A caller reads a line that starts with `Direct build ok` as a completed run.
 
-Print no closing line after a stop, a cancellation, or an escalation that is dismissed or cannot be delivered. The report names what completed and what remains, and a stopped run keeps its retry guidance in the `Next step` section.
+After a stop, a cancellation, or an escalation that is dismissed or cannot be delivered, end with `Direct build stopped: <recovery action>.` instead. The report names what completed and what remains, and a stopped run keeps its retry guidance in the `Next step` section.

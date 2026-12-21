@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.4k; with every on-demand file: 151.6k. |
+| Size | Always loaded: 41.5k; with every on-demand file: 155.2k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -22,11 +22,11 @@ in `ask` mode.
 
 ## 1. Entry
 
-**Prompts:** Always loaded: 6.8k; with every on-demand file: 6.8k.
+**Prompts:** Always loaded: 6.9k; with every on-demand file: 6.9k.
 
 ```mermaid
 flowchart TD
-    subgraph SM["coordinator.md (6.8k)"]
+    subgraph SM["coordinator.md (6.9k)"]
         IN["Invocation: arguments_value"] --> STD["🔗 /sai-plan<br/>(main session, may ask the user)"]
         STD --> START[["🔗 § Start (section 2)"]]
     end
@@ -38,11 +38,11 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.0k; with every on-demand file: 38.6k.
+**Prompts:** Always loaded: 17.1k; with every on-demand file: 38.6k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (6.8k) › § Start"]
+    subgraph ST["coordinator.md (6.9k) › § Start"]
         CL0["¶ Chat language"]
         CL0 --> S1["1. Separate the input<br/>document · primary input · options · feedback"]
         S1 --> S2>"2. Classify it<br/>invocation.js plan"]
@@ -61,7 +61,7 @@ flowchart TD
     VALID[["🔗 spec/coordinator.md (5.2k) Start<br/>document validation before dispatch"]]
     VALID -->|"accepted / no document"| ER
     VALID -->|refused| VSTOP["Stop before questions about publication"]
-    subgraph ANS["coordinator.md (6.8k)"]
+    subgraph ANS["coordinator.md (6.9k)"]
         ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (9.7k) § The answer"]
         ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed"]]
         PA --> REC[("Record a resolved answer in plan-run@1")]
@@ -80,11 +80,11 @@ flowchart TD
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 6.8k; with every on-demand file: 30.9k.
+**Prompts:** Always loaded: 6.9k; with every on-demand file: 30.9k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (6.8k) › § Segments"]
+    subgraph SEGS["coordinator.md (6.9k) › § Segments"]
         G1["1. Spec segment<br/>(every invocation; feedback.md to the worker)"]
         G1 -.-> SPEC[["🔗 spec/coordinator.md (5.2k)"]]
         SPEC -->|completed| G2["2. Design segment<br/>(the same feedback.md)"]
@@ -115,12 +115,12 @@ flowchart TD
     end
     FC --> CL
     SEND --> CL
-    subgraph CLOSE["coordinator.md (6.8k) › § Close"]
+    subgraph CLOSE["coordinator.md (6.9k) › § Close"]
         CL["Telemetry with the run's outcome"] --> PUB{"¶ Publication<br/>Completed with held exact-target authorization?"}
         PUB -.->|authorized| PP[["🔗 plan/publication.md (3.0k) → to-pr unattended.md (1.3k) (draft)"]]
         PUB -->|no| RC>"¶ Closing the run: plan-close"]
         PP --> RC
-        RC --> LINE["🔗 One report; bare /sai-build hint only on success"]
+        RC --> LINE["🔗 status then Next step; /sai-build hint only on completion; end on state and action"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class SPEC,DES,CL,PP lazy
@@ -147,7 +147,7 @@ delivery. Expert contrast uses a fresh design worker.
 
 ```mermaid
 sequenceDiagram
-    participant P as sai-plan (main session)<br/>plan/coordinator.md (6.8k)
+    participant P as sai-plan (main session)<br/>plan/coordinator.md (6.9k)
     participant R as Run opening<br/>plan/cycle.md (10.2k)
     participant S as spec segment<br/>spec/coordinator.md (5.2k)
     participant D as design segment<br/>design/coordinator.md (10.4k)
@@ -166,13 +166,13 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.4k; with every on-demand file: 151.6k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.5k; with every on-demand file: 155.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 151.7k chars
-sai/commands/plan/coordinator.md  (6.8k)
+graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 155.2k chars
+sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -205,11 +205,12 @@ sai/commands/plan/coordinator.md  (6.8k)
   ? sai/commands/plan/stage.md  (4.3k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/plan/publication.md  (3.0k)
+  ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/coordinator.md (6.8k)<br/>plan card"]
+    N0["commands/plan/coordinator.md (6.9k)<br/>plan card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
@@ -245,6 +246,7 @@ flowchart LR
         N30["commands/plan/stage.md (4.3k)<br/>expert and final Plan commit"]
         N31["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N32["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
+        N33["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -278,8 +280,9 @@ flowchart LR
     N0 -.->|"both segments completed"| N30
     N0 -.->|"close"| N31
     N0 -.->|"answer yes, both segments done"| N32
+    N0 -.->|"on demand"| N33
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32 lazy
+    class N6,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

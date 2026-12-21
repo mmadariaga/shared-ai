@@ -48,7 +48,7 @@ After both segments complete, Fetch? `@sai/commands/plan/stage.md` and follow it
 
 ## Close
 
-Consume the segment reports, final proof, and expert findings before cleanup.
+Every terminal exit uses the closing report below. On a pre-open refusal use its message as the cause, release any owned import and skip run-only operations. Consume available segment reports, final proof, and expert findings before cleanup.
 
 **Telemetry.** Fetch? `@sai/policies/change-telemetry.md` for close telemetry with `--command sai-plan` and the run directory, using the actual outcome.
 
@@ -56,4 +56,4 @@ Consume the segment reports, final proof, and expert findings before cleanup.
 
 **Closing the run.** Call `sai-state plan-close` per its `--help` with the opening's run identity and outcome. Reconcile any accepted fallback events from `run-state.md` before completed close without replaying work. Use `document-rejected` only for a fresh Spec rejection before dispatch, `escalated` for a pending escalation, and `stopped` for other unsuccessful exits. After the last document consumer, including on pre-open exits, call `issue-import.js release` per its `--help` only for a composed result with `owned: true`, using its `dir` and the original URL. Report residue or closure errors.
 
-Print one concise report: changed or unchanged artifacts, verification and expected RED, material assumptions, warnings, skips, scope observations, research notices, expert outcome and unresolved findings, local commits or retained recovery work, and publication as applicable. A stopped, failed or unanswered run has no Build hint. On success end with: ``Plan done in openspec/changes/{name}/. Review it and run `/sai-build {name}` in a new chat when ready.``
+Fetch? `@sai/policies/implementation-closing-report.md` and print its closing report (§ Shape). On success include this hint before the final action: review `openspec/changes/{name}/` and run `/sai-build {name}` in a new chat when ready. A stopped, failed or unanswered run gives the recovery command and no Build hint.
