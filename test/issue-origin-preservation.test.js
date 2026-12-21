@@ -20,12 +20,12 @@ test('backfill and both Direct Build validators allow origin independently of in
   assert.match(instruction, /Fetch\? `@sai\/policies\/issue-origin-preservation\.md` when the received document or/);
   assert.match(instruction, /report the warning in your\n`summary`/);
   assert.doesNotMatch(read('sai/commands/backfill/coordinator.md'), /issue-origin-preservation\.md/);
-  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/direct-build/run.md']) {
     // The `.openspec.yaml` canonical form (backlog_origin with or without prior_intent) is checked by
     // `validate-backfill-drafts.js validate`, which test/validate-backfill-drafts.test.js covers.
     assert.match(read(file), /backfill-draft-validation\.md/);
   }
-  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /issue-origin-preservation\.md/);
+  assert.match(read('sai/commands/direct-build/run.md'), /issue-origin-preservation\.md/);
 });
 
 test('known loss warns, no issue stays silent, and all handoff owners apply the policy', () => {

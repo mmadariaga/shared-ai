@@ -81,8 +81,6 @@ flowchart TD
 | User | `/to-backlog`, or a request in their own words | standalone, § 1–4 |
 | [`/sai-explore`](../commands/sai-explore.md) | Shared batch backlog question → **Prepare for a caller**; publication approval → **Act on a supplied answer** (`caller.md`) | `steps/route-selector.md` § Publication approval |
 | [`/sai-explore`](../commands/sai-explore.md) | After publication, the issue URLs return into the stored documents | `sai/policies/backlog-origin-transport.md` |
-| [`/sai-explore`](../commands/sai-explore.md) | Before the shared batch, one read-only `inspect-assignment-set` over every linked issue (tool only) | `steps/route-selector.md` § Shared batch › ¶ Assignment inspection |
-| [Direct Build coordinator](../coordinators/explore-direct-build.md) | Assignment at slice start: `inspect-assignment-set`, `apply-assignment` (tool only) | `steps/backlog-assignment.md` |
 | [`/sai-plan`](../commands/sai-plan.md) | Assignment of an imported issue: `inspect-assignment`, `apply-assignment` (tool only) | `plan/issue-import.md` ¶ Assignment |
 
 ## Load tree

@@ -117,5 +117,5 @@ only when the evidence shows continuing is unsafe, and ends there: the worker
 leaves the state as it is for the coordinator to verify. A new execute order is
 accepted only after an order that failed before its first mutation; the
 coordinator issues one under the **Execute orders** rule of
-`sai/commands/explore/direct-build-coordinator.md`, and it is validated like the
+`sai/commands/direct-build/run.md`, and it is validated like the
 first.

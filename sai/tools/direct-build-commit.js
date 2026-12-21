@@ -2,7 +2,7 @@
 
 'use strict';
 
-// direct-build-commit — the git commits of one Direct Build run (sai/commands/explore/direct-build-coordinator.md).
+// direct-build-commit — the git commits of one Direct Build run (sai/commands/direct-build/run.md).
 //
 //   stage-commit   one stage's temporary commit: stages exactly the owned paths it is given, pathspec-scoped and
 //                  deletion-aware, refuses a path of the run's dirty baseline, and commits only those paths.

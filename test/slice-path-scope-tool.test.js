@@ -439,7 +439,7 @@ test('the policy is the single source of the invocation and the coverage rule', 
   // The archive card carries no Direct Build route: the Direct Build coordinator alone runs the coverage check.
   assert.ok(!fs.readFileSync(path.join(REPO_ROOT, 'sai/commands/archive/coordinator.md'), 'utf8').includes('slice-path-scope'));
   for (const card of [
-    'sai/commands/explore/direct-build-coordinator.md',
+    'sai/commands/direct-build/run.md',
   ]) {
     const body = fs.readFileSync(path.join(REPO_ROOT, card), 'utf8');
     assert.match(body, /slice-path-scope\.md` § Commit coverage/, `${card} must reference the coverage rule`);
@@ -449,7 +449,7 @@ test('the policy is the single source of the invocation and the coverage rule', 
 
 test('Direct Build takes the initial snapshot before the implementer dispatch and holds it as run state', () => {
   const pipeline = fs.readFileSync(
-    path.join(REPO_ROOT, 'sai', 'commands', 'explore', 'direct-build-coordinator.md'),
+    path.join(REPO_ROOT, 'sai', 'commands', 'direct-build', 'run.md'),
     'utf8',
   );
   const step1 = pipeline.split('\n').find((line) => line.includes('1. **Implement**'));

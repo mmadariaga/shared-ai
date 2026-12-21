@@ -8,11 +8,11 @@ Offer the crystallization-close route choice â€” Direct build, Plan, or Parar â€
 
 ### Requirement: The crystallization close offers exactly three routes
 
-After the shared crystallization close records the complete inventory and displays every change document, `/sai-explore` SHALL offer exactly three routes in one native single-select picker, with the fixed labels `Direct build`, `Plan`, and `Parar` in that order and the stable identities `direct-build`, `plan`, and `stop`. The labels and identities SHALL stay identical on Claude Code and opencode, and `Parar` SHALL start no route.
+After inventory recording, document display and the expert checkpoint, `/sai-explore` SHALL offer the route picker only if the backlog disposition permits continuation. The native single-select picker SHALL offer exactly three options with the fixed labels `Direct build`, `Plan`, and `Parar` in that order and the stable identities `direct-build`, `plan`, and `stop`. Exactly one of the first two labels SHALL carry the suffix ` (Recommended)`, and `Parar` SHALL never carry it. The labels and identities SHALL stay identical on Claude Code and opencode, and `Parar` SHALL start no route.
 
 #### Scenario: The picker presents the three routes
 
-- **WHEN** the crystallization close completes and no slice is active
+- **WHEN** the backlog disposition allows the route question after crystallization
 - **THEN** the picker presents `Direct build`, `Plan`, and `Parar` in that order, and no route starts before a later valid answer
 
 #### Scenario: A typed route name selects nothing
@@ -22,7 +22,7 @@ After the shared crystallization close records the complete inventory and displa
 
 ### Requirement: Only an exact picker answer selects a route
 
-Only the exact fixed label returned by the native picker SHALL select a route, and its stable identity SHALL be the recorded route answer. A cancelled, absent, free-text, `Other`, or ambiguous answer SHALL select no route and SHALL preserve the pending choice; a later reply SHALL require a fresh picker answer.
+Only the exact fixed label returned by the native picker, with or without the ` (Recommended)` suffix, SHALL select a route, and its stable identity SHALL be the recorded route answer. A cancelled, absent, free-text, `Other`, or ambiguous answer SHALL select no route and SHALL preserve the pending choice; a later reply SHALL require a fresh picker answer.
 
 #### Scenario: A cancelled picker keeps the route pending
 
@@ -36,7 +36,7 @@ Only the exact fixed label returned by the native picker SHALL select a route, a
 
 ### Requirement: Route selection is the delegated-work gate
 
-Presenting the picker SHALL authorize no work. A selected `Direct build` SHALL be the sole authorization for the Direct Build delegated-write flow; a selected `Plan` SHALL only print the hand-off and authorize no dispatch; `Parar` SHALL open the leave selector and start no route. Fast-track SHALL not select, skip, or auto-answer the picker.
+Presenting the picker SHALL authorize no work. A selected `Direct build` SHALL print the `/sai-direct-build` hand-off and start no worker, branch, or publication action in Explore. A selected `Plan` SHALL only print the hand-off and authorize no dispatch. `Parar` SHALL open the leave selector and start no route. Fast-track SHALL not select, skip, or auto-answer the picker.
 
 #### Scenario: No route starts from presentation
 

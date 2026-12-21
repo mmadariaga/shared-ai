@@ -8,12 +8,12 @@ Define the crystallized handoff format and closing behavior for `sai-explore`.
 
 ### Requirement: Close crystallization with the three named routes
 
-The shared crystallization close SHALL emit every change document and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector and no slice is active, the selector SHALL start the shared batch after displaying every document, carrying the backlog question, the conditional assignment question, and the route question. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
+The shared crystallization close SHALL emit every change document and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector, the selector SHALL complete the expert checkpoint and resolve the backlog answer before any route question, omitting it on `publish-stop`. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
 
 #### Scenario: shared close remains final
 
 - **WHEN** a crystallization document or slice set is emitted in the same turn and ordered inventory recording succeeds
-- **THEN** the selector starts the shared batch after displaying the complete document set, and route processing and dispatch remain locked until a later explicit picker answer arrives
+- **THEN** the selector runs the expert checkpoint after document display and no route starts in Explore
 
 ### Requirement: Three mandatory decision-facet sections in the single-change Ready to Propose block
 
@@ -72,7 +72,7 @@ The companion `explore-handoff-edge-cases` capability governs the same `**Edge C
 
 ### Requirement: Close crystallization with selector
 
-`sai-explore` SHALL define one authoritative crystallization-turn close in `sai/commands/explore/steps/crystallization-protocol.md`. The single-change and sliced-feature items SHALL compose their blocks and reference that definition rather than restating its emission sequence. No inline proposal refusal path exists outside the shared close. The shared close SHALL run, in order: the `change-document.js check-set` check of the composed block or blocks; the block emit that validates them and records the ordered inventory; printing the blocks exactly as sent; and following the actual `next.follow` the successful emit returned. When no slice is active, that pointer SHALL load `route-selector.md`, whose optional actions SHALL start after the printed blocks and whose native picker SHALL wait until both actions finish or are explicitly skipped. When a slice remains active, its returned pointer SHALL remain authoritative and new optional questions SHALL wait until it closes. A later valid picker answer SHALL control whether Manual emits its handoff and recommendation; Plan and Direct Build SHALL not emit that handoff.
+`sai-explore` SHALL define one authoritative crystallization-turn close in `sai/commands/explore/steps/crystallization-protocol.md`. The single-change and sliced-feature items SHALL compose their blocks and reference that definition rather than restating its emission sequence. No inline proposal refusal path exists outside the shared close. The shared close SHALL run, in order: the `change-document.js check-set` check of the composed block or blocks; the block emit that validates them and records the ordered inventory; printing the blocks exactly as sent; and following the actual `next.follow` the successful emit returned. When no slice is active, that pointer SHALL load `route-selector.md`, whose optional actions SHALL start after the printed blocks and whose native picker SHALL wait until both actions finish or are explicitly skipped. When a slice remains active, its returned pointer SHALL remain authoritative and new optional questions SHALL wait until it closes. A later valid picker answer SHALL control the hand-off: `Direct build` and `Plan` SHALL print their `plan-handoff` block once, and `Parar` SHALL open the leave selector.
 
 #### Scenario: single-change handoff uses the shared close
 
@@ -91,8 +91,8 @@ The companion `explore-handoff-edge-cases` capability governs the same `**Edge C
 
 #### Scenario: Manual refers to the existing recommendation once and moves the handoff after the selector
 
-- **WHEN** the user explicitly selects `Manual` in the native picker
-- **THEN** no worker is dispatched and the closing-path handoff plus recommendation emits once with no second route choice
+- **WHEN** the user selects `Direct build` or `Plan` in the native picker
+- **THEN** no worker is dispatched and the matching `plan-handoff` block prints once after the picker, with no second route choice
 
 #### Scenario: the close does not alter the handoff payload
 
@@ -101,12 +101,12 @@ The companion `explore-handoff-edge-cases` capability governs the same `**Edge C
 
 #### Scenario: recommendation language and review separation remain unchanged
 
-- **WHEN** a native picker answer resolves to Manual in a non-English conversation
-- **THEN** the post-Manual recommendation remains plain conversational text in the user language with `/sai-1-spec`, `/sai-2-design`, and `review-loop` verbatim in English
+- **WHEN** a native picker answer prints a hand-off in a non-English conversation
+- **THEN** the sentence after the block remains plain conversational text in the user language, with `/sai-direct-build` and `/sai-plan` verbatim in English
 
 #### Scenario: recommendation does not alter the block or the crystallization language gate
 
-- **WHEN** the post-Manual closing recommendation is emitted
+- **WHEN** the hand-off sentence is emitted after a `plan-handoff` block
 - **THEN** the `Ready to Propose` block scaffolding and crystallization language-gate invariants stay unchanged with both literal tokens verbatim
 
 ### Requirement: Sole edit target is sai/commands/explore/instructions.md

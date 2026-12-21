@@ -168,7 +168,7 @@ test('both receivers escalate a missing CLI as force majeure and remove validati
   assert.match(policy, /openspec-cli-unavailable/);
   assert.match(policy, /force majeure/);
   assert.match(policy, /temp-root.js remove/);
-  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/direct-build/run.md']) {
     const text = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
     // The force-majeure classification and the project removal are the policy's; both receivers load it.
     assert.match(text, /Fetch\?? `@sai\/policies\/backfill-draft-validation.md`/, file);
@@ -178,7 +178,7 @@ test('both receivers escalate a missing CLI as force majeure and remove validati
   assert.match(card, /remove the validation projects as `backfill-draft-validation\.md` says/);
 });
 test('both receivers require CLI validation and accepted-input freshness', () => {
-  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/direct-build/run.md']) {
     const text = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
     assert.match(text, /Fetch\?? `@sai\/policies\/backfill-draft-validation.md`/);
     assert.match(text, /run its `write` with the accepted fingerprint|fingerprint `check` of `backfill-draft-validation\.md`/);

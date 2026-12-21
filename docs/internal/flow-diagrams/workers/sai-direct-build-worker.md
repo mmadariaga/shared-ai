@@ -4,10 +4,10 @@
 |---|---|
 | Kind | Routed worker (subagent) |
 | Size | Always loaded: 19.3k; with every on-demand file: 21.1k. |
-| Card | `sai/commands/explore/direct-build-worker.md` → `sai/commands/implement/worker-common.md` |
+| Card | `sai/commands/direct-build/worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
-| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md); POC lane of [`/sai-explore`](../commands/sai-explore.md) (`--no-specs`) |
+| Dispatched by | [Direct Build coordinator](../coordinators/direct-build-run.md); POC lane of [`/sai-explore`](../commands/sai-explore.md) (`--no-specs`) |
 
 ## Role
 
@@ -22,7 +22,7 @@ never reviews its own work, never talks to the user.
 
 ```mermaid
 flowchart TD
-    T["Creation message: --report-dir + task envelope<br/>explore/direct-build-worker.md (8.6k)"]
+    T["Creation message: --report-dir + task envelope<br/>direct-build/worker.md (8.6k)"]
     T --> CL["Strip the chat-language lines;<br/>summary and question in that language"]
     CL --> M{"First line"}
     M -->|"--direct-build"| VER>"change-document.js verify-file<br/>--document-file + --document-hash"]
@@ -48,7 +48,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DOC["Change document<br/>read as explore/direct-build-worker.md (8.6k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
+    DOC["Change document<br/>read as direct-build/worker.md (8.6k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
     DOC --> CTX["Context only:<br/>Out-of-scope implementation notes,<br/>Research leads, Additional notes,<br/>SAI_LEARNINGS.md"]
     DOC --> NO["Never:<br/>design.md / tasks.md,<br/>anticipatory code for later slices"]
 ```
@@ -66,13 +66,13 @@ On the full route the report is saved into the file the coordinator names under 
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-worker.md`, installed as `sai/commands/explore/direct-build-worker.md`. Always loaded: 19.3k; with every on-demand file: 21.1k.
+Root: `sai/commands/direct-build/worker.md`, installed as `sai/commands/direct-build/worker.md`. Always loaded: 19.3k; with every on-demand file: 21.1k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 6 nodes, 1 conditional, 1 skills, 0 unresolved, 21.2k chars
-sai/commands/explore/direct-build-worker.md  (8.6k)
+sai/commands/direct-build/worker.md  (8.6k)
   sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
@@ -83,7 +83,7 @@ sai/commands/explore/direct-build-worker.md  (8.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-worker.md (8.6k)"]
+    N0["commands/direct-build/worker.md (8.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
@@ -111,5 +111,5 @@ flowchart LR
 
 | Node | Page |
 |---|---|
-| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | `/sai-explore` POC lane | [commands/sai-explore.md](../commands/sai-explore.md) section 3 |

@@ -42,7 +42,7 @@
  *   node sai/tools/change-document.js verify-file --document-file <path> --document-hash <sha256>
  *   node sai/tools/change-document.js compare --stored-file <path> --document-file <path>
  *   node sai/tools/change-document.js sections [--origin <issue-url>] [--input-file <path>]  (issue description on stdin without a file)
- *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, ...]" ...] [--specs <value>] [--declared-clean]
+ *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, ...]" ...] [--specs <value>]
  *   node sai/tools/change-document.js split --document-file <path> [--document-hash <sha256>]
  *   node sai/tools/change-document.js set-origin --document-file <path> --origin <issue-url> [--replace-origin] [--harness <claude|opencode>]
  *   node sai/tools/change-document.js attach-origin [--harness <claude|opencode>] --input-file <path>
@@ -1203,27 +1203,31 @@ function recognizedIssueUrl(value) {
   }
 }
 
+/** The commands a hand-off can name: the two routes that take a crystallized change document. */
+const HANDOFF_TARGETS = ['sai-plan', 'sai-direct-build'];
+
 /**
- * The /sai-plan hand-off of an exported document: form `url`, the block `/sai-plan <url>`, when its `Backlog origin:` is
- * one recognized issue URL that is this change's own issue (with `slice`, the correspondence must
- * list this change with exactly that issue; without it, the correspondence, when given, must not
- * name another issue for this change); otherwise form `placeholder`, `/sai-plan` and the first three non-blank lines
+ * The hand-off of an exported document to `target` (`sai-plan` by default, or `sai-direct-build`): form `url`, the block
+ * `/<target> <url>`, when its `Backlog origin:` is one recognized issue URL that is this change's own issue (with `slice`,
+ * the correspondence must list this change with exactly that issue; without it, the correspondence, when given, must not
+ * name another issue for this change); otherwise form `placeholder`, `/<target>` and the first three non-blank lines
  * of the document, then `...`, for the user to replace with the whole document.
  */
-function planHandoff(text, { correspondence = null, slice = false } = {}) {
+function planHandoff(text, { correspondence = null, slice = false, target = 'sai-plan', placeholder = false } = {}) {
+  if (!HANDOFF_TARGETS.includes(target)) throw Object.assign(new Error(`--target must be ${HANDOFF_TARGETS.join(' or ')}`), { usage: true });
   const fields = documentFields(text);
   const origin = fields.get('Change: Backlog origin') || null;
   const name = fields.get('Change: Change name') || null;
   let slices = null;
   if (correspondence !== null) slices = require('./backlog-slice-identity').checkIdentity(correspondence).slices;
   const own = slices && name ? slices.find((entry) => entry.change_name === name) : null;
-  let url = origin !== null && recognizedIssueUrl(origin);
+  let url = !placeholder && origin !== null && recognizedIssueUrl(origin);
   if (url && slice) url = Boolean(own) && own.issue === origin;
   else if (url && own) url = own.issue === origin;
   const { fenced } = require('./backlog-slice-identity');
   const block = url
-    ? fenced(`/sai-plan ${origin}`)
-    : fenced(['/sai-plan', ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
+    ? fenced(`/${target} ${origin}`)
+    : fenced([`/${target}`, ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
   return { form: url ? 'url' : 'placeholder', origin, block };
 }
 
@@ -1512,9 +1516,6 @@ function analyzeIssueSections(sections) {
   return { sections: reading, open_questions: openQuestions, seed: { sections: seedSections } };
 }
 
-/** The note a `declared-clean` drift outcome adds to the document's `Additional notes`. */
-const DECLARED_CLEAN_NOTE = 'The user declared that the issue has no drift from the current code without validating it.';
-
 const NAME_STOP_WORDS = new Set(['a', 'an', 'the', 'to', 'of', 'for', 'in', 'on', 'and', 'or', 'every', 'that', 'is', 'are',
   'with', 'it', 'its', 'this', 'from', 'by', 'be', 'as', 'at', 'so', 'one', 'when', 'then', 'into', 'than', 'whether']);
 
@@ -1564,7 +1565,6 @@ function readIssue(text, { origin = null } = {}) {
     ready_to_propose_form: maturity !== null && maturity.toLowerCase() === READY_MATURITY.toLowerCase(),
     maturity,
     proposed_change_name: change.name || (isEmptySource(goalText) ? null : proposeChangeName(goalText)),
-    declared_clean_note: DECLARED_CLEAN_NOTE,
     change,
     backlog_origin: reportedImportedOrigin(change.backlog_origin, origin),
   }, analyzeIssueSections(map));
@@ -1580,31 +1580,6 @@ function withoutChangeSection(text) {
   const end = section.bodyStart - 1 + section.body.length;
   lines.splice(start, end - start);
   return lines.join('\n').replace(/\s+$/, '');
-}
-
-/**
- * The text with `note` as one paragraph at the end of `## Additional notes`:
- * appended to the existing section, or written with a new section before the
- * next agreed section (in the section order of the issue format).
- */
-function withAdditionalNote(text, note) {
-  const doc = parseIssueSections(text, { lenient: true });
-  const lines = doc.lines.slice();
-  const section = doc.first('additional notes');
-  if (section) {
-    if (section.body.some((line) => line.trim() === note)) return lines.join('\n');
-    let end = section.bodyStart - 1 + section.body.length;
-    while (end > section.bodyStart - 1 && lines[end - 1].trim() === '') end -= 1;
-    lines.splice(end, 0, '', note);
-    return lines.join('\n');
-  }
-  const rank = new Map(SECTIONS.map((entry, index) => [entry.name.toLowerCase(), index]));
-  const own = rank.get('additional notes');
-  const anchor = doc.sections.find((entry) => rank.has(entry.key) && rank.get(entry.key) > own);
-  const insertAt = anchor ? anchor.line - 1 : lines.length;
-  const separator = insertAt > 0 && lines[insertAt - 1].trim() !== '' ? [''] : [];
-  lines.splice(insertAt, 0, ...separator, '## Additional notes', '', note, '');
-  return lines.join('\n');
 }
 
 /** The production request parse and payload check of attach-origin, shared by the CLI and the help-example test. */
@@ -1670,10 +1645,9 @@ function mergeExploreOrigin(inherited, additions) {
  * `--change-name`, `--backlog-origin`, and `--specs` replace the inherited
  * line; each `--explore-origin` value (one entry or a full list) is merged into
  * the inherited `Explore origin:` list, an id already listed being skipped.
- * `--declared-clean` adds the intake's declared-clean note to
- * `## Additional notes`. compose runs no check.
+ * compose runs no check.
  */
-function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = [], specs = null, changeName = null, declaredClean = false } = {}) {
+function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = [], specs = null, changeName = null } = {}) {
   const usage = (message) => Object.assign(new Error(message), { usage: true });
   if (backlogOrigin !== null && backlogOrigin !== undefined && (typeof backlogOrigin !== 'string' || !canonicalBacklogOrigin(backlogOrigin))) {
     throw usage('--backlog-origin must be a canonical GitHub, GitLab or Azure DevOps issue URL');
@@ -1697,7 +1671,6 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   if (specsValue) changeLines.push(`- Specs: ${specsValue}`);
   if (inherited.Creates) changeLines.push(`- Creates: ${inherited.Creates}`);
   let output = withoutChangeSection(source);
-  if (declaredClean) output = withAdditionalNote(output, DECLARED_CLEAN_NOTE);
   return `${output.replace(/\s+$/, '')}\n\n${changeLines.join('\n')}\n`;
 }
 
@@ -2115,11 +2088,12 @@ const COMPARE_SET_NOTES = [
 ];
 
 const PLAN_HANDOFF_NOTES = [
-  'Prints the /sai-plan hand-off of an exported document: {ok: true, form, origin, block}. origin: the document\'s Backlog origin, or null.',
-  'form: url when the Backlog origin is one https issue URL of a registered provider (the recognition of the /sai-plan issue import),',
+  'Pass --placeholder when the issue is stale or its contents are uncertain. This overrides URL recognition without changing the document.',
+  'Prints the hand-off of an exported document to /sai-plan (default) or to /sai-direct-build (--target sai-direct-build): {ok: true, form, origin, block}. origin: the document\'s Backlog origin, or null.',
+  'form: url when the Backlog origin is one https issue URL of a registered provider (the recognition of the issue import of both commands),',
   '  and without --slice the correspondence, when given, names no other issue for this change; with --slice the correspondence lists',
   '  this change name with exactly that issue (no correspondence: placeholder). Otherwise placeholder.',
-  'block, a fenced code block to print as is: form url reads /sai-plan <url> inside the fence; form placeholder reads /sai-plan, the',
+  'block, a fenced code block to print as is: form url reads /<target> <url> inside the fence; form placeholder reads /<target>, the',
   '  first 3 non-blank lines of the document, and a "..." line, which stand for the whole document. The fence is longer than any',
   '  backtick run inside.',
   'Correspondence file: the correspondence object to-backlog returns ({version, platform, role, parent, slices: [{change_name, issue,',
@@ -2215,10 +2189,10 @@ const USAGE = {
       required: ['--published-file', '--document-file'],
     },
     'plan-handoff': {
-      usage: [`${CD} plan-handoff --document-file <path> [--correspondence-file <path>] [--slice]`],
+      usage: [`${CD} plan-handoff --document-file <path> [--target <sai-plan|sai-direct-build>] [--correspondence-file <path>] [--slice] [--placeholder]`],
       notes: PLAN_HANDOFF_NOTES,
-      examples: [`${CD} plan-handoff --document-file document.md`, `${CD} plan-handoff --document-file document.md --correspondence-file correspondence.json --slice`],
-      flags: { '--document-file': { once: true }, '--correspondence-file': { once: true }, '--slice': false, '--json': false },
+      examples: [`${CD} plan-handoff --document-file document.md`, `${CD} plan-handoff --document-file document.md --target sai-direct-build`, `${CD} plan-handoff --document-file document.md --correspondence-file correspondence.json --slice`],
+      flags: { '--document-file': { once: true }, '--target': { once: true }, '--correspondence-file': { once: true }, '--slice': false, '--placeholder': false, '--json': false },
       required: ['--document-file'],
     },
     sections: {
@@ -2229,24 +2203,24 @@ const USAGE = {
       flags: { '--origin': true, '--input-file': true, '--json': false },
     },
     compose: {
-      usage: [`${CD} compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, <harness> <session>...]" ...] [--specs <value>] [--declared-clean]`],
+      usage: [`${CD} compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, <harness> <session>...]" ...] [--specs <value>]`],
       notes: [
         'Writes the literal issue text with its "## Change" section rebuilt as one change document, and prints {document_file, hash}. It reads no repository and runs no check.',
         'Every "## Change" line the issue carries is kept as written (Change name, Depends on, Backlog origin, Explore origin, Specs, Creates); the flags add or override:',
         '  --change-name, --backlog-origin, and --specs ("none — <reason>") replace the inherited line;',
         '  --explore-origin is repeatable and takes one entry or a full list (the value change-telemetry.js explore-origin returns); its entries are appended',
         '  to the inherited Explore origin list in order, each with its harness prefix, skipping a session id the list already holds; the inherited list stays as written.',
-        '--declared-clean adds the declared-clean note to "## Additional notes". Without --backlog-origin and without an inherited line there is no Backlog origin line.',
+        'Without --backlog-origin and without an inherited line there is no Backlog origin line.',
       ],
       examples: [
         `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`,
-        `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_0123456789abcdef" --specs "none — documentation only" --declared-clean --output-file document.md`,
+        `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_0123456789abcdef" --specs "none — documentation only" --output-file document.md`,
       ],
       content: [
         { invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --output-file document.md`, text: ISSUE_EXAMPLE },
-        { invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_0123456789abcdef" --specs "none — documentation only" --declared-clean --output-file document.md`, text: `${ISSUE_EXAMPLE}\n## Change\n\n- Change name: greeting-banner\n- Explore origin: opencode ses_0123456789abcdef\n` },
+        { invocation: `${CD} compose --input-file issue.md --backlog-origin https://github.com/owner/repo/issues/12 --change-name greeting-banner --explore-origin "claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_0123456789abcdef" --specs "none — documentation only" --output-file document.md`, text: `${ISSUE_EXAMPLE}\n## Change\n\n- Change name: greeting-banner\n- Explore origin: opencode ses_0123456789abcdef\n` },
       ],
-      flags: { '--input-file': true, '--backlog-origin': true, '--output-file': true, '--change-name': true, '--explore-origin': true, '--specs': true, '--declared-clean': false, '--json': false },
+      flags: { '--input-file': true, '--backlog-origin': true, '--output-file': true, '--change-name': true, '--explore-origin': true, '--specs': true, '--json': false },
       required: ['--input-file', '--output-file'],
     },
     split: {
@@ -2296,11 +2270,11 @@ function usage() {
 
 const VALUE_FLAGS = ['--document-file', '--document-hash', '--verdicts-file', '--stored-file', '--input-file', '--origin', '--harness', '--dependency-states-file',
   '--backlog-origin', '--explore-origin', '--specs', '--change-name', '--output-file', '--cwd', '--change-verdicts-file', '--published-file', '--correspondence-file',
-  '--change', '--proposal'];
+  '--change', '--proposal', '--target'];
 
 function parseArgs(argv) {
   // `pairedVerdicts[i]` is the verdicts file that follows the i-th --document-file (check-set); `orphanVerdicts` marks one with no document before it.
-  const opts = { command: null, help: false, slice: false, declaredClean: false, exploreOrigins: [], documents: [], pairedVerdicts: [], orphanVerdicts: false };
+  const opts = { command: null, help: false, slice: false, exploreOrigins: [], documents: [], pairedVerdicts: [], orphanVerdicts: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
@@ -2309,8 +2283,8 @@ function parseArgs(argv) {
       // Always JSON.
     } else if (arg === '--slice') {
       opts.slice = true;
-    } else if (arg === '--declared-clean') {
-      opts.declaredClean = true;
+    } else if (arg === '--placeholder') {
+      opts.placeholder = true;
     } else if (arg === '--replace-origin') {
       opts.replaceOrigin = true;
     } else if (VALUE_FLAGS.includes(arg)) {
@@ -2447,7 +2421,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
           throw new Error(`the correspondence file is not JSON: ${error.message}`);
         }
       }
-      emit(Object.assign({ ok: true }, planHandoff(text, { correspondence, slice: opts.slice })));
+      emit(Object.assign({ ok: true }, planHandoff(text, { correspondence, slice: opts.slice, target: opts.target, placeholder: opts.placeholder })));
       return 0;
     }
     if (opts.command === 'sections') {
@@ -2462,7 +2436,6 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
         exploreOrigins: opts.exploreOrigins,
         specs: opts.specs === undefined ? null : opts.specs,
         changeName: opts['change-name'] || null,
-        declaredClean: opts.declaredClean,
       });
       fs.writeFileSync(opts['output-file'], output, 'utf8');
       emit({ document_file: opts['output-file'], hash: hashDocument(output) });

@@ -49,7 +49,7 @@ const CLI_CODE = /\b(?:rejected|reason|error): '([A-Z][A-Z0-9_]{3,})'/g;
 
 test('every registered machine exports a help descriptor that the CLI renders', () => {
   const machines = registry.machines();
-  assert.ok(machines.length >= 14, `expected the registered machines, found ${machines.length}`);
+  assert.ok(machines.length >= 13, `expected the registered machines, found ${machines.length}`);
   for (const id of machines) {
     const help = registry.get(id).HELP;
     assert.ok(help && typeof help.summary === 'string' && help.summary.length > 0, `${id} exports no HELP summary`);
@@ -90,7 +90,6 @@ test('every intent or event kind a machine accepts is in its help', () => {
     }
     // Intents the explore machines accept through a lookup table rather than a comparison.
     if (id === 'explore-idea@1') ['poc-lane', 'poc-lane-late', 'next-step'].forEach((intent) => accepted.add(intent));
-    if (id === 'explore-slice@1') accepted.add('direct-build');
     for (const name of accepted) {
       if (!new RegExp(`(^|[\\s|])${name.replace(/[-]/g, '\\-')}([\\s{]|$)`, 'm').test(text)) failures.push(`${id}: ${name} is not in its help`);
     }

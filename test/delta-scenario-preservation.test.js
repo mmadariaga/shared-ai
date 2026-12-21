@@ -189,7 +189,7 @@ test('shared contracts enforce separate author, receiver, and archive checks on 
   assert.match(policy, /\*\*Author boundary:\*\*[^]*validate-backfill-drafts\.js validate/);
   assert.match(policy, /\*\*Receiver boundary:\*\*[^]*backfill-draft-validation\.md/);
   assert.match(read('sai/commands/backfill/worker.md'), /validate --harness <claude\|opencode> --cwd <project-root>/);
-  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/explore/direct-build-coordinator.md']) {
+  for (const file of ['sai/commands/backfill/coordinator.md', 'sai/commands/direct-build/run.md']) {
     assert.match(read(file), /Fetch\?? `@sai\/policies\/backfill-draft-validation\.md` and run its `validate`/, file);
   }
   assert.match(read('sai/policies/backfill-draft-validation.md'), /receiver boundary of\n`scenario-preservation\.md`/);

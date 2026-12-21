@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 79.6k; with every on-demand file: 246.7k. |
+| Size | Always loaded: 79.6k; with every on-demand file: 245.0k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -88,7 +88,7 @@ flowchart TD
 
 ## 3. Assessment pass
 
-**Prompts:** Always loaded: 35.7k; with every on-demand file: 35.7k.
+**Prompts:** Always loaded: 34.9k; with every on-demand file: 34.9k.
 
 The reports of the run are `review.md` plus each audit that completed (or whose
 report a rerun reused). `finding-marks.js` reads their finding states and checks
@@ -106,7 +106,7 @@ flowchart TD
         ANS{"Applied expert answer"}
         ANS -->|no| SELF["¶ Under no<br/>coordinator judges each unmarked fixable finding"]
         ANS -->|"auto / ask"| E1>"1. plan-git.js snapshot --preserve-file assessment-reports.txt"]
-        E1 --> E2["🔗 2. create sai-expert-worker (expert.md (10.4k) § Worker pass)<br/>Mode: assessment, Product = Allowed write paths = the reports"]
+        E1 --> E2["🔗 2. create sai-expert-worker (expert.md (9.7k) § Worker pass)<br/>Mode: assessment, Product = Allowed write paths = the reports"]
         E2 --> E3>"3. finding-marks.js verify --repair<br/>only the marks the expert's findings name"]
         E3 --> E4(["4. Under ask: keep / lift all / name identifiers"])
         E4 --> E5>"5. plan-git.js scope · undo unknown paths"]
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 79.6k; with every on-demand file: 246.7k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 79.6k; with every on-demand file: 245.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 25 conditional, 4 skills, 0 unresolved, 246.8k chars
+graph: 1 entries, 36 nodes, 25 conditional, 4 skills, 0 unresolved, 245.1k chars
 sai/commands/deep-review/coordinator.md  (25.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -221,7 +221,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/orchestration/workers/bindings/review-worker.md  (1.7k)
   ? sai/policies/implement-ownership.md  (1.1k)
-  ? sai/policies/expert.md  (10.4k)
+  ? sai/policies/expert.md  (9.7k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/commands/audit/coordinator.md  (4.6k)
@@ -243,7 +243,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/policies/question-rounds.md  (2.2k)
     ? sai/policies/question-context.md  (2.0k)
-    ? sai/policies/change-telemetry.md  (4.8k)
+    ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/build/publication.md  (5.3k)
 ```
 
@@ -268,7 +268,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N15["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
-        N16["policies/expert.md (10.4k)<br/>expert checkpoint"]
+        N16["policies/expert.md (9.7k)<br/>expert checkpoint"]
         N17["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N19["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
@@ -290,7 +290,7 @@ flowchart LR
         N35["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N36["policies/question-rounds.md (2.2k)"]
         N37["policies/question-context.md (2.0k)<br/>question shape"]
-        N38["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
+        N38["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
     end
     N0 --> N1

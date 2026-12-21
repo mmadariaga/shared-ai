@@ -175,14 +175,14 @@ pairing** apply to every worker stretch: the coordinator's own CLI archive,
 staging, and commit run between guard windows, never inside one. The creation
 message carries no `fast_track_active`: it stays coordinator state. Neither
 worker returns `needs_input` on this route. The archive card carries no Direct
-Build route: the [Direct Build coordinator](../coordinators/explore-direct-build.md)
+Build route: the [Direct Build coordinator](../coordinators/direct-build-run.md)
 drives the archive worker from its own Steps 7–8 (plan, coverage, a closed
 `--direct-build-execute` order) and never loads this card; that route gets
 neither the push question nor `--push`.
 
 > **Links:** [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-backfill-worker](../workers/sai-backfill-worker.md) ·
-> [Direct Build coordinator](../coordinators/explore-direct-build.md)
+> [Direct Build coordinator](../coordinators/direct-build-run.md)
 
 ## 5. Obstacles and close
 
@@ -303,7 +303,7 @@ flowchart LR
 |---|---|
 | `sai-archive-worker` | [workers/sai-archive-worker.md](../workers/sai-archive-worker.md) |
 | `sai-backfill-worker` (delta header fix) | [workers/sai-backfill-worker.md](../workers/sai-backfill-worker.md) |
-| Direct Build coordinator (drives the archive worker itself) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator (drives the archive worker itself) | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |
 | `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
 | `/sai-backfill` (hands off to this command) | [commands/sai-backfill.md](sai-backfill.md) |

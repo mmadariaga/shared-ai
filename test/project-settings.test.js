@@ -453,7 +453,7 @@ test('I1: the catalogue labels the screen keys, carries no unread section metada
 
 test('I7: the explore load reads the chat language after the spawn that carries its resets, through the shared chat-language rule', () => {
   const body = fs.readFileSync(path.join(root, 'sai/commands/explore/body.md'), 'utf8');
-  const spawn = body.indexOf('--reset explore-idea@1 --reset explore-slice@1 --reset direct-build-run@1');
+  const spawn = body.indexOf('--reset explore-idea@1 --reset explore-slice@1');
   const chat = body.indexOf('Chat language: after `spawn`');
   assert.ok(spawn > 0 && chat > spawn, 'the chat language read follows the spawn and its resets');
   assert.match(body, /Fetch `@sai\/policies\/chat-language\.md` and read and apply the chat language/);

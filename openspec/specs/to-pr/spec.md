@@ -832,7 +832,7 @@ The `to-pr` skill SHALL draft the PR/MR title subject and the SAI-drafted descri
 
 ### Requirement: Unattended publications use the language setting and report its warnings
 
-The unattended publications of `/sai-plan`, `/sai-build`, and the `/sai-explore` Plan and Direct Build routes SHALL draft in the language `collect` returns, which is `pr.language` when it is set and valid and English otherwise, and SHALL ask no language question. `sai/commands/plan/publication.md` and `sai/commands/build/publication.md` SHALL hold no language logic of their own and SHALL list the warnings of the `collect` results in their closing report beside the warnings of the `query`, `publish`, and `recover` results.
+The unattended publications of `/sai-plan`, `/sai-build`, and the `/sai-explore` Plan route SHALL draft in the language `collect` returns, which is `pr.language` when it is set and valid and English otherwise, and SHALL ask no language question. `sai/commands/plan/publication.md` and `sai/commands/build/publication.md` SHALL hold no language logic of their own and SHALL list the warnings of the `collect` results in their closing report beside the warnings of the `query`, `publish`, and `recover` results.
 
 #### Scenario: Unattended publication drafts in the setting
 - **WHEN** a `/sai-build` run with a `yes` publication answer publishes in a project whose `pr.language` is `Euskara`

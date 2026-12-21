@@ -48,7 +48,7 @@ flowchart TD
 |---|---|---|
 | [`/sai-explore`](../commands/sai-explore.md) § Expert checkpoint | document | the user or `auto` decides; amendments re-registered |
 | [`/sai-plan` coordinator](../coordinators/sai-plan.md) § Plan stage | mutations | [`sai-2-design-worker`](sai-2-design-worker.md) answers one contrast; expert produces final proof, including after fixes and reverts |
-| [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 6c | mutations | [`sai-direct-build-worker`](sai-direct-build-worker.md) answers accept / reject |
+| [Direct Build coordinator](../coordinators/direct-build-run.md) Step 6c | mutations | [`sai-direct-build-worker`](sai-direct-build-worker.md) answers accept / reject |
 | [`/sai-build` coordinator](../coordinators/sai-build.md) § Expert stage, § Review stage, final verification | mutations | [`sai-3-green-worker`](sai-3-green-worker.md) answers accept / reject; the expert answers [`sai-4-review-worker`](sai-4-review-worker.md) patches accept / retire |
 | [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) § Assessment pass, § Expert stage | assessment (EXCLUDED marks on report headings, report in the assessment shape of its § Findings), then mutations | `finding-marks.js verify` checks the marks; [`sai-3-green-worker`](sai-3-green-worker.md) answers the expert stage |
 
@@ -75,5 +75,5 @@ flowchart LR
 |---|---|
 | `/sai-explore` | [commands/sai-explore.md](../commands/sai-explore.md) |
 | `/sai-plan` coordinator | [coordinators/sai-plan.md](../coordinators/sai-plan.md) |
-| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | `sai-2-design-worker`, `sai-direct-build-worker` | [sai-2-design-worker](sai-2-design-worker.md) · [sai-direct-build-worker](sai-direct-build-worker.md) |

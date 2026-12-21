@@ -573,14 +573,7 @@ test('all providers: a definite rejection maps to rejected and an unmarked failu
     }
   }
 });
-test('the assignment step offers Skip identically for every provider and keeps the consent rule', () => {
-  const step = fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/backlog-assignment.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(step, /\*\*Keep\*\* \/ \*\*Replace with \{actor\}\*\* \/ \*\*Skip\*\* \/ \*\*Stop\*\*/);
-  assert.match(step, /\*\*Assign \{actor\}\*\* \/ \*\*Skip\*\* \/ \*\*Stop\*\*/);
-  assert.match(step, /\*\*Retry\*\* \/ \*\*Skip\*\* \/ \*\*Stop\*\*/);
-  assert.match(step, /Skip as the recommended option/);
-  assert.match(step, /never approve an assignment or choose Skip/);
-  assert.match(step, /stayed unassigned by user choice and the assignees last verified/);
+test('the provider adapter docs hold no assignment text and offer no Skip of their own', () => {
   for (const provider of ['github', 'gitlab', 'azuredevops']) {
     const doc = fs.readFileSync(path.join(__dirname, `../skills/universal/to-backlog/providers/${provider}.md`), 'utf8');
     // Assignment callers run the tool and never load a provider file, so the provider files hold no assignment text.

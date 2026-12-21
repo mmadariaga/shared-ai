@@ -7,7 +7,7 @@
 | Source | `sai/commands/build/publication.md` |
 | Runs | in the caller's session, unattended: it asks nothing and never stops the run |
 | Skill | [to-pr](../skills/to-pr.md) with its `unattended.md` overlay, through `sai/tools/to-pr.js` |
-| Callers | [`/sai-build` coordinator](../coordinators/sai-build.md) § Close › ¶ Publication; [Direct Build coordinator](../coordinators/explore-direct-build.md) § Close › ¶ Publication |
+| Callers | [`/sai-build` coordinator](../coordinators/sai-build.md) § Close › ¶ Publication; [Direct Build coordinator](../coordinators/direct-build-run.md) § Close › ¶ Publication |
 
 ## Role
 
@@ -50,7 +50,7 @@ flowchart TD
 
 > **Links:** [to-pr](../skills/to-pr.md) ·
 > [`/sai-build` coordinator](../coordinators/sai-build.md) ·
-> [Direct Build coordinator](../coordinators/explore-direct-build.md)
+> [Direct Build coordinator](../coordinators/direct-build-run.md)
 
 ## Load tree
 
@@ -74,4 +74,4 @@ flowchart LR
 | to-pr skill | [skills/to-pr.md](../skills/to-pr.md) |
 | `/sai-build` coordinator | [coordinators/sai-build.md](../coordinators/sai-build.md) |
 | Publication answer | [shared/publication-answer.md](publication-answer.md) |
-| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |

@@ -93,7 +93,7 @@ function directBuildEntry(workerName, overrides = {}) {
   const base = {
     phase,
     workerName,
-    workerContract: `sai/commands/explore/${phase}-worker.md`,
+    workerContract: "sai/commands/direct-build/worker.md",
     bindingStem: phase,
     claudeAgent: { name: workerName, model: 'claude-direct-build-model', keyword: `claude-${phase}` },
     opencodeAgent: { name: workerName, model: 'opencode-direct-build-model', keyword: `opencode-${phase}` },
@@ -506,7 +506,7 @@ test('materializeWorkerMatrix renders non-empty content carrying the canonical F
       assert.ok(item.text.includes(`Fetch \`@${contractFor(item.phase)}\` and follow it exactly.`),
         `${item.destinationName} should carry the canonical Fetch target for ${item.phase}`);
     } else if (item.phase === 'direct-build') {
-      assert.match(item.text, /Fetch `@sai\/commands\/explore\/direct-build-worker\.md` and follow it exactly\./,
+      assert.match(item.text, /Fetch `@sai\/commands\/direct-build\/worker\.md` and follow it exactly\./,
         `${item.destinationName} should carry its explore-owned direct-build Fetch target`);
     } else if (item.phase === 'expert') {
       assert.match(item.text, /Fetch `@sai\/commands\/expert\/worker\.md` and follow it exactly\./,

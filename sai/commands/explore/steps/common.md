@@ -1,6 +1,6 @@
 # Common explore rules
 
-**Read-only reminder.** Exploration is read-only: `sai-explore` creates, modifies, and deletes no repository files and implements no code, and repository writes happen only inside a route the user explicitly selects, under that route's contract (normative rule: `sai/commands/explore/instructions.md`, whose rule 1 names each scoped exception and the file that runs it).
+**Read-only reminder.** Exploration is read-only: `sai-explore` creates, modifies, and deletes no repository files and implements no code, and no route runs inside it: a route is a command the user starts in a new chat from a hand-off (normative rule: `sai/commands/explore/instructions.md`, whose rule 1 names each scoped exception and the file that runs it).
 
 **Closed-choice questions (every stage).** At every Explore stage, including a discovery question that offers options, a question whose answer is one of a finite set of options you list goes through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md`: `AskUserQuestion` on Claude Code, `question` on opencode, with free text still available. A set larger than the picker capacity falls back to plain text that keeps every option in order. An open question with no option set stays plain text. Stage-navigation questions — the maturity question that offers moving to `Review edge cases`, and the `List stages` agreement questions — keep their plain text form, with the optional native stage selectors governed by `stage-selectors.md`.
 
@@ -26,7 +26,7 @@
 - **Reason.** `user-request` when the user asked for the move; `correction` when you found the progression must go back, such as a wrong earlier agreement.
 - **Rejected forward move.** `goto` to the returned `resume_at` and present that stage there; never stop with no way forward.
 - **Deviation in an agreed section.** Mark only that section `open` (`{"sections": {"<stage>": {"state": "open"}}}`), show it with its evidence, and discuss only the new or conflicting items.
-- **Closing report.** List the accepted moves (`run.moves` of both machines) in the closing report.
+- **Closing report.** List the accepted moves (`run.moves` of `explore-idea@1`) in the closing report.
 - A correction, rewind, or re-presented question runs in this conversation; no outcome asks the user to start a new invocation or to reset the store.
 
 **Explore change stage (stage 1 — discovery ownership).** While the stage is `Explore change`, explore owns open discovery: ask the open questions that shape the idea. Once the idea is solid, apply **Approach comparison** before asking directly whether to move to `Review edge cases`. Before presenting the optional native selector of the maturity question, Fetch? `@sai/commands/explore/steps/stage-selectors.md` and follow it; the text question comes first and stays authoritative.

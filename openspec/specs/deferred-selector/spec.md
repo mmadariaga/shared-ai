@@ -7,12 +7,12 @@ TBD - created by archiving change explore-deferred-route-todo. Update Purpose af
 
 ### Requirement: Deferred route choice served by idle via next follow
 
-After a successful inventory emit, the machine SHALL enter `waiting` and, when no slice is active, return `next.follow: sai/commands/explore/steps/route-selector.md`. After the complete change-document set and ordered inventory are recorded and every document is displayed, the route selector SHALL start its shared batch, carrying the backlog question, the conditional assignment question, and the route question. It SHALL present the route question inside that shared batch. Presentation SHALL not select or start a route. Only a valid picker answer in a later turn SHALL emit `intent: route-choice` and expose route processing. Fast-track SHALL never auto-select the route or skip a batch question.
+After a successful inventory emit, the machine SHALL enter `waiting` and return `next.follow: sai/commands/explore/steps/route-selector.md`. After document display and the expert checkpoint, the selector SHALL resolve the backlog disposition before presenting the route question and SHALL omit that question on `publish-stop`. Only a later valid Plan or Direct build picker answer SHALL emit `intent: route-choice` and print the hand-off. Fast-track SHALL never auto-select a route or skip a required question.
 
 #### Scenario: Idle with pending presents choice before dispatch
 
 - **WHEN** crystallization concludes with same-turn document emission, at least one pending slice, and no active route running
-- **THEN** the machine records the inventory and returns the selector pointer, which starts the shared batch after document display, presents the route question in it, and requires a later valid picker answer before route dispatch
+- **THEN** the machine records the inventory and returns the selector pointer; presenting a route question authorizes no hand-off
 
 ### Requirement: Deferred choice presentation with fixed titles and identities
 
@@ -25,14 +25,14 @@ The deferred choice SHALL be presented as one native single-select picker with e
 
 ### Requirement: Deterministic choice over pending set with retryable failure
 
-Deterministic route selection SHALL use only the first pending slice in crystallization order and SHALL not present a slice-name picker or Cancel. It SHALL never re-run a completed slice, and SHALL leave a failed, cancelled, or otherwise unrecovered active step pending and retryable by parking the first slice in `explore-slice@1` waiting state. After a route finishes or is parked, a returned selector pointer SHALL present a fresh picker; it SHALL not reuse an earlier route answer. A material idea change before choice SHALL invalidate the crystallized set and restart at Explore change.
+Deterministic hand-off selection SHALL use only the first pending slice in crystallization order and SHALL not present a slice-name picker or Cancel. Explore runs no route, so every slice stays pending and no answer marks one, and no failed, cancelled, or parked route state exists. After `Parar` then `Stay`, Explore SHALL repeat only the route question and SHALL print the chosen hand-off without another question if the user selects either implementation route. A material idea change before choice SHALL invalidate the crystallized set and restart at Explore change.
 
 #### Scenario: Multi-slice set resolves one slice and preserves the rest
 
-- **WHEN** multiple uncompleted slices remain after a route finishes cleanly
-- **THEN** the next picker applies only to the first pending slice in emission order with no slice-name picker or Cancel and dispatches at most that one entry
+- **WHEN** multiple uncompleted slices remain and the route answer is valid
+- **THEN** the hand-off applies only to the first pending slice in emission order with no slice-name picker or Cancel, and the remaining slices stay pending
 
 #### Scenario: Ordered choice preserves remaining pending slices
 
-- **WHEN** the first pending slice completes cleanly with others still pending
-- **THEN** the remaining slices stay pending in crystallization order, and a fresh route choice waits for a later explicit picker answer
+- **WHEN** the first pending slice has been handed off with others still pending
+- **THEN** Explore tells the user to repeat the procedure in a new chat for the next slice after finishing this one and ends without chaining or resuming slices

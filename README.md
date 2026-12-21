@@ -114,6 +114,7 @@ Small, clear change (Direct Build):
 
 ```text
 /sai-explore                       # clarify the change, then choose Direct build
+/sai-direct-build <backlog-item-url>  # new chat: implement, archive, and commit locally
 /to-pr                              # publish the PR/MR after your approval
 ```
 
@@ -142,24 +143,24 @@ When a change is too large to implement and review safely as one unit, `/sai-exp
 
 ### Choose your implementation strategy
 
+When you bring an issue, `/sai-explore` checks agreed sections against the code without asking about drift. It skips validation if you already reported drift or no section is agreed.
+
 Once the idea is clear, `/sai-explore` shows the resulting change document and can
-hand it to the [expert agent](#expert-agent). It then collects the remaining
-choices in at most two consecutive batches before publishing the backlog or
-preparing a branch: the backlog, assignment, and route choices, followed for
-Direct build by the branch, pull-request publication, base, and continuation
-choices. A branch name whose issue number will come from publishing the backlog
-shows a placeholder `<id>` that becomes the real number after publication. Each
-answer authorizes only its own action, the normal path then continues without
-more questions, and nothing is planned or built until you choose a route. See
-the [Explore usage page](docs/commands/sai-explore.md).
+hand it to the [expert agent](#expert-agent). It then asks whether to publish
+the change to your backlog, and which route to take. Both routes start in a new
+chat: `/sai-explore` prints the `/sai-plan` or `/sai-direct-build` command for you
+to run, and that command asks its own branch, assignment, and publication
+questions. Each answer authorizes only its own action, and nothing is planned or
+built until you run the printed command. See the
+[Explore usage page](docs/commands/sai-explore.md).
 
 | Option | Choose it when | What happens |
 |--------|----------------|--------------|
-| **Plan** | The change needs careful design and you want to approve the plan before coding. More rigorous, but uses more tokens. | Prints one `/sai-plan` example to run in a new chat: it prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
-| **Direct build** | The change is small and clear, such as a focused fix. Less planning overhead. | Implements and reviews the change, reconstructs specs, archives it, and makes one final local commit. No push unless you answered yes to the publication question. |
-| **Parar** | You do not want to start a route now. | Opens the `Stay` / `Pause` / `Close` selector without starting a route. |
+| **Direct build** | A bug or a small, clear change without specs, unless a Plan criterion applies. Less planning overhead. | Prints one `/sai-direct-build` example to run in a new chat: it implements and reviews the change, reconstructs specs, archives it, and makes one final local commit. No push unless you answer yes to its publication question. |
+| **Plan** | The change needs new specs and tests, careful design, or tests-first implementation, or it is large. For a bug, needing either new specs or new tests is enough. More rigorous, but uses more tokens. | Prints one `/sai-plan` example to run in a new chat: it prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
+| **Parar** | You do not want to start a route now. | Opens the `Stay` / `Pause` / `Close` selector without choosing a route. |
 
-For sliced work, you choose again for each slice. Ambiguous decisions still come back to you on unattended routes.
+`/sai-explore` adds ` (Recommended)` to one of the first two labels without reordering them. **Plan** wins if both descriptions fit or neither does. For sliced work, it prints the command for the first slice, and you run it again for each next slice in a new chat. Ambiguous decisions still come back to you on unattended routes.
 
 A change with no spec-level behavior, such as a pure refactor, tooling, or
 documentation change, can skip specs; `/sai-explore` offers it when it applies.
@@ -197,7 +198,7 @@ produced the result still disagree. Choose the expert's model in `setup` →
 
 | Command | Role | Output |
 |---------|------|--------|
-| [`/sai-explore`](docs/commands/sai-explore.md) | Clarify the idea and choose how to build it | Proposal handoff, reviewed plan, or completed Direct Build |
+| [`/sai-explore`](docs/commands/sai-explore.md) | Clarify the idea and choose how to build it | A change document, backlog item, or `/sai-plan` or `/sai-direct-build` hand-off |
 | [`/sai-plan`](docs/commands/sai-plan.md) | Plan a change from a document, name, or backlog issue marked `Ready to propose`, optionally with feedback. Choose whether to use the expert or publish a draft PR/MR at Start. | Verified specs and design, with interface stubs and failing tests where applicable, in one local commit when there are changes. |
 | [`/sai-build`](docs/commands/sai-build.md) | Build a change in one run, with an expert agent stage and a patching review stage (answered at the start) | Production code that turns the plan tests green, and one local commit of the whole build |
 | [`/sai-deep-review`](docs/commands/sai-deep-review.md) | Coordinate code review and the specialized audits you select at Start, then fix the findings it judges justified; `--full` or `--path` give the review, the triage, and the audits one wider scope; `--unattended` runs with no question | Reports and fixes in one final local commit |
