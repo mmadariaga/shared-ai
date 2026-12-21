@@ -15,7 +15,7 @@ const registry = { providers: require('../skills/universal/from-backlog/provider
 const ISSUE = 'https://github.com/owner/repo/issues/123';
 const CHILD = 'https://github.com/owner/repo/issues/124';
 const PULL = 'https://github.com/owner/repo/pull/123';
-const { PLAN_INVALID_INPUT } = require('../sai/tools/invocation');
+const { PLAN_INVALID_INPUT, DIRECT_BUILD_INVALID_INPUT } = require('../sai/tools/invocation');
 const transfer = require('../sai/tools/subagent-reports');
 
 const READY_BODY = `## Problem
@@ -190,6 +190,19 @@ test('plan refuses a closed issue with the current message', async () => {
   assert.equal(result.status, 'refused');
   assert.equal(result.reason, 'closed');
   assert.equal(result.message, `Cannot start /sai-plan: issue ${ISSUE} is closed.`);
+});
+
+test('plan --command direct-build names /sai-direct-build in its refusal lines and keeps every other outcome', async () => {
+  const closed = harness(withBody(READY_BODY, { state: 'CLOSED' }));
+  const run = await runMain(['plan', '--reference', ISSUE, '--harness', 'claude', '--command', 'direct-build', '--cwd', closed.cwd], { run: closed.io.run });
+  assert.equal(run.code, 1);
+  assert.equal(run.result.message, `Cannot start /sai-direct-build: issue ${ISSUE} is closed.`);
+  assert.deepEqual(run.result.display_lines, [run.result.message]);
+  const pull = harness(withBody(READY_BODY));
+  const refused = await runMain(['plan', '--reference', PULL, '--harness', 'claude', '--command', 'direct-build', '--cwd', pull.cwd], { run: pull.io.run });
+  assert.equal(refused.result.message, DIRECT_BUILD_INVALID_INPUT);
+  const unknown = await runMain(['plan', '--reference', ISSUE, '--harness', 'claude', '--command', 'sideways'], {});
+  assert.equal(unknown.code, 2);
 });
 
 test('plan refuses a pull request URL with the change-document message', async () => {

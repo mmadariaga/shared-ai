@@ -26,16 +26,16 @@ Define the hash recomputation that every worker receiving a stored block perform
 
 ### Requirement: Receiving workers verify the block hash before any work
 
-The Direct Build implementer after `--direct-build`, the backfill prepare worker after `--direct-build-prepare`, the supervised spec worker after `--supervised`, and the `/sai-direct-build` coordinator on its own arguments SHALL require paired `--block-file <absolute path>` and `--block-hash <sha256>` lines. Before dependent work each SHALL invoke `ready-to-propose.js verify-file` with those references. Verification SHALL require a safe regular transfer file containing exactly one block and matching the existing LF-normalized hash; it SHALL reject missing, unreadable, unsafe, or mismatched files. Each receiving worker SHALL return `failed` with no changes and identify the problem before repository reads or writes when verification fails; the `/sai-direct-build` coordinator SHALL instead print `Cannot start /sai-direct-build: the block file does not verify against --block-hash ({problem}).`, write nothing, and dispatch no worker. After success the verified file SHALL supply the sole block input. Receivers SHALL never reconstruct, complete, or repair a block from chat, and SHALL NOT compute a hash from block text in place of `verify-file`.
+The Direct Build implementer after `--direct-build` and the backfill prepare worker after `--direct-build-prepare` SHALL require paired `--document-file <absolute path>` and `--document-hash <sha256>` lines. The `/sai-direct-build` coordinator SHALL obtain the pair from the caller, a pasted document or an imported issue. Before dependent work each Direct Build receiver SHALL verify the pair using `change-document.js` file verification. The supervised spec worker after `--supervised` SHALL retain its existing paired file and hash verification contract. Verification SHALL require a safe regular transfer file containing exactly one document and matching the existing LF-normalized hash; it SHALL reject missing, unreadable, unsafe, or mismatched files. Each receiving worker SHALL return `failed` with no changes and identify the problem before repository reads or writes when verification fails. On a caller-supplied file verification failure the `/sai-direct-build` coordinator SHALL print `Cannot start /sai-direct-build: the document file does not verify against --document-hash ({problem}).`, write nothing, and dispatch no worker. After success the verified file SHALL supply the sole document input. Receivers SHALL never reconstruct, complete, or repair a stored document from chat, and SHALL NOT compute a replacement hash in place of verification.
 
 #### Scenario: Hash mismatch fails without changes
 
-- **WHEN** a receiving worker's `verify-file` run on its envelope `--block-file` and `--block-hash` reports that the file does not match the hash
-- **THEN** it returns `failed` with a summary stating that the received block does not match its hash, and it changes nothing
+- **WHEN** a receiving worker's `verify-file` run on its envelope `--document-file` and `--document-hash` reports that the file does not match the hash
+- **THEN** it returns `failed` with a summary stating that the received document does not match its hash, and it changes nothing
 
 #### Scenario: Missing required hash line fails
 
-- **WHEN** a Direct Build implementer, backfill prepare, or supervised spec envelope carries no `--block-hash` line
+- **WHEN** a Direct Build implementer, backfill prepare, or supervised spec envelope carries no required hash line
 - **THEN** the worker returns `failed` with no changes and a summary naming the missing line
 
 #### Scenario: Missing or unreadable file fails before work
@@ -45,7 +45,7 @@ The Direct Build implementer after `--direct-build`, the backfill prepare worker
 
 #### Scenario: Direct Build command refuses a mismatched block
 
-- **WHEN** `/sai-direct-build` receives a `--block-file` that `verify-file` reports as not matching its `--block-hash`
+- **WHEN** `/sai-direct-build` receives a `--document-file` that does not match its `--document-hash`
 - **THEN** the command prints the verification stop line naming the problem, writes nothing, and dispatches no worker
 
 ### Requirement: Unstored blocks carry no hash check

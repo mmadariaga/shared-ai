@@ -11,7 +11,7 @@ const changeDocument = require('./change-document');
 const { checkIssue } = require('./issue-precheck');
 const usageKit = require('./usage');
 const transfer = require('./subagent-reports');
-const { PLAN_INVALID_INPUT } = require('./invocation');
+const { PLAN_INVALID_INPUT, DIRECT_BUILD_INVALID_INPUT } = require('./invocation');
 
 const CLOSED_STATES = ['CLOSED', 'Closed', 'Done', 'Removed'];
 // A text part above this many characters is split, so each part fits one tool response (E8).
@@ -50,10 +50,10 @@ const USAGE = {
     },
     plan: {
       usage: [
-        `${IM} plan --reference <url> --harness <claude|opencode> [--cwd <project-root>]`,
-        `${IM} plan [<registry.json>] --input-file <path> --dir <transfer-dir> [--cwd <project-root>]`,
+        `${IM} plan --reference <url> --harness <claude|opencode> [--command <plan|direct-build>] [--cwd <project-root>]`,
+        `${IM} plan [<registry.json>] --input-file <path> --dir <transfer-dir> [--command <plan|direct-build>] [--cwd <project-root>]`,
       ],
-      notes: ['Imports one issue URL for /sai-plan: refuses unready, closed, or parent issues, and composes the change document in a transfer directory. '
+      notes: ['Imports one issue URL for /sai-plan, or for /sai-direct-build with --command direct-build (it only changes the command the refusal lines name): refuses unready, closed, or parent issues, and composes the change document in a transfer directory. '
         + 'With --reference and no --dir the tool opens its own transfer directory, returns it as dir on status composed, and removes it on every other outcome; '
         + 'a --dir the caller passes is never removed. The registry defaults to the one installed beside the tool. '
         + 'Every result carries display_lines, the lines to print in order: warnings, notices, the cause, the message, then one line per violation. '
@@ -64,7 +64,7 @@ const USAGE = {
         invocation: `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
         text: JSON.stringify({ reference: 'https://github.com/owner/repo/issues/7' }, null, 2),
       }],
-      flags: { '--reference': { once: true }, '--harness': ['claude', 'opencode'], '--input-file': { once: true }, '--dir': { once: true }, '--cwd': { once: true } },
+      flags: { '--reference': { once: true }, '--harness': ['claude', 'opencode'], '--input-file': { once: true }, '--dir': { once: true }, '--cwd': { once: true }, '--command': ['plan', 'direct-build'] },
       positionals: { min: 0, max: 1, names: ['registry.json'] },
     },
     release: {
@@ -325,6 +325,18 @@ function displayLines(result) {
   return lines;
 }
 
+/** The refusal lines of the import name /sai-plan; a /sai-direct-build import names its own command instead. */
+function relabel(result, command) {
+  if (command !== 'direct-build') return result;
+  if (result.message === PLAN_INVALID_INPUT) return { ...result, message: DIRECT_BUILD_INVALID_INPUT };
+  if (!result.message?.startsWith('Cannot start /sai-plan:')) return result;
+  // Keep URLs, references and other issue data verbatim, even when they contain /sai-plan.
+  const message = result.message.replace(/^Cannot start \/sai-plan:/, 'Cannot start /sai-direct-build:')
+    .replace('Add a Change name line, then run /sai-plan ', 'Add a Change name line, then run /sai-direct-build ')
+    .replace(/Each slice is planned on its own\.$/, 'Each slice is built on its own.');
+  return { ...result, message };
+}
+
 function withDisplay(mode, result) {
   return mode === 'plan' ? { ...result, display_lines: displayLines(result) } : result;
 }
@@ -428,6 +440,7 @@ async function main(rawArgv, io = {}) {
     const harness = takeFlag(argv, '--harness');
     const dir = takeFlag(argv, '--dir');
     const cwd = takeFlag(argv, '--cwd');
+    const command = takeFlag(argv, '--command');
     const registryPath = argv[1] ?? REGISTRY_CANDIDATES.find(candidate => fs.existsSync(candidate));
     const sourced = Number(Boolean(inputFile)) + Number(Boolean(reference));
     if (!['explore', 'plan'].includes(mode) || !registryPath || argv.length > 2 || sourced !== 1 || (inputFile && !dir) || (!dir && !harness)) {
@@ -448,7 +461,7 @@ async function main(rawArgv, io = {}) {
     // Ownership travels with the result so the close step releases only what this
     // import opened, never a caller-provided --dir.
     const owned = succeeded && openedDir !== null;
-    const answer = mode === 'plan' ? { ...result, owned } : result;
+    const answer = mode === 'plan' ? { ...relabel(result, command), owned } : result;
     process.stdout.write(`${JSON.stringify(withDisplay(mode, answer))}\n`);
     return succeeded ? 0 : 1;
   } catch (error) {

@@ -28,7 +28,11 @@ const BACKFILL_MIXED_INPUT = 'Cannot start /sai-backfill: pass one change docume
 const BACKFILL_INCOMPLETE_PAIR = 'Cannot start /sai-backfill: --document-file and --document-hash must be passed together, once each.';
 const BACKFILL_LOOKUP_REFUSAL = 'Cannot start /sai-backfill: issue URLs and change lookups are not accepted as input; paste a crystallized change document or use the generic backfill.';
 
-const PUBLISH = { plan: ['yes', 'no', 'draft'], build: ['yes', 'no', 'draft'] };
+/** The invalid-input line of /sai-direct-build: a change name or free text is no crystallized change. */
+const DIRECT_BUILD_INVALID_INPUT = 'Cannot start /sai-direct-build: pass a pasted change document, --document-file with --document-hash, or one https issue URL. '
+  + 'A change name or free text is not input: crystallize the change with /sai-explore, or run /sai-build when the change is already planned.';
+
+const PUBLISH = { plan: ['yes', 'no', 'draft'], build: ['yes', 'no', 'draft'], 'direct-build': ['yes', 'no'] };
 const EXPERT = ['no', 'auto', 'ask'];
 
 const USAGE = {
@@ -74,14 +78,26 @@ const USAGE = {
       positionals: { min: 0, max: 0 },
     },
     'direct-build': {
-      usage: [`${IM} direct-build -- <arguments...>`],
-      notes: [
-        'Takes --expert no|auto|ask (bare: auto, at the end or before another option) and exactly one --document-file and one --document-hash out of the '
-          + '/sai-direct-build arguments; anything else is refused. The file is verified against the hash and its Change name line validated (kebab-case). '
-          + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
-        'Prints {ok:true, document_file, hash, change_name, expert} (exit 0) or {ok:false, message} (exit 1). expert is null when the flag is absent.',
+      usage: [
+        `${IM} direct-build -- <arguments...>`,
+        `${IM} direct-build --pasted-document --change-name <name> -- <arguments...>`,
       ],
-      examples: [`${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --expert ask`],
+      notes: [
+        'Classifies the input of /sai-direct-build with the rules of /sai-plan, as one form: url (one https URL), reference (one --document-file and one '
+          + '--document-hash, in either order; the file is verified and its Change name line validated), or pasted (with --pasted-document: the caller passes '
+          + 'the name it read from the document as --change-name, and only the options that precede the document). A change name, free text, and words after '
+          + 'the input are refused: the command builds only a crystallized change. --publish requires yes|no. '
+          + '--expert takes no|auto|ask; a bare --expert, at the end or before another option, is auto. '
+          + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
+        'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unclassified} (exit 0) or {ok:false, message} (exit 1). '
+          + 'publish and expert are null when the flag is absent; unclassified is always empty.',
+      ],
+      examples: [
+        `${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --publish no --expert ask`,
+        `${IM} direct-build -- https://github.com/owner/repo/issues/7 --expert`,
+        `${IM} direct-build --pasted-document --change-name add-dark-mode -- --publish yes`,
+      ],
+      flags: { '--pasted-document': false, '--change-name': true },
       positionals: { min: 0, max: null },
     },
     backfill: {
@@ -158,7 +174,9 @@ function walk(tokens, { command, publish = null, expert = false, parentBranch = 
     if (seen.has(flag)) refuse(message);
     seen.add(flag);
   };
-  const publishLine = `Cannot start /sai-${command}: --publish takes yes, no or draft.`;
+  const publishLine = publish?.length === 2
+    ? `Cannot start /sai-${command}: --publish takes yes or no.`
+    : `Cannot start /sai-${command}: --publish takes yes, no or draft.`;
   const expertLine = `Cannot start /sai-${command}: --expert takes no, auto or ask.`;
   const branchLine = `Cannot start /sai-${command}: --parent-branch takes one branch name.`;
   for (let i = 0; i < tokens.length; i += 1) {
@@ -173,7 +191,7 @@ function walk(tokens, { command, publish = null, expert = false, parentBranch = 
       } else if (publish.includes(next)) {
         found.publish = next;
         i += 1;
-      } else if (next === undefined || isOption(next) || pending(found)) {
+      } else if (command !== 'direct-build' && (next === undefined || isOption(next) || pending(found))) {
         found.publish = 'yes';
       } else {
         refuse(publishLine);
@@ -223,7 +241,8 @@ function walk(tokens, { command, publish = null, expert = false, parentBranch = 
 /** Refuses the retired `Ready to Propose` block flags before any other classification. */
 function refuseRetiredBlock(tokens, command) {
   const retired = tokens.some(token => ['--block-file', '--block-hash'].some(flag => token === flag || attached(token, flag) !== null));
-  if (retired) refuse(`Cannot start /sai-${command}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`);
+  if (retired) refuse(`Cannot start /sai-${command}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`
+    + (command === 'direct-build' ? ' Crystallize the change with /sai-explore, or run /sai-build when the change is already planned.' : ''));
 }
 
 function documentName(text, command) {
@@ -233,43 +252,55 @@ function documentName(text, command) {
   return refuse(`Cannot start /sai-${command}: the change document needs exactly one kebab-case "Change name:" line in "## Change" (line ${first.line}: ${first.detail}).`);
 }
 
-function parsePlan(tokens, { pasted, changeNames }) {
-  refuseRetiredBlock(tokens, 'plan');
+/**
+ * The one classification of the document and issue forms, shared by /sai-plan and /sai-direct-build. `invalid` is the
+ * refusal line of the command; `feedback` says whether a change name and trailing words are input (/sai-plan) or not.
+ */
+function classifyInput(tokens, { command, pasted, changeNames, invalid, feedback }) {
+  refuseRetiredBlock(tokens, command);
   const pendingInput = found => !pasted && found.words.length === 0 && !(found.documentFile.length && found.documentHash.length);
-  const found = walk(tokens, { command: 'plan', publish: PUBLISH.plan, expert: true, documentFlags: true, pending: pendingInput });
+  const found = walk(tokens, { command, publish: PUBLISH[command], expert: true, documentFlags: true, pending: pendingInput });
   const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert };
   const referenced = found.documentFile.length + found.documentHash.length > 0;
+  const accepted = (form, fields, rest) => {
+    if (!feedback && rest.length) refuse(invalid);
+    return { ok: true, form, ...fields, ...answers, unclassified: rest };
+  };
 
   if (pasted) {
     // Only the options before the document reach this tool: a word or a second document is not an option.
-    if (referenced || found.words.length) refuse(PLAN_INVALID_INPUT);
-    if (changeNames.length !== 1) refuse('Cannot start /sai-plan: the pasted change document needs exactly one "Change name:" line in its "## Change" section.');
-    if (!changeDocument.isChangeName(changeNames[0])) refuse(`Cannot start /sai-plan: change name "${changeNames[0]}" must be kebab-case.`);
-    return { ok: true, form: 'pasted', change_name: changeNames[0], ...answers, unclassified: [] };
+    if (referenced || found.words.length) refuse(invalid);
+    if (changeNames.length !== 1) refuse(`Cannot start /sai-${command}: the pasted change document needs exactly one "Change name:" line in its "## Change" section.`);
+    if (!changeDocument.isChangeName(changeNames[0])) refuse(`Cannot start /sai-${command}: change name "${changeNames[0]}" must be kebab-case.`);
+    return accepted('pasted', { change_name: changeNames[0] }, []);
   }
 
   if (referenced) {
-    if (found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) refuse(PLAN_INVALID_INPUT);
+    if (found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) refuse(invalid);
     let text;
     try {
       text = changeDocument.verifyDocumentFile(found.documentFile[0], found.documentHash[0]);
     } catch (error) {
-      refuse(`Cannot start /sai-plan: the document file does not verify against --document-hash (${error.message}).`);
+      refuse(`Cannot start /sai-${command}: the document file does not verify against --document-hash (${error.message}).`);
     }
-    const name = documentName(text, 'plan');
-    return { ok: true, form: 'reference', change_name: name, document_file: found.documentFile[0], hash: found.documentHash[0], ...answers, unclassified: found.words };
+    const name = documentName(text, command);
+    return accepted('reference', { change_name: name, document_file: found.documentFile[0], hash: found.documentHash[0] }, found.words);
   }
 
   const [primary, ...rest] = found.words;
-  if (primary === undefined) refuse(PLAN_INVALID_INPUT);
+  if (primary === undefined) refuse(invalid);
   // A URL is never a change name: only one https URL is an issue reference, and any other URL is refused. A URL with a
   // shell metacharacter is refused too, because the import passes it on a command line.
   if (primary.includes('://')) {
-    if (!/^https:\/\/[^\s'"`$\\;|&<>(){}]+$/.test(primary)) refuse(PLAN_INVALID_INPUT);
-    return { ok: true, form: 'url', url: primary, ...answers, unclassified: rest };
+    if (!/^https:\/\/[^\s'"`$\\;|&<>(){}]+$/.test(primary)) refuse(invalid);
+    return accepted('url', { url: primary }, rest);
   }
-  if (!changeDocument.isChangeName(primary)) refuse(PLAN_INVALID_INPUT);
-  return { ok: true, form: 'name', change_name: primary, ...answers, unclassified: rest };
+  if (!feedback || !changeDocument.isChangeName(primary)) refuse(invalid);
+  return accepted('name', { change_name: primary }, rest);
+}
+
+function parsePlan(tokens, input) {
+  return classifyInput(tokens, { ...input, command: 'plan', invalid: PLAN_INVALID_INPUT, feedback: true });
 }
 
 function selectBuildChange(tokens, cwd) {
@@ -301,22 +332,8 @@ function parseBuild(tokens, cwd) {
   return { ok: true, change_name: name, publish: found.publish, expert: found.expert, parent_branch: found.parentBranch };
 }
 
-const DIRECT_BUILD_REFERENCE = 'Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).';
-
-function parseDirectBuild(tokens) {
-  refuseRetiredBlock(tokens, 'direct-build');
-  const found = walk(tokens, { command: 'direct-build', expert: true, documentFlags: true, pending: () => false });
-  if (found.words.length || found.documentFile.length !== 1 || found.documentHash.length !== 1 || !found.documentFile[0] || !found.documentHash[0]) {
-    refuse(DIRECT_BUILD_REFERENCE);
-  }
-  let text;
-  try {
-    text = changeDocument.verifyDocumentFile(found.documentFile[0], found.documentHash[0]);
-  } catch (error) {
-    refuse(`Cannot start /sai-direct-build: the document file does not verify against --document-hash (${error.message}).`);
-  }
-  const name = documentName(text, 'direct-build');
-  return { ok: true, document_file: found.documentFile[0], hash: found.documentHash[0], change_name: name, expert: found.expert };
+function parseDirectBuild(tokens, input) {
+  return classifyInput(tokens, { ...input, command: 'direct-build', invalid: DIRECT_BUILD_INVALID_INPUT, feedback: false });
 }
 
 /** Split one raw argument string into whitespace-separated words, honoring simple single and double quotes. */
@@ -700,7 +717,7 @@ function parse(argv) {
     if (subcommand === 'build') return parseBuild(external, path.resolve(options.cwd ?? process.cwd()));
     if (subcommand === 'deep-review') return parseDeepReview(external, path.resolve(options.cwd ?? process.cwd()));
     if (subcommand === 'backfill') return parseBackfill(external, inputFile);
-    return parseDirectBuild(external);
+    return parseDirectBuild(external, { pasted, changeNames });
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };
     throw error;
@@ -726,4 +743,4 @@ function main(argv, { stdout = process.stdout, stderr = process.stderr } = {}) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { main, parse, classifyBackfillText, USAGE, PLAN_INVALID_INPUT, DIRECT_BUILD_REFERENCE, BACKFILL_INVALID_INPUT, BACKFILL_MIXED_INPUT, BACKFILL_INCOMPLETE_PAIR, BACKFILL_LOOKUP_REFUSAL };
+module.exports = { main, parse, classifyBackfillText, USAGE, PLAN_INVALID_INPUT, DIRECT_BUILD_INVALID_INPUT, BACKFILL_INVALID_INPUT, BACKFILL_MIXED_INPUT, BACKFILL_INCOMPLETE_PAIR, BACKFILL_LOOKUP_REFUSAL };

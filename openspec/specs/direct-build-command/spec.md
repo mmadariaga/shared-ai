@@ -7,26 +7,12 @@ TBD - created by archiving change sai-direct-build-command. Update Purpose after
 
 ### Requirement: Mirrored non-interactive Direct Build command
 
-SAI SHALL ship a `/sai-direct-build` command on Claude Code and opencode whose wrappers fetch the harness fetch skill and `sai/commands/direct-build/coordinator.md`, and forward an invocation envelope with `command_name: direct-build` and `arguments_value: $ARGUMENTS`. The two wrappers SHALL stay mirrored, and the Claude Code wrapper SHALL declare the argument hint `--document-file <path> --document-hash <sha256>`. The command SHALL run the Direct Build route with no route picker and SHALL NOT be `/sai-build`: it plans nothing and does not use the RED and GREEN workers.
+SAI SHALL ship a `/sai-direct-build` command on Claude Code and opencode whose wrappers fetch the harness fetch skill and `sai/commands/direct-build/coordinator.md`, and forward an invocation envelope with `command_name: direct-build` and `arguments_value: $ARGUMENTS`. The two wrappers SHALL stay mirrored. The Claude Code wrapper SHALL declare an argument hint that lists the `/sai-plan` input forms without the change name: a pasted change document, `--document-file <path> --document-hash <sha256>`, or one `https://` issue URL, followed by `--publish yes|no` and `--expert no|auto|ask`. The wrapper description SHALL state that the input is a change document crystallized by `/sai-explore`, or its published issue, and that a change name alone is not an input. The command SHALL run the Direct Build route with no route picker and SHALL NOT be `/sai-build`: it plans nothing and does not use the RED and GREEN workers.
 
 #### Scenario: Both wrappers fetch the same coordinator card
 
 - **WHEN** the Claude Code and opencode wrappers of `/sai-direct-build` are read
 - **THEN** each fetches its harness fetch skill and then `sai/commands/direct-build/coordinator.md`, forwarding `command_name: direct-build`
-
-### Requirement: Block reference arguments
-
-The command SHALL take `--expert [no|auto|ask]` out, in the separate or the attached `--expert=<value>` form, where a bare flag at the end of the arguments or before another option is `auto`, any other next word is an invalid value, and the argument wins over the `expert.build` setting; a value other than `no`, `auto`, or `ask`, or a second `--expert`, SHALL end the run before anything is written with `Cannot start /sai-direct-build: --expert takes no, auto or ask.` It SHALL then require exactly one `--document-file <path>` and exactly one `--document-hash <sha256>`, on separate lines or in either order, and nothing else. When either is missing or repeated, or the arguments hold anything else (a pasted document, a change name, or any other option including `--fast-track` and `--supervised`), the command SHALL print `Cannot start /sai-direct-build: pass --document-file <path> and --document-hash <sha256> (the pair that sai-state block --export returns).` and end the run, writing nothing. A retired `--block-file` or `--block-hash` argument, bare or attached, SHALL instead end the run before any other check with `Cannot start /sai-direct-build: ` followed by the retired-format detail of `change-document.js`, writing nothing.
-
-#### Scenario: Pasted block instead of a reference
-
-- **WHEN** `/sai-direct-build` receives a pasted document or a change name instead of the `--document-file` and `--document-hash` pair
-- **THEN** it prints the usage stop line and ends the run without writing anything
-
-#### Scenario: A retired block flag is refused as retired
-
-- **WHEN** `/sai-direct-build` receives a `--block-file` or `--block-hash` argument
-- **THEN** it prints that the `Ready to Propose` block is a retired format and ends the run without writing anything
 
 ### Requirement: Block verification before any work
 
@@ -44,7 +30,12 @@ Before any dispatch or write, the command SHALL verify the document file against
 
 ### Requirement: Explore Direct Build card as the run
 
-After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch of the card, the backfill preparation and any replacement worker included, and the command SHALL neither export a document nor close or remove the document file. The command SHALL NOT load the explore route's additions (`sai/commands/explore/direct-build-explore.md`: the `sai-state` store, its resume, the document export, the backlog implementation start, the change telemetry, the publication, and the slice transition); a new invocation starts from the beginning, the run state stays in the conversation, and the active change is the document's change name. The command SHALL perform no remote operation, keeping the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
+After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch, including backfill preparation and replacement workers. It SHALL leave caller-owned files intact and release its own paste or import directory after the last consumer. The command SHALL NOT load the explore route's additions (`sai/commands/explore/direct-build-explore.md`: the `sai-state` store, its resume, the document export, the backlog implementation start, the change telemetry, the publication, and the slice transition); a new invocation starts from the beginning, the run state stays in the conversation, and the active change is the document's change name. Issue import and independently authorized assignment SHALL NOT require publication approval. The command SHALL keep the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
+
+#### Scenario: Restart with a change directory
+
+- **WHEN** a verified document names an existing `openspec/changes/<name>/` directory
+- **THEN** the command starts a fresh attempt rather than refusing the document because the directory exists
 
 #### Scenario: Explore route unchanged
 
@@ -53,7 +44,7 @@ After verification the command SHALL follow `sai/commands/explore/direct-build-c
 
 ### Requirement: Single local commit authorization
 
-Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize one local temporary commit per stage and exactly one final local commit, which carries the archived change and the squashed temporary commits of the run. The command SHALL record no change telemetry, SHALL make no commit beyond its temporary commits and that one final commit, and SHALL never push.
+Invoking the command SHALL consent to the delegated writes of the Direct Build route and SHALL pre-authorize one local temporary commit per stage and exactly one final local commit, which carries the archived change and the squashed temporary commits of the run. The command SHALL record no change telemetry and SHALL make no commit beyond its temporary commits and that one final commit. It SHALL push nothing unless the publication answer is `yes`; then it SHALL make one non-force push and one PR/MR creation or update at the approved destination after the final commit. A stopped or failed run SHALL publish nothing.
 
 #### Scenario: No telemetry commit
 
@@ -76,7 +67,7 @@ The card's run SHALL dispose every worker and helper still alive before its clos
 
 ### Requirement: Direct Build command capability profile
 
-`sai/install-manifest.json` SHALL assign `sai-direct-build` the `direct-build-command` capability profile: a mutation coordinator with temp-only native writes, task stop, the `safe-operations` and `fetch` skills, shell access including `subagent-reports.js`, and delegation limited to the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`, translated for both Claude Code and opencode.
+`sai/install-manifest.json` SHALL assign `sai-direct-build` the `direct-build-command` capability profile: a mutation coordinator with temp-only native writes, task stop, the `safe-operations` and `fetch` skills, shell access including `subagent-reports.js` and `issue-import.js`, and delegation limited to the executor, the explorer, `sai-direct-build-worker`, `sai-backfill-worker`, `sai-archive-worker`, and `sai-expert-worker`, translated for both Claude Code and opencode. The profile SHALL also cover the backlog issue import, the branch creation, the assignment, and the publication that the URL form and a `yes` publication answer require.
 
 #### Scenario: Delegation limited to the Direct Build workers
 
@@ -138,3 +129,17 @@ An absent, invalid, or unreadable `expert.build` SHALL reach the Start question 
 
 - **WHEN** the user dismisses the Start question
 - **THEN** the held answer is `no` and the run continues without the checkpoint.
+
+### Requirement: Direct Build input forms
+
+`/sai-direct-build` SHALL accept exactly one input: a pasted change document, one `--document-file <path>` and `--document-hash <sha256>` pair, or one `https://` issue URL, classified and validated by the same rules as `/sai-plan`. It SHALL accept `--publish yes|no` and `--expert no|auto|ask`, each answering its question in advance, and it SHALL run one change per invocation. It SHALL refuse, writing nothing, a change name alone, a change name with free text, free text with no document, and the retired `--block-file` and `--block-hash` flags. The `--expert` argument SHALL keep its values: a bare `--expert` means `auto`, and any other value ends the run before anything is written.
+
+#### Scenario: Change name alone is refused
+
+- **WHEN** `/sai-direct-build` receives a change name with no document and no issue URL
+- **THEN** it ends the run without writing anything and points to `/sai-explore` to crystallize the change or to `/sai-build` for a change already planned
+
+#### Scenario: A retired block flag is refused as retired
+
+- **WHEN** `/sai-direct-build` receives a `--block-file` or `--block-hash` argument
+- **THEN** it ends the run before any other check, names the retired format, and writes nothing

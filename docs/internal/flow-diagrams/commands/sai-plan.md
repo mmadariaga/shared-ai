@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.1k; with every on-demand file: 153.4k. |
+| Size | Always loaded: 42.2k; with every on-demand file: 154.1k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,11 +19,11 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 33.0k; with every on-demand file: 36.1k.
+**Prompts:** Always loaded: 33.1k; with every on-demand file: 36.9k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-plan.md (0.7k)"]
+    subgraph WR["commands/{harness}/sai-plan.md (0.8k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> PRE
@@ -38,7 +38,7 @@ flowchart TD
         IN -->|url| IMP
     end
     IMP --> D1
-    subgraph II["plan/issue-import.md (3.1k)"]
+    subgraph II["plan/issue-import.md (3.7k)"]
         D1>"§ Import<br/>issue-import.js plan --reference &lt;url&gt;<br/>detect · read · check · compose · verify"] --> D2["print display_lines"]
         D2 -->|"status: composed"| RES["§ Result<br/>change_name · document_file · hash"]
         D2 -->|"any other status"| REF["end before any worker"]
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 17.0k; with every on-demand file: 38.6k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 39.3k.
 
 Every start question comes before the first worker. URL start-up questions
 require a successful import and a fresh run; feedback after the URL preserves
@@ -79,7 +79,7 @@ flowchart TD
     FB --> URLQ{"Fresh run with URL origin?"}
     URLQ -->|yes| ATT
     URLQ -->|no| V
-    subgraph SU["plan/issue-import.md (3.1k) › § Start-up questions"]
+    subgraph SU["plan/issue-import.md (3.7k) › § Start-up questions"]
         ATT{"HEAD attached?"} -->|yes| SUQ
         ATT -->|no| INS
         SUQ(["¶ Branch<br/>Create and switch branch / Keep current branch"])
@@ -204,13 +204,13 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.1k; with every on-demand file: 153.4k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.2k; with every on-demand file: 154.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 153.4k chars
-commands/sai-plan.md  (0.7k)
+graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 154.2k chars
+commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.8k)
     sai/policies/public-chat.md  (4.4k)
@@ -220,7 +220,7 @@ commands/sai-plan.md  (0.7k)
       sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/commands/plan/validation.md  (4.4k)
     sai/policies/chat-language.md  (3.1k)
-    ? sai/commands/plan/issue-import.md  (3.1k)
+    ? sai/commands/plan/issue-import.md  (3.7k)
       ? [skill] safe-operations
     ? sai/policies/expert.md  (10.4k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
@@ -249,7 +249,7 @@ commands/sai-plan.md  (0.7k)
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-plan.md (0.7k)"]
+    N0["commands/sai-plan.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["🔗 commands/plan/coordinator.md (6.8k)<br/>plan card"]
@@ -262,7 +262,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
-        N10["commands/plan/issue-import.md (3.1k)<br/>issue URL import"]
+        N10["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N11["🔗 safe-operations skill"]
         N12["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N13["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]

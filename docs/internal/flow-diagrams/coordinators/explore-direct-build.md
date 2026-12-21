@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 78.9k; with every on-demand file: 146.9k. |
+| Size | Always loaded: 79.0k; with every on-demand file: 147.0k. |
 | Card | `sai/commands/explore/direct-build-coordinator.md` |
 | Satellites | `direct-build-explore.md` (explore route only), `direct-build-resume.md`, `direct-build-expert.md` (same folder) |
 | Invoked by | [`/sai-explore`](../commands/sai-explore.md) section 7 (`steps/pipeline-direct-build.md`); also [`/sai-direct-build`](../commands/sai-direct-build.md) as its document provider |
@@ -24,7 +24,7 @@ keeps `active_change`, the three route steps (`Build/Implement` → `Backfill` �
 
 ## 1. Start
 
-**Prompts:** Always loaded: 30.6k; with every on-demand file: 44.5k.
+**Prompts:** Always loaded: 30.6k; with every on-demand file: 44.6k.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
         V["<b>¶ Start 2</b><br/>session, change and any held chain answer"]
     end
     N -->|"new slice, or /sai-direct-build"| INIT
-    subgraph ST["direct-build-coordinator.md (21.9k) › § Start"]
+    subgraph ST["direct-build-coordinator.md (22.0k) › § Start"]
         INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> DIRS>"<b>3.</b> direct-build.js prepare: document, run directory, start, expert.build"]
         DIRS --> ER["<b>3b.</b> Resolve expert agent answer once<br/>(held answer, expert.build, or the Start question) → pass to launch"]
@@ -59,7 +59,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 21.9k; with every on-demand file: 49.3k.
+**Prompts:** Always loaded: 22.0k; with every on-demand file: 49.4k.
 
 Before Step 1, Start runs `direct-build.js prepare` (export and verify the document, run directory, `start`, `expert.build`), and `launch` at Step 1 refuses an explore slice until its `assignment` is recorded. Step 3 runs the same tool's `backfill-prepare` and, on the worker route, `backfill-launch`.
 
@@ -69,7 +69,7 @@ a hand-over.
 
 ```mermaid
 flowchart TD
-    subgraph RUN["direct-build-coordinator.md (21.9k) › § The run"]
+    subgraph RUN["direct-build-coordinator.md (22.0k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>(explore: steps/backlog-assignment.md (5.3k), then the assignment record) → direct-build.js launch: slice_snapshot,<br/>baseline-dirty.txt, report dir, checkpoint, guard snapshot last (base_sha) → create sai-direct-build-worker with the returned message"]
         S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
@@ -106,7 +106,7 @@ flowchart TD
         PUB --> TR["<b>3. Slice transition</b>"]
     end
     TR --> REP
-    subgraph CLOSE["direct-build-coordinator.md (21.9k) › § Close"]
+    subgraph CLOSE["direct-build-coordinator.md (22.0k) › § Close"]
         REP["Terminal report:<br/>What you need to know · Execution details"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -230,7 +230,7 @@ Route-step mapping for explore:
 
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (21.9k)
+    participant C as coordinator (explore session)<br/>direct-build-coordinator.md (22.0k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
@@ -277,13 +277,13 @@ once. On the explore route a non-clean end emits `intent=fail` to
 
 ## Load tree
 
-Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 78.9k; with every on-demand file: 146.9k.
+Root: `sai/commands/explore/direct-build-coordinator.md`, installed as `sai/commands/explore/direct-build-coordinator.md`. Always loaded: 79.0k; with every on-demand file: 147.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 147.1k chars
-sai/commands/explore/direct-build-coordinator.md  (21.9k)
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 147.2k chars
+sai/commands/explore/direct-build-coordinator.md  (22.0k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.6k)
     sai/policies/tool-resolution.md  (7.8k)
@@ -314,7 +314,7 @@ sai/commands/explore/direct-build-coordinator.md  (21.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/explore/direct-build-coordinator.md (21.9k)<br/>Direct Build run"]
+    N0["commands/explore/direct-build-coordinator.md (22.0k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
         N2["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]

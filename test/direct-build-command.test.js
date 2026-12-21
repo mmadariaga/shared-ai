@@ -27,7 +27,7 @@ test('the wrappers fetch the harness skill and the direct-build coordinator, mir
     ], harness);
     assert.match(source, /command_name: direct-build\n {2}arguments_value: \$ARGUMENTS/);
   }
-  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "--document-file <path> --document-hash <sha256> \[--expert \[no\|auto\|ask\]\]"$/m);
+  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "\[--publish yes\|no\] \[--expert \[no\|auto\|ask\]\] \[change document \| --document-file <path> --document-hash <sha256> \| issue-url\]"$/m);
   assert.doesNotMatch(read('commands/opencode/sai-direct-build.md'), /^argument-hint:/m);
 });
 
@@ -36,10 +36,10 @@ test('the card verifies the stored document through invocation.js and ends befor
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
   assert.match(start, /node <tool-path> direct-build -- <arguments>/);
   assert.match(start, /`ok: false` ends the run with its `message`: nothing is written and nothing is dispatched/);
-  assert.match(start, /Keep `document_file`, `hash`, `change_name`, and `expert`/);
+  assert.match(start, /Keep `form`, `change_name`, `publish`, and `expert`/);
   const tool = read('sai/tools/invocation.js');
-  assert.match(tool, /Cannot start \/sai-direct-build: pass --document-file <path> and --document-hash <sha256>/);
-  assert.match(tool, /Cannot start \/sai-direct-build: the document file does not verify against --document-hash/);
+  assert.match(tool, /Cannot start \/sai-direct-build: pass a pasted change document, --document-file with --document-hash, or one https issue URL/);
+  assert.match(tool, /the document file does not verify against --document-hash/);
   // The card no longer reads issue-format.md: the tool verifies the reference.
   assert.doesNotMatch(card, /issue-format\.md/);
 });
@@ -48,7 +48,7 @@ test('the card follows the Direct Build card as its run and keeps its closing li
   const card = read(CARD);
   assert.match(card, /Fetch `@sai\/commands\/explore\/direct-build-coordinator\.md` and follow it exactly/);
   assert.match(card, /The report states that no change telemetry was recorded/);
-  assert.match(card, /The caller owns the document file: leave it in place/);
+  assert.match(card, /Leave the file of the `reference` form in place: its caller owns it/);
   // The explore-only rules (backlog start, telemetry, publication) live in the explore overlay, which this card never loads.
   const overlay = read('sai/commands/explore/direct-build-explore.md');
   assert.match(overlay, /Fetch\? `@sai\/commands\/explore\/steps\/backlog-assignment\.md`/);
@@ -64,9 +64,9 @@ test('the card follows the Direct Build card as its run and keeps its closing li
 test('the standalone card resolves the expert agent answer at Start and asks only when nothing else answers', () => {
   const card = read(CARD);
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
-  assert.match(start, /the `expert` value of step 1 when it holds one\. Otherwise `prepare` reads the `expert\.build` setting and answers `needs: expert-question`/);
+  assert.match(start, /the `expert` value of step 2 when it holds one\. Otherwise `prepare` reads the `expert\.build` setting and answers `needs: expert-question`/);
   assert.match(start, /Keep the answer in the conversation, because this command has no store/);
-  assert.ok(start.indexOf('direct-build -- <arguments>') < start.indexOf('Keep the expert agent answer'),
+  assert.ok(start.indexOf('direct-build -- <arguments>') < start.indexOf('**Expert agent answer.**'),
     'the answer is resolved after the document hash and Change name checks');
   assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`needs: expert-question`\) Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
   assert.match(card, /Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`/);
@@ -83,7 +83,7 @@ test('the explore overlay keeps exporting the document from the store, and the r
   assert.match(overlay, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);
   const run = read('sai/commands/explore/direct-build-coordinator.md');
   assert.match(run, /pre-authorizes this slice's local commits: one temporary commit per stage[\s\S]*?and the final commit that squashes them/);
-  assert.match(run, /Never push, except the one publication that the explore route's recorded `yes` answer authorizes at Close/);
+  assert.match(run, /Never push, except the one publication that the caller's recorded `yes` answer authorizes at Close/);
   assert.doesNotMatch(run, /sai-state|explore-slice@1|direct-build-run@1/, 'the run card is route-neutral');
 });
 
