@@ -449,7 +449,7 @@ stateDiagram-v2
 flowchart TD
     subgraph PDB["steps/pipeline-direct-build.md (2.7k)"]
         DSP["<b>¶ Dispatch</b><br/>block --export of run.active"] --> OVL["direct-build-explore.md (6.4k)<br/>store, resume, export, backlog start,<br/>telemetry, publication, transition"]
-        OVL --> CARD[["🔗 direct-build-coordinator.md (21.9k)"]]
+        OVL --> CARD[["🔗 direct-build-coordinator.md (22.0k)"]]
         CARD -->|Build/Implement or Backfill converges| SME[("<b>¶ Slice-machine emits</b><br/>intent=complete")]
         SME --> CARD
         CARD -->|not clean, after the report; or abandon| PARK[("<b>¶ Slice-machine emits</b><br/>intent=fail / cancel → parked")]

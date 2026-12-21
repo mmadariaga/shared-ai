@@ -94,7 +94,7 @@ test('the usage declaration lints clean and every help example runs through the 
     assert.match(result.json.message, /does not verify against --document-hash|^Cannot start \/sai-direct-build|^Cannot start \/sai-backfill/);
   }
   const forms = results.filter(result => result.json && result.json.ok && result.json.form).map(result => result.json.form);
-  assert.deepEqual(forms.sort(), ['name', 'name', 'pasted', 'url']);
+  assert.deepEqual(forms.sort(), ['name', 'name', 'pasted', 'pasted', 'url', 'url']);
   const referenceExample = invocation.USAGE.subcommands.plan.examples.find(example => example.includes('--document-file'));
   assert.match(outcomes[referenceExample].json.message, /^Cannot start \/sai-plan: the document file does not verify against --document-hash/);
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
@@ -364,19 +364,56 @@ test('the Build CLI takes shell-quoted project roots and arguments as separate w
   assert.match(JSON.parse(refused.stdout).message, /kebab-case/);
 });
 
-test('direct-build takes only --expert and exactly one file and hash pair', () => {
+test('direct-build classifies the document and issue forms of plan with --publish yes|no and --expert', () => {
   const stored = storedDocument(DOCUMENT);
   try {
     assert.deepEqual(directBuild('--document-hash', stored.hash, '--document-file', stored.file),
-      { ok: true, document_file: stored.file, hash: stored.hash, change_name: 'plan-demo', expert: null });
+      { ok: true, form: 'reference', change_name: 'plan-demo', document_file: stored.file, hash: stored.hash, publish: null, expert: null, unclassified: [] });
     assert.equal(directBuild('--document-file', stored.file, '--document-hash', stored.hash, '--expert').expert, 'auto');
+    const answered = directBuild('--publish', 'no', '--document-file', stored.file, '--document-hash', stored.hash, '--expert=ask');
+    assert.equal(answered.publish, 'no');
+    assert.equal(answered.expert, 'ask');
+    const headless = directBuild('--document-file', stored.file, '--document-hash', stored.hash, '--publish', 'no', '--expert');
+    assert.deepEqual([headless.publish, headless.expert], ['no', 'auto']);
+    assert.equal(directBuild('--document-file', stored.file, '--document-hash', stored.hash, '--publish').ok, false);
   } finally {
     fs.rmSync(stored.dir, { recursive: true, force: true });
   }
+  assert.deepEqual(directBuild(ISSUE, '--publish', 'no'), { ok: true, form: 'url', url: ISSUE, publish: 'no', expert: null, unclassified: [] });
+  assert.deepEqual(invocation.parse(['direct-build', '--pasted-document', '--change-name', 'plan-demo', '--', '--publish', 'yes', '--expert=no']),
+    { ok: true, form: 'pasted', change_name: 'plan-demo', publish: 'yes', expert: 'no', unclassified: [] });
   assert.deepEqual(directBuild('--expert', 'maybe', '--document-file', '/f', '--document-hash', 'h'), { ok: false, message: 'Cannot start /sai-direct-build: --expert takes no, auto or ask.' });
-  for (const extra of [['x'], ['--publish'], ['--document-file', '/g']]) {
-    assert.deepEqual(directBuild('--document-file', '/f', '--document-hash', 'h', ...extra), { ok: false, message: invocation.DIRECT_BUILD_REFERENCE }, extra.join(' '));
+  for (const value of ['draft', 'maybe']) {
+    assert.deepEqual(directBuild(ISSUE, '--publish', value), { ok: false, message: 'Cannot start /sai-direct-build: --publish takes yes or no.' }, value);
   }
+});
+
+test('direct-build refuses a change name, free text, trailing words, and an incomplete pair, writing nothing', () => {
+  const refusal = { ok: false, message: invocation.DIRECT_BUILD_INVALID_INPUT };
+  assert.match(refusal.message, /\/sai-explore/);
+  assert.match(refusal.message, /\/sai-build/);
+  const cases = [
+    [],
+    ['add-dark-mode'],
+    ['add-dark-mode', 'with', 'dark', 'colors'],
+    ['Please', 'build', 'it'],
+    ['--publish', 'no'],
+    ['--document-file', '/g'],
+    ['--document-hash', 'h'],
+    ['--document-file', '/f', '--document-hash', 'h', '--document-file', '/g'],
+    [ISSUE, 'extra'],
+    ['http://example.com/issues/7'],
+  ];
+  for (const external of cases) assert.deepEqual(directBuild(...external), refusal, external.join(' '));
+  const stored = storedDocument(DOCUMENT);
+  try {
+    assert.deepEqual(directBuild('--document-file', stored.file, '--document-hash', stored.hash, 'also', 'this'), refusal);
+  } finally {
+    fs.rmSync(stored.dir, { recursive: true, force: true });
+  }
+  assert.deepEqual(invocation.parse(['direct-build', '--pasted-document', '--change-name', 'plan-demo', '--', 'x']), refusal);
+  assert.match(invocation.parse(['direct-build', '--pasted-document', '--change-name', 'Plan Demo', '--']).message, /must be kebab-case/);
+  assert.match(invocation.parse(['direct-build', '--pasted-document', '--']).message, /needs exactly one "Change name:" line/);
 });
 
 test('direct-build verifies the document and reads its kebab-case change name before it answers', () => {
@@ -420,7 +457,8 @@ test('plan and direct-build refuse the retired block flags, bare or attached, be
     ['--document-file', '/f', '--document-hash', 'h', '--block-file=x'],
   ];
   for (const [command, label] of [['plan', '/sai-plan'], ['direct-build', '/sai-direct-build']]) {
-    const message = `Cannot start ${label}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`;
+    const message = `Cannot start ${label}: ${changeDocument.RETIRED_FORMAT_DETAIL}.`
+      + (command === 'direct-build' ? ' Crystallize the change with /sai-explore, or run /sai-build when the change is already planned.' : '');
     for (const form of forms) {
       const result = spawnSync(process.execPath, [TOOL, command, '--', ...form], { cwd, encoding: 'utf8' });
       assert.equal(result.status, 1, `${command} ${form.join(' ')}`);

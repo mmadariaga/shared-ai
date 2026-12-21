@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 34.2k; with every on-demand file: 213.4k. |
+| Size | Always loaded: 34.3k; with every on-demand file: 213.5k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,11 +24,11 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 31.5k; with every on-demand file: 52.8k.
+**Prompts:** Always loaded: 31.6k; with every on-demand file: 52.9k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-build.md (0.6k)"]
+    subgraph WR["commands/{harness}/sai-build.md (0.7k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> PRE
@@ -208,13 +208,13 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.2k; with every on-demand file: 213.4k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.3k; with every on-demand file: 213.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 213.5k chars
-commands/sai-build.md  (0.6k)
+graph: 1 entries, 34 nodes, 32 conditional, 5 skills, 0 unresolved, 213.6k chars
+commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.6k)
     sai/policies/public-chat.md  (4.4k)
@@ -257,7 +257,7 @@ commands/sai-build.md  (0.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-build.md (0.6k)"]
+    N0["commands/sai-build.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["🔗 commands/build/coordinator.md (15.6k)<br/>build card"]

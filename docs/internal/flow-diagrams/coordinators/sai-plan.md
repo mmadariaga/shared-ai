@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.4k; with every on-demand file: 152.7k. |
+| Size | Always loaded: 41.4k; with every on-demand file: 153.3k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.0k; with every on-demand file: 38.6k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 39.3k.
 
 ```mermaid
 flowchart TD
@@ -47,14 +47,14 @@ flowchart TD
         CL0 --> S1["1. Separate the input<br/>document · primary input · options · feedback"]
         S1 --> S2>"2. Classify it<br/>invocation.js plan"]
         S2 -->|"ok: false"| STOP["message (end, nothing written)"]
-        S2 -.->|"form: url"| II[["3. issue-import.md (3.1k)<br/>imports a Ready-to-propose issue as a document"]]
+        S2 -.->|"form: url"| II[["3. issue-import.md (3.7k)<br/>imports a Ready-to-propose issue as a document"]]
         S2 -->|"pasted · reference · name"| S4
         II --> S4["4. The run's input<br/>change name + document? + feedback? + existing artifacts"]
         S4 --> S5O[["🔗 5. Open the run<br/>plan-open via plan/cycle.md (10.2k)"]]
         S5O -->|"opening fails"| OPENSTOP["Report the cause and stop"]
         S5O -->|"fresh / recovered"| FB["Replace or remove feedback.md"]
         FB --> S5{"6. Start-up questions<br/>fresh URL origin?"}
-        S5 -->|yes| URLQ["issue-import.md (3.1k) § Start-up questions"]
+        S5 -->|yes| URLQ["issue-import.md (3.7k) § Start-up questions"]
     end
     S5 -->|no| VALID
     URLQ --> VALID
@@ -166,12 +166,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.4k; with every on-demand file: 152.7k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.4k; with every on-demand file: 153.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 152.8k chars
+graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 153.4k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -180,7 +180,7 @@ sai/commands/plan/coordinator.md  (6.8k)
     sai/policies/obstacle-escalation.md  (6.4k)
     ? sai/commands/plan/validation.md  (4.4k)
   sai/policies/chat-language.md  (3.1k)
-  ? sai/commands/plan/issue-import.md  (3.1k)
+  ? sai/commands/plan/issue-import.md  (3.7k)
     ? [skill] safe-operations
   ? sai/policies/expert.md  (10.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
@@ -220,7 +220,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
-        N8["commands/plan/issue-import.md (3.1k)<br/>issue URL import"]
+        N8["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N9["🔗 safe-operations skill"]
         N10["policies/expert.md (10.4k)<br/>expert checkpoint"]
         N11["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
