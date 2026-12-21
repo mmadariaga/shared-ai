@@ -7,12 +7,12 @@ TBD - created by archiving change group-post-crystallization-question-rounds. Up
 
 ### Requirement: Prepare a publication proposal for a caller without publishing
 
-On request from any workflow, `to-backlog` SHALL run its inspection and review steps and return the full publication proposal instead of asking: destination, repository and visibility, final title and description (or the complete parent and children of a slice set), the baseline version for an update, the confirmation token, and the confirm / edit / cancel question its standalone confirmation prompt would ask. Preparation SHALL publish nothing, create no destination, and write no remote state. The skill SHALL NOT name or depend on its caller, and standalone use SHALL keep its existing confirmation flow unchanged.
+On request from any workflow, `to-backlog` SHALL run its inspection and review steps and return the complete proposal for creation (including a new set under an origin) or the unchanged `review_file` contents for updates, with `baseline_digest` for a single update. Instead of asking, it SHALL return the confirmation token and the confirm / edit / cancel question its standalone confirmation prompt would ask. Preparation SHALL publish nothing, create no destination, and write no remote state. The skill SHALL NOT name or depend on its caller, and standalone use SHALL keep its existing confirmation flow unchanged.
 
 #### Scenario: Caller requests preparation
 
 - **WHEN** a workflow asks `to-backlog` to prepare a publication for a crystallized proposal
-- **THEN** the skill returns the complete proposal with its confirmation token and question, and publishes nothing
+- **THEN** the skill returns the applicable review with its confirmation token and question, and publishes nothing
 
 ### Requirement: Act only on a supplied answer bound to the exact proposal
 
@@ -144,7 +144,7 @@ The shared helper that runs every external process of the backlog tools, `to-pr`
 
 ### Requirement: Auto-approved backlog publication
 
-When the `ready` proposal reports `auto_approve: true`, the `to-backlog` skill SHALL show the complete proposal its section and branch require (destination, visibility with the public warning, title, description, planning changes, and for an update the baseline, the changes, and the provider's non-atomic update note), ask no approval question, and publish with the unchanged confirmation token. A slice-set proposal SHALL be shown completely with its concurrency note and published the same way. The skill SHALL ask its approval question as usual when the proposal was prepared again after a `stale-baseline` or `divergent` result, when the user asked in the conversation to review before publishing (the setting stays unchanged), and when the proposal does not report `auto_approve: true`. A pending retry after a failed or uncertain publication SHALL be auto-approved again only when recovery reports that the remote content still matches the baseline.
+When the `ready` proposal reports `auto_approve: true`, the `to-backlog` skill SHALL show the complete creation proposal (including new slice sets) or the unchanged `review_file` contents for a single or set update, retain the public visibility warning when applicable, ask no approval question, and publish with the unchanged confirmation token. The skill SHALL ask its approval question as usual when the proposal was prepared again after a `stale-baseline` or `divergent` result, when the user asked in the conversation to review before publishing (the setting stays unchanged), and when the proposal does not report `auto_approve: true`. A pending retry after a failed or uncertain publication SHALL be auto-approved again only when recovery reports that the remote content still matches the baseline.
 
 #### Scenario: Auto-approved create publishes without the question
 
@@ -182,7 +182,7 @@ When the `ready` proposal reports `auto_approve: true`, the `to-backlog` skill S
 
 ### Requirement: A stored change document is published without a rewrite
 
-When a caller supplies a stored change document, `to-backlog` SHALL pass its verified file reference as `document` (`{document_file, document_hash}`) in place of `title` and `description`, and `sai/tools/to-backlog.js` SHALL verify the file against its hash, require a complete change document, and fill the issue title from the document's `# <title>` line and the description from the rest of the document, unchanged. The skill SHALL draft and rewrite nothing for such a request, and its review and confirmation SHALL show that exact title and description. A request that names both a document and a title or description, a missing, unreadable, or mismatched file, or an incomplete document SHALL end the run with the tool's message and publish nothing. Claude Code and opencode SHALL behave alike.
+When a caller supplies a stored change document, `to-backlog` SHALL pass its verified file reference as `document` (`{document_file, document_hash}`) in place of `title` and `description`, and `sai/tools/to-backlog.js` SHALL verify the file against its hash, require a complete change document, and fill the issue title from the document's `# <title>` line and the description from the rest of the document, unchanged. The skill SHALL draft and rewrite nothing for such a request, and its review and confirmation SHALL show that exact title and description for creation or the generated diff of the outgoing content for an update. A request that names both a document and a title or description, a missing, unreadable, or mismatched file, or an incomplete document SHALL end the run with the tool's message and publish nothing. Claude Code and opencode SHALL behave alike.
 
 #### Scenario: A document reference fills the title and the description
 

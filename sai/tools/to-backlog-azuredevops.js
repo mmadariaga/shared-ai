@@ -5,6 +5,7 @@ const azure = require('./azure-publication');
 const source = require('./from-backlog-azuredevops');
 const { convert, decodeEntities, checkMarkdown } = require('./azure-markdown');
 const { digest, receiptPath, save } = require('./to-backlog-github');
+const { matches: baselineMatches } = require('./backlog-baseline');
 const classify = value => {
   try { return azure.repositoryAddress(value) || source.address(value) ? 'match' : null; } catch { return null; }
 };
@@ -186,14 +187,15 @@ async function readUpdate(request, io) {
   if (ref.status !== 'resolved' || !ref.project) throw new Error('Complete work-item URL required for update');
   const target = await azure.inspect(`${ref.organization}/${encodeURIComponent(ref.project)}`, io);
   const item = await readItem(target, ref.number, io);
-  return { status: 'complete', ...target, repository: target.url, issue: item.issue, baseline: item.baseline, type: item.type, format: item.format,
+  return { status: 'complete', ...target, repository: target.url, issue: item.issue, baseline: item.baseline, baseline_digest: digest(item.baseline), type: item.type, format: item.format,
     planning_state: planningState(await relationRow(target, item.issue, io)) };
 }
 async function queryUpdate(request, io, rendered = false) {
   const current = await readUpdate(request, io);
-  if (digest(current.baseline) !== digest(request.baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Boards revision changed; prepare and explicitly approve again' };
+  if (!baselineMatches(request, current.baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Boards revision changed; prepare and explicitly approve again' };
   const plan = await planning(request, current, io, current.issue);
-  const proposal = { ...current, provider: 'azuredevops', operation: 'update', ...content(request, current.baseline, rendered, current.format === 'markdown'), ...(plan ? { planning: plan } : {}), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
+  const { baseline_digest, ...read } = current;
+  const proposal = { ...read, provider: 'azuredevops', operation: 'update', ...content(request, current.baseline, rendered, current.format === 'markdown'), ...(plan ? { planning: plan } : {}), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
   delete proposal.status;
   if (proposal.title === current.baseline.title && equivalent(proposal.description, current.baseline.description, current.format) && (!plan || !pendingPlanning(plan, plan.baseline).length)) return { status: 'no_changes', issue: current.issue };
   return { status: 'ready', proposal, confirmation: digest(proposal) };
@@ -381,7 +383,7 @@ const assignment = require('./backlog-provider-assignment').bind('azuredevops', 
     ], {}, true);
   }
 });
-module.exports = { classify, resolve, query, publish: async (r, io) => await execute(r, io, false), recover,
+module.exports = { classify, resolve, query, pendingPlanning, publish: async (r, io) => await execute(r, io, false), recover,
   'read-update': readUpdate, 'query-update': queryUpdate, update: async (r, io) => await execute(r, io, true), 'recover-update': recover, ...set, ...assignment };
 Object.assign(module.exports, require('./backlog-set-update').bind('azuredevops', () => ({
   ...module.exports, 'query-update': async (r, io) => await queryUpdate(r, io, true), update: async (r, io) => await execute(r, io, true, true)

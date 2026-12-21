@@ -54,7 +54,8 @@ function bind(provider, adapter, same = (a, b) => a === b) {
       const content = { reference: input.current.issue.url, baseline: input.current.baseline, title: input.title, description: render(input.description, input.marker, markdownItem(input.current)) };
       const ready = await api['query-update'](content, io);
       if (!['ready', 'no_changes'].includes(ready.status)) return ready;
-      items.push({ issue: input.current.issue, current: input.current, request: content, changed: ready.status === 'ready', state: ready.status === 'ready' ? 'pending' : 'complete', ...(ready.status === 'ready' ? { proposal: ready.proposal, confirmation: ready.confirmation } : {}) });
+      const { baseline_digest, ...current } = input.current;
+      items.push({ issue: current.issue, current, request: content, changed: ready.status === 'ready', state: ready.status === 'ready' ? 'pending' : 'complete', ...(ready.status === 'ready' ? { proposal: ready.proposal, confirmation: ready.confirmation } : {}) });
     }
     const proposal = { provider, operation: 'set-update', correspondence: marker, items, ...(io?.autoApprove === true ? { auto_approve: true } : {}) };
     return { status: items.some(item => item.changed) ? 'ready' : 'no_changes', proposal, confirmation: digest(proposal) };
@@ -77,7 +78,7 @@ function bind(provider, adapter, same = (a, b) => a === b) {
     for (const item of receipt.proposal.items) {
       try {
         const current = await adapter()['read-update']({ reference: item.issue.url }, io);
-        const fixed = value => { const { baseline, ...rest } = value; return rest; };
+        const fixed = value => { const { baseline, baseline_digest, ...rest } = value; return rest; };
         if (digest(fixed(current)) !== digest(fixed(item.current))) throw new Error('Issue identity, destination, visibility or actor changed; renew comparison and confirmation');
         if (current.baseline.title === item.request.title && same(item.request.description, current.baseline.description, current.format)) item.state = 'complete';
         else if (digest(current.baseline) === digest(item.request.baseline)) item.state = 'pending';

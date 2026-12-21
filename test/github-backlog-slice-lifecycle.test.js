@@ -114,6 +114,7 @@ test('published GitHub set updates only changed content without creations, membe
   request.documents = [block('blocker', 'None', 'refined child'), block('dependent', 'blocker')];
   const ready = await github['query-set-update'](request, f.io);
   assert.equal(ready.status, 'ready');
+  assert.ok(ready.proposal.items.every(item => !Object.hasOwn(item.current, 'baseline_digest')));
   const start = f.state.calls.length, file = receipt(t);
   const result = await github['update-set']({ ...request, confirmation: ready.confirmation, receipt: file }, f.io);
   assert.equal(result.status, 'complete', JSON.stringify(result));
@@ -672,6 +673,26 @@ async function withOrigin(fixture, body = 'Old origin text') {
   return origin;
 }
 const writes = fixture => fixture.state.calls.filter(call => call.input?.includes('mutation('));
+// E10: the origin's digest stands for its baseline; the set proposal is the same as with the whole baseline.
+test('E10 an origin set accepts origin_baseline_digest: same proposal as the whole baseline, stale digest reports stale-baseline, both forms refused', async t => {
+  const fixture = fake({ native: false }), origin = await withOrigin(fixture);
+  const baseline = { title: 'Origin title', description: 'Old origin text' };
+  const byObject = await github['query-set'](fixture.request, fixture.io);
+  const byDigest = await github['query-set']({ ...fixture.request, origin_baseline: undefined, origin_baseline_digest: github.digest(baseline) }, fixture.io);
+  assert.equal(byDigest.status, 'ready', JSON.stringify(byDigest));
+  assert.equal(byDigest.proposal.origin.issue.url, origin.url);
+  assert.equal(byDigest.confirmation, byObject.confirmation);
+  const stale = await github['query-set']({ ...fixture.request, origin_baseline: undefined, origin_baseline_digest: '0'.repeat(64) }, fixture.io);
+  assert.equal(stale.status, 'needs_input');
+  assert.equal(stale.reason, 'stale-baseline');
+  assert.equal(stale.current.baseline_digest, github.digest(stale.current.baseline));
+  await assert.rejects(github['query-set']({ ...fixture.request, origin_baseline_digest: github.digest(baseline) }, fixture.io), /never both/);
+  const file = receipt(t);
+  const attempt = await github['publish-set']({ ...fixture.request, origin_baseline: undefined, origin_baseline_digest: '0'.repeat(64), confirmation: byDigest.confirmation, receipt: file }, fixture.io);
+  assert.notEqual(attempt.status, 'complete');
+  assert.equal(fs.existsSync(file), false);
+  assert.deepEqual(writes(fixture), []);
+});
 for (const native of [false, true]) test(`origin set publication reuses the origin as parent: ${native ? 'native' : 'written'} hierarchy`, async t => {
   const fixture = fake({ native }), origin = await withOrigin(fixture);
   const ready = await github['query-set'](fixture.request, fixture.io);
@@ -891,4 +912,104 @@ test('github: apply-assignment matches, writes once, asks on a change, and never
   assert.equal(unverified.outcome, 'uncertain'); assert.equal(patches(), 1);
   const parent = await github['apply-assignment']({ provider: 'github', reference: fixture.state.issues[0].url, answer: 'assign', expected_assignees: [] }, fixture.io);
   assert.equal(parent.outcome, 'rejected'); assert.equal(patches(), 1);
+});
+
+// E10: a digest stands for the read baseline object; the token binds the same content either way.
+test('E10 baseline_digest matches the read baseline, a stale digest returns stale-baseline, and both forms together are refused', async t => {
+  const fixture = fake(), { io } = fixture;
+  const { url: reference } = await withOrigin(fixture);
+  const final = { title: 'Revised', description: 'Old origin text\n' };
+  const current = await github['read-update']({ reference }, io);
+  assert.equal(current.baseline_digest, github.digest(current.baseline));
+  const byDigest = await github['query-update']({ provider: 'github', reference, baseline_digest: current.baseline_digest, ...final }, io);
+  const byObject = await github['query-update']({ provider: 'github', reference, baseline: current.baseline, ...final }, io);
+  assert.equal(byDigest.status, 'ready');
+  assert.equal(byDigest.confirmation, byObject.confirmation);
+  const stale = await github['query-update']({ provider: 'github', reference, baseline_digest: '0'.repeat(64), ...final }, io);
+  assert.equal(stale.status, 'needs_input');
+  assert.equal(stale.reason, 'stale-baseline');
+  await assert.rejects(github['query-update']({ provider: 'github', reference, baseline: current.baseline, baseline_digest: current.baseline_digest, ...final }, io), /never both/);
+  await assert.rejects(github['query-update']({ provider: 'github', reference, ...final }, io), /baseline_digest is required/);
+  const attempt = await github.update({ reference, ...final, baseline_digest: '0'.repeat(64), confirmation: byDigest.confirmation, receipt: receipt(t) }, io);
+  assert.equal(attempt.reason, 'stale-baseline');
+  assert.deepEqual(writes(fixture), []);
+});
+
+// E11: a ready update writes the review beside --input-file: destination, diff, planning, and the provider note verbatim.
+test('E11 a ready update writes its review beside --input-file with the diff and the provider note', async t => {
+  const fixture = fake(), { io } = fixture;
+  const { url: reference } = await withOrigin(fixture);
+  const final = { title: 'Revised', description: 'Old origin text\n' };
+  const current = await github['read-update']({ reference }, io);
+  const ready = await github['query-update']({ provider: 'github', reference, baseline_digest: current.baseline_digest, ...final }, io);
+  const registryFile = path.join(__dirname, '../skills/universal/to-backlog/providers/registry.json');
+  const registry = JSON.parse(fs.readFileSync(registryFile, 'utf8'));
+  const { reviewed } = require('../sai/tools/to-backlog');
+  const directory = path.dirname(receipt(t));
+  const inputFile = path.join(directory, 'request.json');
+  const previous = path.join(directory, 'request.review.md');
+  const unchanged = { status: 'no_changes' };
+  assert.equal(reviewed(unchanged, { provider: 'github' }, registry, registryFile, inputFile), unchanged);
+  assert.equal(fs.existsSync(previous), false);
+  fs.writeFileSync(previous, 'old');
+  fs.chmodSync(previous, 0o644);
+  const result = reviewed(ready, { provider: 'github' }, registry, registryFile, inputFile);
+  assert.equal(result.review_file, path.join(directory, 'request.review.md'));
+  assert.equal(result.status, 'ready');
+  const text = fs.readFileSync(result.review_file, 'utf8');
+  assert.match(text, /^-Origin title$/m);
+  assert.match(text, /^\+Revised$/m);
+  assert.match(text, /-Old origin text\n\\ No newline at end of file\n\+Old origin text/);
+  assert.match(text, /^Destination: /m);
+  assert.match(text, /cannot make that check and update atomic/);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(result.review_file).mode & 0o777, 0o600);
+  fs.unlinkSync(previous);
+  fs.mkdirSync(previous);
+  assert.throws(() => reviewed(ready, { provider: 'github' }, registry, registryFile, inputFile));
+  await assert.rejects(async () => reviewed(ready, { provider: 'github' }, registry, registryFile, undefined), /beside --input-file/);
+});
+
+test('E11 a provider update file without the required note fails the review instead of returning ready', async t => {
+  const fixture = fake(), { io } = fixture;
+  const { url: reference } = await withOrigin(fixture);
+  const final = { title: 'Revised', description: 'Old origin text\n' };
+  const current = await github['read-update']({ reference }, io);
+  const ready = await github['query-update']({ provider: 'github', reference, baseline_digest: current.baseline_digest, ...final }, io);
+  const directory = path.dirname(receipt(t));
+  const providers = path.join(directory, 'providers');
+  fs.mkdirSync(providers);
+  fs.writeFileSync(path.join(providers, 'github-update.md'), '# GitHub origin update\n\nNo note here.\n');
+  const registryFile = path.join(providers, 'registry.json');
+  const registry = { providers: [{ id: 'github', updateInstructions: 'providers/github-update.md' }] };
+  fs.writeFileSync(registryFile, JSON.stringify(registry));
+  const { reviewed } = require('../sai/tools/to-backlog');
+  assert.throws(() => reviewed(ready, { provider: 'github' }, registry, registryFile, path.join(directory, 'request.json')), /Required note before approval/);
+  assert.equal(fs.existsSync(path.join(directory, 'request.review.md')), false);
+});
+
+test('E11 a set review shows only the changed items, each with its own destination and diff', () => {
+  const { render } = require('../sai/tools/to-backlog-review');
+  const issue = number => ({ id: `I${number}`, number, url: `https://github.com/owner/repo/issues/${number}` });
+  const current = { baseline: { title: 'Child', description: 'Old body' }, planning_state: {} };
+  const changed = { issue: issue(2), current, changed: true, state: 'pending', proposal: { repository: 'owner/repo', visibility: 'PUBLIC', title: 'Child', description: 'New body' } };
+  const unchanged = { issue: issue(3), current, changed: false, state: 'complete' };
+  const text = render({ status: 'ready', proposal: { provider: 'github', operation: 'set-update', items: [unchanged, changed] } }, ['Note line']);
+  assert.match(text, /^## Item 2: https:\/\/github\.com\/owner\/repo\/issues\/2$/m);
+  assert.doesNotMatch(text, /## Item 1/);
+  assert.match(text, /^Unchanged items: https:\/\/github\.com\/owner\/repo\/issues\/3$/m);
+  assert.match(text, /^\+New body$/m);
+  assert.match(text, /^## Provider note\n\nNote line$/m);
+});
+
+test('E11 Azure review uses outgoing HTML and only planning changes pending against the bound planning baseline', () => {
+  const { render } = require('../sai/tools/to-backlog-review');
+  const proposal = { provider: 'azuredevops', issue: { url: 'https://dev.azure.com/org/project/_workitems/edit/1' },
+    baseline: { title: 'Title', description: '<p>Old</p>' }, title: 'Title', description: '<p>New</p>',
+    planning_state: { iteration: 'Earlier' }, planning: { baseline: { iteration: 'Current', assignee: 'user' },
+      iteration: 'Next', assignee: { id: 'USER', uniqueName: 'user@example.org' } } };
+  const text = render({ proposal }, ['Note']);
+  assert.match(text, /^-<p>Old<\/p>$/m);
+  assert.match(text, /^\+<p>New<\/p>$/m);
+  assert.match(text, /iteration: Current -> Next/);
+  assert.doesNotMatch(text, /assignee:/);
 });

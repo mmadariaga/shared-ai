@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const path = require('node:path');
+const { matches: baselineMatches } = require('./backlog-baseline');
 
 function contains(root, target) {
   const relative = path.relative(root, target);
@@ -306,7 +307,7 @@ async function readEditable(request, io) {
 
 async function readUpdate(request, io) {
   const { state, ...result } = await readEditable(request, io);
-  return result;
+  return { ...result, baseline_digest: digest(result.baseline) };
 }
 
 // The origin as set parent: its open state and the sub-issues it already has.
@@ -322,7 +323,7 @@ async function readOrigin(request, io) {
 
 async function queryUpdate(request, io) {
   const current = await readUpdate(request, io);
-  if (digest(current.baseline) !== digest(request.baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Originating issue content changed; prepare and approve a new proposal from the current baseline' };
+  if (!baselineMatches(request, current.baseline)) return { status: 'needs_input', reason: 'stale-baseline', current, message: 'Originating issue content changed; prepare and approve a new proposal from the current baseline' };
   const proposal = { provider: 'github', operation: 'update', issue: current.issue, repository: current.repository, visibility: current.visibility, actor: current.actor, baseline: current.baseline, ...content(request), ...(io.autoApprove === true ? { auto_approve: true } : {}) };
   if (proposal.title === current.baseline.title && proposal.description === current.baseline.description) return { status: 'no_changes', issue: current.issue, message: 'No update is necessary' };
   return { status: 'ready', proposal, confirmation: digest(proposal) };
