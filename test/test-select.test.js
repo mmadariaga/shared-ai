@@ -469,7 +469,9 @@ test('E7 I4: the per-file calls overlap, at most 4 at a time, and the finishing 
   assert.deepEqual(report.tests, names.map((file) => `test/${file.slice(4, 5)}.test.js`));
   const spans = f.spans();
   assert.equal(spans.length, 6);
-  const concurrent = Math.max(...spans.map((span) => spans.filter((other) => other.started < span.ended && other.ended > span.started).length));
+  // The peak is the number of calls running at one instant: the spans active when each span starts. Counting the spans
+  // that cross a whole span would count a late call twice over (its batch and the next one) on a slow-spawning machine.
+  const concurrent = Math.max(...spans.map((span) => spans.filter((other) => other.started <= span.started && other.ended > span.started).length));
   assert.ok(concurrent >= 2, `calls overlap (${concurrent})`);
   // The recorded spans prove the overlap; a wall-clock bound would fail on a loaded machine.
   assert.ok(concurrent <= 4, `at most 4 at a time (${concurrent})`);
