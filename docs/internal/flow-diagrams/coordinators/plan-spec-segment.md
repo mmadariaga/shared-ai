@@ -31,7 +31,7 @@ flowchart TD
         S5 --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
         HJ --> S6
     end
-    S6 --> ANS[["🔗 plan/coordinator.md (6.8k) resolves Start answers<br/>before the first worker"]]
+    S6 --> ANS[["🔗 plan/coordinator.md (6.9k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
     subgraph SG["spec/coordinator.md (5.2k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (1.7k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]

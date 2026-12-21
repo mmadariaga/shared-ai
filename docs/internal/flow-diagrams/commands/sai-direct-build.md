@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 97.1k; with every on-demand file: 179.6k. |
+| Size | Always loaded: 96.6k; with every on-demand file: 178.5k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -19,12 +19,12 @@ pasted document, a file-and-hash pair, or an issue URL) in one `invocation.js`
 call, refuses a change name or free text, resolves the start-up questions of an
 issue URL, the expert agent answer and the publication answer, publishes after a
 `yes`, and owns the close; the Direct Build card does the run. It ends with
-`Direct build done.` only after a clean archive and a confirmed final commit, so
+`Direct build ok: <action>.` or `Direct build ok with warnings: <action>.` only after a clean archive and a confirmed final commit, so
 a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 14.9k; with every on-demand file: 14.9k.
+**Prompts:** Always loaded: 15.1k; with every on-demand file: 15.1k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name direct-build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
-    subgraph ST["direct-build/coordinator.md (7.5k) › § Start"]
+    subgraph ST["direct-build/coordinator.md (7.7k) › § Start"]
         S1>"1-2. invocation.js direct-build<br/>pasted document, file-and-hash pair, or https issue URL;<br/>--publish yes|no, --expert"]
         S1 -->|"ok: false (change name, free text, bad arguments, does not verify)"| E1["message (end, nothing written)"]
         S1 --> S3["3. Document reference<br/>reference: as given · url: plan/issue-import.md (3.7k) · pasted: transfer directory + hash"]
@@ -57,20 +57,20 @@ Only the URL path can create a branch or change assignment, each with its own ap
 
 ## 2. The run
 
-**Prompts:** Always loaded: 34.3k; with every on-demand file: 34.3k.
+**Prompts:** Always loaded: 33.9k; with every on-demand file: 33.9k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["direct-build/coordinator.md (7.5k) › § The run"]
-        R["🔗 Fetch direct-build/run.md (21.5k)<br/>Start's verified pair as its document provider, change_name as the change;<br/>under ask, a dismissed reconciliation keeps no correction"]
+    subgraph TR["direct-build/coordinator.md (7.7k) › § The run"]
+        R["🔗 Fetch direct-build/run.md (20.8k)<br/>Start's verified pair as its document provider, change_name as the change;<br/>under ask, a dismissed reconciliation keeps no correction"]
     end
     R --> DB[["Direct Build card: Start 1–4, The run steps 1–8, final commit,<br/>dispose and terminal report"]]
     DB --> CL
-    subgraph C["direct-build/coordinator.md (7.5k) › § Close"]
-        CL["🔗 Publication after a yes (build/publication.md (5.3k));<br/>releases the import or document directory (the reference file stays);<br/>the report says no change telemetry was recorded"]
-        CL --> OK{"Clean archive, commit confirmed,<br/>closing footer present or amended?"}
-        OK -->|yes| DONE["Direct build done."]
-        OK -->|"no, or an escalation dismissed or undeliverable"| NOLINE["No closing line: Next step names the retry"]
+    subgraph C["direct-build/coordinator.md (7.7k) › § Close"]
+        CL["🔗 Publication after a yes (build/publication.md (5.3k));<br/>releases the import or document directory (the reference file stays);<br/>status then Next step"]
+        CL --> OK{"Clean archive, commit confirmed,<br/>closing footer present, amended or not required?"}
+        OK -->|yes| DONE["Direct build ok or ok with warnings: review or optional publication"]
+        OK -->|"no, or an escalation dismissed or undeliverable"| STOPPED["Direct build stopped: restart or manual recovery"]
     end
 ```
 
@@ -81,9 +81,9 @@ flowchart TD
 | Implementer start | `direct-build.js prepare` and `launch` with the verified pair and `--run-dir` |
 | Assignment | the issue URL form asks the `/sai-plan` branch and assignment questions at Start; a pasted document and the file-and-hash pair ask neither |
 | Expert agent (Step 6c) | answer of Start 2, held in the conversation |
-| Change telemetry | not recorded; the report says so |
+| Change telemetry | not recorded |
 | Publication | [build publication](../shared/build-publication.md) when the answer of Start is `yes` |
-| Escalation | native picker; unreachable or dismissed = stop, no closing line |
+| Escalation | native picker; unreachable or dismissed = stopped with recovery action |
 
 > **Links:** [Direct Build coordinator](../coordinators/direct-build-run.md) ·
 > [build publication](../shared/build-publication.md) ·
@@ -91,14 +91,14 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 64.0k; with every on-demand file: 64.0k.
+**Prompts:** Always loaded: 63.6k; with every on-demand file: 63.6k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-direct-build<br/>direct-build/coordinator.md (7.5k)<br/>direct-build/run.md (21.5k)
+    participant C as /sai-direct-build<br/>direct-build/coordinator.md (7.7k)<br/>direct-build/run.md (20.8k)
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>direct-build/worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
@@ -119,7 +119,7 @@ sequenceDiagram
     C->>C: stage-commit (direct-build-commit.js)
     C->>A: archive execute order
     C->>C: squash-open, message stretch, squash-commit
-    C-->>U: report + Direct build done.
+    C-->>U: report + Direct build ok: <action>.
 ```
 
 > **Links:** [sai-direct-build-worker](../workers/sai-direct-build-worker.md) ·
@@ -129,22 +129,22 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.1k; with every on-demand file: 179.6k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 96.6k; with every on-demand file: 178.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 179.7k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 178.7k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
-  sai/commands/direct-build/coordinator.md  (7.5k)
+  sai/commands/direct-build/coordinator.md  (7.7k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/chat-language.md  (3.1k)
-    sai/commands/direct-build/run.md  (21.5k)
+    sai/commands/direct-build/run.md  (20.8k)
       [skill] safe-operations
       sai/policies/test-execution.md  (15.6k)
       sai/policies/command-execution.md  (4.1k)
@@ -164,7 +164,6 @@ commands/sai-direct-build.md  (0.8k)
       ? sai/policies/decision-record-creation.md  (5.1k)
       ? sai/commands/direct-build/expert-stage.md  (6.4k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
-      ? sai/policies/implementation-closing-report.md  (4.1k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.0k)
     ? sai/commands/plan/issue-import.md  (3.7k)
@@ -173,6 +172,7 @@ commands/sai-direct-build.md  (0.8k)
         ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/commands/build/publication.md  (5.3k)
+    ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
@@ -180,14 +180,14 @@ flowchart LR
     N0["commands/sai-direct-build.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/direct-build/coordinator.md (7.5k)<br/>direct-build card"]
+        N2["commands/direct-build/coordinator.md (7.7k)<br/>direct-build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N9["🔗 commands/direct-build/run.md (21.5k)<br/>Direct Build run"]
+        N9["🔗 commands/direct-build/run.md (20.8k)<br/>Direct Build run"]
         N10["🔗 safe-operations skill"]
         N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N12["policies/command-execution.md (4.1k)<br/>command mutation points"]
@@ -209,15 +209,15 @@ flowchart LR
         N26["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N27["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
         N28["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N29["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
-        N30["policies/autonomy-audit-log.md (0.9k)"]
-        N31["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N32["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
-        N33["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
-        N34["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N35["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N36["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N37["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N29["policies/autonomy-audit-log.md (0.9k)"]
+        N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N31["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
+        N32["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
+        N33["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N34["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N35["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
+        N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N37["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -247,14 +247,14 @@ flowchart LR
     N9 -.->|"Step 5, a decision qualifies"| N26
     N9 -.->|"Step 6c"| N27
     N9 -.->|"first obstacle"| N28
-    N9 -.->|"terminal close"| N29
-    N9 -.->|"on demand"| N30
-    N2 -.->|"before reading a tool result"| N31
+    N9 -.->|"on demand"| N29
+    N2 -.->|"before reading a tool result"| N30
+    N2 -.->|"on demand"| N31
     N2 -.->|"on demand"| N32
-    N2 -.->|"on demand"| N33
-    N33 -.->|"document registration, amendment, or export"| N34
-    N34 --> N35
-    N2 -.->|"when publication choice or target needs it"| N36
+    N32 -.->|"document registration, amendment, or export"| N33
+    N33 --> N34
+    N2 -.->|"when publication choice or target needs it"| N35
+    N2 -.->|"on demand"| N36
     N2 -.->|"on demand"| N37
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class N15,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37 lazy

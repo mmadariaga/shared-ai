@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.2k; with every on-demand file: 152.4k. |
+| Size | Always loaded: 42.3k; with every on-demand file: 156.0k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 33.1k; with every on-demand file: 36.9k.
+**Prompts:** Always loaded: 33.2k; with every on-demand file: 36.9k.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> PRE
     PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>plan/cycle.md (10.2k) ·<br/>policies/chat-language.md (3.1k)"] --> S1
-    subgraph ST["plan/coordinator.md (6.8k) › § Start"]
+    subgraph ST["plan/coordinator.md (6.9k) › § Start"]
         S1["<b>1. Separate the input</b><br/>pasted document (from # title to end) ·<br/>primary input · options · feedback (verbatim)"]
         S1 --> S2>"<b>2. Classify it</b><br/>invocation.js plan -- &lt;options + primary input&gt;"]
         S2 -->|"misread word"| S1
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 17.0k; with every on-demand file: 38.6k.
+**Prompts:** Always loaded: 17.1k; with every on-demand file: 38.6k.
 
 Every start question comes before the first worker. URL start-up questions
 require a successful import and a fresh run; feedback after the URL preserves
@@ -94,7 +94,7 @@ flowchart TD
     BIS --> V
     V[["🔗 spec/coordinator.md (5.2k) Start: validate the document before dispatch"]]
     V --> ER
-    subgraph ANS["plan/coordinator.md (6.8k)"]
+    subgraph ANS["plan/coordinator.md (6.9k)"]
         ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (9.7k) § The answer"]
         ER -.-> PUB[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed<br/>Publish draft plan / Do not publish"]]
         PUB --> REC[("Record resolved answer in plan-run@1")]
@@ -128,7 +128,7 @@ through the native picker.
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan<br/>plan/coordinator.md (6.8k)<br/>plan/cycle.md (10.2k)
+    participant C as /sai-plan<br/>plan/coordinator.md (6.9k)<br/>plan/cycle.md (10.2k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.1k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.5k)
@@ -190,7 +190,7 @@ sequenceDiagram
         C->>C: Authorized draft publication
     end
     C->>C: plan-close by outcome
-    C-->>U: One report, bare /sai-build hint only on success
+    C-->>U: status → Next step (Build hint only on completion), final state and action
 ```
 
 > **Links:** [`/sai-plan` coordinator](../coordinators/sai-plan.md) ·
@@ -204,15 +204,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.2k; with every on-demand file: 152.4k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.3k; with every on-demand file: 156.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 26 conditional, 4 skills, 0 unresolved, 152.5k chars
+graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 156.0k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
-  sai/commands/plan/coordinator.md  (6.8k)
+  sai/commands/plan/coordinator.md  (6.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -245,6 +245,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/commands/plan/stage.md  (4.3k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/plan/publication.md  (3.0k)
+    ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
@@ -252,7 +253,7 @@ flowchart LR
     N0["commands/sai-plan.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/plan/coordinator.md (6.8k)<br/>plan card"]
+        N2["🔗 commands/plan/coordinator.md (6.9k)<br/>plan card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -287,6 +288,7 @@ flowchart LR
         N32["commands/plan/stage.md (4.3k)<br/>expert and final Plan commit"]
         N33["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N34["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
+        N35["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -322,8 +324,9 @@ flowchart LR
     N2 -.->|"both segments completed"| N32
     N2 -.->|"close"| N33
     N2 -.->|"answer yes, both segments done"| N34
+    N2 -.->|"on demand"| N35
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N8,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34 lazy
+    class N8,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

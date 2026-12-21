@@ -5,8 +5,8 @@ const path = require('node:path');
 
 const HARNESSES = Object.freeze(['claude', 'opencode']);
 const ROUTES = Object.freeze({
-  plan: Object.freeze({ command: '/sai-build', closingLiteral: 'Implement done.' }),
-  'direct-build': Object.freeze({ command: '/sai-direct-build', closingLiteral: 'Direct build done.' }),
+  plan: Object.freeze({ command: '/sai-build', closingPattern: /^(?:Build ok(?: with warnings)?: \S.*\.|Implement done\.)$/ }),
+  'direct-build': Object.freeze({ command: '/sai-direct-build', closingPattern: /^Direct build ok(?: with warnings)?: \S.*\.$/ }),
 });
 const MODEL_SETTING_KEYS = Object.freeze({ claude: ['model', 'effort'], opencode: ['model', 'variant'] });
 const OPTIONAL_PRICE_KEYS = Object.freeze(['cacheReadPerMTok', 'cacheWrite5mPerMTok', 'cacheWrite1hPerMTok']);

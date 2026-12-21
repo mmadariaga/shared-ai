@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.6k; with every on-demand file: 211.1k. |
+| Size | Always loaded: 33.2k; with every on-demand file: 214.2k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -21,7 +21,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
-**Prompts:** Always loaded: 15.6k; with every on-demand file: 15.6k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 15.2k.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
@@ -37,7 +37,7 @@ ordinary mutation. A missing build directory alone does not invalidate a retry.
 
 ```mermaid
 flowchart TD
-    subgraph BS["coordinator.md (15.6k) › § Build state"]
+    subgraph BS["coordinator.md (15.2k) › § Build state"]
         IN[["§ Ownership and continuity<br/>Opening follows the answer round"]]
         IN --> OPEN>"build-open restores swaps, opens or recovers both baselines,<br/>and persists the answers with the run"]
         OPEN -->|"start-over"| NOTE["Keep unsquashed temporary commits for the report"]
@@ -55,13 +55,13 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 15.6k; with every on-demand file: 75.2k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 74.8k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (15.6k) › § Segments"]
+    subgraph SEGS["coordinator.md (15.2k) › § Segments"]
         S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.2k)<br/>conditional load · build-open before implementation"]]
-        S1 -->|"failed / stopped / blocked"| ENDB["Print its report, no closing line"]
+        S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, checkpoint absent or expert?"}
     end
     S2 -.->|yes| XS
@@ -70,7 +70,7 @@ flowchart TD
     end
     S2 -->|no| DR
     RS --> DR
-    subgraph DRS["coordinator.md (15.6k)"]
+    subgraph DRS["coordinator.md (15.2k)"]
         DR>"§ Decision records<br/>from the deviations of segment 1 and the stages ·<br/>plan-git.js checkpoint"]
     end
     DR --> FV[["🔗 § Final verification and final commit (section 4)"]]
@@ -162,11 +162,11 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 18.5k; with every on-demand file: 23.8k.
+**Prompts:** Always loaded: 18.1k; with every on-demand file: 23.4k.
 
 ```mermaid
 flowchart TD
-    subgraph FV["coordinator.md (15.6k) › § Final verification and final commit"]
+    subgraph FV["coordinator.md (15.2k) › § Final verification and final commit"]
         F1["1. Final verification (I4)<br/>plan-git.js snapshot --candidate (candidate-mismatch → 3) ·<br/>full suite once (skip on an equal token, E2) ·<br/>openspec validate · check-delta-headers"]
         F1 -->|"fails, answer auto or ask"| F2["🔗 2. Expert correction on failure<br/>sai-expert-worker, ≤ 3 rounds<br/>(¶ Verification failure, failed tests with proof)"]
         F1 -->|"fails, answer no (no expert)"| F3
@@ -178,12 +178,12 @@ flowchart TD
         F4 -->|"committed, existing or empty"| F4C["emit build_reset"]
     end
     F4C --> CT
-    subgraph CL["coordinator.md (15.6k) › § Close"]
+    subgraph CL["coordinator.md (15.2k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (2.9k) § Hold the authorization<br/>pending: stage disagreements + pending-findings.md"}
         PB -.->|authorized| PUB[["🔗 build/publication.md (5.3k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
         PUB --> SS["¶ Session<br/>close implement-{name} · remove the build directory"]
-        SS --> REP["Answers line · each report printed once · archive hint · Build done."]
+        SS --> REP["status: state, overrides and stage warnings · Next step: decision, archive hint and final state-action sentence"]
     end
     F3 --> STOPR["🔗 Stopped report: retry /sai-build {name}<br/>(under no: fix it, or --expert auto)"]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -203,13 +203,13 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.6k; with every on-demand file: 211.1k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 214.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 33 nodes, 32 conditional, 4 skills, 0 unresolved, 211.2k chars
-sai/commands/build/coordinator.md  (15.6k)
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 214.3k chars
+sai/commands/build/coordinator.md  (15.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -246,11 +246,12 @@ sai/commands/build/coordinator.md  (15.6k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/build/publication.md  (5.3k)
+  ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/build/coordinator.md (15.6k)<br/>build card"]
+    N0["commands/build/coordinator.md (15.2k)<br/>build card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
@@ -290,6 +291,7 @@ flowchart LR
         N34["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N37["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -327,8 +329,9 @@ flowchart LR
     N33 -.->|"review stage"| N34
     N0 -.->|"after the final commit"| N35
     N0 -.->|"answer yes or draft, build completed"| N36
+    N0 -.->|"on demand"| N37
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36 lazy
+    class N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

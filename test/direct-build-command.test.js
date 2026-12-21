@@ -14,7 +14,7 @@ const { hashDocument } = require('../sai/tools/change-document.js');
 const repoRoot = path.join(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(repoRoot, relative), 'utf8');
 const CARD = 'sai/commands/direct-build/coordinator.md';
-const CLOSING = 'Direct build done.';
+const CLOSING = 'Direct build ok: <action>.';
 
 test('the wrappers fetch the harness skill and the direct-build coordinator, mirrored on both harnesses', () => {
   const skill = { claude: 'Fetch `@skills/fetch/SKILL.md`', opencode: 'Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.' };
@@ -47,7 +47,8 @@ test('the card verifies the stored document through invocation.js and ends befor
 test('the card follows the Direct Build card as its run and keeps its closing literal; consent lives in the run card', () => {
   const card = read(CARD);
   assert.match(card, /Fetch `@sai\/commands\/direct-build\/run\.md` and follow it exactly/);
-  assert.match(card, /The report states that no change telemetry was recorded/);
+  assert.doesNotMatch(card, /no change telemetry was recorded|What you need to know/);
+  assert.match(card, /every terminal stop, even before loading the run card, Fetch\? `@sai\/policies\/implementation-closing-report\.md`/);
   assert.match(card, /Leave the file of the `reference` form in place: its caller owns it/);
   // The in-session explore route is retired: neither card names its overlay, and the files are gone.
   assert.doesNotMatch(card, /direct-build-explore\.md|backlog-assignment\.md/);
@@ -56,9 +57,9 @@ test('the card follows the Direct Build card as its run and keeps its closing li
   }
   const run = read('sai/commands/direct-build/run.md');
   assert.match(run, /the `\/sai-direct-build` invocation\) consents to the delegated writes and pre-authorizes this slice's local commits/);
-  assert.equal(card.split(CLOSING).length - 1, 2, 'the literal is named in the objective and in the close');
-  assert.match(card, /as the last line of the output, alone on its line and with nothing after it: `Direct build done\.`/);
-  assert.match(card, /Print no closing line after a stop, a cancellation, or an escalation that is dismissed or cannot be delivered\./);
+  assert.ok(card.split('Direct build ok').length - 1 >= 2, 'the closing line is named in the objective and in the close');
+  assert.match(card, /end the output with the closing line of `implementation-closing-report\.md` § Shape, alone on its line and with nothing after it: `Direct build ok: <action>\.`/);
+  assert.match(card, /After a stop, a cancellation, or an escalation that is dismissed or cannot be delivered, end with `Direct build stopped: <recovery action>\.`/);
   assert.doesNotMatch(card, /command-bootstrap|boot adapter/);
 });
 
@@ -86,10 +87,11 @@ test('the run card keeps its commit grant without a push and names no store', ()
   assert.doesNotMatch(run, /sai-state|explore-slice@1|direct-build-run@1/, 'the run card names no store or explore machine');
 });
 
-test('the benchmark classifies the route by the same closing literal the card prints', () => {
+test('the benchmark classifies the route by the closing line the card prints', () => {
   assert.equal(ROUTES['direct-build'].command, '/sai-direct-build');
-  assert.equal(ROUTES['direct-build'].closingLiteral, CLOSING);
-  assert.ok(read(CARD).includes(`\`${ROUTES['direct-build'].closingLiteral}\``));
+  assert.ok(ROUTES['direct-build'].closingPattern.test(CLOSING), 'the completed line matches the benchmark pattern');
+  assert.ok(!ROUTES['direct-build'].closingPattern.test('Direct build stopped: fix the failing check.'), 'a stopped line does not match');
+  assert.ok(read(CARD).includes('`Direct build ok: <action>.`'));
 });
 
 test('the command holds a coordinator profile that delegates to the Direct Build workers only', () => {
@@ -129,4 +131,44 @@ test('the command page, the README, and the on-demand index document the command
   assert.match(read('README.md'), /docs\/commands\/sai-direct-build\.md/);
   assert.match(read('docs/on-demand-commands.md'), /commands\/sai-direct-build\.md/);
   assert.match(read('docs/benchmark.md'), /\/sai-direct-build/);
+});
+
+test('the closing report puts status before Next step, names the three states, and ends on one state-and-action line', () => {
+  const policy = read('sai/policies/implementation-closing-report.md');
+  const status = policy.indexOf('1. **status**');
+  const next = policy.indexOf('2. **Next step**');
+  assert.ok(status >= 0 && next > status, 'status block is listed before Next step');
+  assert.match(policy, /- `ok`: the command completed and no warning is known\./);
+  assert.match(policy, /- `ok with warnings`: the command completed, and at least one warning is known\./);
+  assert.match(policy, /- `stopped`: the command did not complete/);
+  assert.match(policy, /- `<Command> ok: <action>\.`/);
+  assert.match(policy, /- `<Command> stopped: <recovery action>\.`/);
+  assert.match(policy, /The sentence is the closing line; it has nothing after it\./);
+  assert.doesNotMatch(policy, /^#+ .*Execution details/m, 'the report has no Execution details section');
+  assert.doesNotMatch(policy, /^#+ .*What the change does/m, 'the report has no What the change does section');
+});
+
+test('a clean completion, a completion with warnings, and a stop each end on the line the benchmark classifies', () => {
+  const pattern = ROUTES['direct-build'].closingPattern;
+  assert.ok(pattern.test('Direct build ok: publish with /to-pr.'), 'clean completion matches');
+  assert.ok(pattern.test('Direct build ok with warnings: review the commit and the skipped check.'), 'completion with warnings matches');
+  assert.ok(!pattern.test('Direct build stopped: rerun the failing check with /sai-direct-build.'), 'a stop does not match');
+});
+
+test('a stop with uncovered work and no PR gives its cause first, lists uncovered work as warnings, and names the recovery command', () => {
+  const policy = read('sai/policies/implementation-closing-report.md');
+  assert.match(policy, /Name every uncovered part of the work as a warning\./);
+  assert.match(policy, /- \*\*stopped:\*\* give the recovery command in place of the publication action\./);
+  assert.match(policy, /The cause comes first, then the warnings\./);
+  assert.match(policy, /name the local branch and the local commit, and name `\/to-pr`/);
+  const card = read(CARD);
+  assert.match(card, /After a stop, a cancellation, or an escalation that is dismissed or cannot be delivered, end with `Direct build stopped: <recovery action>\.`/);
+});
+
+test('the direct-build run card and its command page carry no Execution details section', () => {
+  const run = read('sai/commands/direct-build/run.md');
+  assert.doesNotMatch(run, /Execution details|What you need to know/);
+  assert.match(run, /starts fresh; .*manual command/);
+  assert.match(run, /Fetch\? `@sai\/policies\/implementation-closing-report\.md`/);
+  assert.doesNotMatch(read('docs/commands/sai-direct-build.md'), /Execution details/);
 });

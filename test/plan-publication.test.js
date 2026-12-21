@@ -61,7 +61,7 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(plan, /--set kind=publication --set value=<yes\|no>/);
   assert.doesNotMatch(plan, /ignored for this run/);
   assert.match(plan, /AskUserQuestion.*question|`question`/);
-  assert.match(plan, /On success end with: ``Plan done in openspec\/changes\/\{name\}\/\. Review it and run `\/sai-build \{name\}` in a new chat when ready\.``/);
+  assert.match(plan, /On success .*review `openspec\/changes\/\{name\}\/` and run `\/sai-build \{name\}` in a new chat when ready\./);
   assert.doesNotMatch(plan, /build_publish|pr\.publishAfterRun/);
   assert.match(plan, /node <tool-path> plan -- <arguments>/);
   assert.match(fs.readFileSync('sai/tools/invocation.js', 'utf8'), /Cannot start \/sai-\$\{command\}: --publish takes yes, no or draft\./);
@@ -236,4 +236,17 @@ test('I1 E11: unattended plan-commit keeps the staged-content check that protect
   assert.equal(git('rev-parse', 'HEAD'), head);
   assert.equal(git('ls-files', '--stage'), index);
   assert.equal(fs.readFileSync(path.join(cwd, owned), 'utf8'), 'working version');
+});
+
+test('the plan closing report ends on a plan state line, carries the Build hint only on success, and has no Build hint after a stop', () => {
+  const plan = fs.readFileSync('sai/commands/plan/coordinator.md', 'utf8');
+  const policy = fs.readFileSync('sai/policies/implementation-closing-report.md', 'utf8');
+  assert.match(plan, /Fetch\? `@sai\/policies\/implementation-closing-report\.md` and print its closing report \(§ Shape\)/);
+  assert.match(plan, /Every terminal exit uses the closing report/);
+  assert.match(plan, /A stopped, failed or unanswered run gives the recovery command and no Build hint\./);
+  assert.match(policy, /1\. \*\*status\*\*[\s\S]+2\. \*\*Next step\*\*.*PR link/);
+  assert.match(policy, /<Command> ok with warnings: <action>\./);
+  assert.match(policy, /<Command> stopped: <recovery action>\./);
+  assert.match(policy, /- `<Command> ok: <action>\.`/);
+  assert.match(policy, /`<Command>` is `Direct build`, `Plan`, or `Build`\./);
 });
