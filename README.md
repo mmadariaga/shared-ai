@@ -158,9 +158,8 @@ built until you run the printed command. See the
 |--------|----------------|--------------|
 | **Direct build** | A bug or a small, clear change without specs, unless a Plan criterion applies. Less planning overhead. | Prints one `/sai-direct-build` example to run in a new chat: it implements and reviews the change, reconstructs specs, archives it, and makes one final local commit. No push unless you answer yes to its publication question. |
 | **Plan** | The change needs new specs and tests, careful design, or tests-first implementation, or it is large. For a bug, needing either new specs or new tests is enough. More rigorous, but uses more tokens. | Prints one `/sai-plan` example to run in a new chat: it prepares, checks, reviews, and commits specs and design, then stops for your feedback. Run `/sai-build` when ready. |
-| **Parar** | You do not want to start a route now. | Opens the `Stay` / `Pause` / `Close` selector without choosing a route. |
 
-`/sai-explore` adds ` (Recommended)` to one of the first two labels without reordering them. **Plan** wins if both descriptions fit or neither does. For sliced work, it prints the command for the first slice, and you run it again for each next slice in a new chat. Ambiguous decisions still come back to you on unattended routes.
+`/sai-explore` adds ` (Recommended)` to one of the two labels without reordering them. **Plan** wins if both descriptions fit or neither does. To stop without publishing or choosing a route, answer `Do not publish and stop` to the backlog question. For sliced work, it prints the command for the first slice, and you run it again for each next slice in a new chat. Ambiguous decisions still come back to you on unattended routes.
 
 A change with no spec-level behavior, such as a pure refactor, tooling, or
 documentation change, can skip specs; `/sai-explore` offers it when it applies.

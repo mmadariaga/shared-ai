@@ -159,7 +159,7 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Phase Review Pass**: "Retired term. No live worker-owned review surface uses this concept; use **Artifact Review** for the manual **Explore Review Engine** and the plan coordinators' incremental review rounds."
 *Avoid*: review round, review iteration, review cycle, reviewer call
 
-**Pipeline Selector**: "The three-option `Direct build` / `Plan` / `Parar` native picker emitted in the shared batch of every `sai-explore` crystallization turn — the explicit user act that authorizes the selected route, and, after a clean Direct build slice completion while pending slices remain, re-presented as a per-slice authorization gate rather than a one-time authorization for the entire crystallized set."
+**Pipeline Selector**: "The two-option `Direct build` / `Plan` native picker emitted in the shared batch of every `sai-explore` crystallization turn — the explicit user act that authorizes the selected route, and, after a clean Direct build slice completion while pending slices remain, re-presented as a per-slice authorization gate rather than a one-time authorization for the entire crystallized set."
 *Avoid*: start-pipeline, start-pipeline token, pipeline token, auto picker, pipeline prompt
 
 **Prerequisite Verdict**: "The single `pass` / `halt` outcome that the delegated prerequisite-check budget subagent returns to the `sai-explore` main agent, carrying the verbatim remediation literal from `sai/policies/prereqs-check.md` on halt."

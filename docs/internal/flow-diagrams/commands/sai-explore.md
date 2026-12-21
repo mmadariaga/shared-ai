@@ -15,8 +15,9 @@
 A read-only thinking partner. The main session discusses an idea through four
 stages, crystallizes it into one or more change documents stored in `sai-state`,
 then lets the user pick a route: **Direct build** (hand-off to `/sai-direct-build` in a new
-chat), **Plan** (hand-off to `/sai-plan` in a new chat), or **Parar** (open the leave
-selector without choosing a route). It recommends one of the first two. It starts no route
+chat) or **Plan** (hand-off to `/sai-plan` in a new chat). The backlog question carries the
+stop choices (**Do not publish and stop** ends the invocation without a route). It recommends
+one of the two routes. It starts no route
 and runs no worker.
 Discovery research is delegated to `budget-explorer`; the session itself only
 reads `openspec/`, its fetched cards, and machine state.
@@ -225,7 +226,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 32.1k; with every on-demand file: 38.0k.
+**Prompts:** Always loaded: 30.8k; with every on-demand file: 36.7k.
 
 ```mermaid
 flowchart TD
@@ -252,7 +253,7 @@ flowchart TD
         PRE["<b>¶ Reference precheck</b><br/>missing → Creates: / replace / ask"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         PRINT["<b>3. Print</b>"]
-        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (13.7k)"]
+        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (12.4k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -294,15 +295,14 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 13.7k; with every on-demand file: 20.8k.
+**Prompts:** Always loaded: 12.4k; with every on-demand file: 19.5k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (13.7k) (0k)"]
+    subgraph RSF["steps/route-selector.md (12.4k) (0k)"]
         XC["<b>§ Expert checkpoint</b><br/>pending?"]
         XC -.->|pending| XCF
-        XC -->|complete| CS>"<b>§ Backlog question</b><br/>change-document.js compare-set (published state)"]
-        CS --> BQ(["<b>§ Backlog question</b><br/>Publish and continue · Publish and stop · Do not publish and continue"])
+        XC -->|complete| BQ(["<b>§ Backlog question</b><br/>Publish and continue · Publish and stop · Do not publish and continue · Do not publish and stop"])
         BQ --> PS{"backlog = publish-stop?"}
         PS -->|yes| PA{"<b>§ Publication approval</b> applies?<br/>publish and no auto_approve"}
         PA -->|yes| PAQ(["Publication approval<br/>confirm / edit / cancel"])
@@ -310,16 +310,16 @@ flowchart TD
         PAQ -->|approved| PUB
         PAQ -->|cancel| PSC["<b>§ Publish and stop close</b><br/>report outcome, no route"]
         PUB --> PSC
-        PS -->|no| XL{"publish-continue?"}
+        PS -->|no| SS{"backlog = skip-stop?"}
+        SS -->|yes| TC
+        SS -->|no| XL{"publish-continue?"}
         XL -->|yes| PAQ3(["§ Publication approval<br/>auto-approve or confirm / edit / cancel"])
         XL -->|skip| RQ
         PAQ3 -->|cancel| RQ
         PAQ3 -->|approved| AFTER["🔗 publication (to-backlog) · published state · origin transport"]
         AFTER -->|complete| RQ
-        RQ(["<b>§ Route question</b><br/>Direct build · Plan · Parar<br/>one option marked (Recommended)"])
+        RQ(["<b>§ Route question</b><br/>Direct build · Plan<br/>one option marked (Recommended)"])
         RQ -->|"Direct build / Plan"| HO["<b>§ Hand-off</b><br/>route-choice · change-document.js plan-handoff --target"]
-        RQ -->|Parar| LV(["<b>§ Leave selector</b><br/>Stay · Pause · Close"])
-        LV -->|Stay| RQ
         PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · subagent-reports.js close · retire chain"]
         HO --> TC
     end
@@ -346,14 +346,12 @@ How the questions drive the skills and tools:
   every route; the [sai-expert-worker](../workers/sai-expert-worker.md) reads the
   stored documents and returns corrected copies, amended through
   `stage-machine-documents.md` § Document amend procedure.
-- **Before the backlog question:** `change-document.js compare-set` decides the
-  backlog omission against the published state, with typographic verdicts.
 - **Publication approval:** after the backlog answer for `publish-stop` and
   `publish-continue`; the answer goes back as *Act on a supplied answer*, then
   `backlog-origin-transport.md` writes the issue URLs into the stored documents
   before the hand-off, so it can use the issue URL.
 - **Route question:** shown only after the backlog answer is resolved and not
-  `publish-stop`; the recommendation follows the criteria of the README route table.
+  `publish-stop` or `skip-stop`; the recommendation follows the criteria of the README route table.
   The branch, assignment, and PR/MR publication questions are not asked here: the
   printed command asks them.
 
@@ -363,7 +361,7 @@ How the questions drive the skills and tools:
 
 ## 6. Hand-off
 
-**Prompts:** Always loaded: 13.7k; with every on-demand file: 13.7k.
+**Prompts:** Always loaded: 12.4k; with every on-demand file: 12.4k.
 
 `steps/route-selector.md` § Hand-off. After `route-choice` is accepted (it rejects `BLOCKS_STALE`
 while a stored document may be stale), Explore prints one `/sai-direct-build` or `/sai-plan`
@@ -373,7 +371,7 @@ No worker, no branch, no wait. With several slices the user repeats it per slice
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (13.7k) (0k) § Hand-off
+    participant E as explore session<br/>steps/route-selector.md (12.4k) (0k) § Hand-off
     participant U as user
     Note over E: emit route-choice, export the first pending slice,<br/>run change-document.js plan-handoff --target<br/>Direct Build: add --placeholder if stale or unverified
     alt form: url
