@@ -18,7 +18,7 @@ try {
 }
 
 // `harness` is the hand-set routing key of `sai/policies/opencode-dispatch.md` and `sai/policies/claude-dispatch.md`:
-// no template ships it, and the user owns it on both harnesses.
+// no template ships it, and project-level installs retain it on both harnesses.
 const CLAUDE_TUNABLE_KEYS = Object.freeze(['model', 'effort', 'harness']);
 const OPENCODE_TUNABLE_KEYS = Object.freeze(['model', 'variant', 'harness']);
 const { splitCustomizations, preserveCustomizations } = require('./managed-customizations');
@@ -167,7 +167,16 @@ function deleteSidecarUnderShapeGuard(destinationPath) {
   return true;
 }
 
-function tunableSeedInstaller(projection) {
+// Only nonempty customizations survive a user-level reinstall.
+function userLevelDefinitionText(sourceText, previousText) {
+  const current = splitCustomizations(sourceText);
+  const previous = splitCustomizations(previousText);
+  if (!current.hasMarker || !previous.hasMarker || previous.suffix.trim() === '') return sourceText;
+  return current.managed + previous.suffix;
+}
+
+// Project-level definitions keep their tunable lines (`keys`) from the installed file and the customizations below the marker.
+function tunableSeedInstaller(projection, { userLevel = false } = {}) {
   const sourceBytes = projection.sourceText !== undefined
     ? Buffer.from(projection.sourceText, 'utf8')
     : fs.readFileSync(projection.sourcePath);
@@ -177,6 +186,15 @@ function tunableSeedInstaller(projection) {
   if (!fs.existsSync(destination)) {
     fs.writeFileSync(destination, sourceBytes);
     outcome = 'created';
+  } else if (userLevel) {
+    const destinationBytes = fs.readFileSync(destination);
+    const next = Buffer.from(userLevelDefinitionText(sourceBytes.toString('utf8'), destinationBytes.toString('utf8')), 'utf8');
+    const differs = !next.equals(destinationBytes);
+    outcome = differs ? 'overwritten' : 'reused';
+    if (differs) {
+      fs.writeFileSync(destination, next);
+      console.log(`Notice: managed agent differs from source; overwritten ${destination}`);
+    }
   } else {
     const destinationBytes = fs.readFileSync(destination);
     const keys = projection.harness === 'opencode' ? OPENCODE_TUNABLE_KEYS : CLAUDE_TUNABLE_KEYS;
@@ -1453,13 +1471,14 @@ function destinationRoots(harness, roots) {
   return { commands: path.join(roots.base, 'commands'), sai: path.join(roots.base, 'sai'), skills: path.join(roots.base, 'skills'), agents: path.join(roots.base, 'agents'), config: roots.base, root: roots.base };
 }
 
-function installProjection(projection, targetPath, notices) {
+// `userLevel` marks a user-level projection (the global root), which takes the repo copy whole (`userLevelDefinitionText`).
+function installProjection(projection, targetPath, notices, { userLevel = false } = {}) {
   if (projection.strategy === 'merge-jsonc') {
     copyOpencodeConfig(targetPath, { notices });
     return;
   }
   if (projection.strategy === 'tunable-seed') {
-    installAgentProjection(projection, notices);
+    installAgentProjection(projection, notices, { userLevel });
     return;
   }
   if (projection.strategy === 'customizable-copy') {
@@ -1467,8 +1486,12 @@ function installProjection(projection, targetPath, notices) {
     let text = source;
     if (fs.existsSync(projection.destinationPath)) {
       const previous = fs.readFileSync(projection.destinationPath, 'utf8');
-      const keys = projection.harness === 'claude' ? CLAUDE_TUNABLE_KEYS : OPENCODE_TUNABLE_KEYS;
-      text = preserveCustomizations(spliceTunables(source, previous, keys), previous);
+      if (userLevel) {
+        text = userLevelDefinitionText(source, previous);
+      } else {
+        const keys = projection.harness === 'claude' ? CLAUDE_TUNABLE_KEYS : OPENCODE_TUNABLE_KEYS;
+        text = preserveCustomizations(spliceTunables(source, previous, keys), previous);
+      }
     }
     ensureDir(path.dirname(projection.destinationPath));
     fs.writeFileSync(projection.destinationPath, text);
@@ -1495,7 +1518,7 @@ function installProjection(projection, targetPath, notices) {
   copy(projection.sourcePath, projection.destinationPath);
 }
 
-function installAgentProjection(projection, notices) {
+function installAgentProjection(projection, notices, { userLevel = false } = {}) {
   let stat;
   try { stat = fs.lstatSync(projection.destinationPath); } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -1504,7 +1527,7 @@ function installAgentProjection(projection, notices) {
     emitInstallerNotice(notices, `Skipped managed agent installation: ${projection.destinationPath} is a symbolic link or other non-regular destination. This destination was left unchanged. Review this path manually and provide a regular agent file or an absent destination before reinstalling.`);
     return 'skipped';
   }
-  return tunableSeedInstaller(projection);
+  return tunableSeedInstaller(projection, { userLevel });
 }
 
 // The install root is the global directory whose absolute form the generated shell permission rules name.
@@ -2006,7 +2029,7 @@ function installClaude(destBase, { projectPath, notices, opencodeBase } = {}) {
   assertPresetPathsAreReal(targetPath, presetDestinations, () => opencodeBase || resolveOpencodeBase());
   require('./audit-name-migration').prepare(targetPath);
   const retired = cleanupRetiredProjections('claude', { base: targetPath }, { notices });
-  for (const projection of projections) installProjection(projection, targetPath);
+  for (const projection of projections) installProjection(projection, targetPath, notices, { userLevel: true });
   carryRetiredCustomizations(retired, { notices });
   retireProjectOnlyUserRootFiles(targetPath, notices);
   if (projectPath) refreshProjectOverrides('claude', projectPath, { notices, installRoot: targetPath });
@@ -2029,7 +2052,7 @@ function installOpencode(destBase, { spawnSync: spawnFn, env: runEnv, notices, p
   assertPresetPathsAreReal(targetPath, presetDestinations, () => claudeBase || CLAUDE_BASE);
   require('./audit-name-migration').prepare(targetPath);
   const retired = cleanupRetiredProjections('opencode', { base: targetPath }, { notices });
-  for (const projection of projections) installProjection(projection, targetPath, notices);
+  for (const projection of projections) installProjection(projection, targetPath, notices, { userLevel: true });
   carryRetiredCustomizations(retired, { notices });
   if (projectPath) refreshProjectOverrides('opencode', projectPath, { notices, installRoot: targetPath });
 
@@ -2239,7 +2262,7 @@ function copyOpencodeConfig(destBase, { opencodeBaseForPattern, spawnSync: spawn
   }
   if (merged.redundantKeys.length > 0) {
     const agentsDisplay = opencodeAgentsDisplayFor(patternBase);
-    emitInstallerNotice(notices, `Migration notice: legacy opencode agent keys detected in ${target}: ${merged.redundantKeys.join(', ')}. SAI now uses ${agentsDisplay}{budget-explorer,budget-executor,budget-subagent}.md. Review legacy settings and migrate needed options manually; an agent.explore entry can still override OpenCode's built-in explore. Tune model and optional variant in the matching new agent file; the tunable-seed lifecycle preserves them. The installer never edits these config keys.`);
+    emitInstallerNotice(notices, `Migration notice: legacy opencode agent keys detected in ${target}: ${merged.redundantKeys.join(', ')}. SAI now uses ${agentsDisplay}{budget-explorer,budget-executor,budget-subagent}.md. Review legacy settings and migrate needed options manually; an agent.explore entry can still override OpenCode's built-in explore. Tune model and optional variant in the matching new user-level agent file; under the tunable-seed lifecycle a reinstall overwrites them with the repo values, and only the text below the customization marker is kept. The installer never edits these config keys.`);
   }
   for (const message of merged.messages) emitInstallerNotice(notices, message);
 }
@@ -2521,6 +2544,7 @@ module.exports = {
   CLAUDE_TUNABLE_KEYS,
   OPENCODE_TUNABLE_KEYS,
   tunableSeedInstaller,
+  userLevelDefinitionText,
   deleteSidecarUnderShapeGuard,
   stripTunableLines,
   managedDefinitionBytes,

@@ -134,7 +134,7 @@ test('identical body is reused quietly with tuned values', () => {
   }
 });
 
-test('doctor accepts a destination whose only change is a tunable', async () => {
+test('doctor reports a user-level frontmatter addition even when only harness changed', async () => {
   const projectRoot = makeProjectRoot();
   const claudeBase = path.join(projectRoot, 'claude');
   const opencodeBase = path.join(projectRoot, 'opencode');
@@ -143,15 +143,15 @@ test('doctor accepts a destination whose only change is a tunable', async () => 
     installOpencode(opencodeBase);
     const agentPath = path.join(opencodeBase, 'agents', 'sai-2-design-worker.md');
     const tuned = fs.readFileSync(agentPath, 'utf8')
-      .replace(/^model:.*$/m, 'model: user-tuned-model#low');
+      .replace(/^model:.*$/m, '$&\nharness: claude');
     fs.writeFileSync(agentPath, tuned);
 
     const { code, report } = await runDoctor(projectRoot, claudeBase, opencodeBase);
-    assert.equal(code, 0);
+    assert.notEqual(code, 0);
     const record = findRecords(report, '[Opencode]')
       .find(entry => entry.name === 'sai-2-design-worker');
     assert.ok(record, 'doctor should enumerate the tuned design worker');
-    assert.equal(record.severity, 'ok');
+    assert.equal(record.severity, 'error');
   } finally {
     fs.rmSync(projectRoot, { recursive: true, force: true });
   }

@@ -290,27 +290,40 @@ test('extraction does not require a YAML library', () => {
   }
 });
 
-test('a tuned managed destination is recognized as managed and deleted', () => {
+test('a user-level destination whose only difference is a harness line is kept on uninstall', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-tunable-managed-'));
   try {
     flow.installClaude(dir);
     const agentPath = path.join(dir, 'agents', 'sai-4-review-worker.md');
-    const tuned = fs.readFileSync(agentPath, 'utf8')
-      .replace(/^model:.*$/m, 'model: tuned-model')
-      .replace(/^effort:.*$/m, 'effort: tuned-effort');
+    const handSet = fs.readFileSync(agentPath, 'utf8').replace(/^(effort:.*)$/m, '$1\nharness: opencode');
+    assert.match(handSet, /^harness: opencode$/m, 'the fixture should carry a hand-set harness line');
+    fs.writeFileSync(agentPath, handSet);
+
+    const entry = enumerateClaude(dir)
+      .find(candidate => candidate.assetType === 'claude-managed-agent' && candidate.dest === agentPath);
+    assert.ok(entry, 'a managed destination should enumerate as a claude-managed-agent entry');
+    assert.equal(computePlanEntry(entry).action, 'keep-override');
+    runDeletion([entry]);
+    assert.equal(fs.readFileSync(agentPath, 'utf8'), handSet);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a user-level destination with a tuned model is kept as a local override, since its full file differs', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-tunable-user-level-'));
+  try {
+    flow.installClaude(dir);
+    const agentPath = path.join(dir, 'agents', 'sai-4-review-worker.md');
+    const tuned = fs.readFileSync(agentPath, 'utf8').replace(/^model:.*$/m, 'model: tuned-model');
     assert.match(tuned, /^model: tuned-model$/m, 'the tuned fixture should carry a new model value');
     fs.writeFileSync(agentPath, tuned);
 
     const entry = enumerateClaude(dir)
       .find(candidate => candidate.assetType === 'claude-managed-agent' && candidate.dest === agentPath);
     assert.ok(entry, 'a tuned managed destination should enumerate as a claude-managed-agent entry');
-    assert.equal(computePlanEntry(entry).action, 'delete',
-      'a destination whose only difference is its tunables should plan a delete');
-    runDeletion([entry]);
-    assert.equal(fs.existsSync(agentPath), false,
-      'the tuned managed agent should be deleted on uninstall');
-    assert.equal(fs.existsSync(ownerSidecarPath(agentPath)), false,
-      'no owner sidecar should remain after deletion');
+    assert.equal(computePlanEntry(entry).action, 'keep-override',
+      'a user-level model change differs by its full file and is kept, as the next install overwrites it');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

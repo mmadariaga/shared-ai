@@ -137,9 +137,12 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 
 ## Installation
 
-Installed files are managed by the manifest, with the tunable lines owned by the
-user: `model`, `effort`, and the hand-set `harness` line on Claude Code; `model`,
-optional `variant`, and `harness` on opencode; plus everything after
-`<!-- User customizations below this line -->`. Routed workers are materialized
+Installed files are managed by the manifest. User-level definitions (the global
+root) take the repo copy on every reinstall, `model`, `variant`, and `effort`
+included; only nonempty text after `<!-- User customizations below this line -->`
+is kept. Project-level definitions
+(`setup`, local overrides) keep the tunable lines owned by the user: `model`,
+`effort`, and `harness` on Claude Code; `model`, `variant`, and `harness` on
+opencode; plus everything after the marker. Routed workers are materialized
 from `agents/{harness}/worker-template.md` plus the matrix. Restart the harness
 after installing. Details and recovery: `docs/doctor.md`.

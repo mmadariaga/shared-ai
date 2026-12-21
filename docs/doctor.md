@@ -17,11 +17,14 @@ It also prints a `[Project health]` section (openspec binary, `openspec/` dir, `
 Managed commands and existing project-local command/agent overrides are checked
 against the current package too. The routed workers and the three Generic Agents
 (`budget-explorer.md`, `budget-executor.md`, `budget-subagent.md`) are managed
-agent files: doctor checks their body and non-tunable frontmatter.
-Model/reasoning settings and text after
-`<!-- User customizations below this line -->` are user-owned and do not count as
-drift. A stale managed body is an error; reinstall from that project or run
-`setup <project-path>` to refresh its local copies.
+agent files. For a user-level definition, doctor compares the full file: a changed
+`model`, `variant`, or `effort` is drift, because the next reinstall overwrites it
+with the repo value. Only text after `<!-- User customizations below this line -->`
+is excluded from comparison. For a project-level
+definition, model/reasoning settings and that text are user-owned and do not count as
+drift. A stale managed body or a drifted user-level definition is an error; for a
+user-level definition, re-run the installer, and for a project-level one, reinstall
+from that project or run `setup <project-path>` to refresh its local copies.
 
 On Claude Code the commands are project-only. `doctor` reports as an error any
 SAI command still in the user-global root, because it shadows the project

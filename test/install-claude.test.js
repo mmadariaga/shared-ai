@@ -285,7 +285,7 @@ test('Claude installer projects the three budget-agent destinations with role-ma
   }
 });
 
-test('installClaude replaces foreign managed content but retains tunables with a notice', () => {
+test('installClaude replaces foreign managed content, tunables included, with a notice', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-budget-foreign-'));
   const agentPath = path.join(tmpDir, 'agents', 'budget-explorer.md');
   try {
@@ -296,8 +296,9 @@ test('installClaude replaces foreign managed content but retains tunables with a
         'installClaude should not throw on a foreign budget-agent destination');
     });
     const after = fs.readFileSync(agentPath, 'utf8');
-    assert.ok(after.includes('model: foreign-model'));
-    assert.ok(after.includes('effort: foreign-effort'));
+    // A user-level definition without the marker takes the repo copy whole, tunables included (E2, E6).
+    assert.ok(!after.includes('foreign-model'));
+    assert.ok(!after.includes('foreign-effort'));
     assert.ok(!after.includes('foreign body'),
       'the foreign body should be replaced by the managed source content');
     assert.ok(notices.some(message => message.includes(agentPath)),
@@ -307,7 +308,7 @@ test('installClaude replaces foreign managed content but retains tunables with a
   }
 });
 
-test('installClaude retains tuning and overwrites divergent bodies with notice', () => {
+test('installClaude overwrites a tuned user-level model and divergent bodies with notice', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-tuned-'));
   const agentPath = path.join(tmpDir, 'agents', 'sai-4-review-worker.md');
   const sidecarPath = path.join(tmpDir, 'agents', '.sai-4-review-worker.owner.json');
@@ -328,8 +329,9 @@ test('installClaude retains tuning and overwrites divergent bodies with notice',
     }
     assert.equal(reinstallError, null,
       'installClaude should not throw on a tuned agent destination');
-    const after = fs.readFileSync(agentPath, 'utf8');
-    assert.equal(after, tuned);
+    // The user-level model is a repo-owned value again after reinstall (E6).
+    assert.deepEqual(fs.readFileSync(agentPath), sourceBytes,
+      'a tuned user-level agent should be overwritten with the managed source bytes');
     assert.equal(fs.existsSync(sidecarPath), false,
       'no owner sidecar should exist after a tuned re-install');
 
@@ -369,7 +371,7 @@ test('installClaude overwrites stale command wrappers', () => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
-test('installClaude re-install preserves tuned values and never recreates ownership', () => {
+test('installClaude re-install overwrites tuned user-level values with notice and never recreates ownership', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-claude-'));
   try {
     installClaude(tmpDir);
@@ -395,9 +397,10 @@ test('installClaude re-install preserves tuned values and never recreates owners
     }
     assert.equal(reinstallError, null,
       'installClaude should not throw on a tuned agent destination');
-    const after = fs.readFileSync(agentPath, 'utf8');
-    assert.ok(after.includes('model: tuned-model') && after.includes('effort: tuned-effort'));
-    assert.ok(!notices.some(message => message.includes(agentPath)));
+    const after = fs.readFileSync(agentPath);
+    assert.deepEqual(after, sourceBytes, 'the user-level tunables are the repo values after reinstall');
+    assert.ok(notices.some(message => message.includes(agentPath)),
+      'the overwritten tuned agent should be announced with a notice');
     assert.equal(fs.existsSync(sidecarPath), false,
       'a re-install must not create an owner sidecar');
   } finally {

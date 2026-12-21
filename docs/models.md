@@ -99,15 +99,24 @@ reserved: distributed presets are refreshed on installation, but personal
 presets and project model selections stay unchanged until you apply a preset.
 
 Command and agent instructions remain managed even after you select a different
-model. Installation preserves the selected `model` and `effort` (Claude Code),
-or `model` and `variant` (opencode), the `harness: opencode` line of a Claude Code
-agent file and the `harness: claude` line of an opencode worker file, whether you
-chose the passthrough option in setup or added the line by hand (see below), and
-the exact text after
-`<!-- User customizations below this line -->`. The rest of each definition is
-replaced. Legacy files without the marker retain only their tunables, with no
-backup of other edits. OpenCode commands keep the variant in `model#variant`;
-agents keep a separate `variant` field.
+model. The effect of a reinstall depends on where the definition lives:
+
+- **Project-level** definitions (`setup <project-path>`, and the project's local
+  overrides) keep the selected `model` and `effort` (Claude Code), or `model` and
+  `variant` (opencode). The `harness: opencode` line of a Claude Code agent file
+  and the `harness: claude` line of an opencode worker file, whether you chose the
+  passthrough option in setup or added the line by hand (see below), are kept too.
+  The rest of each definition is replaced, and the exact text after
+  `<!-- User customizations below this line -->` is kept. Legacy files without the
+  marker retain only their tunables, with no backup of other edits.
+- **User-level** definitions (the global root) take the repo copy on every
+  reinstall, `model`, `variant`, and `effort` included: a model you chose with the
+  menu on a user-level definition is overwritten by the next reinstall. Only
+  nonempty text after the marker survives, byte for byte. With no marker or
+  no text below it, the entire repo copy is used.
+
+OpenCode commands keep the variant in `model#variant`; agents keep a separate
+`variant` field.
 
 The installer refreshes existing local overrides in its current git repository as
 well as the global files. `setup <project-path>` refreshes that project's existing
@@ -115,8 +124,9 @@ overrides for both harnesses. On Claude Code, both operations also create the
 project's missing command wrappers, because those exist only per project; a
 wrapper is created from its package definition, and the model customization
 menu reads a Claude Code command's factory settings from the package source. The
-operations never scan other projects. `doctor` flags stale managed content, ignoring tunables
-and the customization section.
+operations never scan other projects. `doctor` flags stale managed content, ignoring the
+tunables of project-level definitions and the customization section; a user-level `model`,
+`variant`, or `effort` that differs from the repo is flagged, with a reinstall as the fix.
 
 Retired or renamed definitions are deleted, not upgraded or migrated: their old
 models and custom text do not transfer to the new name. This applies to the
@@ -141,8 +151,8 @@ harness: opencode
 
 You can also add the line by hand to `~/.claude/agents/<name>.md` or to the
 project file. Setup writes it only when you choose **OpenCode passthrough**;
-installation never writes a default `harness:` line, keeps the line across
-installs, and `doctor` reports no drift for it.
+project refreshes keep it and `doctor` ignores it there. At user level,
+`doctor` reports the line as drift and a reinstall removes it.
 
 The option only routes the agent. It leaves the `model` and `effort` lines of
 the Claude Code file as they are, because the runtime uses them as the fallback
@@ -194,8 +204,8 @@ harness: claude
 
 You can also add the line by hand to `~/.config/opencode/agents/<name>.md` or to
 the project file. Setup writes it only when you choose **Claude Code
-passthrough**; installation never writes a default `harness:` line, keeps the
-line across installs and project refreshes, and `doctor` reports no drift for it.
+passthrough**; project refreshes keep it and `doctor` ignores it there. At user
+level, `doctor` reports the line as drift and a reinstall removes it.
 
 The option only routes the worker. It leaves the `model` and `variant` lines of
 the opencode file as they are, and they are inert while the worker is routed: the

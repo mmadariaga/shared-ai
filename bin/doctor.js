@@ -422,12 +422,17 @@ function diffAgainstBundled(expectedEntries) {
   return drift;
 }
 
-function managedBytesMatch(projection, destinationPath) {
+// A user-level definition is compared by its full file (`model`, `variant`, and `effort` included): the next install
+// overwrites them with the repo values. Only the text below the marker is ignored.
+// A project-level definition ignores the tunable keys.
+function managedBytesMatch(projection, destinationPath, { userLevel = false } = {}) {
   const source = projection.sourceText !== undefined
     ? Buffer.from(projection.sourceText, 'utf8')
     : fs.readFileSync(projection.sourcePath);
   const destination = fs.readFileSync(destinationPath);
-  const keys = projection.harness === 'opencode' ? flow.OPENCODE_TUNABLE_KEYS : flow.CLAUDE_TUNABLE_KEYS;
+  const keys = userLevel
+    ? []
+    : (projection.harness === 'opencode' ? flow.OPENCODE_TUNABLE_KEYS : flow.CLAUDE_TUNABLE_KEYS);
   return flow.managedDefinitionBytes(source, keys).equals(flow.managedDefinitionBytes(destination, keys));
 }
 
@@ -445,7 +450,7 @@ function customizableDefinitionRecords(harness, projectRoot, repoRoot) {
   const local = projectRoot === null ? [] : flow.projectOverrideProjections(harness.kind, projectRoot, repoRoot, harness.base);
   // A project that never ran setup (no openspec/ directory) has no project wrappers to report as missing.
   const setUpProject = projectRoot !== null && fs.existsSync(path.join(projectRoot, 'openspec'));
-  for (const [scope, projections] of [['global', global], ['project-local', local]]) {
+  for (const [scope, projections, userLevel] of [['global', global, true], ['project-local', local, false]]) {
     for (const projection of projections) {
       if (!fs.existsSync(projection.destinationPath)) {
         if (projection.scope === 'project' && setUpProject) {
@@ -458,11 +463,14 @@ function customizableDefinitionRecords(harness, projectRoot, repoRoot) {
         continue;
       }
       const name = `${scope} ${path.basename(projection.destinationPath)}`;
-      const compatible = managedBytesMatch(projection, projection.destinationPath);
+      const compatible = managedBytesMatch(projection, projection.destinationPath, { userLevel });
+      const recommendation = userLevel
+        ? 'Re-run the installer to refresh the user-level definition'
+        : 'Re-run the installer from this project, or run setup for this project, to refresh local definitions';
       records.push({
         section, name, severity: compatible ? 'ok' : 'error',
         message: `${name}: managed content ${compatible ? 'is current' : 'differs from the installed package'}`,
-        ...(compatible ? {} : { recommendation: 'Re-run the installer from this project, or run setup for this project, to refresh local definitions' }),
+        ...(compatible ? {} : { recommendation }),
       });
     }
   }
@@ -509,10 +517,10 @@ function managedClaudeWorkerRecords(harness, repoRoot) {
       });
       continue;
     }
-    const compatible = managedBytesMatch(projection, destination);
+    const compatible = managedBytesMatch(projection, destination, { userLevel: true });
     records.push(compatible
       ? { section, name: label, severity: 'ok', message: `managed Claude worker ${agentName} is compatible` }
-      : { section, name: label, severity: 'error', message: `incompatible Claude worker definition ${agentName}` });
+      : { section, name: label, severity: 'error', message: `incompatible Claude worker definition ${agentName}`, recommendation: 'Re-run the installer to refresh the user-level definition' });
   }
   return records;
 }
@@ -557,10 +565,10 @@ function managedOpencodeAgentRecords(harness, repoRoot) {
       });
       continue;
     }
-    const compatible = managedBytesMatch(projection, destination);
+    const compatible = managedBytesMatch(projection, destination, { userLevel: true });
     records.push(compatible
       ? { section, name: label, severity: 'ok', message: `managed opencode worker ${agentName} is compatible` }
-      : { section, name: label, severity: 'error', message: `incompatible opencode worker definition ${agentName}` });
+      : { section, name: label, severity: 'error', message: `incompatible opencode worker definition ${agentName}`, recommendation: 'Re-run the installer to refresh the user-level definition' });
   }
   return records;
 }

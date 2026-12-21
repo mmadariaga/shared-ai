@@ -98,13 +98,14 @@ function manifestEntries(harness, destinationRoot, editorBase, { projectOnly = f
       strategy: projection.strategy,
     };
     if (projection.sourceText !== undefined) entry.sourceText = projection.sourceText;
+    // Uninstall only enumerates user roots, including leftovers of now project-only commands.
     if (projection.strategy === 'tunable-seed') {
       entry.assetType = 'claude-managed-agent';
-      entry.tunableKeys = projection.harness === 'claude' ? flow.CLAUDE_TUNABLE_KEYS : flow.OPENCODE_TUNABLE_KEYS;
+      entry.tunableKeys = [];
       entries.push(entry);
     } else if (projection.strategy === 'customizable-copy') {
       entry.assetType = 'customizable-command';
-      entry.tunableKeys = projection.harness === 'claude' ? flow.CLAUDE_TUNABLE_KEYS : flow.OPENCODE_TUNABLE_KEYS;
+      entry.tunableKeys = [];
       entries.push(entry);
     } else {
       entries.push(entry);

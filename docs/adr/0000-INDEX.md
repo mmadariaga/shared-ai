@@ -442,6 +442,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0257 — Install Claude Code commands per project only](./0257-install-claude-code-commands-per-project.md) — Refs 0084, Refs 0057
 - [0264 — Managed-content retirement gate for installed files](./0264-managed-content-retirement-gate-for-installed-files.md) — Refs 0134, Refs 0138
 - [0265 — Remove stale distributed presets by reserved prefix](./0265-remove-stale-distributed-presets-by-reserved-prefix.md) — Refs 0091, Refs 0138
+- [0366 — User-level definitions follow the repo on reinstall](./0366-user-level-definitions-follow-the-repo-on-reinstall.md) — **Amends** 0088, **Amends** 0077
 
 ### Harness wrappers & the shared instruction layer
 
