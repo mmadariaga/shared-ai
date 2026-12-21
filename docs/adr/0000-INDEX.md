@@ -268,6 +268,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0342 — Ask both explore question batches before backlog publication](./0342-ask-both-explore-question-batches-before-backlog-publication.md)
 - [0344 — The plan RED's producer proof rule lives in its card](./0344-the-plan-red-proof-rule-lives-in-its-card.md) — Refs 0341, Refs 0285
 - [0360 — The Direct Build worker start runs through one facade, and the store enforces the backlog assignment](./0360-direct-build-worker-start-runs-through-one-facade.md) — Refs 0294, Refs 0321, Refs 0338
+- [0365 — Explore hands Direct Build off to `/sai-direct-build`](./0365-explore-hands-direct-build-off.md) — Refs 0226
 
 ### `/sai-backfill`
 
@@ -902,6 +903,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0362](./0362-plan-red-owns-the-design-decisions.md) | refs | [0227a](./0227a-design-leaves-the-test-oracle-in-code.md) |
 | [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |
+| [0365](./0365-explore-hands-direct-build-off.md) | refs | [0226](./0226-direct-build-run-state-in-store-on-explore-route.md) |
 
 ## Superseded ADRs (historical)
 

@@ -428,7 +428,6 @@ test('compose writes the literal issue text with the settled Change lines', () =
       '--explore-origin', EXPLORE,
       '--explore-origin', 'opencode ses_de1c29264fferEp1LOli9vp1In',
       '--specs', 'none — documentation only',
-      '--declared-clean',
       '--output-file', outputFile,
     ]);
     assert.equal(result.status, 0, result.stderr);
@@ -437,9 +436,8 @@ test('compose writes the literal issue text with the settled Change lines', () =
     assert.equal(reference.document_file, outputFile);
     const composed = fs.readFileSync(outputFile, 'utf8');
     assert.equal(reference.hash, doc.hashDocument(composed));
-    assert.match(composed, /## Additional notes\n\nThe user declared that the issue has no drift from the current code without validating it\.\n/);
+    assert.doesNotMatch(composed, /declared that the issue has no drift/);
     assert.match(composed, /- Change name: greeting-banner\n- Depends on: None\n- Backlog origin: https:\/\/github\.com\/owner\/repo\/issues\/12\n- Explore origin: claude 88a1341a-aab7-4efe-82d8-58de66098f65, opencode ses_de1c29264fferEp1LOli9vp1In\n- Specs: none — documentation only\n$/);
-    assert.equal(composed.indexOf('## Additional notes') < composed.indexOf('## Open questions'), true);
     const checked = doc.checkDocument(composed);
     assert.deepEqual(checked.violations, []);
     assert.equal(checked.dispatchable, true);
@@ -463,12 +461,23 @@ test('compose replaces an existing Change section, keeps every inherited line, a
   assert.doesNotMatch(composed, /Specs:/);
   assert.doesNotMatch(composed, /Additional notes/);
   assert.equal(doc.checkDocument(composed).dispatchable, true);
-  const appended = doc.composeChangeDocument(documentText({ 'Additional notes': 'Existing context.' }), {
+  const kept = doc.composeChangeDocument(documentText({ 'Additional notes': 'Existing context.' }), {
     backlogOrigin: 'https://github.com/owner/repo/issues/12',
     changeName: 'greeting-banner',
-    declaredClean: true,
   });
-  assert.match(appended, /## Additional notes\nExisting context\.\n\nThe user declared that the issue has no drift from the current code without validating it\./);
+  assert.match(kept, /## Additional notes\nExisting context\.\n/);
+});
+
+test('E12: a note published by the retired declared-clean answer is ordinary text of Additional notes', () => {
+  const note = 'The user declared that the issue has no drift from the current code without validating it.';
+  const issue = documentText({ 'Additional notes': note });
+  const reading = doc.readIssue(issue);
+  assert.equal('declared_clean_note' in reading, false);
+  const composed = doc.composeChangeDocument(issue, { changeName: 'greeting-banner' });
+  assert.match(composed, new RegExp(`## Additional notes\\n${note.replace(/\./g, '\\.')}\\n`));
+  assert.equal(doc.checkDocument(composed).dispatchable, true);
+  const run = spawnSync(process.execPath, [toolPath, 'compose', '--declared-clean', '--input-file', '/dev/null', '--output-file', '/dev/null'], { encoding: 'utf8' });
+  assert.notEqual(run.status, 0, 'the retired flag is no longer accepted');
 });
 
 test('compose without a backlog origin writes no Backlog origin line, for an issue pasted or read from a file', () => {

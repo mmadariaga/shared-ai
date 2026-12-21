@@ -40,7 +40,7 @@ Fetch `@sai/policies/stage-machine-documents.md` for the document emit and its d
    Done when `check-set` returns `ok: true`, every document is dispatchable, and the reference precheck is complete.
 2. **Emit.** Send the checked files and their verdicts files in display order through the document emit of `stage-machine-documents.md` § Verbs. Use the existing session; reset neither machine. A delivery failure follows that policy; any other error or rejection prints the document set, stops this close, and waits for instructions.
 3. **Print.** Only after a valid emit, print each document exactly as sent, one after the other, with no pause between them.
-4. **Route.** Follow the returned `next.follow` in this turn. When a slice is already active, keep following that slice's route and leave the new checkpoint pending until the slice is no longer active.
+4. **Route.** Follow the returned `next.follow` in this turn.
 
 **Reference precheck.** Read each document's `references` from `check-set`:
 

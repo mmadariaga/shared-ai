@@ -568,7 +568,7 @@ test('I1: the sai-tools projection installs the tool for both harnesses and the 
   assert.ok(projection, 'the sai-tools projection exists');
   assert.deepEqual(projection.harnesses, ['claude', 'opencode']);
   const read = (relative) => fs.readFileSync(path.join(__dirname, '..', relative), 'utf8');
-  for (const card of ['sai/commands/archive/coordinator.md', 'sai/commands/archive/archive-commit-gate.instructions.md', 'sai/commands/archive/steps/direct-build-execute.md', 'sai/commands/explore/direct-build-coordinator.md', 'AGENTS.md', 'docs/commands/sai-archive.md']) {
+  for (const card of ['sai/commands/archive/coordinator.md', 'sai/commands/archive/archive-commit-gate.instructions.md', 'sai/commands/archive/steps/direct-build-execute.md', 'sai/commands/direct-build/run.md', 'AGENTS.md', 'docs/commands/sai-archive.md']) {
     assert.match(read(card), /archive-plan\.js/, `${card} names the tool`);
   }
 });

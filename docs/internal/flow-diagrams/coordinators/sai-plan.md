@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.4k; with every on-demand file: 153.3k. |
+| Size | Always loaded: 41.4k; with every on-demand file: 151.6k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -33,12 +33,12 @@ flowchart TD
 ```
 
 > **Links:** standalone [`/sai-plan`](../commands/sai-plan.md) ·
-> hand-off caller [`/sai-explore`](../commands/sai-explore.md#6-plan-hand-off) ·
+> hand-off caller [`/sai-explore`](../commands/sai-explore.md#6-hand-off) ·
 > [section 2](#2-start-and-answers)
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.0k; with every on-demand file: 39.3k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 38.6k.
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
     VALID -->|"accepted / no document"| ER
     VALID -->|refused| VSTOP["Stop before questions about publication"]
     subgraph ANS["coordinator.md (6.8k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.4k) § The answer"]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (9.7k) § The answer"]
         ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed"]]
         PA --> REC[("Record a resolved answer in plan-run@1")]
     end
@@ -166,12 +166,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.4k; with every on-demand file: 153.3k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.4k; with every on-demand file: 151.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 153.4k chars
+graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 151.7k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -182,7 +182,7 @@ sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/commands/plan/issue-import.md  (3.7k)
     ? [skill] safe-operations
-  ? sai/policies/expert.md  (10.4k)
+  ? sai/policies/expert.md  (9.7k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
       ? sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -203,7 +203,7 @@ sai/commands/plan/coordinator.md  (6.8k)
     ? sai/orchestration/workers/bindings/design-worker.md  (1.7k)
     ? sai/orchestration/workers/bindings/design-red-worker.md  (1.7k)
   ? sai/commands/plan/stage.md  (4.3k)
-  ? sai/policies/change-telemetry.md  (4.8k)
+  ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/plan/publication.md  (3.0k)
 ```
 
@@ -222,7 +222,7 @@ flowchart LR
         N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
         N8["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N9["🔗 safe-operations skill"]
-        N10["policies/expert.md (10.4k)<br/>expert checkpoint"]
+        N10["policies/expert.md (9.7k)<br/>expert checkpoint"]
         N11["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
@@ -243,7 +243,7 @@ flowchart LR
         N28["🔗 orchestration/workers/bindings/design-worker.md (1.7k)<br/>binding: creates sai-2-design-worker"]
         N29["🔗 orchestration/workers/bindings/design-red-worker.md (1.7k)<br/>binding: creates sai-2-red-worker"]
         N30["commands/plan/stage.md (4.3k)<br/>expert and final Plan commit"]
-        N31["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
+        N31["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N32["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
     end
     N0 --> N1

@@ -279,7 +279,7 @@ test('the guard policy reuses a clean verify head only across HEAD-preserving op
 });
 
 test('the Direct Build card opens its backfill and archive windows per Window pairing, not at a fresh snapshot', () => {
-  const card = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'explore', 'direct-build-coordinator.md'), 'utf8')
+  const card = fs.readFileSync(path.join(REPO_ROOT, 'sai', 'commands', 'direct-build', 'run.md'), 'utf8')
     .replace(/\s+/g, ' ');
   const windows = card.slice(card.indexOf('**No-commit guard windows.**'), card.indexOf('**Document provider.**'));
   assert.ok(windows.includes('Every worker stretch runs inside a window of `no-commit-guard.md`'));
@@ -328,7 +328,7 @@ test('every coordinator card that dispatches a routed worker carries the guard p
 
 test('the allow_commit carrier and the direct-build windows are wired in explore', () => {
   const pipeline = fs.readFileSync(
-    path.join(REPO_ROOT, 'sai', 'commands', 'explore', 'direct-build-coordinator.md'),
+    path.join(REPO_ROOT, 'sai', 'commands', 'direct-build', 'run.md'),
     'utf8',
   );
   assert.ok(pipeline.includes('@sai/policies/no-commit-guard.md'));

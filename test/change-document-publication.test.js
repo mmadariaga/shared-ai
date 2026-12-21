@@ -221,38 +221,26 @@ test('the origin transport covers a single publication and the route selector tr
   assert.match(policy, /attach-origin/);
   const selector = read('sai/commands/explore/steps/route-selector.md');
   assert.match(policy, /It requires exactly one stored\s+document/);
-  assert.match(selector, /complete the mode of that publication before resolving the branch name/);
-  assert.match(selector, /asked immediately after the shared batch, before backlog approval, publication, or origin transport, and before resolving the branch name/);
-  assert.match(selector, /For a `No` or `none` branch answer, omit the base and all new-name operations and use the current branch/);
-  assert.match(selector, /one quoted `--pending-branch "<preview>"` argument/);
-  assert.match(selector, /Store only `yes` or `no` for PR\/MR publication/);
-  assert.match(selector, /If approval is cancelled, continue with the surviving linked identity or no id/);
+  assert.match(selector, /complete the mode of that publication before any hand-off/);
   assert.doesNotMatch(policy, /before branch questions/);
-  const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Plan hand-off'));
+  const close = selector.slice(selector.indexOf('\n## Publish and stop close'), selector.indexOf('\n## Hand-off'));
   assert.match(close, /A completed single publication of one stored document first runs its single-document origin transport/);
 });
 
-test('the Direct Build batch precedes publication approval and branch preparation uses preview', () => {
+test('the backlog question precedes the route question and the hand-off waits for the publication origin', () => {
   const selector = fs.readFileSync(path.join(repoRoot, 'sai/commands/explore/steps/route-selector.md'), 'utf8');
   const at = heading => {
     const index = selector.indexOf(`\n${heading}`);
     assert.ok(index !== -1, `route-selector carries ${heading}`);
     return index;
   };
-  const shared = at('## Shared batch');
-  const directBuild = at('## Direct Build batch');
+  const backlog = at('## Backlog question');
+  const route = at('## Route question');
   const approval = at('## Publication approval');
-  assert.ok(shared < directBuild, 'the shared batch precedes the Direct Build batch');
-  assert.ok(directBuild < approval, 'the Direct Build batch precedes the publication approval');
-  const prep = selector.slice(at('## Branch name and base preparation'), directBuild);
-  assert.match(prep, /`new-change-branch` `preview` operation/);
-  assert.match(prep, /literal identifier `<id>`/);
-  assert.match(prep, /without Git validation or branch-existence lookup/);
-  const batch = selector.slice(directBuild, at('## After the shared batch'));
-  assert.match(batch, /Runs only when the route answer is exactly `Direct build`, the backlog answer is valid and not `publish-stop`/);
-  assert.match(batch, /Resolve the real branch name: once the backlog disposition is settled, use `new-change-branch` `name` with the actual identity/);
-  const after = selector.slice(at('## After the shared batch'), approval);
-  assert.match(after, /With `Plan`, `Parar`, `publish-stop`, or a pending shared-batch answer, the Direct Build batch does not open/);
+  assert.ok(backlog < route, 'the backlog question precedes the route question');
+  assert.ok(route < approval, 'the route question is specified before the publication approval gate');
+  assert.match(selector.slice(backlog, route), /`publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question/);
+  assert.match(selector.slice(at('## Hand-off')), /export the first pending slice's stored document after any origin transport/);
 });
 
 test('the command line splits a verified document and attaches the origins of a published set', t => {

@@ -25,7 +25,6 @@ const DOCUMENT_TOOL = path.join(REPO_ROOT, 'sai/tools/change-document.js');
 const MACHINE = 'explore-slice@1';
 const IDEA_MACHINE = 'explore-idea@1';
 const ROUTE_SELECTOR = 'sai/commands/explore/steps/route-selector.md';
-const DIRECT_BUILD_STEP = 'sai/commands/explore/steps/pipeline-direct-build.md';
 const ORIGIN = 'https://github.com/team/repo/issues/11';
 
 function runCli(argv, input) {
@@ -206,20 +205,18 @@ test('stored-file transport: export rejects missing entries, corrupt hashes and 
 
 test('both harness routes and all consuming workers use document file/hash references', () => {
   const read = (name) => fs.readFileSync(path.join(REPO_ROOT, name), 'utf8');
-  for (const name of ['sai/commands/explore/direct-build-worker.md', 'sai/commands/backfill/worker.md', 'sai/commands/spec/coordinator.md']) {
+  for (const name of ['sai/commands/direct-build/worker.md', 'sai/commands/backfill/worker.md', 'sai/commands/spec/coordinator.md']) {
     assert.match(read(name), /--document-file/);
     assert.match(read(name), /--document-hash/);
   }
   // The Direct Build workers verify the reference with the tool instead of reading the policy paragraph.
-  for (const name of ['sai/commands/explore/direct-build-worker.md', 'sai/commands/backfill/worker.md']) {
+  for (const name of ['sai/commands/direct-build/worker.md', 'sai/commands/backfill/worker.md']) {
     assert.match(read(name), /`change-document\.js verify-file --document-file <path> --document-hash <hash>`/);
   }
   assert.match(read('sai/commands/spec/coordinator.md'), /Change document \(Transport\)/);
-  assert.match(read('sai/commands/explore/direct-build-explore.md'), /--export --harness <claude\|opencode>/);
-  for (const name of ['sai/commands/explore/direct-build-coordinator.md', 'sai/commands/explore/direct-build-explore.md']) {
-    assert.doesNotMatch(read(name), /--block-file|--block-hash/);
-  }
-  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /--document-file/);
+  assert.match(read('sai/commands/explore/steps/expert-checkpoint.md'), /--export --harness <claude\|opencode>/);
+  assert.doesNotMatch(read('sai/commands/direct-build/run.md'), /--block-file|--block-hash/);
+  assert.match(read('sai/commands/direct-build/run.md'), /--document-file/);
 });
 
 test('document emit: a valid single document records its name and returns the route-selector pointer', () => {
@@ -343,7 +340,7 @@ test('E10: a rejected amendment of a stale slice clears nothing, and a re-regist
   }
 });
 
-test('E10: a goto back from crystallize locks the route intents until the documents are re-registered or amended', () => {
+test('E10: a goto back from crystallize locks the route intent until the documents are re-registered or amended', () => {
   for (const unlock of ['reregister', 'amend']) {
     const id = spawnSession(`doc-stale-${unlock}`);
     try {
@@ -351,9 +348,7 @@ test('E10: a goto back from crystallize locks the route intents until the docume
       const back = gotoFlags(id, 'implementation-details', 'correction');
       assert.equal(back.exitCode, 0, back.stderr);
       assert.deepEqual(staleNames(id), ['slice-a']);
-      for (const intent of ['route-choice', 'direct-build', 'plan', 'resume-direct-build', 'auto-continue']) {
-        assert.equal(slice(id, intent).rejected, 'BLOCKS_STALE', intent);
-      }
+      assert.equal(slice(id, 'route-choice').rejected, 'BLOCKS_STALE');
       advanceIdea(id, 1);
       if (unlock === 'reregister') assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
       else assert.equal(amendEmit(id, 'slice-a', doc('slice-a')).exitCode, 0);
@@ -365,40 +360,19 @@ test('E10: a goto back from crystallize locks the route intents until the docume
   }
 });
 
-test('I6: re-registering the same documents keeps completed slices, parked cursors, and the publication answer', () => {
+test('re-registering the same documents keeps the inventory pending and replaces it by name', () => {
   const id = spawnSession('doc-reregister-keeps');
   try {
     const set = [doc('slice-a'), doc('slice-b')];
     assert.equal(emitSet(id, set).exitCode, 0);
-    assert.equal(runCli(['emit', id, MACHINE, '-'], JSON.stringify({ intent: 'publication', value: 'yes' })).exitCode, 0);
-    slice(id, 'route-choice');
-    slice(id, 'direct-build');
-    for (let i = 0; i < 3; i++) slice(id, 'complete');
-    slice(id, 'route-choice');
-    slice(id, 'direct-build');
-    slice(id, 'fail');
-    const before = readState(id);
-    assert.deepEqual(before.done, ['slice-a']);
-    assert.ok(before.parked['slice-b']);
-
     const same = emitSet(id, set);
     assert.equal(same.exitCode, 0, same.stderr);
-    const kept = readState(id);
-    assert.deepEqual(kept.done, ['slice-a']);
-    assert.deepEqual(kept.parked, before.parked);
-    assert.equal(kept.publication, 'yes');
+    assert.deepEqual(readSet(id), ['slice-a', 'slice-b']);
+    assert.deepEqual(JSON.parse(same.stdout).run.pending, ['slice-a', 'slice-b']);
 
-    // A changed document loses its own cursor and keeps the others.
     const changed = emitSet(id, [doc('slice-a'), doc('slice-b', { goal: 'Adds the corrected thing.' })]);
     assert.equal(changed.exitCode, 0, changed.stderr);
-    const after = readState(id);
-    assert.deepEqual(after.done, ['slice-a']);
-    assert.deepEqual(after.parked, {});
-    assert.equal(after.publication, 'yes');
-
-    const changedDone = emitSet(id, [doc('slice-a', { goal: 'Adds another thing.' }), doc('slice-b', { goal: 'Adds the corrected thing.' })]);
-    assert.equal(changedDone.exitCode, 0, changedDone.stderr);
-    assert.deepEqual(readState(id).done, []);
+    assert.deepEqual(readSet(id), ['slice-a', 'slice-b']);
   } finally {
     cleanup(id);
   }
@@ -464,7 +438,7 @@ test('document emit: a multi-slice set records every name in dependency order', 
   }
 });
 
-test('document emit: the verdict projects no change name, and only the set, active, and pending fields of the run view carry them', () => {
+test('document emit: the verdict projects no change name, and only the set and pending fields of the run view carry them', () => {
   const id = spawnSession('doc-wire');
   try {
     const result = emitSet(id, [doc('secret-name')]);
@@ -473,8 +447,7 @@ test('document emit: the verdict projects no change name, and only the set, acti
     assert.doesNotMatch(JSON.stringify(json.validation), /secret-name/);
     assert.deepEqual(json.run.pending, ['secret-name']);
     assert.deepEqual(json.run.set, ['secret-name']);
-    assert.equal(json.run.active, null);
-    const { pending, set, active, ...rest } = json.run;
+    const { pending, set, ...rest } = json.run;
     assert.doesNotMatch(JSON.stringify(rest), /secret-name/);
     assert.equal(json.validation.names, undefined);
     assert.equal(json.validation.documents[0].name, undefined);
@@ -563,22 +536,6 @@ test('document emit: a later document emit replaces the inventory', () => {
     assert.equal(emitSet(id, [doc('second-a'), doc('second-b')]).exitCode, 0);
     assert.deepEqual(readSet(id), ['second-a', 'second-b']);
     assert.deepEqual(Object.keys(readStoredDocuments(id)), ['second-a', 'second-b']);
-  } finally {
-    cleanup(id);
-  }
-});
-
-test('document emit: with an active slice it returns that slice\'s pointer, not the route selector', () => {
-  const id = spawnSession('doc-active');
-  try {
-    assert.equal(emitSet(id, [doc('running-slice')]).exitCode, 0);
-    slice(id, 'route-choice');
-    slice(id, 'direct-build');
-    const result = emitSet(id, [doc('new-slice')]);
-    assert.equal(result.exitCode, 0, result.stderr);
-    const json = JSON.parse(result.stdout);
-    assert.equal(json.next.follow, DIRECT_BUILD_STEP);
-    assert.notEqual(json.next.follow, ROUTE_SELECTOR);
   } finally {
     cleanup(id);
   }
@@ -761,94 +718,33 @@ test('amend: the amended document is validated with its own verdicts, which are 
   }
 });
 
-function parkSlice(id) {
-  slice(id, 'route-choice');
-  slice(id, 'direct-build');
-  slice(id, 'complete');
-  slice(id, 'fail');
-}
-
-test('amend: a stopped (parked) slice keeps its saved cursor on a metadata amendment', () => {
-  const id = spawnSession('doc-amend-stopped');
+test('amend: a metadata amendment replaces the stored document and keeps the inventory', () => {
+  const id = spawnSession('doc-amend-metadata');
   try {
-    assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
-    parkSlice(id);
-    const parkedBefore = readState(id).parked;
-    assert.deepEqual(Object.keys(parkedBefore), ['slice-a']);
+    assert.equal(emitSet(id, [doc('slice-a'), doc('slice-b')]).exitCode, 0);
     const amended = doc('slice-a', { origin: ORIGIN });
     const result = amendEmit(id, 'slice-a', amended);
     assert.equal(result.exitCode, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).rejected, undefined);
     assert.equal(JSON.parse(result.stdout).amend_kind, 'metadata');
-    assert.deepEqual(readState(id).parked, parkedBefore);
     assert.equal(readStoredDocuments(id)['slice-a'].text, amended);
-    assert.equal(slice(id, 'resume-direct-build').stage, 'backfill', 'the corrected slice resumes at its saved step');
+    assert.deepEqual(readSet(id), ['slice-a', 'slice-b']);
   } finally {
     cleanup(id);
   }
 });
 
-test('amend: a content amendment of a stopped slice drops its cursor and presents the route selector again', () => {
-  const id = spawnSession('doc-amend-stopped-content');
+test('amend: a content amendment replaces the stored document and keeps every slice pending', () => {
+  const id = spawnSession('doc-amend-content');
   try {
-    assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
-    parkSlice(id);
+    assert.equal(emitSet(id, [doc('slice-a'), doc('slice-b')]).exitCode, 0);
     const amended = doc('slice-a', { goal: 'Adds the corrected thing.' });
     const result = amendEmit(id, 'slice-a', amended, { judge: 'content' });
     assert.equal(result.exitCode, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).amend_kind, 'content');
-    assert.deepEqual(readState(id).parked, {});
-    assert.equal(readState(id).blockEmissionTurnClosed, true);
+    assert.deepEqual(JSON.parse(result.stdout).run.pending, ['slice-a', 'slice-b']);
     assert.equal(readStoredDocuments(id)['slice-a'].text, amended);
     assert.equal(slice(id, 'route-choice').rejected, undefined);
-  } finally {
-    cleanup(id);
-  }
-});
-
-test('amend: a running slice is amended in place by a metadata amendment and returns to pending by a content one', () => {
-  const id = spawnSession('doc-amend-running');
-  try {
-    assert.equal(emitSet(id, [doc('slice-a'), doc('slice-b')]).exitCode, 0);
-    slice(id, 'route-choice');
-    slice(id, 'direct-build');
-
-    const metadata = amendEmit(id, 'slice-a', doc('slice-a', { origin: ORIGIN }));
-    assert.equal(metadata.exitCode, 0, metadata.stderr);
-    assert.equal(JSON.parse(metadata.stdout).rejected, undefined);
-    assert.equal(readState(id).active, 'slice-a');
-    assert.match(readStoredDocuments(id)['slice-a'].text, /Backlog origin/);
-
-    const other = amendEmit(id, 'slice-b', doc('slice-b', { goal: 'Changed while another runs.' }));
-    assert.equal(JSON.parse(other.stdout).rejected, undefined);
-    assert.match(readStoredDocuments(id)['slice-b'].text, /Changed while another runs\./);
-    assert.equal(readState(id).active, 'slice-a');
-
-    const content = amendEmit(id, 'slice-a', doc('slice-a', { goal: 'Changed mid-run.' }));
-    assert.equal(content.exitCode, 0, content.stderr);
-    assert.equal(JSON.parse(content.stdout).rejected, undefined);
-    assert.equal(readState(id).active, null);
-    assert.equal(readState(id).stage, 'waiting');
-    assert.equal(readState(id).blockEmissionTurnClosed, true);
-    assert.match(readStoredDocuments(id)['slice-a'].text, /Changed mid-run\./);
-  } finally {
-    cleanup(id);
-  }
-});
-
-test('amend: a completed slice is rejected and the stored document stays unchanged', () => {
-  const id = spawnSession('doc-amend-completed');
-  try {
-    assert.equal(emitSet(id, [doc('slice-a'), doc('slice-b')]).exitCode, 0);
-    slice(id, 'route-choice');
-    slice(id, 'direct-build');
-    for (let i = 0; i < 3; i++) slice(id, 'complete');
-    assert.deepEqual(readState(id).done, ['slice-a']);
-    const before = readStoredDocuments(id);
-    const result = amendEmit(id, 'slice-a', doc('slice-a', { goal: 'Changed after completion.' }));
-    assert.equal(JSON.parse(result.stdout).rejected, 'SLICE_COMPLETED');
-    assert.deepEqual(readStoredDocuments(id), before);
-    assert.deepEqual(readState(id).done, ['slice-a']);
   } finally {
     cleanup(id);
   }
@@ -991,20 +887,6 @@ test('emit: --change-verdicts-file is accepted only with --amend', () => {
     const result = emitSet(id, [doc('slice-a')], { changeVerdicts: { comparison_hash: '0'.repeat(64), verdicts: [] } });
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /only with --amend/);
-  } finally {
-    cleanup(id);
-  }
-});
-
-test('the archive complete of a slice carries the continuation field in the CLI response', () => {
-  const id = spawnSession('doc-archive-continuation');
-  try {
-    assert.equal(emitSet(id, [doc('slice-a')]).exitCode, 0);
-    slice(id, 'route-choice');
-    slice(id, 'direct-build');
-    let last;
-    for (let i = 0; i < 3; i++) last = slice(id, 'complete');
-    assert.equal(last.continuation, 'set_complete');
   } finally {
     cleanup(id);
   }

@@ -23,8 +23,7 @@ function readExploreContract() {
     'sai/commands/explore/steps/crystallization-protocol.md',
     'sai/commands/explore/steps/crystallization-language-gates.md',
     'sai/commands/explore/steps/review-loop.md',
-    'sai/commands/explore/steps/pipeline-direct-build.md',
-    'sai/commands/explore/direct-build-coordinator.md',
+    'sai/commands/direct-build/run.md',
   ];
   return exploreSources.map(relativePath => read(relativePath)).join('\n');
 }
@@ -72,7 +71,7 @@ test('backfill execution completes writes before archive preparation and archive
   ]);
   assert.match(archive, /the archive worker never runs `git commit`/);
 
-  assertInOrder(read('sai/commands/explore/direct-build-coordinator.md'), [
+  assertInOrder(read('sai/commands/direct-build/run.md'), [
     '6. **Backfill execution**',
     '7. **Archive preparation**',
     '8. **Archive execution**',
@@ -115,7 +114,7 @@ test('direct-build archive execution keeps the empty-index no-commit result from
   assert.match(commit, /Never\s+push\.\s+Finish by restoring the foreign entries/);
 });
 
-const COORDINATOR = 'sai/commands/explore/direct-build-coordinator.md';
+const COORDINATOR = 'sai/commands/direct-build/run.md';
 
 function coordinatorSteps() {
   const card = read(COORDINATOR);
@@ -238,7 +237,7 @@ test('Claude Code and opencode retain the same implementer projection without a 
   const backfill = require('../bin/worker-matrix').defineWorkerMatrix(parsedManifest['worker-matrix'].entries, parsedManifest.capabilities).entries
     .find(entry => entry.workerName === 'sai-backfill-worker');
 
-  assert.match(matrix, /phase: 'direct-build'[\s\S]{0,220}workerContract: 'sai\/commands\/explore\/direct-build-worker\.md'/);
+  assert.match(matrix, /phase: 'direct-build'[\s\S]{0,220}workerContract: 'sai\/commands\/direct-build\/worker\.md'/);
   assert.match(manifest, /direct-build/);
   assert.match(backfill.claudeAgent.tools, /\bWrite\b/,
     'Claude backfill agent tools must include Write');

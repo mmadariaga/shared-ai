@@ -6,7 +6,7 @@
 | Size | Always loaded: 1.5k; with every on-demand file: 27.3k. |
 | Card | `sai/commands/archive/worker.md` (router) + `steps/commit-message.md` or `steps/direct-build-execute.md`, one per marker |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
-| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Step 8 (execute order) and Final commit (message); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
+| Dispatched by | [Direct Build coordinator](../coordinators/direct-build-run.md) Step 8 (execute order) and Final commit (message); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch) |
 
 ## Role
 
@@ -61,7 +61,7 @@ summary in the chat language; its declaration and origin check run through
 `archive-plan.js declare` and `origin`.
 
 > **Links:** [`/sai-archive`](../commands/sai-archive.md) ·
-> [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+> [Direct Build coordinator](../coordinators/direct-build-run.md) ·
 > [safe-operations](../skills/safe-operations.md)
 
 ## Load tree
@@ -71,7 +71,7 @@ Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worke
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 27.3k chars
+graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 27.2k chars
 sai/commands/archive/worker.md  (1.5k)
   ? sai/commands/archive/steps/commit-message.md  (1.2k)
     ? sai/policies/commit-rules.md  (9.9k)
@@ -109,6 +109,6 @@ flowchart LR
 
 | Node | Page |
 |---|---|
-| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | `safe-operations` | [skills/safe-operations.md](../skills/safe-operations.md) |
 | `/sai-archive` (message stretch) | [commands/sai-archive.md](../commands/sai-archive.md) |

@@ -30,7 +30,7 @@ Before any dispatch or write, the command SHALL verify the document file against
 
 ### Requirement: Explore Direct Build card as the run
 
-After verification the command SHALL follow `sai/commands/explore/direct-build-coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch, including backfill preparation and replacement workers. It SHALL leave caller-owned files intact and release its own paste or import directory after the last consumer. The command SHALL NOT load the explore route's additions (`sai/commands/explore/direct-build-explore.md`: the `sai-state` store, its resume, the document export, the backlog implementation start, the change telemetry, the publication, and the slice transition); a new invocation starts from the beginning, the run state stays in the conversation, and the active change is the document's change name. Issue import and independently authorized assignment SHALL NOT require publication approval. The command SHALL keep the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL keep its behavior.
+After verification the command SHALL follow `sai/commands/direct-build/coordinator.md` as its run, acting as that card's document provider: the verified pair SHALL serve every dispatch, including backfill preparation and replacement workers. It SHALL leave caller-owned files intact and release its own paste or import directory after the last consumer. The command SHALL keep its run state in the conversation only: a new invocation starts from the beginning, and the active change is the document's change name. Issue import and independently authorized assignment SHALL NOT require publication approval. The command SHALL keep the document's `Backlog origin:` line as provenance for the backfill and the archive. The Direct Build route of `/sai-explore` SHALL NOT run this card: it prints the `/sai-direct-build` hand-off for a new chat.
 
 #### Scenario: Restart with a change directory
 
@@ -39,8 +39,8 @@ After verification the command SHALL follow `sai/commands/explore/direct-build-c
 
 #### Scenario: Explore route unchanged
 
-- **WHEN** the Direct Build route runs from `/sai-explore`
-- **THEN** it loads `direct-build-explore.md` beside the card, still exports the change document from the `sai-state` store, and keeps its grant of one temporary commit per stage and one final commit
+- **WHEN** the Direct Build route is chosen in `/sai-explore`
+- **THEN** Explore prints the `/sai-direct-build` command for a new chat and loads no Direct Build card
 
 ### Requirement: Single local commit authorization
 

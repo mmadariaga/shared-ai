@@ -53,4 +53,4 @@ the next restore completes it. Foreign entries stay set aside until then.
 - **Direct Build squash** runs them through `sai/tools/direct-build-commit.js`:
   `squash-open` sets the foreign entries aside before the soft reset, and
   `squash-commit` restores them after the final commit
-  (`sai/commands/explore/direct-build-coordinator.md` § Final commit).
+  (`sai/commands/direct-build/run.md` § Final commit).

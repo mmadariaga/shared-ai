@@ -183,8 +183,8 @@ test('the old Direct Build policy is retired in the repository and in both insta
   assert.equal(entry.destination.class, 'sai');
   assert.deepEqual([...entry.harnesses].sort(), ['claude', 'opencode']);
   assert.ok(entry.managedHashes.length > 0);
-  for (const file of ['AGENTS.md', 'sai/policies/tool-resolution.md', 'sai/commands/explore/direct-build-worker.md',
-    'sai/commands/explore/direct-build-coordinator.md', 'sai/commands/backfill/worker.md', 'sai/commands/archive/worker.md']) {
+  for (const file of ['AGENTS.md', 'sai/policies/tool-resolution.md', 'sai/commands/direct-build/worker.md',
+    'sai/commands/direct-build/run.md', 'sai/commands/backfill/worker.md', 'sai/commands/archive/worker.md']) {
     assert.doesNotMatch(read(file), /direct-build-report-transport/, `${file} no longer names the old policy`);
   }
 });

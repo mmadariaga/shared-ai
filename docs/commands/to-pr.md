@@ -25,7 +25,7 @@ The `pr.language` key of `.sai/settings.jsonc` sets the language of the title su
 the description that `/to-pr` drafts; without it they are English. A language you
 explicitly request for the PR/MR in the conversation wins for that publication, and the
 unattended publications of [`/sai-plan`](sai-plan.md), [`/sai-build`](sai-build.md), and
-the [`/sai-explore`](sai-explore.md) Plan and Direct Build routes use the setting. The `type(scope):` title prefix, closing keywords, and the ratings block
+[`/sai-direct-build`](sai-direct-build.md) use the setting. The `type(scope):` title prefix, closing keywords, and the ratings block
 stay verbatim; see [PR/MR language](../project-settings.md#prmr-language).
 
 GitLab uses its project address as `repository`; Azure DevOps Services accepts
@@ -101,7 +101,7 @@ over the metadata. Only a canonical GitHub or GitLab origin on the destination h
 produces a line: a non-canonical origin warns without inventing one, an origin on another
 host or an Azure DevOps origin adds nothing and no warning, and a change without a readable
 `.openspec.yaml` warns without blocking publication. `/sai-build` passes `closing_change`,
-so its request closes the issue linked to the change, and the Direct Build route passes the
+so its request closes the issue linked to the change, and `/sai-direct-build` passes the
 archive plan's `closing_line` too; `/sai-plan` passes neither. Both fields enter the query
 proposal, so a publish whose values differ from the approved ones fails the approval check.
 A branch named `<number>_<slug>` after an issue also closes that issue, but only when it has

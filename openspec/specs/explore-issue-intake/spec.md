@@ -118,7 +118,7 @@ Explore SHALL NOT judge which sections an issue agrees, and the intake SHALL bui
 
 ### Requirement: The drift check validates every section an issue seeded agreed
 
-Explore SHALL ask the drift check as the conditional second question of the work round, for every issue whose seed leaves at least one section `agreed`. No earlier assessment of the issue SHALL replace it. `validate` SHALL compare each `agreed` section's behaviors, constraints, and implementation notes with the current code read-only and report each mismatch with its path; the deterministic precheck's missing references SHALL be the starting point of that comparison. The outcome SHALL be exactly one of `clean` (every agreed section stays agreed), `drift` (a mismatch was found, or the user states that the issue has drifted, which answers the question without asking), or `declared-clean` (the user skipped validation; every seeded section stays agreed and the change document composed at `Crystallize` carries the tool's `declared_clean_note` line in its `## Additional notes` section). On `drift`, each mismatch, doubt, or improvement SHALL be shown with its evidence and SHALL mark only the section it touches `open`, keeping the issue's items as that section's starting proposal; every other section SHALL stay `agreed`, and no document SHALL be composed on the mature fast path. The same rule SHALL hold for a deviation found in an `agreed` section at any later point of the conversation. `--fast-track` SHALL NOT skip the drift check.
+The drift check SHALL run on `work` only when the issue seed leaves at least one section `agreed`. An issue with no agreed section SHALL run no drift check and ask no question. The intake SHALL NOT offer a `declared-clean` option and SHALL ask no drift question. An explicit user statement that the issue has drifted SHALL select `drift` and skip validation; otherwise the intake SHALL run `validate` without asking. `validate` SHALL compare each `agreed` section's behaviors, constraints, and implementation notes with the current code read-only and report each mismatch with its path; the deterministic precheck's missing references SHALL be the starting point of that comparison. The outcome SHALL be exactly one of `clean` (every agreed section stays agreed) or `drift` (a mismatch was found, or the user states that the issue has drifted). On `drift`, each mismatch, doubt, or improvement SHALL be shown with its evidence and SHALL mark only the section it touches `open`, keeping the issue's items as that section's starting proposal; every other section SHALL stay `agreed`, and no document SHALL be composed on the mature fast path. The same rule SHALL hold for a deviation found in an `agreed` section at any later point of the conversation. `--fast-track` SHALL NOT skip the drift check.
 
 #### Scenario: Drift opens only the touched section
 
@@ -127,8 +127,13 @@ Explore SHALL ask the drift check as the conditional second question of the work
 
 #### Scenario: Declared-clean keeps the seeded sections
 
-- **WHEN** the user answers the drift check with `declared-clean` on a mature issue whose every section is agreed
-- **THEN** every seeded section stays agreed and the composed change document carries the declared-clean line in its `## Additional notes` section
+- **WHEN** `validate` reports `clean` on a mature issue whose every section is agreed
+- **THEN** every seeded section stays agreed and the composed change document records no drift
+
+#### Scenario: An explicit drift statement skips validation
+
+- **WHEN** the user states on an issue with agreed sections that the issue has drifted
+- **THEN** the outcome is `drift`, validation is skipped, and the touched sections become `open`
 
 #### Scenario: No agreed section means no drift check
 

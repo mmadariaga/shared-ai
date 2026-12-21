@@ -41,10 +41,9 @@ Grouped by loader file. **Always** loads it with `Fetch` when the card loads; **
 | `sai/commands/deep-review/coordinator.md` | always (covers its review and audit segments) | [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | `sai/commands/worktree/body.md` | always | [`/sai-worktree`](../commands/sai-worktree.md) |
 | `sai/commands/retire-docs/body.md` | always | [`/sai-retire-docs`](../commands/sai-retire-docs.md) |
-| `sai/commands/explore/direct-build-coordinator.md` | always | [Direct Build coordinator](../coordinators/explore-direct-build.md) |
+| `sai/commands/direct-build/run.md` | always | [Direct Build coordinator](../coordinators/direct-build-run.md) |
 | `sai/commands/archive/steps/direct-build-execute.md` | always (Direct Build execute order) | [`sai-archive-worker`](../workers/sai-archive-worker.md) |
 | `sai/policies/implement-ownership.md` | on demand: `Discard and start` | [Implement ownership](../shared/implement-ownership.md) |
-| `sai/commands/explore/steps/backlog-assignment.md` | on demand: first non-`verify_only` `apply-assignment` | [Direct Build coordinator](../coordinators/explore-direct-build.md) |
 | `sai/commands/plan/issue-import.md` | on demand: approved assignment write | [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | `to-backlog`, `to-pr`, `new-change-branch` skills | by prose ("Load `safe-operations`") | [to-backlog](to-backlog.md), [to-pr](to-pr.md), [new-change-branch](new-change-branch.md) |
 

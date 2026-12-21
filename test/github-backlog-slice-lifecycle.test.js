@@ -397,23 +397,20 @@ test('pre-existing assignee replacement requires fresh exact approval and preser
   assert.equal((await assignment.assign({ ...request, confirmation: renewed.confirmation }, fixture.io)).verified, true);
   assert.deepEqual(fixture.state.issues[0].assignees, ['parent-owner']);
 });
-test('both harnesses install canonical tooling and retain read-only importer and conditional branch owner', () => {
+test('both harnesses install canonical tooling and retain the read-only importer, and Explore runs no branch or assignment step', () => {
   const { expandInstallManifest } = require('../bin/install-manifest');
   const manifest = require('../sai/install-manifest.json');
   assert.equal(manifest.capabilities.profiles['from-backlog-command'].shell.some(command => command.includes('to-backlog')), false);
   const text = fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/route-selector.md'), 'utf8');
-  assert.match(text, /already-prepared initial branch/); assert.match(text, /new-change-branch/);
-  assert.match(text, /including issues of a slice set whose identity does not exist yet/);
-  assert.match(text, /created after the Direct Build batch answers, after the backlog disposition and the real branch name are resolved/);
-  assert.doesNotMatch(text, /after the publication and before the batch/);
+  assert.doesNotMatch(text, /new-change-branch|inspect-assignment-set|apply-assignment|backlog-assignment/);
   for (const harness of ['claude', 'opencode']) {
     const destinationRoot = Object.fromEntries(['sai', 'skills', 'agents', 'commands', 'root', 'config'].map(name => [name, path.join(os.tmpdir(), 'sai-slice-projection', harness, name)]));
     const projected = expandInstallManifest(manifest, { harness, repoRoot: path.join(__dirname, '..'), destinationRoot });
-    for (const suffix of ['tools/backlog-set-github.js', 'tools/backlog-assignment-github.js', 'tools/backlog-slice-identity.js', 'tools/backlog-apply-assignment.js', 'commands/explore/steps/backlog-assignment.md', 'policies/backlog-origin-transport.md', 'to-backlog/slice-set.md']) {
+    for (const suffix of ['tools/backlog-set-github.js', 'tools/backlog-assignment-github.js', 'tools/backlog-slice-identity.js', 'tools/backlog-apply-assignment.js', 'policies/backlog-origin-transport.md', 'to-backlog/slice-set.md']) {
       assert.ok(projected.some(row => row.destinationPath.replace(/\\/g, '/').endsWith(suffix)), `${harness}: ${suffix}`);
     }
   }
-  assert.match(fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/backlog-assignment.md'), 'utf8'), /Selecting Direct Build, its unattended run, and a continuation `yes` never approve an assignment or choose Skip/);
+  assert.equal(fs.existsSync(path.join(__dirname, '../sai/commands/explore/steps/backlog-assignment.md')), false, 'the Explore assignment step is retired');
 });
 
 for (const assignees of [['existing'], ['existing', 'another'], ['actor']]) test(`H1 keeping exact existing responsibility: ${assignees.join(', ')}`, async t => {
@@ -665,14 +662,6 @@ test('per-slice chain: later branches start from the previous branch, hold on un
     assert.equal(git('rev-parse', '--verify', 'refs/heads/feat/12_second_slice'), second.sha);
   } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
 });
-test('the shared branch strategy reuses one initial branch, and the machine owns the strategy', () => {
-  const text = fs.readFileSync(path.join(__dirname, '../sai/commands/explore/steps/route-selector.md'), 'utf8');
-  assert.match(text, /the originating principal issue for `shared`; reuse an already-prepared initial branch/);
-  assert.match(text, /`shared` creates one branch, named for the originating principal issue when there is one, which every slice reuses/);
-  assert.match(text, /`slice_branches` \(slice name to its branch\) lives in conversation state for the set/);
-  assert.match(text, /read them from the `run` view of its latest response \(`run\.set`, `run\.pending`, `run\.active`, `run\.publication`, `run\.withheld`, `run\.branch_strategy`/);
-});
-
 // An originating issue becomes the set parent; nothing replaces it.
 async function withOrigin(fixture, body = 'Old origin text') {
   const origin = { id: 'O1', number: 1, url: 'https://github.com/owner/repo/issues/1', title: 'Origin title', body, author: { login: 'actor' }, assignees: [], state: 'OPEN' };

@@ -15,7 +15,7 @@
   ## Behaviors
   Fetch `@skills/budget-explorer/SKILL.md` and use it.
   Delegate all discovery research to the budget-explorer subagent with a goal and an output contract. The main session reasons and synthesizes, reading directly only `openspec/` artifacts, its fetched instruction and policy files, and stage-machine state. `WebFetch`, `WebSearch`, and punctual `Glob`/`Grep`/`Read` are exceptions for a one-off verification or while the explorer is unavailable; re-delegate as soon as it is back.
-  Explorers live until the route starts: an accepted `route-choice` answer (`steps/route-selector.md` § Route start), an abandoned or stopped route, or the close of the invocation disposes them. Entering the `--no-specs` POC lane is not a route start, so its explorer stays and is reused. A search that the invocation needs after a route start creates a new explorer.
+  Explorers live until the invocation ends: a hand-off or the Publish and stop close (`steps/route-selector.md` § Terminal close) or the close of the invocation disposes them. Entering the `--no-specs` POC lane does not end it, so its explorer stays and is reused. A search that the invocation needs after that close creates a new explorer.
   Before the first command-runner dispatch of pre-crystallization Explore, Fetch? `@skills/budget-executor/SKILL.md` and Fetch? `@sai/policies/investigation-batch.md`, and follow both.
 
   ## Load instructions (in order)
@@ -24,7 +24,7 @@
   Fetch `@sai/policies/question-context.md`
   Fetch `@sai/policies/tool-resolution.md`: it resolves `<sai-state-path>` and every `sai/tools/*.js` path this command runs.
   Open the session as the final step of the load, per `@sai/policies/stage-machine.md`, and retain the returned `id` as the load receipt: every stage event of this invocation emits against it.
-  - **Invocation turn** (a user message that runs `/sai-explore`): when the chat holds live workers of a parked Direct Build slice, Fetch? `@sai/policies/subagent-coordinator.md` and dispose them first, as its § Dispose says. Then run `node <sai-state-path> spawn --note "open the exploration session" --key <stable-key> --reset explore-idea@1 --reset explore-slice@1 --reset direct-build-run@1`, so the invocation starts from the initial stage, empty lists, and no slice inventory even when the chat holds the receipt of an earlier invocation. A parked Direct Build resumes only inside the invocation that parked it.
+  - **Invocation turn** (a user message that runs `/sai-explore`): run `node <sai-state-path> spawn --note "open the exploration session" --key <stable-key> --reset explore-idea@1 --reset explore-slice@1`, so the invocation starts from the initial stage, empty lists, and no slice inventory even when the chat holds the receipt of an earlier invocation.
   - **Recovery load** (a turn that is not an invocation and lacks the receipt): run the same `spawn` without `--reset`, which keeps the current stage, the agreed lists, and the slice inventory.
   Chat language: after `spawn` and before the first explanatory message, Fetch `@sai/policies/chat-language.md` and read and apply the chat language as it says.
   Issue URL import: only on an invocation turn, right after the chat-language read; a recovery load never runs it. When `arguments_value` is exactly one `https://` URL and nothing else, Fetch? `@sai/commands/explore/steps/issue-url-import.md` and follow it.

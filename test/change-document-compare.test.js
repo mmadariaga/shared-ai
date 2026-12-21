@@ -289,6 +289,43 @@ test('plan-handoff: a document without an origin prints the placeholder block wi
   assert.equal(doc.planHandoff(withOrigin('https://example.com/not-an-issue')).form, 'placeholder');
 });
 
+test('plan-handoff --target: the block names the chosen command in both forms and refuses another target', () => {
+  assert.equal(doc.planHandoff(BASE, { target: 'sai-plan' }).block, doc.planHandoff(BASE).block, 'sai-plan is the default');
+  const placeholder = doc.planHandoff(BASE, { target: 'sai-direct-build' });
+  assert.equal(placeholder.form, 'placeholder');
+  assert.equal(placeholder.block, '```\n/sai-direct-build\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```');
+  const url = doc.planHandoff(withOrigin(doc.HANDOFF_ORIGIN_EXAMPLE), { target: 'sai-direct-build' });
+  assert.equal(url.form, 'url');
+  assert.equal(url.block, `\`\`\`\n/sai-direct-build ${doc.HANDOFF_ORIGIN_EXAMPLE}\n\`\`\``);
+  assert.throws(() => doc.planHandoff(BASE, { target: 'sai-build' }), /--target must be sai-plan or sai-direct-build/);
+  const dir = scratch();
+  try {
+    const file = write(dir, 'document.md', BASE);
+    const cli = JSON.parse(run('plan-handoff', '--document-file', file, '--target', 'sai-direct-build').stdout);
+    assert.match(cli.block, /^```\n\/sai-direct-build\n/);
+    const bad = run('plan-handoff', '--document-file', file, '--target', 'sai-build');
+    assert.equal(bad.status, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Direct Build: an unpublished amendment overrides even a matching slice URL', () => {
+  const dir = scratch();
+  try {
+    const file = write(dir, 'document.md', withOrigin(OWN).replace('Show the greeting', 'Display the greeting'));
+    const args = ['plan-handoff', '--document-file', file, '--target', 'sai-direct-build',
+      '--slice', '--correspondence-file', write(dir, 'correspondence.json', doc.CORRESPONDENCE_EXAMPLE)];
+    assert.equal(JSON.parse(run(...args).stdout).form, 'url');
+    const stale = JSON.parse(run(...args, '--placeholder').stdout);
+    assert.equal(stale.form, 'placeholder');
+    assert.equal(stale.origin, OWN);
+    assert.match(stale.block, /^```\n\/sai-direct-build\n# Display the greeting/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('plan-handoff --help: the correspondence example passes the validator and gives its example document form url under --slice', () => {
   const example = jsonAfter(help('plan-handoff'), 'Correspondence file:');
   assert.deepEqual(example, doc.CORRESPONDENCE_EXAMPLE);

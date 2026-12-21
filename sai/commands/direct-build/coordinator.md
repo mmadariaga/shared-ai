@@ -26,7 +26,7 @@ Take one crystallized change document (pasted, stored, or imported from an issue
 
 ## The run
 
-Fetch `@sai/commands/explore/direct-build-coordinator.md` and follow it exactly as this command's run, with the verified pair as its document provider and `change_name` as the change name. Use § Facade without `--session`: no export, event, or assignment. Pass a held answer to `prepare` as `--expert <answer>`. Carry `--run-dir <run_dir>` on `launch`, on both backfill calls, and on retries of any call: it holds this attempt's completed references. Omit it on a fresh `prepare`, including a restart. Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`.
+Fetch `@sai/commands/direct-build/run.md` and follow it exactly as this command's run, with the verified pair as its document provider and `change_name` as the change name. Use its § Facade with the document pair and `--run-dir`. Pass a held answer to `prepare` as `--expert <answer>`. Carry `--run-dir <run_dir>` on `launch`, on both backfill calls, and on retries of any call: it holds this attempt's completed references. Omit it on a fresh `prepare`, including a restart. Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`.
 
 ## Close
 

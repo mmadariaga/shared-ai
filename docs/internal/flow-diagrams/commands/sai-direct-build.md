@@ -3,18 +3,18 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 97.6k; with every on-demand file: 180.9k. |
+| Size | Always loaded: 97.1k; with every on-demand file: 179.6k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
-| Run | `sai/commands/explore/direct-build-coordinator.md` → [Direct Build coordinator](../coordinators/explore-direct-build.md) |
-| State | conversation only: no `sai-state` store, no `direct-build-run@1`, no resume |
+| Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
+| State | conversation only: no `sai-state` store, no resume |
 | User page | [`docs/commands/sai-direct-build.md`](../../../commands/sai-direct-build.md) |
 
 ## Role
 
-Runs the route-neutral Direct Build card for one crystallized change document,
-headless: no route picker, no slice machine, and none of the explore route's
-additions (`direct-build-explore.md`). Its own card classifies the input (a
+Runs the Direct Build card for one crystallized change document, headless: no
+route picker and no slice machine. [`/sai-explore`](sai-explore.md) hands a Direct
+build change off to it and starts no worker itself. Its own card classifies the input (a
 pasted document, a file-and-hash pair, or an issue URL) in one `invocation.js`
 call, refuses a change name or free text, resolves the start-up questions of an
 issue URL, the expert agent answer and the publication answer, publishes after a
@@ -57,12 +57,12 @@ Only the URL path can create a branch or change assignment, each with its own ap
 
 ## 2. The run
 
-**Prompts:** Always loaded: 34.8k; with every on-demand file: 34.8k.
+**Prompts:** Always loaded: 34.3k; with every on-demand file: 34.3k.
 
 ```mermaid
 flowchart TD
     subgraph TR["direct-build/coordinator.md (7.5k) › § The run"]
-        R["🔗 Fetch explore/direct-build-coordinator.md (22.0k)<br/>Start's verified pair as its document provider, change_name as the change;<br/>under ask, a dismissed reconciliation keeps no correction"]
+        R["🔗 Fetch direct-build/run.md (21.5k)<br/>Start's verified pair as its document provider, change_name as the change;<br/>under ask, a dismissed reconciliation keeps no correction"]
     end
     R --> DB[["Direct Build card: Start 1–4, The run steps 1–8, final commit,<br/>dispose and terminal report"]]
     DB --> CL
@@ -74,33 +74,33 @@ flowchart TD
     end
 ```
 
-| Point | `/sai-explore` Direct Build route (`direct-build-explore.md`) | `/sai-direct-build` |
-|---|---|---|
-| Document | exported by `sai-state block --export`, per dispatch | the pair of Start (given, imported, or written from the pasted text), for every dispatch |
-| Run state | mirrored in `direct-build-run@1` beside `explore-slice@1`; resume | conversation only; a new invocation starts from Start |
-| Implementer start | `direct-build.js prepare` and `launch`, with the assignment record required | the same two calls with the verified pair, no store, no assignment |
-| Step 1 assignment | `steps/backlog-assignment.md` ([Direct Build coordinator](../coordinators/explore-direct-build.md#21-backlog-assignment-step-1-explore-route) subsection 2.1) | none: the overlay is not loaded; the issue URL form asks the `/sai-plan` branch and assignment questions at Start |
-| Expert agent (Step 6c) | answer resolved at Start 3b and recorded | answer of Start 2, held in the conversation |
-| Change telemetry | recorded | not recorded; the report says so |
-| Publication | [build publication](../shared/build-publication.md) when the set's answer is `yes` | [build publication](../shared/build-publication.md) when the answer of Start is `yes` |
-| Escalation | native picker (obstacle policy) | native picker; unreachable or dismissed = stop, no closing line |
+| Point | `/sai-direct-build` |
+|---|---|
+| Document | the pair of Start (given, imported, or written from the pasted text), for every dispatch |
+| Run state | conversation only; a new invocation starts from Start |
+| Implementer start | `direct-build.js prepare` and `launch` with the verified pair and `--run-dir` |
+| Assignment | the issue URL form asks the `/sai-plan` branch and assignment questions at Start; a pasted document and the file-and-hash pair ask neither |
+| Expert agent (Step 6c) | answer of Start 2, held in the conversation |
+| Change telemetry | not recorded; the report says so |
+| Publication | [build publication](../shared/build-publication.md) when the answer of Start is `yes` |
+| Escalation | native picker; unreachable or dismissed = stop, no closing line |
 
-> **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+> **Links:** [Direct Build coordinator](../coordinators/direct-build-run.md) ·
 > [build publication](../shared/build-publication.md) ·
 > [`/sai-explore`](sai-explore.md)
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 64.5k; with every on-demand file: 64.5k.
+**Prompts:** Always loaded: 64.0k; with every on-demand file: 64.0k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-direct-build<br/>direct-build/coordinator.md (7.5k)<br/>explore/direct-build-coordinator.md (22.0k)
+    participant C as /sai-direct-build<br/>direct-build/coordinator.md (7.5k)<br/>direct-build/run.md (21.5k)
     box rgba(37,99,235,0.12) Subagents
-        participant I as sai-direct-build-worker<br/>explore/direct-build-worker.md (8.6k)
+        participant I as sai-direct-build-worker<br/>direct-build/worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant X as sai-expert-worker<br/>expert/worker.md (9.8k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.6k; with every on-demand file: 180.9k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.1k; with every on-demand file: 179.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 181.1k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 179.7k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.5k)
@@ -144,7 +144,7 @@ commands/sai-direct-build.md  (0.8k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/chat-language.md  (3.1k)
-    sai/commands/explore/direct-build-coordinator.md  (22.0k)
+    sai/commands/direct-build/run.md  (21.5k)
       [skill] safe-operations
       sai/policies/test-execution.md  (15.6k)
       sai/policies/command-execution.md  (4.1k)
@@ -154,7 +154,7 @@ commands/sai-direct-build.md  (0.8k)
       sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
       sai/policies/slice-path-scope.md  (3.9k)
       sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
-      ? sai/policies/expert.md  (10.4k)
+      ? sai/policies/expert.md  (9.7k)
         ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
           ? sai/policies/opencode-dispatch.md  (5.1k)
       ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
@@ -162,7 +162,7 @@ commands/sai-direct-build.md  (0.8k)
       ? sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/adr-ddr-criteria.md  (1.9k)
       ? sai/policies/decision-record-creation.md  (5.1k)
-      ? sai/commands/explore/direct-build-expert.md  (6.5k)
+      ? sai/commands/direct-build/expert-stage.md  (6.4k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/implementation-closing-report.md  (4.1k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
@@ -187,7 +187,7 @@ flowchart LR
         N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N9["🔗 commands/explore/direct-build-coordinator.md (22.0k)<br/>Direct Build run"]
+        N9["🔗 commands/direct-build/run.md (21.5k)<br/>Direct Build run"]
         N10["🔗 safe-operations skill"]
         N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N12["policies/command-execution.md (4.1k)<br/>command mutation points"]
@@ -199,7 +199,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N19["policies/expert.md (10.4k)<br/>expert checkpoint"]
+        N19["policies/expert.md (9.7k)<br/>expert checkpoint"]
         N20["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N22["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
@@ -207,7 +207,7 @@ flowchart LR
         N24["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N25["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N26["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N27["commands/explore/direct-build-expert.md (6.5k)<br/>Step 6c expert stage"]
+        N27["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
         N28["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N29["policies/implementation-closing-report.md (4.1k)<br/>closing report format"]
         N30["policies/autonomy-audit-log.md (0.9k)"]
@@ -261,7 +261,7 @@ flowchart LR
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
-> **Links:** [explore-direct-build](../coordinators/explore-direct-build.md) ·
+> **Links:** [direct-build-run](../coordinators/direct-build-run.md) ·
 > [build-publication](../shared/build-publication.md) ·
 > [publication-answer](../shared/publication-answer.md) ·
 > [fetch](../skills/fetch.md) ·
@@ -276,8 +276,7 @@ flowchart LR
 
 | Node | Page |
 |---|---|
-| Direct Build coordinator (the run) | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator (the run) | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | Workers | [sai-direct-build-worker](../workers/sai-direct-build-worker.md) · [sai-backfill-worker](../workers/sai-backfill-worker.md) · [sai-archive-worker](../workers/sai-archive-worker.md) · [expert](../workers/sai-expert-worker.md) |
-| Flows it skips | backlog assignment ([Direct Build coordinator](../coordinators/explore-direct-build.md#21-backlog-assignment-step-1-explore-route)) · [build publication](../shared/build-publication.md) |
-| `/sai-explore` (the route it runs headless) | [commands/sai-explore.md](sai-explore.md) |
+| `/sai-explore` (hands off to this command) | [commands/sai-explore.md](sai-explore.md) |
 | fetch | [skills/fetch.md](../skills/fetch.md) |

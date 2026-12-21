@@ -46,14 +46,15 @@ test('the card verifies the stored document through invocation.js and ends befor
 
 test('the card follows the Direct Build card as its run and keeps its closing literal; consent lives in the run card', () => {
   const card = read(CARD);
-  assert.match(card, /Fetch `@sai\/commands\/explore\/direct-build-coordinator\.md` and follow it exactly/);
+  assert.match(card, /Fetch `@sai\/commands\/direct-build\/run\.md` and follow it exactly/);
   assert.match(card, /The report states that no change telemetry was recorded/);
   assert.match(card, /Leave the file of the `reference` form in place: its caller owns it/);
-  // The explore-only rules (backlog start, telemetry, publication) live in the explore overlay, which this card never loads.
-  const overlay = read('sai/commands/explore/direct-build-explore.md');
-  assert.match(overlay, /Fetch\? `@sai\/commands\/explore\/steps\/backlog-assignment\.md`/);
-  assert.doesNotMatch(card, /direct-build-explore\.md/);
-  const run = read('sai/commands/explore/direct-build-coordinator.md');
+  // The in-session explore route is retired: neither card names its overlay, and the files are gone.
+  assert.doesNotMatch(card, /direct-build-explore\.md|backlog-assignment\.md/);
+  for (const retired of ['sai/commands/explore/direct-build-explore.md', 'sai/commands/explore/direct-build-resume.md', 'sai/commands/explore/steps/backlog-assignment.md', 'sai/commands/explore/steps/pipeline-direct-build.md']) {
+    assert.equal(fs.existsSync(path.join(repoRoot, retired)), false, `${retired} is retired`);
+  }
+  const run = read('sai/commands/direct-build/run.md');
   assert.match(run, /the `\/sai-direct-build` invocation\) consents to the delegated writes and pre-authorizes this slice's local commits/);
   assert.equal(card.split(CLOSING).length - 1, 2, 'the literal is named in the objective and in the close');
   assert.match(card, /as the last line of the output, alone on its line and with nothing after it: `Direct build done\.`/);
@@ -68,9 +69,9 @@ test('the standalone card resolves the expert agent answer at Start and asks onl
   assert.match(start, /Keep the answer in the conversation, because this command has no store/);
   assert.ok(start.indexOf('direct-build -- <arguments>') < start.indexOf('**Expert agent answer.**'),
     'the answer is resolved after the document hash and Change name checks');
-  assert.match(read('sai/commands/explore/direct-build-coordinator.md'), /`needs: expert-question`\) Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
+  assert.match(read('sai/commands/direct-build/run.md'), /`needs: expert-question`\) Fetch\? `@sai\/policies\/expert\.md` and ask its § The Start question/);
   assert.match(card, /Under `ask`, a dismissed reconciliation question keeps no expert correction, and the run continues as after `no`/);
-  assert.match(read('sai/commands/explore/direct-build-expert.md'), /reads only|held answer/);
+  assert.match(read('sai/commands/direct-build/expert-stage.md'), /reads only|held answer/);
   assert.doesNotMatch(start, /`Yes, decide the corrections`/, 'the card names the question source instead of copying its options');
   // The sources, the never-`no` fallback, and the missing-picker literal live in the policy.
   const policy = read('sai/policies/expert.md');
@@ -78,13 +79,11 @@ test('the standalone card resolves the expert agent answer at Start and asks onl
   assert.match(policy, /Cannot start \/sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert\.build\./);
 });
 
-test('the explore overlay keeps exporting the document from the store, and the run card its commit grant without a push', () => {
-  const overlay = read('sai/commands/explore/direct-build-explore.md');
-  assert.match(overlay, /node <sai-state-path> block --note "[^"]*" <id> <change-name> --export --harness <claude\|opencode>/);
-  const run = read('sai/commands/explore/direct-build-coordinator.md');
+test('the run card keeps its commit grant without a push and names no store', () => {
+  const run = read('sai/commands/direct-build/run.md');
   assert.match(run, /pre-authorizes this slice's local commits: one temporary commit per stage[\s\S]*?and the final commit that squashes them/);
-  assert.match(run, /Never push, except the one publication that the caller's recorded `yes` answer authorizes at Close/);
-  assert.doesNotMatch(run, /sai-state|explore-slice@1|direct-build-run@1/, 'the run card is route-neutral');
+  assert.match(run, /Never push, except the one publication that the caller's recorded `yes` answer authorizes at Close \(the `\/sai-direct-build` card's § Close\); an answer of `no` or no answer pushes nothing/);
+  assert.doesNotMatch(run, /sai-state|explore-slice@1|direct-build-run@1/, 'the run card names no store or explore machine');
 });
 
 test('the benchmark classifies the route by the same closing literal the card prints', () => {

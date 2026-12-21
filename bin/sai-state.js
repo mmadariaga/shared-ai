@@ -189,22 +189,16 @@ const EMIT_AMEND_FORM = "node <tool-path> emit <id> explore-slice@1 --amend <cha
 // The explore slice machine is the only one that accepts the document emit.
 const READY_TO_PROPOSE_MACHINE = 'explore-slice@1';
 
-// The Direct Build run state of the explore route follows the slice cursor of
-// `explore-slice@1`: its `goto` is judged against the run state the store holds
-// (the event carries the view), and the effect an accepted outcome has on that
-// state lands in the same session-file write as the slice outcome.
-const RUN_STATE_MACHINE = 'direct-build-run@1';
-
 // The block emit is accepted only while this machine sits at its final stage.
 const BLOCK_STAGE_MACHINE = 'explore-idea@1';
 const BLOCK_STAGE = 'crystallize';
 
-// The route intents of `explore-slice@1`: they stay locked while any stored
+// The route intent of `explore-slice@1`: it stays locked while any stored
 // block may be stale. `staleBlocks` is the list of stale change names in the
 // session file: an accepted backward `goto` from `crystallize` after the blocks
 // were registered lists every stored name; an accepted amendment removes its own
 // name; a block emit (re-registration) empties the list.
-const ROUTE_INTENTS = new Set(['route-choice', 'direct-build', 'plan', 'auto-continue', 'resume-direct-build']);
+const ROUTE_INTENTS = new Set(['route-choice']);
 
 // Reads the structured input: the input file when given, otherwise stdin. A
 // stdin failure yields ''; an input file failure is reported and changes no state.
@@ -757,31 +751,6 @@ function commandSpawn(key, resetIds = []) {
   process.exitCode = 0;
 }
 
-// The view of the Direct Build run state the store holds, for `explore-slice@1`
-// to judge a rewind against: the slice it belongs to, the route items it holds,
-// and any hold on a rewind. A session that never wrote one has none.
-function runStateView(session) {
-  const stored = session.stateByMachine.get(RUN_STATE_MACHINE);
-  return registry.get(RUN_STATE_MACHINE).rewindView(stored === undefined ? registry.get(RUN_STATE_MACHINE).initialState : stored);
-}
-
-// The run state after the effect of an accepted slice outcome, keyed for the
-// session-file write; null when the session holds no run state or the effect
-// leaves it as it is.
-function runStateAfter(session, effect) {
-  const stored = session.stateByMachine.get(RUN_STATE_MACHINE);
-  if (!stored || !effect) return null;
-  const mod = registry.get(RUN_STATE_MACHINE);
-  const events = (effect.drop || []).map((change) => ({ kind: 'discard', change }));
-  if (effect.rewind) events.push({ kind: 'rewind', change: effect.rewind.slice, item: effect.rewind.item });
-  let state = stored;
-  for (const event of events) {
-    const result = mod.transition(state, event);
-    if (result && result.state && !result.rejected) state = result.state;
-  }
-  return JSON.stringify(state) === JSON.stringify(mod.project(stored).snapshot.state) ? null : { [RUN_STATE_MACHINE]: state };
-}
-
 // Shared emit core. `obtainEvent(session, loadWarnings)` returns either
 // `{ event }` or `{ payload }` (an INVALID_EVENT outcome whose stderr notice, if
 // any, it already wrote). `extras` is an object of top-level session-record fields
@@ -828,12 +797,9 @@ function runEmit(id, machineIdArg, obtainEvent, extras, expectedRevision) {
   const cur = session.stateByMachine.has(targetId) ? session.stateByMachine.get(targetId) : mod.initialState;
   const staleBlocks = targetId === READY_TO_PROPOSE_MACHINE && record && Array.isArray(record.staleBlocks) && record.staleBlocks.length > 0
     && event && typeof event === 'object' && ROUTE_INTENTS.has(event.intent);
-  // The reception time of an accepted `goto` is the response's `received_at`; a
-  // slice `goto` also carries the view of the Direct Build run state in the store.
+  // The reception time of an accepted `goto` is the response's `received_at`.
   const isGoto = event && typeof event === 'object' && !Array.isArray(event) && event.intent === 'goto';
-  const machineEvent = isGoto
-    ? Object.assign({}, event, { received_at: receivedAt }, targetId === READY_TO_PROPOSE_MACHINE ? { run_state: runStateView(session) } : {})
-    : event;
+  const machineEvent = isGoto ? Object.assign({}, event, { received_at: receivedAt }) : event;
   let result = null;
   try {
     result = mod.transition(cur, machineEvent);
@@ -869,7 +835,6 @@ function runEmit(id, machineIdArg, obtainEvent, extras, expectedRevision) {
 
   let emitWire = wire;
   let persistedState = nextState;
-  let siblings = null;
   try {
     let recordExtras = typeof extras === 'function' ? extras(wire, record) : extras;
     // Moving back from `crystallize` after the blocks were registered leaves
@@ -879,8 +844,7 @@ function runEmit(id, machineIdArg, obtainEvent, extras, expectedRevision) {
       && record && record.blocks && typeof record.blocks === 'object' && Object.keys(record.blocks).length > 0) {
       recordExtras = Object.assign({}, recordExtras || {}, { staleBlocks: Object.keys(record.blocks) });
     }
-    siblings = targetId === READY_TO_PROPOSE_MACHINE && !wire.rejected ? runStateAfter(session, result.run_effect) : null;
-    const merged = persistMachineOutcome(id, record, targetId, nextState, '', wire, recordExtras || null, siblings);
+    const merged = persistMachineOutcome(id, record, targetId, nextState, '', wire, recordExtras || null);
     if (merged && merged.mergedWire) emitWire = merged.mergedWire;
     if (merged && merged.mergedState) persistedState = merged.mergedState;
   } catch (err) {
@@ -888,7 +852,6 @@ function runEmit(id, machineIdArg, obtainEvent, extras, expectedRevision) {
   }
 
   session.stateByMachine.set(targetId, persistedState);
-  if (siblings) for (const siblingId of Object.keys(siblings)) session.stateByMachine.set(siblingId, siblings[siblingId]);
   session.lastPointer = emitWire.next;
 
   const payload = withWarnings(emitWire, loadWarnings);

@@ -6,7 +6,7 @@
 | Size | Always loaded: 15.3k; with every on-demand file: 80.8k. |
 | Card | `sai/commands/backfill/worker.md` (router) → `instructions.md`, `steps/delta-header-fix.md`, or `steps/direct-build-execute.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
-| Dispatched by | [Direct Build coordinator](../coordinators/explore-direct-build.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
+| Dispatched by | [Direct Build coordinator](../coordinators/direct-build-run.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
 
 ## Role
 
@@ -51,7 +51,7 @@ flowchart TD
 repository, transfer files through `put`, tool input files, the request-body file,
 and the helper's diff file.
 
-> **Links:** [Direct Build coordinator](../coordinators/explore-direct-build.md) ·
+> **Links:** [Direct Build coordinator](../coordinators/direct-build-run.md) ·
 > [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route) ·
 > [`/sai-archive`](../commands/sai-archive.md) (delta header fix) ·
 > [budget-ro](../skills/budget.md) (explorers for the conflict scan)
@@ -134,7 +134,7 @@ flowchart LR
 
 | Node | Page |
 |---|---|
-| Direct Build coordinator | [coordinators/explore-direct-build.md](../coordinators/explore-direct-build.md) |
+| Direct Build coordinator | [coordinators/direct-build-run.md](../coordinators/direct-build-run.md) |
 | `budget-ro`, `token-efficient-languages` | [budget-ro](../skills/budget.md) · [token-efficient-languages](../skills/token-efficient-languages.md) |
 | `/sai-backfill` | [commands/sai-backfill.md](../commands/sai-backfill.md) |
 | `/sai-archive` (delta header fix) | [commands/sai-archive.md](../commands/sai-archive.md) |
