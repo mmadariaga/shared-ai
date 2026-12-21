@@ -39,7 +39,10 @@ const GIT_ENV = { ...process.env, GIT_LITERAL_PATHSPECS: '1' };
 
 function git(args, cwd, input, { literal = true } = {}) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, env: literal ? GIT_ENV : process.env, maxBuffer: 64 * 1024 * 1024 });
-  if (result.error) throw new ToolError(`git could not run: ${result.error.message}`);
+  // A git that exits before reading its stdin (a commit refused by a held index lock) breaks the pipe: it ran, so
+  // its own exit status decides, not the write error.
+  const ranAndExited = result.error && result.error.code === 'EPIPE' && typeof result.status === 'number';
+  if (result.error && !ranAndExited) throw new ToolError(`git could not run: ${result.error.message}`);
   return result;
 }
 
