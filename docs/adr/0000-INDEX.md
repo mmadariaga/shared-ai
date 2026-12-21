@@ -344,6 +344,10 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0223 — Publication auto-approve is a standing publication grant](./0223-publication-auto-approve-is-a-standing-publication-grant.md) — **Amends** 0209b (decision 4), **Amends** 0222
 - [0227b — Publication consent comes from either settings file](./0227b-publication-consent-comes-from-either-settings-file.md) — Supersedes 0224, Refs 0222, Refs 0223
 - [0235 — Optional publication flags and one build hint](./0235-optional-publication-flags-and-one-build-hint.md) — **Amends** 0222
+- [0361 — Plan RED runs after a decisions-only design and writes tasks.md](./0361-plan-red-runs-after-design-lite-and-writes-tasks.md) — **Amends** 0199, **Amends** 0281, **Amends** 0166a, **Amends** 0167a
+- [0362 — Plan RED owns the design decisions once it starts](./0362-plan-red-owns-the-design-decisions.md) — Refs 0227a
+- [0363 — The design worker is disposed on delivery](./0363-design-worker-is-disposed-on-delivery.md) — **Amends** 0202
+- [0364 — Design delivers a verified Test Command](./0364-design-delivers-a-verified-test-command.md) — **Amends** 0070
 
 ### `/sai-deep-review`, `/sai-5-security`, `/sai-6-performance`, and `/sai-7-accessibility`
 
@@ -891,6 +895,13 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0306](./0306-cross-route-messages-live-in-the-worker-directory.md) | amends | [0240](./0240-opencode-dispatches-claude-routed-workers-through-the-claude-code-cli.md) |
 | [0307](./0307-dispose-ends-running-watches-through-the-rename.md) | amends | [0302](./0302-one-dispose-tool-per-dispose-point.md) |
 | [0356](./0356-the-status-card-resolves-its-own-change-name.md) | supersedes | [0065](./archive/0065-fork-status-picker-from-change-picker.md) |
+| [0361](./0361-plan-red-runs-after-design-lite-and-writes-tasks.md) | amends | [0199](./0199-spec-and-design-leave-the-shared-orchestration.md) |
+| [0361](./0361-plan-red-runs-after-design-lite-and-writes-tasks.md) | amends | [0281](./0281-every-plan-invocation-runs-both-segments.md) |
+| [0361](./0361-plan-red-runs-after-design-lite-and-writes-tasks.md) | amends | [0166a](./0166a-schema-design-tasks-interfaces-instructions-are-authority-pointers.md) |
+| [0361](./0361-plan-red-runs-after-design-lite-and-writes-tasks.md) | amends | [0167a](./0167a-design-tasks-interfaces-templates-are-structural-skeletons.md) |
+| [0362](./0362-plan-red-owns-the-design-decisions.md) | refs | [0227a](./0227a-design-leaves-the-test-oracle-in-code.md) |
+| [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
+| [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |
 
 ## Superseded ADRs (historical)
 

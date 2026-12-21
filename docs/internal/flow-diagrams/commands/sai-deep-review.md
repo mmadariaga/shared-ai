@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 80.6k; with every on-demand file: 247.5k. |
+| Size | Always loaded: 80.6k; with every on-demand file: 247.7k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 247.5k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 247.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 247.5k chars
+graph: 1 entries, 37 nodes, 25 conditional, 5 skills, 0 unresolved, 247.8k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)
@@ -181,7 +181,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/audit/coordinator.md  (4.6k)
-    ? sai/commands/implement/coordinator.md  (47.0k)
+    ? sai/commands/implement/coordinator.md  (47.2k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
       ? sai/policies/test-execution.md  (15.6k)
@@ -230,7 +230,7 @@ flowchart LR
         N19["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N21["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
-        N22["🔗 commands/implement/coordinator.md (47.0k)<br/>implement segment"]
+        N22["🔗 commands/implement/coordinator.md (47.2k)<br/>implement segment"]
         N23["🔗 budget-executor skill"]
         N24["🔗 budget-explorer skill"]
         N25["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]

@@ -6,12 +6,12 @@ Read the project's existing tests only to match their framework, naming, and fix
 
 ## Plan brief
 
-The brief names the change; read `design.md` (`## Target State` for the `path :: signature` entries that fix the signatures and the stub paths), `tasks.md`, and the spec scenarios under `specs/` (a change whose `.openspec.yaml` sets `skip_specs: true` has none: its assertions anchor to `proposal.md`).
+Read `design.md` for Decisions, the scenarios under `specs/` (a change whose `.openspec.yaml` sets `skip_specs: true` has none: its assertions anchor to `proposal.md`) and the verified Test Command. Apply in-scope feedback, updating existing plans in place. For non-testable changes or the no-runner sentinel, go straight to tasks without stubs or tests.
 
-1. For every `## Step N` that lists `**Scenarios**`, write one test per scenario. The scenario of the specs is the oracle; the entry names only its title. Name each test so that the test name contains the title of its spec scenario, which the scenario coverage check matches literally (case, punctuation, and extra whitespace do not matter; words joined by camel case do not match, so carry the title as words separated by spaces, in a description string, display name, or docstring where the language's identifiers cannot). A scenario entry that is an edge behavior of the step with no spec title is named by that entry's words. Assert the observable outcome and leave implementation details unasserted.
+1. Decide the public interfaces from the scenarios and the Decisions. For every scenario of the specs that the change adds or modifies, write one test. The scenario of the specs is the oracle. Name each test so that the test name contains the title of its spec scenario, which the scenario coverage check matches literally (case, punctuation, and extra whitespace do not matter; words joined by camel case do not match, so carry the title as words separated by spaces, in a description string, display name, or docstring where the language's identifiers cannot). An edge behavior of the change with no spec title is named by its own short words. Assert the observable outcome and leave implementation details unasserted.
 2. Add the stubs the tests import, per your card's § Allowed files.
-3. A step with `**Closure criterion**` instead of scenarios gets no test and no stub from you.
-4. Run each step's tests, then return the report your card describes.
+3. For spec defects follow § Needs input of your card.
+4. Run each test, confirm it fails by assertion or is an accepted regression guard, write `tasks.md`, then return the report your card describes.
 
 ## Finding brief
 

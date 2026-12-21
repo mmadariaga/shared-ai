@@ -256,3 +256,14 @@ The tool's fold and verify semantics, design manifest generation, and design-ste
 #### Scenario: independent verify behavior remains unchanged
 - **WHEN** file-manifest verify is invoked independently
 - **THEN** it retains its existing read-only match, divergence, and missing-manifest outcomes
+
+### Requirement: The File Manifest lives in tasks.md
+The File Manifest of a change SHALL be written and read in `tasks.md`. The manifest tool SHALL also accept the earlier location under `## Target State` of `design.md`.
+
+#### Scenario: Manifest in tasks.md
+- **WHEN** the manifest tool folds or verifies a change planned with the current format
+- **THEN** it reads and writes the File Manifest in `tasks.md`
+
+#### Scenario: Earlier format still accepted
+- **WHEN** the manifest tool runs on a change whose File Manifest sits under `## Target State` of `design.md`
+- **THEN** it accepts that manifest and processes it as before

@@ -2,7 +2,7 @@
 
 ## Command function
 
-Plans a change in one invocation. It chains the spec segment, then the design segment, and closes with the report of both segments. The plan is `proposal.md` and `specs/` from the first segment, and `design.md`, `tasks.md`, and the interface stubs and failing tests of the whole change (the plan tests, written by the plan RED) from the second. The plan tests fail by design, so the continuous integration of the draft request stays red until the build runs.
+Plans a change in one invocation. It chains the spec segment, then the design segment, and closes with the report of both segments. The plan is `proposal.md` and `specs/` from the first segment, and from the second `design.md` (the approach decisions, the risks, and a verified test command, with no interface signatures), then the interface stubs and failing tests of the whole change (the plan tests) and `tasks.md`, all written by the plan RED, which decides the interfaces in code. Each step of `tasks.md` is sized as one logical commit and cites the tests it turns green; `/sai-build` still makes one local commit. The design worker is released when it delivers, and no worker waits idle after its delivery. The plan tests fail by design, so the continuous integration of the draft request stays red until the build runs.
 
 ## Flags and behavior modifiers
 
@@ -57,7 +57,7 @@ accept that when you answer `yes` or `draft`.
 
 Every invocation runs the spec segment, then the design segment, then the plan stage, in the same session, with no approval between segments. Invoking the command approves the specs.
 
-The expert choice comes from `--expert [no|auto|ask]` (bare means `auto`), the recovered run's answer, `expert.plan`, then the Start question. With `no`, Design validates the integrated plan after any RED write-back, including the applicable whole-solution compile. A successful plan commits directly unless it inherited owned temporary commits. With `auto` or `ask`, Plan makes one temporary checkpoint if needed, then the expert corrects the whole draft within scope. Design gives one reasoned review of those corrections, and the expert responds once if Design objects. The expert validates the result and may correct verification failures in up to three rounds.
+The expert choice comes from `--expert [no|auto|ask]` (bare means `auto`), the recovered run's answer, `expert.plan`, then the Start question. With `no`, the plan RED validates the integrated plan after any write-back, including the applicable whole-solution compile. A successful plan commits directly unless it inherited owned temporary commits. With `auto` or `ask`, Plan makes one temporary checkpoint if needed, then the expert corrects the whole draft within scope. A fresh design worker gives one reasoned review of those corrections, and the expert responds once if it objects. The expert validates the result and may correct verification failures in up to three rounds.
 
 `auto` decides silently. In `ask` mode, if corrections remain after successful verification, Plan asks once whether to keep or revert the set, with a recommendation and reason. A revert is verified again. Failed verification or a dismissed decision leaves the plan uncommitted as a final plan, keeps any temporary checkpoints and working edits, and does not publish. Successful expert-enabled runs consolidate only the run's owned temporary commits; unrelated work stays out.
 

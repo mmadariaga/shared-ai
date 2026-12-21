@@ -19,16 +19,16 @@ logic. Created only when a step first needs a test written or corrected; lives f
 
 ## Flow
 
-**Prompts:** Always loaded: 7.6k; with every on-demand file: 7.6k.
+**Prompts:** Always loaded: 7.7k; with every on-demand file: 7.7k.
 
 ```mermaid
 flowchart TD
-    M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow red-step.md (2.4k) · brief"]
+    M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow red-step.md (2.5k) · brief"]
     subgraph WC["implement/worker-common.md (3.1k) › § Step message"]
         M --> FP["Read the brief · fetch the step file once"]
     end
     FP --> FB
-    subgraph RS["implement/steps/red-step.md (2.4k) › § Finding brief"]
+    subgraph RS["implement/steps/red-step.md (2.5k) › § Finding brief"]
         FB["One test per finding, named with its identifier<br/>stubs only for a new symbol"]
         FB --> TC["Narrowest test_command for these tests"]
     end

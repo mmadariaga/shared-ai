@@ -36,7 +36,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0112 — Task-list semantics are harness-neutral and single-sourced; below three declared steps no list renders](./0112-neutral-task-list-policy-single-source.md)
 - [0113 — The task-list tool call originates exclusively from the coordinator session, never from a worker subagent](./0113-todowrite-emission-coordinator-only.md)
 - [0114 — The dispatch envelope is exactly two strings; progress-plan content never travels in it](./0114-progress-plan-never-transported-in-envelope.md)
-- [0117b — Target State relocates into design.md as the persisted authoritative snapshot](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md)
+- [0117b — Target State relocates into design.md as the persisted authoritative snapshot](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md) — Superseded by 0168
 - [0118b — Every generation is a recoverable two-phase transition with a persisted overview.state key](./0118b-every-generation-is-a-recoverable-two-phase-transition-with-a-persisted-overview-state-key.md)
 - [0124b — Change Overview localization is limited to derived free-text prose](./0124b-change-overview-localizes-only-derived-prose.md)
 - [0125a — Overview generation preserves its lifecycle and result envelope](./0125a-overview-generation-lifecycle-and-result-envelope.md)
@@ -58,6 +58,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 - [0153 — Unclear Architecture Snapshot classification defaults to external](./0153-unclear-architecture-surface-defaults-to-external.md)
 - [0154 — Architecture Snapshot boundary split is prospective only](./0154-architecture-snapshot-boundary-split-is-prospective-only.md)
 - [0165 — The overview-language option and setting are retired, not kept as no-ops](./0165-overview-language-option-and-setting-are-retired.md) — Supersedes 0164, Supersedes 0123c
+- [0168 — Stubs and tests are the only interface source of truth; no Target State](./0168-stubs-and-tests-are-the-only-interface-source-of-truth.md) — Supersedes 0117b
 
 ### `/sai-3-implement`
 
@@ -258,7 +259,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 
 ### The `interfaces.md` contract
 
-- [0117b — Target State relocates into design.md as the persisted authoritative snapshot](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md)
+- [0117b — Target State relocates into design.md as the persisted authoritative snapshot](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md) — Superseded by 0168
 
 ### Gates, decision summaries & feedback loops
 
@@ -316,6 +317,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 | [0166](./0166-expert-agent-rename-and-clean-break.md) | refs | [adr:0264](../adr/0264-expert-worker-owns-finishing-a-draft.md) |
 
 | [0160](./0160-multi-dispatcher-phases-validate-at-the-worker.md) | refs | [adr:0048](../adr/0048-single-source-fast-track-parse-in-body-file.md) |
+| [0168](./0168-stubs-and-tests-are-the-only-interface-source-of-truth.md) | supersedes | [0117b](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md) |
 
 ## Superseded DDRs (historical)
 

@@ -3,52 +3,54 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 36.0k; with every on-demand file: 44.1k. |
+| Size | Always loaded: 37.3k; with every on-demand file: 45.4k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
-| Step machines | `design-steps@1`: `design-intake` (inline) → `research` → `design` → `tasks`; `red-steps@1` |
+| Step machines | `design-steps@1`: `design-intake` (inline) → `research` → `design`; `red-steps@1` |
 
 ## Role
 
-Designs the approved change into `design.md` and `tasks.md`, then has the plan
-RED write the interface stubs and the failing tests of the whole change.
+Designs the approved change into a decisions-only `design.md` with a verified
+Test Command (design-lite, disposed on delivery), then has the plan RED decide
+the interfaces, write the stubs and the failing tests of the whole change, and
+write `tasks.md`.
 It runs only after the spec segment completed, which leaves `proposal.md` and
 `specs/` (or `skip_specs: true`). Invoking `/sai-plan` approves the specs. The
 segment shares Plan's open session and makes no commit or review round of its own.
 
 ## Flow
 
-**Prompts:** Always loaded: 12.6k; with every on-demand file: 12.6k.
+**Prompts:** Always loaded: 13.9k; with every on-demand file: 13.9k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (9.1k) › § Start"]
+    subgraph ST["design/coordinator.md (10.4k) › § Start"]
         S4[("1. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
     end
     S4 --> P1
     subgraph PH1["§ The segment › § Phase 1: the design"]
-        P1["🔗 Binding design-worker.md (1.7k)<br/>sai-2-design-worker (brief: research pointers)"]
+        P1["🔗 Binding design-worker.md (1.7k)<br/>sai-2-design-worker (brief: goal, research pointers)"]
         P1 --> CYC[["🔗 plan segment cycle"]]
         CYC --> SD{"¶ Spec defects<br/>amend proposal/specs in place?"}
-        SD --> DONE1["design.md + tasks.md"]
+        SD --> DONE1["design.md + verified Test Command"]
     end
     DONE1 --> MC1>"Verify Design proof on the last step of phase 1"]
-    MC1 --> SC{"Any tasks.md step lists<br/>**Scenarios**?"}
-    SC -->|no| MC
-    SC -->|yes| P2
-    subgraph PH2["§ Phase 2: the plan tests"]
+    MC1 -->|dispose design-lite| P2
+    subgraph PH2["§ Phase 2: the plan tests and `tasks.md`"]
         P2["🔗 Binding design-red-worker.md (1.7k)<br/>sai-2-red-worker · reset red-steps@1"]
         P2 --> ACC>"¶ Acceptance (E3)<br/>verify RED evidence: assertion or guard?"]
         ACC --> MOD{"¶ Modified tests (E5)<br/>plan-git.js snapshot → scope<br/>reason names a changed signature<br/>or MODIFIED/REMOVED scenario?"}
         MOD --> COV>"¶ Scenario coverage (E6)<br/>scenario-coverage.js change"]
         COV --> WB>"¶ Write-back<br/>file-manifest.js writeback"]
-        P2 -.->|needs_input| UNW["¶ Unwritable tests (E13)<br/>→ closure criterion via the design worker"]
+        P2 -.->|needs_input| UNW["¶ Unwritable tests (E5)<br/>amend and revalidate or route"]
+        WB --> GF["¶ Gate failures (E8)<br/>back to plan RED"]
     end
     WB --> MC
+    P2 --> NT>"¶ No tests apply<br/>closure and removal checks, no write-back"] -.-> MC
     subgraph CK["§ Mechanical checks and review criteria"]
         MC{"¶ Integrated validation<br/>expert=no?"}
-        MC -->|yes| FV["🔗 sai-2-design-worker<br/>final proof on integrated tree"]
+        MC -->|yes| FV["🔗 sai-2-red-worker<br/>final proof on integrated tree"]
         FV -->|failure| STOP["Stop: no commit or publication"]
     end
     MC -->|no| CL["§ Close<br/>return evidence and notices to Plan"]
@@ -58,9 +60,8 @@ flowchart TD
     class P1,P2,FV subagent
 ```
 
-Plan RED is disposed on successful Design close. With `no`, Design is also
-disposed after final proof; otherwise it stays for expert feedback and
-verification-related questions.
+Design-lite is disposed on delivery. Plan RED is disposed on successful Design
+close, after final proof; the expert contrast uses a fresh design worker.
 
 > **Links:** [plan segment cycle](plan-cycle.md) · [`/sai-plan`](../commands/sai-plan.md) ·
 > [sai-2-design-worker](../workers/sai-2-design-worker.md) ·
@@ -69,13 +70,13 @@ verification-related questions.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 36.0k; with every on-demand file: 44.1k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 37.3k; with every on-demand file: 45.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 44.1k chars
-sai/commands/design/coordinator.md  (9.1k)
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 45.3k chars
+sai/commands/design/coordinator.md  (10.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -92,7 +93,7 @@ sai/commands/design/coordinator.md  (9.1k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (9.1k)<br/>design segment"]
+    N0["commands/design/coordinator.md (10.4k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]

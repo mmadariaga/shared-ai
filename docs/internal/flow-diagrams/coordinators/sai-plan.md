@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.5k; with every on-demand file: 151.2k. |
+| Size | Always loaded: 41.4k; with every on-demand file: 152.7k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -14,8 +14,8 @@
 ## Role
 
 Turns the input of one invocation (a change document, an issue URL, or a change
-name) into the full plan on one path: `proposal.md` and `specs/` (spec segment), then `design.md`, `tasks.md`,
-the interface stubs and the failing plan tests (design segment). The plan stage
+name) into the full plan on one path: `proposal.md` and `specs/` (spec segment), then `design.md`, the interface stubs, the failing plan tests, and `tasks.md`
+(design segment). The plan stage
 then reviews the whole plan and squashes it into one local commit. The user can
 answer start-up questions, resolve escalations, or reconcile expert corrections
 in `ask` mode.
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.1k; with every on-demand file: 38.7k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 38.6k.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ flowchart TD
         S2 -.->|"form: url"| II[["3. issue-import.md (3.1k)<br/>imports a Ready-to-propose issue as a document"]]
         S2 -->|"pasted · reference · name"| S4
         II --> S4["4. The run's input<br/>change name + document? + feedback? + existing artifacts"]
-        S4 --> S5O[["🔗 5. Open the run<br/>plan-open via plan/cycle.md (10.3k)"]]
+        S4 --> S5O[["🔗 5. Open the run<br/>plan-open via plan/cycle.md (10.2k)"]]
         S5O -->|"opening fails"| OPENSTOP["Report the cause and stop"]
         S5O -->|"fresh / recovered"| FB["Replace or remove feedback.md"]
         FB --> S5{"6. Start-up questions<br/>fresh URL origin?"}
@@ -80,7 +80,7 @@ flowchart TD
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 6.8k; with every on-demand file: 29.5k.
+**Prompts:** Always loaded: 6.8k; with every on-demand file: 30.9k.
 
 ```mermaid
 flowchart TD
@@ -89,12 +89,12 @@ flowchart TD
         G1 -.-> SPEC[["🔗 spec/coordinator.md (5.2k)"]]
         SPEC -->|completed| G2["2. Design segment<br/>(the same feedback.md)"]
         SPEC -->|"failed, stopped, blocked"| SEND["Close without Design or publication"]
-        G2 -.-> DES[["🔗 design/coordinator.md (9.1k)"]]
+        G2 -.-> DES[["🔗 design/coordinator.md (10.4k)"]]
         DES -->|completed| G3["§ Plan stage"]
         DES -->|"failed, stopped, blocked"| SEND
     end
     G3 -.-> X
-    subgraph PS["plan/stage.md (4.2k)"]
+    subgraph PS["plan/stage.md (4.3k)"]
         X{"Expert enabled?"}
         X -->|"no: reuse Design's final proof"| FC
         X -->|yes| T1>"1. Checkpoint: T1 if needed"]
@@ -130,8 +130,8 @@ flowchart TD
 ```
 
 Segments share artifacts, verified research references and the original feedback.
-Spec and plan RED close with their segments. Design closes after final proof
-under `no`, or after its last expert-related continuation.
+Spec and plan RED close with their segments. Design-lite closes on verified
+delivery. Expert contrast uses a fresh design worker.
 
 > **Links:** [spec segment](plan-spec-segment.md) ·
 > [design segment](plan-design-segment.md) ·
@@ -143,19 +143,19 @@ under `no`, or after its last expert-related continuation.
 
 ## 4. Session ownership
 
-**Prompts:** Always loaded: 31.4k; with every on-demand file: 31.4k.
+**Prompts:** Always loaded: 32.6k; with every on-demand file: 32.6k.
 
 ```mermaid
 sequenceDiagram
     participant P as sai-plan (main session)<br/>plan/coordinator.md (6.8k)
-    participant R as Run opening<br/>plan/cycle.md (10.3k)
+    participant R as Run opening<br/>plan/cycle.md (10.2k)
     participant S as spec segment<br/>spec/coordinator.md (5.2k)
-    participant D as design segment<br/>design/coordinator.md (9.1k)
+    participant D as design segment<br/>design/coordinator.md (10.4k)
     P->>R: plan-open plan-{name}
     R-->>P: fresh or recovered run
     P->>S: run (sai-1-spec-proposal-worker)
     S-->>P: artifacts on disk
-    P->>D: run Design with RED only for scenarios
+    P->>D: run design-lite, then RED for every plan
     D-->>P: artifacts on disk
     P->>P: plan stage, telemetry, publication
     P->>P: plan-close by outcome and ownership
@@ -166,19 +166,19 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.5k; with every on-demand file: 151.2k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.4k; with every on-demand file: 152.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 151.3k chars
+graph: 1 entries, 30 nodes, 26 conditional, 3 skills, 0 unresolved, 152.8k chars
 sai/commands/plan/coordinator.md  (6.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
-  sai/commands/plan/cycle.md  (10.3k)
+  sai/commands/plan/cycle.md  (10.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    ? sai/commands/plan/validation.md  (4.2k)
+    ? sai/commands/plan/validation.md  (4.4k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/commands/plan/issue-import.md  (3.1k)
     ? [skill] safe-operations
@@ -199,10 +199,10 @@ sai/commands/plan/coordinator.md  (6.8k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
           ? sai/policies/stage-machine-documents.md  (4.3k)
     ? sai/orchestration/workers/bindings/spec-worker.md  (1.7k)
-  ? sai/commands/design/coordinator.md  (9.1k)
+  ? sai/commands/design/coordinator.md  (10.4k)
     ? sai/orchestration/workers/bindings/design-worker.md  (1.7k)
     ? sai/orchestration/workers/bindings/design-red-worker.md  (1.7k)
-  ? sai/commands/plan/stage.md  (4.2k)
+  ? sai/commands/plan/stage.md  (4.3k)
   ? sai/policies/change-telemetry.md  (4.8k)
   ? sai/commands/plan/publication.md  (3.0k)
 ```
@@ -214,12 +214,12 @@ flowchart LR
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N4["🔗 commands/plan/cycle.md (10.3k)<br/>segment cycle"]
+        N4["🔗 commands/plan/cycle.md (10.2k)<br/>segment cycle"]
         N5["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N7["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/plan/validation.md (4.2k)<br/>validation ownership and proof"]
+        N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
         N8["commands/plan/issue-import.md (3.1k)<br/>issue URL import"]
         N9["🔗 safe-operations skill"]
         N10["policies/expert.md (10.4k)<br/>expert checkpoint"]
@@ -239,10 +239,10 @@ flowchart LR
         N24["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N25["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N26["🔗 orchestration/workers/bindings/spec-worker.md (1.7k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N27["🔗 commands/design/coordinator.md (9.1k)<br/>design segment"]
+        N27["🔗 commands/design/coordinator.md (10.4k)<br/>design segment"]
         N28["🔗 orchestration/workers/bindings/design-worker.md (1.7k)<br/>binding: creates sai-2-design-worker"]
         N29["🔗 orchestration/workers/bindings/design-red-worker.md (1.7k)<br/>binding: creates sai-2-red-worker"]
-        N30["commands/plan/stage.md (4.2k)<br/>expert and final Plan commit"]
+        N30["commands/plan/stage.md (4.3k)<br/>expert and final Plan commit"]
         N31["policies/change-telemetry.md (4.8k)<br/>telemetry.md"]
         N32["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
     end
