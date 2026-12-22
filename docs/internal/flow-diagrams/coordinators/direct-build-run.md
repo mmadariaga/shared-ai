@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 77.8k; with every on-demand file: 144.4k. |
+| Size | Always loaded: 78.4k; with every on-demand file: 145.0k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -184,12 +184,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 77.8k; with every on-demand file: 144.4k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 78.4k; with every on-demand file: 145.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 144.6k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 145.2k chars
 sai/commands/direct-build/run.md  (20.8k)
   [skill] safe-operations
   sai/policies/test-execution.md  (15.6k)
@@ -197,7 +197,7 @@ sai/commands/direct-build/run.md  (20.8k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (4.1k)
   sai/policies/no-commit-guard.md  (11.0k)
-  sai/policies/subagent-coordinator.md  (8.5k)
+  sai/policies/subagent-coordinator.md  (9.1k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
   sai/policies/slice-path-scope.md  (3.9k)
@@ -229,7 +229,7 @@ flowchart LR
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N6["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N7["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N7["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.7k)<br/>binding: creates sai-direct-build-worker"]
         N10["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
         N11["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]

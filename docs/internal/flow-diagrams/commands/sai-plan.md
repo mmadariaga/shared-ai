@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.3k; with every on-demand file: 156.0k. |
+| Size | Always loaded: 42.3k; with every on-demand file: 156.8k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -118,7 +118,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 123.0k; with every on-demand file: 123.0k.
+**Prompts:** Always loaded: 123.2k; with every on-demand file: 123.2k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -146,7 +146,7 @@ sequenceDiagram
     Note over C: proof: plan/validation.md (4.4k)
     C->>S: spec segment (pointers, reports)
     S-->>C: Spec artifacts and proof, then dispose Spec
-    Note over C: Design: design/coordinator.md (10.4k), bindings/design-worker.md (1.7k)
+    Note over C: Design: design/coordinator.md (10.5k), bindings/design-worker.md (1.7k)
     C->>D: same feedback and verified research
     D-->>C: design + verified Test Command + proof, then dispose
     Note over C: bindings/design-red-worker.md (1.7k) for all plans
@@ -155,7 +155,7 @@ sequenceDiagram
     opt Tested steps
         C->>C: Verify acceptance and write back
     end
-    Note over C: plan stage: plan/stage.md (4.3k)
+    Note over C: plan stage: plan/stage.md (4.4k)
     alt Expert no
         C->>R: Integrated validation after applicable write-back
         R-->>C: Final proof, then dispose RED at Design close
@@ -204,12 +204,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.3k; with every on-demand file: 156.0k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.3k; with every on-demand file: 156.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 156.0k chars
+graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 156.8k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.9k)
@@ -224,7 +224,7 @@ commands/sai-plan.md  (0.8k)
       ? [skill] safe-operations
     ? sai/policies/expert.md  (9.7k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
-        ? sai/policies/subagent-coordinator.md  (8.5k)
+        ? sai/policies/subagent-coordinator.md  (9.1k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -239,10 +239,10 @@ commands/sai-plan.md  (0.8k)
           ? sai/policies/block-hygiene-judgment.md  (3.4k)
             ? sai/policies/stage-machine-documents.md  (4.3k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (1.7k)
-    ? sai/commands/design/coordinator.md  (10.4k)
+    ? sai/commands/design/coordinator.md  (10.5k)
       ? sai/orchestration/workers/bindings/design-worker.md  (1.7k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (1.7k)
-    ? sai/commands/plan/stage.md  (4.3k)
+    ? sai/commands/plan/stage.md  (4.4k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/plan/publication.md  (3.0k)
     ? sai/policies/implementation-closing-report.md  (3.5k)
@@ -267,7 +267,7 @@ flowchart LR
         N11["🔗 safe-operations skill"]
         N12["policies/expert.md (9.7k)<br/>expert checkpoint"]
         N13["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
-        N14["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N14["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N17["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
@@ -282,10 +282,10 @@ flowchart LR
         N26["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N27["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N28["🔗 orchestration/workers/bindings/spec-worker.md (1.7k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N29["🔗 commands/design/coordinator.md (10.4k)<br/>design segment"]
+        N29["🔗 commands/design/coordinator.md (10.5k)<br/>design segment"]
         N30["🔗 orchestration/workers/bindings/design-worker.md (1.7k)<br/>binding: creates sai-2-design-worker"]
         N31["🔗 orchestration/workers/bindings/design-red-worker.md (1.7k)<br/>binding: creates sai-2-red-worker"]
-        N32["commands/plan/stage.md (4.3k)<br/>expert and final Plan commit"]
+        N32["commands/plan/stage.md (4.4k)<br/>expert and final Plan commit"]
         N33["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N34["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
         N35["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
