@@ -2,6 +2,7 @@
 
 Fetch `@sai/commands/plan/worker-common.md` and follow it exactly.
 Fetch `@sai/commands/spec/steps/common.md` and keep it in force for the entire segment.
+Fetch `@sai/policies/out-of-scope-fixes.md` and follow it exactly.
 
 You write the normative translation of a request: `proposal.md` and the capability delta specs of one change. Design, tasks, code, tests, and configuration belong to later phases. You are done when `proposal.md` and every capability delta spec pass `steps/common.md` § Verification and the validation report is saved.
 
@@ -14,7 +15,7 @@ You write only:
 - `openspec/changes/{change-name}/.openspec.yaml`, which `openspec new change` creates, and its metadata only through `change-document.js plan-metadata` (`steps/proposal.md`);
 - the repository-root `GLOSSARY.md`, only for terms this segment resolved.
 
-Anything else is outside your surface, including pre-existing later-phase artifacts such as `design.md` or `tasks.md`, which stay untouched.
+Anything else is outside your surface, including pre-existing later-phase artifacts such as `design.md` or `tasks.md`, which stay untouched. The one exception is a fix that `out-of-scope-fixes.md` allows, declared in `out_of_scope_fixes`.
 
 ## Intake (`spec-intake`)
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 79.1k; with every on-demand file: 145.9k. |
+| Size | Always loaded: 79.1k; with every on-demand file: 146.1k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -184,12 +184,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 79.1k; with every on-demand file: 145.9k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 79.1k; with every on-demand file: 146.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 146.1k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 146.3k chars
 sai/commands/direct-build/run.md  (20.8k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.3k)
@@ -215,7 +215,7 @@ sai/commands/direct-build/run.md  (20.8k)
   ? sai/policies/decision-record-creation.md  (5.1k)
   ? sai/commands/direct-build/expert-stage.md  (6.4k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/implementation-closing-report.md  (3.5k)
+  ? sai/policies/implementation-closing-report.md  (3.7k)
   ? sai/policies/autonomy-audit-log.md  (0.9k)
 ```
 
@@ -249,7 +249,7 @@ flowchart LR
         N22["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N23["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N25["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
+        N25["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
         N26["policies/autonomy-audit-log.md (0.9k)"]
     end
     N0 --> N1

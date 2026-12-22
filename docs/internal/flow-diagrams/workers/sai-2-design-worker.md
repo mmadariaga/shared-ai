@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 18.6k; with every on-demand file: 18.6k. |
+| Size | Always loaded: 23.1k; with every on-demand file: 23.1k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -19,18 +19,18 @@ for nothing; the expert contrast uses a fresh worker.
 
 ## Flow
 
-**Prompts:** Always loaded: 17.8k; with every on-demand file: 17.8k.
+**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
 
 ```mermaid
 flowchart TD
     R["Creation message: --report-dir · Active step pointer · brief"] --> IN
-    subgraph DW["design/worker.md (5.5k)"]
+    subgraph DW["design/worker.md (5.7k)"]
         IN["§ Intake (design-intake)<br/>¶ Approve the specs → .openspec.yaml"]
     end
     IN --> RS
     subgraph STEPS["design/steps/*.md (one per pointer)"]
         RS["research.md (4.7k)<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
-        RS --> DS["steps/design.md (7.6k)<br/>§ Generate design.md"]
+        RS --> DS["steps/design.md (7.9k)<br/>§ Generate design.md"]
         DS -.-> SPP{"§ Spec-problem handling during design<br/>contradiction in proposal/specs?"}
         SPP -->|"coordinator answers in-place"| AM["Amend proposal / specs + audit entry"]
         DS --> TC["§ Verify the Test Command<br/>test-select.js, run until it finds tests"]
@@ -53,31 +53,33 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 18.6k; with every on-demand file: 18.6k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 23.1k; with every on-demand file: 23.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 0 conditional, 2 skills, 0 unresolved, 18.6k chars
-sai/commands/design/worker.md  (5.5k)
-  sai/commands/plan/worker-common.md  (4.0k)
-  sai/commands/design/steps/common.md  (3.9k)
+graph: 1 entries, 6 nodes, 0 conditional, 2 skills, 0 unresolved, 23.1k chars
+sai/commands/design/worker.md  (5.7k)
+  sai/commands/plan/worker-common.md  (4.3k)
+  sai/commands/design/steps/common.md  (4.0k)
     sai/policies/glossary-format.md  (2.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] budget
+  sai/policies/out-of-scope-fixes.md  (3.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/design/worker.md (5.5k)"]
+    N0["commands/design/worker.md (5.7k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (4.0k)<br/>plan worker rules"]
-        N2["commands/design/steps/common.md (3.9k)<br/>design step rules"]
+        N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
+        N2["commands/design/steps/common.md (4.0k)<br/>design step rules"]
         N3["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 budget skill"]
+        N7["policies/out-of-scope-fixes.md (3.9k)"]
     end
     N0 --> N1
     N0 --> N2
@@ -85,6 +87,7 @@ flowchart LR
     N2 --> N4
     N4 --> N5
     N2 --> N6
+    N0 --> N7
 ```
 
 > **Links:** [budget](../skills/budget.md) ·

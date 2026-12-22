@@ -703,6 +703,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0343 — Workers read only their own report shapes, from `validate --help --command <name>`](./0343-workers-read-only-their-own-report-shapes.md) — Refs 0304, Refs 0288
 - [0349 — A budget agent loads each rule once](./0349-a-budget-agent-loads-each-rule-once.md) — Refs 0231, Refs 0256
 - [0350 — A budget binding keeps only what its dispatcher acts on](./0350-a-budget-binding-keeps-only-what-its-dispatcher-acts-on.md) — Refs 0202, Refs 0256
+- [0367 — Workers fix what follows from approved decisions and delegate changes of approved behavior](./0367-workers-fix-what-follows-from-approved-decisions-and-delegate-changes-of-approved-behavior.md)
 
 ### Testability routing & RED → GREEN
 

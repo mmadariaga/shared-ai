@@ -144,6 +144,8 @@ const PLAN_FIELDS = {
   notes: { type: STRING, required: ['completed'] },
   // The Plan producer's proof pointers: one per approved check it ran, each matching the signed record.
   verification_receipts: { type: RECEIPTS, only: ['completed'] },
+  // Each out-of-scope fix the worker made under the out-of-scope-fixes policy: its file, change and reason.
+  out_of_scope_fixes: { type: records('path', 'change', 'reason') },
 };
 const SPEC_FIELDS = {
   ...PLAN_FIELDS,
@@ -163,6 +165,7 @@ const COMMAND_FIELDS = Object.freeze({
     plan_tests: { type: PLAN_TESTS, only: ['completed'] },
     modified_tests: { type: records('path', 'reason'), only: ['completed'] },
     verification_receipts: { type: RECEIPTS, only: ['completed'] },
+    out_of_scope_fixes: { type: records('path', 'change', 'reason') },
   },
   review: {
     review_path: { type: STRING, required: ['completed'] },
@@ -478,6 +481,14 @@ function validateTerminal(payload, options = {}) {
       errors.push(status === 'failed'
         ? `${key} is missing (required for post-resolution failed)`
         : `${key} is missing (required on a ${status} report that carries ${spec.requiredWith.key})`);
+    }
+  }
+  // Each out-of-scope fix's file is also a changed file: the fix is a change the report must list.
+  if (Array.isArray(payload.out_of_scope_fixes) && Array.isArray(payload.changed_files)) {
+    for (const [index, fix] of payload.out_of_scope_fixes.entries()) {
+      if (isRecord(fix) && typeof fix.path === 'string' && !payload.changed_files.includes(fix.path)) {
+        errors.push(`out_of_scope_fixes[${index}].path must also appear in changed_files: ${fix.path}`);
+      }
     }
   }
   // An optional pair arrives whole or not at all: one member alone states half a fact.

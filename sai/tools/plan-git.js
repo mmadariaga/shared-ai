@@ -268,9 +268,9 @@ function collectPaths(opts) {
 }
 
 /**
- * The `changed_files` of an accepted terminal report, read from its path and validated with the expected worker command
- * (`worker-report-validator.js`). An invalid, missing, or non-terminal report fails the call; an explicit empty list is
- * an empty claim, never a failure.
+ * The `changed_files` and the declared `out_of_scope_fixes` paths of an accepted terminal report, read from its path and
+ * validated with the expected worker command (`worker-report-validator.js`). An invalid, missing, or non-terminal report
+ * fails the call; an explicit empty list is an empty claim, never a failure.
  */
 function readChangesReport(file, command) {
   if (typeof file !== 'string' || file === '') throw new ToolError('--changes-report needs a report path');
@@ -288,11 +288,15 @@ function readChangesReport(file, command) {
   if (verdict.kind !== 'terminal' || !Array.isArray(verdict.payload.changed_files)) {
     throw new ToolError('--changes-report needs a terminal report that carries changed_files');
   }
-  return verdict.payload.changed_files.map(item => {
+  const changed = verdict.payload.changed_files.map(item => {
     const relative = normalizePath(item);
     if (!relative) throw new ToolError('--changes-report contains an empty path in changed_files');
     return relative;
   });
+  const declared = (Array.isArray(verdict.payload.out_of_scope_fixes) ? verdict.payload.out_of_scope_fixes : [])
+    .map(fix => normalizePath(fix.path))
+    .filter(relative => relative !== null);
+  return { changed, declared };
 }
 
 /**
@@ -303,6 +307,7 @@ function readChangesReport(file, command) {
  */
 function collectClaims(opts) {
   const claimed = [];
+  const declared = [];
   let reported = false;
   if (opts['changes-file'] !== undefined && opts['changes-file'] !== true) {
     reported = true;
@@ -310,14 +315,28 @@ function collectClaims(opts) {
   }
   if (opts['changes-report'] !== undefined) {
     reported = true;
-    claimed.push(...readChangesReport(opts['changes-report'], opts['report-command']));
+    const report = readChangesReport(opts['changes-report'], opts['report-command']);
+    claimed.push(...report.changed);
+    declared.push(...report.declared);
   }
   for (const value of opts['changed-file'] || []) {
     reported = true;
     const normalized = normalizePath(value);
     if (normalized !== null) claimed.push(normalized);
   }
-  return { claimed: unique(claimed).sort(), reported };
+  return { claimed: unique(claimed).sort(), declared: unique(declared).sort(), reported };
+}
+
+/** What `classifyFiles` does not call a test: fixture directories (a `package.json` inside one included) and two name forms. */
+const FIXTURE_LIKE = /(^|\/)(tests?|__tests__|fixtures?|__fixtures__|__mocks__|__snapshots__|testdata)\/|_spec\.[^/.]+$|(^|\/)conftest\.py$/i;
+const AUDIT_REPORT = /(^|\/)openspec\/changes\/.+\/(review|security|performance|accessibility)\.md$/;
+/** The artifacts of a change, which the coordinator also edits (checkboxes, plan corrections) after a worker's fix. */
+const CHANGE_ARTIFACT = /(^|\/)openspec\/changes\//;
+
+/** True for a test or fixture path, which a declared out-of-scope fix reaches only for a RED worker (`--test-fixes`). */
+function isTestLike(relative) {
+  // Loaded here, like the report validator: only a declared fix needs it.
+  return FIXTURE_LIKE.test(relative) || require('./test-select').classifyFiles([relative]).verdict === 'test';
 }
 
 /** The legacy `baseline-dirty.txt` paths, if the run recorded that file. */
@@ -1313,7 +1332,7 @@ function turnDelta(root, snap) {
  * eligible paths, the paths dirty before the run, and the paths nothing
  * explains (a stop, never an undo order).
  */
-function scope({ run, planPaths, tests, token, claimed, reported, guards = [], adopt = false, admitNew = false, pathsFile = null }) {
+function scope({ run, planPaths, tests, token, claimed, reported, declared = [], testFixes = false, guards = [], adopt = false, admitNew = false, pathsFile = null }) {
   const { record } = readBaseline(run);
   const snap = readSnapshot(run, token);
   const root = run.worktree;
@@ -1332,6 +1351,8 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
   const adopted = [];
   const guarded = [];
   const admitted = [];
+  const declaredSet = new Set(declared);
+  const fixed = [];
   const productDirs = new Set(allowed.map((relative) => path.posix.dirname(relative)).filter((dir) => dir !== '.'));
   // A declared new file beside a product file joins the product (Build's expert): new, present and claimed only.
   const admissible = (relative) => admitNew && claimedSet.has(relative) && productDirs.has(path.posix.dirname(relative))
@@ -1352,6 +1373,11 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
     let allowedPath = within(relative, allowed);
     if (!allowedPath && admissible(relative)) {
       admitted.push(relative);
+      allowedPath = true;
+    }
+    // A declared out-of-scope fix is an allowed change, never in an audit report, and in a test or fixture only for RED.
+    if (!allowedPath && declaredSet.has(relative) && !AUDIT_REPORT.test(relative) && (testFixes || !isTestLike(relative))) {
+      fixed.push(relative);
       allowedPath = true;
     }
     if (reported && !claimedSet.has(relative)) {
@@ -1384,7 +1410,8 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
     const observed = { ...snap.observed };
     for (const relative of attributed) observed[relative] = observedNow.get(relative) ?? null;
     writeJson(path.join(run.dir, SNAPSHOT_FILE), { ...snap, preserved, observed });
-    recordAccepted(run, inScope);
+    // A declared fix of a change artifact is not bound: the coordinator still edits that file before the step commit.
+    recordAccepted(run, inScope.filter((relative) => !(fixed.includes(relative) && CHANGE_ARTIFACT.test(relative))));
   }
 
   return {
@@ -1403,6 +1430,7 @@ function scope({ run, planPaths, tests, token, claimed, reported, guards = [], a
     adopted,
     guarded,
     admitted,
+    fixed,
   };
 }
 
@@ -1758,20 +1786,21 @@ const USAGE = {
     },
     scope: {
       usage: [
-        `${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changes-report <report> --report-command <command>] [--changed-file <path>]... [--json] [--cwd <dir>]`,
-        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changes-report <report> --report-command <command>] [--changed-file <path>]... [--adopt-unreported] [--admit-new] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
+        `${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changes-report <report> --report-command <command>] [--test-fixes] [--changed-file <path>]... [--json] [--cwd <dir>]`,
+        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changes-report <report> --report-command <command>] [--test-fixes] [--changed-file <path>]... [--adopt-unreported] [--admit-new] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
       ],
       notes: [
-        'After one worker intervention, compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported, unverified, adopted and guarded.',
+        'After one worker intervention, compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported, unverified, adopted, guarded, admitted and fixed.',
         'The allowed paths are the worker\'s write surface: --paths-file and --plan-path, plus every --test and --tests-file path, so a plan RED call lists the paths its brief let it write.',
-        'A claim comes from the worker report with --changes-report (the report path, validated with --report-command, its terminal changed_files read directly) or with --changes-file or --changed-file; a named claim file or report that cannot be read or validated is an error, and an empty claim file or an empty changed_files list states that the worker reported no change.',
+        'A claim comes from the worker report with --changes-report (the report path, validated with --report-command, its terminal changed_files read directly) or with --changes-file or --changed-file; a named claim file or report that cannot be read or validated is an error, and an empty claim file or an empty changed_files list states that the worker reported no change. A --changes-report also declares its out_of_scope_fixes: a declared path outside the write surface is in scope and listed in fixed, unless it is an audit report, or a test or fixture without --test-fixes. Pass the fixed paths to checkpoint and finalize like any other path of the run.',
+        '--test-fixes also accepts a declared fix of a test or fixture: pass it for a RED worker only.',
         'out_of_scope paths are claimed and belong to no eligible path: route them back to the worker to undo by editing, none by a Git restore.',
         'unknown paths belong to no claim and no eligible path: undo nothing and commit nothing of them, because a concurrent change is not the worker\'s to revert.',
         'protected paths were dirty before the run: they are never attributed to the worker and never staged, even inside an allowed path.',
         '--adopt-unreported (Implement and Build) lists an unreported change inside the allowed paths in adopted instead of unreported: the caller takes it as the worker\'s and notes it.',
         '--guard and --guards-file name paths the worker must not change (Implement\'s tests, fixtures and stubs for GREEN): a changed guarded path, claimed or not, is listed in guarded for the caller\'s restore rule.',
         '--admit-new (Build\'s expert stage) admits a claimed file that did not exist at the snapshot, is not ignored, and lies in a non-root directory that already holds an allowed path: it is in_scope, listed in admitted, and appended to the --paths-file.',
-        'Build mode records the content of every in_scope path as accepted (checkpoint and finalize refuse it after a later change) and the content of every attributed path as observed (restore refuses it after a later change).',
+        'Build mode records the content of every in_scope path as accepted (checkpoint and finalize refuse it after a later change), except a fixed path under openspec/changes/, which the caller also edits, and the content of every attributed path as observed (restore refuses it after a later change).',
       ],
       examples: [
         `${SP} scope --run-dir ${PLAN_RUN} --snapshot 0f1e2d3c4b5a6978 --paths-file ${PLAN_RUN}/plan-paths.txt --tests-file ${PLAN_RUN}/plan-tests.txt --changes-file ${PLAN_RUN}/expert-changed.txt --json --cwd /path/to/project`,
@@ -1791,6 +1820,7 @@ const USAGE = {
         '--changes-report': true,
         '--report-command': true,
         '--changed-file': true,
+        '--test-fixes': false,
         '--adopt-unreported': false,
         '--admit-new': false,
         '--guards-file': true,
@@ -2038,6 +2068,8 @@ function run(argv) {
           token: options.snapshot,
           claimed: claims.claimed,
           reported: claims.reported,
+          declared: claims.declared,
+          testFixes: options['test-fixes'] === true,
           guards: unique(guards),
           adopt: options['adopt-unreported'] === true,
           admitNew: options['admit-new'] === true,

@@ -11,9 +11,11 @@ Goal: the approach decisions that bound the plan RED's choices, and the command 
 
 While generating design artifacts, if you discover a problem in `proposal.md` or any `specs/**/*.md` (for example: a requirement that contradicts the codebase, a missing or wrong scenario, an internally inconsistent spec, or a spec-vs-source contradiction), classify the problem first, then your clarity on the fix.
 
+First apply `@sai/policies/out-of-scope-fixes.md`: a defect that its rule lets you fix (a correction that changes no behavior the approved artifacts state) is fixed and declared in `out_of_scope_fixes`, with no question. Every other problem is a spec defect and takes the clarity path below.
+
 Fetch `@sai/policies/artifact-review-contract.md` and apply its § Scope observations, with the approved `proposal.md` and `specs/**` as the approved scope. A scope observation is recorded in `design.md` `## Decisions` as a bullet of the form "out of scope: X — revisit when Y" and named in your report `notes` in the report line form of § Scope observations; design continues from the specs as approved, with no question.
 
-Every other problem is a spec defect and takes the clarity path:
+Every other spec defect takes the clarity path:
 
 - **Clarity present** — you can state the exact text to change and the exact replacement, grounded in the proposal, the specs, and any codebase facts already gathered. Report `needs_input` with (1) the discovered problem, (2) the concrete diff to `proposal.md` and/or the affected `specs/**/*.md` file(s), and (3) the two options `in-place` (apply the patch) and `route` (leave the specs and name the correction for the spec segment). Never apply the amendment by default; wait for the coordinator's answer.
   - If the answer is **in-place**: apply exactly the presented patch, then write `approval.specs.amendment.{at, notes}` to `openspec/changes/{resolved_change_name}/.openspec.yaml`, merging into the existing file content and preserving all prior top-level keys (including `schema:`, `created:`, `approval.specs.approved_at`, and `approval.specs.notes`) verbatim — do NOT truncate or rewrite the whole file. Then continue generating design artifacts from the amended specs.
