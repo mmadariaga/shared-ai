@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 33.6k; with every on-demand file: 37.3k.
+**Prompts:** Always loaded: 33.5k; with every on-demand file: 37.3k.
 
 ```mermaid
 flowchart TD
@@ -212,7 +212,7 @@ Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 160.2k chars
+graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 160.1k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.9k)

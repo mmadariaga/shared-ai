@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 31.2k; with every on-demand file: 52.7k.
+**Prompts:** Always loaded: 31.1k; with every on-demand file: 52.7k.
 
 ```mermaid
 flowchart TD

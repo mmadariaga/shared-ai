@@ -75,7 +75,7 @@ function adapterFor(dirs, extra = {}) {
 }
 
 // Runs the post-setup menu on the real Claude Code adapter, with the opencode probe replaced by `probe`.
-async function runMenu(dirs, { answers, items, probe, promptInput }) {
+async function runMenu(dirs, { answers, items, probe, promptInput, promptChecklist }) {
   const asked = [];
   const probeCalls = [];
   const original = modelCustomization.createClaudeAdapter;
@@ -91,7 +91,8 @@ async function runMenu(dirs, { answers, items, probe, promptInput }) {
     },
   });
   console.warn = message => warnings.push(String(message));
-  console.log = () => {};
+  const logs = [];
+  console.log = message => logs.push(String(message));
   try {
     const queue = [...answers];
     const result = await runPostSetupMenu({
@@ -111,10 +112,10 @@ async function runMenu(dirs, { answers, items, probe, promptInput }) {
         if (answer !== null && answer !== BACK) assert.ok(options.includes(answer), `${question} offers ${answer}; options: ${options}`);
         return answer;
       },
-      promptChecklist: async (targets, defaults) => ({ status: 'confirmed', items: items || defaults }),
+      promptChecklist: promptChecklist || (async (targets, defaults) => ({ status: 'confirmed', items: items || defaults })),
     });
     assert.deepEqual(queue, [], 'every scripted answer is consumed');
-    return { result, asked, probeCalls, warnings };
+    return { result, asked, probeCalls, warnings, logs };
   } finally {
     modelCustomization.createClaudeAdapter = original;
     console.warn = originalWarn;
@@ -123,6 +124,59 @@ async function runMenu(dirs, { answers, items, probe, promptInput }) {
 }
 
 const modelPrompt = asked => asked.find(entry => entry.question.startsWith('Model for '));
+
+test('a coordinator-only legacy preset previews inherited settings and applies zero models even with invalid entries', async () => {
+  const dirs = fixture();
+  try {
+    fs.writeFileSync(path.join(dirs.presets, 'legacy.json'), JSON.stringify({ [`command:${COMMAND}`]: null }));
+    const { logs } = await runMenu(dirs, {
+      answers: ['Model customization', 'Load preset', 'Claude Code', 'legacy', 'Yes', null],
+    });
+    assert.ok(logs.some(line => line.includes('(0 models)')));
+    const rows = logs.filter(line => line.includes('ORCHESTRATOR'));
+    assert.equal(rows.length, 9);
+    assert.ok(rows.every(line => line.endsWith('session inherited')));
+    assert.deepEqual(fs.readdirSync(dirs.project), []);
+  } finally {
+    dirs.cleanup();
+  }
+});
+
+test('Claude Code Orchestrators allows Back; Ctrl+A skips inherited rows in customize and reset', async () => {
+  const { EventEmitter } = require('node:events');
+  const { promptChecklist } = require('../bin/install-flow.js');
+  const dirs = fixture();
+  try {
+    writeLocalAgent(dirs, WORKER, []);
+    for (const [mode, scope] of [['Customize models', 'Orchestrators'], ['Customize models', 'All'], ['Reset to default models']]) {
+      let outcome;
+      const { asked } = await runMenu(dirs, {
+        answers: ['Model customization', mode, 'Claude Code', ...(scope ? [scope] : []), ...(scope === 'Orchestrators' ? [null] : [])],
+        promptChecklist: async (targets, defaults, _, footer, options) => {
+          const input = Object.assign(new EventEmitter(), { isTTY: true, setRawMode() {}, resume() {}, pause() {} });
+          const pending = promptChecklist(targets, defaults, input, footer, options);
+          input.emit('keypress', '\x01', { name: 'a', ctrl: true });
+          input.emit('keypress', '\x01', { name: 'a', ctrl: true });
+          if (scope === 'Orchestrators') input.emit('keypress', ' ', { name: 'space' });
+          input.emit('keypress', '\r', { name: 'return' });
+          input.emit('keypress', '', { name: 'escape' });
+          outcome = await pending;
+          assert.equal(options.displayOptions.filter(label => label.endsWith('session inherited')).length, 9);
+          return scope === 'Orchestrators' ? outcome : { status: 'cancelled' };
+        },
+      });
+      if (scope === 'Orchestrators') {
+        assert.deepEqual(outcome, { status: 'back' });
+        assert.ok(asked.at(-1).options.includes('Orchestrators'));
+      } else {
+        assert.ok(outcome.items.includes(`worker:${WORKER}`));
+        assert.ok(!outcome.items.some(value => value.startsWith('command:')));
+      }
+    }
+  } finally {
+    dirs.cleanup();
+  }
+});
 
 test('E1 the model screen offers OpenCode passthrough first only when an agent-file row is selected', async () => {
   const dirs = fixture();
@@ -134,11 +188,6 @@ test('E1 the model screen offers OpenCode passthrough first only when an agent-f
     assert.equal(modelPrompt(withAgent.asked).options[0], OPENCODE_PASSTHROUGH_LABEL);
     assert.deepEqual(modelPrompt(withAgent.asked).options.slice(1), ['opus', 'sonnet', 'fable', 'haiku']);
 
-    const commandsOnly = await runMenu(dirs, {
-      answers: ['Model customization', 'Customize models', 'Claude Code', 'Orchestrators', null],
-      items: [`command:${COMMAND}`],
-    });
-    assert.ok(!modelPrompt(commandsOnly.asked).options.includes(OPENCODE_PASSTHROUGH_LABEL));
     const utilitiesOnly = await runMenu(dirs, {
       answers: ['Model customization', 'Customize models', 'Claude Code', 'Utilities', null],
       items: [`utility:${UTILITY}`],
@@ -259,9 +308,9 @@ test('E6 a passthrough row shows the model and variant of the same-named OpenCod
     const adapter = adapterFor(dirs);
     assert.equal(adapter.effectiveSetting({ family: 'worker', name: WORKER }), '-> opencode: opencode-go/some-model (high)');
     assert.equal(adapter.effectiveSetting({ family: 'worker', name: OTHER_WORKER }), '-> opencode: (unresolved)');
-    // A row without the line, and a command wrapper that carries one, keep the Claude Code display.
+    // A Claude Code coordinator row is inherited, whatever its wrapper carries.
     fs.writeFileSync(path.join(dirs.claudeCommands, `${COMMAND}.md`), commandText(COMMAND).replace('model: opus', 'model: opus\nharness: opencode'));
-    assert.equal(adapter.effectiveSetting({ family: 'command', name: COMMAND }), 'anthropic/opus (high)');
+    assert.equal(adapter.effectiveSetting({ family: 'command', name: COMMAND }), 'session inherited');
     fs.rmSync(dirs.localAgent(OTHER_WORKER));
     assert.equal(adapter.effectiveSetting({ family: 'worker', name: OTHER_WORKER }), 'anthropic/haiku (low)');
   } finally {
@@ -277,7 +326,7 @@ test('E7 Save preset records the passthrough state of every Claude Code row, and
     const saved = JSON.parse(read(path.join(dirs.presets, 'mix.json')));
     assert.deepEqual(saved[`worker:${WORKER}`], { model: 'haiku', effort: 'low', harness: 'opencode' });
     assert.deepEqual(saved[`worker:${OTHER_WORKER}`], { model: 'haiku', effort: 'low', harness: null });
-    assert.deepEqual(saved[`command:${COMMAND}`], { model: 'opus', effort: 'high', harness: null });
+    assert.equal(saved[`command:${COMMAND}`], undefined, 'a Claude Code coordinator is never saved');
 
     // Load: the saved routing wins in both directions; an older entry without the value leaves the line alone.
     writeLocalAgent(dirs, OTHER_WORKER, []);
@@ -302,7 +351,7 @@ test('E7 Save preset records the passthrough state of every Claude Code row, and
     assert.equal(routed('sai-4-review-worker'), 'harness: opencode', 'an older entry leaves the line as it is');
     assert.equal(lineOf(read(dirs.localAgent('sai-4-review-worker')), 'model'), 'model: opus');
     assert.equal(lineOf(read(dirs.localCommand(COMMAND)), 'harness'), null, 'a command wrapper is never routed');
-    assert.equal(lineOf(read(dirs.localCommand(COMMAND)), 'model'), 'model: sonnet');
+    assert.equal(lineOf(read(dirs.localCommand(COMMAND)), 'model'), 'model: opus', 'a preset entry for a coordinator changes nothing');
   } finally {
     dirs.cleanup();
   }
