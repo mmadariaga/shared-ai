@@ -123,7 +123,7 @@ The collector SHALL record as loaded instructions every load of an instruction p
 
 On both harnesses, a shell tool call (Claude Code `Bash` or `PowerShell`, opencode `bash` or `shell`) with a command segment that runs `node` on `skills/fetch/fetch.js` as its script, with either path separator, SHALL be read together with its output. When the output is the single-leaf content form (a `path:` line, a `root:` line, a blank line, then the file content), the collector SHALL record one loaded instruction with source `fetch`, the path of the `path:` header, and the content after the header as its text. A tree output (a `graph:` summary line and the `legend:` line) SHALL record no load of its own, and the collector SHALL judge it failed only when it holds a `! <subpath>` root line. A `too-large` output SHALL record no load of its own and SHALL NOT be a failure. A command that only mentions the `fetch.js` path (in a heredoc body, a `node -e` or `node -p` script, or another argument) SHALL NOT be read as a `fetch.js` call, and a `fetch.js` run whose standard output is piped into a later command SHALL record neither a load nor an output-based tool error.
 
-The collector SHALL record as a tool error, with its tool name, a clipped message, and a `class`, every Claude Code `tool_result` with `is_error`, every opencode tool call whose state is `error`, every `fetch.js` call whose output shows a failed call (a `! <subpath>` root line, or an output that is neither the single-leaf content form, the tree form, nor the `too-large` form), and every shell call that hit the harness timeout. A timed-out shell call SHALL have class `timeout`: on Claude Code when its result carries `toolUseResult.timedOutAfterMs`, and on opencode when its output contains `bash tool terminated command after exceeding timeout`, even when the harness does not mark the call as an error. Every other tool error SHALL have class `error`. Each tool call SHALL yield at most one tool error, and a timed-out call that the harness also marks as an error SHALL appear once, with class `timeout`. opencode records whose data is not valid JSON SHALL be listed as an unread `unparseable-records` portion.
+The collector SHALL record as a tool error, with its tool name, a clipped message, and a `class`, every Claude Code `tool_result` with `is_error`, every opencode tool call whose state is `error`, every opencode shell call whose stored exit code (the `exit` value of its metadata) is nonzero even when its state is `completed`, every `fetch.js` call whose output shows a failed call (a `! <subpath>` root line, or an output that is neither the single-leaf content form, the tree form, nor the `too-large` form), and every shell call that hit the harness timeout. When opencode stores no exit code, the collector SHALL NOT infer one from command output, even from a final `Exit code: <n>` line. A timed-out shell call SHALL have class `timeout`: on Claude Code when its result carries `toolUseResult.timedOutAfterMs`, and on opencode when its output contains `bash tool terminated command after exceeding timeout`, even when the harness does not mark the call as an error. Every other tool error SHALL have class `error`. Each tool call SHALL yield at most one tool error, and a timed-out call that the harness also marks as an error SHALL appear once, with class `timeout`. opencode records whose data is not valid JSON SHALL be listed as an unread `unparseable-records` portion.
 
 #### Scenario: Instruction re-read without content
 - **WHEN** an instruction file appears as an `already_read_file` attachment
@@ -172,6 +172,18 @@ The collector SHALL record as a tool error, with its tool name, a clipped messag
 #### Scenario: Timeout also flagged as an error
 - **WHEN** a timed-out shell call is also marked as an error by its harness
 - **THEN** the index lists that call once under `tool_errors`, with class `timeout`
+
+#### Scenario: Opencode shell command with nonzero stored exit code
+- **WHEN** an opencode shell call in `completed` state stores a nonzero exit code and did not time out
+- **THEN** the index lists the call under `tool_errors` with class `error`
+
+#### Scenario: Successful opencode command printing exit-code text
+- **WHEN** an opencode shell call stores exit code `0` and its output contains an `Exit code: 1` line
+- **THEN** the index records no tool error for that call
+
+#### Scenario: Indistinguishable exit-code line without a stored code
+- **WHEN** a completed opencode shell call has no stored exit code and its only indication of failure is a final `Exit code: 1` line indistinguishable from command output
+- **THEN** the index records no tool error for that call
 
 ### Requirement: Claude Code transcript source
 
