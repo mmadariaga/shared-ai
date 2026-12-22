@@ -202,7 +202,7 @@ Every routed worker's report save SHALL use `subagent-reports.js put --exclusive
 
 ### Requirement: Receive validates the expected file in one call
 
-`subagent-reports.js receive --dir <dir> --path <expected> --command <name>` SHALL read the file the coordinator named for the message once, read its kind from its content, validate it as `worker-report-validator.js` does, and print `kind` (`terminal`, `progress`, or `null`), `outcome` (`accepted` or `report-invalid`), and `validation` with the parsed `payload` of an accepted report. A relative `--path` SHALL resolve against `--dir`. A missing file SHALL be `report-invalid`. It SHALL exit 1 when the report is not usable. There is no hash to check, no ledger, no `--kind`, and no duplicate answer: the file is the one the coordinator named.
+`subagent-reports.js receive --dir <dir> --path <expected> --command <name>` SHALL read the file the coordinator named for the message once, read its kind from its content, validate it as `worker-report-validator.js` does, and print `kind` (`terminal`, `progress`, or `null`) and `outcome` (`accepted` or `report-invalid`) once at the top level, with `validation` carrying the parsed `payload` of an accepted report and no repeated `kind` or `outcome`. A relative `--path` SHALL resolve against `--dir`. A missing file SHALL be `report-invalid`. It SHALL exit 1 when the report is not usable. There is no hash to check, no ledger, no `--kind`, and no duplicate answer: the file is the one the coordinator named.
 
 #### Scenario: A valid terminal report is accepted
 - **WHEN** `receive --command <command>` runs on an expected file whose report fits that command's shape
