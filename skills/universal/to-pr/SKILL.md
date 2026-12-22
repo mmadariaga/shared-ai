@@ -48,14 +48,6 @@ Run `collect` with `{base,change?}`. `base` is a verified local target ref; if o
 remote-tracking ref exists, use it for collection while keeping the actual target
 branch name for publication. If missing, stop or ask how to obtain it; do not invent
 a diff. Print `collect`'s `warnings` verbatim, one line each.
-The response omits the committed diff: it carries the commits, `diffStats`, and
-`diff_omitted.characters`, the diff size. Read the diff before drafting: run `collect`
-again with `{base,diff}`, leaving `change` out so the context is not repeated, and keep
-`context` and `inherent_risk` from the first response. Send `diff: true` when the harness
-would show a response of that size whole. Otherwise choose the files that matter from
-`diffStats` and send `diff: ["<path>", ...]`, in as many requests as needed; for a rename,
-list both paths. Repeat a clipped response with fewer paths. When the diff of one file
-alone is clipped, ground claims only on the part you read.
 The primary source is committed branch log and diff against the target.
 If the user names a relevant OpenSpec change, pass `change`; otherwise use relevant
 OpenSpec documents only when their relationship to the committed diff is clear.
