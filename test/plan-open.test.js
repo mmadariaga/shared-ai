@@ -164,7 +164,8 @@ test('recovery preserves base, dirty baseline, commits and answers; status alone
   assert.equal(revised.expert_checkpoint, '');
   assert.equal(revised.publication, 'yes');
   assert.equal(revised.expert_answer, 'auto');
-  assert.deepEqual(revised.baselines, [baseline]);
+  assert.equal(Object.hasOwn(revised, 'baselines'), false);
+  assert.deepEqual(emit(id, 'status').run.baselines, [baseline]);
 });
 
 test('report loss is replaced without clearing pending escalation; missing research is reported', t => {
