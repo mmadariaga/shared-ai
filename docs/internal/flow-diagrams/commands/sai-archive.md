@@ -209,7 +209,7 @@ Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.3k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.2k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (10.6k)

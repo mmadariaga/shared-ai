@@ -22,6 +22,7 @@ try {
 const CLAUDE_TUNABLE_KEYS = Object.freeze(['model', 'effort', 'harness']);
 const OPENCODE_TUNABLE_KEYS = Object.freeze(['model', 'variant', 'harness']);
 const { splitCustomizations, preserveCustomizations } = require('./managed-customizations');
+const { isClaudeSessionCoordinator } = require('./claude-coordinators');
 const { recognizedRetirement } = require('./retirement-identity');
 const { resolveGlobalRoot, parseOpencodeConfigLine } = require('../skills/universal/fetch/harness-root');
 const { CODEGRAPH_MIN_VERSION, OPENSPEC_MIN_VERSION, readVersion, compareVersions } = require('./cli-versions');
@@ -1250,7 +1251,7 @@ async function runNavigator({
           ? displayOptions[i]
           : option;
         if (isHelpLine(option)) return wrapHelpLine(label, width, styleEnabled(output));
-        if (isGroupHeader(option)) return `  ${label}`;
+        if (isGroupHeader(option)) return mode === 'multi' ? `      ${label}` : `  ${label}`;
         if (isFixedRow(option)) {
           return '';
         }
@@ -1418,6 +1419,7 @@ function promptChecklist(items, defaultSelected, input, footer, navigatorOptions
     displayOptions: navigatorOptions?.displayOptions,
     header: navigatorOptions?.header,
     toggleAll: navigatorOptions?.toggleAll === true,
+    groupHeaders: navigatorOptions?.groupHeaders,
   });
 }
 
@@ -1453,6 +1455,14 @@ function destinationRoots(harness, roots) {
   return { commands: path.join(roots.base, 'commands'), sai: path.join(roots.base, 'sai'), skills: path.join(roots.base, 'skills'), agents: path.join(roots.base, 'agents'), config: roots.base, root: roots.base };
 }
 
+// A Claude Code coordinator wrapper runs on the session model, so its frontmatter keeps no `model` or `effort` line.
+// The `harness` line and everything after the customization marker are untouched.
+function isClaudeCoordinatorWrapper(projection) {
+  return projection.harness === 'claude'
+    && path.basename(path.dirname(projection.destinationPath)) === 'commands'
+    && isClaudeSessionCoordinator(path.basename(projection.destinationPath, '.md'));
+}
+
 function installProjection(projection, targetPath, notices) {
   if (projection.strategy === 'merge-jsonc') {
     copyOpencodeConfig(targetPath, { notices });
@@ -1467,7 +1477,8 @@ function installProjection(projection, targetPath, notices) {
     let text = source;
     if (fs.existsSync(projection.destinationPath)) {
       const previous = fs.readFileSync(projection.destinationPath, 'utf8');
-      const keys = projection.harness === 'claude' ? CLAUDE_TUNABLE_KEYS : OPENCODE_TUNABLE_KEYS;
+      const keys = isClaudeCoordinatorWrapper(projection) ? ['harness']
+        : projection.harness === 'claude' ? CLAUDE_TUNABLE_KEYS : OPENCODE_TUNABLE_KEYS;
       text = preserveCustomizations(spliceTunables(source, previous, keys), previous);
     }
     ensureDir(path.dirname(projection.destinationPath));
