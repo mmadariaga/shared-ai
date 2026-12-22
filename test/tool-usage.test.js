@@ -36,7 +36,7 @@ const TOOLS = [
   { name: 'decision-records', file: 'sai/tools/decision-records.js', kind: 'text', subcommands: ['inventory'] },
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
-  { name: 'subagent-reports', file: 'sai/tools/subagent-reports.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'receive', 'watch', 'status', 'live', 'hash', 'verify', 'materialize', 'close'] },
+  { name: 'subagent-reports', file: 'sai/tools/subagent-reports.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'receive', 'field', 'watch', 'status', 'live', 'hash', 'verify', 'materialize', 'close'] },
   { name: 'plan-proof', file: 'sai/tools/plan-proof.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'approve', 'broker', 'run', 'verify', 'close'] },
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
   { name: 'dispose', file: 'sai/tools/dispose.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },

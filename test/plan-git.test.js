@@ -192,6 +192,53 @@ test('snapshot then scope around a plan RED intervention attributes listed edits
   }
 });
 
+test('scope takes the claims from an accepted report with --changes-report and refuses an invalid or wrong-command report', () => {
+  const root = makeRepo();
+  write(root, 'test/existing.test.js', 'test("old");\n');
+  write(root, 'src/demo.js', 'module.exports = {};\n');
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'existing code and tests']);
+  const planPaths = ['openspec/changes/demo'];
+  const run = makeRun(root, planPaths);
+  try {
+    recordBaseline(null, root, run, planPaths);
+    const snapshot = tool(['snapshot', '--run-dir', run, '--json', '--cwd', root], REPO_ROOT);
+    write(root, 'test/existing.test.js', 'test("old, changed");\n');
+    write(root, 'src/demo.js', 'module.exports = { stub() {} };\n');
+    const allowed = ['--test', 'src/demo.js', '--test', 'test/existing.test.js'];
+    const base = ['scope', '--run-dir', run, '--snapshot', snapshot.payload.snapshot, '--paths-file', path.join(run, 'plan-paths.txt'), ...allowed, '--json', '--cwd', root];
+
+    const report = path.join(run, 'implement-1.json');
+    fs.writeFileSync(report, JSON.stringify({ status: 'completed', summary: 'Stub and test edit.', changed_files: ['src/demo.js', 'test/existing.test.js'], test_command: 'node --test', notes: 'None.' }));
+    const fromReport = tool([...base, '--changes-report', report, '--report-command', 'implement'], REPO_ROOT);
+    assert.equal(fromReport.payload.verdict, 'clean');
+    assert.deepEqual(fromReport.payload.in_scope, ['src/demo.js', 'test/existing.test.js']);
+
+    const missingCommand = tool([...base, '--changes-report', report], REPO_ROOT);
+    assert.notEqual(missingCommand.status, 0);
+
+    const wrongCommand = tool([...base, '--changes-report', report, '--report-command', 'review'], REPO_ROOT);
+    assert.notEqual(wrongCommand.status, 0);
+
+    const broken = path.join(run, 'implement-2.json');
+    const check = () => tool([...base, '--changes-report', broken, '--report-command', 'implement'], REPO_ROOT);
+    assert.notEqual(check().status, 0);
+    fs.writeFileSync(broken, JSON.stringify({ event: 'progress', step_ids: ['first'], changed_files: [] }));
+    assert.notEqual(check().status, 0);
+    for (const entry of ['', '/', './']) {
+      fs.writeFileSync(broken, JSON.stringify({ status: 'failed', summary: 'Stopped.', changed_files: [entry] }));
+      assert.match(check().stderr, /empty path/);
+    }
+    fs.writeFileSync(broken, JSON.stringify({ status: 'failed', summary: 'Stopped.', changed_files: [] }));
+    assert.deepEqual(check().payload.unreported, ['src/demo.js', 'test/existing.test.js']);
+    fs.writeFileSync(broken, JSON.stringify({ status: 'completed', summary: 'x', changed_files: [], bogus: 1 }));
+    const invalid = tool([...base, '--changes-report', broken, '--report-command', 'implement'], REPO_ROOT);
+    assert.notEqual(invalid.status, 0);
+  } finally {
+    cleanup(root, run);
+  }
+});
+
 test('a wrong invocation exits 2 with the usage block, and an example without its run directory is refused', () => {
   const missing = tool(['baseline', '--paths-file', '/tmp/plan-paths.txt'], REPO_ROOT);
   assert.equal(missing.status, 2);
