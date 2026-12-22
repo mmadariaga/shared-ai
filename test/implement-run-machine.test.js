@@ -145,7 +145,21 @@ test('the sai-state store carries the run view and resumes it after the coordina
     assert.equal(emit(start).payload.stage, 'running');
     emit({ kind: 'attempt', obstacle: 'step-1' });
     emit({ kind: 'record', ref: 'deviation', path: '/tmp/claude-1000/sai/implement-demo-1a2b/deviations.md' });
+    const reports = ['green', 'review', 'fix'].map(name => `${start.dir}/${name}.json`);
+    const baseline = `${start.dir}/baseline-dirty.txt`;
+    emit({ kind: 'record', ref: 'report-dir', path: start.dir });
+    emit({ kind: 'record', ref: 'baseline', path: baseline });
+    for (const path of reports) {
+      const { payload } = emit({ kind: 'record', ref: 'report', path });
+      assert.equal(Object.hasOwn(payload.run, 'reports'), false);
+      assert.equal(Object.hasOwn(payload.run, 'baselines'), false);
+      assert.deepEqual(payload.run.report_dirs, [start.dir]);
+    }
+    const step = call(['emit', id, 'implement-run@1', '--set', 'kind=step-start', '--set', 'step=step-1']).payload;
     const status = emit({ kind: 'status' }).payload;
+    assert.deepEqual(status.run.reports, reports);
+    assert.deepEqual(status.run.baselines, [baseline]);
+    assert.deepEqual({ ...step.run, reports, baselines: [baseline] }, status.run);
     assert.equal(status.stage, 'running');
     assert.equal(status.run.dir, start.dir);
     assert.deepEqual(status.run.deviations, ['/tmp/claude-1000/sai/implement-demo-1a2b/deviations.md']);

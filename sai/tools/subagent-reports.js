@@ -456,7 +456,17 @@ function summarizeAccepted(received, dir, command) {
  */
 function receive(dir, target, { command, io = fs } = {}) {
   const received = validateReport(dir, target, { command, io });
-  return received.ok ? summarizeAccepted(received, checkTransferDir(dir, { io }), command) : received;
+  return withoutRepeats(received.ok ? summarizeAccepted(received, checkTransferDir(dir, { io }), command) : received);
+}
+
+/**
+ * The validator's `ok`, `kind`, and `outcome` repeat the answer's own fields of the same names, which `receive` sets at the top
+ * of its reply; no reader takes them from `validation`, so the reply keeps them once.
+ */
+function withoutRepeats(received) {
+  const validation = { ...received.validation };
+  for (const repeated of ['ok', 'kind', 'outcome']) delete validation[repeated];
+  return { ...received, validation };
 }
 
 /**
@@ -708,7 +718,7 @@ const USAGE = {
       usage: [`${TR} receive [--note <text>] --dir <dir> --path <expected> --command <name>`],
       notes: [
         'Reads the file the coordinator named for the message (relative to --dir, or absolute inside it) once, reads its kind from its content, and validates it as worker-report-validator.js does (--command names the command of a terminal report).',
-        'Answers ok, path, kind (terminal, progress, or null), outcome (accepted or report-invalid), and validation with the parsed payload of an accepted report. A missing file is report-invalid. Exit 1 when the report is not usable.',
+        'Answers ok, path, kind (terminal, progress, or null), outcome (accepted or report-invalid), and validation with the parsed payload of an accepted report (its ok, kind, and outcome are the top-level ones). A missing file is report-invalid. Exit 1 when the report is not usable.',
         'An accepted report whose serialized payload exceeds 8,000 characters answers with validation.payload holding only status, summary, event, question, and options, and validation.summarized listing each other field with its size and its read call (field). Read those fields with that call, never with receive again.',
       ],
       examples: [`${TR} receive --note "receive the worker report" --dir /path/to/report-dir --path implement-1.json --command implement`],
