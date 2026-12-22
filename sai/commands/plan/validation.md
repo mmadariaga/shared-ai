@@ -6,11 +6,36 @@ Resolve `sai/tools/plan-proof.js` per `tool-resolution.md`; its `--help` owns th
 
 The Plan producers (`spec`, `design`, plan RED as `implement`, and `expert`) use `verification_receipts` on completed validation reports only. For expert test facts, the closed `plan_tests` and `modified_tests` fields travel together. The validator's help owns their shape.
 
-1. **Approve.** Open proof under `--run-dir`. Approve the exact commands, stages, roles, expected outcomes and inputs at the project root. Include the artifacts, runner inputs and applicable sources, fixtures and configuration. Launch `broker start` in the coordinator's background shell; keep its readiness result (including the key fingerprint) with the approval and proof directory in the run directory. The worker receives the directory, approval, role, stage, and check IDs.
+1. **Approve.** Open proof under `--run-dir`. For an accepted Plan RED report, run `plan-proof.js build` with the report file and gate input (`build --help`). Supply stages, roles, shared inputs, companion checks and each step's expectation: `success` for guards only, `assertion-failure` otherwise. Use your guard decisions, including `--guard` additions; omit expectations for closure-only. Review the resulting plan before `approve`: check the exact commands, stages, roles, expected outcomes and inputs at the project root. Include the artifacts, runner inputs and applicable sources, fixtures and configuration. Launch `broker start` in the coordinator's background shell; keep its readiness result (including the key fingerprint) with the approval and proof directory in the run directory. The worker receives the directory, approval, role, stage, and check IDs.
 2. **Run.** The producer calls `run` for the supplied check IDs and copies the tool's receipts, unchanged, to `verification_receipts` of its completed report.
 3. **Verify.** Use `plan-proof.js verify` with the held approval and broker key, expected checks, current root, and the accepted report reference. Review plan tests as below before `--accept`. Reuse receipts only while their bindings still match. When execution or inputs cannot reliably be established, independently run the check with the current inputs and inspect its evidence. Missing, stale, failed or insufficient proof never passes a gate. Report a genuinely unavailable check as skipped under the existing skip rule; a tool that ran and failed is not skipped.
 
 On compaction, keep the recorded proof channel and accepted evidence. Stop each coordinator-owned broker at its last use (including on stop); Plan close handles its directory as part of the run. A changed recipe needs a new approval; never accept a worker-supplied broker key or approval.
+
+**Expert brief template.** At the Plan stage with an expert, fill this after the report envelope. Include the validation procedure in the message.
+
+```
+Mode: mutations
+Product: {whole plan paths}
+Approved scope: {change agreement and review criteria}
+Allowed write paths: {Plan stage bounds}
+Transfer path: {absolute subagent-reports.js path}
+Run-logged path: {absolute run-logged.js path}
+Chat language: {run language}
+Procedure: {expert mutations procedure and Plan validation instructions}
+Proof: {tool path, directory, approval, role, stage and check IDs}
+```
+
+**Design contrast brief template.** For the fresh design worker after expert corrections, send after the envelope:
+
+```
+Expert contrast: {change-name}
+Run directory: {absolute plan run directory}
+Corrections: {expert report and changed paths}
+Review each correction against {approved scope}. Return agreement or objections with reasons. Edit nothing.
+```
+
+**Gate inputs.** Use the applicable rows for the current gate.
 
 | Producer and gate | Required checks |
 |---|---|
