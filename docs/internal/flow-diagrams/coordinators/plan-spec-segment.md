@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 50.4k; with every on-demand file: 66.2k. |
+| Size | Always loaded: 50.4k; with every on-demand file: 66.4k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 50.4k; with every on-demand file: 66.2k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 50.4k; with every on-demand file: 66.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 66.2k chars
+graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 66.3k chars
 sai/commands/spec/coordinator.md  (5.2k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -75,7 +75,7 @@ sai/commands/spec/coordinator.md  (5.2k)
   sai/orchestration/workers/bindings/spec-worker.md  (1.7k)
     sai/policies/subagent-coordinator.md  (9.1k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
-  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/tool-results.md  (3.2k)
   ? sai/policies/block-hygiene-judgment.md  (3.4k)
     ? sai/policies/stage-machine-documents.md  (4.3k)
 ```
@@ -98,7 +98,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N12["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N13["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N13["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N14["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N15["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
     end

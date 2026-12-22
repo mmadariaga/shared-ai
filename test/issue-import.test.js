@@ -348,7 +348,8 @@ test('plan refuses a parent issue and lists its child issues', async () => {
 
 test('plan refuses references the project does not contain', async () => {
   const body = READY_BODY.replace('The banner shows the greeting text.', 'The banner reads `sai/tools/no-such-file.js`.');
-  const { io } = harness(withBody(body));
+  const { io, cwd } = harness(withBody(body));
+  assert.equal(spawnSync('git', ['-C', cwd, 'init', '-q'], { encoding: 'utf8' }).status, 0);
   const result = await issueImport.plan({ reference: ISSUE }, registry, io);
   assert.equal(result.status, 'refused');
   assert.equal(result.reason, 'missing-references');
@@ -465,7 +466,7 @@ test('plan refuses symbols that git cannot check', async () => {
   const result = await issueImport.plan({ reference: ISSUE }, registry, io);
   assert.equal(result.status, 'refused');
   assert.equal(result.reason, 'unchecked-references');
-  assert.match(result.message, /^Cannot start \/sai-plan: 1 symbols could not be checked/);
+  assert.match(result.message, /^Cannot start \/sai-plan: 1 references could not be checked/);
 });
 
 // The READY_BODY written as HTML, the form a tracker stores for a rich-text description.

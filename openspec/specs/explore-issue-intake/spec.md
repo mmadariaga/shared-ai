@@ -118,7 +118,7 @@ Explore SHALL NOT judge which sections an issue agrees, and the intake SHALL bui
 
 ### Requirement: The drift check validates every section an issue seeded agreed
 
-The drift check SHALL run on `work` only when the issue seed leaves at least one section `agreed`. An issue with no agreed section SHALL run no drift check and ask no question. The intake SHALL NOT offer a `declared-clean` option and SHALL ask no drift question. An explicit user statement that the issue has drifted SHALL select `drift` and skip validation; otherwise the intake SHALL run `validate` without asking. `validate` SHALL compare each `agreed` section's behaviors, constraints, and implementation notes with the current code read-only and report each mismatch with its path; the deterministic precheck's missing references SHALL be the starting point of that comparison. The outcome SHALL be exactly one of `clean` (every agreed section stays agreed) or `drift` (a mismatch was found, or the user states that the issue has drifted). On `drift`, each mismatch, doubt, or improvement SHALL be shown with its evidence and SHALL mark only the section it touches `open`, keeping the issue's items as that section's starting proposal; every other section SHALL stay `agreed`, and no document SHALL be composed on the mature fast path. The same rule SHALL hold for a deviation found in an `agreed` section at any later point of the conversation. `--fast-track` SHALL NOT skip the drift check.
+The drift check SHALL run on `work` only when the issue seed leaves at least one section `agreed`. An issue with no agreed section SHALL run no drift check and ask no question. The intake SHALL NOT offer a `declared-clean` option and SHALL ask no drift question. An explicit user statement that the issue has drifted SHALL select `drift` and skip validation; otherwise the intake SHALL run `validate` without asking. `validate` SHALL compare each `agreed` section's behaviors, constraints, and implementation notes with the current code read-only and report each mismatch with its path; the deterministic precheck's missing references SHALL be the starting point of that comparison. The intake SHALL show `resolved` or `candidates` alongside the missing reference when present and report unchecked counts separately. A `resolved` entry SHALL NOT itself count as a mismatch: its section stays agreed and crystallization expands the path. The outcome SHALL be exactly one of `clean` (every agreed section stays agreed) or `drift` (a mismatch was found, or the user states that the issue has drifted). On `drift`, each mismatch, doubt, or improvement SHALL be shown with its evidence and SHALL mark only the section it touches `open`, keeping the issue's items as that section's starting proposal; every other section SHALL stay `agreed`, and no document SHALL be composed on the mature fast path. The same rule SHALL hold for a deviation found in an `agreed` section at any later point of the conversation. `--fast-track` SHALL NOT skip the drift check.
 
 #### Scenario: Drift opens only the touched section
 
@@ -144,6 +144,11 @@ The drift check SHALL run on `work` only when the issue seed leaves at least one
 
 - **WHEN** `validate` reports a mismatch on a mature issue
 - **THEN** the touched section becomes `open` and no change document is composed on the fast path
+
+#### Scenario: An abbreviation alone does not reopen a section
+
+- **WHEN** the only discrepancy in an agreed section is a missing path with `resolved`
+- **THEN** validation keeps the section agreed and leaves expansion to crystallization
 
 ### Requirement: A seeded issue resumes at its first open section through goto
 
