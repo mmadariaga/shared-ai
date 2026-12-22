@@ -440,7 +440,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0146b — Command-owned files live in their consuming command's directory](./0146b-command-owned-files-live-in-their-consuming-command-directory.md) — Supersedes 0003, Refs 0004, Refs 0138, Refs ddr:0123b, Refs ddr:0149
 - [0211 — Per-harness cache warming settings](./0211-per-harness-cache-warming-settings.md)
 - [0257 — Install Claude Code commands per project only](./0257-install-claude-code-commands-per-project.md) — Refs 0084, Refs 0057
-- [0366 — Claude Code coordinators inherit the session model](./0366-claude-coordinators-inherit-session-model.md) — **Amends** 0257
 - [0264 — Managed-content retirement gate for installed files](./0264-managed-content-retirement-gate-for-installed-files.md) — Refs 0134, Refs 0138
 - [0265 — Remove stale distributed presets by reserved prefix](./0265-remove-stale-distributed-presets-by-reserved-prefix.md) — Refs 0091, Refs 0138
 
@@ -905,7 +904,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |
 | [0365](./0365-explore-hands-direct-build-off.md) | refs | [0226](./0226-direct-build-run-state-in-store-on-explore-route.md) |
-| [0366](./0366-claude-coordinators-inherit-session-model.md) | amends | [0257](./0257-install-claude-code-commands-per-project.md) |
 
 ## Superseded ADRs (historical)
 

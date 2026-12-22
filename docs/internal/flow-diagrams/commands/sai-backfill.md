@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 59.7k; with every on-demand file: 79.1k. |
+| Size | Always loaded: 59.8k; with every on-demand file: 79.2k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` router → `instructions.md` on this route) |
@@ -25,11 +25,11 @@ transfer-file references do. It ends with the `## Ready to Archive` block.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 7.0k; with every on-demand file: 7.0k.
+**Prompts:** Always loaded: 7.1k; with every on-demand file: 7.1k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-backfill.md (0.5k)"]
+    subgraph WR["commands/{harness}/sai-backfill.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name backfill, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
@@ -129,13 +129,13 @@ references, and the symptom.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.7k; with every on-demand file: 79.1k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.8k; with every on-demand file: 79.2k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 79.2k chars
-commands/sai-backfill.md  (0.5k)
+commands/sai-backfill.md  (0.6k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (6.5k)
     sai/policies/public-chat.md  (4.4k)
@@ -158,7 +158,7 @@ commands/sai-backfill.md  (0.5k)
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-backfill.md (0.5k)"]
+    N0["commands/sai-backfill.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/backfill/coordinator.md (6.5k)<br/>backfill card"]

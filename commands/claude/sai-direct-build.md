@@ -1,6 +1,8 @@
 ---
 description: Build one change from a change document crystallized by /sai-explore (pasted or supplied with --document-file and --document-hash) or its published issue URL. A change name alone is insufficient. Use /sai-build for a planned change. Accepts --publish yes|no and --expert [no|auto|ask].
 argument-hint: "[--publish yes|no] [--expert [no|auto|ask]] [change document | --document-file <path> --document-hash <sha256> | issue-url]"
+model: haiku
+effort: high
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
