@@ -1,8 +1,6 @@
 ---
 description: Reconstruct proposal.md and capability specs from an already-implemented diff, for a change that skipped the SAI workflow.
 argument-hint: "[change-name] [--staged | --unstaged | --diff <sha>] [--fast-track]"
-model: haiku
-effort: high
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
