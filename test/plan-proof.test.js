@@ -205,8 +205,7 @@ test('every help example runs for real after its placeholders are filled', async
     const verified = cli(example('verify').map(filled));
     assert.equal(verified.status, 0, verified.stdout);
     assert.equal(verified.json.ok, true);
-    assert.equal(verified.json.passed, 1);
-    assert.deepEqual(JSON.parse(fs.readFileSync(verified.json.detail)).required, ['unit-tests']);
+    assert.deepEqual(verified.json.required, ['unit-tests']);
 
     await stopBroker(broker.child, dir);
     broker = null;
@@ -263,17 +262,17 @@ test('the broker signature authenticates evidence: an edited, fabricated, or for
     fs.writeFileSync(evidencePath, JSON.stringify({ ...record, duration_ms: 1 }));
     let verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
     assert.equal(verdict.status, 1);
-    assert.equal(verdict.json.failed[0].status, 'invalid');
-    assert.match(verdict.json.failed[0].detail, /signature/);
+    assert.equal(verdict.json.checks[0].status, 'invalid');
+    assert.match(verdict.json.checks[0].detail, /signature/);
 
     const forged = { ...record, exit_code: 0, outcome: 'passed', signature: Buffer.from('not a signature').toString('base64') };
     fs.writeFileSync(evidencePath, JSON.stringify(forged));
     verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
-    assert.equal(verdict.json.failed[0].status, 'invalid');
+    assert.equal(verdict.json.checks[0].status, 'invalid');
 
     fs.rmSync(evidencePath);
     verdict = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key]);
-    assert.equal(verdict.json.failed[0].status, 'missing');
+    assert.equal(verdict.json.checks[0].status, 'missing');
 
     fs.writeFileSync(evidencePath, JSON.stringify(record));
     const missingKey = cli(['verify', '--dir', dir, '--approval', approved.approval]);
@@ -447,10 +446,6 @@ test('a rerun check is executed by verify itself, because no stored record could
       inputs: ['src/a.js'],
       command: [NODE, '-e', "require('node:fs').appendFileSync('counter.txt', 'x\\n')"],
     })]);
-    assert.throws(() => planProof.evidence(dir, approved.approval, {
-      root: box.project, checks: ['independent'], tests: ['counter'],
-    }), /rerun check/);
-    assert.equal(fs.existsSync(counter), false, 'the reader never executes a rerun');
     const first = planProof.verify(dir, approved.approval, { root: box.project });
     assert.equal(first.ok, true, JSON.stringify(first));
     assert.equal(first.checks[0].rerun, true);
@@ -866,217 +861,6 @@ test('close removes only its own proof directory, once the broker has stopped', 
     assert.equal(again.status, 0);
     assert.equal(again.json.removed, false);
     assert.equal(cli(['close', '--dir', box.base]).status, 1);
-  } finally {
-    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
-    await box.cleanup();
-  }
-});
-
-test('testView bounds each named test: clipped lines, the total, ignored lines kept, and paging that always advances', () => {
-  const text = [
-    'ok 1 - adds the row',
-    `AssertionError: adds the row ${'x'.repeat(400)} expected 2`,
-    '# SKIP adds the row',
-    'adds the row again',
-  ].join('\n');
-  const streams = [{ stream: 'stderr', text }];
-  const view = planProof.testView('adds the row', streams, { limit: 120, offset: 0 });
-  assert.equal(view.total, 4);
-  assert.equal(view.status, 'ignored');
-  assert.equal(view.ignored, 1);
-  assert.ok(view.shown.some(line => /SKIP/.test(line.text)), 'an ignored line is shown even when earlier matches fill the limit');
-  const size = view.shown.reduce((sum, line) => sum + line.text.length, 0);
-  assert.ok(size <= 120, `the shown lines stay within the limit (${size})`);
-  assert.ok(view.shown.every(line => line.text.length <= 243), 'a very long line is clipped around its match');
-  assert.ok(view.next_offset === null || view.next_offset > 0, 'paging resumes after the first page');
-  let offset = 0;
-  const seen = [];
-  for (let guard = 0; guard < 10; guard += 1) {
-    const page = planProof.testView('adds the row', streams, { limit: 120, offset });
-    seen.push(...page.shown.map(line => line.line));
-    if (page.next_offset === null) break;
-    assert.ok(page.next_offset > offset, 'each page advances');
-    offset = page.next_offset;
-  }
-  assert.deepEqual(seen.sort(), [1, 2, 3, 4], 'paging reaches every match exactly once');
-  const narrow = planProof.testView('row', [{ stream: 'stdout', text: `${'x'.repeat(500)} row ${'y'.repeat(500)}` }], { limit: 20, offset: 0 });
-  assert.match(narrow.shown[0].text, /^\.{3}.*row.*\.{3}$/);
-  assert.ok(narrow.shown[0].text.length <= 20);
-  const missing = planProof.testView('no such test', streams, { limit: 120, offset: 0 });
-  assert.equal(missing.status, 'not-found');
-  assert.equal(missing.total, 0);
-});
-
-test('a path alone is not a test name and skip in a title is not a skip marker', () => {
-  const streams = [{ stream: 'stdout', text: 'test/row.js\nrows\nFAIL skip empty records' }];
-  const options = { limit: 100, offset: 0, declaredPath: 'test/row.js' };
-  assert.equal(planProof.testView('row', streams, options).status, 'not-found');
-  assert.equal(planProof.testView('skip empty records', streams, options).status, 'found');
-});
-
-test('chainWarnings warns about an assertion-failure script that chains several test runs, and never about a cd prefix', () => {
-  const chained = { id: 'chain', expect: 'assertion-failure', command: ['bash', '-c', 'node --test a.test.js && node --test b.test.js'] };
-  const navigated = { id: 'navigated', expect: 'assertion-failure', command: ['bash', '-c', 'cd test && node --test a.test.js'] };
-  const success = { id: 'success', expect: 'success', command: ['bash', '-c', 'node --test a.test.js && node --test b.test.js'] };
-  const warnings = planProof.chainWarnings([chained, navigated, success]);
-  assert.deepEqual(warnings.map(warning => warning.check), ['chain']);
-  assert.equal(planProof.chainWarnings([chained]).length, 1);
-  assert.equal(planProof.chainWarnings([{ ...chained, command: ['/bin/bash', '-c', 'python -m unittest a && python -m unittest b'] }]).length, 1);
-});
-
-test('approve reports the && warning without refusing the plan', () => {
-  const box = sandbox();
-  try {
-    const dir = box.proof();
-    const answer = planProof.approve(dir, JSON.stringify(planOf([
-      checkOf('red-chain', {
-        expect: 'assertion-failure',
-        command: ['bash', '-c', 'node --test test/a.test.js && node --test test/b.test.js'],
-      }),
-    ])));
-    assert.deepEqual(answer.checks, ['red-chain']);
-    assert.equal(answer.warnings.length, 1);
-    assert.equal(answer.warnings[0].check, 'red-chain');
-  } finally {
-    box.cleanup();
-  }
-});
-
-test('evidence reads the named tests from the authenticated output, and verify answers compactly with the full verdict on disk', async () => {
-  const box = sandbox();
-  let broker = null;
-  try {
-    const dir = box.proof();
-    const script = "console.log('ok 1 - adds the row'); console.error('AssertionError: adds the row expected 2'); process.exit(1)";
-    const approved = approveOf(dir, [
-      checkOf('red-step', { expect: 'assertion-failure', command: [NODE, '-e', script] }),
-      checkOf('passes'),
-    ]);
-    broker = await startBroker(box, dir, approved.approval);
-    assert.equal(cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'red-step']).json.outcome, 'nonzero');
-
-    const view = planProof.evidence(dir, approved.approval, {
-      key: broker.key, checks: ['red-step'], tests: ['adds the row', 'no such test'], limit: 400,
-    });
-    assert.equal(view.status, 'domain-review');
-    assert.equal(view.tests[0].status, 'found');
-    assert.equal(view.tests[0].total, 2);
-    assert.equal(view.tests[1].status, 'not-found');
-    assert.ok(view.tests[0].shown.some(line => line.stream === 'stderr' && /AssertionError/.test(line.text)));
-
-    const reading = cli(['evidence', '--dir', dir, '--approval', approved.approval, '--key', broker.key,
-      '--check', 'red-step', '--test', 'adds the row', '--test-path', 'test/row.js', '--limit', '60']);
-    assert.equal(reading.status, 0, reading.stdout);
-    assert.equal(reading.json.tests[0].status, 'found');
-    assert.equal(reading.json.tests[0].path, 'test/row.js');
-    assert.equal(reading.json.output_digest, view.output_digest);
-    assert.match(view.output_digest, /^[0-9a-f]{64}$/);
-    assert.ok(reading.json.tests[0].shown.reduce((sum, line) => sum + line.text.length, 0) <= 60);
-
-    const unverified = cli(['evidence', '--dir', dir, '--approval', approved.approval, '--key', broker.key,
-      '--check', 'passes', '--test', 'anything']);
-    assert.equal(unverified.status, 1);
-    assert.match(unverified.json.error, /no authenticated output for passes/);
-
-    const compact = cli(['verify', '--dir', dir, '--approval', approved.approval, '--key', broker.key, '--check', 'red-step']);
-    assert.equal(compact.status, 1);
-    assert.equal(compact.json.ok, false);
-    assert.equal(compact.json.checks, undefined, 'the answer omits the full check list');
-    assert.equal(compact.json.failed[0].status, 'domain-review');
-    const full = JSON.parse(fs.readFileSync(compact.json.detail, 'utf8'));
-    assert.equal(full.checks[0].status, 'domain-review');
-    let reads = 0;
-    const io = Object.create(fs);
-    io.readFileSync = (file, ...args) => {
-      if (file.endsWith('red-step.stdout') && ++reads === 2) return Buffer.from('edited');
-      return fs.readFileSync(file, ...args);
-    };
-    assert.throws(() => planProof.evidence(dir, approved.approval, {
-      key: broker.key, checks: ['red-step'], tests: ['edited'], io,
-    }), /does not match the evidence record/);
-  } finally {
-    if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
-    await box.cleanup();
-  }
-});
-
-test('a plan test is accepted only with unambiguous evidence under its step command: an assertion failure, or a pass for a regression guard', async () => {
-  const box = sandbox();
-  let broker = null;
-  try {
-    fs.writeFileSync(path.join(box.project, 'test', 'red.test.js'),
-      "const test = require('node:test');\nconst assert = require('node:assert/strict');\ntest('adds the row', () => assert.equal(1, 2));\ntest('keeps the row', () => assert.equal(1, 1));\n");
-    fs.writeFileSync(path.join(box.project, 'test', 'guard.test.js'),
-      "const test = require('node:test');\nconst assert = require('node:assert/strict');\ntest('keeps the header', () => assert.equal(1, 1));\n");
-    const dir = box.proof();
-    const reportDir = box.report();
-    const approved = approveOf(dir, [
-      checkOf('red-step', { expect: 'assertion-failure', command: ['sh', '-c', 'node --test test/red.test.js'], inputs: ['test/red.test.js'] }),
-      checkOf('guard-step', { expect: 'success', command: ['sh', '-c', 'node --test test/guard.test.js'], inputs: ['test/guard.test.js'] }),
-    ]);
-    broker = await startBroker(box, dir, approved.approval);
-    const red = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'red-step']);
-    assert.equal(red.json.outcome, 'nonzero', red.stdout);
-    const guard = cli(['run', '--dir', dir, '--approval', approved.approval, '--check', 'guard-step']);
-    assert.equal(guard.json.outcome, 'passed', guard.stdout);
-    const accepts = new Map([['red-step', red.json.output_digest]]);
-    const testsOf = (name, guardFlag) => [{ path: 'test/red.test.js', name, ...(guardFlag ? { regression_guard: true } : {}) }];
-    let reports = 0;
-    const reportWith = (planTests) => {
-      const report = {
-        status: 'completed',
-        summary: 'The plan RED tests are written.',
-        changed_files: [],
-        test_command: 'node --test test/red.test.js',
-        notes: '',
-        plan_tests: planTests,
-        modified_tests: [],
-        verification_receipts: [receiptOf(red.json), receiptOf(guard.json)],
-      };
-      reports += 1;
-      const put = transfer.put(reportDir, `implement-${reports}.json`, Buffer.from(JSON.stringify(report)), { exclusive: true });
-      return { dir: reportDir, path: put.path, sha256: put.sha256, command: 'implement' };
-    };
-    const verify = report => planProof.verify(dir, approved.approval, {
-      key: broker.key, checks: ['red-step', 'guard-step'], accepts, report,
-    });
-
-    const valid = verify(reportWith([
-      { step: 1, test_command: 'node --test test/red.test.js', tests: testsOf('adds the row') },
-      { step: 2, test_command: 'node --test test/guard.test.js', tests: [{ path: 'test/guard.test.js', name: 'keeps the header', regression_guard: true }] },
-    ]));
-    assert.equal(valid.ok, true, JSON.stringify(valid.report));
-    assert.deepEqual(valid.report.plan_test_evidence.map(item => [item.path, item.name, item.check, item.outcome]), [
-      ['test/red.test.js', 'adds the row', 'red-step', 'assertion-failure'],
-      ['test/guard.test.js', 'keeps the header', 'guard-step', 'pass'],
-    ]);
-
-    const mixed = verify(reportWith([
-      { step: 1, test_command: 'node --test test/red.test.js', tests: [
-        ...testsOf('adds the row'), ...testsOf('keeps the row', true),
-      ] },
-    ]));
-    assert.equal(mixed.ok, true, JSON.stringify(mixed.report));
-    assert.equal(mixed.report.plan_test_evidence[1].outcome, 'pass');
-
-    const absent = verify(reportWith([
-      { step: 1, test_command: 'node --test test/red.test.js', tests: [{ path: 'test/red.test.js', name: 'no such test' }] },
-    ]));
-    assert.equal(absent.ok, false);
-    assert.match(absent.report.errors.join(' '), /test\/red\.test\.js::no such test is not named unambiguously/);
-    const ambiguous = verify(reportWith([
-      { step: 1, test_command: 'node --test test/red.test.js', tests: [
-        ...testsOf('adds the row'), { path: 'test/another.js', name: 'adds the row' },
-      ] },
-    ]));
-    assert.equal(ambiguous.ok, false);
-    assert.match(ambiguous.report.errors.join(' '), /another\.js::adds the row is not named unambiguously/);
-
-    const guardAsFailure = verify(reportWith([
-      { step: 1, test_command: 'node --test test/red.test.js', tests: [{ path: 'test/red.test.js', name: 'adds the row', regression_guard: true }] },
-    ]));
-    assert.equal(guardAsFailure.ok, false);
-    assert.match(guardAsFailure.report.errors.join(' '), /test\/red\.test\.js::adds the row has no approved success check/);
   } finally {
     if (broker && broker.child.exitCode === null) broker.child.kill('SIGKILL');
     await box.cleanup();

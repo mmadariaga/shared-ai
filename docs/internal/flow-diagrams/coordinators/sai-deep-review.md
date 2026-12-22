@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 80.2k; with every on-demand file: 249.0k. |
+| Size | Always loaded: 80.2k; with every on-demand file: 248.8k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 80.2k; with every on-demand file: 249.0k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 80.2k; with every on-demand file: 248.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 26 conditional, 4 skills, 0 unresolved, 249.1k chars
+graph: 1 entries, 37 nodes, 26 conditional, 4 skills, 0 unresolved, 248.9k chars
 sai/commands/deep-review/coordinator.md  (25.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -233,7 +233,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     ? sai/policies/incremental-review.md  (4.5k)
     ? sai/policies/artifact-review-contract.md  (4.8k)
     ? sai/orchestration/workers/bindings/green-worker.md  (1.7k)
-    ? sai/commands/implement/proof.md  (3.5k)
+    ? sai/commands/implement/proof.md  (3.3k)
     ? sai/orchestration/workers/bindings/red-worker.md  (1.7k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (6.9k)
@@ -281,7 +281,7 @@ flowchart LR
         N25["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N26["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
         N27["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
-        N28["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
+        N28["commands/implement/proof.md (3.3k)<br/>worker test runs with execution proof"]
         N29["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
         N30["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N31["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
