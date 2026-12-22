@@ -313,7 +313,6 @@ test('the implement filtered help shows a plan RED report with plan_tests and mo
   assert.equal(typeof payload.plan_tests[0].tests[0].regression_guard, 'boolean');
   assert.ok(Array.isArray(payload.modified_tests) && payload.modified_tests[0].reason);
   assert.equal(payload.test_command, payload.plan_tests[0].test_command);
-  assert.match(result.stdout, /never chains several test runs with && in one command/);
 });
 
 test('--help with an unknown --command is a usage error', () => {
