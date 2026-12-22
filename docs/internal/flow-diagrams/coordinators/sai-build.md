@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.2k; with every on-demand file: 215.8k. |
+| Size | Always loaded: 33.2k; with every on-demand file: 216.0k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -203,18 +203,18 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 215.8k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 216.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 216.0k chars
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 216.1k chars
 sai/commands/build/coordinator.md  (15.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/chat-language.md  (3.1k)
-  ? sai/policies/tool-results.md  (3.0k)
+  ? sai/policies/tool-results.md  (3.2k)
   ? sai/policies/implement-ownership.md  (1.1k)
     ? [skill] safe-operations
   ? sai/policies/publication-answer.md  (2.9k)
@@ -259,7 +259,7 @@ flowchart LR
         N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N5["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N5["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N6["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N7["🔗 safe-operations skill"]
         N8["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
