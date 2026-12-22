@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.2k; with every on-demand file: 216.4k. |
+| Size | Always loaded: 33.2k; with every on-demand file: 217.7k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -55,12 +55,12 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 75.3k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 76.4k.
 
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (15.2k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.7k)<br/>conditional load · build-open before implementation"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (48.8k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, checkpoint absent or expert?"}
     end
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 216.4k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 217.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 216.5k chars
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 217.9k chars
 sai/commands/build/coordinator.md  (15.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -228,7 +228,7 @@ sai/commands/build/coordinator.md  (15.2k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
-  ? sai/commands/implement/coordinator.md  (47.7k)
+  ? sai/commands/implement/coordinator.md  (48.8k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -246,7 +246,7 @@ sai/commands/build/coordinator.md  (15.2k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/build/publication.md  (5.3k)
-  ? sai/policies/implementation-closing-report.md  (3.5k)
+  ? sai/policies/implementation-closing-report.md  (3.7k)
 ```
 
 ```mermaid
@@ -273,7 +273,7 @@ flowchart LR
         N16["policies/question-context.md (2.0k)<br/>question shape"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]
-        N19["🔗 commands/implement/coordinator.md (47.7k)<br/>implement segment"]
+        N19["🔗 commands/implement/coordinator.md (48.8k)<br/>implement segment"]
         N20["🔗 budget-executor skill"]
         N21["🔗 budget-explorer skill"]
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -291,7 +291,7 @@ flowchart LR
         N34["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N37["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
+        N37["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

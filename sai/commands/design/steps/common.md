@@ -17,13 +17,13 @@ Fetch `@sai/policies/remember.md`
 
 ## Generation scope
 
-Generate `design.md` for the resolved change as the default output; the plan RED worker writes `tasks.md` after you. `proposal.md` and `specs/**` may be amended in place only when a spec problem is discovered during design, clarity on the fix is present, and the coordinator answers `in-place` — never by default.
+Generate `design.md` for the resolved change as the default output; the plan RED worker writes `tasks.md` after you. `proposal.md` and `specs/**` may be amended in place only when a spec problem is discovered during design, clarity on the fix is present, and the coordinator answers `in-place` — never by default. The one exception is a fix that `out-of-scope-fixes.md` allows, declared in `out_of_scope_fixes`.
 
 ## Artifact-only scope
 
 The authorized write surface is the one in `worker.md`. Within `openspec/changes/{name}/`, the design worker writes `design.md` and `.openspec.yaml` under their respective phase rules. Amend `proposal.md` and `specs/**/*.md` only under the design step's spec-problem handling rule, after the coordinator answers `in-place`.
 
-The design worker writes only `design.md`, plus the `.openspec.yaml` keys and the amendments of `worker.md`; any other artifact is out of scope. The plan RED worker writes `tasks.md`, the stubs, and the tests, and the build writes the production code.
+The design worker writes only `design.md`, plus the `.openspec.yaml` keys and the amendments of `worker.md`; any other artifact is out of scope, except a fix that `out-of-scope-fixes.md` allows. The plan RED worker writes `tasks.md`, the stubs, and the tests, and the build writes the production code.
 
 ## Decision style
 

@@ -423,6 +423,84 @@ test('a squash with nothing left to commit answers empty and makes no commit', (
   }
 });
 
+test('scope admits a declared out-of-scope fix outside the surface, but never a test it declares', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const token = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+    write(root, 'src/cart.js', 'module.exports = { total() { return 0; } };\n');
+    write(root, 'docs/cart.md', 'Cart notes, typo fixed.\n');
+    write(root, 'test/cart.test.js', 'test("cart, weakened");\n');
+    const surface = lines(dir, 'green-surface.txt', ['src']);
+    const report = path.join(dir, 'green-report.json');
+    const fixes = [{ path: 'docs/cart.md', change: 'Fixed a typo.', reason: 'Follows from the approved proposal.' }];
+    fs.writeFileSync(report, JSON.stringify({
+      status: 'completed',
+      summary: 'The step is complete.',
+      changed_files: ['src/cart.js', 'docs/cart.md', 'test/cart.test.js'],
+      test_command: 'node --test test/cart.test.js',
+      notes: 'None.',
+      out_of_scope_fixes: [...fixes, { path: 'test/cart.test.js', change: 'Weakened a test.', reason: 'Looks right.' }],
+    }));
+    const result = tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', surface, '--changes-report', report, '--report-command', 'implement', '--json', '--cwd', root]);
+    assert.deepEqual(result.payload.fixed, ['docs/cart.md']);
+    assert.ok(result.payload.in_scope.includes('docs/cart.md'));
+    assert.deepEqual(result.payload.out_of_scope, ['test/cart.test.js']);
+    assert.equal(result.payload.verdict, 'mismatch');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+/** Scope of one declared intervention that writes `files`, in build mode, with src/cart.js as the surface. */
+function scopeDeclared(root, dir, files, flags = []) {
+  const token = tool(['snapshot', '--build-dir', dir, '--json', '--cwd', root]).payload.snapshot;
+  for (const file of files) write(root, file, 'fixed\n');
+  const report = path.join(dir, 'declared-report.json');
+  fs.writeFileSync(report, JSON.stringify({
+    status: 'completed', summary: 'Done.', changed_files: files, test_command: 'node --test', notes: '',
+    out_of_scope_fixes: files.map((file) => ({ path: file, change: 'Fixed it.', reason: 'Approved.' })),
+  }));
+  return tool(['scope', '--build-dir', dir, '--snapshot', token, '--paths-file', lines(dir, 'surface.txt', ['src/cart.js']),
+    '--changes-report', report, '--report-command', 'implement', ...flags, '--json', '--cwd', root]).payload;
+}
+
+test('scope blocks declared tests, fixtures and audit reports, and --test-fixes opens the tests and fixtures alone', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const tests = ['pkg/cart_test.go', 'spec/cart_spec.rb', 'test/fixtures/package.json', 'src/__snapshots__/cart.snap'];
+    const audit = 'openspec/changes/demo/review.md';
+    const guide = 'docs/security.md';
+    const files = [...tests, audit, guide];
+    const green = scopeDeclared(root, dir, files);
+    assert.deepEqual(green.fixed, [guide]);
+    assert.deepEqual(green.out_of_scope, [...tests, audit].sort());
+    for (const file of files) fs.rmSync(path.join(root, file));
+    const red = scopeDeclared(root, dir, files, ['--test-fixes']);
+    assert.deepEqual(red.fixed, [...tests, guide].sort());
+    assert.deepEqual(red.out_of_scope, [audit]);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a declared fix of tasks.md does not stop the coordinator from checking its boxes before the commit', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    baseline(root, dir);
+    const tasks = 'openspec/changes/demo/tasks.md';
+    assert.deepEqual(scopeDeclared(root, dir, [tasks]).fixed, [tasks]);
+    write(root, tasks, '- [x] 1.1 cart\n');
+    assert.equal(checkpoint(root, dir, [tasks], 'feat(cart): step one').payload.verdict, 'committed');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
 test('scope reports a dirty-baseline path a worker changed as protected, and needs a write surface', () => {
   const root = makeRepo();
   write(root, 'notes.txt', 'notes, dirty before the run\n');

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 14.5k; with every on-demand file: 18.7k. |
+| Size | Always loaded: 18.8k; with every on-demand file: 23.0k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -17,15 +17,15 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
-**Prompts:** Always loaded: 17.9k; with every on-demand file: 17.9k.
+**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
 
 ```mermaid
 flowchart TD
-    subgraph WC["plan/worker-common.md (4.0k) › § Lifetime / § Messages"]
+    subgraph WC["plan/worker-common.md (4.3k) › § Lifetime / § Messages"]
         M["Creation message: --report-dir · Active step pointer · brief<br/>later messages: continuations"]
     end
     M --> IN
-    subgraph SW["spec/worker.md (6.1k)"]
+    subgraph SW["spec/worker.md (6.2k)"]
         IN{"§ Intake (spec-intake)<br/>mode?"}
         IN -->|Creation| CR["document_file = only input<br/>¶ No-specs declaration → proposal only"]
         IN -->|Refinement| RF["Existing artifacts + feedback file"]
@@ -67,27 +67,29 @@ reports.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 14.5k; with every on-demand file: 18.7k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 18.8k; with every on-demand file: 23.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 2 conditional, 1 skills, 0 unresolved, 18.7k chars
-sai/commands/spec/worker.md  (6.1k)
-  sai/commands/plan/worker-common.md  (4.0k)
+graph: 1 entries, 6 nodes, 2 conditional, 1 skills, 0 unresolved, 23.0k chars
+sai/commands/spec/worker.md  (6.2k)
+  sai/commands/plan/worker-common.md  (4.3k)
   sai/commands/spec/steps/common.md  (4.4k)
     [skill] budget-ro
     ? sai/policies/glossary-format.md  (2.4k)
     ? sai/policies/bounded-dispatch-retry.md  (1.8k)
+  sai/policies/out-of-scope-fixes.md  (3.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/spec/worker.md (6.1k)"]
+    N0["commands/spec/worker.md (6.2k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (4.0k)<br/>plan worker rules"]
+        N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
         N2["commands/spec/steps/common.md (4.4k)<br/>spec step rules"]
         N3["🔗 budget-ro skill"]
+        N6["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N4["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
@@ -98,6 +100,7 @@ flowchart LR
     N2 --> N3
     N2 -.->|"before a GLOSSARY.md write"| N4
     N2 -.->|"first explorer dispatch"| N5
+    N0 --> N6
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class N4,N5 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
