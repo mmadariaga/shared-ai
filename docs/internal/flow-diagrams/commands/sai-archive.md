@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 51.5k; with every on-demand file: 93.2k. |
+| Size | Always loaded: 51.5k; with every on-demand file: 93.4k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ closing text (`subagent-coordinator.md` § Dispose).
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 51.5k; with every on-demand file: 93.2k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 51.5k; with every on-demand file: 93.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.2k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.4k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (10.6k)
@@ -227,7 +227,7 @@ commands/sai-archive.md  (0.6k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
-    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/tool-results.md  (3.2k)
     ? sai/policies/no-commit-guard.md  (11.0k)
     ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -257,7 +257,7 @@ flowchart LR
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N17["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N17["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N18["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N19["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

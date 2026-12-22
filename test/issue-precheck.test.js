@@ -347,3 +347,126 @@ test('the --help content example runs through the precheck: the Creates: line sk
   assert.match(help.stdout, /Creates: the references the "Creates:" line/);
   assert.match(help.stdout, /INVALID_CREATES/);
 });
+
+test('an abbreviated path with one whole-segment match is resolved, with its line when it is valid', () => {
+  const cwd = makeRepository();
+  try {
+    fs.mkdirSync(path.join(cwd, 'web', 'src', 'features', 'orders', 'application'), { recursive: true });
+    fs.mkdirSync(path.join(cwd, 'web', 'src', 'preorders', 'application'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'web', 'src', 'features', 'orders', 'application', 'index.js'), 'one\ntwo\n');
+    fs.writeFileSync(path.join(cwd, 'web', 'src', 'preorders', 'application', 'index.js'), 'one\n');
+    git(cwd, ['add', '-A']);
+    const text = [
+      '# Abbreviated', '', '## Scope',
+      '- `features/orders/application/index.js` and `./features/orders/application/`.',
+      '- `orders/application/index.js:2` and `orders/application/index.js:9`.',
+      '- `src/widget.js` stays as written, and `preorders/application` matches only its own segments.',
+      '', '## Change', '- Change name: abbreviated', '',
+    ].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result.missing, [
+      { kind: 'path', ref: 'features/orders/application/index.js', section: 'Scope', resolved: 'web/src/features/orders/application/index.js' },
+      { kind: 'path', ref: './features/orders/application/', section: 'Scope', resolved: 'web/src/features/orders/application' },
+      { kind: 'path-line', ref: 'orders/application/index.js:2', section: 'Scope', resolved: 'web/src/features/orders/application/index.js:2' },
+      { kind: 'path-line', ref: 'orders/application/index.js:9', section: 'Scope' },
+      { kind: 'path', ref: 'preorders/application', section: 'Scope', resolved: 'web/src/preorders/application' },
+    ]);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('an abbreviated path with several matches lists them as candidates, and a deleted tracked file never matches', () => {
+  const cwd = makeRepository();
+  try {
+    fs.mkdirSync(path.join(cwd, 'app', 'shared'), { recursive: true });
+    fs.mkdirSync(path.join(cwd, 'lib', 'shared'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'app', 'shared', 'util.js'), 'x\n');
+    fs.writeFileSync(path.join(cwd, 'lib', 'shared', 'util.js'), 'y\n');
+    git(cwd, ['add', '-A']);
+    fs.rmSync(path.join(cwd, 'lib', 'shared'), { recursive: true, force: true });
+    const text = ['# Several', '', '## Scope', '- `shared/util.js` and `ghost/util.js`.', '', '## Change', '- Change name: several', ''].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result.missing, [
+      { kind: 'path', ref: 'shared/util.js', section: 'Scope', resolved: 'app/shared/util.js' },
+      { kind: 'path', ref: 'ghost/util.js', section: 'Scope' },
+    ]);
+    fs.mkdirSync(path.join(cwd, 'lib', 'shared'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'lib', 'shared', 'util.js'), 'y\n');
+    const several = precheck.checkIssue(['# Several', '', '## Scope', '- `shared/util.js`.', '', '## Change', '- Change name: several', ''].join('\n'), { cwd });
+    assert.deepEqual(several.missing, [
+      { kind: 'path', ref: 'shared/util.js', section: 'Scope', candidates: ['app/shared/util.js', 'lib/shared/util.js'] },
+    ]);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a stale line cannot choose between paths, and an empty file or reversed range cannot resolve', () => {
+  const cwd = makeRepository();
+  try {
+    for (const dir of ['app', 'lib']) {
+      fs.mkdirSync(path.join(cwd, dir, 'shared'), { recursive: true });
+      fs.writeFileSync(path.join(cwd, dir, 'shared/util.js'), dir === 'app' ? 'one\ntwo\n' : '');
+    }
+    fs.writeFileSync(path.join(cwd, 'app/shared/empty.js'), '');
+    fs.writeFileSync(path.join(cwd, 'app/shared/full.js'), 'one\n');
+    git(cwd, ['add', '-A']);
+    const text = '# Lines\n\n## Scope\n`shared/util.js:2` `shared/empty.js:1` `shared/full.js:8-1`\n';
+    assert.deepEqual(precheck.checkIssue(text, { cwd }).missing, [
+      { kind: 'path-line', ref: 'shared/util.js:2', section: 'Scope', candidates: ['app/shared/util.js:2', 'lib/shared/util.js:2'] },
+      { kind: 'path-line', ref: 'shared/empty.js:1', section: 'Scope' },
+      { kind: 'path-line', ref: 'shared/full.js:8-1', section: 'Scope' },
+    ]);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a created directory is skipped with or without a trailing slash', () => {
+  const cwd = makeRepository();
+  try {
+    fs.mkdirSync(path.join(cwd, 'app/shared/util'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'app/shared/util/a.js'), 'x');
+    git(cwd, ['add', '-A']);
+    const text = '# New\n\n## Scope\n`./shared/util/`\n\n## Change\n- Change name: new-dir\n- Creates: `shared/util`\n';
+    assert.deepEqual(precheck.checkIssue(text, { cwd }), { checked: 0, unchecked: 0, missing: [] });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a slashed path through an external link is neither found nor expanded', { skip: process.platform === 'win32' }, () => {
+  const cwd = makeRepository();
+  const outside = temporaryDirectory('issue-precheck-outside-');
+  try {
+    fs.writeFileSync(path.join(outside, 'file.js'), 'one\n');
+    fs.mkdirSync(path.join(cwd, 'app/shared'), { recursive: true });
+    fs.symlinkSync(path.join(outside, 'file.js'), path.join(cwd, 'app/shared/file.js'));
+    fs.symlinkSync(outside, path.join(cwd, 'shared'));
+    fs.writeFileSync(path.join(cwd, 'app/shared/missing.js'), 'one\n');
+    git(cwd, ['add', '-A']);
+    const text = '# Links\n\n## Scope\n`app/shared/file.js:1` `shared/missing.js`\n';
+    assert.deepEqual(precheck.checkIssue(text, { cwd }).missing, [
+      { kind: 'path-line', ref: 'app/shared/file.js:1', section: 'Scope' },
+      { kind: 'path', ref: 'shared/missing.js', section: 'Scope' },
+    ]);
+    fs.unlinkSync(path.join(cwd, 'shared'));
+    assert.deepEqual(precheck.checkIssue('# Links\n\n## Scope\n`shared/file.js:1`\n', { cwd }).missing,
+      [{ kind: 'path-line', ref: 'shared/file.js:1', section: 'Scope' }]);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('an abbreviated path git cannot list is counted as unchecked, never as missing', () => {
+  const cwd = temporaryDirectory('issue-precheck-nogit-');
+  try {
+    const text = ['# No git', '', '## Scope', '- `features/orders/application` and `src/missing.js`.', '', '## Change', '- Change name: nogit', ''].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result, { checked: 0, unchecked: 2, missing: [] }, 'src/missing.js is a slashed path too, so it is unchecked as well');
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
