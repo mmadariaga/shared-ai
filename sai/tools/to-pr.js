@@ -99,8 +99,26 @@ function draftLanguage(cwd) {
 // binds it into the proposals, so the confirmation tokens change when the key does; an unusable value reads as false.
 const autoApproved = io => projectSettings.autoApprove({ cwd: io.cwd || process.cwd() });
 const approvalField = flag => (flag ? { auto_approve: true } : {});
+// `collect` omits the committed diff unless the request asks for it: `diff: true` returns the whole diff, and a list of paths returns
+// the diff of those paths only. The default states the diff size so the caller can choose which form to request.
+const DIFF_REQUEST = 'Repeat collect with "diff": true for the whole committed diff, or "diff": ["<path>", ...] for the diff of the listed paths.';
+function diffRequest(value) {
+  if (value === undefined || value === false || value === true) return value ?? false;
+  if (Array.isArray(value) && value.length && value.every(item => typeof item === 'string' && item.trim() && !item.startsWith('-'))) return value;
+  throw new Error('diff must be true, false, or a non-empty list of paths');
+}
+async function diffOutput(requested, range, git) {
+  // `diffStats` names files from the repository root, so a listed path is read from there and literally: `pages/[id].js` is one file, not a pattern.
+  if (Array.isArray(requested)) return { diff: await git(['diff', range, '--', ...requested.map(item => `:(top,literal)${item}`)]) };
+  const whole = await git(['diff', range]);
+  return requested === true ? { diff: whole } : { diff_omitted: { characters: whole.length, request: DIFF_REQUEST } };
+}
+// The statistics are what a caller picks the paths from: the wide limit keeps git from shortening a long path to `.../name`, and
+// `core.quotePath=false` keeps a non-ASCII path readable.
+const DIFF_STATS = ['-c', 'core.quotePath=false', 'diff', '--stat=4096', '--stat-graph-width=20'];
 async function collect(request, io) {
   const git = async args => (await io.run('git', args)).trim();
+  const requestedDiff = diffRequest(request.diff);
   const source = ref(await git(['symbolic-ref', '--quiet', '--short', 'HEAD']));
   const head = await git(['rev-parse', 'HEAD']);
   const remotes = [];
@@ -118,7 +136,7 @@ async function collect(request, io) {
       try { context[name] = fs.readFileSync(file, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
   }
-  return { ...state, base, inherent_risk: inherentRisk(context.review, base, io.cwd || process.cwd()), commits: await git(['log', `${base}..HEAD`, '--format=%H%n%s%n%b']), diff: await git(['diff', `${base}...HEAD`]), diffStats: await git(['diff', '--stat', `${base}...HEAD`]), context };
+  return { ...state, base, inherent_risk: inherentRisk(context.review, base, io.cwd || process.cwd()), commits: await git(['log', `${base}..HEAD`, '--format=%H%n%s%n%b']), ...(await diffOutput(requestedDiff, `${base}...HEAD`, git)), diffStats: await git([...DIFF_STATS, `${base}...HEAD`]), context };
 }
 async function destination(request, io, { requireSinglePushUrl = false } = {}) {
   const provider = adapter(request.provider, io);
@@ -707,6 +725,7 @@ const YAML_NOTE = 'Write this request as YAML in a `.yaml` file: a quoted `title
 const CLOSING_NOTE = 'closing_change (a change name whose backlog_origin supplies the closing reference) and closing_line (a complete `Closes owner/repo#N` line that wins over it) enter the proposal; only a canonical GitHub or GitLab origin on the destination host produces a closing line.';
 const UNATTENDED_FIELD_NOTE = 'Only the --unattended flag enables the unattended mode: a request field named `unattended` never does.';
 const REFUSAL_NOTE = operation => `${operation === 'plan-commit' ? 'With --unattended' : 'With --unattended, or when the proposal reports auto_approve: true'}, a refused call returns status blocked with a \`refusal\`: force-push (a force push was requested), detached-head (HEAD is not a branch), default-branch (the source is the provider's default branch), provider-unsupported (the provider cannot report merged or closed requests), request-merged or request-closed (the branch's last request was merged or closed and none is open; \`request\` names it)${operation === 'publish' ? ', not-published (the remote branch is not at the commit to publish)' : ''}. With authorized_target, a destination that differs from it returns the refusal target-changed. A refusal is never retried.`;
+const COLLECT_NOTE = 'The response omits the committed diff by default and states its size in characters as diff_omitted. `"diff": true` adds the whole diff as diff; `"diff": ["<path>", ...]` adds the diff of those paths, each taken literally from the repository root as diffStats names it; list both paths of a rename. A path that matches no committed change adds nothing. Without base, the response is the branch-only state and diff is ignored.';
 const RESOLVE_NOTES = [
   'Resolution follows explicit input, then the pr.* keys of .sai/settings.jsonc, then the deprecated .to-pr.json, then the Git remotes; backlog.* never chooses the destination. A configured pr.provider resolves a self-hosted host without asking for the provider.',
   'The result also carries `pending`: the porcelain status of the staged, unstaged and untracked files, which stay out of the request.',
@@ -733,6 +752,7 @@ const USAGE = {
       notes: [
         `The JSON or YAML request of the \`${operation}\` operation is the input file (stdin is also accepted); the JSON result is printed on stdout.`,
         REGISTRY_NOTE,
+        ...(operation === 'collect' ? [COLLECT_NOTE] : []),
         ...(operation === 'resolve' ? RESOLVE_NOTES : []),
         ...(yaml ? [YAML_NOTE, CLOSING_NOTE] : []),
         ...(unattended ? ['--unattended is for a SAI coordinator that holds a recorded publication answer of `yes`: it replaces the approval and confirmation tokens and keeps every other check.', UNATTENDED_FIELD_NOTE, REFUSAL_NOTE(operation)] : []),
