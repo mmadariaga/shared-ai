@@ -274,10 +274,10 @@ async function plan(request, registry, io) {
   const precheck = checkIssue(text, { cwd: io.cwd });
   if (precheck.missing.length > 0) {
     const listed = precheck.missing.map(entry => `${entry.ref} (${entry.section})`).join(', ');
-    return refusal('refused', 'missing-references', `Cannot start /sai-plan: referenced items are missing from the project: ${listed}.`, { missing: precheck.missing, warnings, notices });
+    return refusal('refused', 'missing-references', `Cannot start /sai-plan: referenced symbols are missing from the project: ${listed}.`, { missing: precheck.missing, warnings, notices });
   }
   if (precheck.unchecked > 0) {
-    return refusal('refused', 'unchecked-references', `Cannot start /sai-plan: ${precheck.unchecked} references could not be checked, because git could not search the working tree.`, { warnings, notices });
+    return refusal('refused', 'unchecked-references', `Cannot start /sai-plan: ${precheck.unchecked} symbols could not be checked, because git could not search the working tree.`, { warnings, notices });
   }
 
   const origin = reading.backlog_origin?.value || item.url;

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.9k; with every on-demand file: 159.5k. |
+| Size | Always loaded: 41.9k; with every on-demand file: 159.3k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -168,12 +168,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 159.5k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 159.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 159.5k chars
+graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 159.3k chars
 sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -196,7 +196,7 @@ sai/commands/plan/coordinator.md  (6.9k)
       ? [skill] token-efficient-languages
     ? [skill] budget
     ? sai/policies/issue-format.md  (11.5k)
-      ? sai/policies/tool-results.md  (3.2k)
+      ? sai/policies/tool-results.md  (3.0k)
       ? sai/policies/change-document-format.md  (7.9k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
           ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -237,7 +237,7 @@ flowchart LR
         N19["🔗 token-efficient-languages skill"]
         N20["🔗 budget skill"]
         N21["policies/issue-format.md (11.5k)<br/>backlog issue format"]
-        N22["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N22["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N23["policies/change-document-format.md (7.9k)<br/>change document format"]
         N24["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N25["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
