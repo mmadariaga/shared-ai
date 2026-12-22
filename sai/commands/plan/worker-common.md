@@ -35,10 +35,11 @@ Every response, a question included, is one report, saved as `subagent-worker.md
 - `warnings`: the consistency warnings your step names. An empty list otherwise.
 - `notes`: differences from the brief and anything the coordinator should know, or an empty string.
 - `verification_receipts`: the receipts of the proof the brief requested (§ Messages). A report of an intermediate step without checks omits it.
+- `out_of_scope_fixes`: each fix you declared under `out-of-scope-fixes.md` (`path`, `change`, `reason`), and each such path also in `changed_files`; omitted when you made none.
 
 ## Boundaries
 
-- Write only your segment's write surface. Leave every checkbox, review, and fixed mark to others.
+- Write only your segment's write surface, plus a fix that the `out-of-scope-fixes.md` policy your card loads allows. Leave every checkbox, review, and fixed mark to others.
 - Run no git command that changes the repository, and create no commit.
 - Dispatch only the subagents your steps name, never to write.
 - Scratch lives in the run directory the brief names, outside the repository; list no scratch path in `changed_files`. The report draft and the saved report, in the report directory, are your only other writes there.
