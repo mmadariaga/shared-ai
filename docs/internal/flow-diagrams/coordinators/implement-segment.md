@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 120.0k; with every on-demand file: 150.3k. |
+| Size | Always loaded: 120.0k; with every on-demand file: 150.5k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -195,12 +195,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 120.0k; with every on-demand file: 150.3k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 120.0k; with every on-demand file: 150.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 150.3k chars
+graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 150.6k chars
 sai/commands/implement/coordinator.md  (47.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -220,7 +220,7 @@ sai/commands/implement/coordinator.md  (47.3k)
   sai/policies/artifact-review-contract.md  (4.8k)
   sai/orchestration/workers/bindings/green-worker.md  (1.7k)
   ? sai/policies/tool-results.md  (3.0k)
-  ? sai/commands/implement/proof.md  (3.3k)
+  ? sai/commands/implement/proof.md  (3.5k)
   ? sai/orchestration/workers/bindings/red-worker.md  (1.7k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/policies/inherent-risk.md  (5.2k)
@@ -252,7 +252,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N19["commands/implement/proof.md (3.3k)<br/>worker test runs with execution proof"]
+        N19["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
         N20["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
         N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N22["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
