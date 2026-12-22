@@ -232,10 +232,11 @@ function fetchCall(toolName, command, output) {
   return { load: null, failed: true };
 }
 
-// The class of a failed tool call: a shell timeout (even when the harness flags no error), the harness's own error flag, or a `fetch.js` call that returned no file.
-function toolFailureClass({ name, command, output, flagged, timedOut }) {
+// The class of a failed tool call: a shell timeout (even when the harness flags no error), the harness's own error flag, a shell call whose stored exit code is nonzero (opencode keeps it as data, and marks such a call completed), or a `fetch.js` call that returned no file.
+function toolFailureClass({ name, command, output, flagged, timedOut, exitCode }) {
   if (timedOut) return 'timeout';
   if (flagged) return 'error';
+  if (SHELL_TOOLS.has(name) && Number.isInteger(exitCode) && exitCode !== 0) return 'error';
   return fetchCall(name, command, output)?.failed ? 'error' : null;
 }
 
@@ -653,7 +654,7 @@ function scanOpencodeRecords(records, agent) {
     // A tool-call id is unique within its record only.
     for (const item of opencodeToolItems(record).filter(opencodeSettled)) {
       const output = opencodeToolText(item);
-      const failure = toolFailureClass({ name: item.name, command: item.state.input?.command, output, flagged: item.state.status === 'error', timedOut: SHELL_TOOLS.has(item.name) && output.includes(OPENCODE_TIMEOUT) });
+      const failure = toolFailureClass({ name: item.name, command: item.state.input?.command, output, flagged: item.state.status === 'error', timedOut: SHELL_TOOLS.has(item.name) && output.includes(OPENCODE_TIMEOUT), exitCode: item.state.metadata?.exit });
       if (failure) errors.set(`${record.id}:${item.id}`, { record: record.id, timestamp: record.timestamp, agent, tool_use_id: item.id, tool: item.name ?? null, class: failure, message: clip(output, 160) });
     }
   }
