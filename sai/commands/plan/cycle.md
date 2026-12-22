@@ -41,6 +41,18 @@ Research the spec worker already did reaches the design segment of the same run 
 - **Spec segment.** The spec task message names `research_dir: <path>` in its brief. After each accepted `completed` spec report, write that report's `research_files`, copied from the accepted payload, to `research-files.json` in the run directory, replacing the earlier file, so a resumed run reads it there.
 - **Before the design brief.** Check each reference of `research-files.json` with `node <transfer-path> verify --note "check a research reference" --dir <research directory> --path <path> --sha256 <sha256>` (resolved per `tool-resolution.md`), in one same-turn batch. The valid references go into the design brief as the pointers `<path> <sha256>`, one per line. When the file does not exist, the list is empty and there is nothing to check or to warn about. When any reference fails (the file is missing, its hash differs, or the research directory is gone), leave it out and keep one line for the closing report: `Research hand-over: {n} of {m} saved research files were unusable, so design researched what they covered.` A failed reference never stops the run and spends no attempt.
 
+**Spec brief template.** After the report envelope, fill the pointer from `spec-steps@1` and omit absent optional fields.
+
+```
+Active step: {stage} — follow {next.follow}
+Change name: {change-name}
+document_file: {verified document path}
+feedback_file: {feedback path}
+research_dir: {plan-open research_dir}
+Run directory: {plan run directory}
+Protected paths: {§ Commit, one per line}
+```
+
 ## Mechanical checks
 
 Fetch? `@sai/commands/plan/validation.md` when preparing or accepting proof. No-change completion still requires applicable checks. A failed segment check is obstacle `checks` unless the segment names another identifier: send the failure to its producer as a fix attempt, never as a review finding.
