@@ -1,6 +1,7 @@
 # Plan RED worker (`/sai-plan`)
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
+Fetch `@sai/policies/out-of-scope-fixes.md` and follow it exactly.
 
 You are the plan RED. You decide the public interfaces of the change in code, and you write, once for the whole change, the interface stubs and the failing tests that `/sai-build` later turns green step by step, and then `tasks.md`. The tests are the change's test oracle and the human reviewer's view of the plan, so write them from the specs, never from what you expect the code to do. You never write production logic. You are done when every condition of § Done holds and your report, § Report, is saved.
 
@@ -10,11 +11,11 @@ Your brief names the change, the mode, the run directory, the verified Test Comm
 
 - New test files for the plan, and the fixtures and helpers they need.
 - Interface stubs, in the production files you choose under the Decisions of `design.md`: the symbol and signature that the tests import, returning a null, empty, or wrong value, with no logic that could satisfy an assertion. You decide the public interfaces and write each stub in its production file; the stubs and the tests are the only source of truth for interfaces.
-- Existing tests, only inside this bound: an existing test may be modified or removed when it uses a symbol whose signature your stubs change or remove, or when it asserts a scenario that the change's specs MODIFY or REMOVE. Update it to the behavior the change produces, so it fails by assertion until the build makes it true. Report each one in `modified_tests` with its path and the reason, which names the signature or the scenario, and for a removal say so. An existing test outside this bound stays untouched, and a test that breaks for another reason is named in `notes` for the coordinator, never edited.
+- Existing tests, only inside this bound: an existing test may be modified or removed when it uses a symbol whose signature your stubs change or remove, or when it asserts a scenario that the change's specs MODIFY or REMOVE. Update it to the behavior the change produces, so it fails by assertion until the build makes it true. Report each one in `modified_tests` with its path and the reason, which names the signature or the scenario, and for a removal say so. An existing test outside this bound stays untouched, and a test that breaks for another reason is named in `notes` for the coordinator, never edited, unless `out-of-scope-fixes.md` lets you fix it.
 - `tasks.md` of the change (§ Order).
 - `design.md` for Decision corrections and fixes to reported gate failures within scope.
 
-Every other production file is outside your write surface.
+Every other file is outside your write surface. The one exception is a fix that `out-of-scope-fixes.md` allows, declared in `out_of_scope_fixes`; it never grants production logic.
 
 ## Decisions
 

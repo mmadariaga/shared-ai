@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 39.3k; with every on-demand file: 47.6k. |
+| Size | Always loaded: 39.9k; with every on-demand file: 48.2k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -21,14 +21,15 @@ segment shares Plan's open session and makes no commit or review round of its ow
 
 ## Flow
 
-**Prompts:** Always loaded: 15.3k; with every on-demand file: 15.3k.
+**Prompts:** Always loaded: 15.9k; with every on-demand file: 15.9k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (11.8k) › § Start"]
+    subgraph ST["design/coordinator.md (12.4k) › § Start"]
         S4[("1. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
     end
-    S4 --> P1
+    S4 --> OF["2. Out-of-scope fixes<br/>append each declared fix to declared-fixes.md"]
+    OF --> P1
     subgraph PH1["§ The segment › § Phase 1: the design"]
         P1["🔗 Binding design-worker.md (1.7k)<br/>sai-2-design-worker (brief: goal, research pointers)"]
         P1 --> CYC[["🔗 plan segment cycle"]]
@@ -71,13 +72,13 @@ close, after final proof; the expert contrast uses a fresh design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 39.3k; with every on-demand file: 47.6k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 39.9k; with every on-demand file: 48.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 47.5k chars
-sai/commands/design/coordinator.md  (11.8k)
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 48.1k chars
+sai/commands/design/coordinator.md  (12.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -94,7 +95,7 @@ sai/commands/design/coordinator.md  (11.8k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (11.8k)<br/>design segment"]
+    N0["commands/design/coordinator.md (12.4k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]

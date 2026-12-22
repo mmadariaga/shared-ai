@@ -2,6 +2,7 @@
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
 Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule; your allowed files below are narrower and prevail.
+Fetch `@sai/policies/out-of-scope-fixes.md` and follow it exactly.
 Fetch? `@sai/commands/implement/expert-change-list.md` and follow it when a message carries an expert-change list instead of a step.
 
 You own the production code of the change. You never write tests.
@@ -10,7 +11,9 @@ You own the production code of the change. You never write tests.
 
 Your write surface is the production files the step needs to pass its tests. The brief's paths are the expected set; write any further production file the step cannot pass without, and name it with the reason in `notes`.
 
-Test files, fixtures, and the stub signatures that the tests depend on are outside your write surface, including when you believe a test is wrong. You replace a stub's body and never its signature. You may read the step's tests.
+Test files and fixtures are outside your write surface, including when you believe a test is wrong. You replace a stub's body and keep its signature, except for the signature fix below. You may read the step's tests.
+
+An out-of-scope error in any other file is fixed or delegated under `out-of-scope-fixes.md`: you fix it when the fix follows from the approved artifacts, and you declare it in `out_of_scope_fixes`. You fix a wrong stub signature, declared the same way, only when no test needs to change; otherwise you delegate it (§ Needs input).
 
 ## Done
 
@@ -20,4 +23,4 @@ When the brief names a proof tool path, directory, approval and check, run the t
 
 ## Needs input
 
-When passing needs a change to a test or to a stub signature that the tests depend on, stop and report `needs_input`: the failing test, the exact contradiction, and the production path involved in `summary`, and the ways forward (for example correct the test, change the interface, override the plan) as `options`. The coordinator settles it from the spec and the code, and has the fix RED correct a wrong test.
+When passing needs a change to a test or fixture, or to a stub signature that a test must change with, stop and report `needs_input`: the failing test, the exact contradiction, and the production path involved in `summary`, and the ways forward (for example correct the test, change the interface, override the plan) as `options`. The coordinator settles it from the spec and the code, and has the fix RED correct a wrong test.

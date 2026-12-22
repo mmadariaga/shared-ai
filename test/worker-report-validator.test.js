@@ -816,3 +816,41 @@ test('a review report carries no recommended_audits field: the deep-review Close
   assertInvalidNoSidecar(result);
   assert.ok(result.payload.errors.some((e) => e.includes('recommended_audits')), JSON.stringify(result.payload.errors));
 });
+
+test('an out-of-scope fix is valid on an implement report when its path is also changed', () => {
+  const payload = {
+    status: 'completed',
+    summary: 'The step is complete.',
+    changed_files: ['src/banner.js', 'docs/banner.md'],
+    test_command: 'node --test test/banner.test.js',
+    notes: 'None.',
+    out_of_scope_fixes: [{ path: 'docs/banner.md', change: 'Corrected a typo.', reason: 'Follows from the approved proposal.' }],
+  };
+  const result = tool(JSON.stringify(payload), ['validate', '--kind', 'terminal', '--command', 'implement', '--json']);
+  assertValidSidecar(result, 'terminal');
+});
+
+test('an out-of-scope fix whose path is not in changed_files is rejected', () => {
+  const payload = {
+    status: 'completed',
+    summary: 'The step is complete.',
+    changed_files: ['src/banner.js'],
+    test_command: 'node --test test/banner.test.js',
+    notes: 'None.',
+    out_of_scope_fixes: [{ path: 'docs/banner.md', change: 'Corrected a typo.', reason: 'Follows from the approved proposal.' }],
+  };
+  const result = tool(JSON.stringify(payload), ['validate', '--kind', 'terminal', '--command', 'implement', '--json']);
+  assertInvalidNoSidecar(result);
+  assert.match(result.payload.errors.join('\n'), /out_of_scope_fixes\[0\]\.path must also appear in changed_files: docs\/banner\.md/);
+});
+
+test('out_of_scope_fixes is not a field of a direct-build report', () => {
+  const payload = {
+    status: 'completed',
+    summary: 'The build is complete.',
+    changed_files: ['docs/banner.md'],
+    out_of_scope_fixes: [{ path: 'docs/banner.md', change: 'Corrected a typo.', reason: 'Follows from the approved proposal.' }],
+  };
+  const result = tool(JSON.stringify(payload), ['validate', '--kind', 'terminal', '--command', 'direct-build', '--json']);
+  assertInvalidNoSidecar(result);
+});
