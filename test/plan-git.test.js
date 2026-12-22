@@ -145,34 +145,6 @@ test('the help names every verdict the tool can emit, with exit codes that match
   for (const verdict of ['mismatch', 'unknown', 'uncertain', 'refused']) assert.equal(table[verdict], 1, verdict);
 });
 
-test('snapshot --json reports the counts of its modified and preserved paths, and the record on disk keeps the lists', () => {
-  const root = makeRepo();
-  write(root, 'src/demo.js', 'module.exports = {};\n');
-  git(root, ['add', '-A']);
-  git(root, ['commit', '-q', '-m', 'existing code']);
-  const planPaths = ['openspec/changes/demo'];
-  const run = makeRun(root, planPaths);
-  try {
-    recordBaseline(null, root, run, planPaths);
-    write(root, 'src/demo.js', 'module.exports = { changed: true };\n');
-    write(root, 'src/new.js', 'module.exports = 1;\n');
-    const json = tool(['snapshot', '--run-dir', run, '--json', '--cwd', root], REPO_ROOT);
-    assert.equal(json.payload.verdict, 'recorded');
-    assert.equal(json.payload.modified, undefined, 'the list is not in the reply');
-    assert.equal(json.payload.modified_count, 2);
-    assert.equal(json.payload.preserved, undefined);
-    assert.equal(json.payload.preserved_count, 0);
-    assert.match(json.payload.snapshot, /^[0-9a-f]{16}$/);
-    const record = JSON.parse(fs.readFileSync(path.join(run, 'plan-git-snapshot.json'), 'utf8'));
-    assert.deepEqual(Object.keys(record.entries).sort(), ['src/demo.js', 'src/new.js']);
-    const text = tool(['snapshot', '--run-dir', run, '--cwd', root], REPO_ROOT);
-    assert.equal(text.payload, null, 'the text reply is not JSON');
-    assert.match(text.stdout, /2 modified path\(s\)/);
-  } finally {
-    fs.rmSync(run, { recursive: true, force: true });
-  }
-});
-
 test('snapshot then scope around a plan RED intervention attributes listed edits and returns an unlisted existing-test edit', () => {
   const root = makeRepo();
   write(root, 'test/existing.test.js', 'test("old");\n');

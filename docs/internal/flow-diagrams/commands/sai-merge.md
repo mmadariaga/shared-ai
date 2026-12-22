@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 54.3k; with every on-demand file: 103.5k. |
+| Size | Always loaded: 54.3k; with every on-demand file: 102.8k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Worker | [`sai-merge-worker`](../workers/sai-merge-worker.md) (`merge/worker.md` → `steps/*.md`), created at the first judgment step (resolve, reuse, final-tree or test correction), one per run |
@@ -120,7 +120,7 @@ same worker.
 
 ## 3. Final
 
-**Prompts:** Always loaded: 26.4k; with every on-demand file: 42.7k.
+**Prompts:** Always loaded: 26.4k; with every on-demand file: 42.0k.
 
 ```mermaid
 flowchart TD
@@ -128,7 +128,7 @@ flowchart TD
         F1>"1. Final-tree review<br/>diff vs source over every touched file ·<br/>merge.js duplicates → final-review.md"]
         F1 -->|findings| FC["🔗 Active step: final-correction → sai-merge-worker<br/>merge.js correction --source report → resolve with the snapshot"]
         FC --> F1
-        F1 --> F2>"2. Verify<br/>test-execution.md (16.3k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify"]
+        F1 --> F2>"2. Verify<br/>test-execution.md (15.6k) ·<br/>test-select.js select on conflicted + corrected files ·<br/>merge.js verify"]
         F2 -->|"new failure"| TC["🔗 Active step: test-correction → sai-merge-worker<br/>merge.js correction --source report → resolve · verify again"]
         TC --> F2
         F2 --> FS{"classify conflicted files:<br/>production or build?"}
@@ -217,12 +217,12 @@ the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 54.3k; with every on-demand file: 103.5k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 54.3k; with every on-demand file: 102.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 8 conditional, 3 skills, 0 unresolved, 103.5k chars
+graph: 1 entries, 16 nodes, 8 conditional, 3 skills, 0 unresolved, 102.8k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (26.4k)
@@ -241,7 +241,7 @@ commands/sai-merge.md  (0.7k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/policies/incremental-review.md  (4.5k)
-    ? sai/policies/test-execution.md  (16.3k)
+    ? sai/policies/test-execution.md  (15.6k)
 ```
 
 ```mermaid
@@ -267,7 +267,7 @@ flowchart LR
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N17["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
-        N18["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N18["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
     end
     N0 --> N1
     N0 --> N2
